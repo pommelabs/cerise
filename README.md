@@ -15,6 +15,11 @@ UIKit links it automatically. Without modules, name frameworks on the link line
 (`-framework UIKit -framework Foundation`); Foundation re-exports libobjc and
 CoreFoundation, as on iOS.
 
+There are two SDKs, as on a Mac: `sdk/iPhoneOS.sdk` for devices and
+`sdk/iPhoneSimulator.sdk` for Apple's iOS Simulator (arm64 and x86_64). They
+share every header; edit `iPhoneOS.sdk` and run `scripts/make-simulator-sdk.sh`
+to regenerate the simulator SDK.
+
 banane, Pomme Labs' Xcode-compatible build tools, uses cerise as its SDK. pomme,
 the iOS simulator, will add a runtime half: real implementations behind these
 interfaces.

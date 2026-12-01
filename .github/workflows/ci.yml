@@ -9,4 +9,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y clang lld
+      - name: Simulator SDK is in sync with iPhoneOS.sdk
+        run: scripts/make-simulator-sdk.sh && git diff --exit-code -- sdk/
       - run: tests/smoke/run.sh

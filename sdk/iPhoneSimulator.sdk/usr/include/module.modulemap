@@ -1,0 +1,24 @@
+module Darwin [system] [extern_c] {
+  module C {
+    header "stdio.h"
+    header "stdlib.h"
+    header "string.h"
+    header "stdint.h"
+    export *
+  }
+  module sys_types {
+    header "sys/types.h"
+    export *
+  }
+  module TargetConditionals {
+    header "TargetConditionals.h"
+    export *
+  }
+  module Availability {
+    header "Availability.h"
+    header "AvailabilityMacros.h"
+    export *
+  }
+  link "System"
+  export *
+}

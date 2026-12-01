@@ -1,0 +1,16 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+install-name:    '/System/Library/Frameworks/Foundation.framework/Foundation'
+current-version: 26.0
+reexported-libraries:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    libraries:       [ '/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation',
+                       '/usr/lib/libobjc.A.dylib' ]
+exports:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    symbols:         [ _NSClassFromString, _NSLog, _NSSelectorFromString, _NSStringFromClass,
+                       _NSStringFromSelector ]
+    objc-classes:    [ NSArray, NSDictionary, NSMutableArray, NSMutableDictionary,
+                       NSMutableString, NSString ]
+...
