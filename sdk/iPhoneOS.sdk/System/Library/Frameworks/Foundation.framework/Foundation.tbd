@@ -11,6 +11,6 @@ exports:
   - targets:         [ arm64-ios ]
     symbols:         [ _NSClassFromString, _NSLog, _NSSelectorFromString, _NSStringFromClass,
                        _NSStringFromSelector ]
-    objc-classes:    [ NSArray, NSDictionary, NSMutableArray, NSMutableDictionary,
+    objc-classes:    [ NSArray, NSBundle, NSDictionary, NSMutableArray, NSMutableDictionary,
                        NSMutableSet, NSMutableString, NSSet, NSString ]
 ...

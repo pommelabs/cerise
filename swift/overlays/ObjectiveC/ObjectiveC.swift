@@ -55,12 +55,17 @@ extension ObjCBool: CustomStringConvertible {
   }
 }
 
-// Called by the compiler when it bridges Bool to and from ObjCBool.
+// Called by the compiler when it bridges Bool to and from ObjCBool. Both are
+// in libswiftObjectiveC (an Xcode 27.2 -Onone simulator build of hello-swift
+// imports _convertBoolToObjCBool) but also inlinable (its -O device build
+// imports nothing from libswiftObjectiveC).
+@inlinable
 public // COMPILER_INTRINSIC
 func _convertBoolToObjCBool(_ x: Bool) -> ObjCBool {
   return ObjCBool(x)
 }
 
+@inlinable
 public // COMPILER_INTRINSIC
 func _convertObjCBoolToBool(_ x: ObjCBool) -> Bool {
   return x.boolValue

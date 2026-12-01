@@ -28,7 +28,7 @@ in, so people who build apps never need to run it.
   symbols that `swiftc -emit-tbd` lists with the runtime's C entry points
   (`swift_retain`, `swift_allocObject`, ...), which `swift/tools/runtime_syms.py`
   reads from the runtime's sources.
-- **The overlays** (`ObjectiveC`, `Foundation`, `UIKit`) are written here, in
+- **The overlays** (`ObjectiveC`, `CoreGraphics`, `Foundation`, `UIKit`) are written here, in
   `swift/overlays/<Module>/`. Their declarations follow the overlays that the
   Swift project published as open source until Swift 5.2
   (`stdlib/public/Darwin/` at `swift-5.2.5-RELEASE`). Since then Apple has
@@ -36,6 +36,13 @@ in, so people who build apps never need to run it.
   name the same symbols. Only declarations reach the interface. Bodies of
   non-inlinable declarations are placeholders, because the code that runs is
   the OS's.
+
+  `CoreGraphics` is client-only: everything in it is inlined into the app, so
+  it has no `.tbd` and apps don't link a library for it, as with Xcode.
+- **API notes** next to the framework headers (`Foundation.apinotes`,
+  `CoreGraphics.apinotes`) tell the importer how to present C and
+  Objective-C declarations in Swift: `NSString` as `String`, `NSBundle` as
+  `Bundle`, `CGRectGetWidth` as `CGRect.width`. They are written for cerise.
 
   For anything newer than Swift 5.2, check the declaration against an Xcode
   build of a conformance app that uses it. `dyld_info -imports` on the built
@@ -71,5 +78,7 @@ about 50 MB) into `build/swift-src`. A full build takes a few minutes.
 - No `Darwin`, `Dispatch`, `CoreFoundation` or `CoreGraphics` overlays, and no
   `_StringProcessing` (regex literals).
 - No back-deployment libraries (`libswiftCompatibility56.a` and others),
-  which Xcode links for deployment targets before iOS 15.4. banane links
-  without them, so apps run on newer iOS only.
+  which the Swift driver links for deployment targets before iOS 15.4. Builds
+  must pass `-runtime-compatibility-version none` for now, so apps run on
+  newer iOS only. These libraries are open source
+  (`stdlib/toolchain/Compatibility*`) and could be built here.

@@ -53,6 +53,7 @@ t = d["SupportedTargets"].pop("iphoneos")
 t["Archs"] = ["arm64", "x86_64"]
 t["LLVMTargetTripleEnvironment"] = "simulator"
 t["PlatformFamilyName"] = "iOS"
+t["BuildVersionPlatformID"] = "7"  # LC_BUILD_VERSION's PLATFORM_IOSSIMULATOR
 d["SupportedTargets"]["iphonesimulator"] = t
 json.dump(d, open(p, "w"), indent=2)
 open(p, "a").write("\n")

@@ -48,6 +48,9 @@ TBD_TARGETS = {"iPhoneOS.sdk": ["arm64-ios"],
 # as an Xcode 27.2 build of conformance's hello-swift links it).
 OVERLAYS = [
     ("ObjectiveC", "973.1.0"),
+    # Client-only: every declaration is inlined into the app, so there is no
+    # library to link (Xcode-built apps don't link libswiftCoreGraphics).
+    ("CoreGraphics", None),
     ("Foundation", "1.0.0"),
     ("UIKit", "1.0.0"),
 ]
@@ -206,6 +209,8 @@ class Builder:
         if swift_dir.exists():
             shutil.rmtree(swift_dir)
         swift_dir.mkdir(parents=True)
+        # Clang doesn't notice API notes changes in cached modules.
+        shutil.rmtree(self.build / "module-cache" / stem, ignore_errors=True)
         return stage
 
     def compile(self, stage, triple, stem, module, files, flags, link_name, install_name):
@@ -219,7 +224,8 @@ class Builder:
             str(self.swiftc), "-target", f"{triple.replace('-apple-ios', '-apple-ios' + DEPLOYMENT)}",
             "-sdk", str(stage), "-resource-dir", str(self.rdir),
             "-module-cache-path", str(self.build / "module-cache" / stem),
-            "-module-name", module, "-module-link-name", link_name,
+            "-module-name", module,
+            *(["-module-link-name", link_name] if link_name else []),
             "-swift-version", "5", "-O", "-wmo", "-parse-as-library",
             "-enable-library-evolution", "-library-level", "api",
             "-runtime-compatibility-version", "none",
@@ -229,12 +235,13 @@ class Builder:
             "-emit-module", "-emit-module-path", str(out / f"{module}.swiftmodule"),
             "-emit-module-interface-path", str(mod_dir / f"{stem}.swiftinterface"),
             "-emit-private-module-interface-path", str(mod_dir / f"{stem}.private.swiftinterface"),
-            "-emit-tbd", "-emit-tbd-path", str(out / "lib.tbd"),
-            "-Xfrontend", "-tbd-install_name", "-Xfrontend", install_name,
+            *(["-emit-tbd", "-emit-tbd-path", str(out / "lib.tbd"),
+               "-Xfrontend", "-tbd-install_name", "-Xfrontend", install_name]
+              if link_name else []),
             *flags, *map(str, files),
         ]
         run(cmd)
-        return out / "lib.tbd"
+        return out / "lib.tbd" if link_name else None
 
     def build_target(self, sdk_name, triple, stem):
         stage = self.stage_sdk(sdk_name, stem)
@@ -272,14 +279,15 @@ class Builder:
              "-enable-experimental-feature", "Extern", *features, *self.avail,
              "-Xfrontend", "-swift-async-frame-pointer=always"],
             "swift_Concurrency", "/usr/lib/swift/libswift_Concurrency.dylib")
-        for module, _ in OVERLAYS:
+        for module, version in OVERLAYS:
             print(f"  {stem}: {module} overlay", flush=True)
             files = sorted((ROOT / "swift/overlays" / module).glob("*.swift"))
             extra = ["-Xfrontend", "-disable-objc-attr-requires-foundation-module"] \
                 if module == "ObjectiveC" else []
             tbds[module] = self.compile(
                 stage, triple, stem, module, files, extra,
-                f"swift{module}", f"/usr/lib/swift/libswift{module}.dylib")
+                f"swift{module}" if version else None,
+                f"/usr/lib/swift/libswift{module}.dylib")
         return stage, tbds
 
 
@@ -340,13 +348,17 @@ def main():
 
     core_rt = runtime_symbols(src, "core", ["stdlib/public/runtime", "stdlib/public/stubs",
                                             "include/swift/Runtime", "stdlib/public/SwiftShims"])
+    sys.path.insert(0, str(ROOT / "swift/tools"))
+    import runtime_syms
+    core_rt += runtime_syms.builtin_metadata(src / "include/swift/Runtime/BuiltinTypes.def")
     conc_rt = runtime_symbols(src, "concurrency", ["stdlib/public/Concurrency",
                                                    "include/swift/Runtime"])
     libs = {"Core": ("swiftCore", "0.0.0", core_rt),
             "SwiftOnoneSupport": ("swiftSwiftOnoneSupport", "0.0.0", ()),
             "_Concurrency": ("swift_Concurrency", "0.0.0", conc_rt)}
     for module, version in OVERLAYS:
-        libs[module] = (f"swift{module}", version, ())
+        if version:
+            libs[module] = (f"swift{module}", version, ())
 
     for sdk_name, targets in TBD_TARGETS.items():
         dest = ROOT / "sdk" / sdk_name / "usr/lib/swift"

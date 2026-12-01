@@ -47,6 +47,18 @@ def scan(macro_set, roots):
     return sorted(n for n in out if n.startswith("swift_") or n.startswith("_swift"))
 
 
+def builtin_metadata(builtin_types_def):
+    """The value witness tables ($s<T>WV) and metadata ($s<T>N) that
+    stdlib/public/runtime/KnownMetadata.cpp defines for each builtin type in
+    include/swift/Runtime/BuiltinTypes.def, plus the empty tuple's. Compiled
+    code references these directly (e.g. $sBOWV for AnyObject storage)."""
+    t = pathlib.Path(builtin_types_def).read_text()
+    syms = []
+    for kind, sym in re.findall(r"^(BUILTIN_TYPE|BUILTIN_POINTER_TYPE)\((\w+),", t, re.M):
+        syms += [f"$s{sym}WV", f"$s{sym}N"]
+    return syms + ["$sytWV", "$sytN"]
+
+
 if __name__ == "__main__":
     for name in scan(sys.argv[1], sys.argv[2:]):
         print(name)

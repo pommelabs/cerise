@@ -5,7 +5,7 @@ install-name:    '/usr/lib/libobjc.A.dylib'
 current-version: 27.2
 exports:
   - targets:         [ arm64-ios ]
-    symbols:         [ __objc_empty_cache, _class_getName, _objc_alloc, _objc_alloc_init,
+    symbols:         [ __objc_empty_cache, _class_getName, _objc_alloc, _objc_allocWithZone, _objc_alloc_init,
                        _objc_autorelease, _objc_autoreleasePoolPop, _objc_autoreleasePoolPush,
                        _objc_autoreleaseReturnValue, _objc_claimAutoreleasedReturnValue,
                        _objc_copyWeak, _objc_destroyWeak, _objc_enumerationMutation,

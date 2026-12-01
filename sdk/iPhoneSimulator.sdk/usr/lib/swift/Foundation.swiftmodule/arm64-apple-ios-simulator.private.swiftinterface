@@ -1,0 +1,48 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftFoundation -language-mode 5 -O -library-level api -module-name Foundation
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+@_exported import Foundation
+import Swift
+import _Concurrency
+import _SwiftConcurrencyShims
+@usableFromInline
+internal func _cerisePlaceholder(_ function: Swift::StaticString = #function) -> Swift::Never
+extension Swift::String {
+  public init(_ cocoaString: Foundation::NSString)
+}
+extension Swift::String : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSString
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSString, result: inout Swift::String?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSString, result: inout Swift::String?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSString?) -> Swift::String
+  public typealias _ObjectiveCType = Foundation::NSString
+}
+extension Swift::Substring : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSString
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSString, result: inout Swift::Substring?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSString, result: inout Swift::Substring?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSString?) -> Swift::Substring
+  public typealias _ObjectiveCType = Foundation::NSString
+}
+extension Swift::Array : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSArray
+  public static func _forceBridgeFromObjectiveC(_ source: Foundation::NSArray, result: inout Swift::Array<Element>?)
+  public static func _conditionallyBridgeFromObjectiveC(_ source: Foundation::NSArray, result: inout Swift::Array<Element>?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSArray?) -> Swift::Array<Element>
+  public typealias _ObjectiveCType = Foundation::NSArray
+}
+extension Swift::Dictionary : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSDictionary
+  public static func _forceBridgeFromObjectiveC(_ d: Foundation::NSDictionary, result: inout Swift::Dictionary<Key, Value>?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSDictionary, result: inout Swift::Dictionary<Key, Value>?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ d: Foundation::NSDictionary?) -> Swift::Dictionary<Key, Value>
+  public typealias _ObjectiveCType = Foundation::NSDictionary
+}
+extension Swift::Set : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSSet
+  public static func _forceBridgeFromObjectiveC(_ s: Foundation::NSSet, result: inout Swift::Set<Element>?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSSet, result: inout Swift::Set<Element>?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ s: Foundation::NSSet?) -> Swift::Set<Element>
+  public typealias _ObjectiveCType = Foundation::NSSet
+}

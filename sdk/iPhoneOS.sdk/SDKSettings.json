@@ -18,7 +18,22 @@
       "MaximumDeploymentTarget": "27.2.99",
       "DefaultDeploymentTarget": "27.2",
       "PlatformFamilyName": "iOS",
-      "DeploymentTargetSettingName": "IPHONEOS_DEPLOYMENT_TARGET"
+      "DeploymentTargetSettingName": "IPHONEOS_DEPLOYMENT_TARGET",
+      "DeviceFamilies": [
+        {
+          "Identifier": 1,
+          "Name": "iphone",
+          "DisplayName": "iPhone"
+        },
+        {
+          "Identifier": 2,
+          "Name": "ipad",
+          "DisplayName": "iPad"
+        }
+      ],
+      "BuildVersionPlatformID": "2",
+      "SwiftOSRuntimeMinimumDeploymentTarget": "12.2",
+      "SwiftConcurrencyMinimumDeploymentTarget": "15.0"
     }
   },
   "Vendor": "Pomme Labs (cerise clean-room SDK)"

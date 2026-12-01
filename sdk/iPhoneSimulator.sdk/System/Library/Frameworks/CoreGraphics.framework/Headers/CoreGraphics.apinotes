@@ -1,0 +1,31 @@
+# Swift import rules for CoreGraphics (written for cerise): the geometry
+# functions and constants become members of the structs, as Swift code
+# expects (rect.width, CGRect.zero, ...).
+---
+Name: CoreGraphics
+Functions:
+- Name: CGRectGetMinX
+  SwiftName: 'getter:CGRect.minX(self:)'
+- Name: CGRectGetMidX
+  SwiftName: 'getter:CGRect.midX(self:)'
+- Name: CGRectGetMaxX
+  SwiftName: 'getter:CGRect.maxX(self:)'
+- Name: CGRectGetMinY
+  SwiftName: 'getter:CGRect.minY(self:)'
+- Name: CGRectGetMidY
+  SwiftName: 'getter:CGRect.midY(self:)'
+- Name: CGRectGetMaxY
+  SwiftName: 'getter:CGRect.maxY(self:)'
+- Name: CGRectGetWidth
+  SwiftName: 'getter:CGRect.width(self:)'
+- Name: CGRectGetHeight
+  SwiftName: 'getter:CGRect.height(self:)'
+- Name: CGRectEqualToRect
+  SwiftName: 'CGRect.equalTo(self:_:)'
+- Name: CGRectInset
+  SwiftName: 'CGRect.insetBy(self:dx:dy:)'
+Globals:
+- Name: CGRectNull
+  SwiftName: 'CGRect.null'
+- Name: CGRectInfinite
+  SwiftName: 'CGRect.infinite'
