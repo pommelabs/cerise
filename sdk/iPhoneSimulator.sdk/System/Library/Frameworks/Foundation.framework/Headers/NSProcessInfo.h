@@ -9,7 +9,16 @@ typedef struct {
     NSInteger minorVersion;
     NSInteger patchVersion;
 } NSOperatingSystemVersion;
-typedef uint64_t NSActivityOptions; /* enumerators await measurement */
+typedef NS_OPTIONS(uint64_t, NSActivityOptions) {
+    NSActivityIdleDisplaySleepDisabled = 0x10000000000,
+    NSActivityIdleSystemSleepDisabled = 0x100000,
+    NSActivitySuddenTerminationDisabled = 0x4000,
+    NSActivityAutomaticTerminationDisabled = 0x8000,
+    NSActivityUserInitiated = 0xffffff,
+    NSActivityUserInitiatedAllowingIdleSystemSleep = 0xefffff,
+    NSActivityBackground = 255,
+    NSActivityLatencyCritical = 0xff00000000,
+};
 typedef NS_ENUM(NSInteger, NSProcessInfoThermalState) {
     NSProcessInfoThermalStateNominal = 0,
     NSProcessInfoThermalStateFair = 1,

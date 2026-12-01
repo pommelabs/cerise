@@ -11,7 +11,11 @@ typedef NS_ENUM(NSInteger, UISceneActivationState) {
     UISceneActivationStateForegroundInactive = 1,
     UISceneActivationStateBackground = 2,
 };
-typedef NSInteger UISceneCaptureState; /* enumerators await measurement */
+typedef NS_ENUM(NSInteger, UISceneCaptureState) {
+    UISceneCaptureStateUnspecified = -1,
+    UISceneCaptureStateInactive = 0,
+    UISceneCaptureStateActive = 1,
+};
 typedef NS_ENUM(NSInteger, UIWindowSceneDismissalAnimation) {
     UIWindowSceneDismissalAnimationStandard = 1,
     UIWindowSceneDismissalAnimationCommit = 2,

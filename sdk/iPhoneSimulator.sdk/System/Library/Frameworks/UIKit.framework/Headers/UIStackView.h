@@ -19,8 +19,6 @@ typedef NS_ENUM(NSInteger, UIStackViewAlignment) {
     UIStackViewAlignmentTrailing = 4,
     UIStackViewAlignmentLastBaseline = 5,
 };
-UIKIT_EXTERN const CGFloat UIStackViewSpacingUseDefault;
-UIKIT_EXTERN const CGFloat UIStackViewSpacingUseSystem;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIStackView : UIView
 - (instancetype)initWithFrame:(CGRect)frame NS_DESIGNATED_INITIALIZER;

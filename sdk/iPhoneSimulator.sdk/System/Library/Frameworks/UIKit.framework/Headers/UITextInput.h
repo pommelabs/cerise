@@ -27,7 +27,10 @@ typedef NS_ENUM(NSInteger, UITextGranularity) {
     UITextGranularityLine = 4,
     UITextGranularityDocument = 5,
 };
-typedef NSInteger UITextAlternativeStyle; /* enumerators await measurement */
+typedef NS_ENUM(NSInteger, UITextAlternativeStyle) {
+    UITextAlternativeStyleNone = 0,
+    UITextAlternativeStyleLowConfidence = 1,
+};
 @protocol UIKeyInput <UITextInputTraits>
 @property (nonatomic, readonly) BOOL hasText;
 - (void)insertText:(NSString *)text;

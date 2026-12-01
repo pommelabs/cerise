@@ -9,7 +9,11 @@ FOUNDATION_EXPORT NSString * const NSErrorFailingURLStringKey;
 FOUNDATION_EXPORT NSString * const NSURLErrorFailingURLPeerTrustErrorKey;
 FOUNDATION_EXPORT NSString * const NSURLErrorBackgroundTaskCancelledReasonKey;
 FOUNDATION_EXPORT NSString * const NSURLErrorNetworkUnavailableReasonKey;
-typedef NSInteger NSURLErrorNetworkUnavailableReason; /* enumerators await measurement */
+typedef NS_ENUM(NSInteger, NSURLErrorNetworkUnavailableReason) {
+    NSURLErrorNetworkUnavailableReasonCellular = 0,
+    NSURLErrorNetworkUnavailableReasonExpensive = 1,
+    NSURLErrorNetworkUnavailableReasonConstrained = 2,
+};
 NS_ENUM(NSInteger) {
     NSURLErrorAppTransportSecurityRequiresSecureConnection = -1022,
     NSURLErrorBackgroundSessionInUseByAnotherProcess = -996,

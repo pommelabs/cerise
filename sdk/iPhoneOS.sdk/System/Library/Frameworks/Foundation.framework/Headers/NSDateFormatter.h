@@ -9,7 +9,10 @@ typedef NS_ENUM(NSUInteger, NSDateFormatterStyle) {
     NSDateFormatterLongStyle = 3,
     NSDateFormatterFullStyle = 4,
 };
-typedef NSUInteger NSDateFormatterBehavior; /* enumerators await measurement */
+typedef NS_ENUM(NSUInteger, NSDateFormatterBehavior) {
+    NSDateFormatterBehaviorDefault = 0,
+    NSDateFormatterBehavior10_4 = 1040,
+};
 @interface NSDateFormatter : NSFormatter
 @property NSFormattingContext formattingContext;
 - (BOOL)getObjectValue:(out id _Nullable * _Nullable)obj forString:(NSString *)string range:(inout nullable NSRange *)rangep error:(out NSError **)error;

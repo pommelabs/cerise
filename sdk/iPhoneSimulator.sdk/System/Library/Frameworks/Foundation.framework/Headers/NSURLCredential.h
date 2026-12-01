@@ -2,7 +2,12 @@
 #import <Foundation/NSObject.h>
 @class NSString, NSArray<ObjectType>;
 NS_ASSUME_NONNULL_BEGIN
-typedef NSUInteger NSURLCredentialPersistence; /* enumerators await measurement */
+typedef NS_ENUM(NSUInteger, NSURLCredentialPersistence) {
+    NSURLCredentialPersistenceNone = 0,
+    NSURLCredentialPersistenceForSession = 1,
+    NSURLCredentialPersistencePermanent = 2,
+    NSURLCredentialPersistenceSynchronizable = 3,
+};
 @interface NSURLCredential : NSObject <NSSecureCoding, NSCopying>
 @property (readonly) NSURLCredentialPersistence persistence;
 - (instancetype)initWithUser:(NSString *)user password:(NSString *)password persistence:(NSURLCredentialPersistence)persistence;

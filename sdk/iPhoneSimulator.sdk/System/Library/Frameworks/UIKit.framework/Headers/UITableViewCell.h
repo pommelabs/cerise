@@ -22,9 +22,22 @@ typedef NS_ENUM(NSInteger, UITableViewCellSelectionStyle) {
     UITableViewCellSelectionStyleGray = 2,
     UITableViewCellSelectionStyleDefault = 3,
 };
-typedef NSInteger UITableViewCellFocusStyle; /* enumerators await measurement */
-typedef NSInteger UITableViewCellEditingStyle; /* enumerators await measurement */
-typedef NSInteger UITableViewCellAccessoryType; /* enumerators await measurement */
+typedef NS_ENUM(NSInteger, UITableViewCellFocusStyle) {
+    UITableViewCellFocusStyleDefault = 0,
+    UITableViewCellFocusStyleCustom = 1,
+};
+typedef NS_ENUM(NSInteger, UITableViewCellEditingStyle) {
+    UITableViewCellEditingStyleNone = 0,
+    UITableViewCellEditingStyleDelete = 1,
+    UITableViewCellEditingStyleInsert = 2,
+};
+typedef NS_ENUM(NSInteger, UITableViewCellAccessoryType) {
+    UITableViewCellAccessoryNone = 0,
+    UITableViewCellAccessoryDisclosureIndicator = 1,
+    UITableViewCellAccessoryDetailDisclosureButton = 2,
+    UITableViewCellAccessoryCheckmark = 3,
+    UITableViewCellAccessoryDetailButton = 4,
+};
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UITableViewCell : UIView <NSCoding, UIGestureRecognizerDelegate>
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(nullable NSString *)reuseIdentifier NS_DESIGNATED_INITIALIZER;

@@ -134,7 +134,12 @@ typedef NS_ENUM(NSInteger, NSURLSessionWebSocketCloseCode) {
 @property (readonly) NSURLSessionWebSocketCloseCode closeCode;
 @property (nullable, readonly, copy) NSData *closeReason;
 @end
-typedef NSInteger NSURLSessionMultipathServiceType; /* enumerators await measurement */
+typedef NS_ENUM(NSInteger, NSURLSessionMultipathServiceType) {
+    NSURLSessionMultipathServiceTypeNone = 0,
+    NSURLSessionMultipathServiceTypeHandover = 1,
+    NSURLSessionMultipathServiceTypeInteractive = 2,
+    NSURLSessionMultipathServiceTypeAggregate = 3,
+};
 @interface NSURLSessionConfiguration : NSObject <NSCopying>
 @property (class, readonly, strong) NSURLSessionConfiguration *defaultSessionConfiguration;
 @property (class, readonly, strong) NSURLSessionConfiguration *ephemeralSessionConfiguration;
@@ -167,7 +172,11 @@ typedef NSInteger NSURLSessionMultipathServiceType; /* enumerators await measure
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 @end
-typedef NSInteger NSURLSessionDelayedRequestDisposition; /* enumerators await measurement */
+typedef NS_ENUM(NSInteger, NSURLSessionDelayedRequestDisposition) {
+    NSURLSessionDelayedRequestContinueLoading = 0,
+    NSURLSessionDelayedRequestUseNewRequest = 1,
+    NSURLSessionDelayedRequestCancel = 2,
+};
 typedef NS_ENUM(NSInteger, NSURLSessionAuthChallengeDisposition) {
     NSURLSessionAuthChallengeUseCredential = 0,
     NSURLSessionAuthChallengePerformDefaultHandling = 1,

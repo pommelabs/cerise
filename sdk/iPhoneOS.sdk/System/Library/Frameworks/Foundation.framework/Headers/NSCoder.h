@@ -3,7 +3,10 @@
 @class NSString, NSData, NSError;
 @class NSSet<ObjectType>;
 NS_ASSUME_NONNULL_BEGIN
-typedef NSInteger NSDecodingFailurePolicy; /* enumerators await measurement */
+typedef NS_ENUM(NSInteger, NSDecodingFailurePolicy) {
+    NSDecodingFailurePolicyRaiseException = 0,
+    NSDecodingFailurePolicySetErrorAndReturn = 1,
+};
 
 @interface NSCoder : NSObject
 - (void)encodeValueOfObjCType:(const char *)type at:(const void *)addr;

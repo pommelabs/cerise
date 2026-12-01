@@ -12,7 +12,10 @@ typedef NS_ENUM(NSInteger, UIAlertControllerStyle) {
     UIAlertControllerStyleActionSheet = 0,
     UIAlertControllerStyleAlert = 1,
 };
-typedef NSInteger UIAlertControllerSeverity; /* enumerators await measurement */
+typedef NS_ENUM(NSInteger, UIAlertControllerSeverity) {
+    UIAlertControllerSeverityDefault = 0,
+    UIAlertControllerSeverityCritical = 1,
+};
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIAlertAction : NSObject <NSCopying>
 + (instancetype)actionWithTitle:(nullable NSString *)title style:(UIAlertActionStyle)style handler:(void (^ _Nullable)(UIAlertAction *action))handler;

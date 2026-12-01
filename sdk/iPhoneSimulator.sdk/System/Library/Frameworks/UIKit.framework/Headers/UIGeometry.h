@@ -41,7 +41,14 @@ typedef NS_OPTIONS(NSUInteger, NSDirectionalRectEdge) {
     NSDirectionalRectEdgeTrailing = 8,
     NSDirectionalRectEdgeAll = 15,
 };
-typedef NSUInteger UIDirectionalRectEdge; /* enumerators await measurement */
+typedef NS_OPTIONS(NSUInteger, UIDirectionalRectEdge) {
+    UIDirectionalRectEdgeNone = 0,
+    UIDirectionalRectEdgeTop = 1,
+    UIDirectionalRectEdgeLeading = 2,
+    UIDirectionalRectEdgeBottom = 4,
+    UIDirectionalRectEdgeTrailing = 8,
+    UIDirectionalRectEdgeAll = 15,
+};
 UIKIT_STATIC_INLINE UIEdgeInsets UIEdgeInsetsMake(CGFloat top, CGFloat left, CGFloat bottom, CGFloat right) {
     UIEdgeInsets insets = {top, left, bottom, right};
     return insets;

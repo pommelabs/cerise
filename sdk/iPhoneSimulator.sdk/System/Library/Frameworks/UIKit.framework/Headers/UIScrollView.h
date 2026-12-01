@@ -20,7 +20,10 @@ typedef NS_ENUM(NSInteger, UIScrollViewKeyboardDismissMode) {
     UIScrollViewKeyboardDismissModeOnDragWithAccessory = 3,
     UIScrollViewKeyboardDismissModeInteractiveWithAccessory = 4,
 };
-typedef NSInteger UIScrollViewIndexDisplayMode; /* enumerators await measurement */
+typedef NS_ENUM(NSInteger, UIScrollViewIndexDisplayMode) {
+    UIScrollViewIndexDisplayModeAutomatic = 0,
+    UIScrollViewIndexDisplayModeAlwaysHidden = 1,
+};
 typedef NS_ENUM(NSInteger, UIScrollViewContentInsetAdjustmentBehavior) {
     UIScrollViewContentInsetAdjustmentAutomatic = 0,
     UIScrollViewContentInsetAdjustmentScrollableAxes = 1,

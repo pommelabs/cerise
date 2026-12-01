@@ -34,7 +34,13 @@ typedef NS_ENUM(NSInteger, UIViewContentMode) {
     UIViewContentModeBottomLeft = 11,
     UIViewContentModeBottomRight = 12,
 };
-typedef NSInteger UIViewAnimationTransition; /* enumerators await measurement */
+typedef NS_ENUM(NSInteger, UIViewAnimationTransition) {
+    UIViewAnimationTransitionNone = 0,
+    UIViewAnimationTransitionFlipFromLeft = 1,
+    UIViewAnimationTransitionFlipFromRight = 2,
+    UIViewAnimationTransitionCurlUp = 3,
+    UIViewAnimationTransitionCurlDown = 4,
+};
 typedef NS_OPTIONS(NSUInteger, UIViewAutoresizing) {
     UIViewAutoresizingNone = 0,
     UIViewAutoresizingFlexibleLeftMargin = 1,
@@ -71,8 +77,23 @@ typedef NS_OPTIONS(NSUInteger, UIViewAnimationOptions) {
     UIViewAnimationOptionPreferredFramesPerSecond60 = 0x3000000,
     UIViewAnimationOptionPreferredFramesPerSecond30 = 0x7000000,
 };
-typedef NSUInteger UIViewKeyframeAnimationOptions; /* enumerators await measurement */
-typedef NSUInteger UISystemAnimation; /* enumerators await measurement */
+typedef NS_OPTIONS(NSUInteger, UIViewKeyframeAnimationOptions) {
+    UIViewKeyframeAnimationOptionLayoutSubviews = 1,
+    UIViewKeyframeAnimationOptionAllowUserInteraction = 2,
+    UIViewKeyframeAnimationOptionBeginFromCurrentState = 4,
+    UIViewKeyframeAnimationOptionRepeat = 8,
+    UIViewKeyframeAnimationOptionAutoreverse = 16,
+    UIViewKeyframeAnimationOptionOverrideInheritedDuration = 32,
+    UIViewKeyframeAnimationOptionOverrideInheritedOptions = 0x200,
+    UIViewKeyframeAnimationOptionCalculationModeLinear = 0,
+    UIViewKeyframeAnimationOptionCalculationModeDiscrete = 0x400,
+    UIViewKeyframeAnimationOptionCalculationModePaced = 0x800,
+    UIViewKeyframeAnimationOptionCalculationModeCubic = 3072,
+    UIViewKeyframeAnimationOptionCalculationModeCubicPaced = 0x1000,
+};
+typedef NS_ENUM(NSUInteger, UISystemAnimation) {
+    UISystemAnimationDelete = 0,
+};
 typedef NS_ENUM(NSInteger, UIViewTintAdjustmentMode) {
     UIViewTintAdjustmentModeAutomatic = 0,
     UIViewTintAdjustmentModeNormal = 1,

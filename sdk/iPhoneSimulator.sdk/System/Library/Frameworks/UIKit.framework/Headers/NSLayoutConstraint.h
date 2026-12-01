@@ -29,7 +29,27 @@ typedef NS_ENUM(NSInteger, NSLayoutAttribute) {
     NSLayoutAttributeLastBaseline = 11,
     NSLayoutAttributeFirstBaseline = 12,
 };
-typedef NSUInteger NSLayoutFormatOptions; /* enumerators await measurement */
+typedef NS_OPTIONS(NSUInteger, NSLayoutFormatOptions) {
+    NSLayoutFormatAlignAllLeft = 2,
+    NSLayoutFormatAlignAllRight = 4,
+    NSLayoutFormatAlignAllTop = 8,
+    NSLayoutFormatAlignAllBottom = 16,
+    NSLayoutFormatAlignAllLeading = 32,
+    NSLayoutFormatAlignAllTrailing = 64,
+    NSLayoutFormatAlignAllCenterX = 0x200,
+    NSLayoutFormatAlignAllCenterY = 0x400,
+    NSLayoutFormatAlignAllLastBaseline = 0x800,
+    NSLayoutFormatAlignAllFirstBaseline = 0x1000,
+    NSLayoutFormatAlignAllBaseline = 0x800,
+    NSLayoutFormatAlignmentMask = 65535,
+    NSLayoutFormatDirectionLeadingToTrailing = 0,
+    NSLayoutFormatDirectionLeftToRight = 0x10000,
+    NSLayoutFormatDirectionRightToLeft = 0x20000,
+    NSLayoutFormatDirectionMask = 0x30000,
+    NSLayoutFormatSpacingEdgeToEdge = 0,
+    NSLayoutFormatSpacingBaselineToBaseline = 0x80000,
+    NSLayoutFormatSpacingMask = 0x80000,
+};
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface NSLayoutConstraint : NSObject
 + (NSArray<NSLayoutConstraint *> *)constraintsWithVisualFormat:(NSString *)format options:(NSLayoutFormatOptions)opts metrics:(nullable NSDictionary<NSString *, id> *)metrics views:(NSDictionary<NSString *, id> *)views;

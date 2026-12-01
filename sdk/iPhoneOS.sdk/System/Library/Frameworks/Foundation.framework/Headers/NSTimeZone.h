@@ -4,7 +4,14 @@
 #import <Foundation/NSNotification.h>
 @class NSString, NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSData, NSLocale;
 NS_ASSUME_NONNULL_BEGIN
-typedef NSInteger NSTimeZoneNameStyle; /* enumerators await measurement */
+typedef NS_ENUM(NSInteger, NSTimeZoneNameStyle) {
+    NSTimeZoneNameStyleStandard = 0,
+    NSTimeZoneNameStyleShortStandard = 1,
+    NSTimeZoneNameStyleDaylightSaving = 2,
+    NSTimeZoneNameStyleShortDaylightSaving = 3,
+    NSTimeZoneNameStyleGeneric = 4,
+    NSTimeZoneNameStyleShortGeneric = 5,
+};
 @interface NSTimeZone : NSObject <NSCopying, NSSecureCoding>
 @property (readonly, copy) NSString *name;
 @property (readonly, copy) NSData *data;

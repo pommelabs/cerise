@@ -17,7 +17,12 @@ typedef NS_ENUM(NSUInteger, NSKeyValueChange) {
     NSKeyValueChangeRemoval = 3,
     NSKeyValueChangeReplacement = 4,
 };
-typedef NSUInteger NSKeyValueSetMutationKind; /* enumerators await measurement */
+typedef NS_ENUM(NSUInteger, NSKeyValueSetMutationKind) {
+    NSKeyValueUnionSetMutation = 1,
+    NSKeyValueMinusSetMutation = 2,
+    NSKeyValueIntersectSetMutation = 3,
+    NSKeyValueSetSetMutation = 4,
+};
 typedef NSString *NSKeyValueChangeKey NS_TYPED_ENUM;
 FOUNDATION_EXPORT NSKeyValueChangeKey const NSKeyValueChangeKindKey;
 FOUNDATION_EXPORT NSKeyValueChangeKey const NSKeyValueChangeNewKey;

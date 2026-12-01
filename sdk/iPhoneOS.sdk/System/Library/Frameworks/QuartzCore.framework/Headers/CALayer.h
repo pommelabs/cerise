@@ -24,7 +24,6 @@ typedef NS_OPTIONS(unsigned long, CACornerMask) {
     kCALayerMinXMaxYCorner = 4,
     kCALayerMaxXMaxYCorner = 8,
 };
-typedef unsigned int CAAutoresizingMask; /* enumerators await measurement */
 @interface CALayer : NSObject <NSSecureCoding, CAMediaTiming>
 + (instancetype)layer;
 - (instancetype)init;
