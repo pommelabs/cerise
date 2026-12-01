@@ -115,13 +115,22 @@ def objc_classes(headers):
     return names
 
 
+# Exported for the Swift runtime and other system code that declares them
+# itself, so no header names them.
+LIBSYSTEM_EXTRA = {"___progname", "__Unwind_Resume", "__availability_version_check",
+                   "__dyld_is_objc_constant", "_os_system_version_get_current_version",
+                   "_pthread_key_init_np"}
+LIBOBJC_EXTRA = {"__objc_rootAutorelease", "_objc_readClassPair"}
+
 c = symbols(["_darwin.h"], declared("_darwin.h", "c"), "c")
 c |= symbols(["dispatch/dispatch.h"], declared("dispatch/dispatch.h", "c") - declared("_darwin.h", "c"), "c")
 objc_names = declared("objc/runtime.h", "objective-c") | declared("objc/message.h", "objective-c")
-objc = symbols(["objc/runtime.h", "objc/message.h"], objc_names, "objective-c")
+objc_names |= declared("objc/objc-sync.h", "objective-c")
+objc = symbols(["objc/runtime.h", "objc/message.h", "objc/objc-sync.h"], objc_names, "objective-c") | LIBOBJC_EXTRA
 fw = os.path.join(sdk, "System", "Library", "Frameworks")
 cf_names = declared("CoreFoundation.framework/Headers/CoreFoundation.h", "c", fw) - declared("_darwin.h", "c")
 cf = symbols(["CoreFoundation/CoreFoundation.h"], cf_names, "c")
+c |= LIBSYSTEM_EXTRA
 lib = os.path.join(sdk, "usr", "lib")
 print(f"libSystem: +{update(os.path.join(lib, 'libSystem.B.tbd'), c)}")
 print(f"libobjc: +{update(os.path.join(lib, 'libobjc.A.tbd'), objc)}")

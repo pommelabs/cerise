@@ -7,6 +7,7 @@
 #include <TargetConditionals.h>
 #include <alloca.h>
 #include <arpa/inet.h>
+#include <crt_externs.h>
 #include <ctype.h>
 #include <dirent.h>
 #include <dlfcn.h>
