@@ -3,7 +3,6 @@ module Darwin [system] [extern_c] {
     header "stdio.h"
     header "stdlib.h"
     header "string.h"
-    header "stdint.h"
     export *
   }
   module sys_types {
@@ -22,3 +21,12 @@ module Darwin [system] [extern_c] {
   link "System"
   export *
 }
+
+// Separate from Darwin so that clang's own <stdint.h>, which is its own module
+// and includes this one with #include_next, doesn't form a cycle with Darwin.
+module _DarwinStdint [system] [extern_c] {
+  header "stdint.h"
+  export *
+}
+
+extern module ObjectiveC "objc/module.modulemap"

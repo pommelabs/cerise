@@ -3,7 +3,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class UIWindow, UIScene, UISceneSession, UISceneConfiguration, UISceneConnectionOptions;
 @protocol UIApplicationDelegate;
 
-typedef NSString *UIApplicationLaunchOptionsKey NS_TYPED_ENUM;
+typedef NSString *UIApplicationLaunchOptionsKey NS_TYPED_ENUM NS_SWIFT_NAME(UIApplication.LaunchOptionsKey);
 
 @interface UIApplication : UIResponder
 @property (class, nonatomic, readonly) UIApplication *sharedApplication;
@@ -28,5 +28,5 @@ typedef NSString *UIApplicationLaunchOptionsKey NS_TYPED_ENUM;
 @property (nullable, nonatomic, strong) UIWindow *window;
 @end
 
-UIKIT_EXTERN int UIApplicationMain(int argc, char * _Nullable argv[_Nonnull], NSString * _Nullable principalClassName, NSString * _Nullable delegateClassName);
+UIKIT_EXTERN int UIApplicationMain(int argc, char * _Nullable argv[_Nonnull], NSString * _Nullable principalClassName, NSString * _Nullable delegateClassName) NS_REFINED_FOR_SWIFT;
 NS_ASSUME_NONNULL_END

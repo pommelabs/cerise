@@ -1,4 +1,5 @@
-/* cerise: availability annotations. Accepted and ignored for now. */
+/* cerise: availability annotations (accepted and ignored for now) and Swift
+   import annotations. */
 #ifndef __CERISE_AVAILABILITY__
 #define __CERISE_AVAILABILITY__
 
@@ -16,9 +17,11 @@
 #define API_DEPRECATED(...)
 #define NS_AVAILABLE_IOS(v)
 #define NS_DEPRECATED_IOS(...)
-#define NS_SWIFT_NAME(n)
-#define NS_SWIFT_UNAVAILABLE(m)
-#define NS_REFINED_FOR_SWIFT
-#define NS_SWIFT_UI_ACTOR
+#define NS_SWIFT_NAME(n) __attribute__((swift_name(#n)))
+#define NS_SWIFT_UNAVAILABLE(m) __attribute__((availability(swift, unavailable, message=m)))
+#define NS_REFINED_FOR_SWIFT __attribute__((swift_private))
+#define NS_SWIFT_UI_ACTOR __attribute__((swift_attr("@UIActor")))
+#define NS_SWIFT_SENDABLE __attribute__((swift_attr("@Sendable")))
+#define NS_SWIFT_NONISOLATED __attribute__((swift_attr("nonisolated")))
 
 #endif

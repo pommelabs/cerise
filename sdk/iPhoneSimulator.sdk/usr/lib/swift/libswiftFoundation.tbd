@@ -1,0 +1,77 @@
+{
+ "main_library": {
+  "compatibility_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "current_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "exported_symbols": [
+   {
+    "data": {
+     "global": [
+      "__swift_FORCE_LOAD_$_swiftFoundation"
+     ]
+    },
+    "text": {
+     "global": [
+      "_$s10Foundation18_cerisePlaceholderys5NeverOs12StaticStringVF",
+      "_$sSD10FoundationE19_bridgeToObjectiveCSo12NSDictionaryCyF",
+      "_$sSD10FoundationE26_forceBridgeFromObjectiveC_6resultySo12NSDictionaryC_SDyxq_GSgztFZ",
+      "_$sSD10FoundationE34_conditionallyBridgeFromObjectiveC_6resultSbSo12NSDictionaryC_SDyxq_GSgztFZ",
+      "_$sSD10FoundationE36_unconditionallyBridgeFromObjectiveCySDyxq_GSo12NSDictionaryCSgFZ",
+      "_$sSDyxq_Gs21_ObjectiveCBridgeable10FoundationMc",
+      "_$sSS10FoundationE19_bridgeToObjectiveCSo8NSStringCyF",
+      "_$sSS10FoundationE26_forceBridgeFromObjectiveC_6resultySo8NSStringC_SSSgztFZ",
+      "_$sSS10FoundationE34_conditionallyBridgeFromObjectiveC_6resultSbSo8NSStringC_SSSgztFZ",
+      "_$sSS10FoundationE36_unconditionallyBridgeFromObjectiveCySSSo8NSStringCSgFZ",
+      "_$sSS10FoundationEySSSo8NSStringCcfC",
+      "_$sSSs21_ObjectiveCBridgeable10FoundationMc",
+      "_$sSa10FoundationE19_bridgeToObjectiveCSo7NSArrayCyF",
+      "_$sSa10FoundationE26_forceBridgeFromObjectiveC_6resultySo7NSArrayC_SayxGSgztFZ",
+      "_$sSa10FoundationE34_conditionallyBridgeFromObjectiveC_6resultSbSo7NSArrayC_SayxGSgztFZ",
+      "_$sSa10FoundationE36_unconditionallyBridgeFromObjectiveCySayxGSo7NSArrayCSgFZ",
+      "_$sSayxGs21_ObjectiveCBridgeable10FoundationMc",
+      "_$sSh10FoundationE19_bridgeToObjectiveCSo5NSSetCyF",
+      "_$sSh10FoundationE26_forceBridgeFromObjectiveC_6resultySo5NSSetC_ShyxGSgztFZ",
+      "_$sSh10FoundationE34_conditionallyBridgeFromObjectiveC_6resultSbSo5NSSetC_ShyxGSgztFZ",
+      "_$sSh10FoundationE36_unconditionallyBridgeFromObjectiveCyShyxGSo5NSSetCSgFZ",
+      "_$sShyxGs21_ObjectiveCBridgeable10FoundationMc",
+      "_$sSs10FoundationE19_bridgeToObjectiveCSo8NSStringCyF",
+      "_$sSs10FoundationE26_forceBridgeFromObjectiveC_6resultySo8NSStringC_SsSgztFZ",
+      "_$sSs10FoundationE34_conditionallyBridgeFromObjectiveC_6resultSbSo8NSStringC_SsSgztFZ",
+      "_$sSs10FoundationE36_unconditionallyBridgeFromObjectiveCySsSo8NSStringCSgFZ",
+      "_$sSss21_ObjectiveCBridgeable10FoundationMc"
+     ]
+    }
+   }
+  ],
+  "flags": [
+   {
+    "attributes": [
+     "not_app_extension_safe"
+    ]
+   }
+  ],
+  "install_names": [
+   {
+    "name": "/usr/lib/swift/libswiftFoundation.dylib"
+   }
+  ],
+  "target_info": [
+   {
+    "min_deployment": "15.0",
+    "target": "arm64-ios-simulator"
+   },
+   {
+    "min_deployment": "15.0",
+    "target": "x86_64-ios-simulator"
+   }
+  ]
+ },
+ "tapi_tbd_version": 5
+}

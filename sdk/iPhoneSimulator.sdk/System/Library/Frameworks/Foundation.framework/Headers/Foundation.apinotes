@@ -1,0 +1,17 @@
+# Swift import rules for Foundation (written for cerise).
+# SwiftBridge makes the importer present these classes as Swift's own
+# value types, through the Foundation overlay's _ObjectiveCBridgeable
+# conformances (swift/overlays/Foundation/Bridging.swift).
+---
+Name: Foundation
+Classes:
+- Name: NSString
+  SwiftBridge: Swift.String
+- Name: NSArray
+  SwiftBridge: Swift.Array
+- Name: NSDictionary
+  SwiftBridge: Swift.Dictionary
+- Name: NSSet
+  SwiftBridge: Swift.Set
+- Name: NSBundle
+  SwiftName: Bundle

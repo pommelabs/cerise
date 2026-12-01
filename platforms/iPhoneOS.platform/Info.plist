@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AdditionalInfo</key>
+	<dict>
+		<key>CFBundleSupportedPlatforms</key>
+		<array>
+			<string>iPhoneOS</string>
+		</array>
+		<key>DTCompiler</key>
+		<string>$(GCC_VERSION)</string>
+		<key>DTPlatformName</key>
+		<string>iphoneos</string>
+		<key>DTPlatformVersion</key>
+		<string>27.2</string>
+		<key>DTSDKName</key>
+		<string>$(SDK_NAME)</string>
+		<key>MinimumOSVersion</key>
+		<string>$($(DEPLOYMENT_TARGET_SETTING_NAME))</string>
+	</dict>
+	<key>DefaultProperties</key>
+	<dict>
+		<key>DEFAULT_COMPILER</key>
+		<string>com.apple.compilers.llvm.clang.1_0</string>
+		<key>DEPLOYMENT_TARGET_SETTING_NAME</key>
+		<string>IPHONEOS_DEPLOYMENT_TARGET</string>
+		<key>PLATFORM_NAME</key>
+		<string>iphoneos</string>
+	</dict>
+	<key>Description</key>
+	<string>iOS</string>
+	<key>FamilyDisplayName</key>
+	<string>iOS</string>
+	<key>FamilyIdentifier</key>
+	<string>ios</string>
+	<key>FamilyName</key>
+	<string>iOS</string>
+	<key>Identifier</key>
+	<string>com.apple.platform.iphoneos</string>
+	<key>Name</key>
+	<string>iphoneos</string>
+	<key>Type</key>
+	<string>Platform</string>
+	<key>Version</key>
+	<string>27.2</string>
+</dict>
+</plist>

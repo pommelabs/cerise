@@ -1,0 +1,5 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -disable-objc-attr-requires-foundation-module -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftSwiftOnoneSupport -parse-stdlib -language-mode 5 -O -library-level api -enable-experimental-feature AllowUnsafeAttribute -module-name SwiftOnoneSupport
+// swift-module-flags-ignorable: -strict-memory-safety -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Swift

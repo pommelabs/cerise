@@ -1,0 +1,45 @@
+{
+ "main_library": {
+  "compatibility_versions": [
+   {
+    "version": "0.0.0"
+   }
+  ],
+  "current_versions": [
+   {
+    "version": "0.0.0"
+   }
+  ],
+  "exported_symbols": [
+   {
+    "data": {
+     "global": [
+      "__swift_FORCE_LOAD_$_swiftSwiftOnoneSupport"
+     ]
+    },
+    "text": {
+     "global": []
+    }
+   }
+  ],
+  "flags": [
+   {
+    "attributes": [
+     "not_app_extension_safe"
+    ]
+   }
+  ],
+  "install_names": [
+   {
+    "name": "/usr/lib/swift/libswiftSwiftOnoneSupport.dylib"
+   }
+  ],
+  "target_info": [
+   {
+    "min_deployment": "15.0",
+    "target": "arm64-ios"
+   }
+  ]
+ },
+ "tapi_tbd_version": 5
+}

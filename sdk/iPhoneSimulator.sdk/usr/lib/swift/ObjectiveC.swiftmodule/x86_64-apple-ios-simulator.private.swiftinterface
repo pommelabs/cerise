@@ -1,0 +1,97 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftObjectiveC -language-mode 5 -O -library-level api -disable-objc-attr-requires-foundation-module -module-name ObjectiveC
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+@_exported import ObjectiveC
+import Swift
+import _Concurrency
+import _SwiftConcurrencyShims
+@frozen public struct ObjCBool : Swift::ExpressibleByBooleanLiteral {
+  @usableFromInline
+  internal var _value: Swift::Bool
+  @_transparent public init(_ value: Swift::Bool) {
+    self._value = value
+  }
+  @_transparent public var boolValue: Swift::Bool {
+    @_transparent get {
+    return _value
+  }
+  }
+  @_transparent public init(booleanLiteral value: Swift::Bool) {
+    self.init(value)
+  }
+  public typealias BooleanLiteralType = Swift::Bool
+}
+extension ObjectiveC::ObjCBool : Swift::CustomReflectable {
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension ObjectiveC::ObjCBool : Swift::CustomStringConvertible {
+  public var description: Swift::String {
+    get
+  }
+}
+@inlinable public func _convertBoolToObjCBool(_ x: Swift::Bool) -> ObjectiveC::ObjCBool {
+  return ObjCBool(x)
+}
+@inlinable public func _convertObjCBoolToBool(_ x: ObjectiveC::ObjCBool) -> Swift::Bool {
+  return x.boolValue
+}
+@frozen public struct Selector : Swift::ExpressibleByStringLiteral {
+  internal var ptr: Swift::OpaquePointer
+  public init(_ str: Swift::String)
+  public init(stringLiteral value: Swift::String)
+  public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+  public typealias StringLiteralType = Swift::String
+  public typealias UnicodeScalarLiteralType = Swift::String
+}
+extension ObjectiveC::Selector : Swift::Equatable, Swift::Hashable {
+  public static func == (a: ObjectiveC::Selector, b: ObjectiveC::Selector) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension ObjectiveC::Selector : Swift::CustomStringConvertible {
+  public var description: Swift::String {
+    get
+  }
+}
+extension Swift::String {
+  public init(_sel: ObjectiveC::Selector)
+}
+extension ObjectiveC::Selector : Swift::CustomReflectable {
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+@frozen public struct NSZone {
+  internal var pointer: Swift::OpaquePointer
+}
+public func autoreleasepool<Result>(invoking body: () throws -> Result) rethrows -> Result
+@available(*, unavailable, message: "Use 'Bool' value 'true' instead")
+public var YES: ObjectiveC::ObjCBool {
+  get
+}
+@available(*, unavailable, message: "Use 'Bool' value 'false' instead")
+public var NO: ObjectiveC::ObjCBool {
+  get
+}
+extension ObjectiveC::NSObject : Swift::Equatable, Swift::Hashable {
+  public static func == (lhs: ObjectiveC::NSObject, rhs: ObjectiveC::NSObject) -> Swift::Bool
+  @nonobjc public var hashValue: Swift::Int {
+    get
+  }
+  public func hash(into hasher: inout Swift::Hasher)
+  public func _rawHashValue(seed: Swift::Int) -> Swift::Int
+}
+extension ObjectiveC::NSObject : Swift::CVarArg {
+  public var _cVarArgEncoding: [Swift::Int] {
+    get
+  }
+}
+extension ObjectiveC::ObjCBool : Swift::Sendable {}
+extension ObjectiveC::ObjCBool : Swift::BitwiseCopyable {}
+extension ObjectiveC::Selector : Swift::BitwiseCopyable {}
+extension ObjectiveC::NSZone : Swift::BitwiseCopyable {}

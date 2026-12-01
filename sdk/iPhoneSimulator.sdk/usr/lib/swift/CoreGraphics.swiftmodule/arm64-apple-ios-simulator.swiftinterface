@@ -1,0 +1,44 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name CoreGraphics
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+@_exported import CoreGraphics
+import Swift
+import _Concurrency
+import _SwiftConcurrencyShims
+public typealias CGFloat = Swift::Double
+extension CoreGraphics::CGPoint {
+  @_transparent public static var zero: CoreGraphics::CGPoint {
+    @_transparent get { CGPoint(x: 0.0, y: 0.0) }
+  }
+  @_transparent public init(x: Swift::Int, y: Swift::Int) {
+    self.init(x: CGFloat(x), y: CGFloat(y))
+  }
+}
+extension CoreGraphics::CGSize {
+  @_transparent public static var zero: CoreGraphics::CGSize {
+    @_transparent get { CGSize(width: 0.0, height: 0.0) }
+  }
+  @_transparent public init(width: Swift::Int, height: Swift::Int) {
+    self.init(width: CGFloat(width), height: CGFloat(height))
+  }
+}
+extension CoreGraphics::CGVector {
+  @_transparent public static var zero: CoreGraphics::CGVector {
+    @_transparent get { CGVector(dx: 0.0, dy: 0.0) }
+  }
+  @_transparent public init(dx: Swift::Int, dy: Swift::Int) {
+    self.init(dx: CGFloat(dx), dy: CGFloat(dy))
+  }
+}
+extension CoreGraphics::CGRect {
+  @_transparent public static var zero: CoreGraphics::CGRect {
+    @_transparent get { CGRect(x: 0.0, y: 0.0, width: 0.0, height: 0.0) }
+  }
+  @_transparent public init(x: CoreGraphics::CGFloat, y: CoreGraphics::CGFloat, width: CoreGraphics::CGFloat, height: CoreGraphics::CGFloat) {
+    self.init(origin: CGPoint(x: x, y: y), size: CGSize(width: width, height: height))
+  }
+  @_transparent public init(x: Swift::Int, y: Swift::Int, width: Swift::Int, height: Swift::Int) {
+    self.init(origin: CGPoint(x: x, y: y), size: CGSize(width: width, height: height))
+  }
+}

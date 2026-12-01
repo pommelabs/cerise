@@ -1,0 +1,21 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftUIKit -language-mode 5 -O -library-level api -module-name UIKit
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+import Swift
+@_exported import UIKit
+import _Concurrency
+import _SwiftConcurrencyShims
+public func UIApplicationMain(_ argc: Swift::Int32, _ argv: Swift::UnsafeMutablePointer<Swift::UnsafeMutablePointer<Swift::Int8>>!, _ principalClassName: Swift::String?, _ delegateClassName: Swift::String?) -> Swift::Int32
+@_alwaysEmitIntoClient public func UIApplicationMain(_ argc: Swift::Int32, _ argv: Swift::UnsafeMutablePointer<Swift::UnsafeMutablePointer<Swift::CChar>?>, _ principalClassName: Swift::String?, _ delegateClassName: Swift::String?) -> Swift::Int32 {
+  let cStrings = UnsafeMutableRawPointer(argv)
+    .assumingMemoryBound(to: UnsafeMutablePointer<Int8>.self)
+  return UIApplicationMain(argc, cStrings, principalClassName, delegateClassName)
+}
+extension UIKit::UIApplicationDelegate {
+  @_alwaysEmitIntoClient public static func main() {
+    _ = UIApplicationMain(
+      CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(self))
+  }
+}

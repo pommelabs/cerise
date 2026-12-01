@@ -20,6 +20,13 @@ There are two SDKs, as on a Mac: `sdk/iPhoneOS.sdk` for devices and
 share every header; edit `iPhoneOS.sdk` and run `scripts/make-simulator-sdk.sh`
 to regenerate the simulator SDK.
 
+`platforms/` describes the two platforms the way Xcode's developer directory
+does (`<Platform>.platform/Info.plist`), and each SDK has an
+`SDKSettings.plist` next to its `SDKSettings.json`. Build systems that read
+Xcode's layout, such as Swift Build, need these. They are generated from
+`SDKSettings.json` by `scripts/make-platform-files.py`, which
+`make-simulator-sdk.sh` runs.
+
 banane, Pomme Labs' Xcode-compatible build tools, uses cerise as its SDK.
 pomme, the iOS simulator, uses its runtime half in [`runtime/`](runtime): real
 implementations behind these interfaces.
