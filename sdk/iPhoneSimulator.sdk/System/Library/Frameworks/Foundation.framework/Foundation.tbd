@@ -18,6 +18,6 @@ exports:
                        _NSPOSIXErrorDomain, _NSRecoveryAttempterErrorKey, _NSSelectorFromString,
                        _NSStringEncodingErrorKey, _NSStringFromClass, _NSStringFromSelector,
                        _NSURLErrorKey, _NSUnderlyingErrorKey ]
-    objc-classes:    [ NSArray, NSBundle, NSDictionary, NSError, NSMutableArray,
+    objc-classes:    [ NSArray, NSBundle, NSCoder, NSDictionary, NSError, NSMutableArray,
                        NSMutableDictionary, NSMutableSet, NSMutableString, NSSet, NSString ]
 ...
