@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Adds every function and extern variable the C headers declare to the
-export lists of libSystem.B.tbd, libobjc.A.tbd, CoreFoundation.tbd and
-Foundation.tbd in sdk/iPhoneOS.sdk, and every class Foundation's headers
-define to Foundation's objc-classes.
+export lists of libSystem.B.tbd, libobjc.A.tbd and the .tbd of each
+framework in sdk/iPhoneOS.sdk (CoreFoundation, CoreGraphics, Foundation,
+QuartzCore, UIKit), and every class an Objective-C framework's headers
+define to that framework's objc-classes.
 
 Usage: scripts/export-c-symbols.py <clang> [<llvm-nm>]
 
 It asks clang for the declarations (AST dump of usr/include/_darwin.h, objc/
-and CoreFoundation.h), takes the address of each one in a C file, compiles that for arm64
+and the framework umbrellas), takes the address of each one in a C file, compiles that for arm64
 iOS and reads the undefined symbols back, so asm labels such as
 realpath$DARWIN_EXTSN come out exactly as callers will reference them.
 Existing entries are kept. Run scripts/make-simulator-sdk.sh afterwards.
@@ -138,12 +139,23 @@ c |= LIBSYSTEM_EXTRA
 lib = os.path.join(sdk, "usr", "lib")
 print(f"libSystem: +{update(os.path.join(lib, 'libSystem.B.tbd'), c)}")
 print(f"libobjc: +{update(os.path.join(lib, 'libobjc.A.tbd'), objc)}")
-fnd_h = os.path.join(fw, "Foundation.framework", "Headers")
-fnd_names = (declared("Foundation.framework/Headers/Foundation.h", "objective-c", fw)
-             - declared("CoreFoundation.framework/Headers/CoreFoundation.h", "objective-c", fw)
-             - declared("CoreGraphics.framework/Headers/CoreGraphics.h", "objective-c", fw)
-             - declared("dispatch/dispatch.h", "objective-c") - objc_names)
-fnd = symbols(["Foundation/Foundation.h"], fnd_names, "objective-c")
-fnd_tbd = os.path.join(fw, "Foundation.framework", "Foundation.tbd")
-print(f"Foundation: +{update(fnd_tbd, fnd)} symbols, +{update(fnd_tbd, objc_classes([fnd_h]), 'objc-classes')} classes")
 print(f"CoreFoundation: +{update(os.path.join(fw, 'CoreFoundation.framework', 'CoreFoundation.tbd'), cf)}")
+
+# Frameworks above CoreFoundation, in dependency order: (name, language).
+# Each exports what its umbrella declares minus everything below it.
+FRAMEWORKS = [("CoreGraphics", "c"), ("Foundation", "objective-c"),
+              ("QuartzCore", "objective-c"), ("UIKit", "objective-c")]
+below = (declared("CoreFoundation.framework/Headers/CoreFoundation.h", "objective-c", fw)
+         | declared("dispatch/dispatch.h", "objective-c") | objc_names)
+for name, lang in FRAMEWORKS:
+    umbrella = f"{name}.framework/Headers/{name}.h"
+    if not os.path.exists(os.path.join(fw, umbrella)):
+        continue
+    names = declared(umbrella, "objective-c", fw)
+    syms = symbols([f"{name}/{name}.h"], names - below, "objective-c")
+    below |= names
+    tbd = os.path.join(fw, f"{name}.framework", f"{name}.tbd")
+    line = f"{name}: +{update(tbd, syms)} symbols"
+    if lang == "objective-c":
+        line += f", +{update(tbd, objc_classes([os.path.join(fw, name + '.framework', 'Headers')]), 'objc-classes')} classes"
+    print(line)
