@@ -1,0 +1,12 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios ]
+install-name:    '/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics'
+current-version: 26.0
+exports:
+  - targets:         [ arm64-ios ]
+    symbols:         [ _CGPointZero, _CGRectEqualToRect, _CGRectGetHeight, _CGRectGetMaxX,
+                       _CGRectGetMaxY, _CGRectGetMidX, _CGRectGetMidY, _CGRectGetMinX,
+                       _CGRectGetMinY, _CGRectGetWidth, _CGRectInfinite, _CGRectInset,
+                       _CGRectNull, _CGRectZero, _CGSizeZero ]
+...
