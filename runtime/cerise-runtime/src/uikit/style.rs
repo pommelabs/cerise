@@ -97,6 +97,16 @@ fn color_with_rgba(m: &mut dyn Machine) -> Result<()> {
     ret(m, objc::autorelease(new_color(c)))
 }
 
+/// `+colorNamed:` and `+colorNamed:inBundle:compatibleWithTraitCollection:`:
+/// a colour from the main bundle's asset catalog, or nil.
+fn color_named(m: &mut dyn Machine) -> Result<()> {
+    let name = foundation::string_value(m.x(2)).unwrap_or_default();
+    match crate::assets::color(&name) {
+        Some(c) => ret(m, objc::autorelease(new_color(c))),
+        None => ret(m, 0),
+    }
+}
+
 fn color_with_white(m: &mut dyn Machine) -> Result<()> {
     let (w, a) = (m.d(0), m.d(1));
     ret(m, objc::autorelease(new_color(Color::rgba(w, w, w, a))))
@@ -188,6 +198,12 @@ pub(crate) fn setup() {
     let color = objc::define_class("UIColor", Some(nsobject), true);
     objc::add_class_method(color, "colorWithRed:green:blue:alpha:", color_with_rgba);
     objc::add_class_method(color, "colorWithWhite:alpha:", color_with_white);
+    objc::add_class_method(color, "colorNamed:", color_named);
+    objc::add_class_method(
+        color,
+        "colorNamed:inBundle:compatibleWithTraitCollection:",
+        color_named,
+    );
     objc::add_method(color, "initWithRed:green:blue:alpha:", color_init_rgba);
     objc::add_method(color, "copyWithZone:", immutable_copy);
     for (sel, c) in [

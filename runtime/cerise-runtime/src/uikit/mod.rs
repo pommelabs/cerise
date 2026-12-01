@@ -1,5 +1,5 @@
 //! UIKit: application and scene life cycle, windows, views, view
-//! controllers, labels, colours, fonts and the screen.
+//! controllers, labels, images, colours, fonts and the screen.
 //!
 //! Behaviour follows Apple's public UIKit documentation and what apps can
 //! observe from the outside. Drawing goes through [`crate::graphics`].
@@ -10,6 +10,7 @@ use crate::graphics::{Point, Rect, Size};
 use crate::objc::{self, Id};
 
 pub mod app;
+pub mod image;
 pub mod style;
 pub mod view;
 
@@ -79,5 +80,6 @@ pub(crate) fn store_strong(slot: &mut Id, new: Id) -> Id {
 pub(crate) fn setup() {
     style::setup();
     view::setup();
+    image::setup();
     app::setup();
 }

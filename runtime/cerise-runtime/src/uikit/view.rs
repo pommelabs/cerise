@@ -11,7 +11,7 @@ use crate::foundation;
 use crate::graphics::{Color, DrawOp, Glyph, Point, Rect, Size, ViewNode};
 use crate::objc::{self, Class, Id, Payload};
 use crate::text;
-use crate::uikit::style;
+use crate::uikit::{image, style};
 
 // UIViewAutoresizing
 const FLEX_LEFT: u64 = 1 << 0;
@@ -43,6 +43,8 @@ pub struct ViewData {
     pub needs_layout: bool,
     pub label: Option<LabelData>,
     pub window: Option<WindowData>,
+    /// `Some` for image views: the `UIImage`, retained.
+    pub image: Option<Id>,
 }
 
 impl Default for ViewData {
@@ -63,6 +65,7 @@ impl Default for ViewData {
             needs_layout: true,
             label: None,
             window: None,
+            image: None,
         }
     }
 }
@@ -93,6 +96,7 @@ impl Payload for ViewData {
         if let Some(w) = &self.window {
             refs.push(w.root);
         }
+        refs.extend(self.image);
         refs
     }
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
@@ -201,6 +205,11 @@ fn view_init_with_frame(m: &mut dyn Machine) -> Result<()> {
                 alignment: 4,
                 lines: 1,
             });
+        });
+    }
+    if objc::is_kind_of(obj, "UIImageView") {
+        view(obj, |v| {
+            v.image.get_or_insert(0);
         });
     }
     if objc::is_kind_of(obj, "UIWindow") {
@@ -780,7 +789,7 @@ fn label_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<
 /// Appends the drawing for `obj` and its subviews, whose superview's
 /// coordinate origin is at `origin` on screen.
 pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
-    let (frame, bounds_origin, background, own_alpha, hidden, clips, subviews, is_label) =
+    let (frame, bounds_origin, background, own_alpha, hidden, clips, subviews, is_label, is_image) =
         view(obj, |v| {
             (
                 v.frame,
@@ -791,6 +800,7 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
                 v.clips,
                 v.subviews.clone(),
                 v.label.is_some(),
+                v.image.is_some(),
             )
         });
     let alpha = alpha * own_alpha;
@@ -815,6 +825,9 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     } else {
         clip
     };
+    if is_image {
+        image::image_view_ops(obj, rect, alpha, clip, ops);
+    }
     if is_label {
         label_ops(obj, rect, alpha, clip, ops);
     }
@@ -829,7 +842,7 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
 
 /// Snapshot of `obj`'s subtree for automation.
 pub(crate) fn snapshot(obj: Id, origin: Point) -> ViewNode {
-    let (frame, bounds_origin, background, hidden, subviews, is_label) = view(obj, |v| {
+    let (frame, bounds_origin, background, hidden, subviews, is_label, image) = view(obj, |v| {
         (
             v.frame,
             v.bounds_origin,
@@ -837,6 +850,7 @@ pub(crate) fn snapshot(obj: Id, origin: Point) -> ViewNode {
             v.hidden,
             v.subviews.clone(),
             v.label.is_some(),
+            v.image,
         )
     });
     let rect = frame.offset(origin.x, origin.y);
@@ -849,6 +863,7 @@ pub(crate) fn snapshot(obj: Id, origin: Point) -> ViewNode {
         frame: rect,
         background: style::color_value(background),
         text: is_label.then(|| label_style(obj).text),
+        image: image.and_then(image::image_name),
         hidden,
         subviews: subviews.into_iter().map(|s| snapshot(s, inner)).collect(),
     }

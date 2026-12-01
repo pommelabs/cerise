@@ -14,6 +14,7 @@
 //! Clean-room: written from Apple's public documentation and the observable
 //! behaviour of public APIs, never from Apple's SDKs or runtime binaries.
 
+pub mod assets;
 pub mod coregraphics;
 pub mod env;
 pub mod exports;
@@ -42,5 +43,6 @@ pub fn setup() {
 /// and records the device, the app's Info.plist and the front end.
 pub fn start(env: env::Environment) {
     setup();
+    assets::reset();
     env::install(env);
 }
