@@ -78,7 +78,6 @@ fn functions() -> Vec<(&'static str, HostFn)> {
             "_objc_setProperty_nonatomic_copy",
             objc::objc_set_property_copy,
         ),
-        ("_objc_getClass", objc::objc_get_class),
         ("_object_getClass", objc::object_get_class),
         ("_object_getClassName", objc::object_get_class_name),
         ("_class_getName", objc::class_get_name),
@@ -147,7 +146,11 @@ fn build() -> HashMap<String, Export> {
     {
         crate::setup();
         let mut t = HashMap::new();
-        for (name, f) in functions() {
+        for (name, f) in functions()
+            .into_iter()
+            .chain(objc::functions())
+            .chain(crate::libsystem::functions())
+        {
             t.insert(
                 name.to_owned(),
                 Export::Function(cerise_abi::register(name, f)),
@@ -179,7 +182,7 @@ fn build() -> HashMap<String, Export> {
                 pointer_data(uikit::app::role_string(uikit::app::ROLE_EXTERNAL_DISPLAY)),
             ),
         ];
-        for (name, addr) in data {
+        for (name, addr) in data.into_iter().chain(crate::libsystem::data()) {
             t.insert(name.to_owned(), Export::Data(addr));
         }
         for name in objc::class_names() {

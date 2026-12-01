@@ -1,0 +1,324 @@
+//! What dyld answers at run time: the loaded images, their sections and
+//! symbols (`dladdr`, `dlsym`, `getsectiondata`), image-load callbacks and
+//! thread-local variables.
+//!
+//! The loader (pomme) maps the images and tells the runtime about each one
+//! with [`add_image`], before any of their code runs.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+use cerise_abi::{HostFn, Machine, Result};
+
+use super::ret;
+use crate::mem;
+use crate::objc::Section;
+
+/// A mapped image, as the loader describes it.
+#[derive(Debug, Clone)]
+pub struct Image {
+    /// The names the image can be opened by: its install name and its file
+    /// path. The first is what `dladdr` reports.
+    pub names: Vec<String>,
+    /// Address of the Mach-O header.
+    pub header: u64,
+    /// How far the image moved from its preferred address.
+    pub slide: u64,
+    pub sections: Vec<Section>,
+    /// Exported symbols (with their leading underscore) and addresses.
+    pub exports: HashMap<String, u64>,
+}
+
+struct Entry {
+    image: Image,
+    /// One past the image's last mapped section.
+    end: u64,
+    /// `names[0]` as a C string.
+    name: u64,
+    /// The image's thread-local variables (one thread, so one block).
+    tlv: Option<u64>,
+}
+
+#[derive(Default)]
+struct Registry {
+    images: Vec<Entry>,
+    error: Option<u64>,
+}
+
+thread_local! {
+    static REGISTRY: RefCell<Registry> = RefCell::new(Registry::default());
+    /// The handle `dlopen` returns for libraries cerise implements.
+    static CERISE: u64 = mem::leak(16);
+}
+
+/// Tells the runtime about a mapped image.
+pub fn add_image(image: Image) {
+    let end = image
+        .sections
+        .iter()
+        .map(|s| s.addr + s.size)
+        .max()
+        .unwrap_or(image.header)
+        .max(image.header + 1);
+    let name = mem::leak_cstr(image.names.first().map_or("", |s| s.as_str()));
+    REGISTRY.with(|r| {
+        r.borrow_mut().images.push(Entry {
+            image,
+            end,
+            name,
+            tlv: None,
+        })
+    });
+}
+
+pub(super) fn reset() {
+    REGISTRY.with(|r| *r.borrow_mut() = Registry::default());
+}
+
+fn with<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
+    REGISTRY.with(|r| f(&mut r.borrow_mut()))
+}
+
+pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
+    vec![
+        ("_dlopen", dlopen),
+        ("_dlclose", |m| ret(m, 0)),
+        ("_dlsym", dlsym),
+        ("_dlerror", dlerror),
+        ("_dladdr", dladdr),
+        ("_getsectiondata", getsectiondata),
+        ("__dyld_image_count", |m| {
+            ret(m, with(|r| r.images.len() as u64))
+        }),
+        ("__dyld_get_image_header", |m| {
+            let i = m.x(0) as usize;
+            ret(m, with(|r| r.images.get(i).map_or(0, |e| e.image.header)))
+        }),
+        ("__dyld_get_image_name", |m| {
+            let i = m.x(0) as usize;
+            ret(m, with(|r| r.images.get(i).map_or(0, |e| e.name)))
+        }),
+        ("__dyld_get_image_vmaddr_slide", |m| {
+            let i = m.x(0) as usize;
+            ret(m, with(|r| r.images.get(i).map_or(0, |e| e.image.slide)))
+        }),
+        ("__dyld_register_func_for_add_image", register_add_image),
+        ("__dyld_register_func_for_remove_image", |_| Ok(())),
+        ("_objc_addLoadImageFunc", add_load_image_func),
+        ("__tlv_bootstrap", tlv_bootstrap),
+        ("__tlv_atexit", |_| Ok(())),
+    ]
+}
+
+const RTLD_NEXT: u64 = -1i64 as u64;
+const RTLD_DEFAULT: u64 = -2i64 as u64;
+const RTLD_SELF: u64 = -3i64 as u64;
+const RTLD_MAIN_ONLY: u64 = -5i64 as u64;
+
+fn set_error(message: &str) {
+    let p = mem::leak_cstr(message);
+    with(|r| r.error = Some(p));
+}
+
+fn file_name(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+fn dlopen(m: &mut dyn Machine) -> Result<()> {
+    let p = m.x(0);
+    if p == 0 {
+        return ret(m, RTLD_DEFAULT);
+    }
+    // SAFETY: a C string.
+    let path = unsafe { mem::cstr(p) };
+    let found = with(|r| {
+        r.images
+            .iter()
+            .find(|e| {
+                e.image
+                    .names
+                    .iter()
+                    .any(|n| *n == path || file_name(n) == file_name(&path))
+            })
+            .map(|e| e.image.header)
+    });
+    let handle = match found {
+        Some(h) => h,
+        // Libraries cerise implements as host code (but not Swift's, which
+        // are real images when present).
+        None if (path.starts_with("/usr/lib/") && !path.starts_with("/usr/lib/swift/"))
+            || path.starts_with("/System/Library/") =>
+        {
+            CERISE.with(|c| *c)
+        }
+        None => {
+            set_error(&format!("dlopen({path}): image not found"));
+            0
+        }
+    };
+    ret(m, handle)
+}
+
+fn dlsym(m: &mut dyn Machine) -> Result<()> {
+    let handle = m.x(0);
+    // SAFETY: a C string.
+    let symbol = format!("_{}", unsafe { mem::cstr(m.x(1)) });
+    let everywhere = matches!(
+        handle,
+        RTLD_NEXT | RTLD_DEFAULT | RTLD_SELF | RTLD_MAIN_ONLY
+    );
+    let in_images = with(|r| {
+        r.images
+            .iter()
+            .filter(|e| everywhere || e.image.header == handle)
+            .find_map(|e| e.image.exports.get(&symbol).copied())
+    });
+    // Then what cerise implements as host code.
+    let addr = in_images.or_else(|| crate::exports::lookup(&symbol).map(|e| e.address()));
+    if addr.is_none() {
+        set_error(&format!("dlsym: symbol not found: {}", &symbol[1..]));
+    }
+    ret(m, addr.unwrap_or(0))
+}
+
+fn dlerror(m: &mut dyn Machine) -> Result<()> {
+    let e = with(|r| r.error.take());
+    ret(m, e.unwrap_or(0))
+}
+
+fn dladdr(m: &mut dyn Machine) -> Result<()> {
+    // int dladdr(const void *addr, Dl_info *info)
+    // Dl_info { const char *dli_fname; void *dli_fbase; const char *dli_sname; void *dli_saddr; }
+    let (addr, info) = (m.x(0), m.x(1));
+    let found = with(|r| {
+        r.images
+            .iter()
+            .find(|e| (e.image.header..e.end).contains(&addr))
+            .map(|e| {
+                let symbol = e
+                    .image
+                    .exports
+                    .iter()
+                    .filter(|(_, &a)| a <= addr)
+                    .max_by_key(|(_, &a)| a)
+                    .map(|(n, &a)| (n.clone(), a));
+                (e.name, e.image.header, symbol)
+            })
+    });
+    let Some((name, header, symbol)) = found else {
+        return ret(m, 0);
+    };
+    let (sname, saddr) = match symbol {
+        Some((n, a)) => (mem::leak_cstr(n.strip_prefix('_').unwrap_or(&n)), a),
+        None => (0, 0),
+    };
+    // SAFETY: the caller passes a `Dl_info` to fill in.
+    unsafe {
+        mem::write(info, name);
+        mem::write(info + 8, header);
+        mem::write(info + 16, sname);
+        mem::write(info + 24, saddr);
+    }
+    ret(m, 1)
+}
+
+fn getsectiondata(m: &mut dyn Machine) -> Result<()> {
+    // uint8_t *getsectiondata(const struct mach_header_64 *mh, const char *segname,
+    //                         const char *sectname, unsigned long *size)
+    let (header, size_out) = (m.x(0), m.x(3));
+    // SAFETY: C strings.
+    let (segment, section) = unsafe { (mem::cstr(m.x(1)), mem::cstr(m.x(2))) };
+    let found = with(|r| {
+        r.images
+            .iter()
+            .find(|e| e.image.header == header)
+            .and_then(|e| {
+                e.image
+                    .sections
+                    .iter()
+                    .find(|s| s.segment == segment && s.name == section)
+                    .map(|s| (s.addr, s.size))
+            })
+    });
+    let (addr, size) = found.unwrap_or((0, 0));
+    if size_out != 0 {
+        // SAFETY: the caller passes an `unsigned long` to fill in.
+        unsafe { mem::write(size_out, size) };
+    }
+    ret(m, addr)
+}
+
+fn headers() -> Vec<(u64, u64)> {
+    with(|r| {
+        r.images
+            .iter()
+            .map(|e| (e.image.header, e.image.slide))
+            .collect()
+    })
+}
+
+/// `objc_addLoadImageFunc(void (*func)(const struct mach_header *))`: calls
+/// `func` for every image. All images are registered before any code runs,
+/// so there are none to report later.
+fn add_load_image_func(m: &mut dyn Machine) -> Result<()> {
+    let func = m.x(0);
+    for (header, _) in headers() {
+        m.call(func, &[header], &[])?;
+    }
+    Ok(())
+}
+
+/// `_dyld_register_func_for_add_image(void (*func)(const struct mach_header *, intptr_t slide))`.
+fn register_add_image(m: &mut dyn Machine) -> Result<()> {
+    let func = m.x(0);
+    for (header, slide) in headers() {
+        m.call(func, &[header, slide], &[])?;
+    }
+    Ok(())
+}
+
+/// The thunk of every thread-local variable descriptor
+/// (`{ thunk, key, offset }`): returns the variable's address in `x0`,
+/// leaving every other register alone. The image's variables live in one
+/// block, set up from its `__thread_data` template on first use.
+fn tlv_bootstrap(m: &mut dyn Machine) -> Result<()> {
+    let descriptor = m.x(0);
+    // SAFETY: the caller passes its descriptor.
+    let offset: u64 = unsafe { mem::read(descriptor + 16) };
+    let block = with(|r| {
+        let e = r
+            .images
+            .iter_mut()
+            .find(|e| (e.image.header..e.end).contains(&descriptor))?;
+        if e.tlv.is_none() {
+            let tlv = |name: &str| e.image.sections.iter().find(|s| s.name == name);
+            let (data, bss) = (tlv("__thread_data"), tlv("__thread_bss"));
+            let start = data.or(bss).map_or(0, |s| s.addr);
+            let end = [data, bss]
+                .iter()
+                .flatten()
+                .map(|s| s.addr + s.size)
+                .max()
+                .unwrap_or(start);
+            let block = mem::leak((end - start) as usize + 16);
+            if let Some(d) = data {
+                // SAFETY: the template is mapped; the block has room for it.
+                unsafe {
+                    std::ptr::copy_nonoverlapping(
+                        d.addr as *const u8,
+                        (block + d.addr - start) as *mut u8,
+                        d.size as usize,
+                    )
+                };
+            }
+            e.tlv = Some(block);
+        }
+        e.tlv
+    });
+    match block {
+        Some(b) => ret(m, b + offset),
+        None => Err(cerise_abi::Trap::Crash(format!(
+            "thread-local variable {descriptor:#x} is in no loaded image"
+        ))),
+    }
+}
