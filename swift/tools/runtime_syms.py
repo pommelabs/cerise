@@ -50,13 +50,15 @@ def scan(macro_set, roots):
 def builtin_metadata(builtin_types_def):
     """The value witness tables ($s<T>WV) and metadata ($s<T>N) that
     stdlib/public/runtime/KnownMetadata.cpp defines for each builtin type in
-    include/swift/Runtime/BuiltinTypes.def, plus the empty tuple's. Compiled
+    include/swift/Runtime/BuiltinTypes.def, plus the empty tuple's and the
+    Any and AnyObject existentials' (Metadata.cpp). Compiled
     code references these directly (e.g. $sBOWV for AnyObject storage)."""
     t = pathlib.Path(builtin_types_def).read_text()
     syms = []
     for kind, sym in re.findall(r"^(BUILTIN_TYPE|BUILTIN_POINTER_TYPE)\((\w+),", t, re.M):
         syms += [f"$s{sym}WV", f"$s{sym}N"]
-    return syms + ["$sytWV", "$sytN"]
+    # Metadata for (), Any and AnyObject (Metadata.cpp).
+    return syms + ["$sytWV", "$sytN", "$sypN", "$syXlN"]
 
 
 if __name__ == "__main__":

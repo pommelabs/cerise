@@ -15787,6 +15787,9 @@
       "_TtCs28__ContiguousArrayStorageBase",
       "_TtCs41__SwiftNativeNSArrayWithContiguousStorage",
       "__swift_FORCE_LOAD_$_swiftCore"
+     ],
+     "objc_class": [
+      "_TtCs12_SwiftObject"
      ]
     },
     "text": {
@@ -28911,6 +28914,8 @@
       "_$sxSgs21_ObjectiveCBridgeablesMc",
       "_$sxSgs23ExpressibleByNilLiteralsMc",
       "_$sxSgs28CustomDebugStringConvertiblesMc",
+      "_$syXlN",
+      "_$sypN",
       "_$sytN",
       "_$sytWV",
       "__SwiftCreateBridgedArray",
