@@ -291,10 +291,10 @@ class Builder:
         return stage, tbds
 
 
-def merge_tbds(paths, targets, current_version, extra_text=()):
+def merge_tbds(paths, targets, current_version, extra_text=(), objc_classes=()):
     """One TBD for all of an SDK's targets: the union of each build's
     symbols, which in practice are the same."""
-    symbols = {"text": set(), "data": set(), "weak": set()}
+    symbols = {"text": set(), "data": set(), "weak": set(), "objc_class": set(objc_classes)}
     base = None
     for p in paths:
         d = json.loads(p.read_text())
@@ -302,7 +302,10 @@ def merge_tbds(paths, targets, current_version, extra_text=()):
         for group in d["main_library"].get("exported_symbols", []):
             for kind in ("text", "data"):
                 for k, names in group.get(kind, {}).items():
-                    symbols["weak" if k == "weak" else kind].update(names)
+                    if k == "objc_class":
+                        symbols["objc_class"].update(names)
+                    else:
+                        symbols["weak" if k == "weak" else kind].update(names)
     symbols["text"].update("_" + s for s in extra_text)
     symbols["text"] -= symbols["data"]
     lib = base["main_library"]
@@ -313,6 +316,8 @@ def merge_tbds(paths, targets, current_version, extra_text=()):
                 "data": {"global": sorted(symbols["data"])}}
     if symbols["weak"]:
         exported["text"]["weak"] = sorted(symbols["weak"])
+    if symbols["objc_class"]:
+        exported["data"]["objc_class"] = sorted(symbols["objc_class"])
     lib["exported_symbols"] = [exported]
     lib.pop("swift_abi", None)
     return json.dumps(base, indent=1, sort_keys=True) + "\n"
@@ -353,12 +358,14 @@ def main():
     core_rt += runtime_syms.builtin_metadata(src / "include/swift/Runtime/BuiltinTypes.def")
     conc_rt = runtime_symbols(src, "concurrency", ["stdlib/public/Concurrency",
                                                    "include/swift/Runtime"])
-    libs = {"Core": ("swiftCore", "0.0.0", core_rt),
-            "SwiftOnoneSupport": ("swiftSwiftOnoneSupport", "0.0.0", ()),
-            "_Concurrency": ("swift_Concurrency", "0.0.0", conc_rt)}
+    # The root class of Swift classes that have no Objective-C superclass
+    # (stdlib/public/runtime/SwiftObject.mm).
+    libs = {"Core": ("swiftCore", "0.0.0", core_rt, ["_TtCs12_SwiftObject"]),
+            "SwiftOnoneSupport": ("swiftSwiftOnoneSupport", "0.0.0", (), ()),
+            "_Concurrency": ("swift_Concurrency", "0.0.0", conc_rt, ())}
     for module, version in OVERLAYS:
         if version:
-            libs[module] = (f"swift{module}", version, ())
+            libs[module] = (f"swift{module}", version, (), ())
 
     for sdk_name, targets in TBD_TARGETS.items():
         dest = ROOT / "sdk" / sdk_name / "usr/lib/swift"
@@ -366,8 +373,8 @@ def main():
             shutil.rmtree(dest)
         dest.mkdir(parents=True)
         mine = [(t, r) for t, r in zip(TARGETS, results) if t[0] == sdk_name]
-        for key, (lib, cur, extra) in libs.items():
-            text = merge_tbds([r[1][key] for _, r in mine], targets, cur, extra)
+        for key, (lib, cur, extra, classes) in libs.items():
+            text = merge_tbds([r[1][key] for _, r in mine], targets, cur, extra, classes)
             (dest / f"lib{lib}.tbd").write_text(text)
         for (_, _, stem), (stage, _) in mine:
             for mod in sorted((stage / "usr/lib/swift").glob("*.swiftmodule")):
