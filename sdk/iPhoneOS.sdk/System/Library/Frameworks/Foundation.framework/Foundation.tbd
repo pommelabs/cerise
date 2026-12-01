@@ -2,7 +2,7 @@
 tbd-version:     4
 targets:         [ arm64-ios ]
 install-name:    '/System/Library/Frameworks/Foundation.framework/Foundation'
-current-version: 26.0
+current-version: 27.2
 reexported-libraries:
   - targets:         [ arm64-ios ]
     libraries:       [ '/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation',
@@ -12,5 +12,5 @@ exports:
     symbols:         [ _NSClassFromString, _NSLog, _NSSelectorFromString, _NSStringFromClass,
                        _NSStringFromSelector ]
     objc-classes:    [ NSArray, NSDictionary, NSMutableArray, NSMutableDictionary,
-                       NSMutableString, NSString ]
+                       NSMutableSet, NSMutableString, NSSet, NSString ]
 ...

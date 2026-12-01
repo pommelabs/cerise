@@ -2,11 +2,13 @@
 tbd-version:     4
 targets:         [ arm64-ios ]
 install-name:    '/System/Library/Frameworks/UIKit.framework/UIKit'
-current-version: 26.0
+current-version: 27.2
 exports:
   - targets:         [ arm64-ios ]
     symbols:         [ _UIApplicationMain, _UIEdgeInsetsZero, _UIFontWeightBold,
-                       _UIFontWeightRegular ]
-    objc-classes:    [ UIApplication, UIColor, UIFont, UILabel, UIResponder, UIScreen,
-                       UIView, UIViewController, UIWindow ]
+                       _UIFontWeightRegular, _UIWindowSceneSessionRoleApplication,
+                       _UIWindowSceneSessionRoleExternalDisplayNonInteractive ]
+    objc-classes:    [ UIApplication, UIColor, UIFont, UILabel, UIResponder, UIScene, UISceneConfiguration,
+                       UISceneConnectionOptions, UISceneSession, UIScreen,
+                       UIView, UIViewController, UIWindow, UIWindowScene ]
 ...

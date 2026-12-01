@@ -26,7 +26,8 @@ interfaces.
 
 ## Status
 
-Just enough to build a one-screen Objective-C UIKit app:
+Just enough to build a one-screen Objective-C UIKit app that uses scenes
+(required from iOS 27):
 
 - a small libc subset, `TargetConditionals.h`, `Availability.h`
 - clang module maps for every framework and for `Darwin` and `ObjectiveC`
