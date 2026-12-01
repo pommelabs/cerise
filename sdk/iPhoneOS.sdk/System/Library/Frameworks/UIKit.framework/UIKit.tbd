@@ -256,6 +256,6 @@ exports:
                        UITableViewCell, UITapGestureRecognizer, UITextField, UITextInputMode,
                        UITextInputPasswordRules, UITextInputStringTokenizer, UITextPosition,
                        UITextRange, UITextSelectionRect, UITextView, UITouch, UITraitCollection,
-                       UIVibrancyEffect, UIView, UIViewController, UIVisualEffect,
-                       UIVisualEffectView, UIWindow, UIWindowScene ]
+                       UIVibrancyEffect, UIView, UIViewController, UIViewLayoutRegion,
+                       UIVisualEffect, UIVisualEffectView, UIWindow, UIWindowScene ]
 ...

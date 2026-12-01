@@ -289,6 +289,19 @@ UIKIT_EXTERN const CGSize UILayoutFittingExpandedSize;
 - (nullable UIView *)resizableSnapshotViewFromRect:(CGRect)rect afterScreenUpdates:(BOOL)afterUpdates withCapInsets:(UIEdgeInsets)capInsets;
 - (BOOL)drawViewHierarchyInRect:(CGRect)rect afterScreenUpdates:(BOOL)afterUpdates;
 @end
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR NS_SWIFT_SENDABLE
+@interface UIViewLayoutRegion : NSObject <NSCopying>
++ (instancetype)safeAreaLayoutRegionWithCornerAdaptation:(UIViewLayoutRegionAdaptivityAxis)adaptivityAxis;
++ (instancetype)marginsLayoutRegionWithCornerAdaptation:(UIViewLayoutRegionAdaptivityAxis)adaptivityAxis;
++ (instancetype)readableContentLayoutRegion;
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@end
+@interface UIView (UIViewLayoutRegion)
+- (UILayoutGuide *)layoutGuideForLayoutRegion:(UIViewLayoutRegion *)layoutRegion;
+- (UIEdgeInsets)edgeInsetsForLayoutRegion:(UIViewLayoutRegion *)layoutRegion;
+- (NSDirectionalEdgeInsets)directionalEdgeInsetsForLayoutRegion:(UIViewLayoutRegion *)layoutRegion;
+@end
 @interface UIView (UserInterfaceStyle)
 @property (nonatomic) UIUserInterfaceStyle overrideUserInterfaceStyle;
 @end
