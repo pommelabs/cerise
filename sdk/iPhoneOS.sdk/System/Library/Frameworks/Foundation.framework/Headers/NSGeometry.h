@@ -1,4 +1,5 @@
+/* cerise: Foundation geometry. On iOS the geometry types are CoreGraphics'. */
 #import <Foundation/NSObjCRuntime.h>
+#import <Foundation/NSRange.h>
+#include <CoreGraphics/CGBase.h>
 #include <CoreGraphics/CGGeometry.h>
-typedef struct _NSRange { NSUInteger location; NSUInteger length; } NSRange;
-NS_INLINE NSRange NSMakeRange(NSUInteger loc, NSUInteger len) { NSRange r; r.location = loc; r.length = len; return r; }

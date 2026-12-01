@@ -10,6 +10,50 @@
 CF_EXTERN_C_BEGIN
 CF_ASSUME_NONNULL_BEGIN
 typedef UInt32 CFStringEncoding;
+typedef CF_ENUM(CFStringEncoding, CFStringBuiltInEncodings) {
+    kCFStringEncodingMacRoman = 0,
+    kCFStringEncodingWindowsLatin1 = 1280,
+    kCFStringEncodingISOLatin1 = 513,
+    kCFStringEncodingNextStepLatin = 2817,
+    kCFStringEncodingASCII = 1536,
+    kCFStringEncodingUnicode = 0x100,
+    kCFStringEncodingUTF8 = 0x8000100,
+    kCFStringEncodingNonLossyASCII = 3071,
+    kCFStringEncodingUTF16 = 0x100,
+    kCFStringEncodingUTF16BE = 0x10000100,
+    kCFStringEncodingUTF16LE = 0x14000100,
+    kCFStringEncodingUTF32 = 0xc000100,
+    kCFStringEncodingUTF32BE = 0x18000100,
+    kCFStringEncodingUTF32LE = 0x1c000100,
+};
+#define kCFStringEncodingInvalidId 0xffffffffU
+typedef CF_OPTIONS(CFOptionFlags, CFStringCompareFlags) {
+    kCFCompareCaseInsensitive = 1,
+    kCFCompareBackwards = 4,
+    kCFCompareAnchored = 8,
+    kCFCompareNonliteral = 16,
+    kCFCompareLocalized = 32,
+    kCFCompareNumerically = 64,
+    kCFCompareDiacriticInsensitive = 0x80,
+    kCFCompareWidthInsensitive = 0x100,
+    kCFCompareForcedOrdering = 0x200,
+};
+typedef CF_ENUM(CFIndex, CFStringNormalizationForm) {
+    kCFStringNormalizationFormD = 0,
+    kCFStringNormalizationFormKD = 1,
+    kCFStringNormalizationFormC = 2,
+    kCFStringNormalizationFormKC = 3,
+};
+CF_EXPORT CFComparisonResult CFStringCompare(CFStringRef theString1, CFStringRef theString2, CFStringCompareFlags compareOptions);
+CF_EXPORT CFComparisonResult CFStringCompareWithOptions(CFStringRef theString1, CFStringRef theString2, CFRange rangeToCompare, CFStringCompareFlags compareOptions);
+CF_EXPORT Boolean CFStringFindWithOptions(CFStringRef theString, CFStringRef stringToFind, CFRange rangeToSearch, CFStringCompareFlags searchOptions, CFRange * _Nullable result);
+CF_EXPORT CFRange CFStringFind(CFStringRef theString, CFStringRef stringToFind, CFStringCompareFlags compareOptions);
+CF_EXPORT void CFStringNormalize(CFMutableStringRef theString, CFStringNormalizationForm theForm);
+CF_EXPORT void CFStringLowercase(CFMutableStringRef theString, CFTypeRef _Nullable locale);
+CF_EXPORT void CFStringUppercase(CFMutableStringRef theString, CFTypeRef _Nullable locale);
+CF_EXPORT void CFStringTrimWhitespace(CFMutableStringRef theString);
+CF_EXPORT unsigned long CFStringConvertEncodingToNSStringEncoding(CFStringEncoding encoding);
+CF_EXPORT CFStringEncoding CFStringConvertNSStringEncodingToEncoding(unsigned long encoding);
 
 #ifdef __CONSTANT_CFSTRINGS__
 #define CFSTR(cStr) ((CFStringRef)__builtin___CFStringMakeConstantString("" cStr ""))

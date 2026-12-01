@@ -3,6 +3,7 @@
 @class NSString, NSData, NSError;
 @class NSSet<ObjectType>;
 NS_ASSUME_NONNULL_BEGIN
+typedef NSInteger NSDecodingFailurePolicy; /* enumerators await measurement */
 
 @interface NSCoder : NSObject
 - (void)encodeValueOfObjCType:(const char *)type at:(const void *)addr;
@@ -49,6 +50,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nullable, readonly, copy) NSSet<Class> *allowedClasses;
 - (void)failWithError:(NSError *)error;
 @property (nullable, readonly, copy) NSError *error;
+@property (readonly) NSDecodingFailurePolicy decodingFailurePolicy;
 @end
 
 NS_ASSUME_NONNULL_END

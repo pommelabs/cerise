@@ -19,9 +19,15 @@
 #endif
 #define CF_EXTERN CF_EXPORT
 #define CF_INLINE static __inline__ __attribute__((always_inline))
-#define CF_ENUM(_type, _name) enum __attribute__((enum_extensibility(open))) _name : _type _name; enum __attribute__((enum_extensibility(open))) _name : _type
-#define CF_CLOSED_ENUM(_type, _name) enum __attribute__((enum_extensibility(closed))) _name : _type _name; enum __attribute__((enum_extensibility(closed))) _name : _type
-#define CF_OPTIONS(_type, _name) enum __attribute__((flag_enum, enum_extensibility(open))) _name : _type _name; enum __attribute__((flag_enum, enum_extensibility(open))) _name : _type
+#define __CF_ENUM_ATTRIBUTES __attribute__((enum_extensibility(open)))
+#define __CF_CLOSED_ENUM_ATTRIBUTES __attribute__((enum_extensibility(closed)))
+#define __CF_OPTIONS_ATTRIBUTES __attribute__((flag_enum, enum_extensibility(open)))
+#define __CF_ENUM_GET_MACRO(_1, _2, NAME, ...) NAME
+#define __CF_ANON_ENUM(_type) enum __CF_ENUM_ATTRIBUTES : _type
+#define __CF_NAMED_ENUM(_type, _name) enum __CF_ENUM_ATTRIBUTES _name : _type _name; enum _name : _type
+#define CF_ENUM(...) __CF_ENUM_GET_MACRO(__VA_ARGS__, __CF_NAMED_ENUM, __CF_ANON_ENUM, )(__VA_ARGS__)
+#define CF_CLOSED_ENUM(_type, _name) enum __CF_CLOSED_ENUM_ATTRIBUTES _name : _type _name; enum _name : _type
+#define CF_OPTIONS(_type, _name) enum __CF_OPTIONS_ATTRIBUTES _name : _type _name; enum _name : _type
 #define CF_ASSUME_NONNULL_BEGIN _Pragma("clang assume_nonnull begin")
 #define CF_ASSUME_NONNULL_END _Pragma("clang assume_nonnull end")
 #define CF_IMPLICIT_BRIDGING_ENABLED _Pragma("clang arc_cf_code_audited begin")
@@ -38,7 +44,11 @@
 #define CF_NOESCAPE __attribute__((noescape))
 #define CF_FORMAT_FUNCTION(F, A) __attribute__((format(__CFString__, F, A)))
 #define CF_FORMAT_ARGUMENT(A) __attribute__((format_arg(A)))
+#if __has_feature(objc_arc)
 #define CF_AUTOMATED_REFCOUNT_UNAVAILABLE __attribute__((unavailable("not available in automatic reference counting mode")))
+#else
+#define CF_AUTOMATED_REFCOUNT_UNAVAILABLE
+#endif
 #define CF_STRING_ENUM __attribute__((swift_wrapper(enum)))
 #define CF_EXTENSIBLE_STRING_ENUM __attribute__((swift_wrapper(struct)))
 #define CF_TYPED_ENUM CF_STRING_ENUM
@@ -139,11 +149,4 @@ CF_EXPORT CFTypeRef _Nullable CFMakeCollectable(CFTypeRef _Nullable cf) CF_AUTOM
 CF_ASSUME_NONNULL_END
 CF_EXTERN_C_END
 
-#if __has_feature(objc_arc) && defined(__OBJC__)
-#define CFBridgingRetain(X) ((__bridge_retained CFTypeRef)(X))
-#define CFBridgingRelease(X) ((__bridge_transfer id)(X))
-#elif defined(__OBJC__)
-CF_INLINE CFTypeRef _Nullable CFBridgingRetain(id _Nullable X) { return X ? CFRetain((CFTypeRef)X) : NULL; }
-CF_INLINE id _Nullable CFBridgingRelease(CFTypeRef _Nullable X) { return X ? (id)CFAutorelease(X) : (id)0; }
-#endif
 #endif
