@@ -49,15 +49,17 @@ The surface grows as apps in `pommelabs/conformance` hit gaps.
 runs, for pomme to run iOS apps on Linux and Windows:
 
 - `cerise-abi`: how an app's arm64 code and the runtime call each other.
-- `cerise-runtime`: libobjc, CoreFoundation, Foundation, CoreGraphics and
-  UIKit. Class objects, constant strings and method lists use the iOS arm64
+- `cerise-runtime`: libSystem, libobjc, CoreFoundation, Foundation,
+  CoreGraphics and UIKit. Class objects, constant strings and method lists use the iOS arm64
   binary layout, so apps built by Xcode or banane can subclass and message
   them. UIKit draws into a display list that pomme renders.
 
 It implements what `pommelabs/conformance` apps need so far: today, a
 scene-based Objective-C app with a window, view controller, views, labels,
 and colours and images from its asset catalog (`Assets.car`, read with
-banane's `assets-car` crate).
+banane's `assets-car` crate), in Objective-C or Swift. Swift apps also need
+the Swift runtime, libc++ and the Swift overlays as arm64 code; see
+[swift/README.md](swift/README.md) for building them.
 The system font is a stand-in, [Inter](https://github.com/rsms/inter) (SIL
 Open Font License), because Apple's fonts cannot be used.
 

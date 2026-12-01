@@ -1,9 +1,9 @@
 // The UIKit Swift overlay: UIApplicationMain and the static main() that @main
 // calls on an app delegate.
 //
-// Apps compile against the .swiftinterface made from this file and link
-// against the OS's libswiftUIKit.dylib, which has the real implementations of
-// the non-inlinable declarations. Their bodies here are placeholders.
+// Apps compile against the .swiftinterface made from this file
+// (swift/build.py) and run with the libswiftUIKit.dylib built from it
+// (swift/build-runtime.py).
 //
 // Checked against an Xcode 27.2 build of conformance's hello-swift: @main
 // compiles to an inlined call to the Swift UIApplicationMain below, with the
@@ -25,8 +25,21 @@ public func UIApplicationMain(
   _ principalClassName: String?,
   _ delegateClassName: String?
 ) -> Int32 {
-  fatalError("UIApplicationMain is implemented by the OS's libswiftUIKit")
+  _UIApplicationMain(
+    argc, UnsafeMutableRawPointer(argv),
+    principalClassName?._bridgeToObjectiveC(),
+    delegateClassName?._bridgeToObjectiveC())
 }
+
+/// UIKit's C entry point. Its arguments are all register-sized, so the
+/// Swift and C calling conventions agree.
+@_silgen_name("UIApplicationMain")
+internal func _UIApplicationMain(
+  _ argc: Int32,
+  _ argv: UnsafeMutableRawPointer?,
+  _ principalClassName: NSString?,
+  _ delegateClassName: NSString?
+) -> Int32
 
 /// Accepts `CommandLine.unsafeArgv` as is. Inlined into the caller, which
 /// then calls the version above.

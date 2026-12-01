@@ -19,7 +19,7 @@ mod thread;
 use cerise_abi::{HostFn, Machine, Result};
 
 pub use process::set_args;
-pub use thread::set_stack;
+pub use thread::{set_stack, set_thread_data};
 
 fn ret(m: &mut dyn Machine, v: u64) -> Result<()> {
     m.set_x(0, v);

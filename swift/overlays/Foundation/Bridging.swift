@@ -7,79 +7,92 @@
 // 2017 Apple Inc. and the Swift project authors, licensed under Apache License
 // v2.0 with Runtime Library Exception. See swift/README.md.
 //
-// Apps compile against the .swiftinterface made from this file and link
-// against the OS's libswiftFoundation.dylib, which has the real
-// implementations. Only the declarations reach the interface, so the bodies
-// here are placeholders.
+// Apps compile against the .swiftinterface made from this file
+// (swift/build.py) and run with the libswiftFoundation.dylib built from it
+// (swift/build-runtime.py). String bridging copies: an NSString becomes a
+// native String, and a String becomes a Foundation NSString. Bodies still
+// calling _cerisePlaceholder() aren't written yet.
 
 @_exported import Foundation // Clang module
 
 @usableFromInline
 internal func _cerisePlaceholder(_ function: StaticString = #function) -> Never {
-  fatalError("\(function) is implemented by the OS's libswiftFoundation")
+  fatalError("\(function) is not implemented in cerise's libswiftFoundation yet")
 }
 
 // MARK: String
 
 extension String {
   public init(_ cocoaString: NSString) {
-    _cerisePlaceholder()
+    self = String._fromCocoa(cocoaString)
+  }
+
+  /// Copies an NSString's contents. (Apple's overlay may instead keep
+  /// the NSString and read it lazily; the value is the same.)
+  internal static func _fromCocoa(_ string: NSString) -> String {
+    guard let utf8 = string.utf8String else { return "" }
+    return String(cString: utf8)
   }
 }
 
 extension String: _ObjectiveCBridgeable {
   @_semantics("convertToObjectiveC")
   public func _bridgeToObjectiveC() -> NSString {
-    _cerisePlaceholder()
+    // A copy in Foundation's own NSString, which every API taking an
+    // NSString understands.
+    withCString { NSString(utf8String: $0)! }
   }
 
   public static func _forceBridgeFromObjectiveC(
     _ x: NSString,
     result: inout String?
   ) {
-    _cerisePlaceholder()
+    result = String._fromCocoa(x)
   }
 
   public static func _conditionallyBridgeFromObjectiveC(
     _ x: NSString,
     result: inout String?
   ) -> Bool {
-    _cerisePlaceholder()
+    result = String._fromCocoa(x)
+    return true
   }
 
   @_effects(readonly)
   public static func _unconditionallyBridgeFromObjectiveC(
     _ source: NSString?
   ) -> String {
-    _cerisePlaceholder()
+    guard let source else { return "" }
+    return String._fromCocoa(source)
   }
 }
 
 extension Substring: _ObjectiveCBridgeable {
   @_semantics("convertToObjectiveC")
   public func _bridgeToObjectiveC() -> NSString {
-    _cerisePlaceholder()
+    String(self)._bridgeToObjectiveC()
   }
 
   public static func _forceBridgeFromObjectiveC(
     _ x: NSString,
     result: inout Substring?
   ) {
-    _cerisePlaceholder()
+    result = Substring(String._fromCocoa(x))
   }
 
   public static func _conditionallyBridgeFromObjectiveC(
     _ x: NSString,
     result: inout Substring?
   ) -> Bool {
-    _cerisePlaceholder()
+    result = Substring(String._fromCocoa(x))
+    return true
   }
 
   @_effects(readonly)
   public static func _unconditionallyBridgeFromObjectiveC(
     _ source: NSString?
   ) -> Substring {
-    _cerisePlaceholder()
+    Substring(String._unconditionallyBridgeFromObjectiveC(source))
   }
 }
 

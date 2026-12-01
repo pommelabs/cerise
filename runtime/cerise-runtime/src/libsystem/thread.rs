@@ -12,7 +12,10 @@ use crate::mem;
 const ESRCH: u64 = 3;
 
 thread_local! {
+    /// Values of keys beyond the thread's data slots.
     static KEYS: RefCell<HashMap<u64, u64>> = RefCell::new(HashMap::new());
+    /// The thread's data slots (what `TPIDRRO_EL0` points at), and how many.
+    static SLOTS: Cell<(u64, u64)> = const { Cell::new((0, 0)) };
     static NEXT_KEY: Cell<u64> = const { Cell::new(FIRST_KEY) };
     static SELF: u64 = mem::leak(8192);
     static STACK: Cell<(u64, u64)> = const { Cell::new((0, 0)) };
@@ -21,6 +24,20 @@ thread_local! {
 /// Keys below this are Apple's reserved keys, which `pthread_key_init_np`
 /// claims by number.
 const FIRST_KEY: u64 = 256;
+
+/// Tells the runtime where the app thread's data slots are: the array of
+/// `count` words `TPIDRRO_EL0` points at. Apple's libraries read their
+/// reserved keys there directly (`_pthread_getspecific_direct`), so
+/// `pthread_getspecific` must use the same slots.
+pub fn set_thread_data(base: u64, count: u64) {
+    SLOTS.with(|s| s.set((base, count)));
+}
+
+/// The slot holding `key`'s value, if the key has one.
+fn slot(key: u64) -> Option<u64> {
+    let (base, count) = SLOTS.with(|s| s.get());
+    (base != 0 && key < count).then(|| base + 8 * key)
+}
 
 /// Tells the runtime where the app's main thread stack is: its highest
 /// address and its size.
@@ -125,13 +142,23 @@ fn key_create(m: &mut dyn Machine) -> Result<()> {
 
 fn getspecific(m: &mut dyn Machine) -> Result<()> {
     let key = m.x(0);
-    let v = KEYS.with(|k| k.borrow().get(&key).copied().unwrap_or(0));
+    let v = match slot(key) {
+        // SAFETY: the slot is inside the thread's data array.
+        Some(p) => unsafe { mem::read(p) },
+        None => KEYS.with(|k| k.borrow().get(&key).copied().unwrap_or(0)),
+    };
     ret(m, v)
 }
 
 fn setspecific(m: &mut dyn Machine) -> Result<()> {
     let (key, v) = (m.x(0), m.x(1));
-    KEYS.with(|k| k.borrow_mut().insert(key, v));
+    match slot(key) {
+        // SAFETY: as above.
+        Some(p) => unsafe { mem::write(p, v) },
+        None => {
+            KEYS.with(|k| k.borrow_mut().insert(key, v));
+        }
+    }
     ret(m, 0)
 }
 

@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""Builds the system root that pomme runs Swift apps with.
+
+iOS ships some libraries as real arm64 code in /usr/lib, and apps link them
+there instead of embedding them. cerise implements most system libraries as
+host code (runtime/), but these are compiled for arm64 iOS from source:
+
+  usr/lib/swift/libswiftCore.dylib        the Swift runtime and standard
+                                          library (github.com/swiftlang/swift)
+  usr/lib/swift/libswift<Overlay>.dylib   cerise's Swift overlays
+                                          (swift/overlays/), with their bodies
+  usr/lib/libc++.1.dylib                  libc++ and libc++abi
+  usr/lib/libc++abi.dylib                 (github.com/llvm/llvm-project)
+
+The output is a folder laid out like the device's root file system. pomme
+loads from it when POMME_SYSTEM_ROOT names it.
+
+    swift/build-runtime.py --toolchain ~/swift-6.4.3-RELEASE-ubuntu24.04/usr
+
+Needs the Swift 6.4.3 toolchain for Linux, LLVM's ld64.lld (the one in Swift
+toolchains can't link for iOS; --ld, default: ld64.lld on PATH), CMake 3.29 or
+newer and Ninja. Sources are fetched into build/runtime/ unless --swift-src
+and --llvm-src point at checkouts of the pinned tags. Builds against
+sdk/iPhoneOS.sdk.
+"""
+import argparse
+import importlib.util
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+_spec = importlib.util.spec_from_file_location("sdk_build", ROOT / "swift/build.py")
+sdk_build = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sdk_build)
+
+SWIFT_TAG = sdk_build.SWIFT_TAG
+DEPLOYMENT = sdk_build.DEPLOYMENT
+TRIPLE = f"arm64-apple-ios{DEPLOYMENT}"
+LLVM_TAG = "llvmorg-21.1.8"
+
+SWIFT_SPARSE = [
+    "/Runtimes", "/stdlib", "/include", "/cmake", "/CMakeLists.txt",
+    "/utils/*.py", "/utils/gyb", "/utils/gyb_syntax_support", "/utils/line-directive",
+    "/utils/availability-macros.def", "/utils/UnicodeData",
+    "/lib/Demangling", "/lib/Threading", "/lib/Basic",
+]
+LLVM_SPARSE = [
+    "/runtimes", "/libcxx", "/libcxxabi", "/libunwind", "/cmake", "/llvm/cmake",
+    "/llvm/utils/llvm-lit", "/llvm/utils/lit", "/third-party",
+    "/compiler-rt/lib/builtins", "/libc/shared", "/libc/src/__support", "/libc/hdr",
+    "/libc/include/llvm-libc-macros", "/libc/include/llvm-libc-types", "/libc/config",
+]
+
+# compiler-rt builtins the libraries call: 128-bit division, and the
+# availability checks behind `if #available`.
+BUILTINS = ["divti3", "modti3", "udivti3", "umodti3", "udivmodti4", "divmodti4",
+            "os_version_check"]
+
+# Overlays with a library, in dependency order (see OVERLAYS in build.py).
+OVERLAYS = [m for m, version in sdk_build.OVERLAYS if version]
+OVERLAY_LINKS = {
+    "ObjectiveC": ["-lobjc"],
+    "Foundation": ["-lobjc", "-framework", "Foundation", "-lswiftObjectiveC"],
+    "UIKit": ["-lobjc", "-framework", "Foundation", "-framework", "UIKit",
+              "-lswiftFoundation", "-lswiftObjectiveC"],
+}
+
+run = sdk_build.run
+
+
+def step(text):
+    print(text, flush=True)
+
+
+def sparse_clone(url, tag, paths, dest, marker):
+    if (dest / marker).exists():
+        return
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    run(["git", "clone", "--quiet", "--depth", "1", "--branch", tag, "--filter=blob:none",
+         "--sparse", url, str(dest)])
+    run(["git", "-C", str(dest), "sparse-checkout", "set", "--no-cone", *paths])
+
+
+class Build:
+    def __init__(self, args):
+        self.tc = pathlib.Path(args.toolchain).expanduser().resolve()
+        self.ld = shutil.which(args.ld) or args.ld
+        self.cmake = args.cmake
+        self.sdk = pathlib.Path(args.sdk).resolve() if args.sdk else ROOT / "sdk/iPhoneOS.sdk"
+        self.dir = ROOT / "build/runtime"
+        self.out = pathlib.Path(args.out).resolve() if args.out else ROOT / "build/system-root"
+        self.swift_src = pathlib.Path(args.swift_src) if args.swift_src else self.dir / "swift-src"
+        self.llvm_src = pathlib.Path(args.llvm_src) if args.llvm_src else self.dir / "llvm-src"
+        self.link_flags = f"-fuse-ld=lld --ld-path={self.ld} -Wl,-fixup_chains"
+
+    def clang(self, cxx=False):
+        return str(self.tc / "bin" / ("clang++" if cxx else "clang"))
+
+    def cmake_common(self):
+        return [
+            self.cmake, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
+            "-DCMAKE_SYSTEM_NAME=iOS", f"-DCMAKE_OSX_SYSROOT={self.sdk}",
+            "-DCMAKE_OSX_ARCHITECTURES=arm64", f"-DCMAKE_OSX_DEPLOYMENT_TARGET={DEPLOYMENT}",
+            f"-DCMAKE_C_COMPILER={self.clang()}", f"-DCMAKE_CXX_COMPILER={self.clang(True)}",
+            f"-DCMAKE_C_COMPILER_TARGET={TRIPLE}", f"-DCMAKE_CXX_COMPILER_TARGET={TRIPLE}",
+            f"-DCMAKE_AR={self.tc / 'bin/llvm-ar'}", f"-DCMAKE_RANLIB={self.tc / 'bin/llvm-ranlib'}",
+            # Configure checks can't link for iOS before the libraries exist.
+            "-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY",
+            f"-DCMAKE_SHARED_LINKER_FLAGS={self.link_flags} {self.builtins}",
+        ]
+
+    def compiler_rt(self):
+        step("compiler-rt builtins")
+        out = self.dir / "builtins"
+        out.mkdir(parents=True, exist_ok=True)
+        src = self.llvm_src / "compiler-rt/lib/builtins"
+        objs = []
+        for name in BUILTINS:
+            obj = out / f"{name}.o"
+            run([self.clang(), f"--target={TRIPLE}", "-isysroot", str(self.sdk), "-O2",
+                 "-c", str(src / f"{name}.c"), "-o", str(obj)])
+            objs.append(str(obj))
+        lib = out / "libclang_rt.ios.a"
+        lib.unlink(missing_ok=True)
+        run([str(self.tc / "bin/llvm-ar"), "rcs", str(lib), *objs])
+        self.builtins = str(lib)
+
+    def libcxx(self):
+        step("libc++ and libc++abi")
+        b = self.dir / "libcxx"
+        if b.exists():
+            shutil.rmtree(b)
+        b.mkdir(parents=True)
+        run([*self.cmake_common(), str(self.llvm_src / "runtimes"),
+             "-DLLVM_ENABLE_RUNTIMES=libcxx;libcxxabi",
+             "-DLIBCXX_INCLUDE_TESTS=OFF", "-DLIBCXXABI_INCLUDE_TESTS=OFF",
+             "-DLIBCXX_INCLUDE_BENCHMARKS=OFF", "-DLIBCXXABI_USE_LLVM_UNWINDER=OFF",
+             "-DLIBCXX_ENABLE_STATIC=OFF", "-DLIBCXXABI_ENABLE_STATIC=OFF",
+             # Apple's names, which apps and libswiftCore link against.
+             "-DCMAKE_INSTALL_NAME_DIR=/usr/lib", "-DCMAKE_BUILD_WITH_INSTALL_NAME_DIR=ON",
+             # These checks pass wrongly when nothing is linked; Apple
+             # platforms have no libgcc.
+             "-DLIBCXXABI_HAS_GCC_LIB=OFF", "-DLIBCXXABI_HAS_GCC_S_LIB=OFF",
+             "-DLIBCXX_HAS_GCC_LIB=OFF", "-DLIBCXX_HAS_GCC_S_LIB=OFF"], cwd=b)
+        ninja = b / "build.ninja"
+        text = ninja.read_text()
+        # LLVM adds the ELF-only -z defs for every system it doesn't list
+        # as Mach-O, iOS included.
+        text = text.replace(" -Wl,-z,defs", "")
+        # Apple's libc++abi is libc++abi.dylib, without the version.
+        text = re.sub(r"(SONAME = libc\+\+abi)\.1\.dylib", r"\1.dylib", text)
+        ninja.write_text(text)
+        run(["ninja", "cxx", "cxxabi"], cwd=b)
+        lib = self.out / "usr/lib"
+        lib.mkdir(parents=True, exist_ok=True)
+        shutil.copy(b / "lib/libc++.1.0.dylib", lib / "libc++.1.dylib")
+        shutil.copy(b / "lib/libc++abi.1.0.dylib", lib / "libc++abi.dylib")
+
+    def swift_core(self):
+        step("Swift runtime and standard library")
+        b = self.dir / "swift-core"
+        if b.exists():
+            shutil.rmtree(b)
+        b.mkdir(parents=True)
+        # The runtime links swiftrt, which registers images on ELF and COFF.
+        # Mach-O needs nothing, so it is an empty archive here.
+        empty = self.dir / "empty"
+        empty.mkdir(exist_ok=True)
+        (empty / "libswiftrt.a").unlink(missing_ok=True)
+        run([str(self.tc / "bin/llvm-ar"), "rcs", str(empty / "libswiftrt.a")])
+        common = self.cmake_common()
+        common[-1] += f" -L{empty}"
+        run([*common, str(self.swift_src / "Runtimes/Core"),
+             f"-DCMAKE_Swift_COMPILER={self.tc / 'bin/swiftc'}",
+             f"-DCMAKE_Swift_COMPILER_TARGET={TRIPLE}",
+             "-DCMAKE_Swift_COMPILER_WORKS=ON", "-DBUILD_SHARED_LIBS=ON",
+             "-DCMAKE_INSTALL_NAME_DIR=/usr/lib/swift", "-DCMAKE_BUILD_WITH_INSTALL_NAME_DIR=ON",
+             "-DSwiftCore_ENABLE_CONCURRENCY=OFF"], cwd=b)
+        # The build writes modules into these directories but doesn't make them.
+        for d in ("Core/Swift.swiftmodule", "SwiftOnoneSupport/SwiftOnoneSupport.swiftmodule"):
+            (b / d).mkdir(parents=True, exist_ok=True)
+        # Only libswiftCore: SwiftOnoneSupport (for -Onone app builds) links
+        # through swiftc, which doesn't take clang's linker flags. TODO.
+        run(["ninja", "swiftCore"], cwd=b)
+        swift = self.out / "usr/lib/swift"
+        swift.mkdir(parents=True, exist_ok=True)
+        for lib in b.rglob("libswift*.dylib"):
+            shutil.copy(lib, swift / lib.name)
+
+    def overlays(self):
+        rd = sdk_build.resource_dir(self.tc, self.dir)
+        b = self.dir / "overlays"
+        b.mkdir(parents=True, exist_ok=True)
+        swift = self.out / "usr/lib/swift"
+        swift.mkdir(parents=True, exist_ok=True)
+        for module in OVERLAYS:
+            step(f"{module} overlay")
+            files = sorted((ROOT / "swift/overlays" / module).glob("*.swift"))
+            extra = ["-Xfrontend", "-disable-objc-attr-requires-foundation-module"] \
+                if module == "ObjectiveC" else []
+            obj = b / f"{module}.o"
+            run([str(self.tc / "bin/swiftc"), "-target", TRIPLE, "-sdk", str(self.sdk),
+                 "-resource-dir", str(rd), "-module-cache-path", str(b / "module-cache"),
+                 "-module-name", module, "-module-link-name", f"swift{module}",
+                 "-swift-version", "5", "-O", "-wmo", "-parse-as-library",
+                 "-enable-library-evolution", "-runtime-compatibility-version", "none",
+                 "-disable-autolinking-runtime-compatibility-dynamic-replacements",
+                 "-Xfrontend", "-disable-autolinking-runtime-compatibility-concurrency",
+                 *extra, "-c", "-o", str(obj), *map(str, files)])
+            name = f"libswift{module}.dylib"
+            run([self.clang(), f"--target={TRIPLE}", "-isysroot", str(self.sdk), "-dynamiclib",
+                 *self.link_flags.split(), "-install_name", f"/usr/lib/swift/{name}",
+                 "-L", str(self.sdk / "usr/lib/swift"), "-o", str(swift / name), str(obj),
+                 "-lswiftCore", *OVERLAY_LINKS[module]])
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p.add_argument("--toolchain", required=True, help="the Swift toolchain's usr folder")
+    p.add_argument("--ld", default="ld64.lld", help="LLVM's ld64.lld")
+    p.add_argument("--cmake", default="cmake")
+    p.add_argument("--swift-src", help=f"a checkout of swiftlang/swift at {SWIFT_TAG}")
+    p.add_argument("--llvm-src", help=f"a checkout of llvm/llvm-project at {LLVM_TAG}")
+    p.add_argument("--sdk", help="the iPhoneOS SDK to build against (default: sdk/iPhoneOS.sdk)")
+    p.add_argument("--out", help="where to put the system root (default: build/system-root)")
+    p.add_argument("--only", choices=["libcxx", "swift", "overlays"],
+                   help="build one part (the builtins are always built)")
+    args = p.parse_args()
+    b = Build(args)
+    sparse_clone("https://github.com/llvm/llvm-project.git", LLVM_TAG, LLVM_SPARSE,
+                 b.llvm_src, "libcxx/CMakeLists.txt")
+    b.compiler_rt()
+    if args.only in (None, "libcxx"):
+        b.libcxx()
+    if args.only in (None, "swift"):
+        sparse_clone("https://github.com/swiftlang/swift.git", SWIFT_TAG, SWIFT_SPARSE,
+                     b.swift_src, "Runtimes/Core/CMakeLists.txt")
+        b.swift_core()
+    if args.only in (None, "overlays"):
+        b.overlays()
+    step(f"system root: {b.out}")
+
+
+if __name__ == "__main__":
+    main()

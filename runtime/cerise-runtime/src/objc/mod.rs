@@ -153,8 +153,28 @@ pub fn is_metaclass(cls: Class) -> bool {
     with(|s| s.classes.get(&cls).map(|c| c.meta)).unwrap_or(false)
 }
 
+/// The class named `name`. Swift classes are registered under their
+/// mangled runtime names (`_TtC10HelloSwift11AppDelegate`), and can also
+/// be found by their Swift names (`HelloSwift.AppDelegate`).
 pub fn class_named(name: &str) -> Option<Class> {
-    with(|s| s.by_name.get(name).copied())
+    with(|s| s.by_name.get(name).copied()).or_else(|| {
+        let mangled = swift_mangled_name(name)?;
+        with(|s| s.by_name.get(&mangled).copied())
+    })
+}
+
+/// `Module.Class` (or `Module.Outer.Inner`) as the Swift runtime names the
+/// class for Objective-C.
+fn swift_mangled_name(name: &str) -> Option<String> {
+    let parts: Vec<&str> = name.split('.').collect();
+    if parts.len() < 2 || parts.iter().any(|p| p.is_empty()) {
+        return None;
+    }
+    let mut out = format!("_Tt{}", "C".repeat(parts.len() - 1));
+    for p in parts {
+        out += &format!("{}{p}", p.len());
+    }
+    Some(out)
 }
 
 /// Names of every class the runtime itself defines.
@@ -1097,4 +1117,22 @@ pub(crate) fn objc_enumeration_mutation(_: &mut dyn Machine) -> Result<()> {
     Err(Trap::Crash(
         "collection was mutated while being enumerated".into(),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::swift_mangled_name;
+
+    #[test]
+    fn mangles_swift_class_names() {
+        assert_eq!(
+            swift_mangled_name("HelloSwift.SceneDelegate").as_deref(),
+            Some("_TtC10HelloSwift13SceneDelegate")
+        );
+        assert_eq!(
+            swift_mangled_name("M.Outer.Inner").as_deref(),
+            Some("_TtCC1M5Outer5Inner")
+        );
+        assert_eq!(swift_mangled_name("UIView"), None);
+    }
 }

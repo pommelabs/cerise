@@ -33,9 +33,10 @@ in, so people who build apps never need to run it.
   Swift project published as open source until Swift 5.2
   (`stdlib/public/Darwin/` at `swift-5.2.5-RELEASE`). Since then Apple has
   kept them private, but they are ABI-stable, so the old declarations still
-  name the same symbols. Only declarations reach the interface. Bodies of
-  non-inlinable declarations are placeholders, because the code that runs is
-  the OS's.
+  name the same symbols. Only declarations reach the interface. The bodies
+  are cerise's own: `swift/build-runtime.py` compiles them into the overlay
+  libraries pomme runs (see below). Bodies not written yet stop the app with
+  a message naming the function.
 
   `CoreGraphics` is client-only: everything in it is inlined into the app, so
   it has no `.tbd` and apps don't link a library for it, as with Xcode.
@@ -67,7 +68,34 @@ The toolchain is the Swift 6.4.3 release for Linux from swift.org. Without
 `--swift-src`, the script fetches the Swift sources it needs (a sparse clone,
 about 50 MB) into `build/swift-src`. A full build takes a few minutes.
 
+## Running Swift apps: the system root
+
+Apps link the Swift libraries from `/usr/lib/swift` on the device, so to run
+one, pomme needs those libraries as arm64 code. `swift/build-runtime.py`
+builds them, against `sdk/iPhoneOS.sdk`, into `build/system-root`, a folder
+laid out like the device's root file system:
+
+| In `build/system-root/` | Built from |
+| --- | --- |
+| `usr/lib/swift/libswiftCore.dylib` | The Swift runtime and standard library (`Runtimes/Core` at the pinned tag) |
+| `usr/lib/swift/libswift{ObjectiveC,Foundation,UIKit}.dylib` | The overlays in `swift/overlays/`, with their bodies |
+| `usr/lib/libc++.1.dylib`, `usr/lib/libc++abi.dylib` | libc++ and libc++abi from LLVM (`llvmorg-21.1.8`) |
+
+```sh
+swift/build-runtime.py --toolchain ~/swift-6.4.3-RELEASE-ubuntu24.04/usr \
+    --ld /usr/lib/llvm-18/bin/ld64.lld
+POMME_SYSTEM_ROOT=build/system-root pomme run HelloSwift.ipa
+```
+
+It also needs CMake 3.29 or newer and Ninja, and fetches the Swift and LLVM
+sources it needs (sparse clones) into `build/runtime/`. A full build takes
+about ten minutes. These libraries call into libSystem and libobjc, which
+cerise implements as host code (`runtime/cerise-runtime/src/libsystem/`).
+
 ## Not here yet
+
+- `libswiftSwiftOnoneSupport.dylib`, which apps built with `-Onone` (Debug)
+  link, isn't in the system root yet, and neither is `_Concurrency`.
 
 - The overlays cover what conformance apps use so far: `ObjCBool`,
   `Selector`, `NSObject`'s `Equatable` and `Hashable` conformances,
