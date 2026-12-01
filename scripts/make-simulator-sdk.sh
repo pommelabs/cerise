@@ -16,6 +16,19 @@ find "$dst" -name '*.tbd' -type f | while read -r f; do
     -e 's/\[ arm64-ios \]/[ arm64-ios-simulator, x86_64-ios-simulator ]/g' "$f"
   rm -f "$f.bak"
 done
+# x86_64 has struct-return and floating-point-return message senders.
+python3 - "$dst/usr/lib/libobjc.A.tbd" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+extra = """  - targets:         [ x86_64-ios-simulator ]
+    symbols:         [ _objc_msgSendSuper2_stret, _objc_msgSendSuper_stret, _objc_msgSend_fp2ret,
+                       _objc_msgSend_fpret, _objc_msgSend_stret ]
+"""
+assert s.rstrip().endswith("...")
+s = s.rstrip()[:-3] + extra + "...\n"
+open(p, "w").write(s)
+PY
 python3 - "$dst/SDKSettings.json" <<'PY'
 import json, sys
 p = sys.argv[1]

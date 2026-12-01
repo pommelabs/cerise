@@ -20,4 +20,7 @@ exports:
                        _objc_storeStrong, _objc_storeWeak, _objc_unsafeClaimAutoreleasedReturnValue,
                        _object_getClass, _object_getClassName, _sel_getName, _sel_registerName ]
     objc-classes:    [ NSObject, Protocol ]
+  - targets:         [ x86_64-ios-simulator ]
+    symbols:         [ _objc_msgSendSuper2_stret, _objc_msgSendSuper_stret, _objc_msgSend_fp2ret,
+                       _objc_msgSend_fpret, _objc_msgSend_stret ]
 ...
