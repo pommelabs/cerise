@@ -143,7 +143,7 @@ print(f"CoreFoundation: +{update(os.path.join(fw, 'CoreFoundation.framework', 'C
 
 # Frameworks above CoreFoundation, in dependency order: (name, language).
 # Each exports what its umbrella declares minus everything below it.
-FRAMEWORKS = [("CoreGraphics", "c"), ("Foundation", "objective-c"),
+FRAMEWORKS = [("CFNetwork", "c"), ("CoreGraphics", "c"), ("Foundation", "objective-c"),
               ("QuartzCore", "objective-c"), ("UIKit", "objective-c")]
 below = (declared("CoreFoundation.framework/Headers/CoreFoundation.h", "objective-c", fw)
          | declared("dispatch/dispatch.h", "objective-c") | objc_names)

@@ -1,9 +1,12 @@
+/* cerise: UIScene. */
+#import <Foundation/Foundation.h>
+#import <UIKit/UIKitDefines.h>
 #import <UIKit/UIResponder.h>
 #import <UIKit/UISceneDefinitions.h>
 NS_ASSUME_NONNULL_BEGIN
-@class UISceneSession, UISceneConnectionOptions;
+@class UISceneSession, UISceneConnectionOptions, UIOpenURLContext, UISceneOpenExternalURLOptions, UISceneActivationConditions;
 @protocol UISceneDelegate;
-
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIScene : UIResponder
 - (instancetype)initWithSession:(UISceneSession *)session connectionOptions:(UISceneConnectionOptions *)connectionOptions NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
@@ -11,9 +14,12 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) UISceneSession *session;
 @property (nullable, nonatomic, strong) id<UISceneDelegate> delegate;
 @property (nonatomic, readonly) UISceneActivationState activationState;
+- (void)openURL:(NSURL *)url options:(nullable UISceneOpenExternalURLOptions *)options completionHandler:(void (^ _Nullable)(BOOL success))completionHandler;
 @property (null_resettable, nonatomic, copy) NSString *title;
+@property (nonatomic, copy, null_resettable) NSString *subtitle;
+@property (nonatomic, strong) UISceneActivationConditions *activationConditions;
 @end
-
+NS_SWIFT_UI_ACTOR
 @protocol UISceneDelegate <NSObject>
 @optional
 - (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)connectionOptions;
@@ -22,5 +28,18 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)sceneWillResignActive:(UIScene *)scene;
 - (void)sceneWillEnterForeground:(UIScene *)scene;
 - (void)sceneDidEnterBackground:(UIScene *)scene;
+- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)URLContexts;
+- (nullable NSUserActivity *)stateRestorationActivityForScene:(UIScene *)scene;
+- (void)scene:(UIScene *)scene restoreInteractionStateWithUserActivity:(NSUserActivity *)stateRestorationActivity;
+- (void)scene:(UIScene *)scene willContinueUserActivityWithType:(NSString *)userActivityType;
+- (void)scene:(UIScene *)scene continueUserActivity:(NSUserActivity *)userActivity;
+- (void)scene:(UIScene *)scene didFailToContinueUserActivityWithType:(NSString *)userActivityType error:(NSError *)error;
+- (void)scene:(UIScene *)scene didUpdateUserActivity:(NSUserActivity *)userActivity;
 @end
+UIKIT_EXTERN NSNotificationName const UISceneWillConnectNotification;
+UIKIT_EXTERN NSNotificationName const UISceneDidDisconnectNotification;
+UIKIT_EXTERN NSNotificationName const UISceneDidActivateNotification;
+UIKIT_EXTERN NSNotificationName const UISceneWillDeactivateNotification;
+UIKIT_EXTERN NSNotificationName const UISceneWillEnterForegroundNotification;
+UIKIT_EXTERN NSNotificationName const UISceneDidEnterBackgroundNotification;
 NS_ASSUME_NONNULL_END

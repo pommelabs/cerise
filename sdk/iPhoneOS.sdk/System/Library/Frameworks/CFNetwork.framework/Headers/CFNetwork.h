@@ -1,0 +1,7 @@
+/* cerise: CFNetwork umbrella. */
+#ifndef _CERISE_CFNETWORK_H_
+#define _CERISE_CFNETWORK_H_
+#include <CoreFoundation/CoreFoundation.h>
+#include <CFNetwork/CFNetworkDefs.h>
+#include <CFNetwork/CFHTTPMessage.h>
+#endif

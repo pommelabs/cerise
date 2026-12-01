@@ -392,6 +392,10 @@ module _c_unistd [system] [extern_c] {
   header "unistd.h"
   export *
 }
+module _c_uuid_uuid [system] [extern_c] {
+  header "uuid/uuid.h"
+  export *
+}
 module _c_wchar [system] [extern_c] {
   header "wchar.h"
   export *

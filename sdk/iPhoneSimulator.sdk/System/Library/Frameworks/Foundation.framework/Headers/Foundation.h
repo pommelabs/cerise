@@ -22,6 +22,7 @@
 #import <Foundation/NSDateInterval.h>
 #import <Foundation/NSCharacterSet.h>
 #import <Foundation/NSIndexSet.h>
+#import <Foundation/NSIndexPath.h>
 #import <Foundation/NSGeometry.h>
 #import <Foundation/NSError.h>
 #import <Foundation/FoundationErrors.h>
@@ -70,6 +71,7 @@
 #import <Foundation/NSOperation.h>
 #import <Foundation/NSStream.h>
 #import <Foundation/NSUserActivity.h>
+#import <Foundation/NSUndoManager.h>
 #import <Foundation/NSItemProvider.h>
 #import <Foundation/NSURLError.h>
 #import <Foundation/NSURLRequest.h>

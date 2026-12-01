@@ -1,13 +1,50 @@
+/* cerise: UIWindow. */
+#import <Foundation/Foundation.h>
+#import <CoreGraphics/CoreGraphics.h>
 #import <UIKit/UIView.h>
+#import <UIKit/UIApplication.h>
+#import <UIKit/UIKitDefines.h>
 NS_ASSUME_NONNULL_BEGIN
-@class UIViewController, UIScreen, UIWindowScene;
+@class UIEvent, UIScreen, NSUndoManager, UIViewController, UIWindowScene;
+typedef double UIWindowLevel NS_TYPED_EXTENSIBLE_ENUM;
+UIKIT_EXTERN const UIWindowLevel UIWindowLevelNormal;
+UIKIT_EXTERN const UIWindowLevel UIWindowLevelAlert;
+UIKIT_EXTERN const UIWindowLevel UIWindowLevelStatusBar;
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIWindow : UIView
-- (instancetype)initWithWindowScene:(UIWindowScene *)windowScene;
+- (instancetype)initWithWindowScene:(UIWindowScene *)windowScene NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithFrame:(CGRect)frame NS_DESIGNATED_INITIALIZER;
+- (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 @property (nullable, nonatomic, weak) UIWindowScene *windowScene;
+@property (nonatomic, setter=setCanResizeToFitContent:, getter=canResizeToFitContent) BOOL canResizeToFitContent;
 @property (nonatomic, strong) UIScreen *screen;
-@property (nullable, nonatomic, strong) UIViewController *rootViewController;
+@property (nonatomic) UIWindowLevel windowLevel;
 @property (nonatomic, readonly, getter=isKeyWindow) BOOL keyWindow;
+@property (nonatomic, readonly) BOOL canBecomeKeyWindow;
+- (void)becomeKeyWindow;
+- (void)resignKeyWindow;
 - (void)makeKeyWindow;
 - (void)makeKeyAndVisible;
+@property (nullable, nonatomic, strong) UIViewController *rootViewController;
+- (void)sendEvent:(UIEvent *)event;
+- (CGPoint)convertPoint:(CGPoint)point toWindow:(nullable UIWindow *)window;
+- (CGPoint)convertPoint:(CGPoint)point fromWindow:(nullable UIWindow *)window;
+- (CGRect)convertRect:(CGRect)rect toWindow:(nullable UIWindow *)window;
+- (CGRect)convertRect:(CGRect)rect fromWindow:(nullable UIWindow *)window;
 @end
+UIKIT_EXTERN NSNotificationName const UIWindowDidBecomeVisibleNotification;
+UIKIT_EXTERN NSNotificationName const UIWindowDidBecomeHiddenNotification;
+UIKIT_EXTERN NSNotificationName const UIWindowDidBecomeKeyNotification;
+UIKIT_EXTERN NSNotificationName const UIWindowDidResignKeyNotification;
+UIKIT_EXTERN NSNotificationName const UIKeyboardWillShowNotification;
+UIKIT_EXTERN NSNotificationName const UIKeyboardDidShowNotification;
+UIKIT_EXTERN NSNotificationName const UIKeyboardWillHideNotification;
+UIKIT_EXTERN NSNotificationName const UIKeyboardDidHideNotification;
+UIKIT_EXTERN NSString *const UIKeyboardFrameBeginUserInfoKey;
+UIKIT_EXTERN NSString *const UIKeyboardFrameEndUserInfoKey;
+UIKIT_EXTERN NSString *const UIKeyboardAnimationDurationUserInfoKey;
+UIKIT_EXTERN NSString *const UIKeyboardAnimationCurveUserInfoKey;
+UIKIT_EXTERN NSString *const UIKeyboardIsLocalUserInfoKey;
+UIKIT_EXTERN NSNotificationName const UIKeyboardWillChangeFrameNotification;
+UIKIT_EXTERN NSNotificationName const UIKeyboardDidChangeFrameNotification;
 NS_ASSUME_NONNULL_END
