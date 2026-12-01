@@ -1,0 +1,84 @@
+/* cerise: underlying integer types shared by the C headers. Each public
+   typedef names the same C type iOS uses, because C++ mangles the C type. */
+#ifndef _CERISE_SYS__TYPES_H_
+#define _CERISE_SYS__TYPES_H_
+
+#ifdef __cplusplus
+#define __DARWIN_NULL __null
+#else
+#define __DARWIN_NULL ((void *)0)
+#endif
+#include <sys/cdefs.h>
+
+typedef signed char __int8_t;
+typedef unsigned char __uint8_t;
+typedef short __int16_t;
+typedef unsigned short __uint16_t;
+typedef int __int32_t;
+typedef unsigned int __uint32_t;
+typedef long long __int64_t;
+typedef unsigned long long __uint64_t;
+typedef long __intptr_t;
+typedef unsigned long __uintptr_t;
+typedef long __intmax_t;
+typedef unsigned long __uintmax_t;
+
+typedef unsigned long __size_t;
+typedef long __ssize_t;
+typedef long __ptrdiff_t;
+#ifdef __cplusplus
+typedef wchar_t __wchar_t;
+#else
+typedef int __wchar_t;
+#endif
+typedef int __wint_t;
+typedef long long __blkcnt_t;
+typedef int __blksize_t;
+typedef unsigned long __clock_t;
+typedef int __dev_t;
+typedef unsigned int __fsblkcnt_t;
+typedef unsigned int __fsfilcnt_t;
+typedef unsigned int __gid_t;
+typedef unsigned int __id_t;
+typedef unsigned long long __ino_t;
+typedef unsigned short __mode_t;
+typedef unsigned short __nlink_t;
+typedef long long __off_t;
+typedef int __pid_t;
+typedef int __suseconds_t;
+typedef long __time_t;
+typedef unsigned int __uid_t;
+typedef unsigned int __useconds_t;
+typedef unsigned int __socklen_t;
+typedef unsigned char __sa_family_t;
+typedef unsigned short __in_port_t;
+typedef unsigned int __in_addr_t;
+typedef unsigned int __sigset_t;
+typedef unsigned int __clockid_t;
+typedef int __key_t;
+typedef unsigned int __mach_port_t;
+typedef __uint32_t __ct_rune_t;
+typedef __int32_t __rune_t;
+typedef __builtin_va_list __va_list;
+
+typedef union {
+	char __mbstate8[128];
+	long long _mbstateL;
+} __mbstate_t;
+
+/* pthread types: opaque, sized and aligned like iOS's. */
+#define __CERISE_OPAQUE(name, total) \
+	struct name { long __sig; char __opaque[(total) - sizeof(long)]; }
+__CERISE_OPAQUE(__cerise_pthread_attr, 64);
+__CERISE_OPAQUE(__cerise_pthread_mutex, 64);
+__CERISE_OPAQUE(__cerise_pthread_mutexattr, 16);
+__CERISE_OPAQUE(__cerise_pthread_cond, 48);
+__CERISE_OPAQUE(__cerise_pthread_condattr, 16);
+__CERISE_OPAQUE(__cerise_pthread_rwlock, 200);
+__CERISE_OPAQUE(__cerise_pthread_rwlockattr, 24);
+__CERISE_OPAQUE(__cerise_pthread_once, 16);
+struct __cerise_pthread;
+typedef struct __cerise_pthread *__pthread_t;
+typedef unsigned long __pthread_key_t;
+
+#endif
