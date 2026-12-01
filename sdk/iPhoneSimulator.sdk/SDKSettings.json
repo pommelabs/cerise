@@ -1,0 +1,27 @@
+{
+  "CanonicalName": "iphonesimulator26.0",
+  "DisplayName": "cerise iOS Simulator 26.0",
+  "Version": "26.0",
+  "MaximumDeploymentTarget": "26.0.99",
+  "DefaultDeploymentTarget": "26.0",
+  "DefaultProperties": {
+    "PLATFORM_NAME": "iphonesimulator"
+  },
+  "SupportedTargets": {
+    "iphonesimulator": {
+      "Archs": [
+        "arm64",
+        "x86_64"
+      ],
+      "LLVMTargetTripleSys": "ios",
+      "LLVMTargetTripleVendor": "apple",
+      "MinimumDeploymentTarget": "15.0",
+      "MaximumDeploymentTarget": "26.0.99",
+      "DefaultDeploymentTarget": "26.0",
+      "PlatformFamilyName": "iOS",
+      "DeploymentTargetSettingName": "IPHONEOS_DEPLOYMENT_TARGET",
+      "LLVMTargetTripleEnvironment": "simulator"
+    }
+  },
+  "Vendor": "Pomme Labs (cerise clean-room SDK)"
+}

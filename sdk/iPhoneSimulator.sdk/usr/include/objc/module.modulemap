@@ -1,0 +1,9 @@
+module ObjectiveC [system] [extern_c] {
+  header "objc.h"
+  header "runtime.h"
+  header "NSObjCRuntime.h"
+  header "NSObject.h"
+  header "Protocol.h"
+  link "objc"
+  export *
+}

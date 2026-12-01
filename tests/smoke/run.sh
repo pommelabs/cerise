@@ -1,32 +1,39 @@
 #!/bin/sh
-# Compile and link a small UIKit app against the cerise SDK, twice: with clang
-# modules (frameworks auto-linked, as Xcode does by default) and without
-# (frameworks named on the link line).
+# Compile and link a small UIKit app against each cerise SDK (device and
+# simulator), with clang modules (frameworks auto-linked, as Xcode does by
+# default) and without (frameworks named on the link line).
 # Needs clang and lld (any recent LLVM). Usage: tests/smoke/run.sh
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-sdk="$here/../../sdk/iPhoneOS.sdk"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
 ld=$(command -v ld64.lld || ls /usr/bin/ld64.lld-* /usr/lib/llvm-*/bin/ld64.lld 2>/dev/null | head -n 1 || true)
 [ -n "$ld" ] || { echo "ld64.lld not found; install lld" >&2; exit 1; }
 
-target="-target arm64-apple-ios15.0 -isysroot $sdk"
-objs=""
-for f in main AppDelegate ViewController; do
-  clang $target -fobjc-arc -fmodules -fmodules-cache-path="$out/mc" -Wall -Werror \
-    -c "$here/$f.m" -o "$out/$f.o"
-  objs="$objs $out/$f.o"
-done
-clang $target -fuse-ld=lld --ld-path="$ld" $objs -o "$out/Hello-modules"
+build() { # sdk triple label
+  sdk="$here/../../sdk/$1"
+  target="-target $2 -isysroot $sdk"
+  objs=""
+  for f in main AppDelegate ViewController; do
+    clang $target -fobjc-arc -fmodules -fmodules-cache-path="$out/mc-$3" -Wall -Werror \
+      -c "$here/$f.m" -o "$out/$f-$3.o"
+    objs="$objs $out/$f-$3.o"
+  done
+  clang $target -fuse-ld=lld --ld-path="$ld" $objs -o "$out/Hello-$3-modules"
 
-objs=""
-for f in main AppDelegate ViewController; do
-  clang $target -fobjc-arc -Wall -Werror -c "$here/$f.m" -o "$out/$f.o"
-  objs="$objs $out/$f.o"
-done
-clang $target -fuse-ld=lld --ld-path="$ld" $objs -o "$out/Hello" \
-  -framework UIKit -framework Foundation
+  objs=""
+  for f in main AppDelegate ViewController; do
+    clang $target -fobjc-arc -Wall -Werror -c "$here/$f.m" -o "$out/$f-$3.o"
+    objs="$objs $out/$f-$3.o"
+  done
+  clang $target -fuse-ld=lld --ld-path="$ld" $objs -o "$out/Hello-$3" \
+    -framework UIKit -framework Foundation
+  echo "ok: $3"
+}
+
+build iPhoneOS.sdk arm64-apple-ios15.0 device
+build iPhoneSimulator.sdk arm64-apple-ios15.0-simulator simulator-arm64
+build iPhoneSimulator.sdk x86_64-apple-ios15.0-simulator simulator-x86_64
 
 echo "smoke test passed"
