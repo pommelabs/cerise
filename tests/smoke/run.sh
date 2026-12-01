@@ -27,6 +27,6 @@ for f in main AppDelegate ViewController; do
   objs="$objs $out/$f.o"
 done
 clang $target -fuse-ld=lld --ld-path="$ld" $objs -o "$out/Hello" \
-  -framework UIKit -framework Foundation -framework CoreFoundation
+  -framework UIKit -framework Foundation
 
 echo "smoke test passed"

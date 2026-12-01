@@ -6,10 +6,14 @@ out like Apple's `iPhoneOS.sdk`, so compilers and linkers can use it as a
 sysroot directly:
 
 ```sh
-clang -target arm64-apple-ios15.0 -isysroot sdk/iPhoneOS.sdk -fobjc-arc -c main.m
-ld64.lld -arch arm64 -platform_version ios 15.0 26.0 -syslibroot sdk/iPhoneOS.sdk \
-  main.o -lSystem -lobjc -framework Foundation -framework UIKit
+clang -target arm64-apple-ios15.0 -isysroot sdk/iPhoneOS.sdk -fobjc-arc -fmodules -c main.m
+clang -target arm64-apple-ios15.0 -isysroot sdk/iPhoneOS.sdk -fuse-ld=lld main.o -o Hello
 ```
+
+Frameworks have module maps, so with `-fmodules` (Xcode's default) importing
+UIKit links it automatically. Without modules, name frameworks on the link line
+(`-framework UIKit -framework Foundation`); Foundation re-exports libobjc and
+CoreFoundation, as on iOS.
 
 banane, Pomme Labs' Xcode-compatible build tools, uses cerise as its SDK. pomme,
 the iOS simulator, will add a runtime half: real implementations behind these
@@ -20,6 +24,7 @@ interfaces.
 Just enough to build a one-screen Objective-C UIKit app:
 
 - a small libc subset, `TargetConditionals.h`, `Availability.h`
+- clang module maps for every framework and for `Darwin` and `ObjectiveC`
 - the Objective-C runtime interface (`objc/`)
 - CoreFoundation, CoreGraphics geometry, Foundation and UIKit subsets
 
