@@ -23,10 +23,18 @@ typedef bool BOOL;
 #define NO ((BOOL)0)
 #endif
 #ifndef nil
+#ifdef __cplusplus
+#define nil __null
+#else
 #define nil ((id)0)
 #endif
+#endif
 #ifndef Nil
+#ifdef __cplusplus
+#define Nil __null
+#else
 #define Nil ((Class)0)
+#endif
 #endif
 
 #if !defined(__OBJC__) && !defined(__unsafe_unretained)

@@ -10,3 +10,4 @@
 #import <Foundation/NSSet.h>
 #import <Foundation/NSGeometry.h>
 #import <Foundation/NSBundle.h>
+#import <Foundation/NSError.h>

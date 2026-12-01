@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Adds every function and extern variable the C headers declare to the
-export lists of libSystem.B.tbd, libobjc.A.tbd and CoreFoundation.tbd in
-sdk/iPhoneOS.sdk.
+export lists of libSystem.B.tbd, libobjc.A.tbd, CoreFoundation.tbd and
+Foundation.tbd in sdk/iPhoneOS.sdk, and every class Foundation's headers
+define to Foundation's objc-classes.
 
 Usage: scripts/export-c-symbols.py <clang> [<llvm-nm>]
 
@@ -78,9 +79,16 @@ def _symbols(includes, names, lang):
     return {s.strip() for s in out.split() if s.strip()}
 
 
-def update(tbd, new):
+def update(tbd, new, key="symbols"):
     text = open(tbd).read()
-    m = re.search(r"(  - targets:\s+\[ arm64-ios \]\n    symbols:\s+\[)(.*?)(\])", text, re.S)
+    exports = text.index("exports:")
+    m = re.compile(r"(\n    " + key + r":\s+\[)(.*?)(\])", re.S).search(text, exports)
+    if not m:
+        sym = re.compile(r"\n    symbols:\s+\[.*?\]", re.S).search(text, exports)
+        pad = " " * (17 - len(key) - 1)
+        text = text[:sym.end()] + f"\n    {key}:{pad}[ ]" + text[sym.end():]
+        open(tbd, "w").write(text)
+        return update(tbd, new, key)
     old = {s.strip().strip("'") for s in m.group(2).replace("\n", " ").split(",") if s.strip()}
     syms = sorted(old | new)
     lines, cur = [], ""
@@ -97,6 +105,16 @@ def update(tbd, new):
     return len(syms) - len(old)
 
 
+def objc_classes(headers):
+    """Classes the headers define (@interface Name : Super, not categories)."""
+    names = set()
+    for d in headers:
+        for f in sorted(os.listdir(d)):
+            if f.endswith(".h"):
+                names |= set(re.findall(r"^@interface\s+(\w+)\s*(?::|<|$)", open(os.path.join(d, f)).read(), re.M))
+    return names
+
+
 c = symbols(["_darwin.h"], declared("_darwin.h", "c"), "c")
 c |= symbols(["dispatch/dispatch.h"], declared("dispatch/dispatch.h", "c") - declared("_darwin.h", "c"), "c")
 objc_names = declared("objc/runtime.h", "objective-c") | declared("objc/message.h", "objective-c")
@@ -107,4 +125,12 @@ cf = symbols(["CoreFoundation/CoreFoundation.h"], cf_names, "c")
 lib = os.path.join(sdk, "usr", "lib")
 print(f"libSystem: +{update(os.path.join(lib, 'libSystem.B.tbd'), c)}")
 print(f"libobjc: +{update(os.path.join(lib, 'libobjc.A.tbd'), objc)}")
+fnd_h = os.path.join(fw, "Foundation.framework", "Headers")
+fnd_names = (declared("Foundation.framework/Headers/Foundation.h", "objective-c", fw)
+             - declared("CoreFoundation.framework/Headers/CoreFoundation.h", "objective-c", fw)
+             - declared("CoreGraphics.framework/Headers/CoreGraphics.h", "objective-c", fw)
+             - declared("dispatch/dispatch.h", "objective-c") - objc_names)
+fnd = symbols(["Foundation/Foundation.h"], fnd_names, "objective-c")
+fnd_tbd = os.path.join(fw, "Foundation.framework", "Foundation.tbd")
+print(f"Foundation: +{update(fnd_tbd, fnd)} symbols, +{update(fnd_tbd, objc_classes([fnd_h]), 'objc-classes')} classes")
 print(f"CoreFoundation: +{update(os.path.join(fw, 'CoreFoundation.framework', 'CoreFoundation.tbd'), cf)}")

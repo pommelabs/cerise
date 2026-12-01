@@ -2,6 +2,12 @@
    typedef names the same C type iOS uses, because C++ mangles the C type. */
 #ifndef _CERISE_SYS__TYPES_H_
 #define _CERISE_SYS__TYPES_H_
+
+#ifdef __cplusplus
+#define __DARWIN_NULL __null
+#else
+#define __DARWIN_NULL ((void *)0)
+#endif
 #include <sys/cdefs.h>
 
 typedef signed char __int8_t;

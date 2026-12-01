@@ -4,6 +4,8 @@
 #include <objc/objc.h>
 #include <objc/NSObjCRuntime.h>
 
+#if __OBJC__
+
 @class NSString, NSMethodSignature, NSInvocation, Protocol;
 struct _NSZone;
 
@@ -47,4 +49,5 @@ OBJC_ROOT_CLASS
 + (Class)class;
 + (NSString *)description;
 @end
+#endif /* __OBJC__ */
 #endif

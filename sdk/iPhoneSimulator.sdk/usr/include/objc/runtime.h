@@ -139,4 +139,26 @@ typedef void (*objc_func_loadImage)(const struct mach_header * _Nonnull header);
 #define OBJC_ADDLOADIMAGEFUNC_DEFINED 1
 OBJC_EXPORT void objc_addLoadImageFunc(objc_func_loadImage _Nonnull func)
     OBJC_AVAILABLE(10.15, 13.0, 13.0, 6.0, 4.0);
+
+OBJC_EXPORT Class _Nonnull class_setSuperclass(Class _Nonnull cls, Class _Nonnull newSuper)
+    __attribute__((deprecated)) OBJC_AVAILABLE(10.5, 2.0, 9.0, 1.0, 2.0);
+OBJC_EXPORT id _Nullable object_dispose(id _Nullable obj) OBJC_ARC_UNAVAILABLE;
+OBJC_EXPORT id _Nullable objc_constructInstance(Class _Nullable cls, void * _Nullable bytes) OBJC_ARC_UNAVAILABLE;
+OBJC_EXPORT void * _Nullable objc_destructInstance(id _Nullable obj) OBJC_ARC_UNAVAILABLE;
+
+/* Lets the Swift runtime realize the Objective-C side of a Swift class. */
+OBJC_EXPORT Class _Nullable _objc_realizeClassFromSwift(Class _Nullable cls, void * _Nullable previously)
+    OBJC_AVAILABLE(10.15, 13.0, 13.0, 6.0, 4.0);
+
+typedef BOOL (*objc_hook_getImageName)(Class _Nonnull cls, const char * _Nullable * _Nonnull outImageName);
+#define OBJC_SETHOOK_GETIMAGENAME_DEFINED 1
+OBJC_EXPORT void objc_setHook_getImageName(objc_hook_getImageName _Nonnull newValue,
+                                           objc_hook_getImageName _Nullable * _Nonnull outOldValue)
+    OBJC_AVAILABLE(10.14, 12.0, 12.0, 5.0, 3.0);
+
+typedef const char * _Nullable (*objc_hook_lazyClassNamer)(_Nonnull Class cls);
+#define OBJC_SETHOOK_LAZYCLASSNAMER_DEFINED 1
+OBJC_EXPORT void objc_setHook_lazyClassNamer(_Nonnull objc_hook_lazyClassNamer newValue,
+                                             _Nonnull objc_hook_lazyClassNamer * _Nonnull oldOutValue)
+    OBJC_AVAILABLE(11.0, 14.0, 14.0, 7.0, 5.0);
 #endif
