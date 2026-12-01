@@ -20,9 +20,9 @@ There are two SDKs, as on a Mac: `sdk/iPhoneOS.sdk` for devices and
 share every header; edit `iPhoneOS.sdk` and run `scripts/make-simulator-sdk.sh`
 to regenerate the simulator SDK.
 
-banane, Pomme Labs' Xcode-compatible build tools, uses cerise as its SDK. pomme,
-the iOS simulator, will add a runtime half: real implementations behind these
-interfaces.
+banane, Pomme Labs' Xcode-compatible build tools, uses cerise as its SDK.
+pomme, the iOS simulator, uses its runtime half in [`runtime/`](runtime): real
+implementations behind these interfaces.
 
 ## Status
 
@@ -35,6 +35,26 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
 - CoreFoundation, CoreGraphics geometry, Foundation and UIKit subsets
 
 The surface grows as apps in `pommelabs/conformance` hit gaps.
+
+## Runtime
+
+`runtime/` is a Rust workspace with the frameworks an app calls while it
+runs, for pomme to run iOS apps on Linux and Windows:
+
+- `cerise-abi`: how an app's arm64 code and the runtime call each other.
+- `cerise-runtime`: libobjc, CoreFoundation, Foundation, CoreGraphics and
+  UIKit. Class objects, constant strings and method lists use the iOS arm64
+  binary layout, so apps built by Xcode or banane can subclass and message
+  them. UIKit draws into a display list that pomme renders.
+
+It implements what `pommelabs/conformance` apps need so far: today, a
+scene-based Objective-C app with a window, view controller, view and label.
+The system font is a stand-in, [Inter](https://github.com/rsms/inter) (SIL
+Open Font License), because Apple's fonts cannot be used.
+
+```sh
+cd runtime && cargo test
+```
 
 ## Binary compatibility
 

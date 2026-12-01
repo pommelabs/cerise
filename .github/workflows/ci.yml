@@ -12,3 +12,23 @@ jobs:
       - name: Simulator SDK is in sync with iPhoneOS.sdk
         run: scripts/make-simulator-sdk.sh && git diff --exit-code -- sdk/
       - run: tests/smoke/run.sh
+
+  runtime:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: runtime
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: runtime
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
