@@ -1,5 +1,6 @@
 /* cerise: Foundation (minimal). */
 #include <CoreFoundation/CoreFoundation.h>
+#include <dispatch/dispatch.h>
 #include <CoreGraphics/CGGeometry.h>
 #import <Foundation/NSObjCRuntime.h>
 #import <Foundation/NSObject.h>

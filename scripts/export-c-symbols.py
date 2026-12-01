@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Adds every function and extern variable the C headers declare to the
-export lists of libSystem.B.tbd and libobjc.A.tbd in sdk/iPhoneOS.sdk.
+export lists of libSystem.B.tbd, libobjc.A.tbd and CoreFoundation.tbd in
+sdk/iPhoneOS.sdk.
 
 Usage: scripts/export-c-symbols.py <clang> [<llvm-nm>]
 
-It asks clang for the declarations (AST dump of usr/include/_darwin.h and
-objc/), takes the address of each one in a C file, compiles that for arm64
+It asks clang for the declarations (AST dump of usr/include/_darwin.h, objc/
+and CoreFoundation.h), takes the address of each one in a C file, compiles that for arm64
 iOS and reads the undefined symbols back, so asm labels such as
 realpath$DARWIN_EXTSN come out exactly as callers will reference them.
 Existing entries are kept. Run scripts/make-simulator-sdk.sh afterwards.
@@ -26,13 +27,13 @@ TARGET = "arm64-apple-ios15.1"
 UNAVAILABLE = {"system"}
 
 DECL = re.compile(r"^[|`]-(FunctionDecl|VarDecl) 0x[0-9a-f]+ (?:prev 0x[0-9a-f]+ )?"
-                  r"<[^>]*> (?:col:\d+|line:\d+:\d+)(?: used)?(?: referenced)? (\w+) '[^']*'(.*)$")
+                  r"<[^>]*> (?:col:\d+|line:\d+:\d+|\S+:\d+:\d+)(?: used)?(?: referenced)? (\w+) '[^']*'(.*)$")
 
 
-def declared(header, lang):
+def declared(header, lang, base=inc):
     ast = subprocess.run([clang, "-target", TARGET, "-isysroot", sdk, "-fblocks",
                           "-fsyntax-only", "-Xclang", "-ast-dump", "-fno-color-diagnostics",
-                          "-x", lang, os.path.join(inc, header)],
+                          "-x", lang, os.path.join(base, header)],
                          capture_output=True, text=True, check=True).stdout
     names = set()
     for line in ast.splitlines():
@@ -100,6 +101,10 @@ c = symbols(["_darwin.h"], declared("_darwin.h", "c"), "c")
 c |= symbols(["dispatch/dispatch.h"], declared("dispatch/dispatch.h", "c") - declared("_darwin.h", "c"), "c")
 objc_names = declared("objc/runtime.h", "objective-c") | declared("objc/message.h", "objective-c")
 objc = symbols(["objc/runtime.h", "objc/message.h"], objc_names, "objective-c")
+fw = os.path.join(sdk, "System", "Library", "Frameworks")
+cf_names = declared("CoreFoundation.framework/Headers/CoreFoundation.h", "c", fw) - declared("_darwin.h", "c")
+cf = symbols(["CoreFoundation/CoreFoundation.h"], cf_names, "c")
 lib = os.path.join(sdk, "usr", "lib")
 print(f"libSystem: +{update(os.path.join(lib, 'libSystem.B.tbd'), c)}")
 print(f"libobjc: +{update(os.path.join(lib, 'libobjc.A.tbd'), objc)}")
+print(f"CoreFoundation: +{update(os.path.join(fw, 'CoreFoundation.framework', 'CoreFoundation.tbd'), cf)}")

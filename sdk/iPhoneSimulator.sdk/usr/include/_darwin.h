@@ -3,6 +3,7 @@
 #include <Availability.h>
 #include <AvailabilityMacros.h>
 #include <Block.h>
+#include <MacTypes.h>
 #include <TargetConditionals.h>
 #include <alloca.h>
 #include <arpa/inet.h>
@@ -25,6 +26,8 @@
 #include <mach-o/dyld.h>
 #include <mach-o/getsect.h>
 #include <mach-o/loader.h>
+#include <mach-o/nlist.h>
+#include <mach-o/stab.h>
 #include <mach/clock_types.h>
 #include <mach/kern_return.h>
 #include <mach/mach.h>

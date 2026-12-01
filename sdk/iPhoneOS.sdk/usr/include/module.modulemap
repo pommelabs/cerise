@@ -12,6 +12,10 @@ module _c_Block [system] [extern_c] {
   header "Block.h"
   export *
 }
+module _c_MacTypes [system] [extern_c] {
+  header "MacTypes.h"
+  export *
+}
 module _c_TargetConditionals [system] [extern_c] {
   header "TargetConditionals.h"
   export *
@@ -106,6 +110,14 @@ module _c_mach_o_getsect [system] [extern_c] {
 }
 module _c_mach_o_loader [system] [extern_c] {
   header "mach-o/loader.h"
+  export *
+}
+module _c_mach_o_nlist [system] [extern_c] {
+  header "mach-o/nlist.h"
+  export *
+}
+module _c_mach_o_stab [system] [extern_c] {
+  header "mach-o/stab.h"
   export *
 }
 module _c_mach_clock_types [system] [extern_c] {
