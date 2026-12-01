@@ -119,7 +119,11 @@ def objc_classes(headers):
 # itself, so no header names them.
 LIBSYSTEM_EXTRA = {"___progname", "__Unwind_Resume", "__availability_version_check",
                    "__dyld_is_objc_constant", "_os_system_version_get_current_version",
-                   "_pthread_key_init_np"}
+                   "_pthread_key_init_np", "___assert_rtn", "___cxa_atexit",
+                   "__tlv_bootstrap", "___ulock_wait", "___ulock_wake",
+                   "__Unwind_DeleteException", "__Unwind_GetIP",
+                   "__Unwind_GetLanguageSpecificData", "__Unwind_GetRegionStart",
+                   "__Unwind_RaiseException", "__Unwind_SetGR", "__Unwind_SetIP"}
 LIBOBJC_EXTRA = {"__objc_rootAutorelease", "_objc_readClassPair"}
 
 c = symbols(["_darwin.h"], declared("_darwin.h", "c"), "c")
