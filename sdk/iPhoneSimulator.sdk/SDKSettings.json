@@ -1,9 +1,9 @@
 {
-  "CanonicalName": "iphonesimulator26.0",
-  "DisplayName": "cerise iOS Simulator 26.0",
-  "Version": "26.0",
-  "MaximumDeploymentTarget": "26.0.99",
-  "DefaultDeploymentTarget": "26.0",
+  "CanonicalName": "iphonesimulator27.2",
+  "DisplayName": "cerise iOS Simulator 27.2",
+  "Version": "27.2",
+  "MaximumDeploymentTarget": "27.2.99",
+  "DefaultDeploymentTarget": "27.2",
   "DefaultProperties": {
     "PLATFORM_NAME": "iphonesimulator"
   },
@@ -16,8 +16,8 @@
       "LLVMTargetTripleSys": "ios",
       "LLVMTargetTripleVendor": "apple",
       "MinimumDeploymentTarget": "15.0",
-      "MaximumDeploymentTarget": "26.0.99",
-      "DefaultDeploymentTarget": "26.0",
+      "MaximumDeploymentTarget": "27.2.99",
+      "DefaultDeploymentTarget": "27.2",
       "PlatformFamilyName": "iOS",
       "DeploymentTargetSettingName": "IPHONEOS_DEPLOYMENT_TARGET",
       "LLVMTargetTripleEnvironment": "simulator"

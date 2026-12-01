@@ -1,6 +1,6 @@
 #import <UIKit/UIResponder.h>
 NS_ASSUME_NONNULL_BEGIN
-@class UIWindow;
+@class UIWindow, UIScene, UISceneSession, UISceneConfiguration, UISceneConnectionOptions;
 @protocol UIApplicationDelegate;
 
 typedef NSString *UIApplicationLaunchOptionsKey NS_TYPED_ENUM;
@@ -9,6 +9,8 @@ typedef NSString *UIApplicationLaunchOptionsKey NS_TYPED_ENUM;
 @property (class, nonatomic, readonly) UIApplication *sharedApplication;
 @property (nullable, nonatomic, assign) id<UIApplicationDelegate> delegate;
 @property (nonatomic, readonly) NSArray<UIWindow *> *windows;
+@property (nonatomic, readonly) NSSet<UIScene *> *connectedScenes;
+@property (nonatomic, readonly) NSSet<UISceneSession *> *openSessions;
 @property (nonatomic, getter=isIdleTimerDisabled) BOOL idleTimerDisabled;
 @end
 
@@ -21,6 +23,8 @@ typedef NSString *UIApplicationLaunchOptionsKey NS_TYPED_ENUM;
 - (void)applicationDidEnterBackground:(UIApplication *)application;
 - (void)applicationWillEnterForeground:(UIApplication *)application;
 - (void)applicationWillTerminate:(UIApplication *)application;
+- (UISceneConfiguration *)application:(UIApplication *)application configurationForConnectingSceneSession:(UISceneSession *)connectingSceneSession options:(UISceneConnectionOptions *)options;
+- (void)application:(UIApplication *)application didDiscardSceneSessions:(NSSet<UISceneSession *> *)sceneSessions;
 @property (nullable, nonatomic, strong) UIWindow *window;
 @end
 

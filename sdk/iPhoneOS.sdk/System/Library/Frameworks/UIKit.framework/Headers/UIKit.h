@@ -10,4 +10,9 @@
 #import <UIKit/UILabel.h>
 #import <UIKit/UIWindow.h>
 #import <UIKit/UIViewController.h>
+#import <UIKit/UISceneDefinitions.h>
+#import <UIKit/UISceneOptions.h>
+#import <UIKit/UISceneSession.h>
+#import <UIKit/UIScene.h>
+#import <UIKit/UIWindowScene.h>
 #import <UIKit/UIApplication.h>
