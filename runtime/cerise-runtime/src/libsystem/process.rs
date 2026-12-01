@@ -1,0 +1,364 @@
+//! The process: `errno`, `argv`, the environment, time, randomness,
+//! `abort`, and the stubs for C++ exception unwinding, which cerise does
+//! not support yet.
+
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use cerise_abi::{HostFn, Machine, Result, Trap};
+
+use super::format::c_bytes;
+use super::{ret, ret_i};
+use crate::mem;
+
+pub(crate) const PAGE_SIZE: u64 = 16384;
+
+struct Cells {
+    errno: u64,
+    argc: u64,
+    argv: u64,
+    environ: u64,
+    progname: u64,
+    stack_guard: u64,
+    started: std::time::Instant,
+}
+
+thread_local! {
+    static CELLS: Cells = Cells {
+        errno: mem::leak(8),
+        argc: mem::leak(8),
+        argv: mem::leak(8),
+        environ: {
+            let p = mem::leak(8);
+            // SAFETY: fresh allocations; an empty environment.
+            unsafe { mem::write(p, mem::leak(8)) };
+            p
+        },
+        progname: {
+            let p = mem::leak(8);
+            // SAFETY: fresh allocation.
+            unsafe { mem::write(p, mem::leak_cstr("app")) };
+            p
+        },
+        stack_guard: {
+            let p = mem::leak(8);
+            // SAFETY: fresh allocation.
+            unsafe { mem::write(p, 0x2f8a_c3d1_5e07_b964u64) };
+            p
+        },
+        started: std::time::Instant::now(),
+    };
+}
+
+fn cells<R>(f: impl FnOnce(&Cells) -> R) -> R {
+    CELLS.with(f)
+}
+
+/// Sets `errno` for the app.
+pub(crate) fn set_errno(v: u64) {
+    // SAFETY: the errno cell is a live 8-byte allocation.
+    cells(|c| unsafe { mem::write(c.errno, v as i32) });
+}
+
+/// Records the app's `argc`, `argv` and `envp`, as `main` receives them,
+/// for `_NSGetArgc`, `_NSGetArgv`, `_NSGetEnviron` and `getprogname`.
+pub fn set_args(argc: u64, argv: u64, envp: u64) {
+    cells(|c| {
+        // SAFETY: the cells are live allocations; `argv[0]` is a C string.
+        unsafe {
+            mem::write(c.argc, argc as i32);
+            mem::write(c.argv, argv);
+            if envp != 0 {
+                mem::write(c.environ, envp);
+            }
+            if argc > 0 {
+                let path = mem::cstr(mem::read(argv));
+                let name = path.rsplit('/').next().unwrap_or(&path);
+                mem::write(c.progname, mem::leak_cstr(name));
+            }
+        }
+    });
+}
+
+pub(super) fn data() -> Vec<(&'static str, u64)> {
+    cells(|c| {
+        vec![
+            ("___progname", c.progname),
+            ("___stack_chk_guard", c.stack_guard),
+            ("_environ", c.environ),
+        ]
+    })
+}
+
+pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
+    vec![
+        ("___error", |m| ret(m, cells(|c| c.errno))),
+        ("__NSGetArgc", |m| ret(m, cells(|c| c.argc))),
+        ("__NSGetArgv", |m| ret(m, cells(|c| c.argv))),
+        ("__NSGetEnviron", |m| ret(m, cells(|c| c.environ))),
+        ("_getprogname", |m| {
+            // SAFETY: the progname cell holds a C string pointer.
+            ret(m, cells(|c| unsafe { mem::read(c.progname) }))
+        }),
+        ("_getenv", getenv),
+        ("_abort", |_| {
+            Err(Trap::Crash("the app called abort()".into()))
+        }),
+        ("___stack_chk_fail", |_| {
+            Err(Trap::Crash(
+                "stack protector: the stack was overwritten".into(),
+            ))
+        }),
+        ("___assert_rtn", assert_rtn),
+        ("___cxa_atexit", |m| ret(m, 0)),
+        ("_atexit", |m| ret(m, 0)),
+        ("_arc4random", |m| ret(m, random() as u32 as u64)),
+        ("_arc4random_uniform", arc4random_uniform),
+        ("_arc4random_buf", arc4random_buf),
+        ("_clock_gettime", clock_gettime),
+        ("_clock_gettime_nsec_np", clock_gettime_nsec),
+        ("_gettimeofday", gettimeofday),
+        ("_time", time),
+        ("_mach_absolute_time", |m| {
+            ret(m, cells(|c| c.started.elapsed().as_nanos() as u64))
+        }),
+        ("_nanosleep", |m| ret(m, 0)),
+        ("_usleep", |m| ret(m, 0)),
+        ("_sysconf", sysconf),
+        ("_getpagesize", |m| ret(m, PAGE_SIZE)),
+        ("_getpid", |m| ret(m, 1)),
+        ("_isatty", |m| ret(m, 0)),
+        ("_getcwd", getcwd),
+        ("_strerror", strerror),
+        ("_strerror_r", strerror_r),
+        ("_backtrace", |m| ret(m, 0)),
+        ("__Unwind_RaiseException", unwind_raise),
+        ("__Unwind_Resume", |_| {
+            Err(Trap::Crash(
+                "C++ exception unwinding is not supported".into(),
+            ))
+        }),
+        ("__Unwind_DeleteException", unwind_delete),
+        ("__Unwind_GetIP", |m| ret(m, 0)),
+        ("__Unwind_GetLanguageSpecificData", |m| ret(m, 0)),
+        ("__Unwind_GetRegionStart", |m| ret(m, 0)),
+        ("__Unwind_SetGR", |_| Ok(())),
+        ("__Unwind_SetIP", |_| Ok(())),
+    ]
+}
+
+fn getenv(m: &mut dyn Machine) -> Result<()> {
+    // SAFETY: a C string.
+    let name = unsafe { mem::cstr(m.x(0)) };
+    let environ = cells(|c| c.environ);
+    let mut found = 0;
+    // SAFETY: the environment is a NULL-terminated array of C strings.
+    unsafe {
+        let mut p: u64 = mem::read(environ);
+        while p != 0 {
+            let entry: u64 = mem::read(p);
+            if entry == 0 {
+                break;
+            }
+            let bytes = c_bytes(entry, None);
+            if bytes.len() > name.len()
+                && bytes.starts_with(name.as_bytes())
+                && bytes[name.len()] == b'='
+            {
+                found = entry + name.len() as u64 + 1;
+                break;
+            }
+            p += 8;
+        }
+    }
+    ret(m, found)
+}
+
+fn assert_rtn(m: &mut dyn Machine) -> Result<()> {
+    // void __assert_rtn(const char *func, const char *file, int line, const char *expr)
+    // SAFETY: C strings (any of which may be NULL).
+    let (func, file, expr) = unsafe { (mem::cstr(m.x(0)), mem::cstr(m.x(1)), mem::cstr(m.x(3))) };
+    let line = m.x(2) as i32;
+    Err(Trap::Crash(format!(
+        "assertion failed: {expr}, function {func}, file {file}, line {line}"
+    )))
+}
+
+/// A pseudo-random 64-bit value. Not cryptographic.
+fn random() -> u64 {
+    use std::hash::{BuildHasher, Hasher};
+    thread_local! {
+        static STATE: std::cell::Cell<u64> = std::cell::Cell::new({
+            let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+            h.write_u64(0x9e37_79b9_7f4a_7c15);
+            h.finish() | 1
+        });
+    }
+    STATE.with(|s| {
+        // xorshift64*
+        let mut x = s.get();
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        s.set(x);
+        x.wrapping_mul(0x2545_f491_4f6c_dd1d)
+    })
+}
+
+fn arc4random_uniform(m: &mut dyn Machine) -> Result<()> {
+    let bound = m.x(0) as u32;
+    let v = if bound < 2 {
+        0
+    } else {
+        (random() % bound as u64) as u32
+    };
+    ret(m, v as u64)
+}
+
+fn arc4random_buf(m: &mut dyn Machine) -> Result<()> {
+    let (p, n) = (m.x(0), m.x(1));
+    for i in 0..n {
+        // SAFETY: the caller passes `n` writable bytes.
+        unsafe { mem::write(p + i, random() as u8) };
+    }
+    Ok(())
+}
+
+const CLOCK_REALTIME: u64 = 0;
+
+fn now_nanos(clock: u64) -> u128 {
+    if clock == CLOCK_REALTIME {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos())
+    } else {
+        cells(|c| c.started.elapsed().as_nanos())
+    }
+}
+
+fn clock_gettime(m: &mut dyn Machine) -> Result<()> {
+    let (clock, ts) = (m.x(0), m.x(1));
+    let n = now_nanos(clock);
+    // SAFETY: the caller passes a `struct timespec`.
+    unsafe {
+        mem::write(ts, (n / 1_000_000_000) as i64);
+        mem::write(ts + 8, (n % 1_000_000_000) as i64);
+    }
+    ret(m, 0)
+}
+
+fn clock_gettime_nsec(m: &mut dyn Machine) -> Result<()> {
+    let n = now_nanos(m.x(0));
+    ret(m, n as u64)
+}
+
+fn gettimeofday(m: &mut dyn Machine) -> Result<()> {
+    let tv = m.x(0);
+    if tv != 0 {
+        let n = now_nanos(CLOCK_REALTIME);
+        // SAFETY: the caller passes a `struct timeval` (8-byte seconds, 4-byte
+        // microseconds).
+        unsafe {
+            mem::write(tv, (n / 1_000_000_000) as i64);
+            mem::write(tv + 8, ((n % 1_000_000_000) / 1000) as i32);
+        }
+    }
+    ret(m, 0)
+}
+
+fn time(m: &mut dyn Machine) -> Result<()> {
+    let t = (now_nanos(CLOCK_REALTIME) / 1_000_000_000) as i64;
+    let p = m.x(0);
+    if p != 0 {
+        // SAFETY: the caller passes a `time_t` to fill in.
+        unsafe { mem::write(p, t) };
+    }
+    ret_i(m, t)
+}
+
+fn sysconf(m: &mut dyn Machine) -> Result<()> {
+    let v: i64 = match m.x(0) {
+        29 => PAGE_SIZE as i64,
+        57 | 58 => 1,
+        _ => -1,
+    };
+    ret_i(m, v)
+}
+
+fn getcwd(m: &mut dyn Machine) -> Result<()> {
+    let (buf, size) = (m.x(0), m.x(1) as usize);
+    let buf = if buf == 0 {
+        mem::alloc(size.max(2))
+    } else {
+        buf
+    };
+    if size != 0 && size < 2 {
+        set_errno(34);
+        return ret(m, 0);
+    }
+    // SAFETY: `buf` has room for "/" and its terminator.
+    unsafe {
+        mem::write(buf, b'/');
+        mem::write(buf + 1, 0u8);
+    }
+    ret(m, buf)
+}
+
+fn error_text(n: i32) -> String {
+    let s = match n {
+        0 => "Undefined error: 0",
+        1 => "Operation not permitted",
+        2 => "No such file or directory",
+        9 => "Bad file descriptor",
+        12 => "Cannot allocate memory",
+        13 => "Permission denied",
+        17 => "File exists",
+        20 => "Not a directory",
+        21 => "Is a directory",
+        22 => "Invalid argument",
+        34 => "Result too large",
+        60 => "Operation timed out",
+        78 => "Function not implemented",
+        92 => "Illegal byte sequence",
+        _ => return format!("Unknown error: {n}"),
+    };
+    s.to_owned()
+}
+
+fn strerror(m: &mut dyn Machine) -> Result<()> {
+    let s = error_text(m.x(0) as i32);
+    ret(m, mem::leak_cstr(&s))
+}
+
+fn strerror_r(m: &mut dyn Machine) -> Result<()> {
+    let (n, buf, len) = (m.x(0) as i32, m.x(1), m.x(2) as usize);
+    let s = error_text(n);
+    if len == 0 {
+        return ret(m, 34);
+    }
+    let c = s.len().min(len - 1);
+    // SAFETY: `buf` has room for `len` bytes.
+    unsafe {
+        std::ptr::copy_nonoverlapping(s.as_ptr(), buf as *mut u8, c);
+        mem::write(buf + c as u64, 0u8);
+    }
+    ret(m, if c < s.len() { 34 } else { 0 })
+}
+
+/// `_Unwind_RaiseException` finds no handler: cerise doesn't unwind, so
+/// `__cxa_throw` goes on to call `std::terminate`.
+fn unwind_raise(m: &mut dyn Machine) -> Result<()> {
+    const URC_END_OF_STACK: u64 = 5;
+    ret(m, URC_END_OF_STACK)
+}
+
+fn unwind_delete(m: &mut dyn Machine) -> Result<()> {
+    // struct _Unwind_Exception { u64 class; void (*cleanup)(int, _Unwind_Exception *); ... }
+    let exc = m.x(0);
+    // SAFETY: the caller passes an exception object.
+    let cleanup: u64 = unsafe { mem::read(exc + 8) };
+    if cleanup != 0 {
+        const URC_FOREIGN_EXCEPTION_CAUGHT: u64 = 1;
+        m.call(cleanup, &[URC_FOREIGN_EXCEPTION_CAUGHT, exc], &[])?;
+    }
+    Ok(())
+}

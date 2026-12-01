@@ -35,6 +35,9 @@ use cerise_abi::{HostFn, Machine, Result, Trap};
 
 use crate::mem;
 
+mod api;
+pub(crate) use api::functions;
+
 pub type Id = u64;
 pub type Class = u64;
 pub type Sel = u64;
@@ -79,6 +82,15 @@ struct State {
     pool: Vec<Id>,
     cache: HashMap<(Class, Sel), Option<u64>>,
     empty_cache: u64,
+    /// Protocols from images, by name.
+    protocols: HashMap<String, u64>,
+    /// What `objc_setHook_getClass` installed, if anything.
+    get_class_hook: Option<u64>,
+    /// `objc_setAssociatedObject` values, by object and key.
+    /// The bool says whether the object holds a reference to the value.
+    associations: HashMap<(Id, u64), (u64, bool)>,
+    /// `Method` structures handed out, by class and selector.
+    method_structs: HashMap<(Class, Sel), u64>,
 }
 
 thread_local! {
@@ -141,8 +153,28 @@ pub fn is_metaclass(cls: Class) -> bool {
     with(|s| s.classes.get(&cls).map(|c| c.meta)).unwrap_or(false)
 }
 
+/// The class named `name`. Swift classes are registered under their
+/// mangled runtime names (`_TtC10HelloSwift11AppDelegate`), and can also
+/// be found by their Swift names (`HelloSwift.AppDelegate`).
 pub fn class_named(name: &str) -> Option<Class> {
-    with(|s| s.by_name.get(name).copied())
+    with(|s| s.by_name.get(name).copied()).or_else(|| {
+        let mangled = swift_mangled_name(name)?;
+        with(|s| s.by_name.get(&mangled).copied())
+    })
+}
+
+/// `Module.Class` (or `Module.Outer.Inner`) as the Swift runtime names the
+/// class for Objective-C.
+fn swift_mangled_name(name: &str) -> Option<String> {
+    let parts: Vec<&str> = name.split('.').collect();
+    if parts.len() < 2 || parts.iter().any(|p| p.is_empty()) {
+        return None;
+    }
+    let mut out = format!("_Tt{}", "C".repeat(parts.len() - 1));
+    for p in parts {
+        out += &format!("{}{p}", p.len());
+    }
+    Some(out)
 }
 
 /// Names of every class the runtime itself defines.
@@ -383,6 +415,19 @@ pub fn map_image(sections: &[Section]) -> Result<()> {
             }
         }
     }
+    for s in find(sections, "__objc_protolist") {
+        for slot in (s.addr..s.addr + s.size).step_by(8) {
+            // SAFETY: the protocol list holds protocol pointers, whose second
+            // word is the name.
+            unsafe {
+                let proto: u64 = mem::read(slot);
+                let name = mem::cstr(mem::read(proto + 8));
+                with(|s| {
+                    s.protocols.entry(name).or_insert(proto);
+                });
+            }
+        }
+    }
     let mut classes = Vec::new();
     for s in find(sections, "__objc_classlist").chain(find(sections, "__objc_nlclslist")) {
         for slot in (s.addr..s.addr + s.size).step_by(8) {
@@ -403,18 +448,23 @@ pub fn map_image(sections: &[Section]) -> Result<()> {
     Ok(())
 }
 
+/// Makes an image's class known to the runtime, with its superclasses
+/// from `image_classes` first.
 fn realize(cls: Class, image_classes: &[Class]) -> Result<()> {
     if with(|s| s.classes.contains_key(&cls)) {
         return Ok(());
     }
     // SAFETY: `cls` is a class structure from a mapped image.
     let (meta, sup) = unsafe { (mem::read::<u64>(cls), mem::read::<u64>(cls + 8)) };
+    let class = read_class(cls, false)?;
     if sup == 0 {
-        return Err(Trap::Crash(format!(
-            "class at {cls:#x} has no superclass (missing framework class?)"
-        )));
-    }
-    if !with(|s| s.classes.contains_key(&sup)) {
+        if class.flags & RO_ROOT == 0 {
+            return Err(Trap::Crash(format!(
+                "class {} at {cls:#x} has no superclass (missing framework class?)",
+                class.name
+            )));
+        }
+    } else if !with(|s| s.classes.contains_key(&sup)) {
         if image_classes.contains(&sup) {
             realize(sup, image_classes)?;
         } else {
@@ -423,11 +473,13 @@ fn realize(cls: Class, image_classes: &[Class]) -> Result<()> {
             )));
         }
     }
-    let class = read_class(cls, false)?;
     let meta_info = read_class(meta, true)?;
     // Slide instance variables past the superclass's real size.
-    let super_size = instance_size(sup);
-    let super_payload = has_payload(sup);
+    let (super_size, super_payload) = if sup == 0 {
+        (0, false)
+    } else {
+        (instance_size(sup), has_payload(sup))
+    };
     let mut instance_size = class.instance_size;
     if super_size > class.instance_start {
         let diff = super_size - class.instance_start;
@@ -480,6 +532,7 @@ fn realize(cls: Class, image_classes: &[Class]) -> Result<()> {
 
 struct ImageClass {
     ro: u64,
+    flags: u32,
     name: String,
     instance_start: u32,
     instance_size: u32,
@@ -494,6 +547,7 @@ fn read_class(cls: Class, _meta: bool) -> Result<ImageClass> {
         if ro == 0 {
             return Err(Trap::Crash(format!("class at {cls:#x} has no data")));
         }
+        let flags: u32 = mem::read(ro);
         let instance_start: u32 = mem::read(ro + 4);
         let instance_size: u32 = mem::read(ro + 8);
         let name = mem::cstr(mem::read(ro + 24));
@@ -513,6 +567,7 @@ fn read_class(cls: Class, _meta: bool) -> Result<ImageClass> {
         }
         Ok(ImageClass {
             ro,
+            flags,
             name,
             instance_start,
             instance_size,
@@ -704,6 +759,17 @@ pub fn pool_pop(m: &mut dyn Machine, token: u64) -> Result<()> {
 /// Destroys `obj`: runs the app's C++/ARC ivar destructors, drops the
 /// payload, frees the memory and releases what the payload referenced.
 pub fn dispose(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let refs = destruct(m, obj)?;
+    mem::free(obj);
+    for r in refs {
+        release(m, r)?;
+    }
+    Ok(())
+}
+
+/// Everything [`dispose`] does except freeing the memory and releasing the
+/// payload's references, which it returns.
+fn destruct(m: &mut dyn Machine, obj: Id) -> Result<Vec<Id>> {
     let destruct = sel(".cxx_destruct");
     let mut cls = isa(obj);
     while cls != 0 {
@@ -721,12 +787,20 @@ pub fn dispose(m: &mut dyn Machine, obj: Id) -> Result<()> {
         .map(|p| p.references())
         .unwrap_or_default();
     crate::foundation::free_string_storage(obj);
-    with(|s| s.extra_retains.remove(&obj));
-    mem::free(obj);
-    for r in refs {
-        release(m, r)?;
-    }
-    Ok(())
+    let associated = with(|s| {
+        s.extra_retains.remove(&obj);
+        let keys: Vec<_> = s
+            .associations
+            .keys()
+            .filter(|k| k.0 == obj)
+            .copied()
+            .collect();
+        keys.into_iter()
+            .filter_map(|k| s.associations.remove(&k))
+            .filter_map(|(v, retained)| retained.then_some(v))
+            .collect::<Vec<_>>()
+    });
+    Ok(refs.into_iter().chain(associated).collect())
 }
 
 // ---- Messaging from the runtime ------------------------------------------
@@ -1008,12 +1082,6 @@ pub(crate) fn objc_set_property_copy(m: &mut dyn Machine) -> Result<()> {
     set_property(m, true)
 }
 
-pub(crate) fn objc_get_class(m: &mut dyn Machine) -> Result<()> {
-    // SAFETY: x0 is a C string.
-    let name = unsafe { mem::cstr(m.x(0)) };
-    ret(m, class_named(&name).unwrap_or(0))
-}
-
 pub(crate) fn object_get_class(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     ret(m, if obj == 0 { 0 } else { isa(obj) })
@@ -1049,4 +1117,22 @@ pub(crate) fn objc_enumeration_mutation(_: &mut dyn Machine) -> Result<()> {
     Err(Trap::Crash(
         "collection was mutated while being enumerated".into(),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::swift_mangled_name;
+
+    #[test]
+    fn mangles_swift_class_names() {
+        assert_eq!(
+            swift_mangled_name("HelloSwift.SceneDelegate").as_deref(),
+            Some("_TtC10HelloSwift13SceneDelegate")
+        );
+        assert_eq!(
+            swift_mangled_name("M.Outer.Inner").as_deref(),
+            Some("_TtCC1M5Outer5Inner")
+        );
+        assert_eq!(swift_mangled_name("UIView"), None);
+    }
 }

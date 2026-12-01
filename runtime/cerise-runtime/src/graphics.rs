@@ -111,6 +111,32 @@ pub struct Glyph {
     pub y: f64,
 }
 
+/// Pixels of an image: straight (not premultiplied) 8-bit RGBA in sRGB, rows
+/// packed.
+#[derive(Clone, PartialEq)]
+pub struct Bitmap {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
+
+impl std::fmt::Debug for Bitmap {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Bitmap({}x{})", self.width, self.height)
+    }
+}
+
+/// Display lists name a bitmap's size, not its pixels.
+impl Serialize for Bitmap {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+        let mut st = s.serialize_struct("Bitmap", 2)?;
+        st.serialize_field("width", &self.width)?;
+        st.serialize_field("height", &self.height)?;
+        st.end()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum DrawOp {
@@ -128,6 +154,13 @@ pub enum DrawOp {
         glyphs: Vec<Glyph>,
         clip: Option<Rect>,
     },
+    /// Draws `bitmap` scaled to fill `rect`, with `alpha` applied.
+    Image {
+        rect: Rect,
+        bitmap: std::sync::Arc<Bitmap>,
+        alpha: f64,
+        clip: Option<Rect>,
+    },
 }
 
 /// A view in the automation snapshot. Frames are in screen coordinates.
@@ -139,6 +172,9 @@ pub struct ViewNode {
     pub background: Option<Color>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    /// The name an image view's image was loaded by.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub hidden: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
