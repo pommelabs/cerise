@@ -23,7 +23,14 @@ typedef bool BOOL;
 #define Nil ((Class)0)
 #endif
 
+#ifdef __cplusplus
+#define OBJC_EXPORT extern "C" __attribute__((visibility("default")))
+#else
 #define OBJC_EXPORT extern __attribute__((visibility("default")))
+#endif
+#if !defined(__OBJC__) && !defined(__unsafe_unretained)
+#define __unsafe_unretained
+#endif
 #define OBJC_ROOT_CLASS __attribute__((objc_root_class))
 #define NS_RETURNS_RETAINED __attribute__((ns_returns_retained))
 
