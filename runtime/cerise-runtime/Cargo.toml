@@ -8,7 +8,7 @@ repository.workspace = true
 include = ["src/**", "fonts/**", "Cargo.toml"]
 
 [dependencies]
-assets-car = { git = "https://github.com/pommelabs/banane", branch = "claude/project-thread-i9w024" }
+assets-car = { git = "https://github.com/pommelabs/banane" }
 cerise-abi = { path = "../cerise-abi" }
 fontdue = "0.9"
 plist = "1.7"
