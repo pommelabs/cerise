@@ -168,6 +168,9 @@ class Build:
         if b.exists():
             shutil.rmtree(b)
         b.mkdir(parents=True)
+        # Runtimes/Core builds from copies of stdlib/'s sources, which this
+        # script makes; they aren't checked in.
+        run([self.cmake, "-P", str(self.swift_src / "Runtimes/Resync.cmake")])
         # The runtime links swiftrt, which registers images on ELF and COFF.
         # Mach-O needs nothing, so it is an empty archive here.
         empty = self.dir / "empty"
