@@ -1,0 +1,1251 @@
+//! `UIResponder`, `UIView`, `UIWindow`, `UILabel` and `UIViewController`,
+//! plus turning a window's view tree into a display list.
+
+use cerise_abi::{HostFn, Machine, Result, Trap};
+
+use super::{
+    bool_arg, point_arg, rect_arg, ret, ret_bool, ret_f, ret_point, ret_rect, ret_size, size_arg,
+    store_strong,
+};
+use crate::foundation;
+use crate::graphics::{Color, DrawOp, Glyph, Point, Rect, Size, ViewNode};
+use crate::objc::{self, Class, Id, Payload};
+use crate::text;
+use crate::uikit::style;
+
+// UIViewAutoresizing
+const FLEX_LEFT: u64 = 1 << 0;
+const FLEX_WIDTH: u64 = 1 << 1;
+const FLEX_RIGHT: u64 = 1 << 2;
+const FLEX_TOP: u64 = 1 << 3;
+const FLEX_HEIGHT: u64 = 1 << 4;
+const FLEX_BOTTOM: u64 = 1 << 5;
+
+// NSTextAlignment
+const ALIGN_CENTER: i64 = 1;
+const ALIGN_RIGHT: i64 = 2;
+
+pub struct ViewData {
+    pub frame: Rect,
+    pub bounds_origin: Point,
+    pub background: Id,
+    pub alpha: f64,
+    pub hidden: bool,
+    pub autoresizing: u64,
+    pub content_mode: i64,
+    pub translates_autoresizing: bool,
+    pub clips: bool,
+    /// Unretained.
+    pub superview: Id,
+    pub subviews: Vec<Id>,
+    /// The view controller whose view this is. Unretained.
+    pub view_controller: Id,
+    pub needs_layout: bool,
+    pub label: Option<LabelData>,
+    pub window: Option<WindowData>,
+}
+
+impl Default for ViewData {
+    fn default() -> Self {
+        ViewData {
+            frame: Rect::default(),
+            bounds_origin: Point::default(),
+            background: 0,
+            alpha: 1.0,
+            hidden: false,
+            autoresizing: 0,
+            content_mode: 0,
+            translates_autoresizing: true,
+            clips: false,
+            superview: 0,
+            subviews: Vec::new(),
+            view_controller: 0,
+            needs_layout: true,
+            label: None,
+            window: None,
+        }
+    }
+}
+
+pub struct LabelData {
+    pub text: Id,
+    pub font: Id,
+    pub color: Id,
+    pub alignment: i64,
+    pub lines: i64,
+}
+
+#[derive(Default)]
+pub struct WindowData {
+    /// Unretained, like UIKit's weak `windowScene`.
+    pub scene: Id,
+    pub root: Id,
+    pub key: bool,
+}
+
+impl Payload for ViewData {
+    fn references(&self) -> Vec<Id> {
+        let mut refs = vec![self.background];
+        refs.extend(&self.subviews);
+        if let Some(l) = &self.label {
+            refs.extend([l.text, l.font, l.color]);
+        }
+        if let Some(w) = &self.window {
+            refs.push(w.root);
+        }
+        refs
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+#[derive(Default)]
+pub struct ViewControllerData {
+    pub view: Id,
+    pub title: Id,
+    pub will_appear_sent: bool,
+    pub did_appear_sent: bool,
+}
+
+impl Payload for ViewControllerData {
+    fn references(&self) -> Vec<Id> {
+        vec![self.view, self.title]
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Classes {
+    view: Class,
+}
+
+thread_local! {
+    static CLASSES: std::cell::Cell<Option<Classes>> = const { std::cell::Cell::new(None) };
+}
+
+pub fn view_class() -> Class {
+    CLASSES.with(|c| c.get()).expect("UIKit not set up").view
+}
+
+pub fn view<R>(obj: Id, f: impl FnOnce(&mut ViewData) -> R) -> R {
+    objc::payload(obj, f)
+}
+
+fn vc<R>(obj: Id, f: impl FnOnce(&mut ViewControllerData) -> R) -> R {
+    objc::payload(obj, f)
+}
+
+fn bounds(obj: Id) -> Rect {
+    view(obj, |v| {
+        Rect::new(
+            v.bounds_origin.x,
+            v.bounds_origin.y,
+            v.frame.width,
+            v.frame.height,
+        )
+    })
+}
+
+// ---- UIResponder -------------------------------------------------------
+
+fn responder_next(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let next = if objc::is_kind_of(obj, "UIView") {
+        view(obj, |v| {
+            if v.view_controller != 0 {
+                v.view_controller
+            } else {
+                v.superview
+            }
+        })
+    } else if objc::is_kind_of(obj, "UIViewController") {
+        let view_obj = vc(obj, |c| c.view);
+        if view_obj != 0 {
+            view(view_obj, |v| v.superview)
+        } else {
+            0
+        }
+    } else {
+        0
+    };
+    ret(m, next)
+}
+
+fn no(m: &mut dyn Machine) -> Result<()> {
+    ret_bool(m, false)
+}
+
+fn yes(m: &mut dyn Machine) -> Result<()> {
+    ret_bool(m, true)
+}
+
+fn nothing(_: &mut dyn Machine) -> Result<()> {
+    Ok(())
+}
+
+// ---- UIView -------------------------------------------------------------
+
+fn view_init_with_frame(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let frame = rect_arg(m, 0);
+    view(obj, |v| v.frame = frame);
+    if objc::is_kind_of(obj, "UILabel") {
+        view(obj, |v| {
+            v.label.get_or_insert(LabelData {
+                text: 0,
+                font: 0,
+                color: 0,
+                alignment: 4,
+                lines: 1,
+            });
+        });
+    }
+    if objc::is_kind_of(obj, "UIWindow") {
+        view(obj, |v| {
+            v.window.get_or_insert_with(WindowData::default);
+            // Windows start hidden until made visible.
+            v.hidden = true;
+        });
+    }
+    ret(m, obj)
+}
+
+fn view_init(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let v = objc::send_f(m, obj, "initWithFrame:", &[], &[0.0; 4])?;
+    ret(m, v)
+}
+
+fn view_frame(m: &mut dyn Machine) -> Result<()> {
+    let r = view(m.x(0), |v| v.frame);
+    ret_rect(m, r)
+}
+
+/// Sets a view's frame, resizing autoresizing subviews when its size changes.
+pub(crate) fn set_frame(m: &mut dyn Machine, obj: Id, frame: Rect) -> Result<()> {
+    let (old, subviews) = view(obj, |v| {
+        let old = v.frame;
+        v.frame = frame;
+        if old.width != frame.width || old.height != frame.height {
+            v.needs_layout = true;
+        }
+        (old, v.subviews.clone())
+    });
+    if old.width == frame.width && old.height == frame.height {
+        return Ok(());
+    }
+    for sub in subviews {
+        let (mask, sub_frame) = view(sub, |v| (v.autoresizing, v.frame));
+        if mask == 0 {
+            continue;
+        }
+        let (x, w) = resize_axis(
+            sub_frame.x,
+            sub_frame.width,
+            old.width,
+            frame.width,
+            mask & FLEX_LEFT != 0,
+            mask & FLEX_WIDTH != 0,
+            mask & FLEX_RIGHT != 0,
+        );
+        let (y, h) = resize_axis(
+            sub_frame.y,
+            sub_frame.height,
+            old.height,
+            frame.height,
+            mask & FLEX_TOP != 0,
+            mask & FLEX_HEIGHT != 0,
+            mask & FLEX_BOTTOM != 0,
+        );
+        objc::send_f(m, sub, "setFrame:", &[], &[x, y, w, h])?;
+    }
+    Ok(())
+}
+
+/// Springs and struts along one axis: the change in the superview's length
+/// is shared among the flexible parts in proportion to their current sizes.
+fn resize_axis(
+    pos: f64,
+    len: f64,
+    old: f64,
+    new: f64,
+    flex_lead: bool,
+    flex_len: bool,
+    flex_trail: bool,
+) -> (f64, f64) {
+    let delta = new - old;
+    let trail = old - pos - len;
+    let parts = [(flex_lead, pos), (flex_len, len), (flex_trail, trail)];
+    let flexible: Vec<f64> = parts.iter().filter(|p| p.0).map(|p| p.1.max(0.0)).collect();
+    if flexible.is_empty() {
+        return (pos, len);
+    }
+    let total: f64 = flexible.iter().sum();
+    let count = flexible.len() as f64;
+    let share = |flex: bool, value: f64| {
+        if !flex {
+            0.0
+        } else if total > 0.0 {
+            delta * value.max(0.0) / total
+        } else {
+            delta / count
+        }
+    };
+    (pos + share(flex_lead, pos), len + share(flex_len, len))
+}
+
+fn view_set_frame(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let frame = rect_arg(m, 0);
+    set_frame(m, obj, frame)
+}
+
+fn view_bounds(m: &mut dyn Machine) -> Result<()> {
+    let r = bounds(m.x(0));
+    ret_rect(m, r)
+}
+
+fn view_set_bounds(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let b = rect_arg(m, 0);
+    let frame = view(obj, |v| {
+        v.bounds_origin = Point { x: b.x, y: b.y };
+        // Changing the bounds size keeps the centre where it is.
+        let cx = v.frame.x + v.frame.width / 2.0;
+        let cy = v.frame.y + v.frame.height / 2.0;
+        Rect::new(cx - b.width / 2.0, cy - b.height / 2.0, b.width, b.height)
+    });
+    set_frame(m, obj, frame)
+}
+
+fn view_center(m: &mut dyn Machine) -> Result<()> {
+    let f = view(m.x(0), |v| v.frame);
+    ret_point(
+        m,
+        Point {
+            x: f.x + f.width / 2.0,
+            y: f.y + f.height / 2.0,
+        },
+    )
+}
+
+fn view_set_center(m: &mut dyn Machine) -> Result<()> {
+    let c = point_arg(m, 0);
+    view(m.x(0), |v| {
+        v.frame.x = c.x - v.frame.width / 2.0;
+        v.frame.y = c.y - v.frame.height / 2.0;
+    });
+    Ok(())
+}
+
+fn view_superview(m: &mut dyn Machine) -> Result<()> {
+    let v = view(m.x(0), |v| v.superview);
+    ret(m, v)
+}
+
+fn view_subviews(m: &mut dyn Machine) -> Result<()> {
+    let subs = view(m.x(0), |v| v.subviews.clone());
+    ret(m, foundation::array(&subs))
+}
+
+/// The window a view is in, if any.
+pub fn window_of(mut obj: Id) -> Id {
+    while obj != 0 {
+        let (is_window, sup) = view(obj, |v| (v.window.is_some(), v.superview));
+        if is_window {
+            return obj;
+        }
+        obj = sup;
+    }
+    0
+}
+
+fn view_window(m: &mut dyn Machine) -> Result<()> {
+    let w = window_of(m.x(0));
+    ret(m, w)
+}
+
+fn view_background(m: &mut dyn Machine) -> Result<()> {
+    let v = view(m.x(0), |v| v.background);
+    ret(m, v)
+}
+
+fn view_set_background(m: &mut dyn Machine) -> Result<()> {
+    let (obj, color) = (m.x(0), m.x(2));
+    let old = view(obj, |v| store_strong(&mut v.background, color));
+    objc::release(m, old)
+}
+
+fn view_alpha(m: &mut dyn Machine) -> Result<()> {
+    let a = view(m.x(0), |v| v.alpha);
+    ret_f(m, a)
+}
+
+fn view_set_alpha(m: &mut dyn Machine) -> Result<()> {
+    let a = m.d(0).clamp(0.0, 1.0);
+    view(m.x(0), |v| v.alpha = a);
+    Ok(())
+}
+
+fn view_is_hidden(m: &mut dyn Machine) -> Result<()> {
+    let h = view(m.x(0), |v| v.hidden);
+    ret_bool(m, h)
+}
+
+fn view_set_hidden(m: &mut dyn Machine) -> Result<()> {
+    let h = bool_arg(m, 2);
+    view(m.x(0), |v| v.hidden = h);
+    Ok(())
+}
+
+fn view_autoresizing(m: &mut dyn Machine) -> Result<()> {
+    let a = view(m.x(0), |v| v.autoresizing);
+    ret(m, a)
+}
+
+fn view_set_autoresizing(m: &mut dyn Machine) -> Result<()> {
+    let a = m.x(2);
+    view(m.x(0), |v| v.autoresizing = a);
+    Ok(())
+}
+
+fn view_content_mode(m: &mut dyn Machine) -> Result<()> {
+    let c = view(m.x(0), |v| v.content_mode);
+    ret(m, c as u64)
+}
+
+fn view_set_content_mode(m: &mut dyn Machine) -> Result<()> {
+    let c = m.x(2) as i64;
+    view(m.x(0), |v| v.content_mode = c);
+    Ok(())
+}
+
+fn view_translates(m: &mut dyn Machine) -> Result<()> {
+    let t = view(m.x(0), |v| v.translates_autoresizing);
+    ret_bool(m, t)
+}
+
+fn view_set_translates(m: &mut dyn Machine) -> Result<()> {
+    let t = bool_arg(m, 2);
+    view(m.x(0), |v| v.translates_autoresizing = t);
+    Ok(())
+}
+
+fn view_clips(m: &mut dyn Machine) -> Result<()> {
+    let c = view(m.x(0), |v| v.clips);
+    ret_bool(m, c)
+}
+
+fn view_set_clips(m: &mut dyn Machine) -> Result<()> {
+    let c = bool_arg(m, 2);
+    view(m.x(0), |v| v.clips = c);
+    Ok(())
+}
+
+/// A view's frame in screen coordinates.
+pub fn frame_on_screen(obj: Id) -> Rect {
+    let (frame, sup) = view(obj, |v| (v.frame, v.superview));
+    if sup == 0 {
+        return frame;
+    }
+    let parent = frame_on_screen(sup);
+    let origin = view(sup, |v| v.bounds_origin);
+    frame.offset(parent.x - origin.x, parent.y - origin.y)
+}
+
+fn view_safe_area_insets(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let insets = if window_of(obj) == 0 {
+        [0.0; 4]
+    } else {
+        let d = crate::env::device();
+        let f = frame_on_screen(obj);
+        let [top, left, bottom, right] = d.safe_area;
+        [
+            (top - f.y).clamp(0.0, f.height),
+            (left - f.x).clamp(0.0, f.width),
+            (f.max_y() - (d.height - bottom)).clamp(0.0, f.height),
+            (f.max_x() - (d.width - right)).clamp(0.0, f.width),
+        ]
+    };
+    for (i, v) in insets.into_iter().enumerate() {
+        m.set_d(i, v);
+    }
+    Ok(())
+}
+
+fn view_add_subview(m: &mut dyn Machine) -> Result<()> {
+    let (obj, sub) = (m.x(0), m.x(2));
+    add_subview(m, obj, sub)
+}
+
+pub(crate) fn add_subview(m: &mut dyn Machine, obj: Id, sub: Id) -> Result<()> {
+    if sub == 0 || sub == obj {
+        return Ok(());
+    }
+    let old_super = view(sub, |v| v.superview);
+    if old_super == obj {
+        // Already a subview: move it to the front.
+        view(obj, |v| {
+            v.subviews.retain(|&s| s != sub);
+            v.subviews.push(sub);
+        });
+        return Ok(());
+    }
+    objc::retain(sub);
+    if old_super != 0 {
+        remove_from_superview(m, sub)?;
+    }
+    objc::send(m, sub, "willMoveToSuperview:", &[obj])?;
+    view(obj, |v| {
+        v.subviews.push(sub);
+        v.needs_layout = true;
+    });
+    view(sub, |v| v.superview = obj);
+    objc::send(m, sub, "didMoveToSuperview", &[])?;
+    if window_of(obj) != 0 {
+        objc::send(m, sub, "didMoveToWindow", &[])?;
+    }
+    Ok(())
+}
+
+pub(crate) fn remove_from_superview(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let sup = view(obj, |v| v.superview);
+    if sup == 0 {
+        return Ok(());
+    }
+    objc::send(m, obj, "willMoveToSuperview:", &[0])?;
+    view(sup, |v| {
+        v.subviews.retain(|&s| s != obj);
+        v.needs_layout = true;
+    });
+    view(obj, |v| v.superview = 0);
+    objc::send(m, obj, "didMoveToSuperview", &[])?;
+    objc::release(m, obj)
+}
+
+fn view_remove_from_superview(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    remove_from_superview(m, obj)
+}
+
+fn view_set_needs_layout(m: &mut dyn Machine) -> Result<()> {
+    view(m.x(0), |v| v.needs_layout = true);
+    Ok(())
+}
+
+fn view_layout_if_needed(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    layout(m, obj)
+}
+
+/// Lays out `obj` and its subviews, top-down, where needed.
+pub(crate) fn layout(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let (needed, controller) = view(obj, |v| {
+        (std::mem::take(&mut v.needs_layout), v.view_controller)
+    });
+    if needed {
+        if controller != 0 {
+            objc::send(m, controller, "viewWillLayoutSubviews", &[])?;
+        }
+        objc::send(m, obj, "layoutSubviews", &[])?;
+        if controller != 0 {
+            objc::send(m, controller, "viewDidLayoutSubviews", &[])?;
+        }
+    }
+    for sub in view(obj, |v| v.subviews.clone()) {
+        layout(m, sub)?;
+    }
+    Ok(())
+}
+
+fn view_size_that_fits(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let size = if objc::is_kind_of(obj, "UILabel") {
+        let limit = size_arg(m, 0);
+        label_size(obj, limit)
+    } else {
+        view(obj, |v| Size {
+            width: v.frame.width,
+            height: v.frame.height,
+        })
+    };
+    ret_size(m, size)
+}
+
+fn view_size_to_fit(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let f = view(obj, |v| v.frame);
+    objc::send_f(m, obj, "sizeThatFits:", &[], &[f.width, f.height])?;
+    let (w, h) = (m.d(0), m.d(1));
+    set_frame(m, obj, Rect::new(f.x, f.y, w, h))
+}
+
+fn view_description(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let f = view(obj, |v| v.frame);
+    let s = format!(
+        "<{}: {obj:#x}; frame = ({} {}; {} {})>",
+        objc::class_name(objc::isa(obj)),
+        f.x,
+        f.y,
+        f.width,
+        f.height
+    );
+    ret(m, foundation::string(&s))
+}
+
+// ---- UILabel ---------------------------------------------------------------
+
+fn label<R>(obj: Id, f: impl FnOnce(&mut LabelData) -> R) -> R {
+    view(obj, |v| {
+        f(v.label.get_or_insert(LabelData {
+            text: 0,
+            font: 0,
+            color: 0,
+            alignment: 4,
+            lines: 1,
+        }))
+    })
+}
+
+fn label_text(m: &mut dyn Machine) -> Result<()> {
+    let t = label(m.x(0), |l| l.text);
+    ret(m, t)
+}
+
+fn label_set_text(m: &mut dyn Machine) -> Result<()> {
+    let (obj, text) = (m.x(0), m.x(2));
+    let copy = if text == 0 {
+        0
+    } else {
+        objc::send(m, text, "copy", &[])?
+    };
+    let old = label(obj, |l| std::mem::replace(&mut l.text, copy));
+    objc::release(m, old)
+}
+
+fn label_font(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let mut font = label(obj, |l| l.font);
+    if font == 0 {
+        font = style::new_font(style::DEFAULT_FONT_SIZE, style::WEIGHT_REGULAR);
+        label(obj, |l| l.font = font);
+    }
+    ret(m, font)
+}
+
+fn label_set_font(m: &mut dyn Machine) -> Result<()> {
+    let (obj, font) = (m.x(0), m.x(2));
+    let old = label(obj, |l| store_strong(&mut l.font, font));
+    objc::release(m, old)
+}
+
+fn label_text_color(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let mut color = label(obj, |l| l.color);
+    if color == 0 {
+        color = style::new_color(Color::rgba(0.0, 0.0, 0.0, 1.0));
+        label(obj, |l| l.color = color);
+    }
+    ret(m, color)
+}
+
+fn label_set_text_color(m: &mut dyn Machine) -> Result<()> {
+    let (obj, color) = (m.x(0), m.x(2));
+    let old = label(obj, |l| store_strong(&mut l.color, color));
+    objc::release(m, old)
+}
+
+fn label_alignment(m: &mut dyn Machine) -> Result<()> {
+    let a = label(m.x(0), |l| l.alignment);
+    ret(m, a as u64)
+}
+
+fn label_set_alignment(m: &mut dyn Machine) -> Result<()> {
+    let a = m.x(2) as i64;
+    label(m.x(0), |l| l.alignment = a);
+    Ok(())
+}
+
+fn label_lines(m: &mut dyn Machine) -> Result<()> {
+    let n = label(m.x(0), |l| l.lines);
+    ret(m, n as u64)
+}
+
+fn label_set_lines(m: &mut dyn Machine) -> Result<()> {
+    let n = m.x(2) as i64;
+    label(m.x(0), |l| l.lines = n);
+    Ok(())
+}
+
+struct LabelStyle {
+    text: String,
+    face: text::Face,
+    size: f64,
+    color: Color,
+    alignment: i64,
+    lines: usize,
+}
+
+fn label_style(obj: Id) -> LabelStyle {
+    let (text_obj, font, color, alignment, lines) =
+        label(obj, |l| (l.text, l.font, l.color, l.alignment, l.lines));
+    let (face, size) =
+        style::font_value(font).unwrap_or((text::Face::SystemRegular, style::DEFAULT_FONT_SIZE));
+    LabelStyle {
+        text: foundation::string_value(text_obj).unwrap_or_default(),
+        face,
+        size,
+        color: style::color_value(color).unwrap_or(Color::rgba(0.0, 0.0, 0.0, 1.0)),
+        alignment,
+        lines: lines.max(0) as usize,
+    }
+}
+
+fn label_size(obj: Id, limit: Size) -> Size {
+    let s = label_style(obj);
+    if s.text.is_empty() {
+        return Size::default();
+    }
+    let max_width = if limit.width > 0.0 {
+        limit.width
+    } else {
+        f64::INFINITY
+    };
+    text::measure(s.face, s.size, &s.text, max_width, s.lines)
+}
+
+/// Shortens a single line with a trailing ellipsis until it fits.
+fn truncate(face: text::Face, size: f64, s: &str, width: f64) -> text::Line {
+    let line = text::shape_line(face, size, s);
+    if line.width <= width {
+        return line;
+    }
+    let mut chars: Vec<char> = s.chars().collect();
+    while !chars.is_empty() {
+        chars.pop();
+        let candidate: String = chars.iter().collect::<String>() + "\u{2026}";
+        let l = text::shape_line(face, size, &candidate);
+        if l.width <= width {
+            return l;
+        }
+    }
+    text::shape_line(face, size, "")
+}
+
+/// Text drawing for a label whose bounds are at `rect` on screen. UILabel
+/// centres its text vertically.
+fn label_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
+    let s = label_style(obj);
+    if s.text.is_empty() {
+        return;
+    }
+    let lines = if s.lines == 1 {
+        vec![truncate(s.face, s.size, &s.text, rect.width)]
+    } else {
+        text::wrap(s.face, s.size, &s.text, rect.width, s.lines)
+    };
+    let metrics = text::line_metrics(s.face, s.size);
+    let total = metrics.line_height * lines.len() as f64;
+    let top = rect.y + (rect.height - total) / 2.0;
+    let mut glyphs = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        let x = match s.alignment {
+            ALIGN_CENTER => rect.x + (rect.width - line.width) / 2.0,
+            ALIGN_RIGHT => rect.max_x() - line.width,
+            _ => rect.x,
+        };
+        let baseline = top + metrics.ascent + metrics.line_height * i as f64;
+        glyphs.extend(line.glyphs.iter().map(|g| Glyph {
+            id: g.id,
+            x: x + g.x,
+            y: baseline,
+        }));
+    }
+    ops.push(DrawOp::Text {
+        face: s.face,
+        size: s.size,
+        color: s.color.with_alpha_scaled(alpha),
+        glyphs,
+        clip,
+    });
+}
+
+// ---- Drawing ---------------------------------------------------------------
+
+/// Appends the drawing for `obj` and its subviews, whose superview's
+/// coordinate origin is at `origin` on screen.
+pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
+    let (frame, bounds_origin, background, own_alpha, hidden, clips, subviews, is_label) =
+        view(obj, |v| {
+            (
+                v.frame,
+                v.bounds_origin,
+                v.background,
+                v.alpha,
+                v.hidden,
+                v.clips,
+                v.subviews.clone(),
+                v.label.is_some(),
+            )
+        });
+    let alpha = alpha * own_alpha;
+    if hidden || alpha <= 0.0 {
+        return;
+    }
+    let rect = frame.offset(origin.x, origin.y);
+    if let Some(color) = style::color_value(background) {
+        if color.a > 0.0 {
+            ops.push(DrawOp::Fill {
+                rect,
+                color: color.with_alpha_scaled(alpha),
+                clip,
+            });
+        }
+    }
+    let clip = if clips {
+        match clip {
+            Some(c) => Some(c.intersection(&rect).unwrap_or_default()),
+            None => Some(rect),
+        }
+    } else {
+        clip
+    };
+    if is_label {
+        label_ops(obj, rect, alpha, clip, ops);
+    }
+    let inner = Point {
+        x: rect.x - bounds_origin.x,
+        y: rect.y - bounds_origin.y,
+    };
+    for sub in subviews {
+        draw(sub, inner, alpha, clip, ops);
+    }
+}
+
+/// Snapshot of `obj`'s subtree for automation.
+pub(crate) fn snapshot(obj: Id, origin: Point) -> ViewNode {
+    let (frame, bounds_origin, background, hidden, subviews, is_label) = view(obj, |v| {
+        (
+            v.frame,
+            v.bounds_origin,
+            v.background,
+            v.hidden,
+            v.subviews.clone(),
+            v.label.is_some(),
+        )
+    });
+    let rect = frame.offset(origin.x, origin.y);
+    let inner = Point {
+        x: rect.x - bounds_origin.x,
+        y: rect.y - bounds_origin.y,
+    };
+    ViewNode {
+        class: objc::class_name(objc::isa(obj)),
+        frame: rect,
+        background: style::color_value(background),
+        text: is_label.then(|| label_style(obj).text),
+        hidden,
+        subviews: subviews.into_iter().map(|s| snapshot(s, inner)).collect(),
+    }
+}
+
+// ---- UIWindow --------------------------------------------------------------
+
+fn window<R>(obj: Id, f: impl FnOnce(&mut WindowData) -> R) -> R {
+    view(obj, |v| f(v.window.get_or_insert_with(WindowData::default)))
+}
+
+pub fn window_scene(obj: Id) -> Id {
+    window(obj, |w| w.scene)
+}
+
+fn window_init(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let b = style::screen_bounds();
+    let v = objc::send_f(
+        m,
+        obj,
+        "initWithFrame:",
+        &[],
+        &[b.x, b.y, b.width, b.height],
+    )?;
+    ret(m, v)
+}
+
+fn window_init_with_scene(m: &mut dyn Machine) -> Result<()> {
+    let (obj, scene) = (m.x(0), m.x(2));
+    let b = style::screen_bounds();
+    let obj = objc::send_f(
+        m,
+        obj,
+        "initWithFrame:",
+        &[],
+        &[b.x, b.y, b.width, b.height],
+    )?;
+    if obj != 0 {
+        set_window_scene(obj, scene);
+    }
+    ret(m, obj)
+}
+
+fn set_window_scene(obj: Id, scene: Id) {
+    let old = window(obj, |w| std::mem::replace(&mut w.scene, scene));
+    if old != 0 {
+        crate::uikit::app::scene_remove_window(old, obj);
+    }
+    if scene != 0 {
+        crate::uikit::app::scene_add_window(scene, obj);
+    }
+}
+
+fn window_scene_imp(m: &mut dyn Machine) -> Result<()> {
+    let s = window_scene(m.x(0));
+    ret(m, s)
+}
+
+fn window_set_scene(m: &mut dyn Machine) -> Result<()> {
+    set_window_scene(m.x(0), m.x(2));
+    Ok(())
+}
+
+fn window_screen(m: &mut dyn Machine) -> Result<()> {
+    ret(m, style::main_screen())
+}
+
+fn window_root(m: &mut dyn Machine) -> Result<()> {
+    let r = window(m.x(0), |w| w.root);
+    ret(m, r)
+}
+
+fn window_set_root(m: &mut dyn Machine) -> Result<()> {
+    let (obj, controller) = (m.x(0), m.x(2));
+    let old = window(obj, |w| store_strong(&mut w.root, controller));
+    if old == controller {
+        return objc::release(m, old);
+    }
+    if old != 0 {
+        let old_view = vc(old, |c| c.view);
+        if old_view != 0 {
+            remove_from_superview(m, old_view)?;
+        }
+        objc::release(m, old)?;
+    }
+    if controller != 0 {
+        install_root_view(m, obj, controller)?;
+    }
+    Ok(())
+}
+
+/// Loads the root view controller's view and puts it in the window,
+/// filling it.
+fn install_root_view(m: &mut dyn Machine, win: Id, controller: Id) -> Result<()> {
+    let root_view = objc::send(m, controller, "view", &[])?;
+    if root_view == 0 {
+        return Ok(());
+    }
+    let b = bounds(win);
+    view(root_view, |v| v.autoresizing = FLEX_WIDTH | FLEX_HEIGHT);
+    set_frame(m, root_view, b)?;
+    add_subview(m, win, root_view)
+}
+
+fn window_is_key(m: &mut dyn Machine) -> Result<()> {
+    let k = window(m.x(0), |w| w.key);
+    ret_bool(m, k)
+}
+
+fn make_key(obj: Id) {
+    let scene = window(obj, |w| w.scene);
+    if scene != 0 {
+        for other in crate::uikit::app::scene_windows(scene) {
+            window(other, |w| w.key = false);
+        }
+    }
+    window(obj, |w| w.key = true);
+}
+
+fn window_make_key(m: &mut dyn Machine) -> Result<()> {
+    make_key(m.x(0));
+    Ok(())
+}
+
+fn window_make_key_and_visible(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    make_key(obj);
+    view(obj, |v| v.hidden = false);
+    Ok(())
+}
+
+fn window_window(m: &mut dyn Machine) -> Result<()> {
+    let v = m.x(0);
+    ret(m, v)
+}
+
+/// The root view controller of a window, if it has one.
+pub fn window_root_controller(obj: Id) -> Id {
+    window(obj, |w| w.root)
+}
+
+// ---- UIViewController ----------------------------------------------------
+
+fn vc_init(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let v = objc::send(m, obj, "initWithNibName:bundle:", &[0, 0])?;
+    ret(m, v)
+}
+
+fn vc_init_with_nib(m: &mut dyn Machine) -> Result<()> {
+    let (obj, nib) = (m.x(0), m.x(2));
+    if nib != 0 {
+        let name = foundation::string_value(nib).unwrap_or_default();
+        return Err(Trap::Crash(format!(
+            "loading nib \"{name}\" is not supported yet"
+        )));
+    }
+    vc(obj, |_| ());
+    ret(m, obj)
+}
+
+/// `-[UIViewController view]`: loads the view on first use.
+fn vc_view(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let v = load_view(m, obj)?;
+    ret(m, v)
+}
+
+pub(crate) fn load_view(m: &mut dyn Machine, obj: Id) -> Result<Id> {
+    let existing = vc(obj, |c| c.view);
+    if existing != 0 {
+        return Ok(existing);
+    }
+    objc::send(m, obj, "loadView", &[])?;
+    let loaded = vc(obj, |c| c.view);
+    if loaded == 0 {
+        return Err(Trap::Crash(format!(
+            "-[{} loadView] did not set the view",
+            objc::class_name(objc::isa(obj))
+        )));
+    }
+    objc::send(m, obj, "viewDidLoad", &[])?;
+    Ok(loaded)
+}
+
+fn vc_set_view(m: &mut dyn Machine) -> Result<()> {
+    let (obj, new) = (m.x(0), m.x(2));
+    let old = vc(obj, |c| store_strong(&mut c.view, new));
+    if new != 0 {
+        view(new, |v| v.view_controller = obj);
+    }
+    if old != 0 && old != new {
+        view(old, |v| v.view_controller = 0);
+    }
+    objc::release(m, old)
+}
+
+fn vc_view_if_loaded(m: &mut dyn Machine) -> Result<()> {
+    let v = vc(m.x(0), |c| c.view);
+    ret(m, v)
+}
+
+fn vc_is_view_loaded(m: &mut dyn Machine) -> Result<()> {
+    let v = vc(m.x(0), |c| c.view) != 0;
+    ret_bool(m, v)
+}
+
+fn vc_load_view(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let b = style::screen_bounds();
+    let cls = view_class();
+    let v = objc::send(m, cls, "alloc", &[])?;
+    let v = objc::send_f(m, v, "initWithFrame:", &[], &[b.x, b.y, b.width, b.height])?;
+    objc::send(m, obj, "setView:", &[v])?;
+    objc::release(m, v)
+}
+
+fn vc_title(m: &mut dyn Machine) -> Result<()> {
+    let t = vc(m.x(0), |c| c.title);
+    ret(m, t)
+}
+
+fn vc_set_title(m: &mut dyn Machine) -> Result<()> {
+    let (obj, title) = (m.x(0), m.x(2));
+    let copy = if title == 0 {
+        0
+    } else {
+        objc::send(m, title, "copy", &[])?
+    };
+    let old = vc(obj, |c| std::mem::replace(&mut c.title, copy));
+    objc::release(m, old)
+}
+
+/// Sends `viewWillAppear:` once, before the controller's first frame.
+pub(crate) fn will_appear(m: &mut dyn Machine, controller: Id) -> Result<()> {
+    if !vc(controller, |c| {
+        std::mem::replace(&mut c.will_appear_sent, true)
+    }) {
+        objc::send(m, controller, "viewWillAppear:", &[0])?;
+    }
+    Ok(())
+}
+
+/// Sends `viewDidAppear:` once, after the controller's first frame.
+pub(crate) fn did_appear(m: &mut dyn Machine, controller: Id) -> Result<()> {
+    if !vc(controller, |c| {
+        std::mem::replace(&mut c.did_appear_sent, true)
+    }) {
+        objc::send(m, controller, "viewDidAppear:", &[0])?;
+    }
+    Ok(())
+}
+
+pub(crate) fn setup() {
+    use objc::{add_method as im, define_class};
+    let nsobject = foundation::nsobject();
+    let responder = define_class("UIResponder", Some(nsobject), true);
+    for (sel, f) in [
+        ("nextResponder", responder_next as HostFn),
+        ("canBecomeFirstResponder", no),
+        ("becomeFirstResponder", no),
+        ("canResignFirstResponder", yes),
+        ("resignFirstResponder", yes),
+        ("isFirstResponder", no),
+    ] {
+        im(responder, sel, f);
+    }
+
+    let view_cls = define_class("UIView", Some(responder), true);
+    for (sel, f) in [
+        ("init", view_init as HostFn),
+        ("initWithFrame:", view_init_with_frame),
+        ("frame", view_frame),
+        ("setFrame:", view_set_frame),
+        ("bounds", view_bounds),
+        ("setBounds:", view_set_bounds),
+        ("center", view_center),
+        ("setCenter:", view_set_center),
+        ("superview", view_superview),
+        ("subviews", view_subviews),
+        ("window", view_window),
+        ("backgroundColor", view_background),
+        ("setBackgroundColor:", view_set_background),
+        ("alpha", view_alpha),
+        ("setAlpha:", view_set_alpha),
+        ("isHidden", view_is_hidden),
+        ("setHidden:", view_set_hidden),
+        ("autoresizingMask", view_autoresizing),
+        ("setAutoresizingMask:", view_set_autoresizing),
+        ("contentMode", view_content_mode),
+        ("setContentMode:", view_set_content_mode),
+        ("translatesAutoresizingMaskIntoConstraints", view_translates),
+        (
+            "setTranslatesAutoresizingMaskIntoConstraints:",
+            view_set_translates,
+        ),
+        ("clipsToBounds", view_clips),
+        ("setClipsToBounds:", view_set_clips),
+        ("safeAreaInsets", view_safe_area_insets),
+        ("addSubview:", view_add_subview),
+        ("removeFromSuperview", view_remove_from_superview),
+        ("willMoveToSuperview:", nothing),
+        ("didMoveToSuperview", nothing),
+        ("didMoveToWindow", nothing),
+        ("setNeedsLayout", view_set_needs_layout),
+        ("layoutIfNeeded", view_layout_if_needed),
+        ("layoutSubviews", nothing),
+        ("setNeedsDisplay", nothing),
+        ("sizeThatFits:", view_size_that_fits),
+        ("sizeToFit", view_size_to_fit),
+        ("description", view_description),
+    ] {
+        im(view_cls, sel, f);
+    }
+
+    let label_cls = define_class("UILabel", Some(view_cls), true);
+    for (sel, f) in [
+        ("text", label_text as HostFn),
+        ("setText:", label_set_text),
+        ("font", label_font),
+        ("setFont:", label_set_font),
+        ("textColor", label_text_color),
+        ("setTextColor:", label_set_text_color),
+        ("textAlignment", label_alignment),
+        ("setTextAlignment:", label_set_alignment),
+        ("numberOfLines", label_lines),
+        ("setNumberOfLines:", label_set_lines),
+    ] {
+        im(label_cls, sel, f);
+    }
+
+    let window_cls = define_class("UIWindow", Some(view_cls), true);
+    for (sel, f) in [
+        ("init", window_init as HostFn),
+        ("initWithWindowScene:", window_init_with_scene),
+        ("windowScene", window_scene_imp),
+        ("setWindowScene:", window_set_scene),
+        ("screen", window_screen),
+        ("rootViewController", window_root),
+        ("setRootViewController:", window_set_root),
+        ("isKeyWindow", window_is_key),
+        ("makeKeyWindow", window_make_key),
+        ("makeKeyAndVisible", window_make_key_and_visible),
+        ("window", window_window),
+    ] {
+        im(window_cls, sel, f);
+    }
+
+    let vc_cls = define_class("UIViewController", Some(responder), true);
+    for (sel, f) in [
+        ("init", vc_init as HostFn),
+        ("initWithNibName:bundle:", vc_init_with_nib),
+        ("view", vc_view),
+        ("setView:", vc_set_view),
+        ("viewIfLoaded", vc_view_if_loaded),
+        ("isViewLoaded", vc_is_view_loaded),
+        ("loadView", vc_load_view),
+        ("title", vc_title),
+        ("setTitle:", vc_set_title),
+        ("viewDidLoad", nothing),
+        ("viewWillAppear:", nothing),
+        ("viewDidAppear:", nothing),
+        ("viewWillDisappear:", nothing),
+        ("viewDidDisappear:", nothing),
+        ("viewWillLayoutSubviews", nothing),
+        ("viewDidLayoutSubviews", nothing),
+    ] {
+        im(vc_cls, sel, f);
+    }
+
+    CLASSES.with(|c| c.set(Some(Classes { view: view_cls })));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resize_axis;
+
+    #[test]
+    fn flexible_width_takes_the_whole_change() {
+        assert_eq!(
+            resize_axis(10.0, 80.0, 100.0, 200.0, false, true, false),
+            (10.0, 180.0)
+        );
+    }
+
+    #[test]
+    fn fixed_views_do_not_move() {
+        assert_eq!(
+            resize_axis(10.0, 80.0, 100.0, 200.0, false, false, false),
+            (10.0, 80.0)
+        );
+    }
+
+    #[test]
+    fn flexible_margins_keep_a_view_centred() {
+        let (x, w) = resize_axis(10.0, 80.0, 100.0, 200.0, true, false, true);
+        assert_eq!((x, w), (60.0, 80.0));
+    }
+}

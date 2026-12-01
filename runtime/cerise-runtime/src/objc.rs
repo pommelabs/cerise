@@ -1,0 +1,1052 @@
+//! The Objective-C runtime (libobjc).
+//!
+//! Classes, metaclasses and constant strings use the iOS arm64 binary layout,
+//! because app binaries contain class structures that point at the runtime's
+//! classes (as superclasses and metaclasses) and the runtime has to read the
+//! app's own classes. Written from the public Objective-C ABI as documented
+//! by the open-source compiler (clang) and observed binaries, not from
+//! Apple's runtime.
+//!
+//! Layouts used (all 64-bit, little-endian):
+//!
+//! ```text
+//! objc_class  { isa, superclass, cache, vtable, bits -> class_ro }
+//! class_ro    { u32 flags, u32 instanceStart, u32 instanceSize, u32 pad,
+//!               ivarLayout, name, baseMethods, baseProtocols, ivars,
+//!               weakIvarLayout, baseProperties }
+//! method_list { u32 entsizeAndFlags, u32 count, entries... }
+//!               entries are { SEL name, char *types, IMP imp }, or, with
+//!               flag 0x80000000, { i32 nameRef, i32 types, i32 imp } relative
+//!               offsets where nameRef points at a selector reference.
+//! ivar_list   { u32 entsize, u32 count, { i32 *offset, name, type, u32 align, u32 size }... }
+//! category    { name, cls, instanceMethods, classMethods, protocols, instanceProperties }
+//! ```
+//!
+//! Instances of runtime classes (other than `NSObject` itself and strings)
+//! keep their state in a host-side payload whose pointer sits in the word
+//! after `isa`. App subclasses of those classes have their instance variables
+//! moved past it when the class is loaded, as the non-fragile ABI allows.
+
+use std::any::Any;
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+use cerise_abi::{HostFn, Machine, Result, Trap};
+
+use crate::mem;
+
+pub type Id = u64;
+pub type Class = u64;
+pub type Sel = u64;
+
+const RO_META: u32 = 1;
+const RO_ROOT: u32 = 2;
+const CLASS_SIZE: usize = 40;
+const RO_SIZE: usize = 72;
+const DATA_MASK: u64 = 0x0000_7fff_ffff_fff8;
+/// Size of an instance of a runtime class that carries a payload.
+pub const PAYLOAD_INSTANCE_SIZE: u32 = 16;
+
+/// Host-side state of an instance of a runtime class.
+pub trait Payload: Any {
+    /// Objects this payload holds strong references to, released when the
+    /// owner is deallocated.
+    fn references(&self) -> Vec<Id> {
+        Vec::new()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn Any;
+}
+
+struct ClassInfo {
+    name: String,
+    superclass: Class,
+    meta: bool,
+    /// The class object (for a metaclass: the class it describes).
+    class: Class,
+    methods: HashMap<Sel, u64>,
+    instance_size: u32,
+    payload: bool,
+}
+
+#[derive(Default)]
+struct State {
+    sels: HashMap<String, Sel>,
+    sel_names: HashMap<Sel, String>,
+    classes: HashMap<Class, ClassInfo>,
+    by_name: HashMap<String, Class>,
+    /// Retain counts above one.
+    extra_retains: HashMap<Id, u64>,
+    pool: Vec<Id>,
+    cache: HashMap<(Class, Sel), Option<u64>>,
+    empty_cache: u64,
+}
+
+thread_local! {
+    static STATE: RefCell<State> = RefCell::new(State::default());
+}
+
+fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
+    STATE.with(|s| f(&mut s.borrow_mut()))
+}
+
+/// The `_objc_empty_cache` every class structure on disk points at.
+pub fn empty_cache() -> u64 {
+    with(|s| {
+        if s.empty_cache == 0 {
+            s.empty_cache = mem::leak(16);
+        }
+        s.empty_cache
+    })
+}
+
+// ---- Selectors -----------------------------------------------------------
+
+/// The unique selector for `name`.
+pub fn sel(name: &str) -> Sel {
+    with(|s| {
+        if let Some(&sel) = s.sels.get(name) {
+            return sel;
+        }
+        let sel = mem::leak_cstr(name);
+        s.sels.insert(name.to_owned(), sel);
+        s.sel_names.insert(sel, name.to_owned());
+        sel
+    })
+}
+
+pub fn sel_name(sel: Sel) -> String {
+    with(|s| s.sel_names.get(&sel).cloned())
+        // SAFETY: selectors are C strings.
+        .unwrap_or_else(|| unsafe { mem::cstr(sel) })
+}
+
+// ---- Classes ---------------------------------------------------------------
+
+/// Object's class.
+pub fn isa(obj: Id) -> Class {
+    // SAFETY: `obj` is a live object, whose first word is its class.
+    unsafe { mem::read(obj) }
+}
+
+pub fn class_name(cls: Class) -> String {
+    with(|s| s.classes.get(&cls).map(|c| c.name.clone()))
+        .unwrap_or_else(|| format!("<class {cls:#x}>"))
+}
+
+pub fn superclass(cls: Class) -> Class {
+    with(|s| s.classes.get(&cls).map(|c| c.superclass)).unwrap_or(0)
+}
+
+pub fn is_metaclass(cls: Class) -> bool {
+    with(|s| s.classes.get(&cls).map(|c| c.meta)).unwrap_or(false)
+}
+
+pub fn class_named(name: &str) -> Option<Class> {
+    with(|s| s.by_name.get(name).copied())
+}
+
+/// Names of every class the runtime itself defines.
+pub fn class_names() -> Vec<String> {
+    with(|s| s.by_name.keys().cloned().collect())
+}
+
+pub fn instance_size(cls: Class) -> u32 {
+    with(|s| s.classes.get(&cls).map(|c| c.instance_size)).unwrap_or(8)
+}
+
+/// Whether `cls` is `ancestor` or inherits from it.
+pub fn is_subclass(mut cls: Class, ancestor: Class) -> bool {
+    while cls != 0 {
+        if cls == ancestor {
+            return true;
+        }
+        cls = superclass(cls);
+    }
+    false
+}
+
+pub fn is_kind_of(obj: Id, class_name: &str) -> bool {
+    match self::class_named(class_name) {
+        Some(c) => obj != 0 && is_subclass(isa(obj), c),
+        None => false,
+    }
+}
+
+fn metaclass_of(cls: Class) -> Class {
+    isa(cls)
+}
+
+/// Creates a runtime class (and its metaclass) with the iOS binary layout.
+/// `payload` gives its instances a payload slot after `isa`.
+pub fn define_class(name: &str, superclass: Option<Class>, payload: bool) -> Class {
+    let cls = mem::leak(CLASS_SIZE);
+    let meta = mem::leak(CLASS_SIZE);
+    let name_ptr = mem::leak_cstr(name);
+    let cache = empty_cache();
+    let super_size = superclass.map(instance_size).unwrap_or(0);
+    let super_payload = superclass.map(has_payload).unwrap_or(false);
+    let instance_size = if superclass.is_none() {
+        8
+    } else if payload && !super_payload {
+        super_size.max(PAYLOAD_INSTANCE_SIZE)
+    } else {
+        super_size
+    };
+    let (meta_isa, meta_super) = match superclass {
+        // The root metaclass is its own class and inherits from the root class.
+        None => (meta, cls),
+        Some(sup) => {
+            let mut root = sup;
+            while self::superclass(root) != 0 {
+                root = self::superclass(root);
+            }
+            (metaclass_of(root), metaclass_of(sup))
+        }
+    };
+    let root_flag = if superclass.is_none() { RO_ROOT } else { 0 };
+    for (obj, isa, sup, flags, size) in [
+        (cls, meta, superclass.unwrap_or(0), root_flag, instance_size),
+        (
+            meta,
+            meta_isa,
+            meta_super,
+            RO_META | root_flag,
+            CLASS_SIZE as u32,
+        ),
+    ] {
+        let ro = mem::leak(RO_SIZE);
+        // SAFETY: freshly allocated class and ro structures.
+        unsafe {
+            mem::write(ro, flags);
+            mem::write(
+                ro + 4,
+                if flags & RO_META != 0 {
+                    CLASS_SIZE as u32
+                } else {
+                    size
+                },
+            );
+            mem::write(ro + 8, size);
+            mem::write(ro + 24, name_ptr);
+            mem::write(obj, isa);
+            mem::write(obj + 8, sup);
+            mem::write(obj + 16, cache);
+            mem::write(obj + 32, ro);
+        }
+    }
+    with(|s| {
+        s.classes.insert(
+            cls,
+            ClassInfo {
+                name: name.to_owned(),
+                superclass: superclass.unwrap_or(0),
+                meta: false,
+                class: cls,
+                methods: HashMap::new(),
+                instance_size,
+                payload: payload || super_payload,
+            },
+        );
+        s.classes.insert(
+            meta,
+            ClassInfo {
+                name: name.to_owned(),
+                superclass: meta_super,
+                meta: true,
+                class: cls,
+                methods: HashMap::new(),
+                instance_size: CLASS_SIZE as u32,
+                payload: false,
+            },
+        );
+        s.by_name.insert(name.to_owned(), cls);
+    });
+    cls
+}
+
+/// Sets the instance size of a runtime class with its own layout (strings).
+/// Must be called before subclasses are defined.
+pub fn set_instance_size(cls: Class, size: u32) {
+    with(|s| {
+        s.classes
+            .get_mut(&cls)
+            .expect("unknown class")
+            .instance_size = size
+    });
+    // SAFETY: runtime classes have a class_ro.
+    unsafe {
+        let ro = mem::read::<u64>(cls + 32) & DATA_MASK;
+        mem::write(ro + 8, size);
+    }
+}
+
+/// Adds an instance method implemented by the runtime.
+pub fn add_method(cls: Class, selector: &str, f: HostFn) {
+    let name = Box::leak(format!("-[{} {}]", class_name(cls), selector).into_boxed_str());
+    add_imp(cls, sel(selector), cerise_abi::register(name, f));
+}
+
+/// Adds a class method implemented by the runtime.
+pub fn add_class_method(cls: Class, selector: &str, f: HostFn) {
+    let name = Box::leak(format!("+[{} {}]", class_name(cls), selector).into_boxed_str());
+    add_imp(
+        metaclass_of(cls),
+        sel(selector),
+        cerise_abi::register(name, f),
+    );
+}
+
+fn add_imp(cls: Class, sel: Sel, imp: u64) {
+    with(|s| {
+        s.classes
+            .get_mut(&cls)
+            .expect("unknown class")
+            .methods
+            .insert(sel, imp);
+        s.cache.clear();
+    });
+}
+
+fn has_payload(cls: Class) -> bool {
+    with(|s| s.classes.get(&cls).map(|c| c.payload)).unwrap_or(false)
+}
+
+/// The implementation `cls` uses for `sel`, if any.
+pub fn lookup(cls: Class, sel: Sel) -> Option<u64> {
+    if let Some(hit) = with(|s| s.cache.get(&(cls, sel)).copied()) {
+        return hit;
+    }
+    let mut c = cls;
+    let found = loop {
+        if c == 0 {
+            break None;
+        }
+        let (imp, sup) = with(|s| match s.classes.get(&c) {
+            Some(info) => (info.methods.get(&sel).copied(), info.superclass),
+            None => (None, 0),
+        });
+        if imp.is_some() {
+            break imp;
+        }
+        c = sup;
+    };
+    with(|s| s.cache.insert((cls, sel), found));
+    found
+}
+
+fn unrecognized(recv: Id, sel: Sel) -> Trap {
+    let cls = isa(recv);
+    let (prefix, name) = if is_metaclass(cls) {
+        ('+', class_name(cls))
+    } else {
+        ('-', class_name(cls))
+    };
+    let kind = if prefix == '+' { "class" } else { "instance" };
+    Trap::Crash(format!(
+        "{prefix}[{name} {}]: unrecognized selector sent to {kind} {recv:#x}",
+        sel_name(sel)
+    ))
+}
+
+/// The implementation for sending `sel` to `recv`, or the crash iOS reports.
+pub fn resolve(recv: Id, sel: Sel) -> Result<u64> {
+    lookup(isa(recv), sel).ok_or_else(|| unrecognized(recv, sel))
+}
+
+pub fn responds_to(obj: Id, sel: Sel) -> bool {
+    obj != 0 && lookup(isa(obj), sel).is_some()
+}
+
+// ---- Loading app images --------------------------------------------------
+
+/// A section of a loaded image, with its address after relocation.
+#[derive(Debug, Clone)]
+pub struct Section {
+    pub segment: String,
+    pub name: String,
+    pub addr: u64,
+    pub size: u64,
+}
+
+/// Registers the Objective-C metadata of an image that has been mapped and
+/// fixed up: uniques selectors, then loads classes and categories.
+pub fn map_image(sections: &[Section]) -> Result<()> {
+    fn find<'a>(sections: &'a [Section], name: &'a str) -> impl Iterator<Item = &'a Section> {
+        sections.iter().filter(move |s| s.name == name)
+    }
+    for s in find(sections, "__objc_selrefs") {
+        for slot in (s.addr..s.addr + s.size).step_by(8) {
+            // SAFETY: selector references are pointers to C strings.
+            unsafe {
+                let name = mem::cstr(mem::read::<u64>(slot));
+                mem::write(slot, sel(&name));
+            }
+        }
+    }
+    let mut classes = Vec::new();
+    for s in find(sections, "__objc_classlist").chain(find(sections, "__objc_nlclslist")) {
+        for slot in (s.addr..s.addr + s.size).step_by(8) {
+            // SAFETY: the class list holds class pointers.
+            classes.push(unsafe { mem::read::<u64>(slot) });
+        }
+    }
+    classes.dedup();
+    for &cls in &classes {
+        realize(cls, &classes)?;
+    }
+    for s in find(sections, "__objc_catlist").chain(find(sections, "__objc_nlcatlist")) {
+        for slot in (s.addr..s.addr + s.size).step_by(8) {
+            // SAFETY: the category list holds category pointers.
+            attach_category(unsafe { mem::read::<u64>(slot) })?;
+        }
+    }
+    Ok(())
+}
+
+fn realize(cls: Class, image_classes: &[Class]) -> Result<()> {
+    if with(|s| s.classes.contains_key(&cls)) {
+        return Ok(());
+    }
+    // SAFETY: `cls` is a class structure from a mapped image.
+    let (meta, sup) = unsafe { (mem::read::<u64>(cls), mem::read::<u64>(cls + 8)) };
+    if sup == 0 {
+        return Err(Trap::Crash(format!(
+            "class at {cls:#x} has no superclass (missing framework class?)"
+        )));
+    }
+    if !with(|s| s.classes.contains_key(&sup)) {
+        if image_classes.contains(&sup) {
+            realize(sup, image_classes)?;
+        } else {
+            return Err(Trap::Crash(format!(
+                "superclass {sup:#x} of class at {cls:#x} is unknown"
+            )));
+        }
+    }
+    let class = read_class(cls, false)?;
+    let meta_info = read_class(meta, true)?;
+    // Slide instance variables past the superclass's real size.
+    let super_size = instance_size(sup);
+    let super_payload = has_payload(sup);
+    let mut instance_size = class.instance_size;
+    if super_size > class.instance_start {
+        let diff = super_size - class.instance_start;
+        for &offset_ptr in &class.ivar_offsets {
+            // SAFETY: ivar offset variables are 32-bit ints in the image.
+            unsafe {
+                let off: i32 = mem::read(offset_ptr);
+                mem::write(offset_ptr, off + diff as i32);
+            }
+        }
+        instance_size += diff;
+        // SAFETY: class_ro is in writable data.
+        unsafe {
+            mem::write(class.ro + 4, super_size);
+            mem::write(class.ro + 8, instance_size);
+        }
+    }
+    // SAFETY: meta is a class structure from a mapped image.
+    let meta_super = unsafe { mem::read::<u64>(meta + 8) };
+    with(|s| {
+        s.classes.insert(
+            cls,
+            ClassInfo {
+                name: class.name.clone(),
+                superclass: sup,
+                meta: false,
+                class: cls,
+                methods: class.methods,
+                instance_size,
+                payload: super_payload,
+            },
+        );
+        s.classes.insert(
+            meta,
+            ClassInfo {
+                name: class.name.clone(),
+                superclass: meta_super,
+                meta: true,
+                class: cls,
+                methods: meta_info.methods,
+                instance_size: CLASS_SIZE as u32,
+                payload: false,
+            },
+        );
+        s.by_name.insert(class.name, cls);
+        s.cache.clear();
+    });
+    Ok(())
+}
+
+struct ImageClass {
+    ro: u64,
+    name: String,
+    instance_start: u32,
+    instance_size: u32,
+    methods: HashMap<Sel, u64>,
+    ivar_offsets: Vec<u64>,
+}
+
+fn read_class(cls: Class, _meta: bool) -> Result<ImageClass> {
+    // SAFETY: reading class metadata from a mapped image.
+    unsafe {
+        let ro = mem::read::<u64>(cls + 32) & DATA_MASK;
+        if ro == 0 {
+            return Err(Trap::Crash(format!("class at {cls:#x} has no data")));
+        }
+        let instance_start: u32 = mem::read(ro + 4);
+        let instance_size: u32 = mem::read(ro + 8);
+        let name = mem::cstr(mem::read(ro + 24));
+        let mut methods = HashMap::new();
+        read_methods(mem::read(ro + 32), &mut methods);
+        let mut ivar_offsets = Vec::new();
+        let ivars: u64 = mem::read(ro + 48);
+        if ivars != 0 {
+            let entsize: u32 = mem::read(ivars);
+            let count: u32 = mem::read(ivars + 4);
+            for i in 0..count as u64 {
+                let offset_ptr: u64 = mem::read(ivars + 8 + i * entsize as u64);
+                if offset_ptr != 0 {
+                    ivar_offsets.push(offset_ptr);
+                }
+            }
+        }
+        Ok(ImageClass {
+            ro,
+            name,
+            instance_start,
+            instance_size,
+            methods,
+            ivar_offsets,
+        })
+    }
+}
+
+/// # Safety
+/// `list` must be 0 or a method list in a mapped image.
+unsafe fn read_methods(list: u64, out: &mut HashMap<Sel, u64>) {
+    if list == 0 {
+        return;
+    }
+    let flags: u32 = mem::read(list);
+    let count: u32 = mem::read(list + 4);
+    let entsize = (flags & 0xfffc) as u64;
+    let relative = flags & 0x8000_0000 != 0;
+    for i in 0..count as u64 {
+        let e = list + 8 + i * entsize;
+        let (name, imp) = if relative {
+            let name_ref = (e as i64 + mem::read::<i32>(e) as i64) as u64;
+            let imp = (e as i64 + 8 + mem::read::<i32>(e + 8) as i64) as u64;
+            (mem::cstr(mem::read::<u64>(name_ref)), imp)
+        } else {
+            (mem::cstr(mem::read::<u64>(e)), mem::read::<u64>(e + 16))
+        };
+        // Lists are searched front to back, so the first entry wins.
+        out.entry(sel(&name)).or_insert(imp);
+    }
+}
+
+fn attach_category(cat: u64) -> Result<()> {
+    // SAFETY: reading a category structure from a mapped image.
+    unsafe {
+        let cls: u64 = mem::read(cat + 8);
+        if cls == 0 {
+            return Ok(()); // weak-linked class that is missing
+        }
+        let mut instance = HashMap::new();
+        let mut class = HashMap::new();
+        read_methods(mem::read(cat + 16), &mut instance);
+        read_methods(mem::read(cat + 24), &mut class);
+        let meta = metaclass_of(cls);
+        with(|s| {
+            // Category methods override the class's own.
+            if let Some(info) = s.classes.get_mut(&cls) {
+                info.methods.extend(instance);
+            }
+            if let Some(info) = s.classes.get_mut(&meta) {
+                info.methods.extend(class);
+            }
+            s.cache.clear();
+        });
+    }
+    Ok(())
+}
+
+// ---- Objects ---------------------------------------------------------------
+
+/// Allocates a zeroed instance of `cls`.
+pub fn create_instance(cls: Class) -> Id {
+    let obj = mem::alloc(instance_size(cls).max(8) as usize);
+    // SAFETY: fresh allocation of at least 8 bytes.
+    unsafe { mem::write(obj, cls) };
+    obj
+}
+
+fn payload_slot(obj: Id) -> Option<u64> {
+    (obj != 0 && has_payload(isa(obj))).then_some(obj + 8)
+}
+
+/// Runs `f` on `obj`'s payload of type `T`, creating a default one first if
+/// it has none. Panics if `obj` has no payload slot. Must not call app code.
+pub fn payload<T: Payload + Default, R>(obj: Id, f: impl FnOnce(&mut T) -> R) -> R {
+    let slot =
+        payload_slot(obj).unwrap_or_else(|| panic!("{} has no payload", class_name(isa(obj))));
+    // SAFETY: the slot holds 0 or a pointer from Box::into_raw below, and the
+    // runtime is single-threaded and does not hold payload borrows across
+    // calls into app code.
+    unsafe {
+        let mut ptr: *mut Box<dyn Payload> = mem::read::<u64>(slot) as *mut _;
+        if ptr.is_null() || (**ptr).as_any_mut().downcast_mut::<T>().is_none() {
+            if !ptr.is_null() {
+                drop(Box::from_raw(ptr));
+            }
+            ptr = Box::into_raw(Box::new(Box::new(T::default()) as Box<dyn Payload>));
+            mem::write(slot, ptr as u64);
+        }
+        f((**ptr).as_any_mut().downcast_mut::<T>().unwrap())
+    }
+}
+
+/// Like [`payload`], but returns `None` instead of creating one.
+pub fn try_payload<T: Payload, R>(obj: Id, f: impl FnOnce(&mut T) -> R) -> Option<R> {
+    let slot = payload_slot(obj)?;
+    // SAFETY: as in `payload`.
+    unsafe {
+        let ptr: *mut Box<dyn Payload> = mem::read::<u64>(slot) as *mut _;
+        if ptr.is_null() {
+            return None;
+        }
+        (**ptr).as_any_mut().downcast_mut::<T>().map(f)
+    }
+}
+
+fn take_payload(obj: Id) -> Option<Box<dyn Payload>> {
+    let slot = payload_slot(obj)?;
+    // SAFETY: as in `payload`.
+    unsafe {
+        let ptr: *mut Box<dyn Payload> = mem::read::<u64>(slot) as *mut _;
+        mem::write(slot, 0u64);
+        (!ptr.is_null()).then(|| *Box::from_raw(ptr))
+    }
+}
+
+pub fn retain(obj: Id) -> Id {
+    if obj != 0 && !is_class(obj) {
+        with(|s| *s.extra_retains.entry(obj).or_insert(0) += 1);
+    }
+    obj
+}
+
+pub fn retain_count(obj: Id) -> u64 {
+    1 + with(|s| s.extra_retains.get(&obj).copied().unwrap_or(0))
+}
+
+fn is_class(obj: Id) -> bool {
+    with(|s| s.classes.contains_key(&obj))
+}
+
+/// Releases `obj`, deallocating it when the last reference goes.
+pub fn release(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    if obj == 0 || is_class(obj) || is_static(obj) {
+        return Ok(());
+    }
+    let last = with(|s| match s.extra_retains.get_mut(&obj) {
+        Some(n) if *n > 1 => {
+            *n -= 1;
+            false
+        }
+        Some(_) => {
+            s.extra_retains.remove(&obj);
+            false
+        }
+        None => true,
+    });
+    if last {
+        send(m, obj, "dealloc", &[])?;
+    }
+    Ok(())
+}
+
+/// Objects in an app image (constant strings) are never freed.
+fn is_static(obj: Id) -> bool {
+    crate::foundation::is_constant_string(obj)
+}
+
+pub fn autorelease(obj: Id) -> Id {
+    if obj != 0 {
+        with(|s| s.pool.push(obj));
+    }
+    obj
+}
+
+pub fn pool_push() -> u64 {
+    // Tokens are pool depths plus one, so they are never zero.
+    with(|s| s.pool.len() as u64 + 1)
+}
+
+pub fn pool_pop(m: &mut dyn Machine, token: u64) -> Result<()> {
+    let depth = token.saturating_sub(1) as usize;
+    loop {
+        let next = with(|s| {
+            if s.pool.len() > depth {
+                s.pool.pop()
+            } else {
+                None
+            }
+        });
+        match next {
+            Some(obj) => release(m, obj)?,
+            None => return Ok(()),
+        }
+    }
+}
+
+/// Destroys `obj`: runs the app's C++/ARC ivar destructors, drops the
+/// payload, frees the memory and releases what the payload referenced.
+pub fn dispose(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let destruct = sel(".cxx_destruct");
+    let mut cls = isa(obj);
+    while cls != 0 {
+        let imp = with(|s| {
+            s.classes
+                .get(&cls)
+                .and_then(|c| c.methods.get(&destruct).copied())
+        });
+        if let Some(imp) = imp {
+            m.call(imp, &[obj, destruct], &[])?;
+        }
+        cls = superclass(cls);
+    }
+    let refs = take_payload(obj)
+        .map(|p| p.references())
+        .unwrap_or_default();
+    crate::foundation::free_string_storage(obj);
+    with(|s| s.extra_retains.remove(&obj));
+    mem::free(obj);
+    for r in refs {
+        release(m, r)?;
+    }
+    Ok(())
+}
+
+// ---- Messaging from the runtime ------------------------------------------
+
+/// Sends `selector` to `recv` with integer arguments and returns `x0`.
+pub fn send(m: &mut dyn Machine, recv: Id, selector: &str, args: &[u64]) -> Result<u64> {
+    send_f(m, recv, selector, args, &[])
+}
+
+/// Sends `selector` with integer and floating-point arguments. Returns `x0`;
+/// floating-point results are left in `d0`..`d3`.
+pub fn send_f(
+    m: &mut dyn Machine,
+    recv: Id,
+    selector: &str,
+    args: &[u64],
+    fargs: &[f64],
+) -> Result<u64> {
+    if recv == 0 {
+        return Ok(0);
+    }
+    let sel = sel(selector);
+    let imp = resolve(recv, sel)?;
+    let mut x = vec![recv, sel];
+    x.extend_from_slice(args);
+    m.call(imp, &x, fargs)?;
+    Ok(m.x(0))
+}
+
+/// Sends `selector` if `recv` implements it.
+pub fn send_if_responds(
+    m: &mut dyn Machine,
+    recv: Id,
+    selector: &str,
+    args: &[u64],
+) -> Result<Option<u64>> {
+    if responds_to(recv, sel(selector)) {
+        send(m, recv, selector, args).map(Some)
+    } else {
+        Ok(None)
+    }
+}
+
+/// Like [`send_f`], but starts the method search at `cls` (a `super` send).
+pub fn send_super(
+    m: &mut dyn Machine,
+    recv: Id,
+    cls: Class,
+    selector: &str,
+    args: &[u64],
+    fargs: &[f64],
+) -> Result<u64> {
+    let sel = sel(selector);
+    let imp = lookup(cls, sel).ok_or_else(|| unrecognized(recv, sel))?;
+    let mut x = vec![recv, sel];
+    x.extend_from_slice(args);
+    m.call(imp, &x, fargs)?;
+    Ok(m.x(0))
+}
+
+pub fn class_of_metaclass(meta: Class) -> Class {
+    with(|s| s.classes.get(&meta).map(|c| c.class)).unwrap_or(0)
+}
+
+// ---- libobjc entry points -----------------------------------------------
+
+fn ret(m: &mut dyn Machine, v: u64) -> Result<()> {
+    m.set_x(0, v);
+    Ok(())
+}
+
+pub(crate) fn objc_msg_send(m: &mut dyn Machine) -> Result<()> {
+    let recv = m.x(0);
+    if recv == 0 {
+        // Messages to nil return zero in every result register.
+        m.set_x(0, 0);
+        m.set_x(1, 0);
+        for i in 0..4 {
+            m.set_d(i, 0.0);
+        }
+        return Ok(());
+    }
+    let imp = resolve(recv, m.x(1))?;
+    m.tail_call(imp);
+    Ok(())
+}
+
+fn msg_send_super(m: &mut dyn Machine, from_superclass: bool) -> Result<()> {
+    let sup = m.x(0);
+    // SAFETY: x0 points at a `struct objc_super { id receiver; Class cls; }`.
+    let (recv, cls) = unsafe { (mem::read::<u64>(sup), mem::read::<u64>(sup + 8)) };
+    let start = if from_superclass {
+        superclass(cls)
+    } else {
+        cls
+    };
+    let sel = m.x(1);
+    let imp = lookup(start, sel).ok_or_else(|| unrecognized(recv, sel))?;
+    m.set_x(0, recv);
+    m.tail_call(imp);
+    Ok(())
+}
+
+pub(crate) fn objc_msg_send_super(m: &mut dyn Machine) -> Result<()> {
+    msg_send_super(m, false)
+}
+
+pub(crate) fn objc_msg_send_super2(m: &mut dyn Machine) -> Result<()> {
+    msg_send_super(m, true)
+}
+
+pub(crate) fn objc_alloc(m: &mut dyn Machine) -> Result<()> {
+    let cls = m.x(0);
+    let v = send(m, cls, "alloc", &[])?;
+    ret(m, v)
+}
+
+pub(crate) fn objc_alloc_init(m: &mut dyn Machine) -> Result<()> {
+    let cls = m.x(0);
+    let obj = send(m, cls, "alloc", &[])?;
+    let v = send(m, obj, "init", &[])?;
+    ret(m, v)
+}
+
+pub(crate) fn objc_opt_new(m: &mut dyn Machine) -> Result<()> {
+    let cls = m.x(0);
+    let v = send(m, cls, "new", &[])?;
+    ret(m, v)
+}
+
+pub(crate) fn objc_opt_self(m: &mut dyn Machine) -> Result<()> {
+    let v = m.x(0);
+    ret(m, v)
+}
+
+pub(crate) fn objc_opt_class(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let v = if obj == 0 {
+        0
+    } else {
+        send(m, obj, "class", &[])?
+    };
+    ret(m, v)
+}
+
+pub(crate) fn objc_opt_is_kind_of_class(m: &mut dyn Machine) -> Result<()> {
+    let (obj, cls) = (m.x(0), m.x(1));
+    let v = if obj == 0 {
+        0
+    } else {
+        send(m, obj, "isKindOfClass:", &[cls])?
+    };
+    ret(m, v)
+}
+
+pub(crate) fn objc_opt_responds_to_selector(m: &mut dyn Machine) -> Result<()> {
+    let (obj, s) = (m.x(0), m.x(1));
+    let v = if obj == 0 {
+        0
+    } else {
+        send(m, obj, "respondsToSelector:", &[s])?
+    };
+    ret(m, v)
+}
+
+pub(crate) fn objc_retain(m: &mut dyn Machine) -> Result<()> {
+    let v = retain(m.x(0));
+    ret(m, v)
+}
+
+pub(crate) fn objc_release(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    release(m, obj)
+}
+
+pub(crate) fn objc_autorelease(m: &mut dyn Machine) -> Result<()> {
+    let v = autorelease(m.x(0));
+    ret(m, v)
+}
+
+pub(crate) fn objc_retain_autorelease(m: &mut dyn Machine) -> Result<()> {
+    let v = autorelease(retain(m.x(0)));
+    ret(m, v)
+}
+
+pub(crate) fn objc_pool_push(m: &mut dyn Machine) -> Result<()> {
+    ret(m, pool_push())
+}
+
+pub(crate) fn objc_pool_pop(m: &mut dyn Machine) -> Result<()> {
+    let token = m.x(0);
+    pool_pop(m, token)
+}
+
+pub(crate) fn objc_store_strong(m: &mut dyn Machine) -> Result<()> {
+    let (loc, obj) = (m.x(0), m.x(1));
+    // SAFETY: x0 is the address of a strong object pointer.
+    let old: u64 = unsafe { mem::read(loc) };
+    if old == obj {
+        return Ok(());
+    }
+    retain(obj);
+    // SAFETY: as above.
+    unsafe { mem::write(loc, obj) };
+    release(m, old)
+}
+
+// Weak references: the runtime does not zero them yet; it treats them as
+// unretained pointers. Good enough until an app depends on zeroing.
+pub(crate) fn objc_init_weak(m: &mut dyn Machine) -> Result<()> {
+    let (loc, obj) = (m.x(0), m.x(1));
+    // SAFETY: x0 is the address of a weak object pointer.
+    unsafe { mem::write(loc, obj) };
+    ret(m, obj)
+}
+
+pub(crate) fn objc_load_weak_retained(m: &mut dyn Machine) -> Result<()> {
+    // SAFETY: x0 is the address of a weak object pointer.
+    let obj: u64 = unsafe { mem::read(m.x(0)) };
+    ret(m, retain(obj))
+}
+
+pub(crate) fn objc_destroy_weak(m: &mut dyn Machine) -> Result<()> {
+    // SAFETY: x0 is the address of a weak object pointer.
+    unsafe { mem::write(m.x(0), 0u64) };
+    Ok(())
+}
+
+pub(crate) fn objc_copy_weak(m: &mut dyn Machine) -> Result<()> {
+    let (to, from) = (m.x(0), m.x(1));
+    // SAFETY: both are addresses of weak object pointers.
+    unsafe { mem::write(to, mem::read::<u64>(from)) };
+    Ok(())
+}
+
+pub(crate) fn objc_move_weak(m: &mut dyn Machine) -> Result<()> {
+    let (to, from) = (m.x(0), m.x(1));
+    // SAFETY: both are addresses of weak object pointers.
+    unsafe {
+        mem::write(to, mem::read::<u64>(from));
+        mem::write(from, 0u64);
+    }
+    Ok(())
+}
+
+pub(crate) fn objc_retain_block(m: &mut dyn Machine) -> Result<()> {
+    // Blocks are treated as immortal until block copying is implemented.
+    let v = m.x(0);
+    ret(m, v)
+}
+
+pub(crate) fn objc_get_property(m: &mut dyn Machine) -> Result<()> {
+    // id objc_getProperty(id self, SEL _cmd, ptrdiff_t offset, BOOL atomic)
+    let (obj, off) = (m.x(0), m.x(2));
+    // SAFETY: the compiler passes the offset of an object ivar.
+    let v: u64 = unsafe { mem::read(obj + off) };
+    ret(m, autorelease(retain(v)))
+}
+
+fn set_property(m: &mut dyn Machine, copy: bool) -> Result<()> {
+    // void objc_setProperty_*(id self, SEL _cmd, id newValue, ptrdiff_t offset)
+    let (obj, value, off) = (m.x(0), m.x(2), m.x(3));
+    let value = if copy && value != 0 {
+        send(m, value, "copy", &[])?
+    } else {
+        retain(value)
+    };
+    // SAFETY: as in objc_get_property.
+    let old: u64 = unsafe { mem::read(obj + off) };
+    unsafe { mem::write(obj + off, value) };
+    release(m, old)
+}
+
+pub(crate) fn objc_set_property(m: &mut dyn Machine) -> Result<()> {
+    set_property(m, false)
+}
+
+pub(crate) fn objc_set_property_copy(m: &mut dyn Machine) -> Result<()> {
+    set_property(m, true)
+}
+
+pub(crate) fn objc_get_class(m: &mut dyn Machine) -> Result<()> {
+    // SAFETY: x0 is a C string.
+    let name = unsafe { mem::cstr(m.x(0)) };
+    ret(m, class_named(&name).unwrap_or(0))
+}
+
+pub(crate) fn object_get_class(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    ret(m, if obj == 0 { 0 } else { isa(obj) })
+}
+
+fn leaked_name(cls: Class) -> u64 {
+    // SAFETY: every class structure has a class_ro with a name.
+    unsafe { mem::read::<u64>((mem::read::<u64>(cls + 32) & DATA_MASK) + 24) }
+}
+
+pub(crate) fn class_get_name(m: &mut dyn Machine) -> Result<()> {
+    let cls = m.x(0);
+    ret(m, if cls == 0 { 0 } else { leaked_name(cls) })
+}
+
+pub(crate) fn object_get_class_name(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    ret(m, if obj == 0 { 0 } else { leaked_name(isa(obj)) })
+}
+
+pub(crate) fn sel_get_name(m: &mut dyn Machine) -> Result<()> {
+    let v = m.x(0);
+    ret(m, v)
+}
+
+pub(crate) fn sel_register_name(m: &mut dyn Machine) -> Result<()> {
+    // SAFETY: x0 is a C string.
+    let name = unsafe { mem::cstr(m.x(0)) };
+    ret(m, sel(&name))
+}
+
+pub(crate) fn objc_enumeration_mutation(_: &mut dyn Machine) -> Result<()> {
+    Err(Trap::Crash(
+        "collection was mutated while being enumerated".into(),
+    ))
+}

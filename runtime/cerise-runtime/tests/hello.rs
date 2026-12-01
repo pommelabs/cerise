@@ -1,0 +1,212 @@
+//! Runs a scene-based "Hello, world" app written against the runtime's
+//! classes, without an arm64 CPU: the app's classes are defined with host
+//! functions, and a small machine runs host functions only.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use cerise_abi::{Machine, Result, Trap};
+use cerise_runtime::env::{Control, Device, Environment, FrontEnd};
+use cerise_runtime::graphics::{DrawOp, Frame};
+use cerise_runtime::{exports, foundation, objc};
+
+/// A machine that can only call host functions.
+#[derive(Default)]
+struct HostOnly {
+    x: [u64; 31],
+    d: [f64; 32],
+    tail: Option<u64>,
+}
+
+impl Machine for HostOnly {
+    fn x(&self, i: usize) -> u64 {
+        self.x[i]
+    }
+    fn set_x(&mut self, i: usize, v: u64) {
+        self.x[i] = v;
+    }
+    fn d(&self, i: usize) -> f64 {
+        self.d[i]
+    }
+    fn set_d(&mut self, i: usize, v: f64) {
+        self.d[i] = v;
+    }
+    fn sp(&self) -> u64 {
+        0
+    }
+    fn call(&mut self, mut addr: u64, x: &[u64], d: &[f64]) -> Result<()> {
+        self.x[..x.len()].copy_from_slice(x);
+        self.d[..d.len()].copy_from_slice(d);
+        loop {
+            let (f, _) = cerise_abi::lookup(addr)
+                .ok_or(Trap::Crash(format!("not a host function: {addr:#x}")))?;
+            let saved = self.tail.take();
+            f(self)?;
+            match std::mem::replace(&mut self.tail, saved) {
+                Some(next) => addr = next,
+                None => return Ok(()),
+            }
+        }
+    }
+    fn tail_call(&mut self, addr: u64) {
+        self.tail = Some(addr);
+    }
+}
+
+struct Capture(Rc<RefCell<Vec<Frame>>>);
+
+impl FrontEnd for Capture {
+    fn frame(&mut self, frame: &Frame) -> Control {
+        self.0.borrow_mut().push(frame.clone());
+        Control::Exit(0)
+    }
+}
+
+fn call(m: &mut dyn Machine, symbol: &str, x: &[u64]) -> Result<u64> {
+    let addr = exports::lookup(symbol).unwrap().address();
+    m.call(addr, x, &[])?;
+    Ok(m.x(0))
+}
+
+fn did_finish(m: &mut dyn Machine) -> Result<()> {
+    m.set_x(0, 1);
+    Ok(())
+}
+
+fn configuration(m: &mut dyn Machine) -> Result<()> {
+    let session = m.x(3);
+    let role = objc::send(m, session, "role", &[])?;
+    let cls = objc::class_named("UISceneConfiguration").unwrap();
+    let name = foundation::string("Default Configuration");
+    let config = objc::send(m, cls, "configurationWithName:sessionRole:", &[name, role])?;
+    m.set_x(0, config);
+    Ok(())
+}
+
+fn will_connect(m: &mut dyn Machine) -> Result<()> {
+    let (this, scene) = (m.x(0), m.x(2));
+    let window_cls = objc::class_named("UIWindow").unwrap();
+    let window = objc::send(m, window_cls, "alloc", &[])?;
+    let window = objc::send(m, window, "initWithWindowScene:", &[scene])?;
+    // Keep the window alive, as the scene delegate's `window` property would.
+    let _ = this;
+    let vc_cls = objc::class_named("ViewController").unwrap();
+    let vc = objc::send(m, vc_cls, "alloc", &[])?;
+    let vc = objc::send(m, vc, "init", &[])?;
+    objc::send(m, window, "setRootViewController:", &[vc])?;
+    objc::send(m, window, "makeKeyAndVisible", &[])?;
+    Ok(())
+}
+
+fn view_did_load(m: &mut dyn Machine) -> Result<()> {
+    let this = m.x(0);
+    let vc_cls = objc::class_named("UIViewController").unwrap();
+    objc::send_super(m, this, vc_cls, "viewDidLoad", &[], &[])?;
+    let view = objc::send(m, this, "view", &[])?;
+    let white = objc::send(m, objc::class_named("UIColor").unwrap(), "whiteColor", &[])?;
+    objc::send(m, view, "setBackgroundColor:", &[white])?;
+    objc::send(m, view, "bounds", &[])?;
+    let bounds = [m.d(0), m.d(1), m.d(2), m.d(3)];
+    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "alloc", &[])?;
+    let label = objc::send_f(m, label, "initWithFrame:", &[], &bounds)?;
+    objc::send(m, label, "setText:", &[foundation::string("Hello, world")])?;
+    objc::send(m, label, "setTextAlignment:", &[1])?;
+    let font = objc::send_f(
+        m,
+        objc::class_named("UIFont").unwrap(),
+        "boldSystemFontOfSize:",
+        &[],
+        &[28.0],
+    )?;
+    objc::send(m, label, "setFont:", &[font])?;
+    objc::send(m, label, "setAutoresizingMask:", &[18])?;
+    objc::send(m, view, "addSubview:", &[label])?;
+    objc::release(m, label)
+}
+
+const INFO: &[u8] = br#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>UIApplicationSceneManifest</key><dict>
+    <key>UIApplicationSupportsMultipleScenes</key><false/>
+    <key>UISceneConfigurations</key><dict>
+      <key>UIWindowSceneSessionRoleApplication</key><array><dict>
+        <key>UISceneConfigurationName</key><string>Default Configuration</string>
+        <key>UISceneDelegateClassName</key><string>SceneDelegate</string>
+      </dict></array>
+    </dict>
+  </dict>
+</dict></plist>"#;
+
+#[test]
+fn hello_world_draws_a_centred_label_on_white() {
+    let frames = Rc::new(RefCell::new(Vec::new()));
+    cerise_runtime::start(Environment {
+        device: Device {
+            name: "Test".into(),
+            width: 402.0,
+            height: 874.0,
+            scale: 3.0,
+            safe_area: [62.0, 0.0, 34.0, 0.0],
+        },
+        info: plist::from_bytes(INFO).unwrap(),
+        bundle_path: "/nonexistent".into(),
+        front_end: Box::new(Capture(frames.clone())),
+    });
+    let responder = objc::class_named("UIResponder").unwrap();
+    let app_delegate = objc::define_class("AppDelegate", Some(responder), false);
+    objc::add_method(
+        app_delegate,
+        "application:didFinishLaunchingWithOptions:",
+        did_finish,
+    );
+    objc::add_method(
+        app_delegate,
+        "application:configurationForConnectingSceneSession:options:",
+        configuration,
+    );
+    let scene_delegate = objc::define_class("SceneDelegate", Some(responder), false);
+    objc::add_method(
+        scene_delegate,
+        "scene:willConnectToSession:options:",
+        will_connect,
+    );
+    let vc = objc::define_class(
+        "ViewController",
+        objc::class_named("UIViewController"),
+        false,
+    );
+    objc::add_method(vc, "viewDidLoad", view_did_load);
+
+    let mut m = HostOnly::default();
+    let name = foundation::string("AppDelegate");
+    let result = call(&mut m, "_UIApplicationMain", &[0, 0, 0, name]);
+    assert_eq!(result, Err(Trap::Exit(0)));
+
+    let frames = frames.borrow();
+    let frame = &frames[0];
+    let window = &frame.windows[0];
+    assert_eq!(window.class, "UIWindow");
+    let root = &window.subviews[0];
+    assert_eq!(root.class, "UIView");
+    assert_eq!(root.frame.width, 402.0);
+    let label = &root.subviews[0];
+    assert_eq!(label.class, "UILabel");
+    assert_eq!(label.text.as_deref(), Some("Hello, world"));
+    assert_eq!(label.frame, root.frame);
+
+    let DrawOp::Fill { color, .. } = &frame.ops[0] else {
+        panic!("expected a fill: {:?}", frame.ops)
+    };
+    assert_eq!(color.r, 1.0);
+    let DrawOp::Text { glyphs, .. } = &frame.ops[1] else {
+        panic!("expected text: {:?}", frame.ops)
+    };
+    assert_eq!(glyphs.len(), "Hello, world".len());
+    let mid = (glyphs[0].x + glyphs.last().unwrap().x) / 2.0;
+    assert!((mid - 201.0).abs() < 20.0, "text is not centred: {mid}");
+    assert!(
+        (glyphs[0].y - 437.0).abs() < 20.0,
+        "baseline is not centred: {}",
+        glyphs[0].y
+    );
+}
