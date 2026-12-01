@@ -3,8 +3,19 @@
 #import <Foundation/NSRange.h>
 @class NSString, NSAttributedString, NSDictionary<KeyType, ObjectType>;
 NS_ASSUME_NONNULL_BEGIN
-typedef NSInteger NSFormattingContext; /* enumerators await measurement */
-typedef NSInteger NSFormattingUnitStyle; /* enumerators await measurement */
+typedef NS_ENUM(NSInteger, NSFormattingContext) {
+    NSFormattingContextUnknown = 0,
+    NSFormattingContextDynamic = 1,
+    NSFormattingContextStandalone = 2,
+    NSFormattingContextListItem = 3,
+    NSFormattingContextBeginningOfSentence = 4,
+    NSFormattingContextMiddleOfSentence = 5,
+};
+typedef NS_ENUM(NSInteger, NSFormattingUnitStyle) {
+    NSFormattingUnitStyleShort = 1,
+    NSFormattingUnitStyleMedium = 2,
+    NSFormattingUnitStyleLong = 3,
+};
 @interface NSFormatter : NSObject <NSCopying, NSCoding>
 - (nullable NSString *)stringForObjectValue:(nullable id)obj;
 - (nullable NSAttributedString *)attributedStringForObjectValue:(id)obj withDefaultAttributes:(nullable NSDictionary<NSString *, id> *)attrs;

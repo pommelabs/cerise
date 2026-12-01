@@ -1,15 +1,68 @@
+/* cerise: NSBundle. */
 #import <Foundation/NSObject.h>
 #import <Foundation/NSString.h>
 #import <Foundation/NSDictionary.h>
+#import <Foundation/NSArray.h>
+#import <Foundation/NSNotification.h>
+@class NSURL, NSError;
 NS_ASSUME_NONNULL_BEGIN
 @interface NSBundle : NSObject
 @property (class, readonly, strong) NSBundle *mainBundle;
 + (nullable instancetype)bundleWithPath:(NSString *)path;
+- (nullable instancetype)initWithPath:(NSString *)path NS_DESIGNATED_INITIALIZER;
++ (nullable instancetype)bundleWithURL:(NSURL *)url;
+- (nullable instancetype)initWithURL:(NSURL *)url;
++ (NSBundle *)bundleForClass:(Class)aClass;
++ (nullable NSBundle *)bundleWithIdentifier:(NSString *)identifier;
+@property (class, readonly, copy) NSArray<NSBundle *> *allBundles;
+@property (class, readonly, copy) NSArray<NSBundle *> *allFrameworks;
+- (BOOL)load;
+@property (readonly, getter=isLoaded) BOOL loaded;
+- (BOOL)unload;
+- (BOOL)preflightAndReturnError:(NSError **)error;
+- (BOOL)loadAndReturnError:(NSError **)error;
+@property (readonly, copy) NSURL *bundleURL;
+@property (nullable, readonly, copy) NSURL *resourceURL;
+@property (nullable, readonly, copy) NSURL *executableURL;
+- (nullable NSURL *)URLForAuxiliaryExecutable:(NSString *)executableName;
+@property (nullable, readonly, copy) NSURL *privateFrameworksURL;
+@property (nullable, readonly, copy) NSURL *sharedFrameworksURL;
+@property (nullable, readonly, copy) NSURL *builtInPlugInsURL;
+@property (nullable, readonly, copy) NSURL *appStoreReceiptURL;
 @property (readonly, copy) NSString *bundlePath;
 @property (nullable, readonly, copy) NSString *resourcePath;
+@property (nullable, readonly, copy) NSString *executablePath;
+- (nullable NSString *)pathForAuxiliaryExecutable:(NSString *)executableName;
+@property (nullable, readonly, copy) NSString *privateFrameworksPath;
+@property (nullable, readonly, copy) NSString *sharedFrameworksPath;
+@property (nullable, readonly, copy) NSString *builtInPlugInsPath;
++ (nullable NSURL *)URLForResource:(nullable NSString *)name withExtension:(nullable NSString *)ext subdirectory:(nullable NSString *)subpath inBundleWithURL:(NSURL *)bundleURL;
++ (nullable NSArray<NSURL *> *)URLsForResourcesWithExtension:(nullable NSString *)ext subdirectory:(nullable NSString *)subpath inBundleWithURL:(NSURL *)bundleURL;
+- (nullable NSURL *)URLForResource:(nullable NSString *)name withExtension:(nullable NSString *)ext;
+- (nullable NSURL *)URLForResource:(nullable NSString *)name withExtension:(nullable NSString *)ext subdirectory:(nullable NSString *)subpath;
+- (nullable NSURL *)URLForResource:(nullable NSString *)name withExtension:(nullable NSString *)ext subdirectory:(nullable NSString *)subpath localization:(nullable NSString *)localizationName;
+- (nullable NSArray<NSURL *> *)URLsForResourcesWithExtension:(nullable NSString *)ext subdirectory:(nullable NSString *)subpath;
++ (nullable NSString *)pathForResource:(nullable NSString *)name ofType:(nullable NSString *)ext inDirectory:(NSString *)bundlePath;
++ (NSArray<NSString *> *)pathsForResourcesOfType:(nullable NSString *)ext inDirectory:(NSString *)bundlePath;
+- (nullable NSString *)pathForResource:(nullable NSString *)name ofType:(nullable NSString *)ext;
+- (nullable NSString *)pathForResource:(nullable NSString *)name ofType:(nullable NSString *)ext inDirectory:(nullable NSString *)subpath;
+- (nullable NSString *)pathForResource:(nullable NSString *)name ofType:(nullable NSString *)ext inDirectory:(nullable NSString *)subpath forLocalization:(nullable NSString *)localizationName;
+- (NSArray<NSString *> *)pathsForResourcesOfType:(nullable NSString *)ext inDirectory:(nullable NSString *)subpath;
+- (NSString *)localizedStringForKey:(NSString *)key value:(nullable NSString *)value table:(nullable NSString *)tableName;
 @property (nullable, readonly, copy) NSString *bundleIdentifier;
 @property (nullable, readonly, copy) NSDictionary<NSString *, id> *infoDictionary;
+@property (nullable, readonly, copy) NSDictionary<NSString *, id> *localizedInfoDictionary;
 - (nullable id)objectForInfoDictionaryKey:(NSString *)key;
-- (nullable NSString *)pathForResource:(nullable NSString *)name ofType:(nullable NSString *)ext;
+- (nullable Class)classNamed:(NSString *)className;
+@property (nullable, readonly) Class principalClass;
+@property (readonly, copy) NSArray<NSString *> *preferredLocalizations;
+@property (readonly, copy) NSArray<NSString *> *localizations;
+@property (nullable, readonly, copy) NSString *developmentLocalization;
++ (NSArray<NSString *> *)preferredLocalizationsFromArray:(NSArray<NSString *> *)localizationsArray;
 @end
+#define NSLocalizedString(key, comment) [NSBundle.mainBundle localizedStringForKey:(key) value:@"" table:nil]
+#define NSLocalizedStringFromTable(key, tbl, comment) [NSBundle.mainBundle localizedStringForKey:(key) value:@"" table:(tbl)]
+#define NSLocalizedStringFromTableInBundle(key, tbl, bundle, comment) [bundle localizedStringForKey:(key) value:@"" table:(tbl)]
+FOUNDATION_EXPORT NSNotificationName const NSBundleDidLoadNotification;
+FOUNDATION_EXPORT NSString *const NSLoadedClasses;
 NS_ASSUME_NONNULL_END

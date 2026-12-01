@@ -22,8 +22,6 @@
 #define CA_WARN_UNUSED __attribute__((warn_unused_result))
 #define CA_WARN_DEPRECATED 1
 #define CA_DEPRECATED(...)
-#define API_UNAVAILABLE_BEGIN(...)
-#define API_UNAVAILABLE_END
 #define CA_CANIMATE
 #define CA_SWIFT_FLAG_ENUM __attribute__((flag_enum))
 CA_EXTERN_C_BEGIN
