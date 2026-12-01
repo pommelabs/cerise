@@ -8,7 +8,7 @@ exports:
     symbols:         [ _UIApplicationMain, _UIEdgeInsetsZero, _UIFontWeightBold,
                        _UIFontWeightRegular, _UIWindowSceneSessionRoleApplication,
                        _UIWindowSceneSessionRoleExternalDisplayNonInteractive ]
-    objc-classes:    [ UIApplication, UIColor, UIFont, UILabel, UIResponder, UIScene, UISceneConfiguration,
+    objc-classes:    [ UIApplication, UIColor, UIFont, UIImage, UIImageView, UILabel, UIResponder, UIScene, UISceneConfiguration,
                        UISceneConnectionOptions, UISceneSession, UIScreen,
                        UIView, UIViewController, UIWindow, UIWindowScene ]
 ...
