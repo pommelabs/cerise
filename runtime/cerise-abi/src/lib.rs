@@ -105,6 +105,13 @@ pub fn register(name: &'static str, func: HostFn) -> u64 {
     reg.base + 4 * (reg.entries.len() as u64 - 1)
 }
 
+/// The range of addresses host functions can have, for CPUs that want a
+/// cheap check before calling [`lookup`].
+pub fn host_range() -> std::ops::Range<u64> {
+    let base = registry().lock().unwrap().base;
+    base..base + 4 * SLOTS as u64
+}
+
 /// The host function at `addr`, if `addr` is a host function address.
 pub fn lookup(addr: u64) -> Option<(HostFn, &'static str)> {
     let reg = registry().lock().unwrap();
