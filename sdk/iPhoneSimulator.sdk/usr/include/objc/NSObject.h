@@ -4,6 +4,8 @@
 #include <objc/objc.h>
 #include <objc/NSObjCRuntime.h>
 
+#if __OBJC__
+
 @class NSString, NSMethodSignature, NSInvocation, Protocol;
 struct _NSZone;
 
@@ -20,10 +22,10 @@ struct _NSZone;
 - (BOOL)isMemberOfClass:(Class)aClass;
 - (BOOL)conformsToProtocol:(Protocol *)aProtocol;
 - (BOOL)respondsToSelector:(SEL)aSelector;
-- (instancetype)retain __attribute__((unavailable("not available in automatic reference counting mode")));
-- (oneway void)release __attribute__((unavailable("not available in automatic reference counting mode")));
-- (instancetype)autorelease __attribute__((unavailable("not available in automatic reference counting mode")));
-- (NSUInteger)retainCount __attribute__((unavailable("not available in automatic reference counting mode")));
+- (instancetype)retain OBJC_ARC_UNAVAILABLE;
+- (oneway void)release OBJC_ARC_UNAVAILABLE;
+- (instancetype)autorelease OBJC_ARC_UNAVAILABLE;
+- (NSUInteger)retainCount OBJC_ARC_UNAVAILABLE;
 @property (readonly, copy) NSString *description;
 @optional
 @property (readonly, copy) NSString *debugDescription;
@@ -47,4 +49,5 @@ OBJC_ROOT_CLASS
 + (Class)class;
 + (NSString *)description;
 @end
+#endif /* __OBJC__ */
 #endif

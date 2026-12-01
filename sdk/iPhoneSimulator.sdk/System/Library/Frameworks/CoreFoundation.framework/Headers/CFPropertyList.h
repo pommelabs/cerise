@@ -1,0 +1,26 @@
+/* cerise: CFPropertyList. */
+#ifndef __COREFOUNDATION_CFPROPERTYLIST__
+#define __COREFOUNDATION_CFPROPERTYLIST__
+#include <CoreFoundation/CFBase.h>
+#include <CoreFoundation/CFData.h>
+#include <CoreFoundation/CFError.h>
+#include <CoreFoundation/CFString.h>
+CF_EXTERN_C_BEGIN
+CF_ASSUME_NONNULL_BEGIN
+typedef CF_OPTIONS(CFOptionFlags, CFPropertyListMutabilityOptions) {
+    kCFPropertyListImmutable = 0,
+    kCFPropertyListMutableContainers = 1,
+    kCFPropertyListMutableContainersAndLeaves = 2,
+};
+typedef CF_ENUM(CFIndex, CFPropertyListFormat) {
+    kCFPropertyListOpenStepFormat = 1,
+    kCFPropertyListXMLFormat_v1_0 = 100,
+    kCFPropertyListBinaryFormat_v1_0 = 200,
+};
+CF_EXPORT Boolean CFPropertyListIsValid(CFPropertyListRef plist, CFPropertyListFormat format);
+CF_EXPORT CFPropertyListRef _Nullable CFPropertyListCreateWithData(CFAllocatorRef _Nullable allocator, CFDataRef data, CFOptionFlags options, CFPropertyListFormat * _Nullable format, CFErrorRef * _Nullable error) CF_RETURNS_RETAINED;
+CF_EXPORT CFDataRef _Nullable CFPropertyListCreateData(CFAllocatorRef _Nullable allocator, CFPropertyListRef propertyList, CFPropertyListFormat format, CFOptionFlags options, CFErrorRef * _Nullable error) CF_RETURNS_RETAINED;
+CF_EXPORT CFPropertyListRef CFPropertyListCreateDeepCopy(CFAllocatorRef _Nullable allocator, CFPropertyListRef propertyList, CFOptionFlags mutabilityOption) CF_RETURNS_RETAINED;
+CF_ASSUME_NONNULL_END
+CF_EXTERN_C_END
+#endif

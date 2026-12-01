@@ -1,0 +1,45 @@
+/* cerise: NSError. */
+#import <Foundation/NSObject.h>
+#import <Foundation/NSString.h>
+#import <Foundation/NSArray.h>
+#import <Foundation/NSDictionary.h>
+NS_ASSUME_NONNULL_BEGIN
+
+typedef NSString *NSErrorDomain;
+typedef NSString *NSErrorUserInfoKey NS_TYPED_EXTENSIBLE_ENUM;
+
+FOUNDATION_EXPORT NSErrorDomain const NSCocoaErrorDomain;
+FOUNDATION_EXPORT NSErrorDomain const NSPOSIXErrorDomain;
+FOUNDATION_EXPORT NSErrorDomain const NSOSStatusErrorDomain;
+FOUNDATION_EXPORT NSErrorDomain const NSMachErrorDomain;
+
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSUnderlyingErrorKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSMultipleUnderlyingErrorsKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSLocalizedDescriptionKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSLocalizedFailureReasonErrorKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSLocalizedRecoverySuggestionErrorKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSLocalizedRecoveryOptionsErrorKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSRecoveryAttempterErrorKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSHelpAnchorErrorKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSDebugDescriptionErrorKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSLocalizedFailureErrorKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSStringEncodingErrorKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSURLErrorKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSFilePathErrorKey;
+
+@interface NSError : NSObject <NSCopying, NSSecureCoding>
+- (instancetype)initWithDomain:(NSErrorDomain)domain code:(NSInteger)code userInfo:(nullable NSDictionary<NSErrorUserInfoKey, id> *)dict NS_DESIGNATED_INITIALIZER;
++ (instancetype)errorWithDomain:(NSErrorDomain)domain code:(NSInteger)code userInfo:(nullable NSDictionary<NSErrorUserInfoKey, id> *)dict;
+@property (readonly, copy) NSErrorDomain domain;
+@property (readonly) NSInteger code;
+@property (readonly, copy) NSDictionary<NSErrorUserInfoKey, id> *userInfo;
+@property (readonly, copy) NSString *localizedDescription;
+@property (nullable, readonly, copy) NSString *localizedFailureReason;
+@property (nullable, readonly, copy) NSString *localizedRecoverySuggestion;
+@property (nullable, readonly, copy) NSArray<NSString *> *localizedRecoveryOptions;
+@property (nullable, readonly, strong) id recoveryAttempter;
+@property (nullable, readonly, copy) NSString *helpAnchor;
+@property (readonly, copy) NSArray<NSError *> *underlyingErrors;
+@end
+
+NS_ASSUME_NONNULL_END

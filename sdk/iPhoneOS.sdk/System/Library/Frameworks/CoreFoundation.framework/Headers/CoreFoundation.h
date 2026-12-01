@@ -1,40 +1,41 @@
-/* cerise: CoreFoundation (minimal). */
-#ifndef __CERISE_COREFOUNDATION__
-#define __CERISE_COREFOUNDATION__
-#include <TargetConditionals.h>
-#include <Availability.h>
-#include <stdbool.h>
-#include <stdint.h>
+/* cerise: CoreFoundation umbrella. Like the system framework, it brings in
+   the standard C headers. */
+#ifndef __COREFOUNDATION_COREFOUNDATION__
+#define __COREFOUNDATION_COREFOUNDATION__ 1
+#define __COREFOUNDATION__ 1
+#include <sys/types.h>
+#include <stdarg.h>
+#include <assert.h>
+#include <ctype.h>
+#include <errno.h>
+#include <float.h>
+#include <limits.h>
+#include <locale.h>
+#include <math.h>
+#include <setjmp.h>
+#include <signal.h>
 #include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <inttypes.h>
+#include <stdint.h>
+#include <stdbool.h>
 
-#if defined(__cplusplus)
-#define CF_EXTERN_C_BEGIN extern "C" {
-#define CF_EXTERN_C_END }
-#define CF_EXPORT extern "C" __attribute__((visibility("default")))
-#else
-#define CF_EXTERN_C_BEGIN
-#define CF_EXTERN_C_END
-#define CF_EXPORT extern __attribute__((visibility("default")))
-#endif
-#define CF_INLINE static __inline__ __attribute__((always_inline))
-#define CF_ENUM(_type, _name) enum _name : _type _name; enum _name : _type
-#define CF_OPTIONS(_type, _name) enum _name : _type _name; enum _name : _type
-#define CF_ASSUME_NONNULL_BEGIN _Pragma("clang assume_nonnull begin")
-#define CF_ASSUME_NONNULL_END _Pragma("clang assume_nonnull end")
-#define CF_RETURNS_RETAINED __attribute__((cf_returns_retained))
-#define CF_RETURNS_NOT_RETAINED __attribute__((cf_returns_not_retained))
-#define CF_BRIDGED_TYPE(T) __attribute__((objc_bridge(T)))
-
-typedef unsigned long CFTypeID;
-typedef unsigned long CFOptionFlags;
-typedef unsigned long CFHashCode;
-typedef long CFIndex;
-typedef unsigned char Boolean;
-typedef const void *CFTypeRef;
-typedef const struct CF_BRIDGED_TYPE(NSString) __CFString *CFStringRef;
-
-typedef struct { CFIndex location; CFIndex length; } CFRange;
-
-CF_EXPORT CFTypeRef CFRetain(CFTypeRef cf);
-CF_EXPORT void CFRelease(CFTypeRef cf);
+#include <CoreFoundation/CFBase.h>
+#include <CoreFoundation/CFArray.h>
+#include <CoreFoundation/CFDictionary.h>
+#include <CoreFoundation/CFString.h>
+#include <CoreFoundation/CFData.h>
+#include <CoreFoundation/CFDate.h>
+#include <CoreFoundation/CFNumber.h>
+#include <CoreFoundation/CFSet.h>
+#include <CoreFoundation/CFError.h>
+#include <CoreFoundation/CFURL.h>
+#include <CoreFoundation/CFPropertyList.h>
+#include <CoreFoundation/CFRunLoop.h>
+#include <CoreFoundation/CFUUID.h>
+#include <CoreFoundation/CFBundle.h>
+#include <CoreFoundation/CFNotificationCenter.h>
 #endif

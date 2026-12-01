@@ -1,0 +1,5 @@
+framework module QuartzCore [system] [extern_c] {
+  umbrella header "QuartzCore.h"
+  export *
+  module * { export * }
+}
