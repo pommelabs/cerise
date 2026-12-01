@@ -3,6 +3,7 @@
 #define _CERISE_OBJC_OBJC_H_
 #include <stdint.h>
 #include <stddef.h>
+#include <stdbool.h>
 
 typedef struct objc_class *Class;
 struct objc_object { Class _Nonnull isa; };
