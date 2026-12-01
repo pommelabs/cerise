@@ -3,6 +3,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface UIColor : NSObject <NSSecureCoding, NSCopying>
 + (UIColor *)colorWithRed:(CGFloat)red green:(CGFloat)green blue:(CGFloat)blue alpha:(CGFloat)alpha;
 + (UIColor *)colorWithWhite:(CGFloat)white alpha:(CGFloat)alpha;
++ (nullable UIColor *)colorNamed:(NSString *)name;
 - (UIColor *)initWithRed:(CGFloat)red green:(CGFloat)green blue:(CGFloat)blue alpha:(CGFloat)alpha;
 @property (class, nonatomic, readonly) UIColor *blackColor;
 @property (class, nonatomic, readonly) UIColor *whiteColor;

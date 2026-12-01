@@ -12,6 +12,11 @@
     label.font = [UIFont boldSystemFontOfSize:28];
     label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [self.view addSubview:label];
+
+    UIColor *brand = [UIColor colorNamed:@"BrandColor"];
+    if (brand) self.view.backgroundColor = brand;
+    UIImageView *logo = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"Logo"]];
+    [self.view addSubview:logo];
 }
 
 @end

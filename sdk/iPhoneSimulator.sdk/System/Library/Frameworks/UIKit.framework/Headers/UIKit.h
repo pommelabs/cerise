@@ -5,9 +5,11 @@
 #import <UIKit/UIResponder.h>
 #import <UIKit/UIColor.h>
 #import <UIKit/UIFont.h>
+#import <UIKit/UIImage.h>
 #import <UIKit/UIScreen.h>
 #import <UIKit/UIView.h>
 #import <UIKit/UILabel.h>
+#import <UIKit/UIImageView.h>
 #import <UIKit/UIWindow.h>
 #import <UIKit/UIViewController.h>
 #import <UIKit/UISceneDefinitions.h>
