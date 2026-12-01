@@ -1,0 +1,373 @@
+#!/usr/bin/env python3
+"""Builds the Swift half of the cerise SDKs.
+
+Writes, into sdk/iPhoneOS.sdk/usr/lib/swift and
+sdk/iPhoneSimulator.sdk/usr/lib/swift:
+
+  <Module>.swiftmodule/<target>.swiftinterface   what swiftc imports
+  libswift<Module>.tbd                           what the linker links against
+
+for the standard library (Swift, SwiftOnoneSupport, _Concurrency), built from
+the open-source Swift sources at the pinned tag, and for cerise's own overlays
+in swift/overlays/. Apps link against the OS's Swift libraries, which are
+never copied into an app (iOS has shipped them since 12.2), so the SDK only
+describes them.
+
+usage: swift/build.py --toolchain DIR [--swift-src DIR] [--jobs N]
+
+--toolchain is a Swift toolchain's usr/ directory for the pinned version
+(the Linux release from swift.org works). --swift-src is a checkout of
+github.com/swiftlang/swift at the pinned tag; without it the script fetches
+one into build/swift-src. See swift/README.md.
+"""
+import argparse
+import concurrent.futures
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SWIFT_TAG = "swift-6.4.3-RELEASE"
+SWIFT_VERSION = "6.4.3"
+DEPLOYMENT = "15.0"
+
+# (SDK directory, triple used to build, file name stem Apple's layout uses)
+TARGETS = [
+    ("iPhoneOS.sdk", "arm64-apple-ios", "arm64-apple-ios"),
+    ("iPhoneSimulator.sdk", "arm64-apple-ios-simulator", "arm64-apple-ios-simulator"),
+    ("iPhoneSimulator.sdk", "x86_64-apple-ios-simulator", "x86_64-apple-ios-simulator"),
+]
+TBD_TARGETS = {"iPhoneOS.sdk": ["arm64-ios"],
+               "iPhoneSimulator.sdk": ["arm64-ios-simulator", "x86_64-ios-simulator"]}
+
+# Overlays, in dependency order: (module, current version of the OS library
+# as an Xcode 27.2 build of conformance's hello-swift links it).
+OVERLAYS = [
+    ("ObjectiveC", "973.1.0"),
+    ("Foundation", "1.0.0"),
+    ("UIKit", "1.0.0"),
+]
+
+# The -D conditions the Swift CMake build passes when building the standard
+# library for Apple platforms (stdlib/cmake/modules/SwiftSource.cmake).
+# Leaving one out silently drops API: without SWIFT_ENABLE_REFLECTION, for
+# example, Mirror is unavailable.
+STDLIB_DEFINES = [
+    "SWIFT_ENABLE_REFLECTION", "SWIFT_RUNTIME_OS_VERSIONING",
+    "SWIFT_STDLIB_ENABLE_UNICODE_DATA", "SWIFT_STDLIB_ENABLE_VECTOR_TYPES",
+    "SWIFT_STDLIB_HAS_COMMANDLINE", "SWIFT_STDLIB_HAS_STDIN", "SWIFT_STDLIB_HAS_ENVIRON",
+    "SWIFT_CONCURRENCY_USES_DISPATCH", "SWIFT_THREADING_DARWIN",
+    "SWIFT_ENABLE_EXPERIMENTAL_CONCURRENCY", "SWIFT_ENABLE_EXPERIMENTAL_DISTRIBUTED",
+    "SWIFT_ENABLE_EXPERIMENTAL_STRING_PROCESSING", "SWIFT_ENABLE_EXPERIMENTAL_OBSERVATION",
+    "SWIFT_ENABLE_SYNCHRONIZATION",
+]
+
+STDLIB_FEATURES = [
+    "Macros", "FreestandingMacros", "Extern", "BitwiseCopyable", "ValueGenerics",
+    "AddressableParameters", "AddressableTypes", "AllowUnsafeAttribute",
+    "SuppressedAssociatedTypesWithDefaults", "Reparenting", "Lifetimes",
+    "BorrowAndMutateAccessors", "BorrowInout", "NonescapableTypes", "LifetimeDependence",
+    "InoutLifetimeDependence", "LifetimeDependenceMutableAccessors",
+]
+
+SPARSE_PATHS = [
+    "stdlib/public/core", "stdlib/public/SwiftShims", "stdlib/public/SwiftOnoneSupport",
+    "stdlib/public/Concurrency", "stdlib/public/runtime", "stdlib/public/stubs",
+    "include/swift/Runtime", "/utils/gyb.py", "/utils/gyb_syntax_support",
+    "/utils/SwiftIntTypes.py", "/utils/SwiftFloatingPointTypes.py",
+    "/utils/availability-macros.def",
+]
+
+
+def run(cmd, **kw):
+    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    if r.returncode != 0:
+        sys.stderr.write(r.stdout + r.stderr)
+        raise SystemExit("failed: " + " ".join(map(str, cmd[:6])) + " ...")
+    return r
+
+
+def fetch_swift_src(dest):
+    if (dest / "stdlib/public/core/CMakeLists.txt").exists():
+        return
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    run(["git", "clone", "--quiet", "--depth", "1", "--branch", SWIFT_TAG,
+         "--filter=blob:none", "--sparse", "https://github.com/swiftlang/swift.git", str(dest)])
+    run(["git", "-C", str(dest), "sparse-checkout", "set", "--no-cone", *SPARSE_PATHS])
+
+
+def resource_dir(toolchain, build):
+    """The toolchain's lib/swift, minus the Linux-only modules that would
+    shadow the SDK's, plus the parent module map Apple toolchains install so
+    that clang finds SwiftShims."""
+    rd = build / "resource-dir"
+    if rd.exists():
+        shutil.rmtree(rd)
+    rd.mkdir(parents=True)
+    for name in ("clang", "shims", "host", "apinotes"):
+        src = toolchain / "lib/swift" / name
+        if src.exists():
+            os.symlink(src, rd / name)
+    (rd / "module.modulemap").write_text(
+        'extern module SwiftShims "shims/module.modulemap"\n'
+        'extern module _SwiftConcurrencyShims "shims/module.modulemap"\n'
+        'extern module SwiftOverlayShims "shims/module.modulemap"\n')
+    return rd
+
+
+def availability_flags(src):
+    flags = []
+    for line in (src / "utils/availability-macros.def").read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        flags += ["-Xfrontend", "-define-availability", "-Xfrontend", line]
+        if line.startswith("SwiftStdlib "):
+            # StdlibDeploymentTarget X is SwiftStdlib X, clamped to the
+            # deployment target, as the Swift CMake build does by default.
+            current = line.replace("SwiftStdlib", "StdlibDeploymentTarget", 1)
+            m = re.search(r"(?:iOS|anyAppleOS) ([0-9.]+)", line)
+            if m and m.group(1) != "9999" and vtuple(m.group(1)) > vtuple(DEPLOYMENT):
+                current = current.split(":")[0] + ":iOS " + DEPLOYMENT
+            flags += ["-Xfrontend", "-define-availability", "-Xfrontend", current]
+    return flags
+
+
+def vtuple(v):
+    return tuple(int(x) for x in v.split("."))
+
+
+def cmake_sources(cmake_file, first_list=True):
+    """Swift sources named in the first split_embedded_sources() list."""
+    text = cmake_file.read_text()
+    blocks = text.split("split_embedded_sources(")
+    names = []
+    for block in blocks[1:3]:
+        block = block.split("\n  )")[0]
+        names += re.findall(r"^\s*(?:EMBEDDED|NORMAL)\s+([A-Za-z0-9_+/]+\.swift(?:\.gyb)?)\b",
+                            block, flags=re.M)
+    return names
+
+
+def gyb(src, template, out):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    run([sys.executable, str(src / "utils/gyb.py"), "-DCMAKE_SIZEOF_VOID_P=8",
+         "--line-directive", "", "-o", str(out), str(template)])
+    return out
+
+
+def stdlib_sources(src, gen):
+    core = src / "stdlib/public/core"
+    files = []
+    for name in cmake_sources(core / "CMakeLists.txt") + ["SIMDVector.swift"]:
+        if name.endswith(".gyb"):
+            files.append(gyb(src, core / name, gen / "core" / name[:-4]))
+        else:
+            files.append(core / name)
+    for name in ("SIMDIntegerConcreteOperations", "SIMDFloatConcreteOperations",
+                 "SIMDMaskConcreteOperations", "SIMDVectorTypes"):
+        files.append(gyb(src, core / f"{name}.swift.gyb", gen / "core" / f"{name}.swift"))
+    return files
+
+
+def concurrency_sources(src, gen):
+    conc = src / "stdlib/public/Concurrency"
+    text = (conc / "CMakeLists.txt").read_text()
+    block = text.split("set(SWIFT_RUNTIME_CONCURRENCY_SWIFT_SOURCES")[1].split(")")[0]
+    names = re.findall(r"([A-Za-z0-9_+/]+\.swift)\b", block)
+    # Darwin uses the Dispatch-based global executor.
+    names += ["DispatchExecutor.swift", "CFExecutor.swift", "ExecutorImpl.swift"]
+    files = [conc / n for n in names]
+    for name in ("Task+init", "TaskGroup+addTask", "Task+immediate"):
+        files.append(gyb(src, conc / f"{name}.swift.gyb", gen / "Concurrency" / f"{name}.swift"))
+    return files
+
+
+class Builder:
+    def __init__(self, toolchain, src, build, rdir):
+        self.swiftc = toolchain / "bin/swiftc"
+        self.src = src
+        self.build = build
+        self.rdir = rdir
+        self.avail = availability_flags(src)
+
+    def stage_sdk(self, sdk_name, stem):
+        """A copy of the SDK's headers and stubs with an empty usr/lib/swift,
+        filled as modules are built."""
+        stage = self.build / "stage" / stem
+        if stage.exists():
+            shutil.rmtree(stage)
+        shutil.copytree(ROOT / "sdk" / sdk_name, stage, symlinks=True)
+        swift_dir = stage / "usr/lib/swift"
+        if swift_dir.exists():
+            shutil.rmtree(swift_dir)
+        swift_dir.mkdir(parents=True)
+        return stage
+
+    def compile(self, stage, triple, stem, module, files, flags, link_name, install_name):
+        out = self.build / "out" / stem / module
+        if out.exists():
+            shutil.rmtree(out)
+        out.mkdir(parents=True)
+        mod_dir = stage / "usr/lib/swift" / f"{module}.swiftmodule"
+        mod_dir.mkdir(parents=True, exist_ok=True)
+        cmd = [
+            str(self.swiftc), "-target", f"{triple.replace('-apple-ios', '-apple-ios' + DEPLOYMENT)}",
+            "-sdk", str(stage), "-resource-dir", str(self.rdir),
+            "-module-cache-path", str(self.build / "module-cache" / stem),
+            "-module-name", module, "-module-link-name", link_name,
+            "-swift-version", "5", "-O", "-wmo", "-parse-as-library",
+            "-enable-library-evolution", "-library-level", "api",
+            "-runtime-compatibility-version", "none",
+            "-disable-autolinking-runtime-compatibility-dynamic-replacements",
+            "-Xfrontend", "-disable-autolinking-runtime-compatibility-concurrency",
+            "-experimental-skip-non-inlinable-function-bodies",
+            "-emit-module", "-emit-module-path", str(out / f"{module}.swiftmodule"),
+            "-emit-module-interface-path", str(mod_dir / f"{stem}.swiftinterface"),
+            "-emit-private-module-interface-path", str(mod_dir / f"{stem}.private.swiftinterface"),
+            "-emit-tbd", "-emit-tbd-path", str(out / "lib.tbd"),
+            "-Xfrontend", "-tbd-install_name", "-Xfrontend", install_name,
+            *flags, *map(str, files),
+        ]
+        run(cmd)
+        return out / "lib.tbd"
+
+    def build_target(self, sdk_name, triple, stem):
+        stage = self.stage_sdk(sdk_name, stem)
+        gen = self.build / "gen" / stem  # one per target: they build in parallel
+        shims = ["-I", str(self.src / "stdlib/public/SwiftShims/swift/shims")]
+        features = [f for name in STDLIB_FEATURES for f in ("-enable-experimental-feature", name)]
+        features += [f for name in STDLIB_DEFINES for f in ("-D", name)]
+        stdlib_flags = [
+            "-nostdimport", "-parse-stdlib", *shims, *features, *self.avail,
+            "-Xfrontend", "-require-explicit-availability=ignore",
+            "-Xfrontend", "-group-info-path", "-Xfrontend",
+            str(self.src / "stdlib/public/core/GroupInfo.json"),
+            "-Xfrontend", "-empty-abi-descriptor",
+            "-Xfrontend", "-enable-experimental-concise-pound-file",
+            "-strict-memory-safety", "-enable-upcoming-feature", "MemberImportVisibility",
+            "-Xcc", "-DswiftCore_EXPORTS",
+        ]
+        tbds = {}
+        print(f"  {stem}: Swift", flush=True)
+        tbds["Core"] = self.compile(stage, triple, stem, "Swift", stdlib_sources(self.src, gen),
+                                    stdlib_flags, "swiftCore", "/usr/lib/swift/libswiftCore.dylib")
+        print(f"  {stem}: SwiftOnoneSupport", flush=True)
+        tbds["SwiftOnoneSupport"] = self.compile(
+            stage, triple, stem, "SwiftOnoneSupport",
+            [self.src / "stdlib/public/SwiftOnoneSupport/SwiftOnoneSupport.swift"],
+            ["-parse-stdlib", "-strict-memory-safety", "-enable-experimental-feature",
+             "AllowUnsafeAttribute", "-Xfrontend", "-disable-access-control", *self.avail],
+            "swiftSwiftOnoneSupport", "/usr/lib/swift/libswiftSwiftOnoneSupport.dylib")
+        print(f"  {stem}: _Concurrency", flush=True)
+        tbds["_Concurrency"] = self.compile(
+            stage, triple, stem, "_Concurrency", concurrency_sources(self.src, gen),
+            ["-parse-stdlib", "-I", str(self.src / "stdlib/public/Concurrency/InternalShims"),
+             "-enable-experimental-feature", "IsolatedAny",
+             "-strict-memory-safety", "-enable-experimental-feature", "AllowUnsafeAttribute",
+             "-enable-experimental-feature", "Extern", *features, *self.avail,
+             "-Xfrontend", "-swift-async-frame-pointer=always"],
+            "swift_Concurrency", "/usr/lib/swift/libswift_Concurrency.dylib")
+        for module, _ in OVERLAYS:
+            print(f"  {stem}: {module} overlay", flush=True)
+            files = sorted((ROOT / "swift/overlays" / module).glob("*.swift"))
+            extra = ["-Xfrontend", "-disable-objc-attr-requires-foundation-module"] \
+                if module == "ObjectiveC" else []
+            tbds[module] = self.compile(
+                stage, triple, stem, module, files, extra,
+                f"swift{module}", f"/usr/lib/swift/libswift{module}.dylib")
+        return stage, tbds
+
+
+def merge_tbds(paths, targets, current_version, extra_text=()):
+    """One TBD for all of an SDK's targets: the union of each build's
+    symbols, which in practice are the same."""
+    symbols = {"text": set(), "data": set(), "weak": set()}
+    base = None
+    for p in paths:
+        d = json.loads(p.read_text())
+        base = base or d
+        for group in d["main_library"].get("exported_symbols", []):
+            for kind in ("text", "data"):
+                for k, names in group.get(kind, {}).items():
+                    symbols["weak" if k == "weak" else kind].update(names)
+    symbols["text"].update("_" + s for s in extra_text)
+    symbols["text"] -= symbols["data"]
+    lib = base["main_library"]
+    lib["target_info"] = [{"target": t, "min_deployment": DEPLOYMENT} for t in targets]
+    lib["current_versions"] = [{"version": current_version}]
+    lib["compatibility_versions"] = [{"version": "1.0.0" if current_version != "0.0.0" else "0.0.0"}]
+    exported = {"text": {"global": sorted(symbols["text"])},
+                "data": {"global": sorted(symbols["data"])}}
+    if symbols["weak"]:
+        exported["text"]["weak"] = sorted(symbols["weak"])
+    lib["exported_symbols"] = [exported]
+    lib.pop("swift_abi", None)
+    return json.dumps(base, indent=1, sort_keys=True) + "\n"
+
+
+def runtime_symbols(src, macro_set, dirs):
+    sys.path.insert(0, str(ROOT / "swift/tools"))
+    import runtime_syms
+    return runtime_syms.scan(macro_set, [src / d for d in dirs])
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--toolchain", required=True, type=pathlib.Path)
+    ap.add_argument("--swift-src", type=pathlib.Path)
+    ap.add_argument("--build-dir", type=pathlib.Path, default=ROOT / "build/swift")
+    ap.add_argument("--jobs", type=int, default=3)
+    args = ap.parse_args()
+
+    toolchain = args.toolchain.resolve()
+    version = run([str(toolchain / "bin/swiftc"), "--version"]).stdout
+    if f"Swift version {SWIFT_VERSION} " not in version:
+        raise SystemExit(f"need Swift {SWIFT_VERSION}, got: {version.splitlines()[0]}")
+    build = args.build_dir.resolve()
+    src = (args.swift_src or build / "swift-src").resolve()
+    print(f"Swift sources: {src}", flush=True)
+    fetch_swift_src(src)
+    rdir = resource_dir(toolchain, build)
+    builder = Builder(toolchain, src, build, rdir)
+
+    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+        results = list(pool.map(lambda t: builder.build_target(*t), TARGETS))
+
+    core_rt = runtime_symbols(src, "core", ["stdlib/public/runtime", "stdlib/public/stubs",
+                                            "include/swift/Runtime", "stdlib/public/SwiftShims"])
+    conc_rt = runtime_symbols(src, "concurrency", ["stdlib/public/Concurrency",
+                                                   "include/swift/Runtime"])
+    libs = {"Core": ("swiftCore", "0.0.0", core_rt),
+            "SwiftOnoneSupport": ("swiftSwiftOnoneSupport", "0.0.0", ()),
+            "_Concurrency": ("swift_Concurrency", "0.0.0", conc_rt)}
+    for module, version in OVERLAYS:
+        libs[module] = (f"swift{module}", version, ())
+
+    for sdk_name, targets in TBD_TARGETS.items():
+        dest = ROOT / "sdk" / sdk_name / "usr/lib/swift"
+        if dest.exists():
+            shutil.rmtree(dest)
+        dest.mkdir(parents=True)
+        mine = [(t, r) for t, r in zip(TARGETS, results) if t[0] == sdk_name]
+        for key, (lib, cur, extra) in libs.items():
+            text = merge_tbds([r[1][key] for _, r in mine], targets, cur, extra)
+            (dest / f"lib{lib}.tbd").write_text(text)
+        for (_, _, stem), (stage, _) in mine:
+            for mod in sorted((stage / "usr/lib/swift").glob("*.swiftmodule")):
+                out = dest / mod.name
+                out.mkdir(exist_ok=True)
+                for f in mod.glob(f"{stem}.*swiftinterface"):
+                    text = f.read_text()
+                    # Absolute build paths would make the output differ by machine.
+                    text = text.replace(str(build), "$BUILD").replace(str(src), "$SWIFT_SRC")
+                    (out / f.name).write_text(text)
+        print(f"wrote {dest.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()
