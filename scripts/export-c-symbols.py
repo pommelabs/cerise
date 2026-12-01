@@ -49,6 +49,20 @@ def declared(header, lang):
 
 
 def symbols(includes, names, lang):
+    names = set(names)
+    for _ in range(10):
+        try:
+            return _symbols(includes, names, lang)
+        except subprocess.CalledProcessError as e:
+            bad = set(re.findall(r"'(\w+)' is unavailable", e.stderr or ""))
+            if not bad:
+                sys.stderr.write(e.stderr or "")
+                raise
+            names -= bad
+    raise SystemExit("too many unavailable declarations")
+
+
+def _symbols(includes, names, lang):
     with tempfile.TemporaryDirectory() as d:
         src = os.path.join(d, "refs." + ("m" if lang == "objective-c" else "c"))
         obj = os.path.join(d, "refs.o")
@@ -58,7 +72,7 @@ def symbols(includes, names, lang):
         lines.append("};")
         open(src, "w").write("\n".join(lines) + "\n")
         subprocess.run([clang, "-target", TARGET, "-isysroot", sdk, "-fblocks", "-w", "-c",
-                        src, "-o", obj], check=True)
+                        src, "-o", obj], check=True, capture_output=True, text=True)
         out = subprocess.run([nm, "-u", obj], capture_output=True, text=True, check=True).stdout
     return {s.strip() for s in out.split() if s.strip()}
 
@@ -83,6 +97,7 @@ def update(tbd, new):
 
 
 c = symbols(["_darwin.h"], declared("_darwin.h", "c"), "c")
+c |= symbols(["dispatch/dispatch.h"], declared("dispatch/dispatch.h", "c") - declared("_darwin.h", "c"), "c")
 objc_names = declared("objc/runtime.h", "objective-c") | declared("objc/message.h", "objective-c")
 objc = symbols(["objc/runtime.h", "objc/message.h"], objc_names, "objective-c")
 lib = os.path.join(sdk, "usr", "lib")

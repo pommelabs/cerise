@@ -108,6 +108,10 @@ module _c_mach_o_loader [system] [extern_c] {
   header "mach-o/loader.h"
   export *
 }
+module _c_mach_clock_types [system] [extern_c] {
+  header "mach/clock_types.h"
+  export *
+}
 module _c_mach_kern_return [system] [extern_c] {
   header "mach/kern_return.h"
   export *
@@ -126,6 +130,14 @@ module _c_mach_mach_types [system] [extern_c] {
 }
 module _c_mach_machine [system] [extern_c] {
   header "mach/machine.h"
+  export *
+}
+module _c_mach_message [system] [extern_c] {
+  header "mach/message.h"
+  export *
+}
+module _c_mach_port [system] [extern_c] {
+  header "mach/port.h"
   export *
 }
 module _c_mach_vm_page_size [system] [extern_c] {
@@ -160,8 +172,20 @@ module _c_nl_types [system] [extern_c] {
   header "nl_types.h"
   export *
 }
+module _c_os_availability [system] [extern_c] {
+  header "os/availability.h"
+  export *
+}
+module _c_os_base [system] [extern_c] {
+  header "os/base.h"
+  export *
+}
 module _c_os_lock [system] [extern_c] {
   header "os/lock.h"
+  export *
+}
+module _c_os_object [system] [extern_c] {
+  header "os/object.h"
   export *
 }
 module _c_poll [system] [extern_c] {
@@ -356,3 +380,4 @@ module Darwin [system] [extern_c] {
 }
 
 extern module ObjectiveC "objc/module.modulemap"
+extern module Dispatch "dispatch/module.modulemap"

@@ -25,11 +25,14 @@
 #include <mach-o/dyld.h>
 #include <mach-o/getsect.h>
 #include <mach-o/loader.h>
+#include <mach/clock_types.h>
 #include <mach/kern_return.h>
 #include <mach/mach.h>
 #include <mach/mach_time.h>
 #include <mach/mach_types.h>
 #include <mach/machine.h>
+#include <mach/message.h>
+#include <mach/port.h>
 #include <mach/vm_page_size.h>
 #include <machine/endian.h>
 #include <malloc/malloc.h>
@@ -38,7 +41,10 @@
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <nl_types.h>
+#include <os/availability.h>
+#include <os/base.h>
 #include <os/lock.h>
+#include <os/object.h>
 #include <poll.h>
 #include <pthread.h>
 #include <pthread/qos.h>

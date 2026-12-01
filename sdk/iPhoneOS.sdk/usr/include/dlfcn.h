@@ -2,6 +2,7 @@
 #ifndef _CERISE_DLFCN_H_
 #define _CERISE_DLFCN_H_
 #include <sys/cdefs.h>
+#include <stdbool.h>
 
 typedef struct dl_info {
 	const char *dli_fname;
@@ -28,6 +29,6 @@ int dlclose(void *);
 char *dlerror(void);
 void *dlopen(const char *, int);
 void *dlsym(void *__restrict, const char *__restrict);
-_Bool dlopen_preflight(const char *);
+bool dlopen_preflight(const char *);
 __END_DECLS
 #endif

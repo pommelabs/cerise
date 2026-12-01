@@ -23,6 +23,8 @@ typedef unsigned short unichar;
 - (NSString *)stringByAppendingString:(NSString *)aString;
 @property (readonly) NSInteger integerValue;
 @property (readonly) double doubleValue;
+@property (readonly, copy) NSString *decomposedStringWithCanonicalMapping;
+@property (readonly, copy) NSString *precomposedStringWithCanonicalMapping;
 @end
 
 @interface NSMutableString : NSString
