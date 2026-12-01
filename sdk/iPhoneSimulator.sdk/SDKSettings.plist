@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CanonicalName</key>
+	<string>iphonesimulator27.2</string>
+	<key>DefaultDeploymentTarget</key>
+	<string>27.2</string>
+	<key>DefaultProperties</key>
+	<dict>
+		<key>PLATFORM_NAME</key>
+		<string>iphonesimulator</string>
+	</dict>
+	<key>DisplayName</key>
+	<string>cerise iOS Simulator 27.2</string>
+	<key>IsBaseSDK</key>
+	<string>YES</string>
+	<key>MaximumDeploymentTarget</key>
+	<string>27.2.99</string>
+	<key>SupportedTargets</key>
+	<dict>
+		<key>iphonesimulator</key>
+		<dict>
+			<key>Archs</key>
+			<array>
+				<string>arm64</string>
+				<string>x86_64</string>
+			</array>
+			<key>BuildVersionPlatformID</key>
+			<string>7</string>
+			<key>DefaultDeploymentTarget</key>
+			<string>27.2</string>
+			<key>DeploymentTargetSettingName</key>
+			<string>IPHONEOS_DEPLOYMENT_TARGET</string>
+			<key>DeviceFamilies</key>
+			<array>
+				<dict>
+					<key>DisplayName</key>
+					<string>iPhone</string>
+					<key>Identifier</key>
+					<integer>1</integer>
+					<key>Name</key>
+					<string>iphone</string>
+				</dict>
+				<dict>
+					<key>DisplayName</key>
+					<string>iPad</string>
+					<key>Identifier</key>
+					<integer>2</integer>
+					<key>Name</key>
+					<string>ipad</string>
+				</dict>
+			</array>
+			<key>LLVMTargetTripleEnvironment</key>
+			<string>simulator</string>
+			<key>LLVMTargetTripleSys</key>
+			<string>ios</string>
+			<key>LLVMTargetTripleVendor</key>
+			<string>apple</string>
+			<key>MaximumDeploymentTarget</key>
+			<string>27.2.99</string>
+			<key>MinimumDeploymentTarget</key>
+			<string>15.0</string>
+			<key>PlatformFamilyName</key>
+			<string>iOS</string>
+			<key>SwiftConcurrencyMinimumDeploymentTarget</key>
+			<string>15.0</string>
+			<key>SwiftOSRuntimeMinimumDeploymentTarget</key>
+			<string>12.2</string>
+		</dict>
+	</dict>
+	<key>Vendor</key>
+	<string>Pomme Labs (cerise clean-room SDK)</string>
+	<key>Version</key>
+	<string>27.2</string>
+</dict>
+</plist>

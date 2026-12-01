@@ -59,3 +59,4 @@ json.dump(d, open(p, "w"), indent=2)
 open(p, "a").write("\n")
 PY
 echo "wrote $dst"
+"$(dirname "$0")/make-platform-files.py"
