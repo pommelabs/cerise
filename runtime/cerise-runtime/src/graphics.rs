@@ -1,0 +1,157 @@
+//! Geometry and what UIKit hands the host to draw.
+//!
+//! UIKit does not draw pixels itself. Each run-loop turn it produces a
+//! [`Frame`]: a display list in points, screen coordinates, back to front,
+//! plus a snapshot of the view tree for automation. The host rasterises the
+//! display list at the device scale.
+
+use serde::Serialize;
+
+use crate::text::Face;
+
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]
+pub struct Size {
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+impl Rect {
+    pub const fn new(x: f64, y: f64, width: f64, height: f64) -> Rect {
+        Rect {
+            x,
+            y,
+            width,
+            height,
+        }
+    }
+
+    /// The rectangle with non-negative width and height, as CoreGraphics
+    /// standardises it.
+    pub fn standardized(self) -> Rect {
+        let (x, width) = if self.width < 0.0 {
+            (self.x + self.width, -self.width)
+        } else {
+            (self.x, self.width)
+        };
+        let (y, height) = if self.height < 0.0 {
+            (self.y + self.height, -self.height)
+        } else {
+            (self.y, self.height)
+        };
+        Rect {
+            x,
+            y,
+            width,
+            height,
+        }
+    }
+
+    pub fn max_x(&self) -> f64 {
+        self.x + self.width
+    }
+
+    pub fn max_y(&self) -> f64 {
+        self.y + self.height
+    }
+
+    pub fn intersection(&self, other: &Rect) -> Option<Rect> {
+        let x = self.x.max(other.x);
+        let y = self.y.max(other.y);
+        let max_x = self.max_x().min(other.max_x());
+        let max_y = self.max_y().min(other.max_y());
+        (max_x > x && max_y > y).then(|| Rect::new(x, y, max_x - x, max_y - y))
+    }
+
+    pub fn offset(&self, dx: f64, dy: f64) -> Rect {
+        Rect::new(self.x + dx, self.y + dy, self.width, self.height)
+    }
+}
+
+/// Straight (not premultiplied) RGBA, each in 0..=1, in sRGB.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]
+pub struct Color {
+    pub r: f64,
+    pub g: f64,
+    pub b: f64,
+    pub a: f64,
+}
+
+impl Color {
+    pub const fn rgba(r: f64, g: f64, b: f64, a: f64) -> Color {
+        Color { r, g, b, a }
+    }
+
+    pub fn with_alpha_scaled(self, alpha: f64) -> Color {
+        Color {
+            a: self.a * alpha,
+            ..self
+        }
+    }
+}
+
+/// One glyph of a text run, positioned on its baseline, in points.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Glyph {
+    pub id: u16,
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum DrawOp {
+    /// Fills a rectangle.
+    Fill {
+        rect: Rect,
+        color: Color,
+        clip: Option<Rect>,
+    },
+    /// Draws glyphs from one font face at `size` points.
+    Text {
+        face: Face,
+        size: f64,
+        color: Color,
+        glyphs: Vec<Glyph>,
+        clip: Option<Rect>,
+    },
+}
+
+/// A view in the automation snapshot. Frames are in screen coordinates.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ViewNode {
+    pub class: String,
+    pub frame: Rect,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub background: Option<Color>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub subviews: Vec<ViewNode>,
+}
+
+/// What the screen shows after one run-loop turn.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Frame {
+    /// Screen size in points.
+    pub size: Size,
+    pub scale: f64,
+    pub ops: Vec<DrawOp>,
+    /// Visible windows, back to front.
+    pub windows: Vec<ViewNode>,
+}

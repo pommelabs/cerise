@@ -1,0 +1,9 @@
+[package]
+name = "cerise-abi"
+description = "The boundary between an app's arm64 code and the cerise runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]

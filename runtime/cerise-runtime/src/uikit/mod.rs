@@ -1,0 +1,83 @@
+//! UIKit: application and scene life cycle, windows, views, view
+//! controllers, labels, colours, fonts and the screen.
+//!
+//! Behaviour follows Apple's public UIKit documentation and what apps can
+//! observe from the outside. Drawing goes through [`crate::graphics`].
+
+use cerise_abi::{Machine, Result};
+
+use crate::graphics::{Point, Rect, Size};
+use crate::objc::{self, Id};
+
+pub mod app;
+pub mod style;
+pub mod view;
+
+pub(crate) fn ret(m: &mut dyn Machine, v: u64) -> Result<()> {
+    m.set_x(0, v);
+    Ok(())
+}
+
+pub(crate) fn ret_bool(m: &mut dyn Machine, v: bool) -> Result<()> {
+    ret(m, v as u64)
+}
+
+pub(crate) fn ret_f(m: &mut dyn Machine, v: f64) -> Result<()> {
+    m.set_d(0, v);
+    Ok(())
+}
+
+/// `BOOL` arguments are the low byte of their register.
+pub(crate) fn bool_arg(m: &dyn Machine, i: usize) -> bool {
+    m.x(i) & 0xff != 0
+}
+
+/// A `CGRect` argument: a homogeneous aggregate passed in four `d` registers.
+pub(crate) fn rect_arg(m: &dyn Machine, first: usize) -> Rect {
+    Rect::new(m.d(first), m.d(first + 1), m.d(first + 2), m.d(first + 3))
+}
+
+pub(crate) fn ret_rect(m: &mut dyn Machine, r: Rect) -> Result<()> {
+    for (i, v) in [r.x, r.y, r.width, r.height].into_iter().enumerate() {
+        m.set_d(i, v);
+    }
+    Ok(())
+}
+
+pub(crate) fn point_arg(m: &dyn Machine, first: usize) -> Point {
+    Point {
+        x: m.d(first),
+        y: m.d(first + 1),
+    }
+}
+
+pub(crate) fn ret_point(m: &mut dyn Machine, p: Point) -> Result<()> {
+    m.set_d(0, p.x);
+    m.set_d(1, p.y);
+    Ok(())
+}
+
+pub(crate) fn size_arg(m: &dyn Machine, first: usize) -> Size {
+    Size {
+        width: m.d(first),
+        height: m.d(first + 1),
+    }
+}
+
+pub(crate) fn ret_size(m: &mut dyn Machine, s: Size) -> Result<()> {
+    m.set_d(0, s.width);
+    m.set_d(1, s.height);
+    Ok(())
+}
+
+/// Stores `new` in a strong slot: retains it and returns the old value,
+/// which the caller releases once it no longer borrows the payload.
+pub(crate) fn store_strong(slot: &mut Id, new: Id) -> Id {
+    std::mem::replace(slot, objc::retain(new))
+}
+
+pub(crate) fn setup() {
+    style::setup();
+    view::setup();
+    app::setup();
+}
