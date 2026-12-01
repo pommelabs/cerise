@@ -54,6 +54,7 @@
 #include <pthread/qos.h>
 #include <pthread/sched.h>
 #include <pwd.h>
+#include <runetype.h>
 #include <sched.h>
 #include <semaphore.h>
 #include <setjmp.h>
@@ -65,6 +66,7 @@
 #include <strings.h>
 #include <sys/_timespec.h>
 #include <sys/_types.h>
+#include <sys/_types/_mach_port_t.h>
 #include <sys/_types/_mbstate_t.h>
 #include <sys/cdefs.h>
 #include <sys/errno.h>
@@ -80,6 +82,7 @@
 #include <sys/signal.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/sysctl.h>
 #include <sys/syslimits.h>
 #include <sys/syslog.h>

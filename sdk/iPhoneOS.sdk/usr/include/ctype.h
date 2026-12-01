@@ -3,6 +3,7 @@
 #ifndef _CERISE_CTYPE_H_
 #define _CERISE_CTYPE_H_
 #include <sys/cdefs.h>
+#include <runetype.h>
 
 #define _CTYPE_A 0x100L
 #define _CTYPE_C 0x200L

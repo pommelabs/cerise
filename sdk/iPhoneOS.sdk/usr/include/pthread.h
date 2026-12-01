@@ -60,7 +60,7 @@
 #ifndef _CERISE_PTHREAD_T
 #define _CERISE_PTHREAD_T
 #endif
-typedef __mach_port_t __cerise_mach_port_t;
+#include <sys/_types/_mach_port_t.h>
 
 __BEGIN_DECLS
 int pthread_atfork(void (*)(void), void (*)(void), void (*)(void));
@@ -150,14 +150,14 @@ int pthread_threadid_np(pthread_t, __uint64_t *);
 int pthread_getname_np(pthread_t, char *, __size_t);
 int pthread_setname_np(const char *);
 int pthread_main_np(void);
-__cerise_mach_port_t pthread_mach_thread_np(pthread_t);
+mach_port_t pthread_mach_thread_np(pthread_t);
 __size_t pthread_get_stacksize_np(pthread_t);
 void *pthread_get_stackaddr_np(pthread_t);
 int pthread_cond_signal_thread_np(pthread_cond_t *, pthread_t);
 int pthread_cond_timedwait_relative_np(pthread_cond_t *, pthread_mutex_t *, const struct timespec *);
 int pthread_create_suspended_np(pthread_t *, const pthread_attr_t *, void *(*)(void *), void *);
 int pthread_kill(pthread_t, int);
-pthread_t pthread_from_mach_thread_np(__cerise_mach_port_t);
+pthread_t pthread_from_mach_thread_np(mach_port_t);
 int pthread_sigmask(int, const __sigset_t *, __sigset_t *);
 void pthread_yield_np(void);
 void pthread_jit_write_protect_np(int);

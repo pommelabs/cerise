@@ -224,6 +224,10 @@ module _c_pwd [system] [extern_c] {
   header "pwd.h"
   export *
 }
+module _c_runetype [system] [extern_c] {
+  header "runetype.h"
+  export *
+}
 module _c_sched [system] [extern_c] {
   header "sched.h"
   export *
@@ -266,6 +270,10 @@ module _c_sys__timespec [system] [extern_c] {
 }
 module _c_sys__types [system] [extern_c] {
   header "sys/_types.h"
+  export *
+}
+module _c_sys__types__mach_port_t [system] [extern_c] {
+  header "sys/_types/_mach_port_t.h"
   export *
 }
 module _c_sys__types__mbstate_t [system] [extern_c] {
@@ -326,6 +334,10 @@ module _c_sys_socket [system] [extern_c] {
 }
 module _c_sys_stat [system] [extern_c] {
   header "sys/stat.h"
+  export *
+}
+module _c_sys_statvfs [system] [extern_c] {
+  header "sys/statvfs.h"
   export *
 }
 module _c_sys_sysctl [system] [extern_c] {
