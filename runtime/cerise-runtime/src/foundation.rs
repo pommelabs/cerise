@@ -17,6 +17,7 @@ use cerise_abi::{Machine, Result, Trap};
 use crate::mem;
 use crate::objc::{self, Class, Id};
 
+pub mod attributed;
 pub mod collections;
 pub mod data;
 pub mod date;
@@ -28,6 +29,7 @@ pub mod kvc;
 pub mod kvo;
 pub mod lock;
 pub mod maptable;
+pub mod misc;
 pub mod notification;
 pub mod nsstring;
 pub mod operation;
@@ -655,6 +657,7 @@ pub(crate) fn setup() {
     collections::setup(nsobject);
     data::setup(nsobject);
     kvc::setup(nsobject);
+    attributed::setup(nsobject);
     kvo::setup(nsobject);
     defaults::setup(nsobject);
 
@@ -686,6 +689,7 @@ pub(crate) fn setup() {
     });
     nsstring::setup(nsobject);
     processinfo::setup();
+    misc::setup(nsobject);
 }
 
 #[cfg(test)]

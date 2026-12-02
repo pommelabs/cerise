@@ -24,11 +24,29 @@ impl Payload for ColorData {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, Clone, Copy, PartialEq)]
 pub struct FontData {
     pub size: f64,
     pub weight: f64,
+    /// `UIFontDescriptorSymbolicTraits`.
+    pub traits: u32,
+    pub design: Design,
 }
+
+/// `UIFontDescriptorSystemDesign`.
+#[derive(Default, Clone, Copy, PartialEq, Eq)]
+pub enum Design {
+    #[default]
+    Default,
+    Rounded,
+    Serif,
+    Monospaced,
+}
+
+/// `UIFontDescriptorTraitItalic` and `...Bold`.
+pub const TRAIT_ITALIC: u32 = 1 << 0;
+pub const TRAIT_BOLD: u32 = 1 << 1;
+pub const TRAIT_MONOSPACE: u32 = 1 << 10;
 
 impl Payload for FontData {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
@@ -63,15 +81,38 @@ pub fn new_color(c: Color) -> Id {
     obj
 }
 
+/// The face a font draws with. Only regular and bold ship; italics and
+/// other designs use them too.
+pub fn face_of(f: &FontData) -> Face {
+    if f.traits & TRAIT_BOLD != 0 {
+        Face::SystemBold
+    } else {
+        Face::for_weight(f.weight)
+    }
+}
+
 /// Font face and size of a `UIFont`.
 pub fn font_value(obj: Id) -> Option<(Face, f64)> {
-    objc::try_payload(obj, |f: &mut FontData| (Face::for_weight(f.weight), f.size))
+    objc::try_payload(obj, |f: &mut FontData| (face_of(f), f.size))
 }
 
 pub fn new_font(size: f64, weight: f64) -> Id {
+    new_font_with(FontData {
+        size,
+        weight,
+        ..FontData::default()
+    })
+}
+
+pub fn new_font_with(data: FontData) -> Id {
     let obj = objc::create_instance(classes().font);
-    objc::payload(obj, |f: &mut FontData| *f = FontData { size, weight });
+    objc::payload(obj, |f: &mut FontData| *f = data);
     obj
+}
+
+/// The full description of a `UIFont`.
+pub fn font_data(obj: Id) -> Option<FontData> {
+    objc::try_payload(obj, |f: &mut FontData| *f)
 }
 
 /// The main screen object.
@@ -232,6 +273,7 @@ pub(crate) fn setup() {
         objc::add_class_method(font, sel, f);
     }
     objc::add_method(font, "pointSize", font_point_size);
+    setup_font(font);
     objc::add_method(font, "copyWithZone:", immutable_copy);
 
     let screen = objc::define_class("UIScreen", Some(nsobject), true);
@@ -536,5 +578,450 @@ pub(crate) fn setup_color(color: Class) {
         }),
     ] {
         im(color, sel, f);
+    }
+}
+
+// ---- More of UIFont ---------------------------------------------------------------
+
+/// Default sizes and weights of the text styles at the default content
+/// size category.
+fn text_style(name: &str) -> (f64, f64) {
+    const SEMIBOLD: f64 = 0.3;
+    match name {
+        "UICTFontTextStyleTitle0" => (34.0, 0.0),
+        "UICTFontTextStyleTitle1" => (28.0, 0.0),
+        "UICTFontTextStyleTitle2" => (22.0, 0.0),
+        "UICTFontTextStyleTitle3" => (20.0, 0.0),
+        "UICTFontTextStyleHeadline" => (17.0, SEMIBOLD),
+        "UICTFontTextStyleCallout" => (16.0, 0.0),
+        "UICTFontTextStyleSubhead" => (15.0, 0.0),
+        "UICTFontTextStyleFootnote" => (13.0, 0.0),
+        "UICTFontTextStyleCaption1" => (12.0, 0.0),
+        "UICTFontTextStyleCaption2" => (11.0, 0.0),
+        _ => (17.0, 0.0),
+    }
+}
+
+/// The system font's family and face names, as iOS reports them.
+const SYSTEM_FAMILY: &str = ".AppleSystemUIFont";
+
+fn face_name(f: &FontData) -> String {
+    let weight = match f.weight {
+        w if w <= -0.7 => "Ultralight",
+        w if w <= -0.5 => "Thin",
+        w if w <= -0.3 => "Light",
+        w if w < 0.2 => "Regular",
+        w if w < 0.27 => "Medium",
+        w if w < 0.35 || f.traits & TRAIT_BOLD != 0 && w < 0.35 => "Semibold",
+        w if w < 0.5 => "Bold",
+        w if w < 0.6 => "Heavy",
+        _ => "Black",
+    };
+    let weight = if f.traits & TRAIT_BOLD != 0 && f.weight < 0.35 {
+        "Bold"
+    } else {
+        weight
+    };
+    let italic = if f.traits & TRAIT_ITALIC != 0 {
+        "Italic"
+    } else {
+        ""
+    };
+    format!(".SFUI-{weight}{italic}")
+}
+
+fn this_font(m: &dyn Machine) -> FontData {
+    font_data(m.x(0)).unwrap_or_default()
+}
+
+fn ret_new_font(m: &mut dyn Machine, f: FontData) -> Result<()> {
+    ret(m, objc::autorelease(new_font_with(f)))
+}
+
+/// Height of a glyph's outline above the baseline, in points.
+fn glyph_top(face: Face, size: f64, c: char) -> f64 {
+    let font = crate::text::font(face);
+    let m = font.metrics(c, size as f32);
+    (m.height as f64 + m.ymin as f64).max(0.0)
+}
+
+#[derive(Default, Clone, Copy)]
+struct DescData(FontData);
+
+impl Payload for DescData {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+crate::process_local! {
+    static DESCRIPTOR: crate::process::Cell<Class> = const { crate::process::Cell::new(0) };
+}
+
+fn new_descriptor(f: FontData) -> Id {
+    let obj = objc::create_instance(DESCRIPTOR.with(|c| c.get()));
+    objc::payload(obj, |d: &mut DescData| d.0 = f);
+    objc::autorelease(obj)
+}
+
+fn descriptor_data(obj: Id) -> FontData {
+    objc::try_payload(obj, |d: &mut DescData| d.0).unwrap_or_default()
+}
+
+/// The descriptor's attributes as iOS keys them.
+fn descriptor_attributes(m: &mut dyn Machine, f: FontData) -> Result<Id> {
+    let traits = crate::foundation::collections::dictionary(
+        m,
+        &[
+            (
+                foundation::string("UIFontSymbolicTrait"),
+                crate::foundation::value::number(crate::foundation::value::Number::int(
+                    f.traits as i64,
+                )),
+            ),
+            (
+                foundation::string("UIFontWeightTrait"),
+                crate::foundation::value::number(crate::foundation::value::Number::double(
+                    f.weight,
+                )),
+            ),
+        ],
+    )?;
+    crate::foundation::collections::dictionary(
+        m,
+        &[
+            (
+                foundation::string("NSFontFamilyAttribute"),
+                foundation::string(SYSTEM_FAMILY),
+            ),
+            (
+                foundation::string("NSFontNameAttribute"),
+                foundation::string(&face_name(&f)),
+            ),
+            (
+                foundation::string("NSFontSizeAttribute"),
+                crate::foundation::value::number(crate::foundation::value::Number::double(f.size)),
+            ),
+            (
+                foundation::string("UIFontDescriptorTraitsAttribute"),
+                traits,
+            ),
+        ],
+    )
+}
+
+pub(crate) fn setup_font(font: Class) {
+    use objc::{add_class_method as cm, add_method as im};
+    let nsobject = foundation::nsobject();
+    for (sel, f) in [
+        (
+            "italicSystemFontOfSize:",
+            (|m: &mut dyn Machine| {
+                let f = FontData {
+                    size: m.d(0),
+                    traits: TRAIT_ITALIC,
+                    ..FontData::default()
+                };
+                ret_new_font(m, f)
+            }) as HostFn,
+        ),
+        ("monospacedSystemFontOfSize:weight:", |m| {
+            let f = FontData {
+                size: m.d(0),
+                weight: m.d(1),
+                traits: TRAIT_MONOSPACE,
+                design: Design::Monospaced,
+            };
+            ret_new_font(m, f)
+        }),
+        ("monospacedDigitSystemFontOfSize:weight:", |m| {
+            let f = FontData {
+                size: m.d(0),
+                weight: m.d(1),
+                ..FontData::default()
+            };
+            ret_new_font(m, f)
+        }),
+        ("preferredFontForTextStyle:", |m| {
+            let (size, weight) = text_style(&foundation::string_value(m.x(2)).unwrap_or_default());
+            ret_new_font(
+                m,
+                FontData {
+                    size,
+                    weight,
+                    ..FontData::default()
+                },
+            )
+        }),
+        (
+            "preferredFontForTextStyle:compatibleWithTraitCollection:",
+            |m| {
+                let (size, weight) =
+                    text_style(&foundation::string_value(m.x(2)).unwrap_or_default());
+                ret_new_font(
+                    m,
+                    FontData {
+                        size,
+                        weight,
+                        ..FontData::default()
+                    },
+                )
+            },
+        ),
+        ("fontWithDescriptor:size:", |m| {
+            let mut f = descriptor_data(m.x(2));
+            // A size of 0 keeps the descriptor's size.
+            if m.d(0) > 0.0 {
+                f.size = m.d(0);
+            }
+            ret_new_font(m, f)
+        }),
+        ("familyNames", |m| {
+            let names = [foundation::string("Inter")];
+            ret(m, crate::foundation::collections::array(&names))
+        }),
+        ("fontNamesForFamilyName:", |m| {
+            let family = foundation::string_value(m.x(2)).unwrap_or_default();
+            let names: Vec<Id> = match family.as_str() {
+                "Inter" => vec![
+                    foundation::string("Inter-Regular"),
+                    foundation::string("Inter-Bold"),
+                ],
+                _ => Vec::new(),
+            };
+            ret(m, crate::foundation::collections::array(&names))
+        }),
+        ("systemFontSize", |m| ret_f(m, 14.0)),
+        ("smallSystemFontSize", |m| ret_f(m, 12.0)),
+        ("labelFontSize", |m| ret_f(m, 17.0)),
+        ("buttonFontSize", |m| ret_f(m, 18.0)),
+    ] {
+        cm(font, sel, f);
+    }
+    for (sel, f) in [
+        (
+            "familyName",
+            (|m: &mut dyn Machine| ret(m, foundation::string(SYSTEM_FAMILY))) as HostFn,
+        ),
+        ("fontName", |m| {
+            let f = this_font(m);
+            ret(m, foundation::string(&face_name(&f)))
+        }),
+        ("ascender", |m| {
+            let f = this_font(m);
+            ret_f(m, crate::text::line_metrics(face_of(&f), f.size).ascent)
+        }),
+        ("descender", |m| {
+            let f = this_font(m);
+            ret_f(m, -crate::text::line_metrics(face_of(&f), f.size).descent)
+        }),
+        ("lineHeight", |m| {
+            let f = this_font(m);
+            ret_f(
+                m,
+                crate::text::line_metrics(face_of(&f), f.size).line_height,
+            )
+        }),
+        ("leading", |m| {
+            let f = this_font(m);
+            let l = crate::text::line_metrics(face_of(&f), f.size);
+            ret_f(m, (l.line_height - l.ascent - l.descent).max(0.0))
+        }),
+        ("capHeight", |m| {
+            let f = this_font(m);
+            ret_f(m, glyph_top(face_of(&f), f.size, 'H'))
+        }),
+        ("xHeight", |m| {
+            let f = this_font(m);
+            ret_f(m, glyph_top(face_of(&f), f.size, 'x'))
+        }),
+        ("fontWithSize:", |m| {
+            let f = FontData {
+                size: m.d(0),
+                ..this_font(m)
+            };
+            ret_new_font(m, f)
+        }),
+        ("fontDescriptor", |m| {
+            let f = this_font(m);
+            ret(m, new_descriptor(f))
+        }),
+        ("isEqual:", |m| {
+            let v = font_data(m.x(2)).is_some_and(|o| o == this_font(m));
+            ret(m, v as u64)
+        }),
+        ("hash", |m| {
+            let f = this_font(m);
+            ret(
+                m,
+                (f.size * 1000.0) as u64
+                    ^ ((f.weight * 100.0) as i64 as u64) << 20
+                    ^ (f.traits as u64) << 40,
+            )
+        }),
+        ("description", |m| {
+            let f = this_font(m);
+            let s = format!(
+                "<UICTFont> font-family: \"{SYSTEM_FAMILY}\"; font-weight: {}; font-style: {}; font-size: {:.2}pt",
+                if face_of(&f) == Face::SystemBold { "bold" } else { "normal" },
+                if f.traits & TRAIT_ITALIC != 0 { "italic" } else { "normal" },
+                f.size
+            );
+            ret(m, foundation::string(&s))
+        }),
+    ] {
+        im(font, sel, f);
+    }
+
+    let desc = objc::define_class("UIFontDescriptor", Some(nsobject), true);
+    DESCRIPTOR.with(|c| c.set(desc));
+    for (sel, f) in [
+        (
+            "preferredFontDescriptorWithTextStyle:",
+            (|m: &mut dyn Machine| {
+                let (size, weight) =
+                    text_style(&foundation::string_value(m.x(2)).unwrap_or_default());
+                ret(
+                    m,
+                    new_descriptor(FontData {
+                        size,
+                        weight,
+                        ..FontData::default()
+                    }),
+                )
+            }) as HostFn,
+        ),
+        (
+            "preferredFontDescriptorWithTextStyle:compatibleWithTraitCollection:",
+            |m| {
+                let (size, weight) =
+                    text_style(&foundation::string_value(m.x(2)).unwrap_or_default());
+                ret(
+                    m,
+                    new_descriptor(FontData {
+                        size,
+                        weight,
+                        ..FontData::default()
+                    }),
+                )
+            },
+        ),
+        ("fontDescriptorWithFontAttributes:", |m| {
+            let attrs = m.x(2);
+            let mut f = FontData {
+                size: 0.0,
+                ..FontData::default()
+            };
+            for (k, v) in crate::foundation::collections::entries(attrs) {
+                if foundation::string_value(k).as_deref() == Some("NSFontSizeAttribute") {
+                    f.size = crate::foundation::value::number_value(v).map_or(0.0, |n| n.as_f64());
+                }
+            }
+            ret(m, new_descriptor(f))
+        }),
+    ] {
+        cm(desc, sel, f);
+    }
+    for (sel, f) in [
+        (
+            "symbolicTraits",
+            (|m: &mut dyn Machine| {
+                let t = descriptor_data(m.x(0)).traits;
+                ret(m, t as u64)
+            }) as HostFn,
+        ),
+        ("pointSize", |m| {
+            let s = descriptor_data(m.x(0)).size;
+            ret_f(m, s)
+        }),
+        ("fontDescriptorWithSymbolicTraits:", |m| {
+            let f = FontData {
+                traits: m.x(2) as u32,
+                ..descriptor_data(m.x(0))
+            };
+            ret(m, new_descriptor(f))
+        }),
+        ("fontDescriptorWithSize:", |m| {
+            let f = FontData {
+                size: m.d(0),
+                ..descriptor_data(m.x(0))
+            };
+            ret(m, new_descriptor(f))
+        }),
+        ("fontDescriptorWithDesign:", |m| {
+            let design = match foundation::string_value(m.x(2)).as_deref() {
+                Some(d) if d.ends_with("Monospaced") => Design::Monospaced,
+                Some(d) if d.ends_with("Rounded") => Design::Rounded,
+                Some(d) if d.ends_with("Serif") => Design::Serif,
+                _ => Design::Default,
+            };
+            let f = FontData {
+                design,
+                ..descriptor_data(m.x(0))
+            };
+            ret(m, new_descriptor(f))
+        }),
+        // Feature settings and other attributes don't change the face.
+        ("fontDescriptorByAddingAttributes:", |m| {
+            let f = descriptor_data(m.x(0));
+            ret(m, new_descriptor(f))
+        }),
+        ("fontAttributes", |m| {
+            let f = descriptor_data(m.x(0));
+            let d = descriptor_attributes(m, f)?;
+            ret(m, d)
+        }),
+        ("objectForKey:", |m| {
+            let (f, key) = (descriptor_data(m.x(0)), m.x(2));
+            let d = descriptor_attributes(m, f)?;
+            let v = crate::foundation::collections::lookup(m, d, key)?.unwrap_or(0);
+            ret(m, v)
+        }),
+        ("copyWithZone:", |m| {
+            let v = objc::retain(m.x(0));
+            ret(m, v)
+        }),
+    ] {
+        im(desc, sel, f);
+    }
+
+    let metrics = objc::define_class("UIFontMetrics", Some(nsobject), true);
+    for sel in ["defaultMetrics", "metricsForTextStyle:"] {
+        cm(metrics, sel, |m| {
+            let obj = objc::create_instance(m.x(0));
+            ret(m, objc::autorelease(obj))
+        });
+    }
+    // At the default content size category nothing scales.
+    for (sel, f) in [
+        (
+            "initForTextStyle:",
+            (|m: &mut dyn Machine| {
+                let v = m.x(0);
+                ret(m, v)
+            }) as HostFn,
+        ),
+        ("scaledFontForFont:", |m| {
+            let v = m.x(2);
+            ret(m, v)
+        }),
+        ("scaledFontForFont:maximumPointSize:", |m| {
+            let v = m.x(2);
+            ret(m, v)
+        }),
+        ("scaledFontForFont:compatibleWithTraitCollection:", |m| {
+            let v = m.x(2);
+            ret(m, v)
+        }),
+        ("scaledValueForValue:", |m| {
+            let v = m.d(0);
+            ret_f(m, v)
+        }),
+        ("scaledValueForValue:compatibleWithTraitCollection:", |m| {
+            let v = m.d(0);
+            ret_f(m, v)
+        }),
+    ] {
+        im(metrics, sel, f);
     }
 }

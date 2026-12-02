@@ -45,6 +45,7 @@ pub fn setup() {
     foundation::setup();
     coregraphics::color::setup(foundation::nsobject());
     coregraphics::path::setup(foundation::nsobject());
+    coregraphics::context::setup(foundation::nsobject());
     uikit::setup();
     quartzcore::setup(foundation::nsobject());
     declared::setup();

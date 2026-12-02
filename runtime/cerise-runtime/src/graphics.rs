@@ -280,3 +280,121 @@ pub struct Frame {
     /// Visible windows, back to front.
     pub windows: Vec<ViewNode>,
 }
+
+/// A scale then a translation: `p -> (p.x * sx + dx, p.y * sy + dy)`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Placement {
+    pub sx: f64,
+    pub sy: f64,
+    pub dx: f64,
+    pub dy: f64,
+}
+
+impl Placement {
+    pub const fn translate(dx: f64, dy: f64) -> Placement {
+        Placement {
+            sx: 1.0,
+            sy: 1.0,
+            dx,
+            dy,
+        }
+    }
+
+    pub fn point(&self, p: Point) -> Point {
+        Point {
+            x: p.x * self.sx + self.dx,
+            y: p.y * self.sy + self.dy,
+        }
+    }
+
+    pub fn rect(&self, r: Rect) -> Rect {
+        Rect::new(
+            r.x * self.sx + self.dx,
+            r.y * self.sy + self.dy,
+            r.width * self.sx,
+            r.height * self.sy,
+        )
+        .standardized()
+    }
+}
+
+/// Intersects two optional clips; `None` is no clip.
+pub fn clip_intersection(a: Option<Rect>, b: Option<Rect>) -> Option<Rect> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(a.intersection(&b).unwrap_or_default()),
+        (a, b) => a.or(b),
+    }
+}
+
+impl DrawOp {
+    /// This op placed by `p`, with `alpha` applied and clipped to `clip`
+    /// (in the placed space). Text sizes scale with the vertical scale.
+    pub fn placed(&self, p: &Placement, alpha: f64, clip: Option<Rect>) -> DrawOp {
+        let own = |c: &Option<Rect>| clip_intersection(c.map(|c| p.rect(c)), clip);
+        match self {
+            DrawOp::Fill { rect, color, clip } => DrawOp::Fill {
+                rect: p.rect(*rect),
+                color: color.with_alpha_scaled(alpha),
+                clip: own(clip),
+            },
+            DrawOp::Text {
+                face,
+                size,
+                color,
+                glyphs,
+                clip,
+            } => DrawOp::Text {
+                face: *face,
+                size: size * p.sy.abs(),
+                color: color.with_alpha_scaled(alpha),
+                glyphs: glyphs
+                    .iter()
+                    .map(|g| {
+                        let q = p.point(Point { x: g.x, y: g.y });
+                        Glyph {
+                            id: g.id,
+                            x: q.x,
+                            y: q.y,
+                        }
+                    })
+                    .collect(),
+                clip: own(clip),
+            },
+            DrawOp::Path {
+                path,
+                color,
+                stroke,
+                clip,
+            } => DrawOp::Path {
+                path: path
+                    .iter()
+                    .map(|el| match *el {
+                        PathEl::MoveTo(a) => PathEl::MoveTo(p.point(a)),
+                        PathEl::LineTo(a) => PathEl::LineTo(p.point(a)),
+                        PathEl::QuadTo(a, b) => PathEl::QuadTo(p.point(a), p.point(b)),
+                        PathEl::CubicTo(a, b, c) => {
+                            PathEl::CubicTo(p.point(a), p.point(b), p.point(c))
+                        }
+                        PathEl::Close => PathEl::Close,
+                    })
+                    .collect(),
+                color: color.with_alpha_scaled(alpha),
+                stroke: stroke.map(|s| Stroke {
+                    width: s.width * ((p.sx.abs() + p.sy.abs()) / 2.0),
+                }),
+                clip: own(clip),
+            },
+            DrawOp::Image {
+                rect,
+                bitmap,
+                alpha: a,
+                clip,
+            } => DrawOp::Image {
+                rect: p.rect(*rect),
+                bitmap: bitmap.clone(),
+                alpha: a * alpha,
+                clip: own(clip),
+            },
+        }
+    }
+}

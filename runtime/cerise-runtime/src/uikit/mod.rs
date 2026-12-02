@@ -13,11 +13,13 @@ pub mod accessibility;
 pub mod app;
 pub mod controls;
 pub mod device;
+pub mod drawing;
 pub mod gestures;
 pub mod image;
 pub mod paragraph;
 pub mod scroll;
 pub mod style;
+pub mod textkit;
 pub mod traits;
 pub mod view;
 
@@ -87,12 +89,16 @@ pub(crate) fn store_strong(slot: &mut Id, new: Id) -> Id {
 pub(crate) fn setup() {
     style::setup();
     view::setup();
+    view::setup_extras();
+    accessibility::setup();
     controls::setup();
     gestures::setup();
     scroll::setup();
     image::setup();
+    drawing::setup();
     app::setup();
     device::setup();
     traits::setup();
     paragraph::setup();
+    textkit::setup();
 }

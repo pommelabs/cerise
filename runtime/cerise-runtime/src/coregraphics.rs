@@ -4,6 +4,7 @@
 use cerise_abi::{Machine, Result};
 
 pub mod color;
+pub mod context;
 pub mod path;
 
 use crate::graphics::Rect;

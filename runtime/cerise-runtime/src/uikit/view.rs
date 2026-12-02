@@ -45,6 +45,11 @@ pub struct ViewData {
     pub window: Option<WindowData>,
     /// `Some` for image views: the `UIImage`, retained.
     pub image: Option<Id>,
+    /// What the view's `drawRect:` drew, in its backing store's
+    /// coordinates (the bounds' top left is the origin), and the size it
+    /// drew at.
+    pub content: Option<(Size, Vec<DrawOp>)>,
+    pub needs_display: bool,
 }
 
 impl Default for ViewData {
@@ -66,6 +71,8 @@ impl Default for ViewData {
             label: None,
             window: None,
             image: None,
+            content: None,
+            needs_display: true,
         }
     }
 }
@@ -617,6 +624,67 @@ pub(crate) fn layout(m: &mut dyn Machine, obj: Id) -> Result<()> {
     Ok(())
 }
 
+fn view_set_needs_display(m: &mut dyn Machine) -> Result<()> {
+    view(m.x(0), |v| v.needs_display = true);
+    Ok(())
+}
+
+/// Whether `obj`'s class draws its own content.
+fn draws_content(obj: Id) -> bool {
+    let sel = objc::sel("drawRect:");
+    let base = objc::lookup(view_class(), sel);
+    let own = objc::lookup(objc::isa(obj), sel);
+    own.is_some() && own != base
+}
+
+/// Calls `drawRect:` on the views under `obj` whose content is out of
+/// date, as Core Animation displays layers before a frame is committed.
+pub(crate) fn display(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let (hidden, frame, origin, subviews, needed, drawn) = view(obj, |v| {
+        (
+            v.hidden,
+            v.frame,
+            v.bounds_origin,
+            v.subviews.clone(),
+            v.needs_display,
+            v.content.as_ref().map(|c| c.0),
+        )
+    });
+    if hidden {
+        return Ok(());
+    }
+    let size = Size {
+        width: frame.width,
+        height: frame.height,
+    };
+    let stale = needed || drawn != Some(size);
+    if stale && size.width > 0.0 && size.height > 0.0 && draws_content(obj) {
+        view(obj, |v| v.needs_display = false);
+        let scale = crate::env::device().scale;
+        let ctx = crate::coregraphics::context::new_recording(size, scale);
+        if origin.x != 0.0 || origin.y != 0.0 {
+            crate::coregraphics::context::translate(ctx, -origin.x, -origin.y);
+        }
+        crate::coregraphics::context::push(ctx);
+        let r = objc::send_f(
+            m,
+            obj,
+            "drawRect:",
+            &[],
+            &[origin.x, origin.y, size.width, size.height],
+        );
+        crate::coregraphics::context::pop(m)?;
+        let ops = crate::coregraphics::context::take_ops(ctx);
+        objc::release(m, ctx)?;
+        r?;
+        view(obj, |v| v.content = Some((size, ops)));
+    }
+    for sub in subviews {
+        display(m, sub)?;
+    }
+    Ok(())
+}
+
 fn view_size_that_fits(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     let size = if objc::is_kind_of(obj, "UILabel") {
@@ -863,6 +931,10 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     } else {
         clip
     };
+    if let Some(content) = view(obj, |v| v.content.as_ref().map(|c| c.1.clone())) {
+        let p = crate::graphics::Placement::translate(rect.x, rect.y);
+        ops.extend(content.iter().map(|op| op.placed(&p, alpha, clip)));
+    }
     if is_image {
         image::image_view_ops(obj, rect, alpha, clip, ops);
     }
@@ -1325,7 +1397,9 @@ pub(crate) fn setup() {
         ("setNeedsLayout", view_set_needs_layout),
         ("layoutIfNeeded", view_layout_if_needed),
         ("layoutSubviews", nothing),
-        ("setNeedsDisplay", nothing),
+        ("setNeedsDisplay", view_set_needs_display),
+        ("setNeedsDisplayInRect:", view_set_needs_display),
+        ("drawRect:", nothing),
         ("sizeThatFits:", view_size_that_fits),
         ("sizeToFit", view_size_to_fit),
         ("convertPoint:fromView:", |m| view_convert_point(m, false)),
@@ -1403,6 +1477,74 @@ pub(crate) fn setup() {
     }
 
     CLASSES.with(|c| c.set(Some(Classes { view: view_cls })));
+}
+
+const TRANSFORM_KEYS: [&str; 6] = ["_ta", "_tb", "_tc", "_td", "_ttx", "_tty"];
+
+/// A view's affine transform; the identity until one is set.
+pub fn view_transform(obj: Id) -> [f64; 6] {
+    if crate::foundation::props::get(obj, "_tset") == 0 {
+        return [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    }
+    TRANSFORM_KEYS.map(|k| crate::foundation::props::get_f64(obj, k))
+}
+
+/// Properties UIKit keeps on every view and view controller that the
+/// runtime stores but doesn't act on yet: the view transform (kept, not
+/// drawn), hover styles, opacity hints and status bar appearance.
+pub(crate) fn setup_extras() {
+    use crate::foundation::props;
+    use objc::add_method as im;
+    let view_cls = view_class();
+    props::objects(view_cls, &["hoverStyle"]);
+    props::scalars(
+        view_cls,
+        &[("isOpaque", 1), ("clearsContextBeforeDrawing", 1)],
+    );
+    im(view_cls, "setOpaque:", |m| {
+        props::set_raw(m.x(0), "isOpaque", super::bool_arg(m, 2) as u64);
+        Ok(())
+    });
+    im(view_cls, "transform", |m| {
+        let (obj, out) = (m.x(0), m.x(8));
+        for (i, v) in view_transform(obj).iter().enumerate() {
+            // SAFETY: the caller passes room for a CGAffineTransform in x8.
+            unsafe { crate::mem::write(out + 8 * i as u64, *v) };
+        }
+        Ok(())
+    });
+    im(view_cls, "setTransform:", |m| {
+        let (obj, p) = (m.x(0), m.x(2));
+        for (i, k) in TRANSFORM_KEYS.iter().enumerate() {
+            // SAFETY: the argument is a pointer to a CGAffineTransform.
+            let v: f64 = unsafe { crate::mem::read(p + 8 * i as u64) };
+            props::set_raw(obj, k, v.to_bits());
+        }
+        props::set_raw(obj, "_tset", 1);
+        Ok(())
+    });
+    if let Some(vc) = objc::class_named("UIViewController") {
+        for (sel, f) in [
+            (
+                "presentedViewController",
+                (|m: &mut dyn Machine| ret(m, 0)) as HostFn,
+            ),
+            ("presentingViewController", |m| ret(m, 0)),
+            ("setNeedsStatusBarAppearanceUpdate", |_| Ok(())),
+            ("setNeedsUpdateOfHomeIndicatorAutoHidden", |_| Ok(())),
+            ("setNeedsUpdateOfScreenEdgesDeferringSystemGestures", |_| {
+                Ok(())
+            }),
+            ("preferredStatusBarStyle", |m| ret(m, 0)),
+            ("prefersStatusBarHidden", |m| ret(m, 0)),
+            ("preferredStatusBarUpdateAnimation", |m| ret(m, 1)),
+            ("childViewControllerForStatusBarStyle", |m| ret(m, 0)),
+            ("childViewControllerForStatusBarHidden", |m| ret(m, 0)),
+            ("prefersHomeIndicatorAutoHidden", |m| ret(m, 0)),
+        ] {
+            im(vc, sel, f);
+        }
+    }
 }
 
 #[cfg(test)]

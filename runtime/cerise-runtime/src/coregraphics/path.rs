@@ -14,8 +14,8 @@ use crate::uikit::{rect_arg, ret_rect};
 pub struct PathData {
     pub els: Vec<PathEl>,
     /// Where the current subpath started, for `Close`.
-    start: Option<Point>,
-    current: Option<Point>,
+    pub(crate) start: Option<Point>,
+    pub(crate) current: Option<Point>,
 }
 
 impl Payload for PathData {
@@ -25,14 +25,14 @@ impl Payload for PathData {
 }
 
 impl PathData {
-    fn move_to(&mut self, p: Point) {
+    pub(crate) fn move_to(&mut self, p: Point) {
         self.els.push(PathEl::MoveTo(p));
         self.start = Some(p);
         self.current = Some(p);
     }
 
     /// Adds a line, or starts a subpath there if there is none.
-    fn line_to(&mut self, p: Point) {
+    pub(crate) fn line_to(&mut self, p: Point) {
         if self.current.is_none() {
             return self.move_to(p);
         }
@@ -40,7 +40,7 @@ impl PathData {
         self.current = Some(p);
     }
 
-    fn quad_to(&mut self, a: Point, p: Point) {
+    pub(crate) fn quad_to(&mut self, a: Point, p: Point) {
         if self.current.is_none() {
             self.move_to(a);
         }
@@ -48,7 +48,7 @@ impl PathData {
         self.current = Some(p);
     }
 
-    fn cubic_to(&mut self, a: Point, b: Point, p: Point) {
+    pub(crate) fn cubic_to(&mut self, a: Point, b: Point, p: Point) {
         if self.current.is_none() {
             self.move_to(a);
         }
@@ -56,7 +56,7 @@ impl PathData {
         self.current = Some(p);
     }
 
-    fn close(&mut self) {
+    pub(crate) fn close(&mut self) {
         if self.current.is_some() {
             self.els.push(PathEl::Close);
             self.current = self.start;
@@ -66,7 +66,7 @@ impl PathData {
     /// An arc of the circle at `c` with radius `r` from `a0` to `a1`
     /// radians, as cubic segments of at most a quarter turn. `clockwise`
     /// is in a y-down space, as UIKit draws.
-    fn arc(&mut self, t: &Affine, c: Point, r: f64, a0: f64, a1: f64, clockwise: bool) {
+    pub(crate) fn arc(&mut self, t: &Affine, c: Point, r: f64, a0: f64, a1: f64, clockwise: bool) {
         // CGPathAddArc's `clockwise` is in a flipped (y-up) sense: in UIKit's
         // y-down space a clockwise arc runs through decreasing angles.
         let mut sweep = a1 - a0;
@@ -107,7 +107,7 @@ impl PathData {
         }
     }
 
-    fn add_rect(&mut self, t: &Affine, r: Rect) {
+    pub(crate) fn add_rect(&mut self, t: &Affine, r: Rect) {
         self.move_to(t.apply(Point { x: r.x, y: r.y }));
         self.line_to(t.apply(Point {
             x: r.max_x(),
@@ -124,7 +124,7 @@ impl PathData {
         self.close();
     }
 
-    fn add_ellipse(&mut self, t: &Affine, r: Rect) {
+    pub(crate) fn add_ellipse(&mut self, t: &Affine, r: Rect) {
         let (cx, cy) = (r.x + r.width / 2.0, r.y + r.height / 2.0);
         let scale = Affine([r.width / 2.0, 0.0, 0.0, r.height / 2.0, cx, cy]);
         let t = scale.then(t);
@@ -133,7 +133,7 @@ impl PathData {
         self.close();
     }
 
-    fn add_rounded_rect(&mut self, t: &Affine, r: Rect, rx: f64, ry: f64) {
+    pub(crate) fn add_rounded_rect(&mut self, t: &Affine, r: Rect, rx: f64, ry: f64) {
         let rx = rx.clamp(0.0, r.width / 2.0);
         let ry = ry.clamp(0.0, r.height / 2.0);
         if rx == 0.0 || ry == 0.0 {
@@ -190,7 +190,7 @@ impl PathData {
     }
 
     /// The bounds of every point, control points included.
-    fn bounds(&self, controls: bool) -> Rect {
+    pub(crate) fn bounds(&self, controls: bool) -> Rect {
         let mut pts = Vec::new();
         for el in &self.els {
             match *el {
@@ -283,7 +283,7 @@ impl PathData {
     }
 
     /// Whether `p` is inside, by the winding or even-odd rule.
-    fn contains(&self, p: Point, even_odd: bool) -> bool {
+    pub(crate) fn contains(&self, p: Point, even_odd: bool) -> bool {
         let mut winding = 0i32;
         for poly in self.flatten() {
             for i in 0..poly.len() {
@@ -306,13 +306,13 @@ impl PathData {
 
 /// A `CGAffineTransform`, `{a, b, c, d, tx, ty}`.
 #[derive(Clone, Copy)]
-struct Affine([f64; 6]);
+pub(crate) struct Affine(pub [f64; 6]);
 
 impl Affine {
-    const IDENTITY: Affine = Affine([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+    pub(crate) const IDENTITY: Affine = Affine([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
 
     /// The transform at `p`, or the identity for NULL.
-    fn at(p: u64) -> Affine {
+    pub(crate) fn at(p: u64) -> Affine {
         if p == 0 {
             return Self::IDENTITY;
         }
@@ -322,7 +322,7 @@ impl Affine {
         }))
     }
 
-    fn apply(&self, p: Point) -> Point {
+    pub(crate) fn apply(&self, p: Point) -> Point {
         let [a, b, c, d, tx, ty] = self.0;
         Point {
             x: a * p.x + c * p.y + tx,
@@ -331,7 +331,7 @@ impl Affine {
     }
 
     /// `self` then `next`.
-    fn then(&self, next: &Affine) -> Affine {
+    pub(crate) fn then(&self, next: &Affine) -> Affine {
         let [a, b, c, d, tx, ty] = self.0;
         let [a2, b2, c2, d2, tx2, ty2] = next.0;
         Affine([
@@ -361,7 +361,7 @@ pub fn elements(obj: Id) -> Option<Vec<PathEl>> {
     objc::try_payload(obj, |d: &mut PathData| d.els.clone())
 }
 
-fn data(obj: Id) -> PathData {
+pub(crate) fn data(obj: Id) -> PathData {
     objc::try_payload(obj, |d: &mut PathData| d.clone()).unwrap_or_default()
 }
 
@@ -569,7 +569,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     ]
 }
 
-fn transformed(d: &PathData, t: &Affine) -> PathData {
+pub(crate) fn transformed(d: &PathData, t: &Affine) -> PathData {
     let f = |p: Point| t.apply(p);
     PathData {
         els: d
@@ -589,7 +589,7 @@ fn transformed(d: &PathData, t: &Affine) -> PathData {
 }
 
 /// `CGPathAddArcToPoint`'s geometry, with `p0` already in device space.
-fn arc_to(d: &mut PathData, t: &Affine, p0: Point, p1: Point, p2: Point, r: f64) {
+pub(crate) fn arc_to(d: &mut PathData, t: &Affine, p0: Point, p1: Point, p2: Point, r: f64) {
     let p1d = t.apply(p1);
     let (v1x, v1y) = (p0.x - p1d.x, p0.y - p1d.y);
     let p2d = t.apply(p2);

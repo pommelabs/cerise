@@ -149,9 +149,12 @@ fn build() -> HashMap<String, Export> {
             .chain(foundation::runloop::functions())
             .chain(crate::quartzcore::functions())
             .chain(uikit::accessibility::functions())
+            .chain(uikit::drawing::functions())
+            .chain(uikit::image::functions())
             .chain(cg::functions())
             .chain(cg::color::functions())
             .chain(cg::path::functions())
+            .chain(cg::context::functions())
         {
             t.insert(
                 name.to_owned(),
