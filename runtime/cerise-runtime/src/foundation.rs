@@ -17,6 +17,9 @@ use cerise_abi::{Machine, Result, Trap};
 use crate::mem;
 use crate::objc::{self, Class, Id, Payload};
 
+pub mod date;
+pub mod runloop;
+pub mod thread;
 pub mod url;
 
 const STRING_SIZE: usize = 32;
@@ -892,6 +895,9 @@ pub(crate) fn setup() {
 
     define_class("Protocol", Some(nsobject), false);
     url::setup(nsobject);
+    date::setup(nsobject);
+    runloop::setup(nsobject);
+    thread::setup(nsobject);
     crate::blocks::setup(nsobject);
     crate::dispatch::setup(nsobject);
 

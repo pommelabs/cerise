@@ -152,6 +152,7 @@ fn build() -> HashMap<String, Export> {
             .chain(crate::libsystem::functions())
             .chain(crate::blocks::functions())
             .chain(crate::dispatch::functions())
+            .chain(foundation::runloop::functions())
         {
             t.insert(
                 name.to_owned(),
@@ -195,6 +196,7 @@ fn build() -> HashMap<String, Export> {
             .chain(crate::libsystem::data())
             .chain(crate::blocks::data())
             .chain(crate::dispatch::data())
+            .chain(foundation::runloop::data())
         {
             t.insert(name.to_owned(), Export::Data(addr));
         }

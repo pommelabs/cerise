@@ -224,6 +224,16 @@ fn byref_release(m: &mut dyn Machine, byref: u64) -> Result<()> {
     Ok(())
 }
 
+/// Calls `block` with `args` after the block itself, as its invoke
+/// function expects.
+pub(crate) fn invoke(m: &mut dyn Machine, block: u64, args: &[u64]) -> Result<()> {
+    // SAFETY: a block's invoke pointer is its third word.
+    let f: u64 = unsafe { mem::read(block + 16) };
+    let mut x = vec![block];
+    x.extend_from_slice(args);
+    m.call(f, &x, &[])
+}
+
 fn block_copy(m: &mut dyn Machine) -> Result<()> {
     let b = m.x(0);
     let c = copy(m, b)?;

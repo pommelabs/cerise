@@ -605,7 +605,7 @@ pub fn run_loop_turn(m: &mut dyn Machine) -> Result<Control> {
     if let Some(trap) = crate::process::take_crash() {
         return Err(trap);
     }
-    crate::dispatch::drain_main(m)?;
+    crate::foundation::runloop::service_main(m)?;
     let token = objc::pool_push();
     let windows = visible_windows();
     let controllers: Vec<Id> = windows

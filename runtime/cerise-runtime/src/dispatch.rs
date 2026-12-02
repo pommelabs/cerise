@@ -221,7 +221,10 @@ fn enqueue(q: &Arc<Queue>, item: Item) {
         let mut s = q.state.lock().unwrap();
         s.items.push_back(item);
         match q.kind {
-            Kind::Main => false,
+            Kind::Main => {
+                crate::foundation::runloop::wake_main();
+                false
+            }
             Kind::Serial => !std::mem::replace(&mut s.scheduled, true),
             Kind::Concurrent => true,
         }
@@ -243,6 +246,14 @@ pub fn drain_main(m: &mut dyn Machine) -> Result<()> {
         run_item(m, &q, item)?;
     }
     Ok(())
+}
+
+/// Whether the main queue has work waiting.
+pub(crate) fn main_pending() -> bool {
+    CLASSES
+        .with(|c| c.get())
+        .and_then(|c| queue(c.main).ok())
+        .is_some_and(|q| !q.state.lock().unwrap().items.is_empty())
 }
 
 /// Drains a serial queue, or runs one item of a concurrent one.
