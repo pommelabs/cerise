@@ -43,8 +43,8 @@ struct Classes {
     screen: Class,
 }
 
-thread_local! {
-    static CLASSES: std::cell::Cell<Option<Classes>> = const { std::cell::Cell::new(None) };
+crate::process_local! {
+    static CLASSES: crate::process::Cell<Option<Classes>> = const { crate::process::Cell::new(None) };
 }
 
 fn classes() -> Classes {
@@ -76,8 +76,8 @@ pub fn new_font(size: f64, weight: f64) -> Id {
 
 /// The main screen object.
 pub fn main_screen() -> Id {
-    thread_local! {
-        static SCREEN: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    crate::process_local! {
+        static SCREEN: crate::process::Cell<u64> = const { crate::process::Cell::new(0) };
     }
     SCREEN.with(|s| {
         if s.get() == 0 {

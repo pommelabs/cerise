@@ -2,8 +2,8 @@
 //! classes, without an arm64 CPU: the app's classes are defined with host
 //! functions, and a small machine runs host functions only.
 
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::Arc as Rc;
+use std::sync::Mutex as RefCell;
 
 use cerise_abi::{Machine, Result, Trap};
 use cerise_runtime::env::{Control, Device, Environment, FrontEnd};
@@ -57,7 +57,7 @@ struct Capture(Rc<RefCell<Vec<Frame>>>);
 
 impl FrontEnd for Capture {
     fn frame(&mut self, frame: &Frame) -> Control {
-        self.0.borrow_mut().push(frame.clone());
+        self.0.lock().unwrap().push(frame.clone());
         Control::Exit(0)
     }
 }
@@ -182,7 +182,7 @@ fn hello_world_draws_a_centred_label_on_white() {
     let result = call(&mut m, "_UIApplicationMain", &[0, 0, 0, name]);
     assert_eq!(result, Err(Trap::Exit(0)));
 
-    let frames = frames.borrow();
+    let frames = frames.lock().unwrap();
     let frame = &frames[0];
     let window = &frame.windows[0];
     assert_eq!(window.class, "UIWindow");

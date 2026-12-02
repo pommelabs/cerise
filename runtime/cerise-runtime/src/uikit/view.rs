@@ -126,8 +126,8 @@ struct Classes {
     view: Class,
 }
 
-thread_local! {
-    static CLASSES: std::cell::Cell<Option<Classes>> = const { std::cell::Cell::new(None) };
+crate::process_local! {
+    static CLASSES: crate::process::Cell<Option<Classes>> = const { crate::process::Cell::new(None) };
 }
 
 pub fn view_class() -> Class {

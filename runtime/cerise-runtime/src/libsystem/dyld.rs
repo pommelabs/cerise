@@ -5,7 +5,7 @@
 //! The loader (pomme) maps the images and tells the runtime about each one
 //! with [`add_image`], before any of their code runs.
 
-use std::cell::RefCell;
+use crate::process::RefCell;
 use std::collections::HashMap;
 
 use cerise_abi::{HostFn, Machine, Result};
@@ -45,7 +45,7 @@ struct Registry {
     error: Option<u64>,
 }
 
-thread_local! {
+crate::process_local! {
     static REGISTRY: RefCell<Registry> = RefCell::new(Registry::default());
     /// The handle `dlopen` returns for libraries cerise implements.
     static CERISE: u64 = mem::leak(16);

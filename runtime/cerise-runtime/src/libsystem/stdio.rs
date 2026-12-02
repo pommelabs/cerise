@@ -1,7 +1,7 @@
 //! `<stdio.h>`. `stdout` and `stderr` go to the front end's log a line at
 //! a time; `fopen` opens host files (an app's paths are host paths).
 
-use std::cell::RefCell;
+use crate::process::RefCell;
 use std::collections::HashMap;
 use std::io::{Read, Seek, SeekFrom, Write};
 
@@ -114,7 +114,7 @@ struct Files {
     next_fd: i32,
 }
 
-thread_local! {
+crate::process_local! {
     static FILES: RefCell<Files> = RefCell::new({
         let standard = [mem::leak(FILE_SIZE), mem::leak(FILE_SIZE), mem::leak(FILE_SIZE)];
         let variables = standard.map(|f| {

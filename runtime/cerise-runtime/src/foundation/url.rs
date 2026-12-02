@@ -349,8 +349,8 @@ fn null(m: &mut dyn Machine) -> Result<()> {
 
 // ---- NSBundle --------------------------------------------------------------
 
-thread_local! {
-    static MAIN_BUNDLE: std::cell::Cell<Id> = const { std::cell::Cell::new(0) };
+crate::process_local! {
+    static MAIN_BUNDLE: crate::process::Cell<Id> = const { crate::process::Cell::new(0) };
 }
 
 /// Forgets the main bundle, between runs.

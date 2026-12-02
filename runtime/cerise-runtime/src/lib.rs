@@ -23,6 +23,7 @@ pub mod graphics;
 pub mod libsystem;
 pub mod mem;
 pub mod objc;
+pub mod process;
 pub mod text;
 pub mod uikit;
 
@@ -30,8 +31,8 @@ pub use cerise_abi::{Machine, Result, Trap};
 
 /// Defines the runtime's classes on this thread. Idempotent.
 pub fn setup() {
-    thread_local! {
-        static DONE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    crate::process_local! {
+        static DONE: crate::process::Cell<bool> = const { crate::process::Cell::new(false) };
     }
     if DONE.with(|d| d.replace(true)) {
         return;

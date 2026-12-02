@@ -3,9 +3,8 @@
 //!
 //! An app's own code rarely calls these directly, but the open-source
 //! dylibs pomme runs next to it do: `malloc` and `memcpy`, `pthread` keys,
-//! `dladdr` and `getsectiondata`, `snprintf` and `fwrite(stdout)`. cerise
-//! runs one app on one thread, so locks never contend and condition waits
-//! return at once (a spurious wake-up, which callers must allow for).
+//! `dladdr` and `getsectiondata`, `snprintf` and `fwrite(stdout)`. Each app
+//! thread runs on its own host thread, so locks and waits are real.
 
 pub mod dyld;
 mod format;
@@ -14,6 +13,7 @@ mod memory;
 mod process;
 mod stdio;
 mod string;
+mod sync;
 mod thread;
 
 use cerise_abi::{HostFn, Machine, Result};

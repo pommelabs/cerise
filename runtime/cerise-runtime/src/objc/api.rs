@@ -270,8 +270,8 @@ fn default_get_image_name_hook(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn registered(name: &'static str, f: HostFn) -> u64 {
-    thread_local! {
-        static DEFAULTS: std::cell::RefCell<HashMap<&'static str, u64>> = Default::default();
+    crate::process_local! {
+        static DEFAULTS: crate::process::RefCell<HashMap<&'static str, u64>> = Default::default();
     }
     DEFAULTS.with(|d| {
         *d.borrow_mut()

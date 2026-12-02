@@ -1,24 +1,59 @@
-//! Threads, locks and once-only initialisation. The app has one thread, so
-//! locks always succeed at once and condition waits return straight away.
+//! Threads, locks and once-only initialisation, on real host threads.
+//!
+//! Each app thread runs on its own host thread (the front end starts them;
+//! see [`crate::process::set_spawner`]). Locks and condition variables are
+//! host locks found by the address of the app's structure, and waiting
+//! blocks the host thread.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::sync::{Condvar, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use cerise_abi::{HostFn, Machine, Result};
+use cerise_abi::{HostFn, Machine, Result, Trap};
 
 use super::ret;
+use super::sync::{thread_id, Cond, Lock, Table, WaitQueue};
 use crate::mem;
+use crate::process::ThreadStart;
 
-const ESRCH: u64 = 3;
 
 thread_local! {
     /// Values of keys beyond the thread's data slots.
     static KEYS: RefCell<HashMap<u64, u64>> = RefCell::new(HashMap::new());
     /// The thread's data slots (what `TPIDRRO_EL0` points at), and how many.
     static SLOTS: Cell<(u64, u64)> = const { Cell::new((0, 0)) };
-    static NEXT_KEY: Cell<u64> = const { Cell::new(FIRST_KEY) };
-    static SELF: u64 = mem::leak(8192);
+    /// This thread's `pthread_t`: an opaque block, as on iOS.
+    static SELF: Cell<u64> = const { Cell::new(0) };
+    static IS_MAIN: Cell<bool> = const { Cell::new(true) };
     static STACK: Cell<(u64, u64)> = const { Cell::new((0, 0)) };
+}
+
+/// What a joiner waits for: the thread's result, once it ends.
+#[derive(Default)]
+struct Exit {
+    value: Mutex<Option<u64>>,
+    done: Condvar,
+}
+
+crate::process_local! {
+    static NEXT_KEY: crate::process::Cell<u64> = const { crate::process::Cell::new(FIRST_KEY) };
+    static MUTEXES: Table<Lock> = Table::default();
+    static CONDS: Table<Cond> = Table::default();
+    static WAITS: Table<WaitQueue> = Table::default();
+    static EXITS: Table<Exit> = Table::default();
+}
+
+/// Size of the block a `pthread_t` points at.
+const PTHREAD_SIZE: u64 = 8192;
+
+fn self_handle() -> u64 {
+    SELF.with(|s| {
+        if s.get() == 0 {
+            s.set(mem::leak(PTHREAD_SIZE as usize));
+        }
+        s.get()
+    })
 }
 
 /// Keys below this are Apple's reserved keys, which `pthread_key_init_np`
@@ -47,79 +82,315 @@ pub fn set_stack(top: u64, size: u64) {
 
 pub(super) fn reset() {
     KEYS.with(|k| k.borrow_mut().clear());
-    NEXT_KEY.with(|k| k.set(FIRST_KEY));
 }
 
 fn ok(m: &mut dyn Machine) -> Result<()> {
     ret(m, 0)
 }
 
-fn nothing(_: &mut dyn Machine) -> Result<()> {
-    Ok(())
-}
-
 pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
-        ("_pthread_self", |m| ret(m, SELF.with(|s| *s))),
-        ("_pthread_main_np", |m| ret(m, 1)),
+        ("_pthread_self", |m| ret(m, self_handle())),
+        ("_pthread_main_np", |m| {
+            ret(m, IS_MAIN.with(|i| i.get()) as u64)
+        }),
         ("_pthread_equal", |m| {
             let eq = m.x(0) == m.x(1);
             ret(m, eq as u64)
         }),
-        ("_pthread_mach_thread_np", |m| ret(m, 0x103)),
+        ("_pthread_mach_thread_np", |m| ret(m, 0x100 + thread_id())),
+        ("_mach_thread_self", |m| ret(m, 0x100 + thread_id())),
         ("_pthread_threadid_np", |m| {
             let out = m.x(1);
             if out != 0 {
                 // SAFETY: the caller passes a `uint64_t` to fill in.
-                unsafe { mem::write(out, 1u64) };
+                unsafe { mem::write(out, thread_id()) };
             }
             ret(m, 0)
         }),
         ("_pthread_get_stackaddr_np", |m| ret(m, stack().0)),
         ("_pthread_get_stacksize_np", |m| ret(m, stack().1)),
+        ("_pthread_create", pthread_create),
         ("_pthread_detach", ok),
-        ("_pthread_join", |m| ret(m, ESRCH)),
+        ("_pthread_join", pthread_join),
+        ("_pthread_attr_init", ok),
+        ("_pthread_attr_destroy", ok),
+        ("_pthread_attr_setstacksize", ok),
+        ("_pthread_attr_setdetachstate", ok),
+        ("_pthread_attr_set_qos_class_np", ok),
+        ("_pthread_setname_np", ok),
+        ("_pthread_set_qos_class_self_np", ok),
         ("_pthread_key_create", key_create),
         ("_pthread_key_delete", ok),
         ("_pthread_key_init_np", ok),
         ("_pthread_getspecific", getspecific),
         ("_pthread_setspecific", setspecific),
-        ("_pthread_mutex_init", ok),
-        ("_pthread_mutex_destroy", ok),
-        ("_pthread_mutex_lock", ok),
-        ("_pthread_mutex_trylock", ok),
-        ("_pthread_mutex_unlock", ok),
-        ("_pthread_mutexattr_init", ok),
+        ("_pthread_mutex_init", mutex_init),
+        ("_pthread_mutex_destroy", |m| {
+            MUTEXES.with(|t| t.remove(m.x(0)));
+            ret(m, 0)
+        }),
+        ("_pthread_mutex_lock", mutex_lock),
+        ("_pthread_mutex_trylock", mutex_trylock),
+        ("_pthread_mutex_unlock", mutex_unlock),
+        ("_pthread_mutexattr_init", |m| {
+            // SAFETY: the caller passes a pthread_mutexattr_t.
+            unsafe { mem::write(m.x(0) + 8, 0u64) };
+            ret(m, 0)
+        }),
         ("_pthread_mutexattr_destroy", ok),
-        ("_pthread_mutexattr_settype", ok),
+        ("_pthread_mutexattr_settype", |m| {
+            // SAFETY: as above; the opaque word holds the type.
+            unsafe { mem::write(m.x(0) + 8, m.x(1)) };
+            ret(m, 0)
+        }),
         ("_pthread_rwlock_init", ok),
         ("_pthread_rwlock_destroy", ok),
-        ("_pthread_rwlock_rdlock", ok),
-        ("_pthread_rwlock_wrlock", ok),
-        ("_pthread_rwlock_unlock", ok),
+        ("_pthread_rwlock_rdlock", rwlock_lock),
+        ("_pthread_rwlock_wrlock", rwlock_lock),
+        ("_pthread_rwlock_unlock", |m| {
+            MUTEXES.with(|t| t.get(m.x(0))).unlock();
+            ret(m, 0)
+        }),
         ("_pthread_cond_init", ok),
-        ("_pthread_cond_destroy", ok),
-        ("_pthread_cond_signal", ok),
-        ("_pthread_cond_broadcast", ok),
-        // No other thread could signal: a spurious wake-up, which callers
-        // must already handle.
-        ("_pthread_cond_wait", ok),
-        ("_pthread_cond_timedwait", ok),
+        ("_pthread_cond_destroy", |m| {
+            CONDS.with(|t| t.remove(m.x(0)));
+            ret(m, 0)
+        }),
+        ("_pthread_cond_signal", |m| {
+            CONDS.with(|t| t.get(m.x(0))).signal(false);
+            ret(m, 0)
+        }),
+        ("_pthread_cond_broadcast", |m| {
+            CONDS.with(|t| t.get(m.x(0))).signal(true);
+            ret(m, 0)
+        }),
+        ("_pthread_cond_wait", |m| cond_wait(m, None)),
+        ("_pthread_cond_timedwait", |m| {
+            let deadline = timespec_deadline(m.x(2));
+            cond_wait(m, Some(deadline))
+        }),
+        ("_pthread_cond_timedwait_relative_np", |m| {
+            let deadline = Instant::now() + timespec(m.x(2));
+            cond_wait(m, Some(deadline))
+        }),
         ("_pthread_once", pthread_once),
-        ("_os_unfair_lock_lock", nothing),
-        ("_os_unfair_lock_lock_with_options", nothing),
-        ("_os_unfair_lock_unlock", nothing),
-        ("_os_unfair_lock_trylock", |m| ret(m, 1)),
-        ("_os_unfair_lock_assert_owner", nothing),
-        ("_os_unfair_lock_assert_not_owner", nothing),
-        ("_os_unfair_recursive_lock_lock_with_options", nothing),
-        ("_os_unfair_recursive_lock_unlock", nothing),
-        ("___ulock_wait", ok),
-        ("___ulock_wait2", ok),
-        ("___ulock_wake", ok),
+        ("_os_unfair_lock_lock", unfair_lock),
+        ("_os_unfair_lock_lock_with_options", unfair_lock),
+        ("_os_unfair_lock_unlock", unfair_unlock),
+        ("_os_unfair_lock_trylock", |m| {
+            let ok = MUTEXES.with(|t| t.get(m.x(0))).try_lock(false);
+            ret(m, ok as u64)
+        }),
+        ("_os_unfair_lock_assert_owner", |_| Ok(())),
+        ("_os_unfair_lock_assert_not_owner", |_| Ok(())),
+        ("_os_unfair_recursive_lock_lock_with_options", |m| {
+            MUTEXES.with(|t| t.get(m.x(0))).lock(true);
+            Ok(())
+        }),
+        ("_os_unfair_recursive_lock_unlock", unfair_unlock),
+        ("___ulock_wait", |m| {
+            let t = m.x(3);
+            ulock_wait(m, t)
+        }),
+        ("___ulock_wait2", |m| {
+            let t = m.x(3) / 1000;
+            ulock_wait(m, t)
+        }),
+        ("___ulock_wake", |m| {
+            // ULF_WAKE_ALL is 0x100.
+            let all = m.x(0) & 0x100 != 0;
+            WAITS.with(|t| t.get(m.x(1))).wake(all);
+            ret(m, 0)
+        }),
         ("_dispatch_once_f", dispatch_once_f),
-        ("_sched_yield", ok),
+        ("_sched_yield", |m| {
+            std::thread::yield_now();
+            ret(m, 0)
+        }),
+        ("_usleep", |m| {
+            std::thread::sleep(Duration::from_micros(m.x(0)));
+            ret(m, 0)
+        }),
+        ("_nanosleep", |m| {
+            std::thread::sleep(timespec(m.x(0)));
+            ret(m, 0)
+        }),
+        ("_sleep", |m| {
+            std::thread::sleep(Duration::from_secs(m.x(0) & 0xffff_ffff));
+            ret(m, 0)
+        }),
     ]
+}
+
+const EDEADLK: u64 = 11;
+const EBUSY: u64 = 16;
+const EPERM: u64 = 1;
+const ETIMEDOUT: u64 = 60;
+const MUTEX_RECURSIVE: u64 = 2;
+const MUTEX_SIG: u64 = 0x32aa_aba7;
+const RECURSIVE_MUTEX_SIG: u64 = 0x32aa_aba2;
+const ERRORCHECK_MUTEX_SIG: u64 = 0x32aa_aba1;
+
+/// The kind of mutex at `addr`, from its signature word. `mutex_init`
+/// writes the static initialisers' signatures, so both kinds read alike.
+fn mutex_kind(addr: u64) -> (bool, bool) {
+    // SAFETY: the caller passes a pthread_mutex_t.
+    let sig: u64 = unsafe { mem::read::<u64>(addr) } & 0xffff_ffff;
+    (sig == RECURSIVE_MUTEX_SIG, sig == ERRORCHECK_MUTEX_SIG)
+}
+
+fn mutex_init(m: &mut dyn Machine) -> Result<()> {
+    let (mutex, attr) = (m.x(0), m.x(1));
+    // SAFETY: the caller passes a pthread_mutex_t and maybe an attr.
+    let kind = if attr == 0 {
+        0
+    } else {
+        unsafe { mem::read::<u64>(attr + 8) }
+    };
+    let sig = match kind {
+        MUTEX_RECURSIVE => RECURSIVE_MUTEX_SIG,
+        1 => ERRORCHECK_MUTEX_SIG,
+        _ => MUTEX_SIG,
+    };
+    // SAFETY: as above.
+    unsafe { mem::write(mutex, sig) };
+    MUTEXES.with(|t| t.remove(mutex));
+    ret(m, 0)
+}
+
+fn mutex_lock(m: &mut dyn Machine) -> Result<()> {
+    let mutex = m.x(0);
+    let (recursive, errorcheck) = mutex_kind(mutex);
+    let lock = MUTEXES.with(|t| t.get(mutex));
+    if lock.lock(recursive) {
+        return ret(m, 0);
+    }
+    if errorcheck {
+        return ret(m, EDEADLK);
+    }
+    // A normal mutex locked twice by one thread waits forever on iOS.
+    Err(Trap::Crash(format!(
+        "deadlock: thread locked the mutex at {mutex:#x} it already holds"
+    )))
+}
+
+fn mutex_trylock(m: &mut dyn Machine) -> Result<()> {
+    let mutex = m.x(0);
+    let (recursive, _) = mutex_kind(mutex);
+    let ok = MUTEXES.with(|t| t.get(mutex)).try_lock(recursive);
+    ret(m, if ok { 0 } else { EBUSY })
+}
+
+fn mutex_unlock(m: &mut dyn Machine) -> Result<()> {
+    let ok = MUTEXES.with(|t| t.get(m.x(0))).unlock();
+    ret(m, if ok { 0 } else { EPERM })
+}
+
+fn rwlock_lock(m: &mut dyn Machine) -> Result<()> {
+    // Readers and writers both take the lock outright: correct, if less
+    // concurrent than iOS's.
+    MUTEXES.with(|t| t.get(m.x(0))).lock(true);
+    ret(m, 0)
+}
+
+fn unfair_lock(m: &mut dyn Machine) -> Result<()> {
+    let addr = m.x(0);
+    if MUTEXES.with(|t| t.get(addr)).lock(false) {
+        return Ok(());
+    }
+    Err(Trap::Crash(format!(
+        "os_unfair_lock at {addr:#x} locked again by its owner"
+    )))
+}
+
+fn unfair_unlock(m: &mut dyn Machine) -> Result<()> {
+    let addr = m.x(0);
+    if MUTEXES.with(|t| t.get(addr)).unlock() {
+        return Ok(());
+    }
+    Err(Trap::Crash(format!(
+        "os_unfair_lock at {addr:#x} unlocked by a thread that doesn't own it"
+    )))
+}
+
+fn timespec(p: u64) -> Duration {
+    // SAFETY: the caller passes a struct timespec.
+    let (secs, nanos): (i64, i64) = unsafe { (mem::read(p), mem::read(p + 8)) };
+    Duration::new(secs.max(0) as u64, nanos.clamp(0, 999_999_999) as u32)
+}
+
+/// An absolute `timespec` (since the epoch) as an `Instant`.
+fn timespec_deadline(p: u64) -> Instant {
+    let at = timespec(p);
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    Instant::now() + at.saturating_sub(now)
+}
+
+fn cond_wait(m: &mut dyn Machine, deadline: Option<Instant>) -> Result<()> {
+    let (cond, mutex) = (m.x(0), m.x(1));
+    let lock = MUTEXES.with(|t| t.get(mutex));
+    if !lock.owned_by_me() {
+        return ret(m, EPERM);
+    }
+    let cond = CONDS.with(|t| t.get(cond));
+    let signalled = cond.wait(&lock, deadline);
+    ret(m, if signalled { 0 } else { ETIMEDOUT })
+}
+
+fn ulock_wait(m: &mut dyn Machine, timeout_us: u64) -> Result<()> {
+    let (addr, value) = (m.x(1), m.x(2) as u32);
+    let timeout = (timeout_us != 0).then(|| Duration::from_micros(timeout_us));
+    WAITS.with(|t| t.get(addr)).wait(addr, value, timeout);
+    ret(m, 0)
+}
+
+fn pthread_create(m: &mut dyn Machine) -> Result<()> {
+    // int pthread_create(pthread_t *thread, const pthread_attr_t *attr,
+    //                    void *(*start)(void *), void *arg);
+    let (out, entry, arg) = (m.x(0), m.x(2), m.x(3));
+    let handle = mem::leak(PTHREAD_SIZE as usize);
+    let exit = EXITS.with(|t| t.get(handle));
+    let started = ThreadStart {
+        entry,
+        arg,
+        started: Box::new(move || {
+            SELF.with(|s| s.set(handle));
+            IS_MAIN.with(|i| i.set(false));
+        }),
+        finished: Box::new(move |value| {
+            *exit.value.lock().unwrap() = Some(value);
+            exit.done.notify_all();
+        }),
+    };
+    if !crate::process::spawn(started) {
+        return Err(Trap::MissingFunction(
+            "_pthread_create (the front end runs one thread)".into(),
+        ));
+    }
+    if out != 0 {
+        // SAFETY: the caller passes a pthread_t to fill in.
+        unsafe { mem::write(out, handle) };
+    }
+    ret(m, 0)
+}
+
+fn pthread_join(m: &mut dyn Machine) -> Result<()> {
+    let (thread, out) = (m.x(0), m.x(1));
+    let exit = EXITS.with(|t| t.get(thread));
+    let mut v = exit.value.lock().unwrap();
+    while v.is_none() {
+        v = exit.done.wait(v).unwrap();
+    }
+    if out != 0 {
+        // SAFETY: the caller passes a void * to fill in.
+        unsafe { mem::write(out, v.unwrap()) };
+    }
+    drop(v);
+    EXITS.with(|t| t.remove(thread));
+    ret(m, 0)
 }
 
 /// The main thread's stack: its top and size, or zeros if the loader
@@ -163,18 +434,39 @@ fn setspecific(m: &mut dyn Machine) -> Result<()> {
 }
 
 /// Runs `f(context)` once per predicate. The predicate holds 0 before, 1
-/// while running and `!0` (as Apple's does) after.
+/// while running and `!0` (as Apple's does) after. Other threads arriving
+/// meanwhile wait for the first to finish.
 fn once(m: &mut dyn Machine, predicate: u64, f: u64, args: &[u64]) -> Result<()> {
-    // SAFETY: the caller passes a predicate word.
-    let state: u64 = unsafe { mem::read(predicate) };
-    if state != 0 {
+    let done = || {
+        // SAFETY: the caller passes a predicate word.
+        let p = unsafe { &*(predicate as *const std::sync::atomic::AtomicU64) };
+        p.load(std::sync::atomic::Ordering::Acquire) == !0
+    };
+    if done() {
         return Ok(());
     }
-    // SAFETY: as above.
-    unsafe { mem::write(predicate, 1u64) };
-    m.call(f, args, &[])?;
-    // SAFETY: as above.
-    unsafe { mem::write(predicate, !0u64) };
+    // A lock per predicate, by address, serialises the first callers.
+    let lock = MUTEXES.with(|t| t.get(predicate));
+    if !lock.lock(false) {
+        return Err(Trap::Crash(format!(
+            "once predicate at {predicate:#x} used again while it runs"
+        )));
+    }
+    if !done() {
+        // SAFETY: as above.
+        unsafe { mem::write(predicate, 1u64) };
+        let r = m.call(f, args, &[]);
+        // SAFETY: as above.
+        unsafe {
+            (*(predicate as *const std::sync::atomic::AtomicU64))
+                .store(!0, std::sync::atomic::Ordering::Release)
+        };
+        lock.unlock();
+        r?;
+    } else {
+        lock.unlock();
+    }
+    MUTEXES.with(|t| t.remove(predicate));
     Ok(())
 }
 

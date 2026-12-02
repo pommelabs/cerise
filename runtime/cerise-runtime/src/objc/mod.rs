@@ -27,8 +27,8 @@
 //! after `isa`. App subclasses of those classes have their instance variables
 //! moved past it when the class is loaded, as the non-fragile ABI allows.
 
+use crate::process::RefCell;
 use std::any::Any;
-use std::cell::RefCell;
 use std::collections::HashMap;
 
 use cerise_abi::{HostFn, Machine, Result, Trap};
@@ -80,7 +80,6 @@ struct State {
     by_name: HashMap<String, Class>,
     /// Retain counts above one.
     extra_retains: HashMap<Id, u64>,
-    pool: Vec<Id>,
     cache: HashMap<(Class, Sel), Option<u64>>,
     empty_cache: u64,
     /// Protocols from images, by name.
@@ -94,8 +93,13 @@ struct State {
     method_structs: HashMap<(Class, Sel), u64>,
 }
 
-thread_local! {
+crate::process_local! {
     static STATE: RefCell<State> = RefCell::new(State::default());
+}
+
+thread_local! {
+    /// This thread's autorelease pools, innermost last.
+    static POOL: std::cell::RefCell<Vec<Id>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
@@ -730,22 +734,23 @@ fn is_static(obj: Id) -> bool {
 
 pub fn autorelease(obj: Id) -> Id {
     if obj != 0 {
-        with(|s| s.pool.push(obj));
+        POOL.with(|p| p.borrow_mut().push(obj));
     }
     obj
 }
 
 pub fn pool_push() -> u64 {
     // Tokens are pool depths plus one, so they are never zero.
-    with(|s| s.pool.len() as u64 + 1)
+    POOL.with(|p| p.borrow().len() as u64 + 1)
 }
 
 pub fn pool_pop(m: &mut dyn Machine, token: u64) -> Result<()> {
     let depth = token.saturating_sub(1) as usize;
     loop {
-        let next = with(|s| {
-            if s.pool.len() > depth {
-                s.pool.pop()
+        let next = POOL.with(|p| {
+            let mut p = p.borrow_mut();
+            if p.len() > depth {
+                p.pop()
             } else {
                 None
             }

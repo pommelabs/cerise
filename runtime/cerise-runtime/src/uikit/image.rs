@@ -26,8 +26,8 @@ impl Payload for ImageData {
     }
 }
 
-thread_local! {
-    static CLASS: std::cell::Cell<Option<Class>> = const { std::cell::Cell::new(None) };
+crate::process_local! {
+    static CLASS: crate::process::Cell<Option<Class>> = const { crate::process::Cell::new(None) };
 }
 
 fn image_class() -> Class {

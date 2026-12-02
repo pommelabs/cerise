@@ -34,8 +34,8 @@ struct Classes {
     set: Class,
 }
 
-thread_local! {
-    static CLASSES: std::cell::Cell<Option<Classes>> = const { std::cell::Cell::new(None) };
+crate::process_local! {
+    static CLASSES: crate::process::Cell<Option<Classes>> = const { crate::process::Cell::new(None) };
 }
 
 fn classes() -> Classes {

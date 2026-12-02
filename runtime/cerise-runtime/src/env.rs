@@ -1,7 +1,7 @@
 //! What the host (pomme) tells the runtime about the device and the app, and
 //! how the runtime hands frames back to it.
 
-use std::cell::RefCell;
+use std::sync::Mutex;
 
 use crate::graphics::Frame;
 
@@ -26,7 +26,7 @@ pub enum Control {
 }
 
 /// The part of pomme that shows frames and supplies input.
-pub trait FrontEnd {
+pub trait FrontEnd: Send {
     /// Called once per run-loop turn with what the screen should show.
     fn frame(&mut self, frame: &Frame) -> Control;
     /// Receives `NSLog` output and runtime warnings.
@@ -43,16 +43,21 @@ pub struct Environment {
     pub front_end: Box<dyn FrontEnd>,
 }
 
-thread_local! {
-    static ENV: RefCell<Option<Environment>> = const { RefCell::new(None) };
+crate::process_local! {
+    static ENV: Mutex<Option<Environment>> = const { Mutex::new(None) };
 }
 
 pub(crate) fn install(env: Environment) {
-    ENV.with(|e| *e.borrow_mut() = Some(env));
+    ENV.with(|e| *e.lock().unwrap() = Some(env));
 }
 
 pub(crate) fn with<R>(f: impl FnOnce(&mut Environment) -> R) -> R {
-    ENV.with(|e| f(e.borrow_mut().as_mut().expect("cerise runtime not started")))
+    ENV.with(|e| {
+        f(e.lock()
+            .unwrap()
+            .as_mut()
+            .expect("cerise runtime not started"))
+    })
 }
 
 pub fn device() -> Device {

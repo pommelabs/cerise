@@ -134,8 +134,8 @@ fn pointer_data(v: u64) -> u64 {
     p
 }
 
-thread_local! {
-    static TABLE: std::cell::OnceCell<HashMap<String, Export>> = const { std::cell::OnceCell::new() };
+crate::process_local! {
+    static TABLE: std::sync::OnceLock<HashMap<String, Export>> = const { std::sync::OnceLock::new() };
 }
 
 fn with_table<R>(f: impl FnOnce(&HashMap<String, Export>) -> R) -> R {

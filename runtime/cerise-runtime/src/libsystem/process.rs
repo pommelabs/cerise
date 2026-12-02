@@ -13,7 +13,6 @@ use crate::mem;
 pub(crate) const PAGE_SIZE: u64 = 16384;
 
 struct Cells {
-    errno: u64,
     argc: u64,
     argv: u64,
     environ: u64,
@@ -23,8 +22,12 @@ struct Cells {
 }
 
 thread_local! {
+    /// errno is per thread.
+    static ERRNO: u64 = mem::leak(8);
+}
+
+crate::process_local! {
     static CELLS: Cells = Cells {
-        errno: mem::leak(8),
         argc: mem::leak(8),
         argv: mem::leak(8),
         environ: {
@@ -56,7 +59,7 @@ fn cells<R>(f: impl FnOnce(&Cells) -> R) -> R {
 /// Sets `errno` for the app.
 pub(crate) fn set_errno(v: u64) {
     // SAFETY: the errno cell is a live 8-byte allocation.
-    cells(|c| unsafe { mem::write(c.errno, v as i32) });
+    ERRNO.with(|&e| unsafe { mem::write(e, v as i32) });
 }
 
 /// Records the app's `argc`, `argv` and `envp`, as `main` receives them,
@@ -91,7 +94,7 @@ pub(super) fn data() -> Vec<(&'static str, u64)> {
 
 pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
-        ("___error", |m| ret(m, cells(|c| c.errno))),
+        ("___error", |m| ret(m, ERRNO.with(|&e| e))),
         ("__NSGetArgc", |m| ret(m, cells(|c| c.argc))),
         ("__NSGetArgv", |m| ret(m, cells(|c| c.argv))),
         ("__NSGetEnviron", |m| ret(m, cells(|c| c.environ))),
@@ -121,8 +124,6 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_mach_absolute_time", |m| {
             ret(m, cells(|c| c.started.elapsed().as_nanos() as u64))
         }),
-        ("_nanosleep", |m| ret(m, 0)),
-        ("_usleep", |m| ret(m, 0)),
         ("_sysconf", sysconf),
         ("_getpagesize", |m| ret(m, PAGE_SIZE)),
         ("_getpid", |m| ret(m, 1)),

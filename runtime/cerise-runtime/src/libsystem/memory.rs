@@ -115,7 +115,7 @@ fn malloc_good_size(m: &mut dyn Machine) -> Result<()> {
     ret(m, size.next_multiple_of(16))
 }
 
-thread_local! {
+crate::process_local! {
     static ZONE: u64 = mem::leak(128);
 }
 

@@ -14,7 +14,7 @@
 //! 5. `sceneWillEnterForeground:`, then `sceneDidBecomeActive:`
 //! 6. the run loop: layout, `viewWillAppear:`, draw, `viewDidAppear:`
 
-use std::cell::Cell;
+use crate::process::Cell;
 
 use cerise_abi::{HostFn, Machine, Result, Trap};
 
@@ -126,21 +126,21 @@ struct Classes {
     options: Class,
 }
 
-thread_local! {
-    static CLASSES: std::cell::Cell<Option<Classes>> = const { std::cell::Cell::new(None) };
+crate::process_local! {
+    static CLASSES: crate::process::Cell<Option<Classes>> = const { crate::process::Cell::new(None) };
 }
 
 fn classes() -> Classes {
     CLASSES.with(|c| c.get()).expect("UIKit not set up")
 }
 
-thread_local! {
+crate::process_local! {
     static SHARED_APP: Cell<Id> = const { Cell::new(0) };
 }
 
 /// The string object for a session role constant.
 pub fn role_string(role: &str) -> Id {
-    thread_local! {
+    crate::process_local! {
         static ROLES: Cell<(u64, u64)> = const { Cell::new((0, 0)) };
     }
     let (app, external) = ROLES.with(|r| {
@@ -601,6 +601,10 @@ pub fn current_frame() -> Frame {
 
 /// One turn of the main run loop. Returns what the front end wants next.
 pub fn run_loop_turn(m: &mut dyn Machine) -> Result<Control> {
+    // A crash on another thread ends the app, as on iOS.
+    if let Some(trap) = crate::process::take_crash() {
+        return Err(trap);
+    }
     let token = objc::pool_push();
     let windows = visible_windows();
     let controllers: Vec<Id> = windows

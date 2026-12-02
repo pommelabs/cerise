@@ -575,7 +575,7 @@ fn wcrtomb(m: &mut dyn Machine) -> Result<()> {
     ret(m, 1)
 }
 
-thread_local! {
+crate::process_local! {
     static C_NAME: u64 = mem::leak_cstr("C");
     static LOCALE: u64 = mem::leak(64);
     static LCONV: u64 = lconv();
