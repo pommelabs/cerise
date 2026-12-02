@@ -72,7 +72,7 @@ pub(crate) fn is_block(obj: Id) -> bool {
 
 /// Adds a reference, without overflowing into the deallocating bit.
 fn latching_increment(f: &AtomicI32) {
-    let _ = f.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
+    let _ = f.try_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
         if v & REFCOUNT_MASK == REFCOUNT_MASK {
             None
         } else {
@@ -84,7 +84,7 @@ fn latching_increment(f: &AtomicI32) {
 /// Drops a reference. True when it was the last.
 fn latching_decrement(f: &AtomicI32) -> bool {
     let mut last = false;
-    let _ = f.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
+    let _ = f.try_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
         let count = v & REFCOUNT_MASK;
         if count == REFCOUNT_MASK || count == 0 {
             last = false;

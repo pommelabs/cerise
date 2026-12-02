@@ -462,11 +462,11 @@ impl Frame {
 fn read_result(m: &dyn Machine, t: &Ty, indirect: u64) -> Vec<u8> {
     let size = t.size() as usize;
     let mut f = Frame::default();
-    for i in 0..2 {
-        f.x[i] = m.x(i);
+    for (i, x) in f.x.iter_mut().take(2).enumerate() {
+        *x = m.x(i);
     }
-    for i in 0..4 {
-        f.v[i] = m.d(i).to_bits();
+    for (i, v) in f.v.iter_mut().take(4).enumerate() {
+        *v = m.d(i).to_bits();
     }
     match result_loc(t) {
         Some(loc) => f.get(&loc, t),
@@ -502,12 +502,12 @@ fn write_result(m: &mut dyn Machine, t: &Ty, bytes: &[u8], indirect: u64) {
         Some(loc) => {
             let mut f = Frame::default();
             f.put(&loc, t, bytes, &mut Vec::new());
-            for i in 0..2 {
-                m.set_x(i, f.x[i]);
+            for (i, &x) in f.x.iter().take(2).enumerate() {
+                m.set_x(i, x);
             }
             if let Loc::V(_, _, n) = loc {
-                for i in 0..n {
-                    m.set_d(i, f64::from_bits(f.v[i]));
+                for (i, &v) in f.v.iter().take(n).enumerate() {
+                    m.set_d(i, f64::from_bits(v));
                 }
             }
         }
@@ -842,18 +842,18 @@ pub(crate) fn forward(m: &mut dyn Machine, recv: Id, sel: Sel) -> Result<()> {
         sp: m.sp(),
         ..Frame::default()
     };
-    for i in 0..9 {
-        frame.x[i] = m.x(i);
+    for (i, x) in frame.x.iter_mut().take(9).enumerate() {
+        *x = m.x(i);
     }
-    for i in 0..8 {
-        frame.v[i] = m.d(i).to_bits();
+    for (i, v) in frame.v.iter_mut().take(8).enumerate() {
+        *v = m.d(i).to_bits();
     }
     let restore = |m: &mut dyn Machine, f: &Frame| {
-        for i in 0..9 {
-            m.set_x(i, f.x[i]);
+        for (i, &x) in f.x.iter().take(9).enumerate() {
+            m.set_x(i, x);
         }
-        for i in 0..8 {
-            m.set_d(i, f64::from_bits(f.v[i]));
+        for (i, &v) in f.v.iter().take(8).enumerate() {
+            m.set_d(i, f64::from_bits(v));
         }
     };
     let cls = objc::isa(recv);
