@@ -691,6 +691,9 @@ fn take_payload(obj: Id) -> Option<Box<dyn Payload>> {
 }
 
 pub fn retain(obj: Id) -> Id {
+    if crate::blocks::is_block(obj) {
+        return crate::blocks::retain(obj);
+    }
     if obj != 0 && !is_class(obj) {
         with(|s| *s.extra_retains.entry(obj).or_insert(0) += 1);
     }
@@ -709,6 +712,9 @@ fn is_class(obj: Id) -> bool {
 pub fn release(m: &mut dyn Machine, obj: Id) -> Result<()> {
     if obj == 0 || is_class(obj) || is_static(obj) {
         return Ok(());
+    }
+    if crate::blocks::is_block(obj) {
+        return crate::blocks::release(m, obj);
     }
     let last = with(|s| match s.extra_retains.get_mut(&obj) {
         Some(n) if *n > 1 => {
@@ -1053,9 +1059,9 @@ pub(crate) fn objc_move_weak(m: &mut dyn Machine) -> Result<()> {
 }
 
 pub(crate) fn objc_retain_block(m: &mut dyn Machine) -> Result<()> {
-    // Blocks are treated as immortal until block copying is implemented.
-    let v = m.x(0);
-    ret(m, v)
+    let b = m.x(0);
+    let c = crate::blocks::copy(m, b)?;
+    ret(m, c)
 }
 
 pub(crate) fn objc_get_property(m: &mut dyn Machine) -> Result<()> {

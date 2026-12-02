@@ -15,8 +15,7 @@ use cerise_abi::{HostFn, Machine, Result, Trap};
 use super::ret;
 use super::sync::{thread_id, Cond, Lock, Table, WaitQueue};
 use crate::mem;
-use crate::process::ThreadStart;
-
+use crate::process::{ThreadStart, ThreadWork};
 
 thread_local! {
     /// Values of keys beyond the thread's data slots.
@@ -76,6 +75,16 @@ fn slot(key: u64) -> Option<u64> {
 
 /// Tells the runtime where the app's main thread stack is: its highest
 /// address and its size.
+/// Marks this host thread as one of the app's secondary threads.
+/// Whether this is the app's main thread.
+pub(crate) fn is_main() -> bool {
+    IS_MAIN.with(|i| i.get())
+}
+
+pub(crate) fn mark_secondary() {
+    IS_MAIN.with(|i| i.set(false));
+}
+
 pub fn set_stack(top: u64, size: u64) {
     STACK.with(|s| s.set((top, size)));
 }
@@ -354,16 +363,18 @@ fn pthread_create(m: &mut dyn Machine) -> Result<()> {
     let handle = mem::leak(PTHREAD_SIZE as usize);
     let exit = EXITS.with(|t| t.get(handle));
     let started = ThreadStart {
-        entry,
-        arg,
         started: Box::new(move || {
             SELF.with(|s| s.set(handle));
             IS_MAIN.with(|i| i.set(false));
         }),
-        finished: Box::new(move |value| {
-            *exit.value.lock().unwrap() = Some(value);
-            exit.done.notify_all();
-        }),
+        work: ThreadWork::Guest {
+            entry,
+            arg,
+            finished: Box::new(move |value| {
+                *exit.value.lock().unwrap() = Some(value);
+                exit.done.notify_all();
+            }),
+        },
     };
     if !crate::process::spawn(started) {
         return Err(Trap::MissingFunction(
@@ -436,7 +447,7 @@ fn setspecific(m: &mut dyn Machine) -> Result<()> {
 /// Runs `f(context)` once per predicate. The predicate holds 0 before, 1
 /// while running and `!0` (as Apple's does) after. Other threads arriving
 /// meanwhile wait for the first to finish.
-fn once(m: &mut dyn Machine, predicate: u64, f: u64, args: &[u64]) -> Result<()> {
+pub(crate) fn once(m: &mut dyn Machine, predicate: u64, f: u64, args: &[u64]) -> Result<()> {
     let done = || {
         // SAFETY: the caller passes a predicate word.
         let p = unsafe { &*(predicate as *const std::sync::atomic::AtomicU64) };

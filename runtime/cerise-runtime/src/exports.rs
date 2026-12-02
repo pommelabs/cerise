@@ -150,6 +150,8 @@ fn build() -> HashMap<String, Export> {
             .into_iter()
             .chain(objc::functions())
             .chain(crate::libsystem::functions())
+            .chain(crate::blocks::functions())
+            .chain(crate::dispatch::functions())
         {
             t.insert(
                 name.to_owned(),
@@ -188,7 +190,12 @@ fn build() -> HashMap<String, Export> {
                 pointer_data(uikit::app::role_string(uikit::app::ROLE_EXTERNAL_DISPLAY)),
             ),
         ];
-        for (name, addr) in data.into_iter().chain(crate::libsystem::data()) {
+        for (name, addr) in data
+            .into_iter()
+            .chain(crate::libsystem::data())
+            .chain(crate::blocks::data())
+            .chain(crate::dispatch::data())
+        {
             t.insert(name.to_owned(), Export::Data(addr));
         }
         for name in objc::class_names() {

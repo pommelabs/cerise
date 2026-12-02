@@ -10,11 +10,11 @@ pub mod dyld;
 mod format;
 mod math;
 mod memory;
-mod process;
+pub(crate) mod process;
 mod stdio;
 mod string;
 mod sync;
-mod thread;
+pub(crate) mod thread;
 
 use cerise_abi::{HostFn, Machine, Result};
 

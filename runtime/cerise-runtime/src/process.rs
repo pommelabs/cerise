@@ -55,15 +55,27 @@ pub fn enter_new() -> Arc<Process> {
     p
 }
 
-/// A new app thread, as `pthread_create` asks for one.
+/// Runtime code given a thread's CPU.
+pub type HostWork = Box<dyn FnOnce(&mut dyn cerise_abi::Machine) -> cerise_abi::Result<()> + Send>;
+
+/// What a new app thread runs.
+pub enum ThreadWork {
+    /// A start routine in the app, called with `arg` in `x0`; its result
+    /// goes to `finished`.
+    Guest {
+        entry: u64,
+        arg: u64,
+        finished: Box<dyn FnOnce(u64) + Send>,
+    },
+    /// Runtime code that runs app code itself, such as a dispatch worker.
+    Host(HostWork),
+}
+
+/// A new app thread.
 pub struct ThreadStart {
-    /// The thread's start routine, called with `arg` in `x0`.
-    pub entry: u64,
-    pub arg: u64,
-    /// Runs on the new host thread before the start routine.
+    /// Runs on the new host thread first.
     pub started: Box<dyn FnOnce() + Send>,
-    /// Runs on the new host thread with the start routine's result.
-    pub finished: Box<dyn FnOnce(u64) + Send>,
+    pub work: ThreadWork,
 }
 
 /// Starts an app thread on a new host thread that has entered this process,
@@ -86,6 +98,21 @@ pub(crate) fn spawn(start: ThreadStart) -> bool {
     };
     spawner(start);
     true
+}
+
+crate::process_local! {
+    static ENDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+}
+
+/// Tells the runtime the app is ending: its worker threads stop waiting
+/// for work and exit.
+pub fn end() {
+    ENDING.with(|e| e.store(true, std::sync::atomic::Ordering::SeqCst));
+}
+
+/// Whether [`end`] was called.
+pub fn ending() -> bool {
+    ENDING.with(|e| e.load(std::sync::atomic::Ordering::SeqCst))
 }
 
 crate::process_local! {

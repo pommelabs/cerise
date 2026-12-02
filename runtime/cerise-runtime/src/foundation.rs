@@ -892,6 +892,8 @@ pub(crate) fn setup() {
 
     define_class("Protocol", Some(nsobject), false);
     url::setup(nsobject);
+    crate::blocks::setup(nsobject);
+    crate::dispatch::setup(nsobject);
 
     CLASSES.with(|c| {
         c.set(Some(Classes {

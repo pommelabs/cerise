@@ -15,7 +15,9 @@
 //! behaviour of public APIs, never from Apple's SDKs or runtime binaries.
 
 pub mod assets;
+pub mod blocks;
 pub mod coregraphics;
+pub mod dispatch;
 pub mod env;
 pub mod exports;
 pub mod foundation;

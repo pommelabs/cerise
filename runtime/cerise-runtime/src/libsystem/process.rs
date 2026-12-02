@@ -56,6 +56,12 @@ fn cells<R>(f: impl FnOnce(&Cells) -> R) -> R {
     CELLS.with(f)
 }
 
+/// Nanoseconds since the app started: `mach_absolute_time`, whose
+/// timebase is 1/1.
+pub(crate) fn uptime_nanos() -> u64 {
+    cells(|c| c.started.elapsed().as_nanos() as u64)
+}
+
 /// Sets `errno` for the app.
 pub(crate) fn set_errno(v: u64) {
     // SAFETY: the errno cell is a live 8-byte allocation.
@@ -121,9 +127,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_clock_gettime_nsec_np", clock_gettime_nsec),
         ("_gettimeofday", gettimeofday),
         ("_time", time),
-        ("_mach_absolute_time", |m| {
-            ret(m, cells(|c| c.started.elapsed().as_nanos() as u64))
-        }),
+        ("_mach_absolute_time", |m| ret(m, uptime_nanos())),
         ("_sysconf", sysconf),
         ("_getpagesize", |m| ret(m, PAGE_SIZE)),
         ("_getpid", |m| ret(m, 1)),
