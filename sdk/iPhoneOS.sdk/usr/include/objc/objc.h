@@ -22,18 +22,24 @@ typedef bool BOOL;
 #define YES ((BOOL)1)
 #define NO ((BOOL)0)
 #endif
+/* Null pointer constants, so they convert to any pointer type (NSError **
+ * included), not only to object pointers. */
 #ifndef nil
-#ifdef __cplusplus
+#if defined(__cplusplus) && __has_feature(cxx_nullptr)
+#define nil nullptr
+#elif defined(__cplusplus)
 #define nil __null
 #else
-#define nil ((id)0)
+#define nil ((void *)0)
 #endif
 #endif
 #ifndef Nil
-#ifdef __cplusplus
+#if defined(__cplusplus) && __has_feature(cxx_nullptr)
+#define Nil nullptr
+#elif defined(__cplusplus)
 #define Nil __null
 #else
-#define Nil ((Class)0)
+#define Nil ((void *)0)
 #endif
 #endif
 

@@ -204,8 +204,20 @@ module _c_os_lock [system] [extern_c] {
   header "os/lock.h"
   export *
 }
+module _c_os_log [system] [extern_c] {
+  header "os/log.h"
+  export *
+}
 module _c_os_object [system] [extern_c] {
   header "os/object.h"
+  export *
+}
+module _c_os_signpost [system] [extern_c] {
+  header "os/signpost.h"
+  export *
+}
+module _c_os_trace_base [system] [extern_c] {
+  header "os/trace_base.h"
   export *
 }
 module _c_poll [system] [extern_c] {

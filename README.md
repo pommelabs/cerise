@@ -42,6 +42,9 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
 - CoreFoundation, CoreGraphics geometry, Foundation and UIKit subsets
 - UserNotifications, CoreMedia and CoreVideo subsets, enough for
   Flutter.framework's public headers
+- `os/log.h` and `os/signpost.h` (unified logging and signposts), and a
+  CoreMotion subset (the motion manager and its samples), which React Native
+  libraries use
 
 The surface grows as apps in `pommelabs/conformance` hit gaps.
 
