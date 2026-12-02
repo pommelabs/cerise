@@ -27,6 +27,8 @@ inc = os.path.join(sdk, "usr", "include")
 TARGET = "arm64-apple-ios15.1"
 # Declared for source compatibility but unavailable on iOS.
 UNAVAILABLE = {"system"}
+# Defined by the linker in every image, not exported by a library.
+LINKER_DEFINED = {"__dso_handle"}
 
 DECL = re.compile(r"^[|`]-(FunctionDecl|VarDecl) 0x[0-9a-f]+ (?:prev 0x[0-9a-f]+ )?"
                   r"<[^>]*> (?:col:\d+|line:\d+:\d+|\S+:\d+:\d+)(?: used)?(?: referenced)? (\w+) '[^']*'(.*)$")
@@ -48,7 +50,7 @@ def declared(header, lang, base=inc):
         if kind == "VarDecl" and "extern" not in rest:
             continue
         names.add(name)
-    return names - UNAVAILABLE
+    return names - UNAVAILABLE - LINKER_DEFINED
 
 
 def symbols(includes, names, lang):

@@ -116,7 +116,7 @@ pub fn url(s: &str) -> Id {
     objc::autorelease(obj)
 }
 
-fn url_string(obj: Id) -> String {
+pub(crate) fn url_string(obj: Id) -> String {
     objc::try_payload(obj, |u: &mut UrlData| u.string.clone()).unwrap_or_default()
 }
 

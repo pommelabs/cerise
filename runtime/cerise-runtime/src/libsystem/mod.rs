@@ -12,6 +12,7 @@ mod math;
 mod memory;
 mod posix;
 pub(crate) mod process;
+pub mod socket;
 mod stdio;
 mod string;
 pub(crate) mod sync;
@@ -63,6 +64,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     v.extend(process::functions());
     v.extend(dyld::functions());
     v.extend(posix::functions());
+    v.extend(socket::functions());
     v
 }
 

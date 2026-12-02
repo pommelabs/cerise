@@ -24,6 +24,7 @@ const EIO: u64 = 5;
 // Darwin's `open` flags.
 const O_WRONLY: u64 = 0x1;
 const O_RDWR: u64 = 0x2;
+const O_NONBLOCK: u64 = 0x4;
 const O_APPEND: u64 = 0x8;
 const O_CREAT: u64 = 0x200;
 const O_TRUNC: u64 = 0x400;
@@ -46,6 +47,11 @@ crate::process_local! {
     static FDS: Mutex<HashMap<i32, Fd>> = Mutex::new(HashMap::new());
     /// Mapped regions: start and length.
     static MAPS: Mutex<HashMap<u64, usize>> = Mutex::new(HashMap::new());
+}
+
+/// Whether `fd` is an open file (not a socket or a standard stream).
+pub(super) fn is_open(fd: i32) -> bool {
+    FDS.with(|t| t.lock().unwrap().contains_key(&fd))
 }
 
 fn with_fd<R>(fd: i32, f: impl FnOnce(&mut Fd) -> R) -> Option<R> {
@@ -320,6 +326,9 @@ fn close(m: &mut dyn Machine) -> Result<()> {
     if (0..=2).contains(&fd) {
         return ret(m, 0);
     }
+    if super::socket::close(fd) {
+        return ret(m, 0);
+    }
     match FDS.with(|t| t.lock().unwrap().remove(&fd)) {
         Some(_) => ret(m, 0),
         None => fail(m, EBADF),
@@ -353,6 +362,12 @@ fn read(m: &mut dyn Machine) -> Result<()> {
     if fd == 0 {
         return ret(m, 0);
     }
+    if let Some(r) = super::socket::read(fd, buffer(p, n)) {
+        return match r {
+            Ok(k) => ret(m, k),
+            Err(e) => fail(m, super::socket::errno_of(&e)),
+        };
+    }
     let r = with_fd(fd, |f| read_full(&mut f.file, buffer(p, n)));
     io_result(m, r)
 }
@@ -381,6 +396,12 @@ fn write(m: &mut dyn Machine) -> Result<()> {
     let (fd, p, n) = (m.x(0) as i32, m.x(1), m.x(2) as usize);
     // SAFETY: the caller passes `n` readable bytes.
     let bytes = unsafe { mem::bytes(p, n) };
+    if let Some(r) = super::socket::write(fd, &bytes) {
+        return match r {
+            Ok(k) => ret(m, k),
+            Err(e) => fail(m, super::socket::errno_of(&e)),
+        };
+    }
     let r = write_bytes(fd, &bytes);
     io_result(m, r)
 }
@@ -594,11 +615,22 @@ fn fcntl(m: &mut dyn Machine) -> Result<()> {
     let (fd, cmd) = (m.x(0) as i32, m.x(1));
     const F_DUPFD: u64 = 0;
     const F_GETFL: u64 = 3;
+    const F_SETFL: u64 = 4;
     const F_DUPFD_CLOEXEC: u64 = 67;
     match cmd {
         F_DUPFD | F_DUPFD_CLOEXEC => {
             m.set_x(0, fd as u64);
             dup(m)
+        }
+        F_GETFL if super::socket::is_socket(fd) => {
+            let nb = super::socket::nonblocking(fd).unwrap_or(false);
+            ret(m, O_RDWR | if nb { O_NONBLOCK } else { 0 })
+        }
+        F_SETFL if super::socket::is_socket(fd) => {
+            // fcntl's third argument is variadic: on the stack.
+            let flags: u64 = unsafe { mem::read(m.sp()) };
+            super::socket::set_nonblocking(fd, flags & O_NONBLOCK != 0);
+            ret(m, 0)
         }
         F_GETFL => {
             if (0..=2).contains(&fd) {

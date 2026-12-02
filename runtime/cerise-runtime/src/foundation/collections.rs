@@ -651,6 +651,16 @@ fn array_init_with_objects(m: &mut dyn Machine) -> Result<()> {
     ret(m, obj)
 }
 
+/// `[element valueForKey:key]` for each element, nil as NSNull.
+fn collect_values(m: &mut dyn Machine, obj: Id, key: Id) -> Result<Vec<Id>> {
+    let mut out = Vec::new();
+    for e in items(obj) {
+        let v = objc::send(m, e, "valueForKey:", &[key])?;
+        out.push(if v == 0 { super::value::null() } else { v });
+    }
+    Ok(out)
+}
+
 fn array_empty(m: &mut dyn Machine) -> Result<()> {
     let cls = m.x(0);
     ret(m, objc::autorelease(new_array_of(cls, &[])))
@@ -1538,6 +1548,12 @@ pub(crate) fn setup(nsobject: Class) -> Classes {
         ("initWithObjects:", array_init_with_objects),
         ("count", count),
         ("objectAtIndex:", object_at),
+        // KVC on a collection asks each element, with NSNull for nil.
+        ("valueForKey:", |m| {
+            let (obj, key) = (m.x(0), m.x(2));
+            let v = collect_values(m, obj, key)?;
+            ret(m, array(&v))
+        }),
         ("objectAtIndexedSubscript:", object_at),
         ("firstObject", first_object),
         ("lastObject", last_object),
@@ -1754,8 +1770,18 @@ pub(crate) fn setup(nsobject: Class) -> Classes {
             let (obj, p, n) = (m.x(0), m.x(2), m.x(3));
             set_init_with(m, obj, read_ids(p, n))
         }),
+        ("initWithObjects:", |m| {
+            let (obj, first) = (m.x(0), m.x(2));
+            let list = nil_terminated(m, first);
+            set_init_with(m, obj, list)
+        }),
         ("count", count),
         ("anyObject", first_object),
+        ("valueForKey:", |m| {
+            let (obj, key) = (m.x(0), m.x(2));
+            let v = collect_values(m, obj, key)?;
+            ret(m, set(&v))
+        }),
         ("allObjects", |m| {
             let items = this_items(m);
             ret(m, array(&items))

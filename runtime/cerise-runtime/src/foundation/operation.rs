@@ -65,6 +65,9 @@ struct QueueState {
     suspended: bool,
     name: Id,
     quality: i64,
+    /// The dispatch queue set as `underlyingQueue` (retained), which
+    /// operations run on instead.
+    underlying: Id,
 }
 
 #[derive(Default)]
@@ -78,7 +81,7 @@ impl Payload for QueueData {
         let q = q.lock().unwrap();
         let mut v: Vec<Id> = q.pending.iter().chain(&q.running).copied().collect();
         v.extend(
-            [q.serial, q.concurrent, q.name]
+            [q.serial, q.concurrent, q.name, q.underlying]
                 .into_iter()
                 .filter(|&x| x != 0),
         );
@@ -119,6 +122,7 @@ fn queue_state(obj: Id) -> Arc<Mutex<QueueState>> {
         suspended: false,
         name: 0,
         quality: -1,
+        underlying: 0,
     }));
     objc::payload(obj, |d: &mut QueueData| d.0 = Some(q.clone()));
     q
@@ -239,6 +243,8 @@ fn pump(m: &mut dyn Machine, queue_obj: Id) -> Result<()> {
             s.running.push(o);
             if s.main {
                 dispatch::main_queue()
+            } else if s.underlying != 0 {
+                s.underlying
             } else if s.max == 1 {
                 s.serial
             } else {
@@ -375,6 +381,8 @@ pub(crate) fn add_host_job(queue: Id, job: dispatch::HostJob) -> Result<()> {
         let s = q.lock().unwrap();
         if s.main {
             dispatch::main_queue()
+        } else if s.underlying != 0 {
+            s.underlying
         } else if s.max == 1 {
             s.serial
         } else {
@@ -590,8 +598,13 @@ pub(crate) fn setup(nsobject: Class) {
             queue_state(obj).lock().unwrap().quality = v;
             Ok(())
         }),
-        ("underlyingQueue", |m| ret(m, 0)),
-        ("setUnderlyingQueue:", |_| Ok(())),
+        ("underlyingQueue", |m| queue_field(m, |s| s.underlying)),
+        ("setUnderlyingQueue:", |m| {
+            let (obj, q) = (m.x(0), m.x(2));
+            let q = objc::retain(q);
+            let old = std::mem::replace(&mut queue_state(obj).lock().unwrap().underlying, q);
+            objc::release(m, old)
+        }),
     ] {
         im(queue, sel, f);
     }
