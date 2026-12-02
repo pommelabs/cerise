@@ -220,6 +220,7 @@ pub(crate) fn setup() {
     ] {
         add_named_color(color, sel, c);
     }
+    setup_color(color);
 
     let font = objc::define_class("UIFont", Some(nsobject), true);
     for (sel, f) in [
@@ -265,4 +266,275 @@ pub(crate) fn setup() {
             screen,
         }))
     });
+}
+
+// ---- More of UIColor ------------------------------------------------------------
+
+/// The colour of a `UIColor` or a `CGColorRef`.
+pub fn any_color_value(obj: Id) -> Option<Color> {
+    color_value(obj).or_else(|| crate::coregraphics::color::value(obj))
+}
+
+fn rgb255(r: f64, g: f64, b: f64, a: f64) -> Color {
+    Color::rgba(r / 255.0, g / 255.0, b / 255.0, a)
+}
+
+/// The system colours in the light appearance, from Apple's published
+/// values. Dark mode isn't supported yet.
+fn system_colors() -> Vec<(&'static str, Color)> {
+    let third = 1.0 / 3.0;
+    vec![
+        (
+            "lightGrayColor",
+            Color::rgba(2.0 * third, 2.0 * third, 2.0 * third, 1.0),
+        ),
+        ("darkGrayColor", Color::rgba(third, third, third, 1.0)),
+        ("cyanColor", Color::rgba(0.0, 1.0, 1.0, 1.0)),
+        ("yellowColor", Color::rgba(1.0, 1.0, 0.0, 1.0)),
+        ("magentaColor", Color::rgba(1.0, 0.0, 1.0, 1.0)),
+        ("orangeColor", Color::rgba(1.0, 0.5, 0.0, 1.0)),
+        ("purpleColor", Color::rgba(0.5, 0.0, 0.5, 1.0)),
+        ("brownColor", Color::rgba(0.6, 0.4, 0.2, 1.0)),
+        ("lightTextColor", Color::rgba(1.0, 1.0, 1.0, 0.6)),
+        ("darkTextColor", Color::rgba(0.0, 0.0, 0.0, 1.0)),
+        ("systemRedColor", rgb255(255.0, 59.0, 48.0, 1.0)),
+        ("systemOrangeColor", rgb255(255.0, 149.0, 0.0, 1.0)),
+        ("systemYellowColor", rgb255(255.0, 204.0, 0.0, 1.0)),
+        ("systemGreenColor", rgb255(52.0, 199.0, 89.0, 1.0)),
+        ("systemMintColor", rgb255(0.0, 199.0, 190.0, 1.0)),
+        ("systemTealColor", rgb255(48.0, 176.0, 199.0, 1.0)),
+        ("systemCyanColor", rgb255(50.0, 173.0, 230.0, 1.0)),
+        ("systemBlueColor", rgb255(0.0, 122.0, 255.0, 1.0)),
+        ("systemIndigoColor", rgb255(88.0, 86.0, 214.0, 1.0)),
+        ("systemPurpleColor", rgb255(175.0, 82.0, 222.0, 1.0)),
+        ("systemPinkColor", rgb255(255.0, 45.0, 85.0, 1.0)),
+        ("systemBrownColor", rgb255(162.0, 132.0, 94.0, 1.0)),
+        ("systemGrayColor", rgb255(142.0, 142.0, 147.0, 1.0)),
+        ("systemGray2Color", rgb255(174.0, 174.0, 178.0, 1.0)),
+        ("systemGray3Color", rgb255(199.0, 199.0, 204.0, 1.0)),
+        ("systemGray4Color", rgb255(209.0, 209.0, 214.0, 1.0)),
+        ("systemGray5Color", rgb255(229.0, 229.0, 234.0, 1.0)),
+        ("systemGray6Color", rgb255(242.0, 242.0, 247.0, 1.0)),
+        ("tintColor", rgb255(0.0, 122.0, 255.0, 1.0)),
+        ("linkColor", rgb255(0.0, 122.0, 255.0, 1.0)),
+        ("secondaryLabelColor", rgb255(60.0, 60.0, 67.0, 0.6)),
+        ("tertiaryLabelColor", rgb255(60.0, 60.0, 67.0, 0.3)),
+        ("quaternaryLabelColor", rgb255(60.0, 60.0, 67.0, 0.18)),
+        ("placeholderTextColor", rgb255(60.0, 60.0, 67.0, 0.3)),
+        ("separatorColor", rgb255(60.0, 60.0, 67.0, 0.29)),
+        ("opaqueSeparatorColor", rgb255(198.0, 198.0, 200.0, 1.0)),
+        (
+            "secondarySystemBackgroundColor",
+            rgb255(242.0, 242.0, 247.0, 1.0),
+        ),
+        (
+            "tertiarySystemBackgroundColor",
+            Color::rgba(1.0, 1.0, 1.0, 1.0),
+        ),
+        (
+            "systemGroupedBackgroundColor",
+            rgb255(242.0, 242.0, 247.0, 1.0),
+        ),
+        (
+            "secondarySystemGroupedBackgroundColor",
+            Color::rgba(1.0, 1.0, 1.0, 1.0),
+        ),
+        (
+            "tertiarySystemGroupedBackgroundColor",
+            rgb255(242.0, 242.0, 247.0, 1.0),
+        ),
+        ("systemFillColor", rgb255(120.0, 120.0, 128.0, 0.2)),
+        (
+            "secondarySystemFillColor",
+            rgb255(120.0, 120.0, 128.0, 0.16),
+        ),
+        ("tertiarySystemFillColor", rgb255(118.0, 118.0, 128.0, 0.12)),
+        (
+            "quaternarySystemFillColor",
+            rgb255(116.0, 116.0, 128.0, 0.08),
+        ),
+    ]
+}
+
+fn hsb(h: f64, s: f64, v: f64, a: f64) -> Color {
+    let h = (h.rem_euclid(1.0)) * 6.0;
+    let i = h.floor();
+    let f = h - i;
+    let (p, q, t) = (v * (1.0 - s), v * (1.0 - s * f), v * (1.0 - s * (1.0 - f)));
+    let (r, g, b) = match i as i32 {
+        0 => (v, t, p),
+        1 => (q, v, p),
+        2 => (p, v, t),
+        3 => (p, q, v),
+        4 => (t, p, v),
+        _ => (v, p, q),
+    };
+    Color::rgba(r, g, b, a)
+}
+
+fn to_hsb(c: Color) -> [f64; 3] {
+    let max = c.r.max(c.g).max(c.b);
+    let min = c.r.min(c.g).min(c.b);
+    let d = max - min;
+    let s = if max > 0.0 { d / max } else { 0.0 };
+    let h = if d == 0.0 {
+        0.0
+    } else if max == c.r {
+        ((c.g - c.b) / d).rem_euclid(6.0) / 6.0
+    } else if max == c.g {
+        ((c.b - c.r) / d + 2.0) / 6.0
+    } else {
+        ((c.r - c.g) / d + 4.0) / 6.0
+    };
+    [h, s, max]
+}
+
+/// Writes `values` through the non-NULL pointers in `x2...`.
+fn write_out(m: &dyn Machine, values: &[f64]) {
+    for (i, &v) in values.iter().enumerate() {
+        let p = m.x(2 + i);
+        if p != 0 {
+            // SAFETY: the caller passes CGFloat pointers (or NULL).
+            unsafe { crate::mem::write(p, v) };
+        }
+    }
+}
+
+fn this(m: &dyn Machine) -> Color {
+    color_value(m.x(0)).unwrap_or_default()
+}
+
+fn set_this(m: &mut dyn Machine, c: Color) -> Result<()> {
+    let obj = m.x(0);
+    objc::payload(obj, |d: &mut ColorData| d.0 = c);
+    ret(m, obj)
+}
+
+fn new_ret(m: &mut dyn Machine, c: Color) -> Result<()> {
+    ret(m, objc::autorelease(new_color(c)))
+}
+
+/// `+colorWithDynamicProvider:` resolves the provider against the current
+/// traits once: the appearance doesn't change while an app runs.
+fn dynamic(m: &mut dyn Machine) -> Result<()> {
+    let block = m.x(2);
+    let traits = super::traits::default_collection();
+    crate::blocks::invoke(m, block, &[traits])?;
+    let c = color_value(m.x(0)).unwrap_or_default();
+    new_ret(m, c)
+}
+
+pub(crate) fn setup_color(color: Class) {
+    use objc::{add_class_method as cm, add_method as im};
+    for (sel, c) in system_colors() {
+        add_named_color(color, sel, c);
+    }
+    for (sel, f) in [
+        (
+            "colorWithCGColor:",
+            (|m: &mut dyn Machine| {
+                let c = crate::coregraphics::color::value(m.x(2)).unwrap_or_default();
+                new_ret(m, c)
+            }) as HostFn,
+        ),
+        ("colorWithHue:saturation:brightness:alpha:", |m| {
+            let c = hsb(m.d(0), m.d(1), m.d(2), m.d(3));
+            new_ret(m, c)
+        }),
+        ("colorWithDisplayP3Red:green:blue:alpha:", color_with_rgba),
+        ("colorWithDynamicProvider:", dynamic),
+    ] {
+        cm(color, sel, f);
+    }
+    for (sel, f) in [
+        (
+            "CGColor",
+            (|m: &mut dyn Machine| {
+                // The CGColor lives as long as the UIColor.
+                let obj = m.x(0);
+                let mut cg = crate::foundation::props::get(obj, "_cgColor");
+                if cg == 0 {
+                    cg = crate::coregraphics::color::new(this(m));
+                    crate::foundation::props::set_object(m, obj, "_cgColor", cg)?;
+                    objc::release(m, cg)?;
+                }
+                ret(m, cg)
+            }) as HostFn,
+        ),
+        ("initWithCGColor:", |m| {
+            let c = crate::coregraphics::color::value(m.x(2)).unwrap_or_default();
+            set_this(m, c)
+        }),
+        ("initWithWhite:alpha:", |m| {
+            let (w, a) = (m.d(0), m.d(1));
+            set_this(m, Color::rgba(w, w, w, a))
+        }),
+        ("initWithHue:saturation:brightness:alpha:", |m| {
+            let c = hsb(m.d(0), m.d(1), m.d(2), m.d(3));
+            set_this(m, c)
+        }),
+        ("initWithDisplayP3Red:green:blue:alpha:", color_init_rgba),
+        ("initWithDynamicProvider:", |m| {
+            let block = m.x(2);
+            let traits = super::traits::default_collection();
+            let obj = m.x(0);
+            crate::blocks::invoke(m, block, &[traits])?;
+            let c = color_value(m.x(0)).unwrap_or_default();
+            objc::payload(obj, |d: &mut ColorData| d.0 = c);
+            ret(m, obj)
+        }),
+        ("resolvedColorWithTraitCollection:", |m| {
+            let v = m.x(0);
+            ret(m, v)
+        }),
+        ("getRed:green:blue:alpha:", |m| {
+            let c = this(m);
+            write_out(m, &[c.r, c.g, c.b, c.a]);
+            ret(m, 1)
+        }),
+        ("getWhite:alpha:", |m| {
+            let c = this(m);
+            // Luma of the sRGB components.
+            let w = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+            write_out(m, &[w, c.a]);
+            ret(m, 1)
+        }),
+        ("getHue:saturation:brightness:alpha:", |m| {
+            let c = this(m);
+            let [h, s, v] = to_hsb(c);
+            write_out(m, &[h, s, v, c.a]);
+            ret(m, 1)
+        }),
+        ("colorWithAlphaComponent:", |m| {
+            let c = Color {
+                a: m.d(0),
+                ..this(m)
+            };
+            new_ret(m, c)
+        }),
+        ("alphaComponent", |m| {
+            let a = this(m).a;
+            ret_f(m, a)
+        }),
+        ("isEqual:", |m| {
+            let other = m.x(2);
+            let v = m.x(0) == other
+                || (color_value(other).is_some() && color_value(other) == color_value(m.x(0)));
+            ret(m, v as u64)
+        }),
+        ("hash", |m| {
+            let c = this(m);
+            let h = [c.r, c.g, c.b, c.a].iter().fold(0u64, |h, v| {
+                h.wrapping_mul(31).wrapping_add((v * 255.0).round() as u64)
+            });
+            ret(m, h)
+        }),
+        ("description", |m| {
+            let c = this(m);
+            let s = format!("UIExtendedSRGBColorSpace {} {} {} {}", c.r, c.g, c.b, c.a);
+            ret(m, foundation::string(&s))
+        }),
+    ] {
+        im(color, sel, f);
+    }
 }

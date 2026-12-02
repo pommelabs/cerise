@@ -5,6 +5,9 @@
 
 use cerise_abi::{HostFn, Machine, Result};
 
+pub mod animation;
+pub mod layer;
+
 use crate::foundation::runloop;
 use crate::objc::{self, Class, Id, Payload, Sel};
 
@@ -106,6 +109,8 @@ fn invalidate(m: &mut dyn Machine) -> Result<()> {
 
 pub(crate) fn setup(nsobject: Class) {
     use objc::{add_class_method as cm, add_method as im, define_class};
+    layer::setup(nsobject);
+    animation::setup(nsobject);
     let cls = define_class("CADisplayLink", Some(nsobject), true);
     cm(cls, "displayLinkWithTarget:selector:", with_target);
     for (sel, f) in [

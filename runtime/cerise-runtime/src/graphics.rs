@@ -103,6 +103,87 @@ impl Color {
     }
 }
 
+/// A path element, in points.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PathEl {
+    MoveTo(Point),
+    LineTo(Point),
+    QuadTo(Point, Point),
+    CubicTo(Point, Point, Point),
+    Close,
+}
+
+/// How a path is stroked.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Stroke {
+    pub width: f64,
+}
+
+/// A rounded rectangle's outline. `radii` are the top-left, top-right,
+/// bottom-right and bottom-left corner radii, each clamped so that
+/// adjacent corners fit, as Core Animation does.
+pub fn rounded_rect(r: Rect, radii: [f64; 4]) -> Vec<PathEl> {
+    let p = |x, y| Point { x, y };
+    if r.width <= 0.0 || r.height <= 0.0 {
+        return Vec::new();
+    }
+    // Scale all radii down together when two on one side overlap.
+    let [tl, tr, br, bl] = radii.map(|v| v.max(0.0));
+    let mut f: f64 = 1.0;
+    for (sum, len) in [
+        (tl + tr, r.width),
+        (bl + br, r.width),
+        (tl + bl, r.height),
+        (tr + br, r.height),
+    ] {
+        if sum > len {
+            f = f.min(len / sum);
+        }
+    }
+    let [tl, tr, br, bl] = [tl * f, tr * f, br * f, bl * f];
+    // The cubic approximation of a quarter circle.
+    const K: f64 = 0.552_284_749_830_793_4;
+    let (x0, y0, x1, y1) = (r.x, r.y, r.max_x(), r.max_y());
+    let mut v = vec![
+        PathEl::MoveTo(p(x0 + tl, y0)),
+        PathEl::LineTo(p(x1 - tr, y0)),
+    ];
+    if tr > 0.0 {
+        v.push(PathEl::CubicTo(
+            p(x1 - tr + tr * K, y0),
+            p(x1, y0 + tr - tr * K),
+            p(x1, y0 + tr),
+        ));
+    }
+    v.push(PathEl::LineTo(p(x1, y1 - br)));
+    if br > 0.0 {
+        v.push(PathEl::CubicTo(
+            p(x1, y1 - br + br * K),
+            p(x1 - br + br * K, y1),
+            p(x1 - br, y1),
+        ));
+    }
+    v.push(PathEl::LineTo(p(x0 + bl, y1)));
+    if bl > 0.0 {
+        v.push(PathEl::CubicTo(
+            p(x0 + bl - bl * K, y1),
+            p(x0, y1 - bl + bl * K),
+            p(x0, y1 - bl),
+        ));
+    }
+    v.push(PathEl::LineTo(p(x0, y0 + tl)));
+    if tl > 0.0 {
+        v.push(PathEl::CubicTo(
+            p(x0, y0 + tl - tl * K),
+            p(x0 + tl - tl * K, y0),
+            p(x0 + tl, y0),
+        ));
+    }
+    v.push(PathEl::Close);
+    v
+}
+
 /// One glyph of a text run, positioned on its baseline, in points.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Glyph {
@@ -152,6 +233,14 @@ pub enum DrawOp {
         size: f64,
         color: Color,
         glyphs: Vec<Glyph>,
+        clip: Option<Rect>,
+    },
+    /// Fills `path`, or strokes it when `stroke` is set.
+    Path {
+        path: Vec<PathEl>,
+        color: Color,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        stroke: Option<Stroke>,
         clip: Option<Rect>,
     },
     /// Draws `bitmap` scaled to fill `rect`, with `alpha` applied.

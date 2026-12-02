@@ -43,6 +43,8 @@ pub fn setup() {
         return;
     }
     foundation::setup();
+    coregraphics::color::setup(foundation::nsobject());
+    coregraphics::path::setup(foundation::nsobject());
     uikit::setup();
     quartzcore::setup(foundation::nsobject());
     declared::setup();

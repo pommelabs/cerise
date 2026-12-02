@@ -3,6 +3,9 @@
 
 use cerise_abi::{Machine, Result};
 
+pub mod color;
+pub mod path;
+
 use crate::graphics::Rect;
 use crate::uikit::{rect_arg, ret_rect};
 

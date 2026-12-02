@@ -854,15 +854,7 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
         return;
     }
     let rect = frame.offset(origin.x, origin.y);
-    if let Some(color) = style::color_value(background) {
-        if color.a > 0.0 {
-            ops.push(DrawOp::Fill {
-                rect,
-                color: color.with_alpha_scaled(alpha),
-                clip,
-            });
-        }
-    }
+    crate::quartzcore::layer::draw_view_background(obj, rect, background, alpha, clip, ops);
     let clip = if clips {
         match clip {
             Some(c) => Some(c.intersection(&rect).unwrap_or_default()),
@@ -881,6 +873,7 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
         x: rect.x - bounds_origin.x,
         y: rect.y - bounds_origin.y,
     };
+    crate::quartzcore::layer::draw_view_sublayers(obj, inner, alpha, clip, ops);
     for sub in subviews {
         draw(sub, inner, alpha, clip, ops);
     }
@@ -1231,8 +1224,17 @@ pub(crate) fn setup() {
         ],
     );
     crate::foundation::props::scalars(view_cls, &[("semanticContentAttribute", 0)]);
+    objc::add_class_method(view_cls, "layerClass", |m| {
+        let cls = objc::class_named("CALayer").unwrap_or(0);
+        super::ret(m, cls)
+    });
     for (sel, f) in [
         ("viewWithTag:", view_with_tag as HostFn),
+        ("layer", |m| {
+            let obj = m.x(0);
+            let l = crate::quartzcore::layer::layer_of(m, obj)?;
+            super::ret(m, l)
+        }),
         ("invalidateIntrinsicContentSize", |_| Ok(())),
         ("setMultipleTouchEnabled:", |m| {
             let v = super::bool_arg(m, 2) as u64;

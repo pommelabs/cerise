@@ -150,6 +150,8 @@ fn build() -> HashMap<String, Export> {
             .chain(crate::quartzcore::functions())
             .chain(uikit::accessibility::functions())
             .chain(cg::functions())
+            .chain(cg::color::functions())
+            .chain(cg::path::functions())
         {
             t.insert(
                 name.to_owned(),

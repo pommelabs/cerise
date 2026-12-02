@@ -24,6 +24,18 @@ enum Kind {
     Scalar,
     /// A double (`CGFloat`, `NSTimeInterval`), in `d0`.
     Double,
+    /// A `float`, in `s0`, stored as a double.
+    Float,
+}
+
+/// The `float` in the low half of a floating-point register.
+pub fn float_bits(reg: f64) -> f64 {
+    f32::from_bits(reg.to_bits() as u32) as f64
+}
+
+/// A register value holding `v` as a `float`.
+pub fn as_float_reg(v: f64) -> f64 {
+    f64::from_bits((v as f32).to_bits() as u64)
 }
 
 #[derive(Default)]
@@ -88,6 +100,8 @@ fn getter_fn(m: &mut dyn Machine) -> Result<()> {
     let v = with(|t| t.values.get(&obj).and_then(|v| v.get(&sel)).copied()).unwrap_or(default);
     if kind == Kind::Double {
         m.set_d(0, f64::from_bits(v));
+    } else if kind == Kind::Float {
+        m.set_d(0, as_float_reg(f64::from_bits(v)));
     } else {
         m.set_x(0, v);
     }
@@ -107,6 +121,7 @@ fn setter_fn(m: &mut dyn Machine) -> Result<()> {
     }
     let value = match kind {
         Kind::Double => m.d(0).to_bits(),
+        Kind::Float => float_bits(m.d(0)).to_bits(),
         Kind::Copy => {
             let v = m.x(2);
             if v == 0 {
@@ -182,6 +197,13 @@ pub fn scalars(cls: Class, props: &[(&str, u64)]) {
 pub fn doubles(cls: Class, props: &[(&str, f64)]) {
     for &(n, d) in props {
         declare(cls, n, Kind::Double, d.to_bits());
+    }
+}
+
+/// Declares `float` properties with their defaults.
+pub fn floats(cls: Class, props: &[(&str, f64)]) {
+    for &(n, d) in props {
+        declare(cls, n, Kind::Float, d.to_bits());
     }
 }
 
