@@ -1,0 +1,223 @@
+//! UIScrollView: a view whose bounds origin is its content offset.
+//!
+//! Scrolling by touch isn't wired up yet; the offset changes when the app
+//! sets it, and the delegate hears about each change.
+
+use cerise_abi::{HostFn, Machine, Result};
+
+use super::{bool_arg, point_arg, ret, ret_bool, ret_point, ret_size, size_arg, view};
+use crate::foundation::props;
+use crate::graphics::{Point, Size};
+use crate::objc::{self, Id};
+
+/// `UIScrollViewContentInsetAdjustmentNever`.
+const ADJUST_NEVER: u64 = 2;
+/// `UIScrollViewContentInsetAdjustmentAlways`.
+const ADJUST_ALWAYS: u64 = 3;
+/// `UIScrollViewDecelerationRateNormal`.
+const DECELERATION_NORMAL: f64 = 0.998;
+
+const INSET_KEYS: [&str; 4] = ["_insetTop", "_insetLeft", "_insetBottom", "_insetRight"];
+
+fn f(obj: Id, key: &str) -> f64 {
+    props::get_f64(obj, key)
+}
+
+fn set_f(obj: Id, key: &str, v: f64) {
+    props::set_raw(obj, key, v.to_bits());
+}
+
+fn insets(obj: Id) -> [f64; 4] {
+    INSET_KEYS.map(|k| f(obj, k))
+}
+
+fn ret_insets(m: &mut dyn Machine, i: [f64; 4]) -> Result<()> {
+    for (n, v) in i.into_iter().enumerate() {
+        m.set_d(n, v);
+    }
+    Ok(())
+}
+
+/// The content inset plus the parts of the safe area the adjustment
+/// behaviour adds. Automatic and scrollable-axes behaviour add the top and
+/// bottom safe area, which is what they do for a vertically scrolling view.
+fn adjusted_insets(m: &mut dyn Machine, obj: Id) -> Result<[f64; 4]> {
+    let mut i = insets(obj);
+    let behavior = props::get(obj, "contentInsetAdjustmentBehavior");
+    if behavior == ADJUST_NEVER {
+        return Ok(i);
+    }
+    objc::send(m, obj, "safeAreaInsets", &[])?;
+    let safe = [m.d(0), m.d(1), m.d(2), m.d(3)];
+    for n in 0..4 {
+        if behavior == ADJUST_ALWAYS || n % 2 == 0 {
+            i[n] += safe[n];
+        }
+    }
+    Ok(i)
+}
+
+fn offset(obj: Id) -> Point {
+    view::view(obj, |v| v.bounds_origin)
+}
+
+fn set_offset(m: &mut dyn Machine, obj: Id, p: Point) -> Result<()> {
+    if offset(obj) == p {
+        return Ok(());
+    }
+    view::view(obj, |v| {
+        v.bounds_origin = p;
+        v.needs_layout = true;
+    });
+    let delegate = props::get(obj, "delegate");
+    if delegate != 0 {
+        objc::send_if_responds(m, delegate, "scrollViewDidScroll:", &[obj])?;
+    }
+    Ok(())
+}
+
+fn pan_recognizer(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let mut gr = props::get(obj, "_pan");
+    if gr == 0 {
+        let cls = objc::class_named("UIPanGestureRecognizer").expect("UIPanGestureRecognizer");
+        gr = objc::send(m, cls, "alloc", &[])?;
+        gr = objc::send(m, gr, "initWithTarget:action:", &[0, 0])?;
+        objc::send(m, obj, "addGestureRecognizer:", &[gr])?;
+        // The view's recognizer list keeps it; this is a weak back-reference.
+        objc::release(m, gr)?;
+        props::set_raw(obj, "_pan", gr);
+    }
+    ret(m, gr)
+}
+
+pub(crate) fn setup() {
+    use objc::{add_method as im, define_class};
+    let cls = define_class("UIScrollView", Some(view::view_class()), true);
+    props::scalars(
+        cls,
+        &[
+            ("delegate", 0),
+            ("contentInsetAdjustmentBehavior", 0),
+            ("isScrollEnabled", 1),
+            ("isPagingEnabled", 0),
+            ("bounces", 1),
+            ("bouncesZoom", 1),
+            ("alwaysBounceVertical", 0),
+            ("alwaysBounceHorizontal", 0),
+            ("showsVerticalScrollIndicator", 1),
+            ("showsHorizontalScrollIndicator", 1),
+            ("isDirectionalLockEnabled", 0),
+            ("scrollsToTop", 1),
+            ("delaysContentTouches", 1),
+            ("canCancelContentTouches", 1),
+            ("keyboardDismissMode", 0),
+            ("indicatorStyle", 0),
+            ("automaticallyAdjustsScrollIndicatorInsets", 1),
+        ],
+    );
+    props::doubles(
+        cls,
+        &[
+            ("decelerationRate", DECELERATION_NORMAL),
+            ("zoomScale", 1.0),
+            ("minimumZoomScale", 1.0),
+            ("maximumZoomScale", 1.0),
+        ],
+    );
+    props::objects(cls, &["refreshControl"]);
+    // BOOL setters whose getters start with "is".
+    for sel in [
+        "setScrollEnabled:",
+        "setPagingEnabled:",
+        "setDirectionalLockEnabled:",
+    ] {
+        im(cls, sel, |m| {
+            let key = match objc::sel_name(m.x(1)).as_str() {
+                "setScrollEnabled:" => "isScrollEnabled",
+                "setPagingEnabled:" => "isPagingEnabled",
+                _ => "isDirectionalLockEnabled",
+            };
+            props::set_raw(m.x(0), key, bool_arg(m, 2) as u64);
+            Ok(())
+        });
+    }
+    for (sel, func) in [
+        (
+            "contentOffset",
+            (|m: &mut dyn Machine| {
+                let p = offset(m.x(0));
+                ret_point(m, p)
+            }) as HostFn,
+        ),
+        ("setContentOffset:", |m| {
+            let (obj, p) = (m.x(0), point_arg(m, 0));
+            set_offset(m, obj, p)
+        }),
+        // Animation isn't modelled: the offset moves at once.
+        ("setContentOffset:animated:", |m| {
+            let (obj, p) = (m.x(0), point_arg(m, 0));
+            set_offset(m, obj, p)
+        }),
+        ("contentSize", |m| {
+            let obj = m.x(0);
+            let s = Size {
+                width: f(obj, "_contentWidth"),
+                height: f(obj, "_contentHeight"),
+            };
+            ret_size(m, s)
+        }),
+        ("setContentSize:", |m| {
+            let (obj, s) = (m.x(0), size_arg(m, 0));
+            set_f(obj, "_contentWidth", s.width);
+            set_f(obj, "_contentHeight", s.height);
+            Ok(())
+        }),
+        ("contentInset", |m| {
+            let i = insets(m.x(0));
+            ret_insets(m, i)
+        }),
+        ("setContentInset:", |m| {
+            let obj = m.x(0);
+            for (n, k) in INSET_KEYS.into_iter().enumerate() {
+                set_f(obj, k, m.d(n));
+            }
+            Ok(())
+        }),
+        ("adjustedContentInset", |m| {
+            let obj = m.x(0);
+            let i = adjusted_insets(m, obj)?;
+            ret_insets(m, i)
+        }),
+        ("adjustedContentInsetDidChange", |_| Ok(())),
+        ("scrollIndicatorInsets", |m| ret_insets(m, [0.0; 4])),
+        ("setScrollIndicatorInsets:", |_| Ok(())),
+        ("verticalScrollIndicatorInsets", |m| ret_insets(m, [0.0; 4])),
+        ("setVerticalScrollIndicatorInsets:", |_| Ok(())),
+        ("horizontalScrollIndicatorInsets", |m| {
+            ret_insets(m, [0.0; 4])
+        }),
+        ("setHorizontalScrollIndicatorInsets:", |_| Ok(())),
+        ("scrollRectToVisible:animated:", |_| Ok(())),
+        ("flashScrollIndicators", |_| Ok(())),
+        ("isDragging", |m| ret_bool(m, false)),
+        ("isTracking", |m| ret_bool(m, false)),
+        ("isDecelerating", |m| ret_bool(m, false)),
+        ("isZooming", |m| ret_bool(m, false)),
+        ("isZoomBouncing", |m| ret_bool(m, false)),
+        ("panGestureRecognizer", pan_recognizer),
+        // Zooming is off unless the minimum and maximum scales differ.
+        ("pinchGestureRecognizer", |m| ret(m, 0)),
+        ("setZoomScale:animated:", |m| {
+            let (obj, v) = (m.x(0), m.d(0));
+            set_f(obj, "zoomScale", v);
+            Ok(())
+        }),
+        ("touchesShouldCancelInContentView:", |m| ret_bool(m, true)),
+        ("touchesShouldBegin:withEvent:inContentView:", |m| {
+            ret_bool(m, true)
+        }),
+    ] {
+        im(cls, sel, func);
+    }
+}

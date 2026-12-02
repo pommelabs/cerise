@@ -16,6 +16,7 @@ pub mod device;
 pub mod gestures;
 pub mod image;
 pub mod paragraph;
+pub mod scroll;
 pub mod style;
 pub mod traits;
 pub mod view;
@@ -88,6 +89,7 @@ pub(crate) fn setup() {
     view::setup();
     controls::setup();
     gestures::setup();
+    scroll::setup();
     image::setup();
     app::setup();
     device::setup();

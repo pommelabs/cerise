@@ -212,6 +212,10 @@ fn view_init_with_frame(m: &mut dyn Machine) -> Result<()> {
             v.image.get_or_insert(0);
         });
     }
+    if objc::is_kind_of(obj, "UIScrollView") {
+        // Scroll views clip their content.
+        view(obj, |v| v.clips = true);
+    }
     if objc::is_kind_of(obj, "UIWindow") {
         view(obj, |v| {
             v.window.get_or_insert_with(WindowData::default);
