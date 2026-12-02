@@ -36,6 +36,7 @@ use cerise_abi::{HostFn, Machine, Result, Trap};
 use crate::mem;
 
 mod api;
+pub(crate) use api::ehtype_id;
 pub(crate) use api::functions;
 
 pub type Id = u64;

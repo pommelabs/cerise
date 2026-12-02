@@ -46,5 +46,6 @@ pub fn start(env: env::Environment) {
     setup();
     assets::reset();
     libsystem::reset();
+    foundation::url::reset();
     env::install(env);
 }

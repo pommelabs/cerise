@@ -17,6 +17,8 @@ use cerise_abi::{Machine, Result, Trap};
 use crate::mem;
 use crate::objc::{self, Class, Id, Payload};
 
+pub mod url;
+
 const STRING_SIZE: usize = 32;
 const FLAGS_8BIT: u64 = 0x7c8;
 const FLAGS_UTF16: u64 = 0x7d0;
@@ -171,6 +173,16 @@ pub fn array(items: &[Id]) -> Id {
     }
     objc::payload(obj, |a: &mut ArrayData| a.items = items.to_vec());
     objc::autorelease(obj)
+}
+
+/// The immortal empty array that `@[]` loads from `__NSArray0__`.
+pub fn empty_array() -> Id {
+    objc::create_instance(classes().array)
+}
+
+/// The immortal empty dictionary that `@{}` loads from `__NSDictionary0__`.
+pub fn empty_dictionary() -> Id {
+    objc::create_instance(objc::class_named("NSDictionary").expect("NSDictionary is defined"))
 }
 
 /// Makes an autoreleased set, retaining its items.
@@ -879,7 +891,7 @@ pub(crate) fn setup() {
     }
 
     define_class("Protocol", Some(nsobject), false);
-    define_class("NSBundle", Some(nsobject), true);
+    url::setup(nsobject);
 
     CLASSES.with(|c| {
         c.set(Some(Classes {

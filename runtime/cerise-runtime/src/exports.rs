@@ -162,6 +162,12 @@ fn build() -> HashMap<String, Export> {
                 "___CFConstantStringClassReference",
                 foundation::constant_string_class(),
             ),
+            ("___NSArray0__", pointer_data(foundation::empty_array())),
+            (
+                "___NSDictionary0__",
+                pointer_data(foundation::empty_dictionary()),
+            ),
+            ("_OBJC_EHTYPE_id", objc::ehtype_id()),
             ("_CGRectZero", rect_data(Rect::default())),
             ("_CGRectNull", rect_data(cg::NULL)),
             ("_CGRectInfinite", rect_data(cg::INFINITE)),
