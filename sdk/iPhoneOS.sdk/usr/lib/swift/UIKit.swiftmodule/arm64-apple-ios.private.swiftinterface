@@ -2,11 +2,20 @@
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
 // swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -module-link-name swiftUIKit -language-mode 5 -O -library-level api -module-name UIKit
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import DeveloperToolsSupport
 import Foundation
 import Swift
 @_exported import UIKit
 import _Concurrency
 import _SwiftConcurrencyShims
+@available(iOS 17.0, *)
+extension UIKit::UIColor {
+  convenience public init(resource: DeveloperToolsSupport::ColorResource)
+}
+@available(iOS 17.0, *)
+extension UIKit::UIImage {
+  convenience public init(resource: DeveloperToolsSupport::ImageResource)
+}
 public func UIApplicationMain(_ argc: Swift::Int32, _ argv: Swift::UnsafeMutablePointer<Swift::UnsafeMutablePointer<Swift::Int8>>!, _ principalClassName: Swift::String?, _ delegateClassName: Swift::String?) -> Swift::Int32
 @_alwaysEmitIntoClient public func UIApplicationMain(_ argc: Swift::Int32, _ argv: Swift::UnsafeMutablePointer<Swift::UnsafeMutablePointer<Swift::CChar>?>, _ principalClassName: Swift::String?, _ delegateClassName: Swift::String?) -> Swift::Int32 {
   let cStrings = UnsafeMutableRawPointer(argv)

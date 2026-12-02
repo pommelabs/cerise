@@ -12,20 +12,13 @@
 // The computed properties (width, midY, ...) are the C functions themselves,
 // renamed by CoreGraphics.apinotes.
 //
-// While CGFloat is a typealias for Double (see swift/README.md), the Double
-// initializers would be duplicates, so they are left out.
-//
 // Not here yet: the Equatable, Codable and CustomDebugStringConvertible
 // conformances, which do live in the OS's libswiftCoreGraphics.
 
 @_exported import CoreGraphics // Clang module
 
-/// Interim: Apple's SDK has a CGFloat struct (in the CoreFoundation overlay
-/// since Swift 5.5). Once this overlay exists, the importer looks for CGFloat
-/// here instead of using the C typedef, so it must be declared. A typealias
-/// works in source but gives any API that takes a CGFloat the wrong mangled
-/// name. See swift/README.md.
-public typealias CGFloat = Double
+@_exported import CoreFoundation // the Swift overlay, which has CGFloat
+
 
 extension CGPoint {
   @_transparent
@@ -33,6 +26,11 @@ extension CGPoint {
 
   @_transparent
   public init(x: Int, y: Int) {
+    self.init(x: CGFloat(x), y: CGFloat(y))
+  }
+
+  @_transparent
+  public init(x: Double, y: Double) {
     self.init(x: CGFloat(x), y: CGFloat(y))
   }
 
@@ -47,6 +45,11 @@ extension CGSize {
     self.init(width: CGFloat(width), height: CGFloat(height))
   }
 
+  @_transparent
+  public init(width: Double, height: Double) {
+    self.init(width: CGFloat(width), height: CGFloat(height))
+  }
+
 }
 
 extension CGVector {
@@ -55,6 +58,11 @@ extension CGVector {
 
   @_transparent
   public init(dx: Int, dy: Int) {
+    self.init(dx: CGFloat(dx), dy: CGFloat(dy))
+  }
+
+  @_transparent
+  public init(dx: Double, dy: Double) {
     self.init(dx: CGFloat(dx), dy: CGFloat(dy))
   }
 
@@ -71,6 +79,11 @@ extension CGRect {
 
   @_transparent
   public init(x: Int, y: Int, width: Int, height: Int) {
+    self.init(origin: CGPoint(x: x, y: y), size: CGSize(width: width, height: height))
+  }
+
+  @_transparent
+  public init(x: Double, y: Double, width: Double, height: Double) {
     self.init(origin: CGPoint(x: x, y: y), size: CGSize(width: width, height: height))
   }
 }

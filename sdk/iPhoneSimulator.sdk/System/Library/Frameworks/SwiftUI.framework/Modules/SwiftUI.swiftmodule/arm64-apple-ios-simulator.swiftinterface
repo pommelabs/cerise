@@ -1,0 +1,440 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name SwiftUI
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+@_exported import CoreGraphics
+@_exported import DeveloperToolsSupport
+import Swift
+@_exported import SwiftUICore
+@_exported import UIKit
+import _Concurrency
+import _SwiftConcurrencyShims
+@available(iOS 13.0, *)
+extension SwiftUICore::View {
+  nonisolated public static func _makeView(view: SwiftUICore::_GraphValue<Self>, inputs: SwiftUICore::_ViewInputs) -> SwiftUICore::_ViewOutputs
+  nonisolated public static func _makeViewList(view: SwiftUICore::_GraphValue<Self>, inputs: SwiftUICore::_ViewListInputs) -> SwiftUICore::_ViewListOutputs
+  nonisolated public static func _viewListCount(inputs: SwiftUICore::_ViewListCountInputs) -> Swift::Int?
+}
+@available(iOS 13.0, *)
+extension Swift::Never : SwiftUICore::View {
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency public struct EmptyView : SwiftUICore::View {
+  nonisolated public init()
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency public struct TupleView<T> : SwiftUICore::View {
+  @_Concurrency::MainActor @preconcurrency public var value: T
+  @_Concurrency::MainActor @preconcurrency public init(_ value: T)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::ViewBuilder {
+  @_alwaysEmitIntoClient public static func buildExpression<Content>(_ content: Content) -> Content where Content : SwiftUICore::View { content }
+  @_alwaysEmitIntoClient public static func buildBlock() -> SwiftUI::EmptyView { EmptyView() }
+  @_alwaysEmitIntoClient public static func buildBlock<C0, C1>(_ c0: C0, _ c1: C1) -> SwiftUI::TupleView<(C0, C1)> where C0 : SwiftUICore::View, C1 : SwiftUICore::View {
+    TupleView((c0, c1))
+  }
+  @_alwaysEmitIntoClient public static func buildBlock<C0, C1, C2>(_ c0: C0, _ c1: C1, _ c2: C2) -> SwiftUI::TupleView<(C0, C1, C2)> where C0 : SwiftUICore::View, C1 : SwiftUICore::View, C2 : SwiftUICore::View {
+    TupleView((c0, c1, c2))
+  }
+  @_alwaysEmitIntoClient public static func buildBlock<C0, C1, C2, C3>(_ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3) -> SwiftUI::TupleView<(C0, C1, C2, C3)> where C0 : SwiftUICore::View, C1 : SwiftUICore::View, C2 : SwiftUICore::View, C3 : SwiftUICore::View {
+    TupleView((c0, c1, c2, c3))
+  }
+  @_alwaysEmitIntoClient public static func buildBlock<C0, C1, C2, C3, C4>(_ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4) -> SwiftUI::TupleView<(C0, C1, C2, C3, C4)> where C0 : SwiftUICore::View, C1 : SwiftUICore::View, C2 : SwiftUICore::View, C3 : SwiftUICore::View, C4 : SwiftUICore::View {
+    TupleView((c0, c1, c2, c3, c4))
+  }
+  @_alwaysEmitIntoClient public static func buildBlock<C0, C1, C2, C3, C4, C5>(_ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5) -> SwiftUI::TupleView<(C0, C1, C2, C3, C4, C5)> where C0 : SwiftUICore::View, C1 : SwiftUICore::View, C2 : SwiftUICore::View, C3 : SwiftUICore::View, C4 : SwiftUICore::View, C5 : SwiftUICore::View {
+    TupleView((c0, c1, c2, c3, c4, c5))
+  }
+  @_alwaysEmitIntoClient public static func buildBlock<C0, C1, C2, C3, C4, C5, C6>(_ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5, _ c6: C6) -> SwiftUI::TupleView<(C0, C1, C2, C3, C4, C5, C6)> where C0 : SwiftUICore::View, C1 : SwiftUICore::View, C2 : SwiftUICore::View, C3 : SwiftUICore::View, C4 : SwiftUICore::View, C5 : SwiftUICore::View, C6 : SwiftUICore::View {
+    TupleView((c0, c1, c2, c3, c4, c5, c6))
+  }
+  @_alwaysEmitIntoClient public static func buildBlock<C0, C1, C2, C3, C4, C5, C6, C7>(_ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5, _ c6: C6, _ c7: C7) -> SwiftUI::TupleView<(C0, C1, C2, C3, C4, C5, C6, C7)> where C0 : SwiftUICore::View, C1 : SwiftUICore::View, C2 : SwiftUICore::View, C3 : SwiftUICore::View, C4 : SwiftUICore::View, C5 : SwiftUICore::View, C6 : SwiftUICore::View, C7 : SwiftUICore::View {
+    TupleView((c0, c1, c2, c3, c4, c5, c6, c7))
+  }
+  @_alwaysEmitIntoClient public static func buildBlock<C0, C1, C2, C3, C4, C5, C6, C7, C8>(_ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5, _ c6: C6, _ c7: C7, _ c8: C8) -> SwiftUI::TupleView<(C0, C1, C2, C3, C4, C5, C6, C7, C8)> where C0 : SwiftUICore::View, C1 : SwiftUICore::View, C2 : SwiftUICore::View, C3 : SwiftUICore::View, C4 : SwiftUICore::View, C5 : SwiftUICore::View, C6 : SwiftUICore::View, C7 : SwiftUICore::View, C8 : SwiftUICore::View {
+    TupleView((c0, c1, c2, c3, c4, c5, c6, c7, c8))
+  }
+  @_alwaysEmitIntoClient public static func buildBlock<C0, C1, C2, C3, C4, C5, C6, C7, C8, C9>(_ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5, _ c6: C6, _ c7: C7, _ c8: C8, _ c9: C9) -> SwiftUI::TupleView<(C0, C1, C2, C3, C4, C5, C6, C7, C8, C9)> where C0 : SwiftUICore::View, C1 : SwiftUICore::View, C2 : SwiftUICore::View, C3 : SwiftUICore::View, C4 : SwiftUICore::View, C5 : SwiftUICore::View, C6 : SwiftUICore::View, C7 : SwiftUICore::View, C8 : SwiftUICore::View, C9 : SwiftUICore::View {
+    TupleView((c0, c1, c2, c3, c4, c5, c6, c7, c8, c9))
+  }
+}
+@available(iOS 13.0, *)
+public enum Edge : Swift::Int8, Swift::CaseIterable, Swift::Hashable, Swift::Sendable {
+  case top, leading, bottom, trailing
+  public struct Set : Swift::OptionSet, Swift::Sendable {
+    public typealias Element = SwiftUI::Edge.SwiftUI::Set
+    public let rawValue: Swift::Int8
+    public init(rawValue: Swift::Int8)
+    public init(_ e: SwiftUI::Edge)
+    public static let top: SwiftUI::Edge.SwiftUI::Set
+    public static let leading: SwiftUI::Edge.SwiftUI::Set
+    public static let bottom: SwiftUI::Edge.SwiftUI::Set
+    public static let trailing: SwiftUI::Edge.SwiftUI::Set
+    public static let all: SwiftUI::Edge.SwiftUI::Set
+    public static let horizontal: SwiftUI::Edge.SwiftUI::Set
+    public static let vertical: SwiftUI::Edge.SwiftUI::Set
+    @available(iOS 13.0, *)
+    public typealias ArrayLiteralElement = SwiftUI::Edge.SwiftUI::Set.SwiftUI::Element
+    @available(iOS 13.0, *)
+    public typealias RawValue = Swift::Int8
+  }
+  public init?(rawValue: Swift::Int8)
+  @available(iOS 13.0, *)
+  public typealias AllCases = [SwiftUI::Edge]
+  @available(iOS 13.0, *)
+  public typealias RawValue = Swift::Int8
+  nonisolated public static var allCases: [SwiftUI::Edge] {
+    get
+  }
+  public var rawValue: Swift::Int8 {
+    get
+  }
+}
+@available(iOS 13.0, *)
+public struct HorizontalAlignment : Swift::Equatable {
+  public static let leading: SwiftUI::HorizontalAlignment
+  public static let center: SwiftUI::HorizontalAlignment
+  public static let trailing: SwiftUI::HorizontalAlignment
+  public static func == (a: SwiftUI::HorizontalAlignment, b: SwiftUI::HorizontalAlignment) -> Swift::Bool
+}
+@available(iOS 13.0, *)
+public struct VerticalAlignment : Swift::Equatable {
+  public static let top: SwiftUI::VerticalAlignment
+  public static let center: SwiftUI::VerticalAlignment
+  public static let bottom: SwiftUI::VerticalAlignment
+  public static func == (a: SwiftUI::VerticalAlignment, b: SwiftUI::VerticalAlignment) -> Swift::Bool
+}
+@available(iOS 13.0, *)
+public struct Alignment : Swift::Equatable {
+  public var horizontal: SwiftUI::HorizontalAlignment
+  public var vertical: SwiftUI::VerticalAlignment
+  public init(horizontal: SwiftUI::HorizontalAlignment, vertical: SwiftUI::VerticalAlignment)
+  public static let center: SwiftUI::Alignment
+  public static let leading: SwiftUI::Alignment
+  public static let trailing: SwiftUI::Alignment
+  public static let top: SwiftUI::Alignment
+  public static let bottom: SwiftUI::Alignment
+  public static let topLeading: SwiftUI::Alignment
+  public static let topTrailing: SwiftUI::Alignment
+  public static let bottomLeading: SwiftUI::Alignment
+  public static let bottomTrailing: SwiftUI::Alignment
+  public static func == (a: SwiftUI::Alignment, b: SwiftUI::Alignment) -> Swift::Bool
+}
+@available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency public struct VStack<Content> : SwiftUICore::View where Content : SwiftUICore::View {
+  @_Concurrency::MainActor @preconcurrency public init(alignment: SwiftUI::HorizontalAlignment = .center, spacing: CoreFoundation::CGFloat? = nil, @SwiftUICore::ViewBuilder content: () -> Content)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+public struct LocalizedStringKey : Swift::Equatable, Swift::ExpressibleByStringInterpolation {
+  public init(_ value: Swift::String)
+  public init(stringLiteral value: Swift::String)
+  public init(stringInterpolation: SwiftUI::LocalizedStringKey.SwiftUI::StringInterpolation)
+  public struct StringInterpolation : Swift::StringInterpolationProtocol {
+    public init(literalCapacity: Swift::Int, interpolationCount: Swift::Int)
+    public mutating func appendLiteral(_ literal: Swift::String)
+    public mutating func appendInterpolation(_ string: Swift::String)
+    public mutating func appendInterpolation<T>(_ value: T, specifier: Swift::String) where T : SwiftUICore::_FormatSpecifiable
+    @_alwaysEmitIntoClient public mutating func appendInterpolation<T>(_ value: T) where T : SwiftUICore::_FormatSpecifiable {
+      appendInterpolation(value, specifier: _formatSpecifier(T.self))
+    }
+    @available(iOS 13.0, *)
+    public typealias StringLiteralType = Swift::String
+  }
+  public static func == (a: SwiftUI::LocalizedStringKey, b: SwiftUI::LocalizedStringKey) -> Swift::Bool
+  @available(iOS 13.0, *)
+  public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+  @available(iOS 13.0, *)
+  public typealias StringLiteralType = Swift::String
+  @available(iOS 13.0, *)
+  public typealias UnicodeScalarLiteralType = Swift::String
+}
+@available(iOS 13.0, *)
+extension Swift::Int : SwiftUICore::_FormatSpecifiable {
+}
+@available(iOS 13.0, *)
+extension Swift::Int8 : SwiftUICore::_FormatSpecifiable {
+}
+@available(iOS 13.0, *)
+extension Swift::Int16 : SwiftUICore::_FormatSpecifiable {
+}
+@available(iOS 13.0, *)
+extension Swift::Int32 : SwiftUICore::_FormatSpecifiable {
+}
+@available(iOS 13.0, *)
+extension Swift::Int64 : SwiftUICore::_FormatSpecifiable {
+}
+@available(iOS 13.0, *)
+extension Swift::UInt : SwiftUICore::_FormatSpecifiable {
+}
+@available(iOS 13.0, *)
+extension Swift::UInt8 : SwiftUICore::_FormatSpecifiable {
+}
+@available(iOS 13.0, *)
+extension Swift::UInt16 : SwiftUICore::_FormatSpecifiable {
+}
+@available(iOS 13.0, *)
+extension Swift::UInt32 : SwiftUICore::_FormatSpecifiable {
+}
+@available(iOS 13.0, *)
+extension Swift::UInt64 : SwiftUICore::_FormatSpecifiable {
+}
+@available(iOS 13.0, *)
+extension Swift::Float : SwiftUICore::_FormatSpecifiable {
+}
+@available(iOS 13.0, *)
+extension Swift::Double : SwiftUICore::_FormatSpecifiable {
+}
+@available(iOS 13.0, *)
+@usableFromInline
+@_alwaysEmitIntoClient internal func _formatSpecifier<T>(_ type: T.Type) -> Swift::String {
+  switch type {
+  case is Int.Type, is Int64.Type: return "%lld"
+  case is Int8.Type, is Int16.Type, is Int32.Type: return "%d"
+  case is UInt.Type, is UInt64.Type: return "%llu"
+  case is UInt8.Type, is UInt16.Type, is UInt32.Type: return "%u"
+  case is Float.Type, is Double.Type: return "%lf"
+  default: return "%@"
+  }
+}
+@available(iOS 13.0, *)
+public struct Font : Swift::Hashable, Swift::Sendable {
+  public static let largeTitle: SwiftUI::Font
+  public static let title: SwiftUI::Font
+  public static let headline: SwiftUI::Font
+  public static let subheadline: SwiftUI::Font
+  public static let body: SwiftUI::Font
+  public static let callout: SwiftUI::Font
+  public static let footnote: SwiftUI::Font
+  public static let caption: SwiftUI::Font
+  public static func == (a: SwiftUI::Font, b: SwiftUI::Font) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 13.0, *)
+public struct Text : Swift::Equatable, Swift::Sendable {
+  public init(_ key: SwiftUI::LocalizedStringKey, tableName: Swift::String? = nil, bundle: Foundation::Bundle? = nil, comment: Swift::StaticString? = nil)
+  public init(verbatim content: Swift::String)
+  @_disfavoredOverload public init<S>(_ content: S) where S : Swift::StringProtocol
+  public func font(_ font: SwiftUI::Font?) -> SwiftUI::Text
+  @available(iOS 17.0, *)
+  public func foregroundStyle<S>(_ style: S) -> SwiftUI::Text where S : SwiftUICore::ShapeStyle
+  public static func == (a: SwiftUI::Text, b: SwiftUI::Text) -> Swift::Bool
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Text : SwiftUICore::View {
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+public struct Image : Swift::Equatable, Swift::Sendable {
+  public init(systemName: Swift::String)
+  public init(_ name: Swift::String, bundle: Foundation::Bundle? = nil)
+  @available(iOS 17.0, *)
+  public init(_ resource: DeveloperToolsSupport::ImageResource)
+  public enum Scale : Swift::Hashable, Swift::Sendable {
+    case small, medium, large
+    public static func == (a: SwiftUI::Image.SwiftUI::Scale, b: SwiftUI::Image.SwiftUI::Scale) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public static func == (a: SwiftUI::Image, b: SwiftUI::Image) -> Swift::Bool
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Image : SwiftUICore::View {
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+public struct Color : Swift::Hashable, Swift::Sendable {
+  @available(iOS 17.0, *)
+  public init(_ resource: DeveloperToolsSupport::ColorResource)
+  public init(_ name: Swift::String, bundle: Foundation::Bundle? = nil)
+  public func opacity(_ opacity: Swift::Double) -> SwiftUI::Color
+  public static func == (a: SwiftUI::Color, b: SwiftUI::Color) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Color : SwiftUICore::ShapeStyle {
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Color : SwiftUICore::View {
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 15.0, *)
+public struct TintShapeStyle : SwiftUICore::ShapeStyle {
+  public init()
+}
+@available(iOS 15.0, *)
+extension SwiftUICore::ShapeStyle where Self == SwiftUI::TintShapeStyle {
+  @_alwaysEmitIntoClient public static var tint: SwiftUI::TintShapeStyle {
+    get { TintShapeStyle() }
+  }
+}
+@available(iOS 15.0, *)
+public struct HierarchicalShapeStyle : SwiftUICore::ShapeStyle {
+  public static let primary: SwiftUI::HierarchicalShapeStyle
+  public static let secondary: SwiftUI::HierarchicalShapeStyle
+  public static let tertiary: SwiftUI::HierarchicalShapeStyle
+  public static let quaternary: SwiftUI::HierarchicalShapeStyle
+}
+@available(iOS 15.0, *)
+extension SwiftUICore::ShapeStyle where Self == SwiftUI::HierarchicalShapeStyle {
+  @_alwaysEmitIntoClient public static var primary: SwiftUI::HierarchicalShapeStyle {
+    get { HierarchicalShapeStyle.primary }
+  }
+  @_alwaysEmitIntoClient public static var secondary: SwiftUI::HierarchicalShapeStyle {
+    get { HierarchicalShapeStyle.secondary }
+  }
+  @_alwaysEmitIntoClient public static var tertiary: SwiftUI::HierarchicalShapeStyle {
+    get { HierarchicalShapeStyle.tertiary }
+  }
+  @_alwaysEmitIntoClient public static var quaternary: SwiftUI::HierarchicalShapeStyle {
+    get { HierarchicalShapeStyle.quaternary }
+  }
+}
+@available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency public struct Button<Label> : SwiftUICore::View where Label : SwiftUICore::View {
+  @preconcurrency @_Concurrency::MainActor public init(action: @escaping @_Concurrency::MainActor () -> Swift::Void, @SwiftUICore::ViewBuilder label: () -> Label)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Button where Label == SwiftUI::Text {
+  @preconcurrency @_Concurrency::MainActor public init(_ titleKey: SwiftUI::LocalizedStringKey, action: @escaping @_Concurrency::MainActor () -> Swift::Void)
+}
+@available(iOS 15.0, *)
+public struct BorderedProminentButtonStyle : SwiftUICore::PrimitiveButtonStyle {
+  public init()
+}
+@available(iOS 15.0, *)
+extension SwiftUICore::PrimitiveButtonStyle where Self == SwiftUI::BorderedProminentButtonStyle {
+  @_alwaysEmitIntoClient public static var borderedProminent: SwiftUI::BorderedProminentButtonStyle {
+    get {
+    BorderedProminentButtonStyle()
+  }
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::View {
+  nonisolated public func padding(_ edges: SwiftUI::Edge.SwiftUI::Set = .all, _ length: CoreFoundation::CGFloat? = nil) -> some SwiftUICore::View
+  
+  nonisolated public func padding(_ length: CoreFoundation::CGFloat) -> some SwiftUICore::View
+  
+  nonisolated public func frame(width: CoreFoundation::CGFloat? = nil, height: CoreFoundation::CGFloat? = nil, alignment: SwiftUI::Alignment = .center) -> some SwiftUICore::View
+  
+  nonisolated public func frame(minWidth: CoreFoundation::CGFloat? = nil, idealWidth: CoreFoundation::CGFloat? = nil, maxWidth: CoreFoundation::CGFloat? = nil, minHeight: CoreFoundation::CGFloat? = nil, idealHeight: CoreFoundation::CGFloat? = nil, maxHeight: CoreFoundation::CGFloat? = nil, alignment: SwiftUI::Alignment = .center) -> some SwiftUICore::View
+  
+  nonisolated public func imageScale(_ scale: SwiftUI::Image.SwiftUI::Scale) -> some SwiftUICore::View
+  
+  nonisolated public func font(_ font: SwiftUI::Font?) -> some SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  nonisolated public func foregroundStyle<S>(_ style: S) -> some SwiftUICore::View where S : SwiftUICore::ShapeStyle
+  
+  @available(iOS 15.0, *)
+  nonisolated public func background<S>(_ style: S, ignoresSafeAreaEdges edges: SwiftUI::Edge.SwiftUI::Set = .all) -> some SwiftUICore::View where S : SwiftUICore::ShapeStyle
+  
+  nonisolated public func buttonStyle<S>(_ style: S) -> some SwiftUICore::View where S : SwiftUICore::PrimitiveButtonStyle
+  
+}
+@available(iOS 13.0, *)
+@propertyWrapper public struct State<Value> : SwiftUICore::DynamicProperty {
+  public init(wrappedValue value: Value)
+  public init(initialValue value: Value)
+  public var wrappedValue: Value {
+    get
+    nonmutating set
+  }
+  public var projectedValue: SwiftUI::Binding<Value> {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::State where Value : Swift::ExpressibleByNilLiteral {
+  public init()
+}
+@available(iOS 13.0, *)
+@propertyWrapper @dynamicMemberLookup public struct Binding<Value> {
+  public init(get: @escaping () -> Value, set: @escaping (Value) -> Swift::Void)
+  public static func constant(_ value: Value) -> SwiftUI::Binding<Value>
+  public var wrappedValue: Value {
+    get
+    nonmutating set
+  }
+  public var projectedValue: SwiftUI::Binding<Value> {
+    get
+  }
+  public subscript<Subject>(dynamicMember keyPath: Swift::WritableKeyPath<Value, Subject>) -> SwiftUI::Binding<Subject> {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::DynamicProperty {
+  public mutating func update()
+}
+@available(iOS 14.0, *)
+extension Swift::Never : SwiftUICore::Scene {
+}
+@available(iOS 14.0, *)
+@_Concurrency::MainActor @preconcurrency public struct WindowGroup<Content> : SwiftUICore::Scene where Content : SwiftUICore::View {
+  @_Concurrency::MainActor @preconcurrency public init(@SwiftUICore::ViewBuilder content: () -> Content)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 14.0, *)
+extension SwiftUICore::App {
+  @_Concurrency::MainActor @preconcurrency public static func main()
+}
+@available(iOS 17.0, *)
+extension DeveloperToolsSupport::Preview {
+  public init(_ name: Swift::String? = nil, traits: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits>..., body: @escaping @_Concurrency::MainActor () -> any SwiftUICore::View)
+}
+@available(iOS 17.0, *)
+@freestanding(declaration) public macro Preview(_ name: Swift::String? = nil, body: @escaping @_Concurrency::MainActor () -> any SwiftUICore::View) = #externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")
+@available(iOS 13.0, *)
+extension SwiftUI::EmptyView : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::TupleView : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::Edge : Swift::RawRepresentable {}
+@available(iOS 13.0, *)
+extension SwiftUI::VStack : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::Button : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::WindowGroup : Swift::Sendable {}

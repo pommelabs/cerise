@@ -1,0 +1,92 @@
+{
+ "main_library": {
+  "compatibility_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "current_versions": [
+   {
+    "version": "24.20.2"
+   }
+  ],
+  "exported_symbols": [
+   {
+    "data": {
+     "global": [
+      "_$s21DeveloperToolsSupport13ColorResourceVN",
+      "_$s21DeveloperToolsSupport13ImageResourceVN",
+      "_$s21DeveloperToolsSupport7PreviewV10ViewTraitsON",
+      "_$s21DeveloperToolsSupport7PreviewVN"
+     ]
+    },
+    "text": {
+     "global": [
+      "_$s21DeveloperToolsSupport12PreviewTraitVMa",
+      "_$s21DeveloperToolsSupport12PreviewTraitVMn",
+      "_$s21DeveloperToolsSupport13ColorResourceV2eeoiySbAC_ACtFZ",
+      "_$s21DeveloperToolsSupport13ColorResourceV4hash4intoys6HasherVz_tF",
+      "_$s21DeveloperToolsSupport13ColorResourceV4name6bundleACSS_So8NSBundleCtcfC",
+      "_$s21DeveloperToolsSupport13ColorResourceV9hashValueSivg",
+      "_$s21DeveloperToolsSupport13ColorResourceV9hashValueSivpMV",
+      "_$s21DeveloperToolsSupport13ColorResourceVMa",
+      "_$s21DeveloperToolsSupport13ColorResourceVMn",
+      "_$s21DeveloperToolsSupport13ColorResourceVSHAAMc",
+      "_$s21DeveloperToolsSupport13ColorResourceVSQAAMc",
+      "_$s21DeveloperToolsSupport13ImageResourceV2eeoiySbAC_ACtFZ",
+      "_$s21DeveloperToolsSupport13ImageResourceV4hash4intoys6HasherVz_tF",
+      "_$s21DeveloperToolsSupport13ImageResourceV4name6bundleACSS_So8NSBundleCtcfC",
+      "_$s21DeveloperToolsSupport13ImageResourceV9hashValueSivg",
+      "_$s21DeveloperToolsSupport13ImageResourceV9hashValueSivpMV",
+      "_$s21DeveloperToolsSupport13ImageResourceVMa",
+      "_$s21DeveloperToolsSupport13ImageResourceVMn",
+      "_$s21DeveloperToolsSupport13ImageResourceVSHAAMc",
+      "_$s21DeveloperToolsSupport13ImageResourceVSQAAMc",
+      "_$s21DeveloperToolsSupport15PreviewRegistryMp",
+      "_$s21DeveloperToolsSupport15PreviewRegistryP04makeD0AA0D0VyKFZTj",
+      "_$s21DeveloperToolsSupport15PreviewRegistryP04makeD0AA0D0VyKFZTq",
+      "_$s21DeveloperToolsSupport15PreviewRegistryP4lineSivgZTj",
+      "_$s21DeveloperToolsSupport15PreviewRegistryP4lineSivgZTq",
+      "_$s21DeveloperToolsSupport15PreviewRegistryP6columnSivgZTj",
+      "_$s21DeveloperToolsSupport15PreviewRegistryP6columnSivgZTq",
+      "_$s21DeveloperToolsSupport15PreviewRegistryP6fileIDSSvgZTj",
+      "_$s21DeveloperToolsSupport15PreviewRegistryP6fileIDSSvgZTq",
+      "_$s21DeveloperToolsSupport15PreviewRegistryP7previewAA0D0VvgZTj",
+      "_$s21DeveloperToolsSupport15PreviewRegistryP7previewAA0D0VvgZTq",
+      "_$s21DeveloperToolsSupport15PreviewRegistryPAAE7previewAA0D0VvgZ",
+      "_$s21DeveloperToolsSupport15PreviewRegistryPAAE7previewAA0D0VvpZMV",
+      "_$s21DeveloperToolsSupport15PreviewRegistryTL",
+      "_$s21DeveloperToolsSupport7PreviewV10ViewTraitsOMa",
+      "_$s21DeveloperToolsSupport7PreviewV10ViewTraitsOMn",
+      "_$s21DeveloperToolsSupport7PreviewV5_name8_contentACSSSg_ypyctcfC",
+      "_$s21DeveloperToolsSupport7PreviewVMa",
+      "_$s21DeveloperToolsSupport7PreviewVMn"
+     ]
+    }
+   }
+  ],
+  "flags": [
+   {
+    "attributes": [
+     "not_app_extension_safe"
+    ]
+   }
+  ],
+  "install_names": [
+   {
+    "name": "/System/Library/Frameworks/DeveloperToolsSupport.framework/DeveloperToolsSupport"
+   }
+  ],
+  "target_info": [
+   {
+    "min_deployment": "15.0",
+    "target": "arm64-ios-simulator"
+   },
+   {
+    "min_deployment": "15.0",
+    "target": "x86_64-ios-simulator"
+   }
+  ]
+ },
+ "tapi_tbd_version": 5
+}

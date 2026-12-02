@@ -1,0 +1,48 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name DeveloperToolsSupport
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+import Swift
+import _Concurrency
+import _SwiftConcurrencyShims
+@available(iOS 17.0, *)
+public struct ColorResource : Swift::Hashable, Swift::Sendable {
+  public init(name: Swift::String, bundle: Foundation::Bundle)
+  public static func == (a: DeveloperToolsSupport::ColorResource, b: DeveloperToolsSupport::ColorResource) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 17.0, *)
+public struct ImageResource : Swift::Hashable, Swift::Sendable {
+  public init(name: Swift::String, bundle: Foundation::Bundle)
+  public static func == (a: DeveloperToolsSupport::ImageResource, b: DeveloperToolsSupport::ImageResource) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 17.0, *)
+public struct Preview {
+  public enum ViewTraits {
+  }
+}
+@available(iOS 17.0, *)
+public struct PreviewTrait<T> {
+}
+@available(iOS 17.0, *)
+public protocol PreviewRegistry {
+  static var fileID: Swift::String { get }
+  static var line: Swift::Int { get }
+  static var column: Swift::Int { get }
+  @_Concurrency::MainActor static func makePreview() throws -> DeveloperToolsSupport::Preview
+  static var preview: DeveloperToolsSupport::Preview { get }
+}
+@available(iOS 17.0, *)
+extension DeveloperToolsSupport::PreviewRegistry {
+  public static var preview: DeveloperToolsSupport::Preview {
+    get
+  }
+}
