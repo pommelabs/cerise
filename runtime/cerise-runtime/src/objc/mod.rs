@@ -36,6 +36,7 @@ use cerise_abi::{HostFn, Machine, Result, Trap};
 use crate::mem;
 
 mod api;
+mod methods;
 pub(crate) use api::ehtype_id;
 pub(crate) use api::functions;
 
@@ -68,6 +69,8 @@ struct ClassInfo {
     /// The class object (for a metaclass: the class it describes).
     class: Class,
     methods: HashMap<Sel, u64>,
+    /// Type encodings (C strings) of the methods that have them.
+    types: HashMap<Sel, u64>,
     instance_size: u32,
     payload: bool,
 }
@@ -89,6 +92,9 @@ struct State {
     /// `objc_setAssociatedObject` values, by object and key.
     /// The bool says whether the object holds a reference to the value.
     associations: HashMap<(Id, u64), (u64, bool)>,
+    /// Objects that live for the whole run, which retain and release leave
+    /// alone (global queues, singletons, empty collections).
+    immortal: std::collections::HashSet<Id>,
     /// `Method` structures handed out, by class and selector.
     method_structs: HashMap<(Class, Sel), u64>,
 }
@@ -104,6 +110,11 @@ thread_local! {
 
 fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
     STATE.with(|s| f(&mut s.borrow_mut()))
+}
+
+/// Like [`with`], under the read lock, so threads look things up at once.
+fn read<R>(f: impl FnOnce(&State) -> R) -> R {
+    STATE.with(|s| f(&s.borrow()))
 }
 
 /// The `_objc_empty_cache` every class structure on disk points at.
@@ -280,6 +291,7 @@ pub fn define_class(name: &str, superclass: Option<Class>, payload: bool) -> Cla
                 meta: false,
                 class: cls,
                 methods: HashMap::new(),
+                types: HashMap::new(),
                 instance_size,
                 payload: payload || super_payload,
             },
@@ -292,6 +304,7 @@ pub fn define_class(name: &str, superclass: Option<Class>, payload: bool) -> Cla
                 meta: true,
                 class: cls,
                 methods: HashMap::new(),
+                types: HashMap::new(),
                 instance_size: CLASS_SIZE as u32,
                 payload: false,
             },
@@ -333,6 +346,54 @@ pub fn add_class_method(cls: Class, selector: &str, f: HostFn) {
     );
 }
 
+/// The type encoding of `sel` as `cls` (or a superclass) implements it, as
+/// a C string.
+pub fn method_types(cls: Class, sel: Sel) -> Option<u64> {
+    read(|s| {
+        let mut c = cls;
+        while let Some(info) = s.classes.get(&c) {
+            if info.methods.contains_key(&sel) {
+                return info.types.get(&sel).copied();
+            }
+            c = info.superclass;
+        }
+        None
+    })
+}
+
+/// Sets `cls`'s own implementation of `sel` (and its types, if given).
+/// Returns the implementation it had itself, if any.
+pub fn set_imp(cls: Class, sel: Sel, imp: u64, types: u64) -> Option<u64> {
+    with(|s| {
+        let info = s.classes.get_mut(&cls)?;
+        if types != 0 {
+            info.types.insert(sel, types);
+        }
+        let old = info.methods.insert(sel, imp);
+        s.cache.clear();
+        old
+    })
+}
+
+/// Whether `cls` itself (not a superclass) implements `sel`.
+pub fn has_own_method(cls: Class, sel: Sel) -> bool {
+    read(|s| {
+        s.classes
+            .get(&cls)
+            .is_some_and(|c| c.methods.contains_key(&sel))
+    })
+}
+
+/// The selectors `cls` itself implements.
+pub fn own_selectors(cls: Class) -> Vec<Sel> {
+    read(|s| {
+        s.classes
+            .get(&cls)
+            .map(|c| c.methods.keys().copied().collect())
+            .unwrap_or_default()
+    })
+}
+
 fn add_imp(cls: Class, sel: Sel, imp: u64) {
     with(|s| {
         s.classes
@@ -350,7 +411,7 @@ fn has_payload(cls: Class) -> bool {
 
 /// The implementation `cls` uses for `sel`, if any.
 pub fn lookup(cls: Class, sel: Sel) -> Option<u64> {
-    if let Some(hit) = with(|s| s.cache.get(&(cls, sel)).copied()) {
+    if let Some(hit) = read(|s| s.cache.get(&(cls, sel)).copied()) {
         return hit;
     }
     let mut c = cls;
@@ -358,7 +419,7 @@ pub fn lookup(cls: Class, sel: Sel) -> Option<u64> {
         if c == 0 {
             break None;
         }
-        let (imp, sup) = with(|s| match s.classes.get(&c) {
+        let (imp, sup) = read(|s| match s.classes.get(&c) {
             Some(info) => (info.methods.get(&sel).copied(), info.superclass),
             None => (None, 0),
         });
@@ -369,6 +430,11 @@ pub fn lookup(cls: Class, sel: Sel) -> Option<u64> {
     };
     with(|s| s.cache.insert((cls, sel), found));
     found
+}
+
+/// The crash iOS reports for a selector nothing handles.
+pub fn unrecognized_selector(recv: Id, sel: Sel) -> Trap {
+    unrecognized(recv, sel)
 }
 
 fn unrecognized(recv: Id, sel: Sel) -> Trap {
@@ -513,6 +579,7 @@ fn realize(cls: Class, image_classes: &[Class]) -> Result<()> {
                 meta: false,
                 class: cls,
                 methods: class.methods,
+                types: class.types,
                 instance_size,
                 payload: super_payload,
             },
@@ -525,6 +592,7 @@ fn realize(cls: Class, image_classes: &[Class]) -> Result<()> {
                 meta: true,
                 class: cls,
                 methods: meta_info.methods,
+                types: meta_info.types,
                 instance_size: CLASS_SIZE as u32,
                 payload: false,
             },
@@ -542,6 +610,7 @@ struct ImageClass {
     instance_start: u32,
     instance_size: u32,
     methods: HashMap<Sel, u64>,
+    types: HashMap<Sel, u64>,
     ivar_offsets: Vec<u64>,
 }
 
@@ -557,7 +626,8 @@ fn read_class(cls: Class, _meta: bool) -> Result<ImageClass> {
         let instance_size: u32 = mem::read(ro + 8);
         let name = mem::cstr(mem::read(ro + 24));
         let mut methods = HashMap::new();
-        read_methods(mem::read(ro + 32), &mut methods);
+        let mut types = HashMap::new();
+        read_methods(mem::read(ro + 32), &mut methods, &mut types);
         let mut ivar_offsets = Vec::new();
         let ivars: u64 = mem::read(ro + 48);
         if ivars != 0 {
@@ -577,6 +647,7 @@ fn read_class(cls: Class, _meta: bool) -> Result<ImageClass> {
             instance_start,
             instance_size,
             methods,
+            types,
             ivar_offsets,
         })
     }
@@ -584,7 +655,7 @@ fn read_class(cls: Class, _meta: bool) -> Result<ImageClass> {
 
 /// # Safety
 /// `list` must be 0 or a method list in a mapped image.
-unsafe fn read_methods(list: u64, out: &mut HashMap<Sel, u64>) {
+unsafe fn read_methods(list: u64, out: &mut HashMap<Sel, u64>, types: &mut HashMap<Sel, u64>) {
     if list == 0 {
         return;
     }
@@ -594,15 +665,23 @@ unsafe fn read_methods(list: u64, out: &mut HashMap<Sel, u64>) {
     let relative = flags & 0x8000_0000 != 0;
     for i in 0..count as u64 {
         let e = list + 8 + i * entsize;
-        let (name, imp) = if relative {
+        let (name, ty, imp) = if relative {
             let name_ref = (e as i64 + mem::read::<i32>(e) as i64) as u64;
+            let ty = (e as i64 + 4 + mem::read::<i32>(e + 4) as i64) as u64;
             let imp = (e as i64 + 8 + mem::read::<i32>(e + 8) as i64) as u64;
-            (mem::cstr(mem::read::<u64>(name_ref)), imp)
+            (mem::cstr(mem::read::<u64>(name_ref)), ty, imp)
         } else {
-            (mem::cstr(mem::read::<u64>(e)), mem::read::<u64>(e + 16))
+            let e8: u64 = mem::read(e + 8);
+            (mem::cstr(mem::read::<u64>(e)), e8, mem::read::<u64>(e + 16))
         };
         // Lists are searched front to back, so the first entry wins.
-        out.entry(sel(&name)).or_insert(imp);
+        let sel = sel(&name);
+        if let std::collections::hash_map::Entry::Vacant(e) = out.entry(sel) {
+            e.insert(imp);
+            if ty != 0 {
+                types.insert(sel, ty);
+            }
+        }
     }
 }
 
@@ -615,16 +694,19 @@ fn attach_category(cat: u64) -> Result<()> {
         }
         let mut instance = HashMap::new();
         let mut class = HashMap::new();
-        read_methods(mem::read(cat + 16), &mut instance);
-        read_methods(mem::read(cat + 24), &mut class);
+        let (mut instance_types, mut class_types) = (HashMap::new(), HashMap::new());
+        read_methods(mem::read(cat + 16), &mut instance, &mut instance_types);
+        read_methods(mem::read(cat + 24), &mut class, &mut class_types);
         let meta = metaclass_of(cls);
         with(|s| {
             // Category methods override the class's own.
             if let Some(info) = s.classes.get_mut(&cls) {
                 info.methods.extend(instance);
+                info.types.extend(instance_types);
             }
             if let Some(info) = s.classes.get_mut(&meta) {
                 info.methods.extend(class);
+                info.types.extend(class_types);
             }
             s.cache.clear();
         });
@@ -694,7 +776,7 @@ pub fn retain(obj: Id) -> Id {
     if crate::blocks::is_block(obj) {
         return crate::blocks::retain(obj);
     }
-    if obj != 0 && !is_class(obj) {
+    if obj != 0 && !is_class(obj) && !is_static(obj) {
         with(|s| *s.extra_retains.entry(obj).or_insert(0) += 1);
     }
     obj
@@ -735,7 +817,13 @@ pub fn release(m: &mut dyn Machine, obj: Id) -> Result<()> {
 
 /// Objects in an app image (constant strings) are never freed.
 fn is_static(obj: Id) -> bool {
-    crate::foundation::is_constant_string(obj)
+    crate::foundation::is_constant_string(obj) || read(|s| s.immortal.contains(&obj))
+}
+
+/// Makes `obj` live for the whole run: retain and release do nothing.
+pub fn make_immortal(obj: Id) -> Id {
+    with(|s| s.immortal.insert(obj));
+    obj
 }
 
 pub fn autorelease(obj: Id) -> Id {
@@ -895,9 +983,14 @@ pub(crate) fn objc_msg_send(m: &mut dyn Machine) -> Result<()> {
         }
         return Ok(());
     }
-    let imp = resolve(recv, m.x(1))?;
-    m.tail_call(imp);
-    Ok(())
+    let sel = m.x(1);
+    match lookup(isa(recv), sel) {
+        Some(imp) => {
+            m.tail_call(imp);
+            Ok(())
+        }
+        None => crate::foundation::invocation::forward(m, recv, sel),
+    }
 }
 
 fn msg_send_super(m: &mut dyn Machine, from_superclass: bool) -> Result<()> {

@@ -1278,16 +1278,10 @@ fn timer_target(
 }
 
 fn timer_block(m: &mut dyn Machine, interval: f64, repeats: bool, block: u64) -> Result<Id> {
+    let cls = timer_cls(m);
     let b = blocks::copy(m, block)?;
     let fire = date::now() + interval;
-    Ok(new_timer(
-        timer_cls(m),
-        fire,
-        interval,
-        repeats,
-        Action::Block(b),
-        0,
-    ))
+    Ok(new_timer(cls, fire, interval, repeats, Action::Block(b), 0))
 }
 
 fn schedule(m: &mut dyn Machine, t: Id) -> Result<()> {

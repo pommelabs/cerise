@@ -18,6 +18,7 @@ use crate::mem;
 use crate::objc::{self, Class, Id, Payload};
 
 pub mod date;
+pub mod invocation;
 pub mod runloop;
 pub mod thread;
 pub mod url;
@@ -180,12 +181,14 @@ pub fn array(items: &[Id]) -> Id {
 
 /// The immortal empty array that `@[]` loads from `__NSArray0__`.
 pub fn empty_array() -> Id {
-    objc::create_instance(classes().array)
+    objc::make_immortal(objc::create_instance(classes().array))
 }
 
 /// The immortal empty dictionary that `@{}` loads from `__NSDictionary0__`.
 pub fn empty_dictionary() -> Id {
-    objc::create_instance(objc::class_named("NSDictionary").expect("NSDictionary is defined"))
+    objc::make_immortal(objc::create_instance(
+        objc::class_named("NSDictionary").expect("NSDictionary is defined"),
+    ))
 }
 
 /// Makes an autoreleased set, retaining its items.
@@ -896,6 +899,7 @@ pub(crate) fn setup() {
     define_class("Protocol", Some(nsobject), false);
     url::setup(nsobject);
     date::setup(nsobject);
+    invocation::setup(nsobject);
     runloop::setup(nsobject);
     thread::setup(nsobject);
     crate::blocks::setup(nsobject);

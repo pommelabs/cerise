@@ -13,7 +13,7 @@ mod memory;
 pub(crate) mod process;
 mod stdio;
 mod string;
-mod sync;
+pub(crate) mod sync;
 pub(crate) mod thread;
 
 use cerise_abi::{HostFn, Machine, Result};

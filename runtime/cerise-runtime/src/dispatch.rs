@@ -619,7 +619,8 @@ fn get_global_queue(m: &mut dyn Machine) -> Result<()> {
         Some(id) => id,
         None => {
             let label = mem::leak_cstr(&format!("com.apple.root.qos-{identifier:#x}"));
-            let id = new_queue(classes().queue, Kind::Concurrent, label);
+            // Global queues live for the whole run, as on iOS.
+            let id = objc::make_immortal(new_queue(classes().queue, Kind::Concurrent, label));
             REGISTRY.with(|r| *r.borrow_mut().globals.entry(identifier).or_insert(id))
         }
     };
@@ -971,9 +972,8 @@ pub(crate) fn setup(nsobject: Class) {
     let main_cls = define_class("OS_dispatch_queue_main", Some(queue_cls), false);
     let group = define_class("OS_dispatch_group", Some(object), false);
     let semaphore = define_class("OS_dispatch_semaphore", Some(object), false);
-    let main = objc::create_instance(main_cls);
     // The main queue lives as long as the app.
-    objc::retain(main);
+    let main = objc::make_immortal(objc::create_instance(main_cls));
     register_queue(main, Kind::Main, mem::leak_cstr("com.apple.main-thread"));
     CLASSES.with(|c| {
         c.set(Some(Classes {

@@ -9,6 +9,12 @@ use cerise_abi::{HostFn, Machine, Result};
 use super::*;
 
 pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
+    let mut v = super::methods::functions();
+    v.extend(table());
+    v
+}
+
+fn table() -> Vec<(&'static str, HostFn)> {
     vec![
         ("_objc_getClass", objc_get_class),
         ("_objc_copyStruct", objc_copy_struct),
@@ -31,8 +37,6 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             let v = autorelease(m.x(0));
             ret(m, v)
         }),
-        ("_objc_sync_enter", |m| ret(m, 0)),
-        ("_objc_sync_exit", |m| ret(m, 0)),
         ("_objc_getAssociatedObject", objc_get_associated_object),
         ("_objc_setAssociatedObject", objc_set_associated_object),
         (
@@ -391,7 +395,7 @@ fn class_responds_to_selector(m: &mut dyn Machine) -> Result<()> {
 /// doesn't implement: calling it is an unrecognized selector.
 fn forward(m: &mut dyn Machine) -> Result<()> {
     let (recv, sel) = (m.x(0), m.x(1));
-    Err(super::unrecognized(recv, sel))
+    crate::foundation::invocation::forward(m, recv, sel)
 }
 
 fn class_get_method_implementation(m: &mut dyn Machine) -> Result<()> {
@@ -404,21 +408,40 @@ fn class_get_method_implementation(m: &mut dyn Machine) -> Result<()> {
 }
 
 /// A `Method` for `sel` in `cls` (searching superclasses): a
-/// `{ SEL name; const char *types; IMP imp }` the runtime keeps.
-fn method_struct(cls: Class, sel: Sel) -> u64 {
-    let Some(imp) = lookup(cls, sel) else {
+/// `{ SEL name; const char *types; IMP imp }` the runtime keeps, one per
+/// class that defines the method.
+pub(super) fn method_struct(cls: Class, sel: Sel) -> u64 {
+    let mut owner = cls;
+    while owner != 0 && !has_own_method(owner, sel) {
+        owner = superclass(owner);
+    }
+    if owner == 0 {
         return 0;
-    };
+    }
+    let imp = lookup(owner, sel).unwrap_or(0);
+    let types = method_types(owner, sel).unwrap_or(0);
     with(|s| {
-        *s.method_structs.entry((cls, sel)).or_insert_with(|| {
-            let p = mem::leak(24);
-            // SAFETY: a fresh 24-byte allocation.
-            unsafe {
-                mem::write(p, sel);
-                mem::write(p + 16, imp);
-            }
-            p
-        })
+        let p = *s
+            .method_structs
+            .entry((owner, sel))
+            .or_insert_with(|| mem::leak(24));
+        // SAFETY: a 24-byte Method structure the runtime owns.
+        unsafe {
+            mem::write(p, sel);
+            mem::write(p + 8, types);
+            mem::write(p + 16, imp);
+        }
+        p
+    })
+}
+
+/// The class and selector a `Method` stands for.
+pub(super) fn method_owner(method: u64) -> Option<(Class, Sel)> {
+    read(|s| {
+        s.method_structs
+            .iter()
+            .find(|&(_, &p)| p == method)
+            .map(|(&k, _)| k)
     })
 }
 
