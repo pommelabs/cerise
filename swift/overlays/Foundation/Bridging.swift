@@ -98,31 +98,55 @@ extension Substring: _ObjectiveCBridgeable {
 
 // MARK: Array
 
+// Collections bridge element by element: each element goes to Objective-C
+// with `_bridgeAnythingToObjectiveC` and comes back with a dynamic cast,
+// which bridges NSString to String and so on. (Apple's overlay may instead
+// wrap the NSArray and bridge lazily; the values are the same.)
+
 extension Array: _ObjectiveCBridgeable {
   @_semantics("convertToObjectiveC")
   public func _bridgeToObjectiveC() -> NSArray {
-    _cerisePlaceholder()
+    let objects = map { _bridgeAnythingToObjectiveC($0) }
+    return objects.withUnsafeBufferPointer {
+      NSArray(objects: $0.baseAddress, count: $0.count)
+    }
   }
 
   public static func _forceBridgeFromObjectiveC(
     _ source: NSArray,
     result: inout Array?
   ) {
-    _cerisePlaceholder()
+    result = _unconditionallyBridgeFromObjectiveC(source)
   }
 
   public static func _conditionallyBridgeFromObjectiveC(
     _ source: NSArray,
     result: inout Array?
   ) -> Bool {
-    _cerisePlaceholder()
+    var out: [Element] = []
+    out.reserveCapacity(source.count)
+    for i in 0..<source.count {
+      guard let e = source.object(at: i) as? Element else {
+        result = nil
+        return false
+      }
+      out.append(e)
+    }
+    result = out
+    return true
   }
 
   @_effects(readonly)
   public static func _unconditionallyBridgeFromObjectiveC(
     _ source: NSArray?
   ) -> Array {
-    _cerisePlaceholder()
+    guard let source else { return [] }
+    var out: [Element] = []
+    out.reserveCapacity(source.count)
+    for i in 0..<source.count {
+      out.append(source.object(at: i) as! Element)
+    }
+    return out
   }
 }
 
@@ -131,28 +155,62 @@ extension Array: _ObjectiveCBridgeable {
 extension Dictionary: _ObjectiveCBridgeable {
   @_semantics("convertToObjectiveC")
   public func _bridgeToObjectiveC() -> NSDictionary {
-    _cerisePlaceholder()
+    var keys: [AnyObject] = []
+    var values: [AnyObject] = []
+    keys.reserveCapacity(count)
+    values.reserveCapacity(count)
+    for (k, v) in self {
+      keys.append(_bridgeAnythingToObjectiveC(k))
+      values.append(_bridgeAnythingToObjectiveC(v))
+    }
+    return keys.withUnsafeBufferPointer { k in
+      values.withUnsafeBufferPointer { v in
+        // An Objective-C protocol existential is one object pointer, so
+        // the keys can be read as `NSCopying`s.
+        NSDictionary(
+          objects: v.baseAddress,
+          forKeys: UnsafeRawPointer(k.baseAddress)?.assumingMemoryBound(
+            to: NSCopying.self),
+          count: k.count)
+      }
+    }
   }
 
   public static func _forceBridgeFromObjectiveC(
     _ d: NSDictionary,
     result: inout Dictionary?
   ) {
-    _cerisePlaceholder()
+    result = _unconditionallyBridgeFromObjectiveC(d)
   }
 
   public static func _conditionallyBridgeFromObjectiveC(
     _ x: NSDictionary,
     result: inout Dictionary?
   ) -> Bool {
-    _cerisePlaceholder()
+    var out = Dictionary(minimumCapacity: x.count)
+    let keys = x.keyEnumerator()
+    while let k = keys.nextObject() {
+      guard let key = k as? Key, let value = x.object(forKey: k) as? Value else {
+        result = nil
+        return false
+      }
+      out[key] = value
+    }
+    result = out
+    return true
   }
 
   @_effects(readonly)
   public static func _unconditionallyBridgeFromObjectiveC(
     _ d: NSDictionary?
   ) -> Dictionary {
-    _cerisePlaceholder()
+    guard let d else { return [:] }
+    var out = Dictionary(minimumCapacity: d.count)
+    let keys = d.keyEnumerator()
+    while let k = keys.nextObject() {
+      out[k as! Key] = (d.object(forKey: k)! as! Value)
+    }
+    return out
   }
 }
 
@@ -161,21 +219,40 @@ extension Dictionary: _ObjectiveCBridgeable {
 extension Set: _ObjectiveCBridgeable {
   @_semantics("convertToObjectiveC")
   public func _bridgeToObjectiveC() -> NSSet {
-    _cerisePlaceholder()
+    let objects = map { _bridgeAnythingToObjectiveC($0) }
+    return objects.withUnsafeBufferPointer {
+      NSSet(objects: $0.baseAddress, count: $0.count)
+    }
   }
 
   public static func _forceBridgeFromObjectiveC(_ s: NSSet, result: inout Set?) {
-    _cerisePlaceholder()
+    result = _unconditionallyBridgeFromObjectiveC(s)
   }
 
   public static func _conditionallyBridgeFromObjectiveC(
     _ x: NSSet, result: inout Set?
   ) -> Bool {
-    _cerisePlaceholder()
+    var out = Set(minimumCapacity: x.count)
+    let items = x.objectEnumerator()
+    while let o = items.nextObject() {
+      guard let e = o as? Element else {
+        result = nil
+        return false
+      }
+      out.insert(e)
+    }
+    result = out
+    return true
   }
 
   @_effects(readonly)
   public static func _unconditionallyBridgeFromObjectiveC(_ s: NSSet?) -> Set {
-    _cerisePlaceholder()
+    guard let s else { return [] }
+    var out = Set(minimumCapacity: s.count)
+    let items = s.objectEnumerator()
+    while let o = items.nextObject() {
+      out.insert(o as! Element)
+    }
+    return out
   }
 }

@@ -27,6 +27,7 @@ pub mod error;
 pub mod exception;
 pub mod http;
 pub mod invocation;
+pub mod json;
 pub mod kvc;
 pub mod kvo;
 pub mod lock;
@@ -678,6 +679,7 @@ pub(crate) fn setup() {
     url::setup(nsobject);
     date::setup(nsobject);
     exception::setup(nsobject);
+    json::setup(nsobject);
     invocation::setup(nsobject);
     runloop::setup(nsobject);
     thread::setup(nsobject);

@@ -51,6 +51,10 @@ pub struct ContextData {
     stack: Vec<GState>,
     /// The current path, in output space.
     path: PathData,
+    /// The pixels a bitmap context draws into.
+    pub bitmap: Option<super::bitmap::Target>,
+    /// `CGContextSetTextMatrix`; the identity when unset.
+    pub(crate) text_matrix: Option<Affine>,
 }
 
 impl Payload for ContextData {
@@ -80,6 +84,15 @@ impl ContextData {
         }
         let color = self.fill_color();
         let clip = self.gs.clip;
+        if let Some(b) = &self.bitmap {
+            let polys = PathData {
+                els,
+                ..Default::default()
+            }
+            .flatten();
+            b.fill(&polys, color, clip);
+            return;
+        }
         self.ops.push(DrawOp::Path {
             path: els,
             color,
@@ -89,7 +102,7 @@ impl ContextData {
     }
 
     fn stroke_path(&mut self, els: Vec<PathEl>) {
-        if els.is_empty() {
+        if els.is_empty() || self.bitmap.is_some() {
             return;
         }
         let color = self.stroke_color();
@@ -217,6 +230,25 @@ impl ContextData {
 
     pub fn ctm(&self) -> [f64; 6] {
         self.gs.ctm.0
+    }
+
+    pub(crate) fn ctm_affine(&self) -> Affine {
+        self.gs.ctm
+    }
+
+    /// The fill colour with the context's alpha applied.
+    pub(crate) fn fill_with_alpha(&self) -> Color {
+        self.fill_color()
+    }
+
+    /// The clip, in output space.
+    pub(crate) fn clip(&self) -> Option<Rect> {
+        self.gs.clip
+    }
+
+    /// Replaces the clip, in output space.
+    pub(crate) fn clip_rect_output(&mut self, r: Option<Rect>) {
+        self.gs.clip = r;
     }
 }
 
@@ -509,7 +541,19 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_CGContextSetShadowWithColor", |_| Ok(())),
         ("_CGContextSetTextDrawingMode", |_| Ok(())),
         ("_CGContextSetCharacterSpacing", |_| Ok(())),
-        ("_CGContextSetTextMatrix", |_| Ok(())),
+        ("_CGContextSetTextMatrix", |m| {
+            let t = Affine::at(m.x(1));
+            edit(m, |d| d.text_matrix = Some(t))
+        }),
+        ("_CGContextGetTextMatrix", |m| {
+            let t = with(m.x(0), |d| d.text_matrix.unwrap_or(Affine::IDENTITY))
+                .unwrap_or(Affine::IDENTITY);
+            // A CGAffineTransform is returned through x8.
+            write_affine(m.x(8), &t);
+            Ok(())
+        }),
+        ("_CGContextSetAllowsFontSubpixelPositioning", |_| Ok(())),
+        ("_CGContextSetAllowsFontSubpixelQuantization", |_| Ok(())),
         ("_CGContextSetTextPosition", |_| Ok(())),
         ("_CGContextBeginTransparencyLayer", |_| Ok(())),
         ("_CGContextBeginTransparencyLayerWithRect", |_| Ok(())),
@@ -550,9 +594,19 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
                 d.gs.line_width = saved;
             })
         }),
-        // A recording can't erase what is under it; the backing store
-        // starts out clear, so clearing leaves what was there.
-        ("_CGContextClearRect", |_| Ok(())),
+        // A bitmap context zeroes the pixels. A recording can't erase what
+        // is under it; the backing store starts out clear, so clearing
+        // leaves what was there.
+        ("_CGContextClearRect", |m| {
+            let r = rect_arg(m, 0);
+            edit(m, |d| {
+                if let Some(b) = &d.bitmap {
+                    let mut p = PathData::default();
+                    p.add_rect(&d.gs.ctm, r.standardized());
+                    b.clear(p.bounds(true));
+                }
+            })
+        }),
         ("_CGContextFillEllipseInRect", |m| {
             let r = rect_arg(m, 0);
             edit(m, |d| {

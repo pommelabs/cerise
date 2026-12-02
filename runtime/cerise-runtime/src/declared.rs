@@ -35,7 +35,6 @@ const CLASSES: &[(&str, &str)] = &[
     ("NSHTTPURLResponse", "NSURLResponse"),
     ("NSHashTable", "NSObject"),
     ("NSMapTable", "NSObject"),
-    ("NSJSONSerialization", "NSObject"),
     ("NSLocale", "NSObject"),
     ("NSLock", "NSObject"),
     ("NSRecursiveLock", "NSObject"),

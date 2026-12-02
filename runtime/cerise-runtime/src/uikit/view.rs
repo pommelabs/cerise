@@ -1499,6 +1499,11 @@ pub(crate) fn setup_extras() {
     use objc::add_method as im;
     let view_cls = view_class();
     props::objects(view_cls, &["hoverStyle"]);
+    props::copies(view_cls, &["restorationIdentifier"]);
+    if let Some(vc) = objc::class_named("UIViewController") {
+        props::copies(vc, &["restorationIdentifier"]);
+        props::objects(vc, &["restorationClass"]);
+    }
     props::scalars(
         view_cls,
         &[("isOpaque", 1), ("clearsContextBeforeDrawing", 1)],

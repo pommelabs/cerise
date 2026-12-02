@@ -181,12 +181,16 @@ fn parse(d: &[u8]) -> Option<Archive> {
 fn geometry(v: Option<&Value>) -> Vec<f64> {
     match v {
         Some(Value::Data(d)) if d.first() == Some(&7) => d[1..]
-            .chunks_exact(8)
-            .map(|c| f64::from_le_bytes(c.try_into().unwrap()))
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|c| f64::from_le_bytes(*c))
             .collect(),
         Some(Value::Data(d)) if d.first() == Some(&6) => d[1..]
-            .chunks_exact(4)
-            .map(|c| f32::from_le_bytes(c.try_into().unwrap()) as f64)
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| f32::from_le_bytes(*c) as f64)
             .collect(),
         _ => Vec::new(),
     }

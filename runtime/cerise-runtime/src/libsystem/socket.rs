@@ -43,11 +43,11 @@ const EAFNOSUPPORT: u64 = 47;
 const EPROTONOSUPPORT: u64 = 43;
 const EIO: u64 = 5;
 
-const POLLIN: u16 = 0x1;
-const POLLOUT: u16 = 0x4;
-const POLLERR: u16 = 0x8;
-const POLLHUP: u16 = 0x10;
-const POLLNVAL: u16 = 0x20;
+pub(super) const POLLIN: u16 = 0x1;
+pub(super) const POLLOUT: u16 = 0x4;
+pub(super) const POLLERR: u16 = 0x8;
+pub(super) const POLLHUP: u16 = 0x10;
+pub(super) const POLLNVAL: u16 = 0x20;
 
 /// An open socket.
 struct Sock {
@@ -595,7 +595,13 @@ fn getsockopt(m: &mut dyn Machine) -> Result<()> {
 // ---- Readiness: poll and select -----------------------------------------------------------
 
 /// What `fd` is ready for now (`POLL*` bits), without blocking.
-fn readiness(fd: i32, want: u16) -> u16 {
+pub(super) fn readiness(fd: i32, want: u16) -> u16 {
+    if let Some((r, w, hup, _)) = super::pipe::readiness(fd) {
+        let bits = if r { POLLIN } else { 0 }
+            | if w { POLLOUT } else { 0 }
+            | if hup { POLLHUP } else { 0 };
+        return bits & (want | POLLHUP);
+    }
     let Some(s) = get(fd) else {
         return if super::posix::is_open(fd) || (0..=2).contains(&fd) {
             // Files are always ready.
@@ -654,7 +660,7 @@ fn readiness(fd: i32, want: u16) -> u16 {
 }
 
 /// Waits until `check` finds something ready or `timeout` passes.
-fn wait_until(timeout: Option<Duration>, mut check: impl FnMut() -> usize) -> usize {
+pub(super) fn wait_until(timeout: Option<Duration>, mut check: impl FnMut() -> usize) -> usize {
     let deadline = timeout.map(|t| Instant::now() + t);
     let mut nap = Duration::from_micros(200);
     loop {

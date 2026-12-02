@@ -7,9 +7,14 @@
 //! thread runs on its own host thread, so locks and waits are real.
 
 pub mod dyld;
+mod extra;
 mod format;
+mod fs;
+mod jump;
+mod kqueue;
 mod math;
 mod memory;
+mod pipe;
 mod posix;
 pub(crate) mod process;
 pub mod socket;
@@ -64,6 +69,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     v.extend(process::functions());
     v.extend(dyld::functions());
     v.extend(posix::functions());
+    v.extend(fs::functions());
+    v.extend(extra::functions());
+    v.extend(kqueue::functions());
+    v.extend(pipe::functions());
     v.extend(socket::functions());
     v
 }
@@ -75,6 +84,7 @@ pub(crate) fn data() -> Vec<(&'static str, u64)> {
     v.extend(process::data());
     v.extend(string::data());
     v.extend(posix::data());
+    v.extend(jump::data());
     v
 }
 

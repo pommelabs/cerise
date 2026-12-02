@@ -224,6 +224,16 @@ fn draw_box(
     if layer == 0 {
         return;
     }
+    // Contents rendered with Metal into an IOSurface.
+    let contents = props::get(layer, "contents");
+    if let Some(bitmap) = crate::metal::surface::contents_bitmap(contents) {
+        ops.push(DrawOp::Image {
+            rect,
+            bitmap,
+            alpha,
+            clip,
+        });
+    }
     let width = f(layer, "borderWidth");
     let border = props::get(layer, "borderColor");
     // The default border colour is opaque black.

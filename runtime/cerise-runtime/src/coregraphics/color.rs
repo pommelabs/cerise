@@ -85,6 +85,15 @@ fn model(space: Id) -> Model {
     objc::try_payload(space, |d: &mut SpaceRef| d.0).unwrap_or_default()
 }
 
+/// The number of colour components of a colour space.
+pub(crate) fn components_of(space: Id) -> usize {
+    if model(space) == Model::Gray {
+        1
+    } else {
+        3
+    }
+}
+
 fn ret(m: &mut dyn Machine, v: u64) -> Result<()> {
     m.set_x(0, v);
     Ok(())
@@ -199,6 +208,25 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
                 spaces().0
             };
             ret(m, v)
+        }),
+        ("_CGColorSpaceCreateICCBased", |m| ret(m, spaces().0)),
+        ("_CGColorSpaceCreateICCData", |m| ret(m, spaces().0)),
+        ("_CGColorSpaceCreateWithICCData", |m| ret(m, spaces().0)),
+        ("_CGColorSpaceGetName", |m| {
+            let name = if model(m.x(0)) == Model::Gray {
+                "kCGColorSpaceGenericGrayGamma2_2"
+            } else {
+                "kCGColorSpaceSRGB"
+            };
+            ret(m, crate::foundation::static_string(name))
+        }),
+        ("_CGColorSpaceCopyName", |m| {
+            let name = if model(m.x(0)) == Model::Gray {
+                "kCGColorSpaceGenericGrayGamma2_2"
+            } else {
+                "kCGColorSpaceSRGB"
+            };
+            ret(m, crate::foundation::new_string(name))
         }),
         ("_CGColorSpaceRetain", |m| {
             let v = m.x(0);
