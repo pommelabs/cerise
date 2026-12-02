@@ -56,7 +56,7 @@ fn para_style(ps: Id) -> ParaStyle {
 /// Helvetica 12 on iOS; the system face stands in for it.
 pub fn char_style(attrs: Id) -> CharStyle {
     let mut s = CharStyle {
-        face: Face::SystemRegular,
+        face: Face::REGULAR,
         size: 12.0,
         color: Color::rgba(0.0, 0.0, 0.0, 1.0),
         kern: 0.0,
@@ -758,11 +758,11 @@ fn setup_layout_manager(nsobject: Class) {
             Ok(())
         }),
         ("defaultLineHeightForFont:", |m| {
-            let (face, size) = style::font_value(m.x(2)).unwrap_or((Face::SystemRegular, 12.0));
+            let (face, size) = style::font_value(m.x(2)).unwrap_or((Face::REGULAR, 12.0));
             ret_f(m, text::line_metrics(face, size).line_height.ceil())
         }),
         ("defaultBaselineOffsetForFont:", |m| {
-            let (face, size) = style::font_value(m.x(2)).unwrap_or((Face::SystemRegular, 12.0));
+            let (face, size) = style::font_value(m.x(2)).unwrap_or((Face::REGULAR, 12.0));
             ret_f(m, text::line_metrics(face, size).ascent)
         }),
     ] {

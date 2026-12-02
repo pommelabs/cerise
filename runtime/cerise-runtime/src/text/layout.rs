@@ -183,7 +183,7 @@ fn shape(text: &[u16], spans: &[Span], span_of: &[usize]) -> Vec<(u16, f64, bool
             continue;
         }
         let id = f.lookup_glyph_index(c);
-        let adv = f.metrics_indexed(id, px).advance_width as f64 + st.kern;
+        let adv = super::advance(st.face, st.size, id) + st.kern;
         if let Some((p, ps)) = prev {
             if ps == span_of[i] {
                 if let Some(k) = f.horizontal_kern_indexed(p, id, px) {
@@ -505,7 +505,7 @@ mod tests {
 
     fn style() -> CharStyle {
         CharStyle {
-            face: Face::SystemRegular,
+            face: Face::REGULAR,
             size: 17.0,
             color: Color::rgba(0.0, 0.0, 0.0, 1.0),
             kern: 0.0,

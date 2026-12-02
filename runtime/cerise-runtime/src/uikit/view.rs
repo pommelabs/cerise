@@ -818,7 +818,7 @@ fn label_style(obj: Id) -> LabelStyle {
     let (text_obj, font, color, alignment, lines) =
         label(obj, |l| (l.text, l.font, l.color, l.alignment, l.lines));
     let (face, size) =
-        style::font_value(font).unwrap_or((text::Face::SystemRegular, style::DEFAULT_FONT_SIZE));
+        style::font_value(font).unwrap_or((text::Face::REGULAR, style::DEFAULT_FONT_SIZE));
     LabelStyle {
         text: foundation::string_value(text_obj).unwrap_or_default(),
         face,
