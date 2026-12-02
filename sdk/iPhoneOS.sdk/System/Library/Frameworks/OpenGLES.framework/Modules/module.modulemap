@@ -1,0 +1,5 @@
+framework module OpenGLES [system] [extern_c] {
+  umbrella header "OpenGLES.h"
+  export *
+  module * { export * }
+}

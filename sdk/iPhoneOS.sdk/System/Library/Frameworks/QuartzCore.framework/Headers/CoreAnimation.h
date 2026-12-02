@@ -18,5 +18,8 @@
 #import <QuartzCore/CATextLayer.h>
 #import <QuartzCore/CATransaction.h>
 #import <QuartzCore/CATransformLayer.h>
+#import <QuartzCore/CADynamicRange.h>
+#import <QuartzCore/CAMetalLayer.h>
+#import <QuartzCore/CAEAGLLayer.h>
 #endif
 #endif

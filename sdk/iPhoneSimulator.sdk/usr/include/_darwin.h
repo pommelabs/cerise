@@ -19,7 +19,9 @@
 #include <fnmatch.h>
 #include <glob.h>
 #include <grp.h>
+#include <ifaddrs.h>
 #include <inttypes.h>
+#include <langinfo.h>
 #include <libgen.h>
 #include <libkern/OSByteOrder.h>
 #include <libkern/_OSByteOrder.h>
@@ -42,6 +44,7 @@
 #include <machine/endian.h>
 #include <malloc/malloc.h>
 #include <math.h>
+#include <net/if.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
@@ -51,6 +54,7 @@
 #include <os/lock.h>
 #include <os/log.h>
 #include <os/object.h>
+#include <os/proc.h>
 #include <os/signpost.h>
 #include <os/trace_base.h>
 #include <poll.h>
@@ -96,6 +100,7 @@
 #include <sys/un.h>
 #include <sys/utsname.h>
 #include <sys/wait.h>
+#include <sys/xattr.h>
 #include <syslog.h>
 #include <time.h>
 #include <unistd.h>

@@ -57,6 +57,25 @@ OVERLAYS = [
     ("UIKit", "1.0.0"),
 ]
 
+# Overlays cerise has no interface for yet: (library, current version; not
+# checked against iOS's, so 1.0.0). Apps
+# built with Xcode that use them autolink the library and reference its
+# __swift_FORCE_LOAD_$_<library> symbol, so the SDK has a link stub that
+# exports only that symbol. Godot's engine (libgodot.a) references these.
+LINK_ONLY_OVERLAYS = [
+    ("swiftCoreImage", "1.0.0"),
+    ("swiftDispatch", "1.0.0"),
+    ("swiftMetal", "1.0.0"),
+    ("swiftOSLog", "1.0.0"),
+    ("swiftQuartzCore", "1.0.0"),
+    ("swiftSpatial", "1.0.0"),
+    ("swiftUniformTypeIdentifiers", "1.0.0"),
+    ("swiftXPC", "1.0.0"),
+    ("swift_Builtin_float", "1.0.0"),
+    ("swiftos", "1.0.0"),
+    ("swiftsimd", "1.0.0"),
+]
+
 # Swift-only frameworks written for cerise, in swift/frameworks/<Module>/:
 # (module, current version of the OS framework as an Xcode 27.2 build of
 # conformance's hello-swiftui links it, the overlay it must be built after,
@@ -415,6 +434,14 @@ def main():
         for key, (lib, cur, extra, classes) in libs.items():
             text = merge_tbds([r[1][key] for _, r in mine], targets, cur, extra, classes)
             (dest / f"lib{lib}.tbd").write_text(text)
+        template = json.loads((dest / "libswiftUIKit.tbd").read_text())
+        for lib, cur in LINK_ONLY_OVERLAYS:
+            d = json.loads(json.dumps(template))
+            m = d["main_library"]
+            m["install_names"] = [{"name": f"/usr/lib/swift/lib{lib}.dylib"}]
+            m["current_versions"] = [{"version": cur}]
+            m["exported_symbols"] = [{"data": {"global": [f"__swift_FORCE_LOAD_$_{lib}"]}}]
+            (dest / f"lib{lib}.tbd").write_text(json.dumps(d, indent=1, sort_keys=True) + "\n")
         frameworks = ROOT / "sdk" / sdk_name / "System/Library/Frameworks"
         for module, version, _, _ in FRAMEWORKS:
             fw = frameworks / f"{module}.framework"

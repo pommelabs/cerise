@@ -1,0 +1,5 @@
+framework module IOSurface [system] [extern_c] {
+  umbrella header "IOSurface.h"
+  export *
+  module * { export * }
+}
