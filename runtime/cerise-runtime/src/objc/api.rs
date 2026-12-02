@@ -10,6 +10,7 @@ use super::*;
 
 pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     let mut v = super::methods::functions();
+    v.extend(super::exceptions::functions());
     v.extend(table());
     v
 }
@@ -19,7 +20,6 @@ fn table() -> Vec<(&'static str, HostFn)> {
         ("_objc_getClass", objc_get_class),
         ("_objc_copyStruct", objc_copy_struct),
         ("_objc_copyCppObjectAtomic", objc_copy_cpp_object_atomic),
-        ("___objc_personality_v0", objc_personality),
         ("_objc_lookUpClass", objc_get_class),
         ("_objc_getRequiredClass", objc_get_class),
         ("_objc_getMetaClass", objc_get_meta_class),
@@ -568,26 +568,4 @@ fn objc_copy_cpp_object_atomic(m: &mut dyn Machine) -> Result<()> {
     let helper = m.x(2);
     m.tail_call(helper);
     Ok(())
-}
-
-/// The personality routine of Objective-C `@try` frames. cerise's unwinder
-/// never raises, so this is only reached if a frame is unwound by hand:
-/// keep unwinding (`_URC_CONTINUE_UNWIND`).
-fn objc_personality(m: &mut dyn Machine) -> Result<()> {
-    m.set_x(0, 8);
-    Ok(())
-}
-
-/// `OBJC_EHTYPE_id`, the type info `@catch (id)` matches against: a vtable
-/// pointer, the name and the class (none, for `id`).
-pub(crate) fn ehtype_id() -> u64 {
-    let p = mem::leak(24);
-    let name = mem::leak_cstr("id");
-    // SAFETY: fresh 24-byte allocation.
-    unsafe {
-        mem::write(p, 0u64);
-        mem::write(p + 8, name);
-        mem::write(p + 16, 0u64);
-    }
-    p
 }

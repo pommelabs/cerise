@@ -18,6 +18,7 @@ use crate::mem;
 use crate::objc::{self, Class, Id, Payload};
 
 pub mod date;
+pub mod exception;
 pub mod invocation;
 pub mod runloop;
 pub mod thread;
@@ -346,11 +347,14 @@ fn obj_mutable_copy(m: &mut dyn Machine) -> Result<()> {
     ret(m, v)
 }
 
+/// `performSelector:` and friends: sends the selector as `objc_msgSend`
+/// would, so forwarding and exceptions behave the same.
 fn obj_perform(m: &mut dyn Machine) -> Result<()> {
-    let (obj, sel, a, b) = (m.x(0), m.x(2), m.x(3), m.x(4));
-    let imp = objc::resolve(obj, sel)?;
-    m.call(imp, &[obj, sel, a, b], &[])?;
-    Ok(())
+    let (sel, a, b) = (m.x(2), m.x(3), m.x(4));
+    m.set_x(1, sel);
+    m.set_x(2, a);
+    m.set_x(3, b);
+    objc::objc_msg_send(m)
 }
 
 // Strings
@@ -899,6 +903,7 @@ pub(crate) fn setup() {
     define_class("Protocol", Some(nsobject), false);
     url::setup(nsobject);
     date::setup(nsobject);
+    exception::setup(nsobject);
     invocation::setup(nsobject);
     runloop::setup(nsobject);
     thread::setup(nsobject);

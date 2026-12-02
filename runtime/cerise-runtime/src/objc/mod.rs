@@ -36,9 +36,10 @@ use cerise_abi::{HostFn, Machine, Result, Trap};
 use crate::mem;
 
 mod api;
+mod exceptions;
 mod methods;
-pub(crate) use api::ehtype_id;
 pub(crate) use api::functions;
+pub(crate) use exceptions::{data as exceptions_data, ehtype, raise, uncaught_exception};
 
 pub type Id = u64;
 pub type Class = u64;

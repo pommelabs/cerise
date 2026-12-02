@@ -170,7 +170,6 @@ fn build() -> HashMap<String, Export> {
                 "___NSDictionary0__",
                 pointer_data(foundation::empty_dictionary()),
             ),
-            ("_OBJC_EHTYPE_id", objc::ehtype_id()),
             ("_CGRectZero", rect_data(Rect::default())),
             ("_CGRectNull", rect_data(cg::NULL)),
             ("_CGRectInfinite", rect_data(cg::INFINITE)),
@@ -195,8 +194,10 @@ fn build() -> HashMap<String, Export> {
             .into_iter()
             .chain(crate::libsystem::data())
             .chain(crate::blocks::data())
+            .chain(objc::exceptions_data())
             .chain(crate::dispatch::data())
             .chain(foundation::runloop::data())
+            .chain(foundation::exception::data())
         {
             t.insert(name.to_owned(), Export::Data(addr));
         }

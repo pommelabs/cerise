@@ -903,7 +903,12 @@ pub(crate) fn forward(m: &mut dyn Machine, recv: Id, sel: Sel) -> Result<()> {
             return Ok(());
         }
     }
-    Err(objc::unrecognized_selector(recv, sel))
+    // As on iOS, an unrecognized selector raises NSInvalidArgumentException.
+    let Trap::Crash(reason) = objc::unrecognized_selector(recv, sel) else {
+        unreachable!()
+    };
+    restore(m, &frame);
+    super::exception::raise(m, super::exception::INVALID_ARGUMENT, &reason)
 }
 
 // ---- NSObject's side ------------------------------------------------------------------

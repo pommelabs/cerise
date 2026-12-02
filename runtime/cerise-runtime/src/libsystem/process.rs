@@ -1,6 +1,6 @@
-//! The process: `errno`, `argv`, the environment, time, randomness,
-//! `abort`, and the stubs for C++ exception unwinding, which cerise does
-//! not support yet.
+//! The process: `errno`, `argv`, the environment, time, randomness and
+//! `abort`. Unwinding is LLVM's libunwind, which runs as app code from the
+//! system root (it is part of libSystem on iOS).
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -110,7 +110,10 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_getenv", getenv),
         ("_abort", |_| {
-            Err(Trap::Crash("the app called abort()".into()))
+            Err(Trap::Crash(match crate::objc::uncaught_exception() {
+                Some(reason) => format!("the app called abort(): {reason}"),
+                None => "the app called abort()".into(),
+            }))
         }),
         ("___stack_chk_fail", |_| {
             Err(Trap::Crash(
@@ -136,18 +139,6 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_strerror", strerror),
         ("_strerror_r", strerror_r),
         ("_backtrace", |m| ret(m, 0)),
-        ("__Unwind_RaiseException", unwind_raise),
-        ("__Unwind_Resume", |_| {
-            Err(Trap::Crash(
-                "C++ exception unwinding is not supported".into(),
-            ))
-        }),
-        ("__Unwind_DeleteException", unwind_delete),
-        ("__Unwind_GetIP", |m| ret(m, 0)),
-        ("__Unwind_GetLanguageSpecificData", |m| ret(m, 0)),
-        ("__Unwind_GetRegionStart", |m| ret(m, 0)),
-        ("__Unwind_SetGR", |_| Ok(())),
-        ("__Unwind_SetIP", |_| Ok(())),
     ]
 }
 
@@ -347,23 +338,4 @@ fn strerror_r(m: &mut dyn Machine) -> Result<()> {
         mem::write(buf + c as u64, 0u8);
     }
     ret(m, if c < s.len() { 34 } else { 0 })
-}
-
-/// `_Unwind_RaiseException` finds no handler: cerise doesn't unwind, so
-/// `__cxa_throw` goes on to call `std::terminate`.
-fn unwind_raise(m: &mut dyn Machine) -> Result<()> {
-    const URC_END_OF_STACK: u64 = 5;
-    ret(m, URC_END_OF_STACK)
-}
-
-fn unwind_delete(m: &mut dyn Machine) -> Result<()> {
-    // struct _Unwind_Exception { u64 class; void (*cleanup)(int, _Unwind_Exception *); ... }
-    let exc = m.x(0);
-    // SAFETY: the caller passes an exception object.
-    let cleanup: u64 = unsafe { mem::read(exc + 8) };
-    if cleanup != 0 {
-        const URC_FOREIGN_EXCEPTION_CAUGHT: u64 = 1;
-        m.call(cleanup, &[URC_FOREIGN_EXCEPTION_CAUGHT, exc], &[])?;
-    }
-    Ok(())
 }

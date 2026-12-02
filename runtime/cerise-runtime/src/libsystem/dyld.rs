@@ -156,6 +156,16 @@ fn dlopen(m: &mut dyn Machine) -> Result<()> {
     ret(m, handle)
 }
 
+/// The address of an exported symbol (with its leading underscore) in a
+/// loaded image, for calling app-side libraries such as libc++abi.
+pub(crate) fn image_symbol(symbol: &str) -> Option<u64> {
+    with(|r| {
+        r.images
+            .iter()
+            .find_map(|e| e.image.exports.get(symbol).copied())
+    })
+}
+
 fn dlsym(m: &mut dyn Machine) -> Result<()> {
     let handle = m.x(0);
     // SAFETY: a C string.
