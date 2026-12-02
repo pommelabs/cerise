@@ -88,6 +88,42 @@ pub fn set_args(argc: u64, argv: u64, envp: u64) {
     });
 }
 
+/// The process's arguments, `argv[0]` first.
+pub(crate) fn arguments() -> Vec<String> {
+    cells(|c| {
+        // SAFETY: argc/argv as `set_args` stored them; argv holds argc C strings.
+        unsafe {
+            let argc: i32 = mem::read(c.argc);
+            let argv: u64 = mem::read(c.argv);
+            if argv == 0 {
+                return Vec::new();
+            }
+            (0..argc.max(0) as u64)
+                .map(|i| mem::cstr(mem::read(argv + i * 8)))
+                .collect()
+        }
+    })
+}
+
+/// The environment as `NAME=value` strings.
+pub(crate) fn environment() -> Vec<String> {
+    let environ = cells(|c| c.environ);
+    let mut out = Vec::new();
+    // SAFETY: the environment is a NULL-terminated array of C strings.
+    unsafe {
+        let mut p: u64 = mem::read(environ);
+        while p != 0 {
+            let entry: u64 = mem::read(p);
+            if entry == 0 {
+                break;
+            }
+            out.push(String::from_utf8_lossy(&c_bytes(entry, None)).into_owned());
+            p += 8;
+        }
+    }
+    out
+}
+
 pub(super) fn data() -> Vec<(&'static str, u64)> {
     cells(|c| {
         vec![
@@ -96,6 +132,42 @@ pub(super) fn data() -> Vec<(&'static str, u64)> {
             ("_environ", c.environ),
         ]
     })
+}
+
+/// The app's call stack from `pc`, the link register and the frame
+/// pointer, by walking frame records, symbolized; for crash reports.
+pub fn backtrace(pc: u64, lr: u64, fp: u64) -> Vec<String> {
+    let mut lines = vec![super::dyld::symbolize(pc), super::dyld::symbolize(lr)];
+    let mut fp = fp;
+    while fp > 0x1000 && fp.is_multiple_of(16) && lines.len() < 64 {
+        // SAFETY: a frame record { previous fp, return address }, as arm64
+        // code built with frame pointers keeps.
+        let (next, ret): (u64, u64) = unsafe { (mem::read(fp), mem::read(fp + 8)) };
+        if ret == 0 {
+            break;
+        }
+        lines.push(super::dyld::symbolize(ret));
+        if next <= fp {
+            break;
+        }
+        fp = next;
+    }
+    lines
+}
+
+/// With `CERISE_BACKTRACE` set, logs the app's call stack, for finding
+/// where a crash comes from.
+pub(crate) fn log_backtrace(m: &dyn Machine) {
+    if std::env::var_os("CERISE_BACKTRACE").is_none() {
+        return;
+    }
+    for (i, l) in backtrace(m.x(30), m.x(30), m.x(29))
+        .iter()
+        .enumerate()
+        .skip(1)
+    {
+        crate::env::log(&format!("  #{} {l}", i - 1));
+    }
 }
 
 pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
@@ -109,7 +181,8 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             ret(m, cells(|c| unsafe { mem::read(c.progname) }))
         }),
         ("_getenv", getenv),
-        ("_abort", |_| {
+        ("_abort", |m| {
+            log_backtrace(m);
             Err(Trap::Crash(match crate::objc::uncaught_exception() {
                 Some(reason) => format!("the app called abort(): {reason}"),
                 None => "the app called abort()".into(),
@@ -180,7 +253,7 @@ fn assert_rtn(m: &mut dyn Machine) -> Result<()> {
 }
 
 /// A pseudo-random 64-bit value. Not cryptographic.
-fn random() -> u64 {
+pub(crate) fn random() -> u64 {
     use std::hash::{BuildHasher, Hasher};
     thread_local! {
         static STATE: std::cell::Cell<u64> = std::cell::Cell::new({

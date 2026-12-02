@@ -15,14 +15,30 @@
 use cerise_abi::{Machine, Result, Trap};
 
 use crate::mem;
-use crate::objc::{self, Class, Id, Payload};
+use crate::objc::{self, Class, Id};
 
+pub mod collections;
+pub mod data;
 pub mod date;
+pub mod defaults;
+pub mod error;
 pub mod exception;
 pub mod invocation;
+pub mod kvc;
+pub mod kvo;
+pub mod lock;
+pub mod maptable;
+pub mod notification;
+pub mod nsstring;
+pub mod operation;
+pub mod processinfo;
+pub mod props;
+pub mod proxy;
 pub mod runloop;
 pub mod thread;
 pub mod url;
+pub mod urlsession;
+pub mod value;
 
 const STRING_SIZE: usize = 32;
 const FLAGS_8BIT: u64 = 0x7c8;
@@ -34,9 +50,6 @@ struct Classes {
     string: Class,
     mutable_string: Class,
     constant_string: Class,
-    array: Class,
-    mutable_array: Class,
-    set: Class,
 }
 
 crate::process_local! {
@@ -132,6 +145,18 @@ pub fn static_string(s: &str) -> Id {
     obj
 }
 
+/// `const NSString *` symbols: each points at a constant string.
+pub(crate) fn string_constants(list: &[(&'static str, &str)]) -> Vec<(&'static str, u64)> {
+    list.iter()
+        .map(|&(sym, value)| {
+            let p = mem::leak(8);
+            // SAFETY: a fresh 8-byte allocation.
+            unsafe { mem::write(p, static_string(value)) };
+            (sym, p)
+        })
+        .collect()
+}
+
 /// Approximates `-description` without sending a message.
 pub fn describe(obj: Id) -> String {
     if obj == 0 {
@@ -142,68 +167,18 @@ pub fn describe(obj: Id) -> String {
 
 // ---- Collections -----------------------------------------------------------
 
-#[derive(Default)]
-pub struct ArrayData {
-    pub items: Vec<Id>,
-}
-
-impl Payload for ArrayData {
-    fn references(&self) -> Vec<Id> {
-        self.items.clone()
-    }
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
-        self
-    }
-}
-
-#[derive(Default)]
-pub struct DictionaryData {
-    pub entries: Vec<(Id, Id)>,
-}
-
-impl Payload for DictionaryData {
-    fn references(&self) -> Vec<Id> {
-        self.entries.iter().flat_map(|&(k, v)| [k, v]).collect()
-    }
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
-        self
-    }
-}
-
-/// Makes an autoreleased array, retaining its items.
-pub fn array(items: &[Id]) -> Id {
-    let obj = objc::create_instance(classes().array);
-    for &i in items {
-        objc::retain(i);
-    }
-    objc::payload(obj, |a: &mut ArrayData| a.items = items.to_vec());
-    objc::autorelease(obj)
-}
+pub use collections::{array, entries, items, set, ArrayData, DictionaryData};
 
 /// The immortal empty array that `@[]` loads from `__NSArray0__`.
 pub fn empty_array() -> Id {
-    objc::make_immortal(objc::create_instance(classes().array))
+    objc::make_immortal(objc::create_instance(collections::classes().array))
 }
 
 /// The immortal empty dictionary that `@{}` loads from `__NSDictionary0__`.
 pub fn empty_dictionary() -> Id {
-    objc::make_immortal(objc::create_instance(
-        objc::class_named("NSDictionary").expect("NSDictionary is defined"),
-    ))
-}
-
-/// Makes an autoreleased set, retaining its items.
-pub fn set(items: &[Id]) -> Id {
-    let obj = objc::create_instance(classes().set);
-    for &i in items {
-        objc::retain(i);
-    }
-    objc::payload(obj, |a: &mut ArrayData| a.items = items.to_vec());
-    objc::autorelease(obj)
-}
-
-fn items(obj: Id) -> Vec<Id> {
-    objc::try_payload(obj, |a: &mut ArrayData| a.items.clone()).unwrap_or_default()
+    let obj = objc::create_instance(collections::classes().dictionary);
+    objc::payload(obj, |_: &mut DictionaryData| ());
+    objc::make_immortal(obj)
 }
 
 fn objects_equal(a: Id, b: Id) -> bool {
@@ -234,7 +209,8 @@ fn returns_self(m: &mut dyn Machine) -> Result<()> {
 
 fn class_alloc(m: &mut dyn Machine) -> Result<()> {
     let cls = m.x(0);
-    ret(m, objc::create_instance(cls))
+    let obj = objc::alloc_instance(m, cls)?;
+    ret(m, obj)
 }
 
 fn class_new(m: &mut dyn Machine) -> Result<()> {
@@ -290,8 +266,13 @@ fn obj_responds_to(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn obj_conforms_to(m: &mut dyn Machine) -> Result<()> {
-    // Protocol conformance is not tracked yet.
-    ret_bool(m, false)
+    let v = objc::conforms_to(objc::isa(m.x(0)), m.x(2));
+    ret_bool(m, v)
+}
+
+fn class_conforms_to(m: &mut dyn Machine) -> Result<()> {
+    let v = objc::conforms_to(m.x(0), m.x(2));
+    ret_bool(m, v)
 }
 
 fn obj_retain(m: &mut dyn Machine) -> Result<()> {
@@ -444,12 +425,7 @@ fn string_is_equal(m: &mut dyn Machine) -> Result<()> {
 
 fn string_hash(m: &mut dyn Machine) -> Result<()> {
     let s = string_value(m.x(0)).unwrap_or_default();
-    // FNV-1a: stable and equal for equal strings, which is all callers rely on.
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in s.bytes() {
-        h = (h ^ b as u64).wrapping_mul(0x100_0000_01b3);
-    }
-    ret(m, h)
+    ret(m, collections::string_hash(&s))
 }
 
 fn string_copy(m: &mut dyn Machine) -> Result<()> {
@@ -478,175 +454,6 @@ fn string_append(m: &mut dyn Machine) -> Result<()> {
 fn string_by_appending(m: &mut dyn Machine) -> Result<()> {
     let s = string_value(m.x(0)).unwrap_or_default() + &string_value(m.x(2)).unwrap_or_default();
     ret(m, string(&s))
-}
-
-// Arrays and sets
-
-fn array_with_objects_count(m: &mut dyn Machine) -> Result<()> {
-    let (cls, objs, count) = (m.x(0), m.x(2), m.x(3));
-    // SAFETY: x2 points at `count` object pointers.
-    let items: Vec<Id> = (0..count)
-        .map(|i| unsafe { mem::read::<u64>(objs + 8 * i) })
-        .collect();
-    let obj = objc::create_instance(cls);
-    for &i in &items {
-        objc::retain(i);
-    }
-    objc::payload(obj, |a: &mut ArrayData| a.items = items);
-    ret(m, objc::autorelease(obj))
-}
-
-fn array_array(m: &mut dyn Machine) -> Result<()> {
-    let cls = m.x(0);
-    let obj = objc::create_instance(cls);
-    objc::payload(obj, |_: &mut ArrayData| ());
-    ret(m, objc::autorelease(obj))
-}
-
-fn array_init(m: &mut dyn Machine) -> Result<()> {
-    let obj = m.x(0);
-    objc::payload(obj, |_: &mut ArrayData| ());
-    ret(m, obj)
-}
-
-fn array_count(m: &mut dyn Machine) -> Result<()> {
-    let v = items(m.x(0)).len() as u64;
-    ret(m, v)
-}
-
-fn array_object_at(m: &mut dyn Machine) -> Result<()> {
-    let (obj, i) = (m.x(0), m.x(2));
-    let items = items(obj);
-    match items.get(i as usize) {
-        Some(&v) => ret(m, v),
-        None => Err(Trap::Crash(format!(
-            "-[NSArray objectAtIndex:]: index {i} beyond bounds [0 .. {}]",
-            items.len() as i64 - 1
-        ))),
-    }
-}
-
-fn array_first(m: &mut dyn Machine) -> Result<()> {
-    let v = items(m.x(0)).first().copied().unwrap_or(0);
-    ret(m, v)
-}
-
-fn array_last(m: &mut dyn Machine) -> Result<()> {
-    let v = items(m.x(0)).last().copied().unwrap_or(0);
-    ret(m, v)
-}
-
-fn array_contains(m: &mut dyn Machine) -> Result<()> {
-    let (obj, x) = (m.x(0), m.x(2));
-    let v = items(obj).iter().any(|&i| objects_equal(i, x));
-    ret_bool(m, v)
-}
-
-fn array_add(m: &mut dyn Machine) -> Result<()> {
-    let (obj, x) = (m.x(0), m.x(2));
-    if x == 0 {
-        return Err(Trap::Crash(
-            "-[NSMutableArray addObject:]: object cannot be nil".into(),
-        ));
-    }
-    objc::retain(x);
-    objc::payload(obj, |a: &mut ArrayData| a.items.push(x));
-    Ok(())
-}
-
-fn array_copy(m: &mut dyn Machine) -> Result<()> {
-    let items = items(m.x(0));
-    let v = objc::retain(array(&items));
-    ret(m, v)
-}
-
-fn array_mutable_copy(m: &mut dyn Machine) -> Result<()> {
-    let items = items(m.x(0));
-    let obj = objc::create_instance(classes().mutable_array);
-    for &i in &items {
-        objc::retain(i);
-    }
-    objc::payload(obj, |a: &mut ArrayData| a.items = items);
-    ret(m, obj)
-}
-
-/// `countByEnumeratingWithState:objects:count:`, which `for ... in` uses.
-fn array_fast_enumerate(m: &mut dyn Machine) -> Result<()> {
-    let (obj, state, buffer, capacity) = (m.x(0), m.x(2), m.x(3), m.x(4));
-    // struct NSFastEnumerationState {
-    //     unsigned long state; id *itemsPtr; unsigned long *mutationsPtr; unsigned long extra[5];
-    // }
-    // `state` is used as the index of the next item.
-    let items = items(obj);
-    // SAFETY: x2 points at an NSFastEnumerationState and x3 at room for x4 objects.
-    unsafe {
-        let start = mem::read::<u64>(state) as usize;
-        let n = items.len().saturating_sub(start).min(capacity as usize);
-        for (i, &it) in items[start..start + n].iter().enumerate() {
-            mem::write(buffer + 8 * i as u64, it);
-        }
-        mem::write(state, (start + n) as u64);
-        mem::write(state + 8, buffer);
-        // Point the mutation check at a word that never changes.
-        mem::write(state + 16, state + 24);
-        ret(m, n as u64)
-    }
-}
-
-fn set_any(m: &mut dyn Machine) -> Result<()> {
-    let v = items(m.x(0)).first().copied().unwrap_or(0);
-    ret(m, v)
-}
-
-fn set_all_objects(m: &mut dyn Machine) -> Result<()> {
-    let items = items(m.x(0));
-    ret(m, array(&items))
-}
-
-// Dictionaries
-
-fn dictionary_with_objects_keys_count(m: &mut dyn Machine) -> Result<()> {
-    let (cls, objs, keys, count) = (m.x(0), m.x(2), m.x(3), m.x(4));
-    let obj = objc::create_instance(cls);
-    let mut entries = Vec::new();
-    for i in 0..count {
-        // SAFETY: x2 and x3 point at `count` object pointers each.
-        let (k, v) = unsafe {
-            (
-                mem::read::<u64>(keys + 8 * i),
-                mem::read::<u64>(objs + 8 * i),
-            )
-        };
-        objc::retain(k);
-        objc::retain(v);
-        entries.push((k, v));
-    }
-    objc::payload(obj, |d: &mut DictionaryData| d.entries = entries);
-    ret(m, objc::autorelease(obj))
-}
-
-fn dictionary_dictionary(m: &mut dyn Machine) -> Result<()> {
-    let cls = m.x(0);
-    let obj = objc::create_instance(cls);
-    objc::payload(obj, |_: &mut DictionaryData| ());
-    ret(m, objc::autorelease(obj))
-}
-
-fn dictionary_count(m: &mut dyn Machine) -> Result<()> {
-    let v = objc::try_payload(m.x(0), |d: &mut DictionaryData| d.entries.len()).unwrap_or(0);
-    ret(m, v as u64)
-}
-
-fn dictionary_object_for_key(m: &mut dyn Machine) -> Result<()> {
-    let (obj, key) = (m.x(0), m.x(2));
-    let entries =
-        objc::try_payload(obj, |d: &mut DictionaryData| d.entries.clone()).unwrap_or_default();
-    let v = entries
-        .iter()
-        .find(|&&(k, _)| objects_equal(k, key))
-        .map(|&(_, v)| v)
-        .unwrap_or(0);
-    ret(m, v)
 }
 
 // Functions
@@ -772,6 +579,7 @@ pub(crate) fn setup() {
         ("description", class_description),
         ("isSubclassOfClass:", class_is_subclass),
         ("instancesRespondToSelector:", class_instances_respond),
+        ("conformsToProtocol:", class_conforms_to),
         ("retain", returns_self),
         ("release", |_: &mut dyn Machine| Ok(())),
         ("autorelease", returns_self),
@@ -792,6 +600,7 @@ pub(crate) fn setup() {
         ("isMemberOfClass:", obj_is_member_of),
         ("respondsToSelector:", obj_responds_to),
         ("conformsToProtocol:", obj_conforms_to),
+        ("isProxy", |m| ret_bool(m, false)),
         ("retain", obj_retain),
         ("release", obj_release),
         ("autorelease", obj_autorelease),
@@ -813,6 +622,7 @@ pub(crate) fn setup() {
     objc::set_instance_size(string_cls, STRING_SIZE as u32);
     let mutable_string = define_class("NSMutableString", Some(string_cls), false);
     let constant_string = define_class("__NSCFConstantString", Some(string_cls), false);
+    objc::set_layout(constant_string, STRING_SIZE as u32, true);
     cm(string_cls, "alloc", string_alloc);
     cm(string_cls, "allocWithZone:", string_alloc);
     cm(string_cls, "string", string_string);
@@ -842,65 +652,21 @@ pub(crate) fn setup() {
     im(constant_string, "autorelease", returns_self);
     im(constant_string, "dealloc", |_: &mut dyn Machine| Ok(()));
 
-    let array_cls = define_class("NSArray", Some(nsobject), true);
-    let mutable_array = define_class("NSMutableArray", Some(array_cls), true);
-    cm(array_cls, "array", array_array);
-    cm(
-        array_cls,
-        "arrayWithObjects:count:",
-        array_with_objects_count,
-    );
-    for (sel, f) in [
-        ("init", array_init as cerise_abi::HostFn),
-        ("count", array_count),
-        ("objectAtIndex:", array_object_at),
-        ("objectAtIndexedSubscript:", array_object_at),
-        ("firstObject", array_first),
-        ("lastObject", array_last),
-        ("containsObject:", array_contains),
-        ("copyWithZone:", array_copy),
-        ("mutableCopyWithZone:", array_mutable_copy),
-        (
-            "countByEnumeratingWithState:objects:count:",
-            array_fast_enumerate,
-        ),
-    ] {
-        im(array_cls, sel, f);
-    }
-    im(mutable_array, "addObject:", array_add);
-
-    let set_cls = define_class("NSSet", Some(nsobject), true);
-    define_class("NSMutableSet", Some(set_cls), true);
-    for (sel, f) in [
-        ("count", array_count as cerise_abi::HostFn),
-        ("anyObject", set_any),
-        ("allObjects", set_all_objects),
-        ("containsObject:", array_contains),
-        (
-            "countByEnumeratingWithState:objects:count:",
-            array_fast_enumerate,
-        ),
-    ] {
-        im(set_cls, sel, f);
-    }
-
-    let dict_cls = define_class("NSDictionary", Some(nsobject), true);
-    define_class("NSMutableDictionary", Some(dict_cls), true);
-    cm(dict_cls, "dictionary", dictionary_dictionary);
-    cm(
-        dict_cls,
-        "dictionaryWithObjects:forKeys:count:",
-        dictionary_with_objects_keys_count,
-    );
-    for (sel, f) in [
-        ("count", dictionary_count as cerise_abi::HostFn),
-        ("objectForKey:", dictionary_object_for_key),
-        ("objectForKeyedSubscript:", dictionary_object_for_key),
-    ] {
-        im(dict_cls, sel, f);
-    }
+    collections::setup(nsobject);
+    data::setup(nsobject);
+    kvc::setup(nsobject);
+    kvo::setup(nsobject);
+    defaults::setup(nsobject);
 
     define_class("Protocol", Some(nsobject), false);
+    proxy::setup();
+    lock::setup(nsobject);
+    maptable::setup(nsobject);
+    error::setup(nsobject);
+    urlsession::setup(nsobject);
+    operation::setup(nsobject);
+    notification::setup(nsobject);
+    value::setup(nsobject);
     url::setup(nsobject);
     date::setup(nsobject);
     exception::setup(nsobject);
@@ -916,11 +682,10 @@ pub(crate) fn setup() {
             string: string_cls,
             mutable_string,
             constant_string,
-            array: array_cls,
-            mutable_array,
-            set: set_cls,
         }))
     });
+    nsstring::setup(nsobject);
+    processinfo::setup();
 }
 
 #[cfg(test)]

@@ -82,7 +82,7 @@ fn init(m: &mut dyn Machine) -> Result<()> {
 
 fn with_name(m: &mut dyn Machine) -> Result<()> {
     let cls = m.x(0);
-    let obj = objc::create_instance(cls);
+    let obj = objc::alloc_instance(m, cls)?;
     m.set_x(0, obj);
     init(m)?;
     ret(m, objc::autorelease(obj))

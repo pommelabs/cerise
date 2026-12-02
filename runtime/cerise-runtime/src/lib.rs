@@ -16,7 +16,9 @@
 
 pub mod assets;
 pub mod blocks;
+mod constants;
 pub mod coregraphics;
+mod declared;
 pub mod dispatch;
 pub mod env;
 pub mod exports;
@@ -26,6 +28,7 @@ pub mod libsystem;
 pub mod mem;
 pub mod objc;
 pub mod process;
+pub mod quartzcore;
 pub mod text;
 pub mod uikit;
 
@@ -41,6 +44,8 @@ pub fn setup() {
     }
     foundation::setup();
     uikit::setup();
+    quartzcore::setup(foundation::nsobject());
+    declared::setup();
 }
 
 /// Prepares the runtime to run an app on this thread: defines the classes

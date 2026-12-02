@@ -25,12 +25,17 @@ use crate::{blocks, mem};
 const TIME_NOW: u64 = 0;
 const TIME_FOREVER: u64 = !0;
 
+/// Runtime code to run on a queue.
+pub(crate) type HostJob = Box<dyn FnOnce(&mut dyn Machine) -> Result<()> + Send>;
+
 /// One unit of work.
 enum Work {
     /// A heap block, released after it runs.
     Block(u64),
     /// `f(context)`.
     Function(u64, u64),
+    /// Runtime code (taken when it runs).
+    Host(Mutex<Option<HostJob>>),
 }
 
 impl Work {
@@ -45,6 +50,10 @@ impl Work {
                 Ok(())
             }
             Work::Function(f, ctx) => m.call(f, &[ctx], &[]),
+            Work::Host(ref job) => match job.lock().unwrap().take() {
+                Some(job) => job(m),
+                None => Ok(()),
+            },
         }
     }
 
@@ -214,6 +223,27 @@ fn run_item(m: &mut dyn Machine, q: &Queue, item: Item) -> Result<()> {
         group_leave(m, &g)?;
     }
     result.and(popped)
+}
+
+/// Runs `job` on queue `q` (asynchronously, as `dispatch_async`).
+pub(crate) fn async_host(q: Id, job: HostJob) -> Result<()> {
+    enqueue(&queue(q)?, item(Work::Host(Mutex::new(Some(job)))));
+    Ok(())
+}
+
+/// A new dispatch queue for runtime use (retain count one).
+pub(crate) fn create_queue(serial: bool, label: &str) -> Id {
+    let kind = if serial {
+        Kind::Serial
+    } else {
+        Kind::Concurrent
+    };
+    new_queue(classes().queue, kind, mem::leak_cstr(label))
+}
+
+/// The main queue.
+pub(crate) fn main_queue() -> Id {
+    classes().main
 }
 
 fn enqueue(q: &Arc<Queue>, item: Item) {

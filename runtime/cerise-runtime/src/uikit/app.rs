@@ -18,7 +18,7 @@ use crate::process::Cell;
 
 use cerise_abi::{HostFn, Machine, Result, Trap};
 
-use super::{bool_arg, ret, ret_bool, store_strong, view};
+use super::{bool_arg, ret, ret_bool, ret_f, store_strong, view};
 use crate::env::{self, Control};
 use crate::foundation;
 use crate::graphics::{Frame, Point, Rect, Size};
@@ -246,6 +246,50 @@ fn app_set_idle_timer_disabled(m: &mut dyn Machine) -> Result<()> {
     let v = bool_arg(m, 2);
     objc::payload(m.x(0), |a: &mut AppData| a.idle_timer_disabled = v);
     Ok(())
+}
+
+/// `UIApplicationState`: active (0) while a scene is in the foreground
+/// and active, inactive (1) while launching or with scenes only inactive,
+/// background (2) otherwise.
+fn app_state(m: &mut dyn Machine) -> Result<()> {
+    let states: Vec<i64> = app_scenes()
+        .into_iter()
+        .map(|s| objc::payload(s, |d: &mut SceneData| d.activation))
+        .collect();
+    let state = if states.contains(&0) {
+        0
+    } else if states.is_empty() || states.contains(&1) {
+        1
+    } else {
+        2
+    };
+    ret(m, state)
+}
+
+fn app_key_window(m: &mut dyn Machine) -> Result<()> {
+    let key = app_scenes()
+        .into_iter()
+        .flat_map(scene_windows)
+        .find(|&w| view::view(w, |v| v.window.as_ref().is_some_and(|d| d.key)));
+    ret(m, key.unwrap_or(0))
+}
+
+/// `-openURL:options:completionHandler:`: nothing handles other apps' URLs
+/// here, so the completion handler hears NO.
+fn app_open_url(m: &mut dyn Machine) -> Result<()> {
+    let handler = m.x(4);
+    if handler != 0 {
+        crate::blocks::invoke(m, handler, &[0])?;
+    }
+    Ok(())
+}
+
+fn app_begin_background_task(m: &mut dyn Machine) -> Result<()> {
+    crate::process_local! {
+        static NEXT: std::sync::atomic::AtomicU64 = const { std::sync::atomic::AtomicU64::new(1) };
+    }
+    let id = NEXT.with(|n| n.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+    ret(m, id)
 }
 
 // ---- Scenes ------------------------------------------------------------------
@@ -599,13 +643,20 @@ pub fn current_frame() -> Frame {
     }
 }
 
-/// One turn of the main run loop. Returns what the front end wants next.
-pub fn run_loop_turn(m: &mut dyn Machine) -> Result<Control> {
+/// The display refreshes at 60 Hz.
+const REFRESH: std::time::Duration = std::time::Duration::from_nanos(16_666_667);
+
+/// One turn of the main run loop: it runs until `refresh`, then the screen
+/// is laid out and drawn. Returns what the front end wants next.
+pub fn run_loop_turn(m: &mut dyn Machine, refresh: std::time::Instant) -> Result<Control> {
     // A crash on another thread ends the app, as on iOS.
     if let Some(trap) = crate::process::take_crash() {
         return Err(trap);
     }
-    crate::foundation::runloop::service_main(m)?;
+    crate::foundation::runloop::service_main_until(m, refresh)?;
+    if let Some(trap) = crate::process::take_crash() {
+        return Err(trap);
+    }
     let token = objc::pool_push();
     let windows = visible_windows();
     let controllers: Vec<Id> = windows
@@ -677,11 +728,15 @@ pub(crate) fn ui_application_main(m: &mut dyn Machine) -> Result<()> {
     connect_scene(m, app, delegate, &info)?;
     objc::pool_pop(m, token)?;
 
+    // The first frame is drawn as soon as launch finishes; later ones
+    // wait for the next refresh.
+    let mut refresh = std::time::Instant::now();
     loop {
-        match run_loop_turn(m)? {
+        match run_loop_turn(m, refresh)? {
             Control::Continue => {}
             Control::Exit(code) => return Err(Trap::Exit(code)),
         }
+        refresh = (refresh + REFRESH).max(std::time::Instant::now());
     }
 }
 
@@ -701,6 +756,41 @@ pub(crate) fn setup() {
         ("openSessions", app_open_sessions),
         ("isIdleTimerDisabled", app_idle_timer_disabled),
         ("setIdleTimerDisabled:", app_set_idle_timer_disabled),
+        ("applicationState", app_state),
+        ("keyWindow", app_key_window),
+        ("openURL:options:completionHandler:", app_open_url),
+        ("canOpenURL:", |m| ret_bool(m, false)),
+        (
+            "beginBackgroundTaskWithExpirationHandler:",
+            app_begin_background_task,
+        ),
+        (
+            "beginBackgroundTaskWithName:expirationHandler:",
+            app_begin_background_task,
+        ),
+        ("endBackgroundTask:", |_| Ok(())),
+        ("backgroundTimeRemaining", |m| ret_f(m, f64::MAX)),
+        ("applicationIconBadgeNumber", |m| ret(m, 0)),
+        ("setApplicationIconBadgeNumber:", |_| Ok(())),
+        ("registerForRemoteNotifications", |_| Ok(())),
+        ("unregisterForRemoteNotifications", |_| Ok(())),
+        ("isRegisteredForRemoteNotifications", |m| ret_bool(m, false)),
+        ("isProtectedDataAvailable", |m| ret_bool(m, true)),
+        ("supportsAlternateIcons", |m| ret_bool(m, false)),
+        ("alternateIconName", |m| ret(m, 0)),
+        ("userInterfaceLayoutDirection", |m| ret(m, 0)),
+        ("preferredContentSizeCategory", |m| {
+            ret(m, foundation::static_string("UICTContentSizeCategoryL"))
+        }),
+        ("isStatusBarHidden", |m| ret_bool(m, false)),
+        ("statusBarStyle", |m| ret(m, 0)),
+        ("statusBarOrientation", |m| ret(m, 1)),
+        ("setStatusBarStyle:animated:", |_| Ok(())),
+        ("setStatusBarHidden:withAnimation:", |_| Ok(())),
+        ("setNetworkActivityIndicatorVisible:", |_| Ok(())),
+        ("sendAction:to:from:forEvent:", |m| ret_bool(m, false)),
+        ("beginReceivingRemoteControlEvents", |_| Ok(())),
+        ("endReceivingRemoteControlEvents", |_| Ok(())),
     ] {
         im(application, sel, f);
     }
@@ -724,8 +814,46 @@ pub(crate) fn setup() {
         ("screen", window_scene_screen as HostFn),
         ("windows", window_scene_windows),
         ("keyWindow", window_scene_key_window),
+        // UIInterfaceOrientationPortrait.
+        ("interfaceOrientation", |m| ret(m, 1)),
+        ("statusBarManager", |m| {
+            let cls = objc::class_named("UIStatusBarManager").expect("UIStatusBarManager");
+            let obj = objc::create_instance(cls);
+            ret(m, objc::autorelease(obj))
+        }),
     ] {
         im(window_scene, sel, f);
+    }
+
+    // The status bar sits in the top safe-area inset, in the default style.
+    let status_bar = define_class("UIStatusBarManager", Some(nsobject), true);
+    for (sel, f) in [
+        (
+            "statusBarFrame",
+            (|m: &mut dyn Machine| {
+                let d = env::device();
+                super::ret_rect(m, Rect::new(0.0, 0.0, d.width, d.safe_area[0]))
+            }) as HostFn,
+        ),
+        ("isStatusBarHidden", |m| ret(m, 0)),
+        ("statusBarStyle", |m| ret(m, 0)),
+    ] {
+        im(status_bar, sel, f);
+    }
+
+    // Layout regions name a part of a view's bounds; cerise's views only
+    // have the safe area, which every region resolves to.
+    let region = objc::class_named("UIViewLayoutRegion")
+        .unwrap_or_else(|| define_class("UIViewLayoutRegion", Some(nsobject), true));
+    for sel in [
+        "safeAreaLayoutRegionWithCornerAdaptation:",
+        "marginsLayoutRegionWithCornerAdaptation:",
+        "readableContentLayoutRegion",
+    ] {
+        cm(region, sel, |m| {
+            let obj = objc::create_instance(m.x(0));
+            ret(m, objc::autorelease(obj))
+        });
     }
 
     let session = define_class("UISceneSession", Some(nsobject), true);
@@ -764,6 +892,27 @@ pub(crate) fn setup() {
     let options = define_class("UISceneConnectionOptions", Some(nsobject), true);
     cm(options, "new", unavailable);
     im(options, "init", unavailable);
+    // A launch from the home screen: no URLs, activities or notification.
+    im(options, "URLContexts", |m| {
+        m.set_x(0, crate::foundation::set(&[]));
+        Ok(())
+    });
+    im(options, "userActivities", |m| {
+        m.set_x(0, crate::foundation::set(&[]));
+        Ok(())
+    });
+    for sel in [
+        "notificationResponse",
+        "shortcutItem",
+        "sourceApplication",
+        "handoffUserActivityType",
+        "cloudKitShareMetadata",
+    ] {
+        im(options, sel, |m| {
+            m.set_x(0, 0);
+            Ok(())
+        });
+    }
 
     CLASSES.with(|c| {
         c.set(Some(Classes {

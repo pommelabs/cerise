@@ -908,6 +908,16 @@ pub(crate) fn forward(m: &mut dyn Machine, recv: Id, sel: Sel) -> Result<()> {
         unreachable!()
     };
     restore(m, &frame);
+    // A debugging aid for bringing up an app: with
+    // CERISE_LENIENT_SELECTORS set, log the selector and return nil/0, so
+    // one run lists every missing method instead of stopping at the first.
+    if std::env::var_os("CERISE_LENIENT_SELECTORS").is_some() {
+        crate::env::log(&format!("cerise: lenient: {reason}"));
+        m.set_x(0, 0);
+        m.set_x(1, 0);
+        m.set_d(0, 0.0);
+        return Ok(());
+    }
     super::exception::raise(m, super::exception::INVALID_ARGUMENT, &reason)
 }
 

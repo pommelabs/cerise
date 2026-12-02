@@ -11,6 +11,7 @@ use super::*;
 pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     let mut v = super::methods::functions();
     v.extend(super::exceptions::functions());
+    v.extend(super::weak::functions());
     v.extend(table());
     v
 }
@@ -181,6 +182,7 @@ fn objc_construct_instance(m: &mut dyn Machine) -> Result<()> {
     if cls != 0 && bytes != 0 {
         // SAFETY: the caller passes zeroed memory big enough for an instance.
         unsafe { mem::write(bytes, cls) };
+        construct(m, bytes)?;
     }
     ret(m, bytes)
 }
@@ -382,6 +384,7 @@ fn class_create_instance(m: &mut dyn Machine) -> Result<()> {
     let obj = mem::alloc(instance_size(cls).max(8) as usize + extra);
     // SAFETY: a fresh allocation of at least 8 bytes.
     unsafe { mem::write(obj, cls) };
+    construct(m, obj)?;
     ret(m, obj)
 }
 
@@ -526,22 +529,30 @@ fn protocol_includes(p: u64, target: &str, depth: u32) -> bool {
         .any(|q| protocol_includes(q, target, depth + 1))
 }
 
-fn class_conforms_to_protocol(m: &mut dyn Machine) -> Result<()> {
-    let (mut cls, proto) = (m.x(0), m.x(1));
+/// Whether `cls` or one of its superclasses adopts `proto` (directly or
+/// through a protocol that includes it).
+pub(crate) fn conforms_to(mut cls: Class, proto: u64) -> bool {
     if proto == 0 {
-        return ret(m, 0);
+        return false;
     }
     let target = protocol_name(proto);
-    let mut found = false;
-    while cls != 0 && !found {
+    while cls != 0 {
         // SAFETY: a class structure and its class_ro.
         let list = unsafe { mem::read::<u64>((mem::read::<u64>(cls + 32) & DATA_MASK) + 40) };
-        found = protocol_list(list)
+        if protocol_list(list)
             .into_iter()
-            .any(|p| protocol_includes(p, &target, 0));
+            .any(|p| protocol_includes(p, &target, 0))
+        {
+            return true;
+        }
         cls = raw_superclass(cls);
     }
-    ret(m, found as u64)
+    false
+}
+
+fn class_conforms_to_protocol(m: &mut dyn Machine) -> Result<()> {
+    let v = conforms_to(m.x(0), m.x(1));
+    ret(m, v as u64)
 }
 
 fn protocol_conforms_to_protocol(m: &mut dyn Machine) -> Result<()> {

@@ -67,6 +67,40 @@ pub fn add_image(image: Image) {
     REGISTRY.with(|r| r.borrow_mut().images.push(Entry { image, end, name }));
 }
 
+/// `addr` as `image+offset`, with the nearest export before it, for crash
+/// reports.
+pub fn symbolize(addr: u64) -> String {
+    with(|r| {
+        let Some(e) = r
+            .images
+            .iter()
+            .find(|e| (e.image.header..e.end).contains(&addr))
+        else {
+            return format!("{addr:#x}");
+        };
+        let image = e
+            .image
+            .names
+            .first()
+            .and_then(|n| n.rsplit('/').next())
+            .unwrap_or("?");
+        match e
+            .image
+            .exports
+            .iter()
+            .filter(|&(_, &a)| a <= addr)
+            .max_by_key(|&(_, &a)| a)
+        {
+            Some((name, &a)) => format!(
+                "{image}+{:#x} ({name}+{:#x})",
+                addr - e.image.header,
+                addr - a
+            ),
+            None => format!("{image}+{:#x}", addr - e.image.header),
+        }
+    })
+}
+
 pub(super) fn reset() {
     REGISTRY.with(|r| *r.borrow_mut() = Registry::default());
 }

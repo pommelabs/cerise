@@ -125,8 +125,96 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             let (x, y) = (f32_arg(m, 0), f32_arg(m, 1));
             ret_f32(m, x.hypot(y))
         }),
+        ("_asinh", |m| {
+            let x = m.d(0);
+            ret_f64(m, x.asinh())
+        }),
+        ("_acosh", |m| {
+            let x = m.d(0);
+            ret_f64(m, x.acosh())
+        }),
+        ("_atanh", |m| {
+            let x = m.d(0);
+            ret_f64(m, x.atanh())
+        }),
+        ("___exp10", |m| {
+            let x = m.d(0);
+            ret_f64(m, 10f64.powf(x))
+        }),
+        ("_nextafter", |m| {
+            let (x, y) = (m.d(0), m.d(1));
+            ret_f64(m, next_after(x, y))
+        }),
+        ("_nan", |m| ret_f64(m, f64::NAN)),
+        ("_frexp", |m| {
+            // double frexp(double x, int *exp)
+            let (x, e) = (m.d(0), m.x(0));
+            let (mant, exp) = frexp(x);
+            // SAFETY: the caller passes an `int *`.
+            unsafe { crate::mem::write(e, exp) };
+            ret_f64(m, mant)
+        }),
+        ("_modf", |m| {
+            // double modf(double x, double *ipart)
+            let (x, ip) = (m.d(0), m.x(0));
+            let int = x.trunc();
+            // SAFETY: the caller passes a `double *`.
+            unsafe { crate::mem::write(ip, int) };
+            ret_f64(
+                m,
+                if x.is_infinite() {
+                    0f64.copysign(x)
+                } else {
+                    x - int
+                },
+            )
+        }),
+        ("___sincos_stret", |m| {
+            let x = m.d(0);
+            m.set_d(0, x.sin());
+            m.set_d(1, x.cos());
+            Ok(())
+        }),
+        ("___sincosf_stret", |m| {
+            let x = f32_arg(m, 0);
+            m.set_d(0, f64::from_bits(x.sin().to_bits() as u64));
+            m.set_d(1, f64::from_bits(x.cos().to_bits() as u64));
+            Ok(())
+        }),
     ]);
     v
+}
+
+/// The next double after `x` towards `y`.
+pub(crate) fn next_after(x: f64, y: f64) -> f64 {
+    if x.is_nan() || y.is_nan() {
+        return f64::NAN;
+    }
+    if x == y {
+        return y;
+    }
+    if x == 0.0 {
+        return f64::from_bits(1).copysign(y);
+    }
+    let bits = x.to_bits();
+    let away = (y > x) == (x > 0.0);
+    f64::from_bits(if away { bits + 1 } else { bits - 1 })
+}
+
+/// Splits `x` into a mantissa in [0.5, 1) and a power of two.
+pub(crate) fn frexp(x: f64) -> (f64, i32) {
+    if x == 0.0 || x.is_nan() || x.is_infinite() {
+        return (x, 0);
+    }
+    let (x, bias) = if x.abs() < f64::MIN_POSITIVE {
+        (x * 2f64.powi(64), -64)
+    } else {
+        (x, 0)
+    };
+    let bits = x.to_bits();
+    let exp = ((bits >> 52) & 0x7ff) as i32 - 1022;
+    let mant = f64::from_bits((bits & !(0x7ff << 52)) | (1022 << 52));
+    (mant, exp + bias)
 }
 
 #[cfg(test)]
@@ -140,6 +228,10 @@ mod tests {
         assert_eq!(remainder(5.5, 2.0), -0.5);
         assert_eq!(remainder(-5.0, 2.0), -1.0);
         assert!(remainder(1.0, 0.0).is_nan());
+        assert_eq!(super::frexp(8.0), (0.5, 4));
+        assert_eq!(super::frexp(-3.0), (-0.75, 2));
+        assert_eq!(super::next_after(1.0, 2.0), 1.0 + f64::EPSILON);
+        assert_eq!(super::next_after(0.0, -1.0), -f64::from_bits(1));
         assert_eq!(remainder(3.0, f64::INFINITY), 3.0);
     }
 }

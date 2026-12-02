@@ -743,6 +743,30 @@ pub fn service_main(m: &mut dyn Machine) -> Result<()> {
     notify(m, rl, &l, &mode, BEFORE_WAITING)
 }
 
+/// Runs the main run loop in its current mode until `deadline`, the next
+/// display refresh: what is due runs as it comes due, and the loop sleeps
+/// in between, as it does between frames on a device.
+pub fn service_main_until(m: &mut dyn Machine, deadline: Instant) -> Result<()> {
+    let rl = main_loop();
+    loop {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return service_main(m);
+        }
+        let mode = get(rl)?
+            .state
+            .lock()
+            .unwrap()
+            .running
+            .last()
+            .cloned()
+            .unwrap_or_else(|| DEFAULT_MODE.to_owned());
+        // A CFRunLoopStop on the main loop ends this pass early; the frame
+        // loop keeps it running until the refresh.
+        run(m, rl, &mode, Some(left.as_secs_f64()), false)?;
+    }
+}
+
 fn enqueue(rl: Id, modes: Vec<String>, job: Job) -> Result<()> {
     let l = get(rl)?;
     l.state.lock().unwrap().jobs.push_back((modes, job));
@@ -1255,6 +1279,42 @@ fn ns_current_mode(m: &mut dyn Machine) -> Result<()> {
 }
 
 // ---- NSTimer ---------------------------------------------------------------------
+
+/// A repeating NSTimer sending `[target sel:timer]` every `interval`
+/// seconds on `rl` in `mode`, for runtime classes driven by a run loop
+/// (CADisplayLink). The caller owns the timer; [`stop_timer`] ends it.
+pub(crate) fn repeating_timer(
+    rl: Id,
+    mode: &str,
+    interval: f64,
+    target: Id,
+    sel: Sel,
+) -> Result<Id> {
+    let cls = objc::class_named("NSTimer").unwrap_or(0);
+    let action = Action::Target {
+        target: objc::retain(target),
+        sel,
+    };
+    let t = new_timer(cls, date::now() + interval, interval, true, action, 0);
+    add_timer(rl, t, mode)?;
+    Ok(t)
+}
+
+/// Invalidates a timer from [`repeating_timer`] and releases it.
+pub(crate) fn stop_timer(m: &mut dyn Machine, timer: Id) -> Result<()> {
+    invalidate_timer(m, timer)?;
+    objc::release(m, timer)
+}
+
+/// Adds an existing timer (made by [`repeating_timer`]) to another mode.
+pub(crate) fn add_timer_mode(rl: Id, timer: Id, mode: &str) -> Result<()> {
+    add_timer(rl, timer, mode)
+}
+
+/// A mode argument as its name.
+pub(crate) fn mode_of(obj: Id) -> String {
+    mode_name(obj)
+}
 
 fn timer_cls(m: &dyn Machine) -> Class {
     // The receiver is the class, or a subclass the app made.

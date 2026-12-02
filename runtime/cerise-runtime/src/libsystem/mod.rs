@@ -10,6 +10,7 @@ pub mod dyld;
 mod format;
 mod math;
 mod memory;
+mod posix;
 pub(crate) mod process;
 mod stdio;
 mod string;
@@ -18,7 +19,13 @@ pub(crate) mod thread;
 
 use cerise_abi::{HostFn, Machine, Result};
 
-pub use process::set_args;
+pub(crate) use format::{c_bytes, printf};
+pub use process::{backtrace, set_args};
+
+/// Seconds since the app started, on `mach_absolute_time`'s clock.
+pub(crate) fn uptime_seconds() -> f64 {
+    process::uptime_nanos() as f64 / 1e9
+}
 pub use thread::{set_stack, set_thread_data};
 
 fn ret(m: &mut dyn Machine, v: u64) -> Result<()> {
@@ -55,6 +62,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     v.extend(thread::functions());
     v.extend(process::functions());
     v.extend(dyld::functions());
+    v.extend(posix::functions());
     v
 }
 
@@ -64,6 +72,7 @@ pub(crate) fn data() -> Vec<(&'static str, u64)> {
     v.extend(stdio::data());
     v.extend(process::data());
     v.extend(string::data());
+    v.extend(posix::data());
     v
 }
 

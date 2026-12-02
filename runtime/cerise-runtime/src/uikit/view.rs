@@ -465,6 +465,48 @@ pub fn frame_on_screen(obj: Id) -> Rect {
     frame.offset(parent.x - origin.x, parent.y - origin.y)
 }
 
+/// Where a view's bounds coordinate (0, 0) lies on the screen; nil means
+/// the window's (screen) coordinates.
+pub(crate) fn bounds_origin_on_screen(obj: Id) -> Point {
+    if obj == 0 {
+        return Point { x: 0.0, y: 0.0 };
+    }
+    let f = frame_on_screen(obj);
+    let o = view(obj, |v| v.bounds_origin);
+    Point {
+        x: f.x - o.x,
+        y: f.y - o.y,
+    }
+}
+
+/// `convertPoint:` / `convertRect:` `fromView:` (`to` false) or `toView:`.
+fn convert_offset(obj: Id, other: Id, to: bool) -> (f64, f64) {
+    let (a, b) = (bounds_origin_on_screen(obj), bounds_origin_on_screen(other));
+    if to {
+        (a.x - b.x, a.y - b.y)
+    } else {
+        (b.x - a.x, b.y - a.y)
+    }
+}
+
+fn view_convert_point(m: &mut dyn Machine, to: bool) -> Result<()> {
+    let (obj, other, p) = (m.x(0), m.x(2), super::point_arg(m, 0));
+    let (dx, dy) = convert_offset(obj, other, to);
+    super::ret_point(
+        m,
+        Point {
+            x: p.x + dx,
+            y: p.y + dy,
+        },
+    )
+}
+
+fn view_convert_rect(m: &mut dyn Machine, to: bool) -> Result<()> {
+    let (obj, other, r) = (m.x(0), m.x(2), super::rect_arg(m, 0));
+    let (dx, dy) = convert_offset(obj, other, to);
+    super::ret_rect(m, r.offset(dx, dy))
+}
+
 fn view_safe_area_insets(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     let insets = if window_of(obj) == 0 {
@@ -1118,6 +1160,48 @@ pub(crate) fn did_appear(m: &mut dyn Machine, controller: Id) -> Result<()> {
     Ok(())
 }
 
+/// Moves `sub`, already a subview of `obj`, to the index `at` picks from
+/// the other subviews (clamped).
+fn reorder(obj: Id, sub: Id, at: impl FnOnce(&[Id]) -> usize) {
+    view(obj, |v| {
+        if let Some(p) = v.subviews.iter().position(|&s| s == sub) {
+            v.subviews.remove(p);
+            let i = at(&v.subviews).min(v.subviews.len());
+            v.subviews.insert(i, sub);
+        }
+    });
+}
+
+/// `insertSubview:...`: adds `sub` like `addSubview:`, at the index `at`
+/// picks.
+fn insert_subview(
+    m: &mut dyn Machine,
+    obj: Id,
+    sub: Id,
+    at: impl FnOnce(&[Id]) -> usize,
+) -> Result<()> {
+    add_subview(m, obj, sub)?;
+    reorder(obj, sub, at);
+    Ok(())
+}
+
+/// The view itself or the first descendant, depth first, with `tag`.
+fn find_tag(obj: Id, tag: u64) -> Id {
+    if crate::foundation::props::get(obj, "tag") == tag {
+        return obj;
+    }
+    let subs = view(obj, |v| v.subviews.clone());
+    subs.into_iter()
+        .map(|s| find_tag(s, tag))
+        .find(|&f| f != 0)
+        .unwrap_or(0)
+}
+
+fn view_with_tag(m: &mut dyn Machine) -> Result<()> {
+    let v = find_tag(m.x(0), m.x(2));
+    super::ret(m, v)
+}
+
 pub(crate) fn setup() {
     use objc::{add_method as im, define_class};
     let nsobject = foundation::nsobject();
@@ -1134,6 +1218,69 @@ pub(crate) fn setup() {
     }
 
     let view_cls = define_class("UIView", Some(responder), true);
+    crate::foundation::props::scalars(
+        view_cls,
+        &[
+            ("tag", 0),
+            ("isMultipleTouchEnabled", 0),
+            ("isExclusiveTouch", 0),
+        ],
+    );
+    crate::foundation::props::scalars(view_cls, &[("semanticContentAttribute", 0)]);
+    for (sel, f) in [
+        ("viewWithTag:", view_with_tag as HostFn),
+        ("invalidateIntrinsicContentSize", |_| Ok(())),
+        ("setMultipleTouchEnabled:", |m| {
+            let v = super::bool_arg(m, 2) as u64;
+            crate::foundation::props::set_raw(m.x(0), "isMultipleTouchEnabled", v);
+            Ok(())
+        }),
+        ("setExclusiveTouch:", |m| {
+            let v = super::bool_arg(m, 2) as u64;
+            crate::foundation::props::set_raw(m.x(0), "isExclusiveTouch", v);
+            Ok(())
+        }),
+        ("insertSubview:atIndex:", |m| {
+            let (obj, sub, i) = (m.x(0), m.x(2), m.x(3) as usize);
+            insert_subview(m, obj, sub, |_| i)
+        }),
+        ("insertSubview:aboveSubview:", |m| {
+            let (obj, sub, other) = (m.x(0), m.x(2), m.x(3));
+            insert_subview(m, obj, sub, |l| {
+                l.iter()
+                    .position(|&s| s == other)
+                    .map_or(l.len(), |p| p + 1)
+            })
+        }),
+        ("insertSubview:belowSubview:", |m| {
+            let (obj, sub, other) = (m.x(0), m.x(2), m.x(3));
+            insert_subview(m, obj, sub, |l| {
+                l.iter().position(|&s| s == other).unwrap_or(0)
+            })
+        }),
+        ("bringSubviewToFront:", |m| {
+            let (obj, sub) = (m.x(0), m.x(2));
+            reorder(obj, sub, |l| l.len());
+            Ok(())
+        }),
+        ("sendSubviewToBack:", |m| {
+            let (obj, sub) = (m.x(0), m.x(2));
+            reorder(obj, sub, |_| 0);
+            Ok(())
+        }),
+        ("exchangeSubviewAtIndex:withSubviewAtIndex:", |m| {
+            let (obj, a, b) = (m.x(0), m.x(2) as usize, m.x(3) as usize);
+            view(obj, |v| {
+                if a < v.subviews.len() && b < v.subviews.len() {
+                    v.subviews.swap(a, b);
+                }
+            });
+            Ok(())
+        }),
+        ("edgeInsetsForLayoutRegion:", view_safe_area_insets),
+    ] {
+        im(view_cls, sel, f);
+    }
     for (sel, f) in [
         ("init", view_init as HostFn),
         ("initWithFrame:", view_init_with_frame),
@@ -1175,6 +1322,20 @@ pub(crate) fn setup() {
         ("setNeedsDisplay", nothing),
         ("sizeThatFits:", view_size_that_fits),
         ("sizeToFit", view_size_to_fit),
+        ("convertPoint:fromView:", |m| view_convert_point(m, false)),
+        ("convertPoint:toView:", |m| view_convert_point(m, true)),
+        ("convertRect:fromView:", |m| view_convert_rect(m, false)),
+        ("convertRect:toView:", |m| view_convert_rect(m, true)),
+        // UIViewNoIntrinsicMetric in both dimensions.
+        ("intrinsicContentSize", |m| {
+            super::ret_size(
+                m,
+                Size {
+                    width: -1.0,
+                    height: -1.0,
+                },
+            )
+        }),
         ("description", view_description),
     ] {
         im(view_cls, sel, f);

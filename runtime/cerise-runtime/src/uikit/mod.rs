@@ -9,9 +9,15 @@ use cerise_abi::{Machine, Result};
 use crate::graphics::{Point, Rect, Size};
 use crate::objc::{self, Id};
 
+pub mod accessibility;
 pub mod app;
+pub mod controls;
+pub mod device;
+pub mod gestures;
 pub mod image;
+pub mod paragraph;
 pub mod style;
+pub mod traits;
 pub mod view;
 
 pub(crate) fn ret(m: &mut dyn Machine, v: u64) -> Result<()> {
@@ -80,6 +86,11 @@ pub(crate) fn store_strong(slot: &mut Id, new: Id) -> Id {
 pub(crate) fn setup() {
     style::setup();
     view::setup();
+    controls::setup();
+    gestures::setup();
     image::setup();
     app::setup();
+    device::setup();
+    traits::setup();
+    paragraph::setup();
 }

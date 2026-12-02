@@ -17,6 +17,36 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_memcmp", memcmp),
         ("_bcmp", memcmp),
         ("_memcpy", memmove),
+        ("___memcpy_chk", memmove),
+        ("___memmove_chk", memmove),
+        ("_memset_pattern4", |m| memset_pattern(m, 4)),
+        ("_memset_pattern8", |m| memset_pattern(m, 8)),
+        ("_memset_pattern16", |m| memset_pattern(m, 16)),
+        ("_strcasecmp", |m| strcasecmp(m, usize::MAX)),
+        ("_strncasecmp", |m| {
+            let n = m.x(2) as usize;
+            strcasecmp(m, n)
+        }),
+        ("_strncat", strncat),
+        ("_qsort", qsort),
+        ("_lldiv", lldiv),
+        ("_ldiv", lldiv),
+        ("___udivti3", |m| {
+            let (a, b) = (u128_args(m, 0), u128_args(m, 2));
+            ret_u128(m, a.checked_div(b).unwrap_or(0))
+        }),
+        ("___umodti3", |m| {
+            let (a, b) = (u128_args(m, 0), u128_args(m, 2));
+            ret_u128(m, a.checked_rem(b).unwrap_or(0))
+        }),
+        ("___divti3", |m| {
+            let (a, b) = (u128_args(m, 0) as i128, u128_args(m, 2) as i128);
+            ret_u128(m, a.checked_div(b).unwrap_or(0) as u128)
+        }),
+        ("___modti3", |m| {
+            let (a, b) = (u128_args(m, 0) as i128, u128_args(m, 2) as i128);
+            ret_u128(m, a.checked_rem(b).unwrap_or(0) as u128)
+        }),
         ("_memmove", memmove),
         ("_memset", memset),
         ("_bzero", bzero),
@@ -678,6 +708,123 @@ fn atof(m: &mut dyn Machine) -> Result<()> {
     // SAFETY: a C string.
     let bytes = unsafe { c_bytes(m.x(0), None) };
     m.set_d(0, parse_float(&bytes).0);
+    Ok(())
+}
+
+fn memset_pattern(m: &mut dyn Machine, width: usize) -> Result<()> {
+    let (dst, pat, len) = (m.x(0), m.x(1), m.x(2) as usize);
+    // SAFETY: the caller passes `width` pattern bytes and `len` writable ones.
+    unsafe {
+        let pattern = mem::bytes(pat, width);
+        for i in 0..len {
+            mem::write(dst + i as u64, pattern[i % width]);
+        }
+    }
+    Ok(())
+}
+
+fn strcasecmp(m: &mut dyn Machine, n: usize) -> Result<()> {
+    let (a, b) = (m.x(0), m.x(1));
+    let mut i = 0;
+    let r = loop {
+        if i >= n {
+            break 0;
+        }
+        // SAFETY: C strings, read up to their terminators.
+        let (x, y): (u8, u8) = unsafe { (mem::read(a + i as u64), mem::read(b + i as u64)) };
+        let (x, y) = (x.to_ascii_lowercase(), y.to_ascii_lowercase());
+        if x != y || x == 0 {
+            break x as i64 - y as i64;
+        }
+        i += 1;
+    };
+    m.set_x(0, r as u64);
+    Ok(())
+}
+
+fn strncat(m: &mut dyn Machine) -> Result<()> {
+    let (dst, src, n) = (m.x(0), m.x(1), m.x(2) as usize);
+    // SAFETY: C strings; `dst` has room, as the caller promises.
+    unsafe {
+        let mut end = dst;
+        while mem::read::<u8>(end) != 0 {
+            end += 1;
+        }
+        let mut i = 0;
+        while i < n {
+            let c: u8 = mem::read(src + i as u64);
+            if c == 0 {
+                break;
+            }
+            mem::write(end + i as u64, c);
+            i += 1;
+        }
+        mem::write(end + i as u64, 0u8);
+    }
+    m.set_x(0, dst);
+    Ok(())
+}
+
+/// `qsort`: a stable merge sort of the elements by the app's comparator.
+fn qsort(m: &mut dyn Machine) -> Result<()> {
+    let (base, n, size, cmp) = (m.x(0), m.x(1) as usize, m.x(2) as usize, m.x(3));
+    if n < 2 || size == 0 {
+        return Ok(());
+    }
+    let total = n * size;
+    // The comparator sees elements in a copy, so they stay put while sorting.
+    let copy = mem::alloc(total);
+    // SAFETY: `base` holds `n` elements of `size` bytes.
+    unsafe { std::ptr::copy_nonoverlapping(base as *const u8, copy as *mut u8, total) };
+    let mut order: Vec<usize> = (0..n).collect();
+    let mut error = None;
+    order.sort_by(|&a, &b| {
+        if error.is_some() {
+            return std::cmp::Ordering::Equal;
+        }
+        let pa = copy + (a * size) as u64;
+        let pb = copy + (b * size) as u64;
+        match m.call(cmp, &[pa, pb], &[]) {
+            Ok(()) => (m.x(0) as i32).cmp(&0),
+            Err(e) => {
+                error = Some(e);
+                std::cmp::Ordering::Equal
+            }
+        }
+    });
+    if error.is_none() {
+        for (i, &from) in order.iter().enumerate() {
+            // SAFETY: both ranges are inside their buffers.
+            unsafe {
+                std::ptr::copy_nonoverlapping(
+                    (copy + (from * size) as u64) as *const u8,
+                    (base + (i * size) as u64) as *mut u8,
+                    size,
+                )
+            };
+        }
+    }
+    mem::free(copy);
+    error.map_or(Ok(()), Err)
+}
+
+fn lldiv(m: &mut dyn Machine) -> Result<()> {
+    let (a, b) = (m.x(0) as i64, m.x(1) as i64);
+    if b == 0 {
+        return Err(cerise_abi::Trap::Crash("lldiv by zero".into()));
+    }
+    m.set_x(0, a.wrapping_div(b) as u64);
+    m.set_x(1, a.wrapping_rem(b) as u64);
+    Ok(())
+}
+
+fn u128_args(m: &dyn Machine, i: usize) -> u128 {
+    m.x(i) as u128 | (m.x(i + 1) as u128) << 64
+}
+
+fn ret_u128(m: &mut dyn Machine, v: u128) -> Result<()> {
+    m.set_x(0, v as u64);
+    m.set_x(1, (v >> 64) as u64);
     Ok(())
 }
 

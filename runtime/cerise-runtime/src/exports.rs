@@ -60,12 +60,6 @@ fn functions() -> Vec<(&'static str, HostFn)> {
         ("_objc_autoreleasePoolPush", objc::objc_pool_push),
         ("_objc_autoreleasePoolPop", objc::objc_pool_pop),
         ("_objc_storeStrong", objc::objc_store_strong),
-        ("_objc_initWeak", objc::objc_init_weak),
-        ("_objc_storeWeak", objc::objc_init_weak),
-        ("_objc_loadWeakRetained", objc::objc_load_weak_retained),
-        ("_objc_destroyWeak", objc::objc_destroy_weak),
-        ("_objc_copyWeak", objc::objc_copy_weak),
-        ("_objc_moveWeak", objc::objc_move_weak),
         ("_objc_retainBlock", objc::objc_retain_block),
         ("_objc_getProperty", objc::objc_get_property),
         ("_objc_setProperty_atomic", objc::objc_set_property),
@@ -153,6 +147,8 @@ fn build() -> HashMap<String, Export> {
             .chain(crate::blocks::functions())
             .chain(crate::dispatch::functions())
             .chain(foundation::runloop::functions())
+            .chain(crate::quartzcore::functions())
+            .chain(uikit::accessibility::functions())
         {
             t.insert(
                 name.to_owned(),
@@ -198,6 +194,10 @@ fn build() -> HashMap<String, Export> {
             .chain(crate::dispatch::data())
             .chain(foundation::runloop::data())
             .chain(foundation::exception::data())
+            .chain(foundation::value::data())
+            .chain(foundation::error::data())
+            .chain(foundation::urlsession::data())
+            .chain(crate::constants::data())
         {
             t.insert(name.to_owned(), Export::Data(addr));
         }

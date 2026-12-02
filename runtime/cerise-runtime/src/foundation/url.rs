@@ -217,6 +217,14 @@ fn path_of(p: &Parts) -> String {
     }
 }
 
+/// The file-system path of a URL object (percent-decoded), or `None` if
+/// it isn't an NSURL.
+pub fn file_path(url: Id) -> Option<String> {
+    let s = objc::try_payload(url, |u: &mut UrlData| u.string.clone())?;
+    let p = path_of(&parse(&s));
+    Some(super::nsstring::remove_percent_encoding(&p).unwrap_or(p))
+}
+
 fn path(m: &mut dyn Machine) -> Result<()> {
     let p = parts(m);
     let path = path_of(&p);
@@ -409,15 +417,62 @@ fn url_for_resource(m: &mut dyn Machine) -> Result<()> {
     }
 }
 
+/// A property-list value as Foundation objects (autoreleased).
+pub fn from_plist(m: &mut dyn Machine, v: &plist::Value) -> Result<Id> {
+    use super::value::{boolean, number, Number};
+    Ok(match v {
+        plist::Value::String(s) => string(s),
+        plist::Value::Boolean(b) => boolean(*b),
+        plist::Value::Integer(i) => number(Number::int(
+            i.as_signed()
+                .unwrap_or_else(|| i.as_unsigned().unwrap_or(0) as i64),
+        )),
+        plist::Value::Real(r) => number(Number::double(*r)),
+        plist::Value::Data(d) => super::data::data(d),
+        plist::Value::Date(d) => {
+            let t: std::time::SystemTime = (*d).into();
+            let secs = match t.duration_since(std::time::UNIX_EPOCH) {
+                Ok(d) => d.as_secs_f64(),
+                Err(e) => -e.duration().as_secs_f64(),
+            };
+            super::date::date(secs - 978_307_200.0)
+        }
+        plist::Value::Array(a) => {
+            let mut items = Vec::with_capacity(a.len());
+            for x in a {
+                items.push(from_plist(m, x)?);
+            }
+            super::array(&items)
+        }
+        plist::Value::Dictionary(d) => {
+            let mut pairs = Vec::with_capacity(d.len());
+            for (k, x) in d {
+                pairs.push((string(k), from_plist(m, x)?));
+            }
+            super::collections::dictionary(m, &pairs)?
+        }
+        _ => 0,
+    })
+}
+
 fn info_value(m: &mut dyn Machine) -> Result<()> {
     let Some(key) = string_value(m.x(2)) else {
         return ret(m, 0);
     };
     let v = env::info().get(&key).cloned();
     match v {
-        Some(plist::Value::String(s)) => ret(m, string(&s)),
-        _ => ret(m, 0),
+        Some(v) => {
+            let obj = from_plist(m, &v)?;
+            ret(m, obj)
+        }
+        None => ret(m, 0),
     }
+}
+
+fn info_dictionary(m: &mut dyn Machine) -> Result<()> {
+    let info = plist::Value::Dictionary(env::info());
+    let obj = from_plist(m, &info)?;
+    ret(m, obj)
 }
 
 fn bundle_identifier(m: &mut dyn Machine) -> Result<()> {
@@ -488,6 +543,8 @@ pub(super) fn setup(nsobject: Class) {
         ("pathForResource:ofType:", path_for_resource),
         ("URLForResource:withExtension:", url_for_resource),
         ("objectForInfoDictionaryKey:", info_value),
+        ("infoDictionary", info_dictionary),
+        ("localizedInfoDictionary", info_dictionary),
         ("bundleIdentifier", bundle_identifier),
     ] {
         im(bundle, sel, f);

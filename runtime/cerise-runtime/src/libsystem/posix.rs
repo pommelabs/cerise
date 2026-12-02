@@ -1,0 +1,902 @@
+//! File descriptors, memory mappings, resource limits and the other POSIX
+//! and Mach calls that engines such as Hermes make directly.
+//!
+//! App paths are host paths, as for `fopen`. Descriptors are numbered
+//! alongside `stdio`'s streams; 0, 1 and 2 are the standard streams.
+//! Mappings are ordinary page-aligned allocations: a file mapping is a
+//! private copy of the file.
+
+use std::collections::HashMap;
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::sync::Mutex;
+
+use cerise_abi::{HostFn, Machine, Result, Trap};
+
+use super::process::{set_errno, PAGE_SIZE};
+use super::{ret, ret_i};
+use crate::mem;
+
+const ENOENT: u64 = 2;
+const EBADF: u64 = 9;
+const EINVAL: u64 = 22;
+const EIO: u64 = 5;
+
+// Darwin's `open` flags.
+const O_WRONLY: u64 = 0x1;
+const O_RDWR: u64 = 0x2;
+const O_APPEND: u64 = 0x8;
+const O_CREAT: u64 = 0x200;
+const O_TRUNC: u64 = 0x400;
+const O_EXCL: u64 = 0x800;
+
+// Darwin's `mmap` flags.
+const MAP_FIXED: u64 = 0x10;
+const MAP_ANON: u64 = 0x1000;
+const MAP_FAILED: u64 = u64::MAX;
+
+const KERN_SUCCESS: u64 = 0;
+const KERN_FAILURE: u64 = 5;
+
+struct Fd {
+    file: std::fs::File,
+    flags: u64,
+}
+
+crate::process_local! {
+    static FDS: Mutex<HashMap<i32, Fd>> = Mutex::new(HashMap::new());
+    /// Mapped regions: start and length.
+    static MAPS: Mutex<HashMap<u64, usize>> = Mutex::new(HashMap::new());
+}
+
+fn with_fd<R>(fd: i32, f: impl FnOnce(&mut Fd) -> R) -> Option<R> {
+    let r = FDS.with(|t| t.lock().unwrap().get_mut(&fd).map(f));
+    if r.is_none() {
+        set_errno(EBADF);
+    }
+    r
+}
+
+/// Darwin's `errno` for a host I/O error. The low numbers agree.
+fn errno_of(e: &std::io::Error) -> u64 {
+    match e.raw_os_error() {
+        Some(11) => 35, // EAGAIN
+        Some(n) if (1..=34).contains(&n) => n as u64,
+        _ => match e.kind() {
+            std::io::ErrorKind::NotFound => ENOENT,
+            std::io::ErrorKind::PermissionDenied => 13,
+            std::io::ErrorKind::AlreadyExists => 17,
+            _ => EIO,
+        },
+    }
+}
+
+fn fail(m: &mut dyn Machine, errno: u64) -> Result<()> {
+    set_errno(errno);
+    ret_i(m, -1)
+}
+
+fn io_result(m: &mut dyn Machine, r: Option<std::io::Result<u64>>) -> Result<()> {
+    match r {
+        Some(Ok(n)) => ret(m, n),
+        Some(Err(e)) => fail(m, errno_of(&e)),
+        None => ret_i(m, -1),
+    }
+}
+
+fn path_arg(m: &dyn Machine, i: usize) -> String {
+    // SAFETY: a C string.
+    unsafe { mem::cstr(m.x(i)) }
+}
+
+pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
+    vec![
+        ("_open", open),
+        ("_close", close),
+        ("_read", read),
+        ("_pread", pread),
+        ("_write", write),
+        ("_syscall", syscall),
+        ("_pwrite", pwrite),
+        ("_readv", readv),
+        ("_writev", writev),
+        ("_lseek", lseek),
+        ("_fstat", fstat),
+        ("_stat", stat),
+        ("_lstat", stat),
+        ("_access", access),
+        ("_fsync", |m| ret(m, 0)),
+        ("_flock", |m| ret(m, 0)),
+        ("_fchmod", |m| ret(m, 0)),
+        ("_fcntl", fcntl),
+        ("_ftruncate", ftruncate),
+        ("_truncate", truncate),
+        ("_dup", dup),
+        ("_dup2", dup2),
+        ("_mkstemp", mkstemp),
+        ("_symlink", symlink),
+        ("_mmap", mmap),
+        ("_munmap", munmap),
+        ("_madvise", |m| ret(m, 0)),
+        ("_mprotect", |m| ret(m, 0)),
+        ("_mlock", |m| ret(m, 0)),
+        ("_munlock", |m| ret(m, 0)),
+        ("_getrlimit", getrlimit),
+        ("_setrlimit", |m| ret(m, 0)),
+        ("_getrusage", getrusage),
+        ("_sigaction", sigaction),
+        ("_pthread_sigmask", |m| {
+            zero(m.x(2), 4);
+            ret(m, 0)
+        }),
+        ("_sigprocmask", |m| {
+            zero(m.x(2), 4);
+            ret(m, 0)
+        }),
+        ("_pthread_kill", |m| ret(m, 0)),
+        ("_kill", |m| ret(m, 0)),
+        ("_pthread_getname_np", |m| {
+            if m.x(2) > 0 {
+                zero(m.x(1), 1);
+            }
+            ret(m, 0)
+        }),
+        ("_uname", uname),
+        ("_exit", exit),
+        ("__exit", exit),
+        ("___chkstk_darwin", |_| Ok(())),
+        ("__availability_version_check", availability_version_check),
+        // Mach.
+        ("_mach_host_self", |m| ret(m, 0x103)),
+        ("_host_page_size", |m| {
+            // SAFETY: the caller passes a `vm_size_t *`.
+            unsafe { mem::write(m.x(1), PAGE_SIZE) };
+            ret(m, KERN_SUCCESS)
+        }),
+        ("_host_statistics", |m| ret(m, KERN_FAILURE)),
+        ("_task_info", |m| ret(m, KERN_FAILURE)),
+        ("_thread_info", |m| ret(m, KERN_FAILURE)),
+        ("_mach_timebase_info", |m| {
+            // `mach_absolute_time` counts nanoseconds: numer = denom = 1.
+            // SAFETY: the caller passes a `mach_timebase_info_data_t *`.
+            unsafe { mem::write(m.x(0), 0x1_0000_0001u64) };
+            ret(m, KERN_SUCCESS)
+        }),
+        ("_malloc_zone_statistics", |m| {
+            zero(m.x(1), 32);
+            Ok(())
+        }),
+        // Logging: unified logging is off, syslog goes nowhere.
+        ("_os_log_create", |m| ret(m, os_log_handle())),
+        // Debug messages are off, as on a release device; the rest log.
+        ("_os_log_type_enabled", |m| {
+            let enabled = m.x(1) & 0xff != 2;
+            ret(m, enabled as u64)
+        }),
+        ("__os_log_impl", os_log_impl),
+        ("__os_log_error_impl", os_log_impl),
+        ("__os_log_fault_impl", os_log_impl),
+        ("__os_log_debug_impl", |_| Ok(())),
+        ("_os_signpost_enabled", |m| ret(m, 0)),
+        ("_os_signpost_id_make_with_pointer", |m| {
+            let p = m.x(1);
+            ret(m, if p == 0 { 1 } else { p })
+        }),
+        ("__os_signpost_emit_with_name_impl", |_| Ok(())),
+        ("_openlog", |_| Ok(())),
+        ("_syslog", |_| Ok(())),
+        ("_closelog", |_| Ok(())),
+        ("_tzset", |_| Ok(())),
+        ("_localtime_r", localtime_r),
+        ("_gmtime_r", localtime_r),
+    ]
+}
+
+pub(super) fn data() -> Vec<(&'static str, u64)> {
+    let task = mem::leak(8);
+    // SAFETY: a fresh allocation.
+    unsafe { mem::write(task, 0x203u32) };
+    let nerr = mem::leak(8);
+    // SAFETY: a fresh allocation.
+    unsafe { mem::write(nerr, 107i32) };
+    vec![("_mach_task_self_", task), ("_sys_nerr", nerr)]
+}
+
+fn zero(p: u64, n: usize) {
+    if p != 0 {
+        // SAFETY: the caller passes `n` writable bytes at `p`.
+        unsafe { std::ptr::write_bytes(p as *mut u8, 0, n) };
+    }
+}
+
+fn os_log_handle() -> u64 {
+    crate::process_local! {
+        static HANDLE: crate::process::Cell<u64> = const { crate::process::Cell::new(0) };
+    }
+    HANDLE.with(|h| {
+        if h.get() == 0 {
+            h.set(mem::leak(64));
+        }
+        h.get()
+    })
+}
+
+/// `_os_log_impl(dso, log, type, format, buf, size)`: formats the message
+/// from the compiler-built argument buffer and logs it like NSLog. The
+/// buffer is `{u8 summary, u8 count}` then per argument `{u8 descriptor,
+/// u8 size, data}`, the descriptor's high nibble giving the kind (0
+/// scalar, 2 C string, 4 object, others pointers or counts).
+fn os_log_impl(m: &mut dyn Machine) -> Result<()> {
+    let (format, buf, size) = (m.x(3), m.x(4), m.x(5) as usize);
+    if format == 0 {
+        return Ok(());
+    }
+    // SAFETY: a C string and the buffer the compiler built.
+    let (format, bytes) = unsafe { (mem::cstr(format), mem::bytes(buf, size)) };
+    // Drop privacy and type annotations: `%{public}s` is `%s`.
+    let mut fmt = String::with_capacity(format.len());
+    let mut rest = format.as_str();
+    while let Some(i) = rest.find("%{") {
+        fmt.push_str(&rest[..=i]);
+        match rest[i..].find('}') {
+            Some(j) => rest = &rest[i + j + 1..],
+            None => {
+                rest = &rest[i + 1..];
+            }
+        }
+    }
+    fmt.push_str(rest);
+    let mut slots: Vec<u64> = Vec::new();
+    let count = bytes.get(1).copied().unwrap_or(0) as usize;
+    let mut i = 2;
+    for _ in 0..count {
+        let (Some(&desc), Some(&n)) = (bytes.get(i), bytes.get(i + 1)) else {
+            break;
+        };
+        let n = n as usize;
+        let data = bytes.get(i + 2..i + 2 + n).unwrap_or(&[]);
+        i += 2 + n;
+        let mut word = [0u8; 8];
+        word[..data.len().min(8)].copy_from_slice(&data[..data.len().min(8)]);
+        let mut v = u64::from_le_bytes(word);
+        if desc >> 4 == 0 && n == 4 {
+            v = v as u32 as i32 as i64 as u64;
+        }
+        if desc >> 4 == 1 {
+            // A precision or width count, consumed by `*` in the format.
+            v = v as u32 as u64;
+        }
+        slots.push(v);
+    }
+    let area = mem::alloc(8 * slots.len().max(1));
+    for (k, v) in slots.iter().enumerate() {
+        // SAFETY: inside the fresh allocation.
+        unsafe { mem::write(area + 8 * k as u64, *v) };
+    }
+    let text = crate::foundation::nsstring::format(m, &fmt, &mut super::VaList(area));
+    mem::free(area);
+    crate::env::log(&text?);
+    Ok(())
+}
+
+fn exit(m: &mut dyn Machine) -> Result<()> {
+    Err(Trap::Exit(m.x(0) as i32))
+}
+
+// ---- Descriptors -------------------------------------------------------------
+
+fn add_fd(file: std::fs::File, flags: u64) -> i32 {
+    let fd = super::stdio::allocate_fd();
+    FDS.with(|t| t.lock().unwrap().insert(fd, Fd { file, flags }));
+    fd
+}
+
+fn open(m: &mut dyn Machine) -> Result<()> {
+    let (path, flags) = (path_arg(m, 0), m.x(1));
+    let mut o = std::fs::OpenOptions::new();
+    let access = flags & 3;
+    o.read(access != O_WRONLY)
+        .write(access == O_WRONLY || access == O_RDWR)
+        .append(flags & O_APPEND != 0)
+        .truncate(flags & O_TRUNC != 0);
+    if flags & O_CREAT != 0 {
+        if flags & O_EXCL != 0 {
+            o.create_new(true);
+        } else {
+            o.create(true);
+        }
+        // `create` needs write access in Rust's model.
+        if access == 0 {
+            o.write(true);
+        }
+    }
+    match o.open(&path) {
+        Ok(f) => ret(m, add_fd(f, flags) as u64),
+        Err(e) => fail(m, errno_of(&e)),
+    }
+}
+
+fn close(m: &mut dyn Machine) -> Result<()> {
+    let fd = m.x(0) as i32;
+    if (0..=2).contains(&fd) {
+        return ret(m, 0);
+    }
+    match FDS.with(|t| t.lock().unwrap().remove(&fd)) {
+        Some(_) => ret(m, 0),
+        None => fail(m, EBADF),
+    }
+}
+
+/// `n` writable bytes at `p`.
+fn buffer<'a>(p: u64, n: usize) -> &'a mut [u8] {
+    if n == 0 {
+        return &mut [];
+    }
+    // SAFETY: the caller passes `n` writable bytes.
+    unsafe { std::slice::from_raw_parts_mut(p as *mut u8, n) }
+}
+
+fn read_full(f: &mut std::fs::File, buf: &mut [u8]) -> std::io::Result<u64> {
+    let mut n = 0;
+    while n < buf.len() {
+        match f.read(&mut buf[n..]) {
+            Ok(0) => break,
+            Ok(k) => n += k,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(n as u64)
+}
+
+fn read(m: &mut dyn Machine) -> Result<()> {
+    let (fd, p, n) = (m.x(0) as i32, m.x(1), m.x(2) as usize);
+    if fd == 0 {
+        return ret(m, 0);
+    }
+    let r = with_fd(fd, |f| read_full(&mut f.file, buffer(p, n)));
+    io_result(m, r)
+}
+
+fn pread(m: &mut dyn Machine) -> Result<()> {
+    let (fd, p, n, off) = (m.x(0) as i32, m.x(1), m.x(2) as usize, m.x(3));
+    let r = with_fd(fd, |f| {
+        let here = f.file.stream_position()?;
+        f.file.seek(SeekFrom::Start(off))?;
+        let r = read_full(&mut f.file, buffer(p, n));
+        f.file.seek(SeekFrom::Start(here))?;
+        r
+    });
+    io_result(m, r)
+}
+
+fn write_bytes(fd: i32, bytes: &[u8]) -> Option<std::io::Result<u64>> {
+    if fd == 1 || fd == 2 {
+        super::stdio::write_standard(fd, bytes);
+        return Some(Ok(bytes.len() as u64));
+    }
+    with_fd(fd, |f| f.file.write_all(bytes).map(|_| bytes.len() as u64))
+}
+
+fn write(m: &mut dyn Machine) -> Result<()> {
+    let (fd, p, n) = (m.x(0) as i32, m.x(1), m.x(2) as usize);
+    // SAFETY: the caller passes `n` readable bytes.
+    let bytes = unsafe { mem::bytes(p, n) };
+    let r = write_bytes(fd, &bytes);
+    io_result(m, r)
+}
+
+/// `int syscall(int number, ...)`: the few numbers apps use directly. The
+/// arguments after the number are variadic, so they sit on the stack.
+fn syscall(m: &mut dyn Machine) -> Result<()> {
+    const SYS_WRITE: u64 = 4;
+    const SYS_GETTID: u64 = 286;
+    const SYS_THREAD_SELFID: u64 = 372;
+    const ESRCH: u64 = 3;
+    const ENOSYS: u64 = 78;
+    let mut args = super::VaList(m.sp());
+    match m.x(0) as u32 as u64 {
+        SYS_WRITE => {
+            let (fd, p, n) = (args.next() as i32, args.next(), args.next() as usize);
+            // SAFETY: the caller passes `n` readable bytes.
+            let bytes = unsafe { mem::bytes(p, n) };
+            let r = write_bytes(fd, &bytes);
+            io_result(m, r)
+        }
+        // A thread has no identity of its own unless it set one.
+        SYS_GETTID => fail(m, ESRCH),
+        SYS_THREAD_SELFID => ret(m, super::sync::thread_id()),
+        _ => fail(m, ENOSYS),
+    }
+}
+
+/// `bool _availability_version_check(uint32_t count, dyld_build_version_t versions[])`,
+/// behind `@available`: whether the OS is at least the version given for
+/// its platform. Versions pack as `major << 16 | minor << 8 | patch`.
+fn availability_version_check(m: &mut dyn Machine) -> Result<()> {
+    const IOS: u32 = 2;
+    const OS: u32 = 27 << 16 | 2 << 8;
+    let (count, list) = (m.x(0) as u32 as u64, m.x(1));
+    let mut ok = true;
+    for i in 0..count {
+        // SAFETY: the caller passes `count` {platform, version} pairs.
+        let (platform, version): (u32, u32) =
+            unsafe { (mem::read(list + i * 8), mem::read(list + i * 8 + 4)) };
+        if platform == IOS {
+            ok = version <= OS;
+        }
+    }
+    ret(m, ok as u64)
+}
+
+fn pwrite(m: &mut dyn Machine) -> Result<()> {
+    let (fd, p, n, off) = (m.x(0) as i32, m.x(1), m.x(2) as usize, m.x(3));
+    // SAFETY: the caller passes `n` readable bytes.
+    let bytes = unsafe { mem::bytes(p, n) };
+    let r = with_fd(fd, |f| {
+        let here = f.file.stream_position()?;
+        f.file.seek(SeekFrom::Start(off))?;
+        let r = f.file.write_all(&bytes).map(|_| n as u64);
+        f.file.seek(SeekFrom::Start(here))?;
+        r
+    });
+    io_result(m, r)
+}
+
+/// The `struct iovec` array at `p`.
+fn iovecs(p: u64, count: u64) -> Vec<(u64, usize)> {
+    (0..count)
+        .map(|i| {
+            // SAFETY: the caller passes `count` iovecs.
+            unsafe {
+                (
+                    mem::read::<u64>(p + i * 16),
+                    mem::read::<u64>(p + i * 16 + 8) as usize,
+                )
+            }
+        })
+        .collect()
+}
+
+fn readv(m: &mut dyn Machine) -> Result<()> {
+    let (fd, v, count) = (m.x(0) as i32, m.x(1), m.x(2));
+    let r = with_fd(fd, |f| {
+        let mut total = 0;
+        for (p, n) in iovecs(v, count) {
+            let got = read_full(&mut f.file, buffer(p, n))?;
+            total += got;
+            if (got as usize) < n {
+                break;
+            }
+        }
+        Ok(total)
+    });
+    io_result(m, r)
+}
+
+fn writev(m: &mut dyn Machine) -> Result<()> {
+    let (fd, v, count) = (m.x(0) as i32, m.x(1), m.x(2));
+    let mut bytes = Vec::new();
+    for (p, n) in iovecs(v, count) {
+        // SAFETY: each iovec names readable bytes.
+        bytes.extend(unsafe { mem::bytes(p, n) });
+    }
+    let r = write_bytes(fd, &bytes);
+    io_result(m, r)
+}
+
+fn lseek(m: &mut dyn Machine) -> Result<()> {
+    let (fd, off, whence) = (m.x(0) as i32, m.x(1) as i64, m.x(2));
+    let pos = match whence {
+        0 => SeekFrom::Start(off as u64),
+        1 => SeekFrom::Current(off),
+        2 => SeekFrom::End(off),
+        _ => return fail(m, EINVAL),
+    };
+    let r = with_fd(fd, |f| f.file.seek(pos));
+    io_result(m, r)
+}
+
+/// Fills a Darwin arm64 `struct stat` (144 bytes).
+fn write_stat(p: u64, md: &std::fs::Metadata) {
+    zero(p, 144);
+    let kind: u16 = if md.is_dir() {
+        0o040000
+    } else if md.file_type().is_symlink() {
+        0o120000
+    } else {
+        0o100000
+    };
+    #[cfg(unix)]
+    let (mode, ino, nlink, uid, gid, times) = {
+        use std::os::unix::fs::MetadataExt;
+        (
+            (md.mode() & 0o7777) as u16,
+            md.ino(),
+            md.nlink() as u16,
+            md.uid(),
+            md.gid(),
+            [
+                (md.atime(), md.atime_nsec()),
+                (md.mtime(), md.mtime_nsec()),
+                (md.ctime(), md.ctime_nsec()),
+            ],
+        )
+    };
+    #[cfg(not(unix))]
+    let (mode, ino, nlink, uid, gid, times) = {
+        let t = md
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or((0, 0), |d| (d.as_secs() as i64, d.subsec_nanos() as i64));
+        (0o644u16, 0u64, 1u16, 501u32, 501u32, [t, t, t])
+    };
+    let size = md.len();
+    // SAFETY: the caller passes a `struct stat *`.
+    unsafe {
+        mem::write(p + 4, kind | mode);
+        mem::write(p + 6, nlink);
+        mem::write(p + 8, ino);
+        mem::write(p + 16, uid);
+        mem::write(p + 20, gid);
+        for (i, (s, ns)) in times.iter().enumerate() {
+            mem::write(p + 32 + i as u64 * 16, *s);
+            mem::write(p + 40 + i as u64 * 16, *ns);
+        }
+        // Birth time: the change time is the closest we have.
+        mem::write(p + 80, times[2].0);
+        mem::write(p + 88, times[2].1);
+        mem::write(p + 96, size);
+        mem::write(p + 104, size.div_ceil(512));
+        mem::write(p + 112, 4096u32);
+    }
+}
+
+fn fstat(m: &mut dyn Machine) -> Result<()> {
+    let (fd, p) = (m.x(0) as i32, m.x(1));
+    if (0..=2).contains(&fd) {
+        zero(p, 144);
+        // A character device.
+        // SAFETY: the caller passes a `struct stat *`.
+        unsafe { mem::write(p + 4, 0o020620u16) };
+        return ret(m, 0);
+    }
+    match with_fd(fd, |f| f.file.metadata()) {
+        Some(Ok(md)) => {
+            write_stat(p, &md);
+            ret(m, 0)
+        }
+        Some(Err(e)) => fail(m, errno_of(&e)),
+        None => ret_i(m, -1),
+    }
+}
+
+fn stat(m: &mut dyn Machine) -> Result<()> {
+    let (path, p) = (path_arg(m, 0), m.x(1));
+    match std::fs::metadata(&path) {
+        Ok(md) => {
+            write_stat(p, &md);
+            ret(m, 0)
+        }
+        Err(e) => fail(m, errno_of(&e)),
+    }
+}
+
+fn access(m: &mut dyn Machine) -> Result<()> {
+    let path = path_arg(m, 0);
+    match std::fs::metadata(&path) {
+        Ok(_) => ret(m, 0),
+        Err(e) => fail(m, errno_of(&e)),
+    }
+}
+
+fn fcntl(m: &mut dyn Machine) -> Result<()> {
+    let (fd, cmd) = (m.x(0) as i32, m.x(1));
+    const F_DUPFD: u64 = 0;
+    const F_GETFL: u64 = 3;
+    const F_DUPFD_CLOEXEC: u64 = 67;
+    match cmd {
+        F_DUPFD | F_DUPFD_CLOEXEC => {
+            m.set_x(0, fd as u64);
+            dup(m)
+        }
+        F_GETFL => {
+            if (0..=2).contains(&fd) {
+                return ret(m, if fd == 0 { 0 } else { O_WRONLY });
+            }
+            match with_fd(fd, |f| f.flags & (3 | O_APPEND)) {
+                Some(fl) => ret(m, fl),
+                None => ret_i(m, -1),
+            }
+        }
+        _ => ret(m, 0),
+    }
+}
+
+fn ftruncate(m: &mut dyn Machine) -> Result<()> {
+    let (fd, len) = (m.x(0) as i32, m.x(1));
+    let r = with_fd(fd, |f| f.file.set_len(len).map(|_| 0));
+    io_result(m, r)
+}
+
+fn truncate(m: &mut dyn Machine) -> Result<()> {
+    let (path, len) = (path_arg(m, 0), m.x(1));
+    let r = std::fs::OpenOptions::new()
+        .write(true)
+        .open(&path)
+        .and_then(|f| f.set_len(len))
+        .map(|_| 0);
+    io_result(m, Some(r))
+}
+
+fn dup(m: &mut dyn Machine) -> Result<()> {
+    let fd = m.x(0) as i32;
+    match with_fd(fd, |f| f.file.try_clone().map(|c| (c, f.flags))) {
+        Some(Ok((file, flags))) => ret(m, add_fd(file, flags) as u64),
+        Some(Err(e)) => fail(m, errno_of(&e)),
+        None => ret_i(m, -1),
+    }
+}
+
+fn dup2(m: &mut dyn Machine) -> Result<()> {
+    let (fd, to) = (m.x(0) as i32, m.x(1) as i32);
+    match with_fd(fd, |f| f.file.try_clone().map(|c| (c, f.flags))) {
+        Some(Ok((file, flags))) => {
+            FDS.with(|t| t.lock().unwrap().insert(to, Fd { file, flags }));
+            ret(m, to as u64)
+        }
+        Some(Err(e)) => fail(m, errno_of(&e)),
+        None => ret_i(m, -1),
+    }
+}
+
+fn mkstemp(m: &mut dyn Machine) -> Result<()> {
+    let template = m.x(0);
+    let path = path_arg(m, 0);
+    let stem = path.trim_end_matches('X');
+    let xs = path.len() - stem.len();
+    const CHARS: &[u8] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    for _ in 0..100 {
+        let suffix: String = (0..xs)
+            .map(|_| CHARS[super::process::random() as usize % CHARS.len()] as char)
+            .collect();
+        let candidate = format!("{stem}{suffix}");
+        match std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .open(&candidate)
+        {
+            Ok(f) => {
+                // SAFETY: the template is writable and the same length.
+                unsafe {
+                    std::ptr::copy_nonoverlapping(
+                        candidate.as_ptr(),
+                        template as *mut u8,
+                        candidate.len(),
+                    )
+                };
+                return ret(m, add_fd(f, O_RDWR) as u64);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return fail(m, errno_of(&e)),
+        }
+    }
+    fail(m, 17)
+}
+
+fn symlink(m: &mut dyn Machine) -> Result<()> {
+    let (target, link) = (path_arg(m, 0), path_arg(m, 1));
+    #[cfg(unix)]
+    let r = std::os::unix::fs::symlink(target, link).map(|_| 0);
+    #[cfg(not(unix))]
+    let r: std::io::Result<u64> = {
+        let _ = (target, link);
+        Err(std::io::ErrorKind::Unsupported.into())
+    };
+    io_result(m, Some(r))
+}
+
+// ---- Mappings ----------------------------------------------------------------
+
+fn mmap(m: &mut dyn Machine) -> Result<()> {
+    let (addr, len, flags, fd, off) = (m.x(0), m.x(1) as usize, m.x(3), m.x(4) as i32, m.x(5));
+    if len == 0 {
+        set_errno(EINVAL);
+        return ret(m, MAP_FAILED);
+    }
+    let page = PAGE_SIZE as usize;
+    let len = len.div_ceil(page) * page;
+    if flags & MAP_FIXED != 0 {
+        // Only remapping inside a region we handed out is supported: fresh
+        // anonymous memory there reads as zeros.
+        let inside = MAPS.with(|t| {
+            t.lock()
+                .unwrap()
+                .iter()
+                .any(|(&s, &l)| addr >= s && addr + len as u64 <= s + l as u64)
+        });
+        if !inside {
+            set_errno(EINVAL);
+            return ret(m, MAP_FAILED);
+        }
+        zero(addr, len);
+        if flags & MAP_ANON == 0 {
+            if let Some(Err(e)) = fill_from_file(fd, off, addr, len) {
+                set_errno(errno_of(&e));
+                return ret(m, MAP_FAILED);
+            }
+        }
+        return ret(m, addr);
+    }
+    let p = mem::alloc_aligned(len, page);
+    if flags & MAP_ANON == 0 {
+        match fill_from_file(fd, off, p, len) {
+            Some(Ok(_)) => {}
+            Some(Err(e)) => {
+                mem::free(p);
+                set_errno(errno_of(&e));
+                return ret(m, MAP_FAILED);
+            }
+            None => {
+                mem::free(p);
+                return ret(m, MAP_FAILED);
+            }
+        }
+    }
+    MAPS.with(|t| t.lock().unwrap().insert(p, len));
+    ret(m, p)
+}
+
+fn fill_from_file(fd: i32, off: u64, p: u64, len: usize) -> Option<std::io::Result<u64>> {
+    with_fd(fd, |f| {
+        let here = f.file.stream_position()?;
+        f.file.seek(SeekFrom::Start(off))?;
+        let r = read_full(&mut f.file, buffer(p, len));
+        f.file.seek(SeekFrom::Start(here))?;
+        r
+    })
+}
+
+fn munmap(m: &mut dyn Machine) -> Result<()> {
+    let (addr, len) = (m.x(0), m.x(1) as usize);
+    let whole = MAPS.with(|t| {
+        let mut t = t.lock().unwrap();
+        match t.get(&addr) {
+            Some(&l) if len >= l => t.remove(&addr).is_some(),
+            _ => false,
+        }
+    });
+    if whole {
+        mem::free(addr);
+    }
+    // Unmapping part of a region keeps its memory until the rest goes:
+    // allocations can't be split.
+    ret(m, 0)
+}
+
+// ---- Limits and identity -----------------------------------------------------
+
+fn getrlimit(m: &mut dyn Machine) -> Result<()> {
+    let (resource, p) = (m.x(0), m.x(1));
+    const INFINITY: u64 = i64::MAX as u64;
+    let (cur, max) = match resource {
+        3 => (8 << 20, 64 << 20), // RLIMIT_STACK
+        8 => (256, INFINITY),     // RLIMIT_NOFILE
+        _ => (INFINITY, INFINITY),
+    };
+    // SAFETY: the caller passes a `struct rlimit *`.
+    unsafe {
+        mem::write(p, cur);
+        mem::write(p + 8, max);
+    }
+    ret(m, 0)
+}
+
+fn getrusage(m: &mut dyn Machine) -> Result<()> {
+    let p = m.x(1);
+    zero(p, 144);
+    // User time so far, as the time since launch.
+    let nanos = super::process::uptime_nanos();
+    // SAFETY: the caller passes a `struct rusage *`.
+    unsafe {
+        mem::write(p, (nanos / 1_000_000_000) as i64);
+        mem::write(p + 8, ((nanos / 1000) % 1_000_000) as i32);
+    }
+    ret(m, 0)
+}
+
+fn sigaction(m: &mut dyn Machine) -> Result<()> {
+    // Signals are never delivered; report the default action as before.
+    zero(m.x(2), 16);
+    ret(m, 0)
+}
+
+fn uname(m: &mut dyn Machine) -> Result<()> {
+    let p = m.x(0);
+    zero(p, 5 * 256);
+    let fields = [
+        "Darwin",
+        "localhost",
+        "24.0.0",
+        "Darwin Kernel Version 24.0.0",
+        "iPhone",
+    ];
+    for (i, f) in fields.iter().enumerate() {
+        let b = f.as_bytes();
+        let n = b.len().min(255);
+        // SAFETY: each field is 256 bytes.
+        unsafe { std::ptr::copy_nonoverlapping(b.as_ptr(), (p + i as u64 * 256) as *mut u8, n) };
+    }
+    ret(m, 0)
+}
+
+/// Days since 1970-01-01 to (year, month 1-12, day 1-31).
+fn civil_from_days(z: i64) -> (i64, i64, i64) {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let mo = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if mo <= 2 { 1 } else { 0 };
+    (y, mo, d)
+}
+
+/// `localtime_r` and `gmtime_r`; the device's time zone is UTC.
+fn localtime_r(m: &mut dyn Machine) -> Result<()> {
+    let (tp, out) = (m.x(0), m.x(1));
+    // SAFETY: the caller passes a `time_t *`.
+    let t: i64 = unsafe { mem::read(tp) };
+    let days = t.div_euclid(86_400);
+    let secs = t.rem_euclid(86_400);
+    let (y, mo, d) = civil_from_days(days);
+    let jan1 = {
+        // Days from 1970-01-01 to January 1 of `y`.
+        let y1 = y - 1;
+        365 * (y - 1970) + (y1 / 4 - 1969 / 4) - (y1 / 100 - 1969 / 100) + (y1 / 400 - 1969 / 400)
+    };
+    let fields = [
+        secs % 60,
+        (secs / 60) % 60,
+        secs / 3600,
+        d,
+        mo - 1,
+        y - 1900,
+        (days + 4).rem_euclid(7),
+        days - jan1,
+        0,
+    ];
+    zero(out, 56);
+    crate::process_local! {
+        static UTC: crate::process::Cell<u64> = const { crate::process::Cell::new(0) };
+    }
+    let zone = UTC.with(|z| {
+        if z.get() == 0 {
+            z.set(mem::leak_cstr("UTC"));
+        }
+        z.get()
+    });
+    // SAFETY: the caller passes a `struct tm *` (56 bytes on Darwin).
+    unsafe {
+        for (i, v) in fields.iter().enumerate() {
+            mem::write(out + i as u64 * 4, *v as i32);
+        }
+        mem::write(out + 48, zone);
+    }
+    ret(m, out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn civil_dates() {
+        assert_eq!(civil_from_days(0), (1970, 1, 1));
+        assert_eq!(civil_from_days(19_723), (2024, 1, 1));
+        assert_eq!(civil_from_days(-1), (1969, 12, 31));
+    }
+}
