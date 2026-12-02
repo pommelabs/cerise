@@ -114,10 +114,11 @@ exports:
                        _NSUndoManagerWillUndoChangeNotification, _NSUnionRange,
                        _NSUserActivityTypeBrowsingWeb, _NSUserDefaultsDidChangeNotification,
                        _NSUserDefaultsSizeLimitExceededNotification, _NSUserName,
-                       _NSWillBecomeMultiThreadedNotification, ___NSArray0__, ___NSDictionary0__,
-                       _uuid_clear, _uuid_compare, _uuid_copy, _uuid_generate,
-                       _uuid_generate_random, _uuid_generate_time, _uuid_is_null, _uuid_parse,
-                       _uuid_unparse, _uuid_unparse_lower, _uuid_unparse_upper ]
+                       _NSWillBecomeMultiThreadedNotification, ___NSArray0__, ___NSArray0__struct,
+                       ___NSDictionary0__, ___NSDictionary0__struct, _uuid_clear, _uuid_compare,
+                       _uuid_copy, _uuid_generate, _uuid_generate_random, _uuid_generate_time,
+                       _uuid_is_null, _uuid_parse, _uuid_unparse, _uuid_unparse_lower,
+                       _uuid_unparse_upper ]
     objc-classes:    [ NSArray, NSAssertionHandler, NSAttributedString, NSAutoreleasePool,
                        NSBlockOperation, NSBundle, NSByteCountFormatter, NSCache,
                        NSCachedURLResponse, NSCalendar, NSCharacterSet, NSCoder, NSCondition,

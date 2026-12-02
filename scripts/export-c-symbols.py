@@ -129,8 +129,10 @@ LIBSYSTEM_EXTRA = {"___progname", "__Unwind_Resume", "__availability_version_che
 # properties, and the personality and catch-all type of @try/@catch.
 LIBOBJC_EXTRA = {"__objc_rootAutorelease", "_objc_readClassPair", "_objc_copyStruct",
                  "_objc_copyCppObjectAtomic", "___objc_personality_v0", "_OBJC_EHTYPE_id"}
-# The empty-collection singletons clang references for @[] and @{}.
-FOUNDATION_EXTRA = {"___NSArray0__", "___NSDictionary0__"}
+# The empty-collection singletons clang references for @[] and @{}: older
+# clangs name the object, Xcode 27.2's clang names the struct behind it.
+FOUNDATION_EXTRA = {"___NSArray0__", "___NSDictionary0__", "___NSArray0__struct",
+                    "___NSDictionary0__struct"}
 
 c = symbols(["_darwin.h"], declared("_darwin.h", "c"), "c")
 c |= symbols(["dispatch/dispatch.h"], declared("dispatch/dispatch.h", "c") - declared("_darwin.h", "c"), "c")
