@@ -14,7 +14,15 @@ typedef NS_ENUM(NSUInteger, NSNumberFormatterStyle) {
     NSNumberFormatterCurrencyPluralStyle = 9,
     NSNumberFormatterCurrencyAccountingStyle = 10,
 };
-typedef NSUInteger NSNumberFormatterRoundingMode; /* enumerators await measurement */
+typedef NS_ENUM(NSUInteger, NSNumberFormatterRoundingMode) {
+    NSNumberFormatterRoundCeiling = 0,
+    NSNumberFormatterRoundFloor = 1,
+    NSNumberFormatterRoundDown = 2,
+    NSNumberFormatterRoundUp = 3,
+    NSNumberFormatterRoundHalfEven = 4,
+    NSNumberFormatterRoundHalfDown = 5,
+    NSNumberFormatterRoundHalfUp = 6,
+};
 @interface NSNumberFormatter : NSFormatter
 @property NSFormattingContext formattingContext;
 - (nullable NSString *)stringFromNumber:(NSNumber *)number;

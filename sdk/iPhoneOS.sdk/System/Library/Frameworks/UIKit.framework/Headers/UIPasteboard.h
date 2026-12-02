@@ -1,0 +1,52 @@
+/* cerise: UIPasteboard. */
+#import <Foundation/Foundation.h>
+#import <UIKit/UIKitDefines.h>
+NS_ASSUME_NONNULL_BEGIN
+@class UIImage, UIColor;
+typedef NSString *UIPasteboardName NS_TYPED_EXTENSIBLE_ENUM;
+UIKIT_EXTERN UIPasteboardName const UIPasteboardNameGeneral;
+UIKIT_EXTERN NSString *const UIPasteboardTypeListString;
+UIKIT_EXTERN NSString *const UIPasteboardTypeListURL;
+UIKIT_EXTERN NSString *const UIPasteboardTypeListImage;
+UIKIT_EXTERN NSString *const UIPasteboardTypeListColor;
+UIKIT_EXTERN NSString *const UIPasteboardTypeAutomatic;
+typedef NSString *UIPasteboardOption NS_TYPED_ENUM;
+UIKIT_EXTERN UIPasteboardOption const UIPasteboardOptionExpirationDate;
+UIKIT_EXTERN UIPasteboardOption const UIPasteboardOptionLocalOnly;
+UIKIT_EXTERN NS_SWIFT_SENDABLE
+@interface UIPasteboard : NSObject
+@property (class, nonatomic, readonly) UIPasteboard *generalPasteboard;
++ (nullable UIPasteboard *)pasteboardWithName:(UIPasteboardName)pasteboardName create:(BOOL)create;
++ (UIPasteboard *)pasteboardWithUniqueName;
+@property (readonly, nonatomic) UIPasteboardName name;
++ (void)removePasteboardWithName:(UIPasteboardName)pasteboardName;
+@property (readonly, nonatomic) NSInteger changeCount;
+@property (nonatomic, copy) NSArray<__kindof NSItemProvider *> *itemProviders;
+@property (readonly, nonatomic) NSArray<NSString *> *pasteboardTypes;
+- (BOOL)containsPasteboardTypes:(NSArray<NSString *> *)pasteboardTypes;
+- (nullable NSData *)dataForPasteboardType:(NSString *)pasteboardType;
+- (nullable id)valueForPasteboardType:(NSString *)pasteboardType;
+- (void)setValue:(id)value forPasteboardType:(NSString *)pasteboardType;
+- (void)setData:(NSData *)data forPasteboardType:(NSString *)pasteboardType;
+@property (readonly, nonatomic) NSInteger numberOfItems;
+@property (nonatomic, copy) NSArray<NSDictionary<NSString *, id> *> *items;
+- (void)addItems:(NSArray<NSDictionary<NSString *, id> *> *)items;
+- (void)setItems:(NSArray<NSDictionary<NSString *, id> *> *)items options:(NSDictionary<UIPasteboardOption, id> *)options;
+@property (nullable, nonatomic, copy) NSString *string;
+@property (nullable, nonatomic, copy) NSArray<NSString *> *strings;
+@property (nullable, nonatomic, copy) NSURL *URL;
+@property (nullable, nonatomic, copy) NSArray<NSURL *> *URLs;
+@property (nullable, nonatomic, copy) UIImage *image;
+@property (nullable, nonatomic, copy) NSArray<UIImage *> *images;
+@property (nullable, nonatomic, copy) UIColor *color;
+@property (nullable, nonatomic, copy) NSArray<UIColor *> *colors;
+@property (nonatomic, readonly) BOOL hasStrings;
+@property (nonatomic, readonly) BOOL hasURLs;
+@property (nonatomic, readonly) BOOL hasImages;
+@property (nonatomic, readonly) BOOL hasColors;
+@end
+UIKIT_EXTERN NSNotificationName const UIPasteboardChangedNotification;
+UIKIT_EXTERN NSString *const UIPasteboardChangedTypesAddedKey;
+UIKIT_EXTERN NSString *const UIPasteboardChangedTypesRemovedKey;
+UIKIT_EXTERN NSNotificationName const UIPasteboardRemovedNotification;
+NS_ASSUME_NONNULL_END

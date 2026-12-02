@@ -1,5 +1,6 @@
 module ObjectiveC [system] [extern_c] {
   header "objc-api.h"
+  header "objc-exception.h"
   header "objc-sync.h"
   header "objc.h"
   header "runtime.h"

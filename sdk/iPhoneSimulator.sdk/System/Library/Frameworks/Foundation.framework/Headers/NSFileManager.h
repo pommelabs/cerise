@@ -11,7 +11,10 @@ NS_ASSUME_NONNULL_BEGIN
 typedef NSString *NSFileAttributeKey NS_TYPED_EXTENSIBLE_ENUM;
 typedef NSString *NSFileAttributeType NS_TYPED_ENUM;
 typedef NSString *NSFileProtectionType NS_TYPED_ENUM;
-typedef NSUInteger NSVolumeEnumerationOptions; /* enumerators await measurement */
+typedef NS_OPTIONS(NSUInteger, NSVolumeEnumerationOptions) {
+    NSVolumeEnumerationSkipHiddenVolumes = 2,
+    NSVolumeEnumerationProduceFileReferenceURLs = 4,
+};
 typedef NS_OPTIONS(NSUInteger, NSDirectoryEnumerationOptions) {
     NSDirectoryEnumerationSkipsSubdirectoryDescendants = 1,
     NSDirectoryEnumerationSkipsPackageDescendants = 2,

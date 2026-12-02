@@ -1,0 +1,27 @@
+/* cerise: UIGraphicsImageRenderer. */
+#import <UIKit/UIGraphicsRenderer.h>
+@class UIImage, UITraitCollection;
+NS_ASSUME_NONNULL_BEGIN
+@class UIGraphicsImageRendererContext;
+typedef void (^UIGraphicsImageDrawingActions)(UIGraphicsImageRendererContext *rendererContext);
+UIKIT_EXTERN
+@interface UIGraphicsImageRendererFormat : UIGraphicsRendererFormat
+@property (nonatomic) CGFloat scale;
+@property (nonatomic) BOOL opaque;
+@property (nonatomic) BOOL prefersExtendedRange;
++ (instancetype)formatForTraitCollection:(UITraitCollection *)traitCollection;
+@end
+UIKIT_EXTERN
+@interface UIGraphicsImageRendererContext : UIGraphicsRendererContext
+@property (nonatomic, readonly) UIImage *currentImage;
+@end
+UIKIT_EXTERN
+@interface UIGraphicsImageRenderer : UIGraphicsRenderer
+- (instancetype)initWithSize:(CGSize)size;
+- (instancetype)initWithSize:(CGSize)size format:(UIGraphicsImageRendererFormat *)format NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithBounds:(CGRect)bounds format:(UIGraphicsImageRendererFormat *)format NS_DESIGNATED_INITIALIZER;
+- (UIImage *)imageWithActions:(NS_NOESCAPE UIGraphicsImageDrawingActions)actions;
+- (NSData *)PNGDataWithActions:(NS_NOESCAPE UIGraphicsImageDrawingActions)actions;
+- (NSData *)JPEGDataWithCompressionQuality:(CGFloat)compressionQuality actions:(NS_NOESCAPE UIGraphicsImageDrawingActions)actions;
+@end
+NS_ASSUME_NONNULL_END

@@ -15794,6 +15794,10 @@
       "_$sxSgs21_ObjectiveCBridgeablesWP",
       "_$sxSgs23ExpressibleByNilLiteralsWP",
       "_$sxSgs28CustomDebugStringConvertiblesWP",
+      "__swift_FORCE_LOAD_$_swiftCore"
+     ],
+     "objc_class": [
+      "_TtCs12_SwiftObject",
       "_TtCs15__RawSetStorage",
       "_TtCs18__SwiftNativeNSSet",
       "_TtCs19__EmptyArrayStorage",
@@ -15808,11 +15812,7 @@
       "_TtCs26_SwiftNativeNSMutableArray",
       "_TtCs26__EmptyDictionarySingleton",
       "_TtCs28__ContiguousArrayStorageBase",
-      "_TtCs41__SwiftNativeNSArrayWithContiguousStorage",
-      "__swift_FORCE_LOAD_$_swiftCore"
-     ],
-     "objc_class": [
-      "_TtCs12_SwiftObject"
+      "_TtCs41__SwiftNativeNSArrayWithContiguousStorage"
      ]
     },
     "text": {

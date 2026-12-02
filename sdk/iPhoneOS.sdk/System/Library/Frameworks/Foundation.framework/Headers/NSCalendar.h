@@ -32,7 +32,16 @@ typedef NS_OPTIONS(NSUInteger, NSCalendarUnit) {
     NSCalendarUnitCalendar = 0x100000,
     NSCalendarUnitTimeZone = 0x200000,
 };
-typedef NSUInteger NSCalendarOptions; /* enumerators await measurement */
+typedef NS_OPTIONS(NSUInteger, NSCalendarOptions) {
+    NSCalendarWrapComponents = 1,
+    NSCalendarMatchStrictly = 2,
+    NSCalendarSearchBackwards = 4,
+    NSCalendarMatchPreviousTimePreservingSmallerUnits = 0x100,
+    NSCalendarMatchNextTimePreservingSmallerUnits = 0x200,
+    NSCalendarMatchNextTime = 0x400,
+    NSCalendarMatchFirst = 0x1000,
+    NSCalendarMatchLast = 0x2000,
+};
 @interface NSCalendar : NSObject <NSCopying, NSSecureCoding>
 @property (class, readonly, copy) NSCalendar *currentCalendar;
 @property (class, readonly, strong) NSCalendar *autoupdatingCurrentCalendar;
@@ -64,7 +73,9 @@ typedef NSUInteger NSCalendarOptions; /* enumerators await measurement */
 - (nullable NSDate *)dateBySettingHour:(NSInteger)h minute:(NSInteger)m second:(NSInteger)s ofDate:(NSDate *)date options:(NSCalendarOptions)opts;
 @end
 FOUNDATION_EXPORT NSNotificationName const NSCalendarDayChangedNotification;
-/* enumerators await measurement */
+NS_ENUM(NSInteger) {
+    NSDateComponentUndefined = 0x7fffffffffffffff,
+};
 @interface NSDateComponents : NSObject <NSCopying, NSSecureCoding>
 @property (nullable, copy) NSCalendar *calendar;
 @property (nullable, copy) NSTimeZone *timeZone;

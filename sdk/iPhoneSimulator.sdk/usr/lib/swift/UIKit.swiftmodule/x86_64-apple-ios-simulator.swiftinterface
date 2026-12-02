@@ -14,7 +14,7 @@ public func UIApplicationMain(_ argc: Swift::Int32, _ argv: Swift::UnsafeMutable
   return UIApplicationMain(argc, cStrings, principalClassName, delegateClassName)
 }
 extension UIKit::UIApplicationDelegate {
-  @_alwaysEmitIntoClient public static func main() {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public static func main() {
     _ = UIApplicationMain(
       CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(self))
   }

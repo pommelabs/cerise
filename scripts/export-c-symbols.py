@@ -125,13 +125,20 @@ LIBSYSTEM_EXTRA = {"___progname", "__Unwind_Resume", "__availability_version_che
                    "__Unwind_DeleteException", "__Unwind_GetIP",
                    "__Unwind_GetLanguageSpecificData", "__Unwind_GetRegionStart",
                    "__Unwind_RaiseException", "__Unwind_SetGR", "__Unwind_SetIP"}
-LIBOBJC_EXTRA = {"__objc_rootAutorelease", "_objc_readClassPair"}
+# Called by code clang generates rather than by name: atomic struct
+# properties, and the personality and catch-all type of @try/@catch.
+LIBOBJC_EXTRA = {"__objc_rootAutorelease", "_objc_readClassPair", "_objc_copyStruct",
+                 "_objc_copyCppObjectAtomic", "___objc_personality_v0", "_OBJC_EHTYPE_id"}
+# The empty-collection singletons clang references for @[] and @{}: older
+# clangs name the object, Xcode 27.2's clang names the struct behind it.
+FOUNDATION_EXTRA = {"___NSArray0__", "___NSDictionary0__", "___NSArray0__struct",
+                    "___NSDictionary0__struct"}
 
 c = symbols(["_darwin.h"], declared("_darwin.h", "c"), "c")
 c |= symbols(["dispatch/dispatch.h"], declared("dispatch/dispatch.h", "c") - declared("_darwin.h", "c"), "c")
 objc_names = declared("objc/runtime.h", "objective-c") | declared("objc/message.h", "objective-c")
-objc_names |= declared("objc/objc-sync.h", "objective-c")
-objc = symbols(["objc/runtime.h", "objc/message.h", "objc/objc-sync.h"], objc_names, "objective-c") | LIBOBJC_EXTRA
+objc_names |= declared("objc/objc-sync.h", "objective-c") | declared("objc/objc-exception.h", "objective-c")
+objc = symbols(["objc/runtime.h", "objc/message.h", "objc/objc-sync.h", "objc/objc-exception.h"], objc_names, "objective-c") | LIBOBJC_EXTRA
 fw = os.path.join(sdk, "System", "Library", "Frameworks")
 cf_names = declared("CoreFoundation.framework/Headers/CoreFoundation.h", "c", fw) - declared("_darwin.h", "c")
 cf = symbols(["CoreFoundation/CoreFoundation.h"], cf_names, "c")
@@ -143,7 +150,7 @@ print(f"CoreFoundation: +{update(os.path.join(fw, 'CoreFoundation.framework', 'C
 
 # Frameworks above CoreFoundation, in dependency order: (name, language).
 # Each exports what its umbrella declares minus everything below it.
-FRAMEWORKS = [("CoreGraphics", "c"), ("Foundation", "objective-c"),
+FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("Foundation", "objective-c"),
               ("QuartzCore", "objective-c"), ("UIKit", "objective-c")]
 below = (declared("CoreFoundation.framework/Headers/CoreFoundation.h", "objective-c", fw)
          | declared("dispatch/dispatch.h", "objective-c") | objc_names)
@@ -153,6 +160,8 @@ for name, lang in FRAMEWORKS:
         continue
     names = declared(umbrella, "objective-c", fw)
     syms = symbols([f"{name}/{name}.h"], names - below, "objective-c")
+    if name == "Foundation":
+        syms |= FOUNDATION_EXTRA
     below |= names
     tbd = os.path.join(fw, f"{name}.framework", f"{name}.tbd")
     line = f"{name}: +{update(tbd, syms)} symbols"

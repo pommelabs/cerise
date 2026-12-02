@@ -1,0 +1,21 @@
+/* cerise: UIVibrancyEffect. */
+#import <Foundation/Foundation.h>
+#import <UIKit/UIVisualEffect.h>
+#import <UIKit/UIBlurEffect.h>
+NS_ASSUME_NONNULL_BEGIN
+typedef NS_ENUM(NSInteger, UIVibrancyEffectStyle) {
+    UIVibrancyEffectStyleLabel = 0,
+    UIVibrancyEffectStyleSecondaryLabel = 1,
+    UIVibrancyEffectStyleTertiaryLabel = 2,
+    UIVibrancyEffectStyleQuaternaryLabel = 3,
+    UIVibrancyEffectStyleFill = 4,
+    UIVibrancyEffectStyleSecondaryFill = 5,
+    UIVibrancyEffectStyleTertiaryFill = 6,
+    UIVibrancyEffectStyleSeparator = 7,
+};
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+@interface UIVibrancyEffect : UIVisualEffect
++ (UIVibrancyEffect *)effectForBlurEffect:(UIBlurEffect *)blurEffect;
++ (UIVibrancyEffect *)effectForBlurEffect:(UIBlurEffect *)blurEffect style:(UIVibrancyEffectStyle)style;
+@end
+NS_ASSUME_NONNULL_END

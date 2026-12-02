@@ -1,7 +1,10 @@
+/* cerise: UISceneSession. */
+#import <Foundation/Foundation.h>
+#import <UIKit/UIKitDefines.h>
 #import <UIKit/UISceneDefinitions.h>
 NS_ASSUME_NONNULL_BEGIN
 @class UIScene, UIStoryboard;
-
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UISceneConfiguration : NSObject <NSCopying, NSSecureCoding>
 + (instancetype)configurationWithName:(nullable NSString *)name sessionRole:(UISceneSessionRole)sessionRole;
 - (instancetype)initWithName:(nullable NSString *)name sessionRole:(UISceneSessionRole)sessionRole NS_DESIGNATED_INITIALIZER;
@@ -11,8 +14,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) UISceneSessionRole role;
 @property (nonatomic, nullable) Class sceneClass;
 @property (nonatomic, nullable) Class delegateClass;
+@property (nonatomic, nullable, strong) UIStoryboard *storyboard;
 @end
-
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UISceneSession : NSObject <NSSecureCoding>
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
@@ -20,5 +24,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) UISceneSessionRole role;
 @property (nonatomic, readonly, copy) UISceneConfiguration *configuration;
 @property (nonatomic, readonly) NSString *persistentIdentifier;
+@property (nonatomic, nullable, strong) NSUserActivity *stateRestorationActivity;
+@property (nonatomic, nullable, copy) NSDictionary<NSString *, id> *userInfo;
 @end
 NS_ASSUME_NONNULL_END

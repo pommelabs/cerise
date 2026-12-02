@@ -96,6 +96,7 @@
 #include <syslog.h>
 #include <time.h>
 #include <unistd.h>
+#include <uuid/uuid.h>
 #include <wchar.h>
 #include <wctype.h>
 #include <xlocale.h>

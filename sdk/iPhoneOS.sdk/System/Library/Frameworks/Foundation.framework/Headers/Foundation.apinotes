@@ -15,3 +15,5 @@ Classes:
   SwiftBridge: Swift.Set
 - Name: NSBundle
   SwiftName: Bundle
+- Name: NSURL
+  SwiftBridge: Foundation.URL

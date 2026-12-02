@@ -1,15 +1,29 @@
+/* cerise: UIWindowScene. */
+#import <Foundation/Foundation.h>
+#import <UIKit/UIKitDefines.h>
 #import <UIKit/UIScene.h>
+#import <UIKit/UIApplication.h>
+#import <UIKit/UITraitCollection.h>
 NS_ASSUME_NONNULL_BEGIN
-@class UIWindow, UIScreen;
-
+@class UIScreen, UIWindow, UIStatusBarManager, UIApplicationShortcutItem;
+@protocol UICoordinateSpace;
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIWindowScene : UIScene
 @property (nonatomic, readonly) UIScreen *screen;
+@property (nonatomic, readonly) UIInterfaceOrientation interfaceOrientation;
+@property (nonatomic, readonly) id<UICoordinateSpace> coordinateSpace;
+@property (nonatomic, readonly) UITraitCollection *traitCollection;
+@property (nonatomic, readonly, nullable) UIStatusBarManager *statusBarManager;
 @property (nonatomic, readonly) NSArray<UIWindow *> *windows;
 @property (nonatomic, readonly, nullable) UIWindow *keyWindow;
 @end
-
+NS_SWIFT_UI_ACTOR
 @protocol UIWindowSceneDelegate <UISceneDelegate>
 @optional
 @property (nullable, nonatomic, strong) UIWindow *window;
+- (void)windowScene:(UIWindowScene *)windowScene didUpdateCoordinateSpace:(id<UICoordinateSpace>)previousCoordinateSpace interfaceOrientation:(UIInterfaceOrientation)previousInterfaceOrientation traitCollection:(UITraitCollection *)previousTraitCollection;
+- (void)windowScene:(UIWindowScene *)windowScene performActionForShortcutItem:(UIApplicationShortcutItem *)shortcutItem completionHandler:(void (^)(BOOL succeeded))completionHandler;
 @end
+UIKIT_EXTERN UISceneSessionRole const UIWindowSceneSessionRoleApplication;
+UIKIT_EXTERN UISceneSessionRole const UIWindowSceneSessionRoleExternalDisplayNonInteractive;
 NS_ASSUME_NONNULL_END

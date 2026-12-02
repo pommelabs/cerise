@@ -46,3 +46,97 @@ extension Swift::Set : Swift::_ObjectiveCBridgeable {
   @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ s: Foundation::NSSet?) -> Swift::Set<Element>
   public typealias _ObjectiveCType = Foundation::NSSet
 }
+public struct URL : Swift::Hashable, Swift::Equatable, Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible {
+  public typealias ReferenceType = Foundation::NSURL
+  @usableFromInline
+  internal var _url: Foundation::NSURL
+  public init?(string: Swift::String)
+  public init?(string: Swift::String, relativeTo url: Foundation::URL?)
+  public init(fileURLWithPath path: Swift::String)
+  public init(fileURLWithPath path: Swift::String, isDirectory: Swift::Bool)
+  public init(fileURLWithPath path: Swift::String, relativeTo base: Foundation::URL?)
+  public var absoluteString: Swift::String {
+    get
+  }
+  public var relativeString: Swift::String {
+    get
+  }
+  public var baseURL: Foundation::URL? {
+    get
+  }
+  public var absoluteURL: Foundation::URL {
+    get
+  }
+  public var scheme: Swift::String? {
+    get
+  }
+  public var host: Swift::String? {
+    get
+  }
+  public var port: Swift::Int? {
+    get
+  }
+  public var user: Swift::String? {
+    get
+  }
+  public var password: Swift::String? {
+    get
+  }
+  public var path: Swift::String {
+    get
+  }
+  public var relativePath: Swift::String {
+    get
+  }
+  public var fragment: Swift::String? {
+    get
+  }
+  public var query: Swift::String? {
+    get
+  }
+  public var isFileURL: Swift::Bool {
+    get
+  }
+  public var hasDirectoryPath: Swift::Bool {
+    get
+  }
+  public var standardized: Foundation::URL {
+    get
+  }
+  public var pathComponents: [Swift::String] {
+    get
+  }
+  public var lastPathComponent: Swift::String {
+    get
+  }
+  public var pathExtension: Swift::String {
+    get
+  }
+  public func appendingPathComponent(_ pathComponent: Swift::String) -> Foundation::URL
+  public func appendingPathComponent(_ pathComponent: Swift::String, isDirectory: Swift::Bool) -> Foundation::URL
+  public func appendingPathExtension(_ pathExtension: Swift::String) -> Foundation::URL
+  public func deletingLastPathComponent() -> Foundation::URL
+  public func deletingPathExtension() -> Foundation::URL
+  public mutating func appendPathComponent(_ pathComponent: Swift::String)
+  public mutating func appendPathExtension(_ pathExtension: Swift::String)
+  public mutating func deleteLastPathComponent()
+  public mutating func deletePathExtension()
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: Foundation::URL, rhs: Foundation::URL) -> Swift::Bool
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::URL : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSURL
+  public static func _forceBridgeFromObjectiveC(_ source: Foundation::NSURL, result: inout Foundation::URL?)
+  public static func _conditionallyBridgeFromObjectiveC(_ source: Foundation::NSURL, result: inout Foundation::URL?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSURL?) -> Foundation::URL
+  public typealias _ObjectiveCType = Foundation::NSURL
+}

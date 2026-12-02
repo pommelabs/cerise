@@ -3,7 +3,11 @@
 #import <Foundation/NSProgress.h>
 @class NSArray<ObjectType>, NSData, NSError, NSString, NSURL, NSDictionary<KeyType, ObjectType>;
 NS_ASSUME_NONNULL_BEGIN
-typedef NSInteger NSItemProviderRepresentationVisibility; /* enumerators await measurement */
+typedef NS_ENUM(NSInteger, NSItemProviderRepresentationVisibility) {
+    NSItemProviderRepresentationVisibilityAll = 0,
+    NSItemProviderRepresentationVisibilityTeam = 1,
+    NSItemProviderRepresentationVisibilityOwnProcess = 3,
+};
 typedef NSInteger NSItemProviderFileOptions; /* enumerators await measurement */
 @protocol NSItemProviderWriting <NSObject>
 @property (class, readonly, copy) NSArray<NSString *> *writableTypeIdentifiersForItemProvider;

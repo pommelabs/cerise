@@ -1,18 +1,37 @@
+/* cerise: UILabel. */
+#import <Foundation/Foundation.h>
+#import <CoreGraphics/CoreGraphics.h>
 #import <UIKit/UIView.h>
+#import <UIKit/UIStringDrawing.h>
+#import <UIKit/UIKitDefines.h>
+#import <UIKit/NSParagraphStyle.h>
 NS_ASSUME_NONNULL_BEGIN
-@class UIFont, UIColor;
-typedef NS_ENUM(NSInteger, NSTextAlignment) {
-    NSTextAlignmentLeft = 0,
-    NSTextAlignmentCenter = 1,
-    NSTextAlignmentRight = 2,
-    NSTextAlignmentJustified = 3,
-    NSTextAlignmentNatural = 4
-};
-@interface UILabel : UIView
+@class UIColor, UIFont;
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+@interface UILabel : UIView <NSCoding>
+- (instancetype)initWithFrame:(CGRect)frame NS_DESIGNATED_INITIALIZER;
+- (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 @property (nullable, nonatomic, copy) NSString *text;
 @property (null_resettable, nonatomic, strong) UIFont *font;
 @property (null_resettable, nonatomic, strong) UIColor *textColor;
+@property (nullable, nonatomic, strong) UIColor *shadowColor;
+@property (nonatomic) CGSize shadowOffset;
 @property (nonatomic) NSTextAlignment textAlignment;
+@property (nonatomic) NSLineBreakMode lineBreakMode;
+@property (nullable, nonatomic, copy) NSAttributedString *attributedText;
+@property (nullable, nonatomic, strong) UIColor *highlightedTextColor;
+@property (nonatomic, getter=isHighlighted) BOOL highlighted;
+@property (nonatomic, getter=isUserInteractionEnabled) BOOL userInteractionEnabled;
+@property (nonatomic, getter=isEnabled) BOOL enabled;
 @property (nonatomic) NSInteger numberOfLines;
+@property (nonatomic) BOOL adjustsFontSizeToFitWidth;
+@property (nonatomic) UIBaselineAdjustment baselineAdjustment;
+@property (nonatomic) CGFloat minimumScaleFactor;
+@property (nonatomic) BOOL allowsDefaultTighteningForTruncation;
+@property (nonatomic) NSLineBreakStrategy lineBreakStrategy;
+- (CGRect)textRectForBounds:(CGRect)bounds limitedToNumberOfLines:(NSInteger)numberOfLines;
+- (void)drawTextInRect:(CGRect)rect;
+@property (nonatomic) CGFloat preferredMaxLayoutWidth;
+@property (nonatomic) BOOL showsExpansionTextWhenTruncated;
 @end
 NS_ASSUME_NONNULL_END
