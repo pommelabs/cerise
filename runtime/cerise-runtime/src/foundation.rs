@@ -19,11 +19,13 @@ use crate::objc::{self, Class, Id};
 
 pub mod attributed;
 pub mod collections;
+pub mod cookies;
 pub mod data;
 pub mod date;
 pub mod defaults;
 pub mod error;
 pub mod exception;
+pub mod http;
 pub mod invocation;
 pub mod kvc;
 pub mod kvo;
@@ -39,6 +41,7 @@ pub mod proxy;
 pub mod runloop;
 pub mod thread;
 pub mod url;
+pub mod urlconnection;
 pub mod urlsession;
 pub mod value;
 
@@ -667,6 +670,8 @@ pub(crate) fn setup() {
     maptable::setup(nsobject);
     error::setup(nsobject);
     urlsession::setup(nsobject);
+    urlconnection::setup(nsobject);
+    cookies::setup(nsobject);
     operation::setup(nsobject);
     notification::setup(nsobject);
     value::setup(nsobject);

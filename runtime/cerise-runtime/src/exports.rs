@@ -147,6 +147,7 @@ fn build() -> HashMap<String, Export> {
             .chain(crate::blocks::functions())
             .chain(crate::dispatch::functions())
             .chain(foundation::runloop::functions())
+            .chain(foundation::urlsession::functions())
             .chain(crate::quartzcore::functions())
             .chain(uikit::accessibility::functions())
             .chain(uikit::drawing::functions())
@@ -204,6 +205,7 @@ fn build() -> HashMap<String, Export> {
             .chain(foundation::value::data())
             .chain(foundation::error::data())
             .chain(foundation::urlsession::data())
+            .chain(foundation::cookies::data())
             .chain(crate::constants::data())
         {
             t.insert(name.to_owned(), Export::Data(addr));
