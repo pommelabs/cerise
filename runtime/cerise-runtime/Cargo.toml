@@ -13,5 +13,6 @@ cerise-abi = { path = "../cerise-abi" }
 fontdue = "0.9"
 plist = "1.7"
 png = "0.17"
+socket2 = { version = "0.6", features = ["all"] }
 ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "brotli", "platform-verifier"] }
 serde = { version = "1", features = ["derive", "rc"] }
