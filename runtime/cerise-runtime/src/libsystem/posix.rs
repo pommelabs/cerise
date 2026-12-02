@@ -41,6 +41,8 @@ const KERN_FAILURE: u64 = 5;
 struct Fd {
     file: std::fs::File,
     flags: u64,
+    /// The path it was opened with, for `openat` and `fdopendir`.
+    path: std::path::PathBuf,
 }
 
 crate::process_local! {
@@ -296,9 +298,9 @@ fn exit(m: &mut dyn Machine) -> Result<()> {
 
 // ---- Descriptors -------------------------------------------------------------
 
-fn add_fd(file: std::fs::File, flags: u64) -> i32 {
+fn add_fd(file: std::fs::File, flags: u64, path: std::path::PathBuf) -> i32 {
     let fd = super::stdio::allocate_fd();
-    FDS.with(|t| t.lock().unwrap().insert(fd, Fd { file, flags }));
+    FDS.with(|t| t.lock().unwrap().insert(fd, Fd { file, flags, path }));
     fd
 }
 
@@ -309,9 +311,7 @@ fn open(m: &mut dyn Machine) -> Result<()> {
 
 /// The host path of an open file descriptor (a directory, for `openat`).
 pub(super) fn fd_path(fd: i32) -> Option<std::path::PathBuf> {
-    use std::os::fd::AsRawFd;
-    let raw = with_fd(fd, |f| f.file.as_raw_fd())?;
-    std::fs::read_link(format!("/proc/self/fd/{raw}")).ok()
+    with_fd(fd, |f| f.path.clone())
 }
 
 /// `open` of `path`, returning the new descriptor in `x0`.
@@ -334,7 +334,7 @@ pub(super) fn open_path(m: &mut dyn Machine, path: &str, flags: u64) -> Result<(
         }
     }
     match o.open(path) {
-        Ok(f) => ret(m, add_fd(f, flags) as u64),
+        Ok(f) => ret(m, add_fd(f, flags, path.into()) as u64),
         Err(e) => fail(m, errno_of(&e)),
     }
 }
@@ -693,8 +693,10 @@ fn truncate(m: &mut dyn Machine) -> Result<()> {
 
 fn dup(m: &mut dyn Machine) -> Result<()> {
     let fd = m.x(0) as i32;
-    match with_fd(fd, |f| f.file.try_clone().map(|c| (c, f.flags))) {
-        Some(Ok((file, flags))) => ret(m, add_fd(file, flags) as u64),
+    match with_fd(fd, |f| {
+        f.file.try_clone().map(|c| (c, f.flags, f.path.clone()))
+    }) {
+        Some(Ok((file, flags, path))) => ret(m, add_fd(file, flags, path) as u64),
         Some(Err(e)) => fail(m, errno_of(&e)),
         None => ret_i(m, -1),
     }
@@ -702,9 +704,11 @@ fn dup(m: &mut dyn Machine) -> Result<()> {
 
 fn dup2(m: &mut dyn Machine) -> Result<()> {
     let (fd, to) = (m.x(0) as i32, m.x(1) as i32);
-    match with_fd(fd, |f| f.file.try_clone().map(|c| (c, f.flags))) {
-        Some(Ok((file, flags))) => {
-            FDS.with(|t| t.lock().unwrap().insert(to, Fd { file, flags }));
+    match with_fd(fd, |f| {
+        f.file.try_clone().map(|c| (c, f.flags, f.path.clone()))
+    }) {
+        Some(Ok((file, flags, path))) => {
+            FDS.with(|t| t.lock().unwrap().insert(to, Fd { file, flags, path }));
             ret(m, to as u64)
         }
         Some(Err(e)) => fail(m, errno_of(&e)),
@@ -738,7 +742,7 @@ fn mkstemp(m: &mut dyn Machine) -> Result<()> {
                         candidate.len(),
                     )
                 };
-                return ret(m, add_fd(f, O_RDWR) as u64);
+                return ret(m, add_fd(f, O_RDWR, candidate.into()) as u64);
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return fail(m, errno_of(&e)),

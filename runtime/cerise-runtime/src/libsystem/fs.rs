@@ -53,8 +53,19 @@ crate::process_local! {
 /// namlen, type, name[1024].
 const DIRENT_SIZE: usize = 8 + 8 + 2 + 2 + 1 + 1024;
 
-fn list(path: &Path) -> std::io::Result<Vec<(String, u8, u64)>> {
+/// An entry's inode number; a stand-in on hosts without them.
+#[cfg(unix)]
+fn inode(e: &std::fs::DirEntry, _: usize) -> u64 {
     use std::os::unix::fs::DirEntryExt;
+    e.ino()
+}
+
+#[cfg(not(unix))]
+fn inode(_: &std::fs::DirEntry, index: usize) -> u64 {
+    index as u64 + 2
+}
+
+fn list(path: &Path) -> std::io::Result<Vec<(String, u8, u64)>> {
     let mut entries = vec![(".".to_owned(), 4, 1), ("..".to_owned(), 4, 1)];
     for e in std::fs::read_dir(path)? {
         let e = e?;
@@ -67,7 +78,8 @@ fn list(path: &Path) -> std::io::Result<Vec<(String, u8, u64)>> {
         } else {
             8
         };
-        entries.push((e.file_name().to_string_lossy().into_owned(), kind, e.ino()));
+        let ino = inode(&e, entries.len());
+        entries.push((e.file_name().to_string_lossy().into_owned(), kind, ino));
     }
     Ok(entries)
 }
