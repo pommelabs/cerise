@@ -251,14 +251,17 @@ fn enqueue(q: &Arc<Queue>, item: Item) {
         let mut s = q.state.lock().unwrap();
         s.items.push_back(item);
         match q.kind {
-            Kind::Main => {
-                crate::foundation::runloop::wake_main();
-                false
-            }
+            Kind::Main => false,
             Kind::Serial => !std::mem::replace(&mut s.scheduled, true),
             Kind::Concurrent => true,
         }
     };
+    // Woken only once the queue's lock is released: the main run loop
+    // checks this queue while holding its own lock, so waking it (which
+    // takes that lock) with the queue's lock held could deadlock.
+    if q.kind == Kind::Main {
+        crate::foundation::runloop::wake_main();
+    }
     if schedule {
         submit(q.clone());
     }
