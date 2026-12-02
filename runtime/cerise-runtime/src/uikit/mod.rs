@@ -22,6 +22,7 @@ pub mod scroll;
 pub mod style;
 pub mod textinput;
 pub mod textkit;
+pub mod touch;
 pub mod traits;
 pub mod view;
 
@@ -105,4 +106,5 @@ pub(crate) fn setup() {
     textkit::setup();
     textinput::setup();
     nib::setup();
+    touch::setup();
 }

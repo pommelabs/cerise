@@ -196,6 +196,11 @@ pub fn visible_windows() -> Vec<Id> {
 
 // ---- UIApplication ---------------------------------------------------------
 
+/// The `UIApplication`, once it exists.
+pub(crate) fn shared_application() -> Id {
+    SHARED_APP.with(Cell::get)
+}
+
 fn app_shared(m: &mut dyn Machine) -> Result<()> {
     ret(m, SHARED_APP.with(Cell::get))
 }
@@ -689,6 +694,7 @@ pub fn run_loop_turn(m: &mut dyn Machine, refresh: std::time::Instant) -> Result
     if let Some(trap) = crate::process::take_crash() {
         return Err(trap);
     }
+    super::touch::deliver(m, env::take_touches())?;
     let token = objc::pool_push();
     let windows = visible_windows();
     let controllers: Vec<Id> = windows

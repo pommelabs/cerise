@@ -2,9 +2,9 @@
 //! attached to.
 //!
 //! A recognizer keeps its targets without retaining them and sends their
-//! actions as its state moves to began, changed or ended, as on iOS. Touch
-//! delivery is not wired up yet, so recognizers only change state when the
-//! app (or a subclass) sets it.
+//! actions as its state moves to began, changed or ended, as on iOS. Tap
+//! recognizers recognise when a touch lifts (see [`super::touch`]); the
+//! others only change state when the app (or a subclass) sets it.
 
 use cerise_abi::{HostFn, Machine, Result};
 
@@ -18,6 +18,9 @@ const STATE_CHANGED: u64 = 2;
 const STATE_ENDED: u64 = 3;
 
 crate::process_local! {
+    /// Where each recognizer last saw its touch, in screen points.
+    static LOCATIONS: std::sync::Mutex<std::collections::HashMap<Id, Point>> =
+        std::sync::Mutex::new(std::collections::HashMap::new());
     /// Target-action pairs by recognizer. Targets are not retained.
     static TARGETS: std::sync::Mutex<std::collections::HashMap<Id, Vec<(Id, Sel)>>> =
         std::sync::Mutex::new(std::collections::HashMap::new());
@@ -34,6 +37,37 @@ fn add_pair(obj: Id, target: Id, action: Sel) {
             list.push((target, action));
         }
     });
+}
+
+/// Records where a recognizer's touch is, in screen points.
+pub(crate) fn set_location(obj: Id, p: Point) {
+    LOCATIONS.with(|l| l.lock().unwrap().insert(obj, p));
+}
+
+/// Forgets a recognizer's touch once it has been handled.
+pub(crate) fn clear_location(obj: Id) {
+    LOCATIONS.with(|l| l.lock().unwrap().remove(&obj));
+}
+
+/// `locationInView:`: where the touch is in `view`; nil means the window's
+/// coordinates.
+fn location_in_view(m: &mut dyn Machine, view_arg: usize) -> Result<()> {
+    let obj = m.x(0);
+    let Some(p) = LOCATIONS.with(|l| l.lock().unwrap().get(&obj).copied()) else {
+        return ret_point(m, Point::default());
+    };
+    let mut target = m.x(view_arg);
+    if target == 0 {
+        target = view::window_of(props::get(obj, "view"));
+    }
+    let o = view::bounds_origin_on_screen(target);
+    ret_point(
+        m,
+        Point {
+            x: p.x - o.x,
+            y: p.y - o.y,
+        },
+    )
 }
 
 fn init_with_target(m: &mut dyn Machine) -> Result<()> {
@@ -81,7 +115,7 @@ fn set_state(m: &mut dyn Machine) -> Result<()> {
 
 // ---- UIView ------------------------------------------------------------------
 
-fn recognizers(obj: Id) -> Vec<Id> {
+pub(crate) fn recognizers(obj: Id) -> Vec<Id> {
     match props::get(obj, "gestureRecognizers") {
         0 => Vec::new(),
         a => foundation::collections::items(a),
@@ -183,11 +217,12 @@ pub(crate) fn setup() {
             let v = props::get(m.x(0), "isEnabled");
             ret(m, v)
         }),
-        ("locationInView:", |m| ret_point(m, Point::default())),
-        ("locationOfTouch:inView:", |m| {
-            ret_point(m, Point::default())
+        ("locationInView:", |m| location_in_view(m, 2)),
+        ("locationOfTouch:inView:", |m| location_in_view(m, 3)),
+        ("numberOfTouches", |m| {
+            let n = LOCATIONS.with(|l| l.lock().unwrap().contains_key(&m.x(0)));
+            ret(m, n as u64)
         }),
-        ("numberOfTouches", |m| ret(m, 0)),
         ("requireGestureRecognizerToFail:", |_| Ok(())),
         ("reset", |_| Ok(())),
         ("ignoreTouch:forEvent:", |_| Ok(())),

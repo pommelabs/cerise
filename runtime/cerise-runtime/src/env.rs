@@ -25,10 +25,34 @@ pub enum Control {
     Exit(i32),
 }
 
+/// Where a finger is in its touch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TouchPhase {
+    Began,
+    Moved,
+    Ended,
+    Cancelled,
+}
+
+/// One finger's change, in screen points.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Touch {
+    /// Stays the same from a finger's `Began` to its `Ended` or `Cancelled`.
+    pub id: u64,
+    pub phase: TouchPhase,
+    pub x: f64,
+    pub y: f64,
+}
+
 /// The part of pomme that shows frames and supplies input.
 pub trait FrontEnd: Send {
     /// Called once per run-loop turn with what the screen should show.
     fn frame(&mut self, frame: &Frame) -> Control;
+    /// Called once per run-loop turn, before layout, for the touches that
+    /// changed since the last turn, in order.
+    fn touches(&mut self) -> Vec<Touch> {
+        Vec::new()
+    }
     /// Receives `NSLog` output and runtime warnings.
     fn log(&mut self, line: &str) {
         eprintln!("{line}");
@@ -70,6 +94,10 @@ pub fn info() -> plist::Dictionary {
 
 pub fn log(line: &str) {
     with(|e| e.front_end.log(line));
+}
+
+pub(crate) fn take_touches() -> Vec<Touch> {
+    with(|e| e.front_end.touches())
 }
 
 pub(crate) fn present(frame: &Frame) -> Control {
