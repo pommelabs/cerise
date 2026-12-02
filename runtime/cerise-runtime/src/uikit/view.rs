@@ -1126,14 +1126,13 @@ fn vc_init(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn vc_init_with_nib(m: &mut dyn Machine) -> Result<()> {
-    let (obj, nib) = (m.x(0), m.x(2));
-    if nib != 0 {
-        let name = foundation::string_value(nib).unwrap_or_default();
-        return Err(Trap::Crash(format!(
-            "loading nib \"{name}\" is not supported yet"
-        )));
-    }
+    let (obj, nib, bundle) = (m.x(0), m.x(2), m.x(3));
     vc(obj, |_| ());
+    // The nib loads with the view, in -loadView.
+    if nib != 0 {
+        crate::foundation::props::set_object(m, obj, "nibName", nib)?;
+        crate::foundation::props::set_object(m, obj, "nibBundle", bundle)?;
+    }
     ret(m, obj)
 }
 
@@ -1185,6 +1184,9 @@ fn vc_is_view_loaded(m: &mut dyn Machine) -> Result<()> {
 
 fn vc_load_view(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
+    if super::nib::load_controller_view(m, obj)? && vc(obj, |c| c.view) != 0 {
+        return Ok(());
+    }
     let b = style::screen_bounds();
     let cls = view_class();
     let v = objc::send(m, cls, "alloc", &[])?;

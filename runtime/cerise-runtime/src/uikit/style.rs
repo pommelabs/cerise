@@ -74,6 +74,11 @@ pub fn color_value(obj: Id) -> Option<Color> {
     objc::try_payload(obj, |c: &mut ColorData| c.0)
 }
 
+/// Sets the colour of a `UIColor` being initialised.
+pub(crate) fn set_color(obj: Id, c: Color) {
+    objc::payload(obj, |d: &mut ColorData| d.0 = c);
+}
+
 /// Makes a `UIColor` with a retain count of one.
 pub fn new_color(c: Color) -> Id {
     let obj = objc::create_instance(classes().color);

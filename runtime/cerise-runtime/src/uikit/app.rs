@@ -558,11 +558,6 @@ fn connect_scene(
         None => entries.first().cloned(),
     };
     if let Some(entry) = &entry {
-        if let Some(storyboard) = &entry.storyboard {
-            return Err(Trap::Crash(format!(
-                "scene storyboard \"{storyboard}\" is not supported yet"
-            )));
-        }
         if chosen.delegate_class == 0 {
             if let Some(name) = &entry.delegate_class {
                 chosen.delegate_class = class_for(name)?;
@@ -609,17 +604,54 @@ fn connect_scene(
         s.activation = FOREGROUND_INACTIVE;
         s.delegate
     });
+    // A scene with a storyboard gets a window showing the storyboard's
+    // initial view controller, set on its delegate before it connects.
+    let storyboard_window = match entry.as_ref().and_then(|e| e.storyboard.clone()) {
+        Some(name) if scene_delegate != 0 => storyboard_window(m, scene, scene_delegate, &name)?,
+        _ => 0,
+    };
     objc::send_if_responds(
         m,
         scene_delegate,
         "scene:willConnectToSession:options:",
         &[scene, session, options],
     )?;
+    if storyboard_window != 0 {
+        objc::send(m, storyboard_window, "makeKeyAndVisible", &[])?;
+        objc::release(m, storyboard_window)?;
+    }
     objc::send_if_responds(m, scene_delegate, "sceneWillEnterForeground:", &[scene])?;
     objc::payload(scene, |s: &mut SceneData| s.activation = FOREGROUND_ACTIVE);
     objc::send_if_responds(m, scene_delegate, "sceneDidBecomeActive:", &[scene])?;
     objc::release(m, session)?;
     objc::release(m, options)
+}
+
+/// Makes the window for a scene whose configuration names storyboard
+/// `name`, with the storyboard's initial view controller as its root, and
+/// gives it to the scene delegate. Returns it retained, or 0 if the
+/// delegate has no `window` property or the storyboard no initial
+/// controller.
+fn storyboard_window(m: &mut dyn Machine, scene: Id, delegate: Id, name: &str) -> Result<Id> {
+    if !objc::responds_to(delegate, objc::sel("setWindow:")) {
+        return Ok(0);
+    }
+    let sb = super::nib::storyboard_named(m, name, 0)?;
+    if sb == 0 {
+        return Err(Trap::Crash(format!(
+            "Could not find a storyboard named '{name}' in bundle"
+        )));
+    }
+    let vc = objc::send(m, sb, "instantiateInitialViewController", &[])?;
+    if vc == 0 {
+        return Ok(0);
+    }
+    let window_cls = objc::class_named("UIWindow").unwrap_or(0);
+    let window = objc::send(m, window_cls, "alloc", &[])?;
+    let window = objc::send(m, window, "initWithWindowScene:", &[scene])?;
+    objc::send(m, window, "setRootViewController:", &[vc])?;
+    objc::send(m, delegate, "setWindow:", &[window])?;
+    Ok(window)
 }
 
 /// Builds what the screen shows now.

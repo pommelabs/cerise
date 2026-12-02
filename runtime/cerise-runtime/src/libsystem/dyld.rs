@@ -227,6 +227,16 @@ fn dlerror(m: &mut dyn Machine) -> Result<()> {
     ret(m, e.unwrap_or(0))
 }
 
+/// The file path of the image containing `addr`, if one does.
+pub fn image_path_containing(addr: u64) -> Option<String> {
+    with(|r| {
+        r.images
+            .iter()
+            .find(|e| (e.image.header..e.end).contains(&addr))
+            .and_then(|e| e.image.names.last().cloned())
+    })
+}
+
 fn dladdr(m: &mut dyn Machine) -> Result<()> {
     // int dladdr(const void *addr, Dl_info *info)
     // Dl_info { const char *dli_fname; void *dli_fbase; const char *dli_sname; void *dli_saddr; }

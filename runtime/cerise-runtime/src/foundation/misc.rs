@@ -221,6 +221,40 @@ fn path_arg(m: &dyn Machine, i: usize) -> Option<String> {
     string_value(m.x(i))
 }
 
+/// The paths under `root`, depth first in name order, as a directory
+/// enumerator lists them. `options` are NSDirectoryEnumerationOptions:
+/// skip descendants (1), package descendants (2) and hidden files (4).
+fn walk(root: Option<String>, options: u64) -> Vec<String> {
+    fn visit(dir: &std::path::Path, options: u64, out: &mut Vec<String>) {
+        let Ok(rd) = std::fs::read_dir(dir) else {
+            return;
+        };
+        let mut entries: Vec<_> = rd.filter_map(|e| e.ok()).map(|e| e.path()).collect();
+        entries.sort();
+        for p in entries {
+            let name = p
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            if options & 4 != 0 && name.starts_with('.') {
+                continue;
+            }
+            out.push(p.display().to_string());
+            let package = p
+                .extension()
+                .is_some_and(|e| ["app", "framework", "bundle"].contains(&&*e.to_string_lossy()));
+            if p.is_dir() && options & 1 == 0 && !(options & 2 != 0 && package) {
+                visit(&p, options, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    if let Some(r) = root {
+        visit(std::path::Path::new(&r), options, &mut out);
+    }
+    out
+}
+
 fn setup_file_manager(nsobject: Class) {
     use objc::{add_class_method as cm, add_method as im, define_class};
     let cls = define_class("NSFileManager", Some(nsobject), true);
@@ -314,6 +348,42 @@ fn setup_file_manager(nsobject: Class) {
                 None => 0,
             };
             ret(m, arr)
+        }),
+        (
+            "enumeratorAtURL:includingPropertiesForKeys:options:errorHandler:",
+            |m| {
+                let (url, options) = (m.x(2), m.x(4));
+                let path = objc::send(m, url, "path", &[])?;
+                let paths = walk(string_value(path), options);
+                let urls_cls = objc::class_named("NSURL").unwrap_or(0);
+                let mut urls = Vec::new();
+                for p in paths {
+                    let s = string(&p);
+                    urls.push(objc::send(m, urls_cls, "fileURLWithPath:", &[s])?);
+                }
+                let array = super::collections::array(&urls);
+                let e = objc::send(m, array, "objectEnumerator", &[])?;
+                ret(m, e)
+            },
+        ),
+        ("enumeratorAtPath:", |m| {
+            let root = path_arg(m, 2);
+            let Some(root) = root else {
+                return ret(m, 0);
+            };
+            let items: Vec<Id> = walk(Some(root.clone()), 0)
+                .iter()
+                .map(|p| {
+                    let rel = std::path::Path::new(p)
+                        .strip_prefix(&root)
+                        .map(|r| r.display().to_string())
+                        .unwrap_or_default();
+                    string(&rel)
+                })
+                .collect();
+            let array = super::collections::array(&items);
+            let e = objc::send(m, array, "objectEnumerator", &[])?;
+            ret(m, e)
         }),
         ("currentDirectoryPath", |m| {
             let p = std::env::current_dir()

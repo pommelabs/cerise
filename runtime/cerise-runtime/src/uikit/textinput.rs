@@ -64,6 +64,14 @@ pub(crate) fn setup() {
     });
     im(tokenizer, "isPosition:atBoundary:inDirection:", no);
     im(tokenizer, "isPosition:withinTextUnit:inDirection:", no);
-    im(tokenizer, "positionFromPosition:toBoundary:inDirection:", nil);
-    im(tokenizer, "rangeEnclosingPosition:withGranularity:inDirection:", nil);
+    im(
+        tokenizer,
+        "positionFromPosition:toBoundary:inDirection:",
+        nil,
+    );
+    im(
+        tokenizer,
+        "rangeEnclosingPosition:withGranularity:inDirection:",
+        nil,
+    );
 }

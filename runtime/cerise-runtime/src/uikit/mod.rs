@@ -16,6 +16,7 @@ pub mod device;
 pub mod drawing;
 pub mod gestures;
 pub mod image;
+pub mod nib;
 pub mod paragraph;
 pub mod scroll;
 pub mod style;
@@ -103,4 +104,5 @@ pub(crate) fn setup() {
     paragraph::setup();
     textkit::setup();
     textinput::setup();
+    nib::setup();
 }
