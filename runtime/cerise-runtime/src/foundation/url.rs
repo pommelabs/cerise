@@ -364,17 +364,52 @@ crate::process_local! {
 /// Forgets the main bundle, between runs.
 pub fn reset() {
     MAIN_BUNDLE.with(|b| b.set(0));
+    BUNDLES.with(|b| b.borrow_mut().clear());
 }
 
-fn bundle_path_string() -> String {
-    env::with(|e| e.bundle_path.display().to_string())
+/// An `NSBundle`: a folder, or the app itself when `path` is `None`.
+#[derive(Default)]
+struct BundleData {
+    path: Option<std::path::PathBuf>,
+}
+
+impl objc::Payload for BundleData {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+fn main_bundle_path() -> std::path::PathBuf {
+    env::with(|e| e.bundle_path.clone())
+}
+
+/// The folder of bundle `b`.
+fn bundle_dir_of(b: Id) -> std::path::PathBuf {
+    objc::try_payload(b, |d: &mut BundleData| d.path.clone())
+        .flatten()
+        .unwrap_or_else(main_bundle_path)
+}
+
+fn bundle_path_string_of(b: Id) -> String {
+    bundle_dir_of(b).display().to_string()
+}
+
+/// The Info.plist of bundle `b`: the app's for the main bundle.
+fn info_of(b: Id) -> plist::Dictionary {
+    match objc::try_payload(b, |d: &mut BundleData| d.path.clone()).flatten() {
+        None => env::info(),
+        Some(p) => plist::Value::from_file(p.join("Info.plist"))
+            .ok()
+            .and_then(|v| v.into_dictionary())
+            .unwrap_or_default(),
+    }
 }
 
 fn main_bundle(m: &mut dyn Machine) -> Result<()> {
     let b = MAIN_BUNDLE.with(|b| b.get());
     let b = if b == 0 {
         let cls = objc::class_named("NSBundle").expect("NSBundle is defined");
-        let b = objc::create_instance(cls);
+        let b = objc::make_immortal(objc::create_instance(cls));
         MAIN_BUNDLE.with(|c| c.set(b));
         b
     } else {
@@ -383,35 +418,94 @@ fn main_bundle(m: &mut dyn Machine) -> Result<()> {
     ret(m, b)
 }
 
+crate::process_local! {
+    static BUNDLES: crate::process::RefCell<Vec<(std::path::PathBuf, Id)>> = const { crate::process::RefCell::new(Vec::new()) };
+}
+
+/// The bundle for folder `path`, one object per folder as in Foundation.
+fn bundle_at(m: &mut dyn Machine, path: std::path::PathBuf) -> Result<Id> {
+    if path == main_bundle_path() {
+        main_bundle(m)?;
+        return Ok(m.x(0));
+    }
+    let known = BUNDLES.with(|b| b.borrow().iter().find(|(p, _)| *p == path).map(|(_, o)| *o));
+    if let Some(o) = known {
+        return Ok(o);
+    }
+    if !path.is_dir() {
+        return Ok(0);
+    }
+    let cls = objc::class_named("NSBundle").expect("NSBundle is defined");
+    let b = objc::make_immortal(objc::create_instance(cls));
+    objc::payload(b, |d: &mut BundleData| d.path = Some(path.clone()));
+    BUNDLES.with(|c| c.borrow_mut().push((path, b)));
+    Ok(b)
+}
+
+/// The bundle an image (by file path) belongs to: its framework, or the app.
+fn bundle_of_image(path: Option<String>) -> std::path::PathBuf {
+    let Some(p) = path else {
+        return main_bundle_path();
+    };
+    let dir = std::path::Path::new(&p).parent().map(|d| d.to_path_buf());
+    match dir {
+        Some(d)
+            if d.extension()
+                .is_some_and(|e| e == "framework" || e == "bundle") =>
+        {
+            d
+        }
+        _ => main_bundle_path(),
+    }
+}
+
 fn bundle_path(m: &mut dyn Machine) -> Result<()> {
-    ret(m, string(&bundle_path_string()))
+    let s = bundle_path_string_of(m.x(0));
+    ret(m, string(&s))
 }
 
 fn bundle_url(m: &mut dyn Machine) -> Result<()> {
-    ret(m, url(&file_url_string(&bundle_path_string(), true)))
+    let s = bundle_path_string_of(m.x(0));
+    ret(m, url(&file_url_string(&s, true)))
 }
 
-/// The file `name.ext` in the bundle, if it exists.
-fn resource(name: Id, ext: Id) -> Option<String> {
+/// The file `name.ext` (in `dir`, if given) in the bundle, if it exists.
+fn resource(bundle: Id, name: Id, ext: Id, dir: Id) -> Option<String> {
     let name = string_value(name)?;
     let ext = string_value(ext).unwrap_or_default();
     let file = match ext.trim_start_matches('.') {
         "" => name,
         e => format!("{name}.{e}"),
     };
-    let path = std::path::Path::new(&bundle_path_string()).join(file);
+    let mut path = bundle_dir_of(bundle);
+    if let Some(d) = string_value(dir) {
+        path = path.join(d);
+    }
+    let path = path.join(file);
     path.exists().then(|| path.display().to_string())
 }
 
 fn path_for_resource(m: &mut dyn Machine) -> Result<()> {
-    match resource(m.x(2), m.x(3)) {
+    // pathForResource:ofType: and pathForResource:ofType:inDirectory:
+    let dir = if objc::sel_name(m.x(1)).ends_with("inDirectory:") {
+        m.x(4)
+    } else {
+        0
+    };
+    match resource(m.x(0), m.x(2), m.x(3), dir) {
         Some(p) => ret(m, string(&p)),
         None => ret(m, 0),
     }
 }
 
 fn url_for_resource(m: &mut dyn Machine) -> Result<()> {
-    match resource(m.x(2), m.x(3)) {
+    // URLForResource:withExtension: and URLForResource:withExtension:subdirectory:
+    let dir = if objc::sel_name(m.x(1)).ends_with("subdirectory:") {
+        m.x(4)
+    } else {
+        0
+    };
+    match resource(m.x(0), m.x(2), m.x(3), dir) {
         Some(p) => ret(m, url(&file_url_string(&p, false))),
         None => ret(m, 0),
     }
@@ -459,7 +553,7 @@ fn info_value(m: &mut dyn Machine) -> Result<()> {
     let Some(key) = string_value(m.x(2)) else {
         return ret(m, 0);
     };
-    let v = env::info().get(&key).cloned();
+    let v = info_of(m.x(0)).get(&key).cloned();
     match v {
         Some(v) => {
             let obj = from_plist(m, &v)?;
@@ -470,13 +564,13 @@ fn info_value(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn info_dictionary(m: &mut dyn Machine) -> Result<()> {
-    let info = plist::Value::Dictionary(env::info());
+    let info = plist::Value::Dictionary(info_of(m.x(0)));
     let obj = from_plist(m, &info)?;
     ret(m, obj)
 }
 
 fn bundle_identifier(m: &mut dyn Machine) -> Result<()> {
-    let id = env::info()
+    let id = info_of(m.x(0))
         .get("CFBundleIdentifier")
         .and_then(|v| v.as_string().map(str::to_owned));
     opt_string(m, id)
@@ -546,9 +640,77 @@ pub(super) fn setup(nsobject: Class) {
         ("infoDictionary", info_dictionary),
         ("localizedInfoDictionary", info_dictionary),
         ("bundleIdentifier", bundle_identifier),
+        ("pathForResource:ofType:inDirectory:", path_for_resource),
+        (
+            "URLForResource:withExtension:subdirectory:",
+            url_for_resource,
+        ),
+        ("executablePath", |m| {
+            let b = m.x(0);
+            let exe = info_of(b)
+                .get("CFBundleExecutable")
+                .and_then(|v| v.as_string().map(str::to_owned));
+            let p = exe.map(|e| bundle_dir_of(b).join(e).display().to_string());
+            opt_string(m, p)
+        }),
+        ("privateFrameworksPath", |m| {
+            let p = bundle_dir_of(m.x(0))
+                .join("Frameworks")
+                .display()
+                .to_string();
+            ret(m, string(&p))
+        }),
+        ("isLoaded", |m| ret(m, 1)),
+        ("load", |m| ret(m, 1)),
     ] {
         im(bundle, sel, f);
     }
+    cm(bundle, "bundleWithPath:", |m| {
+        let Some(p) = string_value(m.x(2)) else {
+            return ret(m, 0);
+        };
+        let b = bundle_at(m, std::path::PathBuf::from(p))?;
+        ret(m, b)
+    });
+    cm(bundle, "bundleWithURL:", |m| {
+        let u = m.x(2);
+        let path = objc::send(m, u, "path", &[])?;
+        let Some(p) = string_value(path) else {
+            return ret(m, 0);
+        };
+        let b = bundle_at(m, std::path::PathBuf::from(p))?;
+        ret(m, b)
+    });
+    cm(bundle, "bundleForClass:", |m| {
+        let path = bundle_of_image(crate::libsystem::dyld::image_path_containing(m.x(2)));
+        let b = bundle_at(m, path)?;
+        ret(m, b)
+    });
+    cm(bundle, "bundleWithIdentifier:", |m| {
+        let Some(id) = string_value(m.x(2)) else {
+            return ret(m, 0);
+        };
+        // The app and the frameworks it embeds.
+        let main = main_bundle_path();
+        let mut dirs = vec![main.clone()];
+        if let Ok(rd) = std::fs::read_dir(main.join("Frameworks")) {
+            dirs.extend(rd.filter_map(|e| e.ok()).map(|e| e.path()));
+        }
+        for d in dirs {
+            let info = plist::Value::from_file(d.join("Info.plist")).ok();
+            let found = info
+                .as_ref()
+                .and_then(|v| v.as_dictionary())
+                .and_then(|i| i.get("CFBundleIdentifier"))
+                .and_then(|v| v.as_string())
+                == Some(id.as_str());
+            if found {
+                let b = bundle_at(m, d)?;
+                return ret(m, b);
+            }
+        }
+        ret(m, 0)
+    });
 }
 
 #[cfg(test)]

@@ -149,6 +149,7 @@ fn build() -> HashMap<String, Export> {
             .chain(foundation::runloop::functions())
             .chain(foundation::urlsession::functions())
             .chain(crate::quartzcore::functions())
+            .chain(crate::metal::functions())
             .chain(uikit::accessibility::functions())
             .chain(uikit::drawing::functions())
             .chain(uikit::image::functions())
@@ -156,6 +157,9 @@ fn build() -> HashMap<String, Export> {
             .chain(cg::color::functions())
             .chain(cg::path::functions())
             .chain(cg::context::functions())
+            .chain(cg::bitmap::functions())
+            .chain(crate::corefoundation::functions())
+            .chain(crate::coretext::functions())
         {
             t.insert(
                 name.to_owned(),

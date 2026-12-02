@@ -1171,6 +1171,19 @@ const ENCODINGS: &[(&[&str], u64, u64)] = &[
     (&["windows-1250"], 0x0501, 15),
 ];
 
+/// The NSStringEncoding for a CFStringEncoding.
+pub(crate) fn ns_encoding(cf: u64) -> u64 {
+    let cf = cf & 0xffff_ffff;
+    ENCODINGS.iter().find(|e| e.1 == cf).map_or(
+        if cf == CF_INVALID {
+            0
+        } else {
+            0x8000_0000 | cf
+        },
+        |e| e.2,
+    )
+}
+
 pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
         ("_CFStringConvertIANACharSetNameToEncoding", |m| {

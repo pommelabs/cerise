@@ -145,6 +145,22 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             let (x, y) = (m.d(0), m.d(1));
             ret_f64(m, next_after(x, y))
         }),
+        ("_nextafterf", |m| {
+            let (x, y) = (low_float(m.d(0)), low_float(m.d(1)));
+            let r = if x.is_nan() || y.is_nan() {
+                f32::NAN
+            } else if x == y {
+                y
+            } else if x == 0.0 {
+                f32::from_bits(1).copysign(y)
+            } else if (y > x) == (x > 0.0) {
+                f32::from_bits(x.to_bits() + 1)
+            } else {
+                f32::from_bits(x.to_bits() - 1)
+            };
+            m.set_d(0, f64::from_bits(r.to_bits() as u64));
+            Ok(())
+        }),
         ("_nan", |m| ret_f64(m, f64::NAN)),
         ("_frexp", |m| {
             // double frexp(double x, int *exp)
@@ -215,6 +231,11 @@ pub(crate) fn frexp(x: f64) -> (f64, i32) {
     let exp = ((bits >> 52) & 0x7ff) as i32 - 1022;
     let mant = f64::from_bits((bits & !(0x7ff << 52)) | (1022 << 52));
     (mant, exp + bias)
+}
+
+/// The `float` in the low half of a floating-point register.
+fn low_float(reg: f64) -> f32 {
+    f32::from_bits(reg.to_bits() as u32)
 }
 
 #[cfg(test)]

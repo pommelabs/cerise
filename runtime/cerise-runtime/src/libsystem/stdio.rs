@@ -238,6 +238,15 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_remove", remove),
         ("_unlink", remove),
         ("_rename", rename),
+        // syslog goes to standard error, so frameworks' logs are seen.
+        ("_syslog", |m| {
+            let (fmt, va) = (m.x(1), VaList(m.sp()));
+            print_to(m, standard(2), fmt, va)
+        }),
+        ("_vsyslog", |m| {
+            let (fmt, va) = (m.x(1), VaList(m.x(2)));
+            print_to(m, standard(2), fmt, va)
+        }),
         // printf
         ("_printf", |m| {
             let fmt = m.x(0);

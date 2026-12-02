@@ -41,6 +41,8 @@ const KERN_FAILURE: u64 = 5;
 struct Fd {
     file: std::fs::File,
     flags: u64,
+    /// The path it was opened with, for `openat` and `fdopendir`.
+    path: std::path::PathBuf,
 }
 
 crate::process_local! {
@@ -63,7 +65,7 @@ fn with_fd<R>(fd: i32, f: impl FnOnce(&mut Fd) -> R) -> Option<R> {
 }
 
 /// Darwin's `errno` for a host I/O error. The low numbers agree.
-fn errno_of(e: &std::io::Error) -> u64 {
+pub(super) fn errno_of(e: &std::io::Error) -> u64 {
     match e.raw_os_error() {
         Some(11) => 35, // EAGAIN
         Some(n) if (1..=34).contains(&n) => n as u64,
@@ -76,7 +78,7 @@ fn errno_of(e: &std::io::Error) -> u64 {
     }
 }
 
-fn fail(m: &mut dyn Machine, errno: u64) -> Result<()> {
+pub(super) fn fail(m: &mut dyn Machine, errno: u64) -> Result<()> {
     set_errno(errno);
     ret_i(m, -1)
 }
@@ -123,6 +125,13 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_mmap", mmap),
         ("_munmap", munmap),
         ("_madvise", |m| ret(m, 0)),
+        ("_posix_madvise", |m| ret(m, 0)),
+        ("_vm_deallocate", |m| {
+            let (addr, len) = (m.x(1), m.x(2) as usize);
+            unmap(addr, len);
+            ret(m, 0)
+        }),
+        ("_vm_map", vm_map),
         ("_mprotect", |m| ret(m, 0)),
         ("_mlock", |m| ret(m, 0)),
         ("_munlock", |m| ret(m, 0)),
@@ -189,7 +198,6 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("__os_signpost_emit_with_name_impl", |_| Ok(())),
         ("_openlog", |_| Ok(())),
-        ("_syslog", |_| Ok(())),
         ("_closelog", |_| Ok(())),
         ("_tzset", |_| Ok(())),
         ("_localtime_r", localtime_r),
@@ -290,14 +298,24 @@ fn exit(m: &mut dyn Machine) -> Result<()> {
 
 // ---- Descriptors -------------------------------------------------------------
 
-fn add_fd(file: std::fs::File, flags: u64) -> i32 {
+fn add_fd(file: std::fs::File, flags: u64, path: std::path::PathBuf) -> i32 {
     let fd = super::stdio::allocate_fd();
-    FDS.with(|t| t.lock().unwrap().insert(fd, Fd { file, flags }));
+    FDS.with(|t| t.lock().unwrap().insert(fd, Fd { file, flags, path }));
     fd
 }
 
 fn open(m: &mut dyn Machine) -> Result<()> {
     let (path, flags) = (path_arg(m, 0), m.x(1));
+    open_path(m, &path, flags)
+}
+
+/// The host path of an open file descriptor (a directory, for `openat`).
+pub(super) fn fd_path(fd: i32) -> Option<std::path::PathBuf> {
+    with_fd(fd, |f| f.path.clone())
+}
+
+/// `open` of `path`, returning the new descriptor in `x0`.
+pub(super) fn open_path(m: &mut dyn Machine, path: &str, flags: u64) -> Result<()> {
     let mut o = std::fs::OpenOptions::new();
     let access = flags & 3;
     o.read(access != O_WRONLY)
@@ -315,8 +333,8 @@ fn open(m: &mut dyn Machine) -> Result<()> {
             o.write(true);
         }
     }
-    match o.open(&path) {
-        Ok(f) => ret(m, add_fd(f, flags) as u64),
+    match o.open(path) {
+        Ok(f) => ret(m, add_fd(f, flags, path.into()) as u64),
         Err(e) => fail(m, errno_of(&e)),
     }
 }
@@ -326,7 +344,7 @@ fn close(m: &mut dyn Machine) -> Result<()> {
     if (0..=2).contains(&fd) {
         return ret(m, 0);
     }
-    if super::socket::close(fd) {
+    if super::socket::close(fd) || super::pipe::close(fd) || super::kqueue::close(fd) {
         return ret(m, 0);
     }
     match FDS.with(|t| t.lock().unwrap().remove(&fd)) {
@@ -362,7 +380,9 @@ fn read(m: &mut dyn Machine) -> Result<()> {
     if fd == 0 {
         return ret(m, 0);
     }
-    if let Some(r) = super::socket::read(fd, buffer(p, n)) {
+    if let Some(r) =
+        super::socket::read(fd, buffer(p, n)).or_else(|| super::pipe::read(fd, buffer(p, n)))
+    {
         return match r {
             Ok(k) => ret(m, k),
             Err(e) => fail(m, super::socket::errno_of(&e)),
@@ -396,7 +416,7 @@ fn write(m: &mut dyn Machine) -> Result<()> {
     let (fd, p, n) = (m.x(0) as i32, m.x(1), m.x(2) as usize);
     // SAFETY: the caller passes `n` readable bytes.
     let bytes = unsafe { mem::bytes(p, n) };
-    if let Some(r) = super::socket::write(fd, &bytes) {
+    if let Some(r) = super::socket::write(fd, &bytes).or_else(|| super::pipe::write(fd, &bytes)) {
         return match r {
             Ok(k) => ret(m, k),
             Err(e) => fail(m, super::socket::errno_of(&e)),
@@ -622,6 +642,16 @@ fn fcntl(m: &mut dyn Machine) -> Result<()> {
             m.set_x(0, fd as u64);
             dup(m)
         }
+        F_GETFL if super::pipe::is_pipe(fd) => {
+            let nb = super::pipe::nonblocking(fd).unwrap_or(false);
+            ret(m, O_RDWR | if nb { O_NONBLOCK } else { 0 })
+        }
+        F_SETFL if super::pipe::is_pipe(fd) => {
+            // fcntl's third argument is variadic: on the stack.
+            let flags: u64 = unsafe { mem::read(m.sp()) };
+            super::pipe::set_nonblocking(fd, flags & O_NONBLOCK != 0);
+            ret(m, 0)
+        }
         F_GETFL if super::socket::is_socket(fd) => {
             let nb = super::socket::nonblocking(fd).unwrap_or(false);
             ret(m, O_RDWR | if nb { O_NONBLOCK } else { 0 })
@@ -663,8 +693,10 @@ fn truncate(m: &mut dyn Machine) -> Result<()> {
 
 fn dup(m: &mut dyn Machine) -> Result<()> {
     let fd = m.x(0) as i32;
-    match with_fd(fd, |f| f.file.try_clone().map(|c| (c, f.flags))) {
-        Some(Ok((file, flags))) => ret(m, add_fd(file, flags) as u64),
+    match with_fd(fd, |f| {
+        f.file.try_clone().map(|c| (c, f.flags, f.path.clone()))
+    }) {
+        Some(Ok((file, flags, path))) => ret(m, add_fd(file, flags, path) as u64),
         Some(Err(e)) => fail(m, errno_of(&e)),
         None => ret_i(m, -1),
     }
@@ -672,9 +704,11 @@ fn dup(m: &mut dyn Machine) -> Result<()> {
 
 fn dup2(m: &mut dyn Machine) -> Result<()> {
     let (fd, to) = (m.x(0) as i32, m.x(1) as i32);
-    match with_fd(fd, |f| f.file.try_clone().map(|c| (c, f.flags))) {
-        Some(Ok((file, flags))) => {
-            FDS.with(|t| t.lock().unwrap().insert(to, Fd { file, flags }));
+    match with_fd(fd, |f| {
+        f.file.try_clone().map(|c| (c, f.flags, f.path.clone()))
+    }) {
+        Some(Ok((file, flags, path))) => {
+            FDS.with(|t| t.lock().unwrap().insert(to, Fd { file, flags, path }));
             ret(m, to as u64)
         }
         Some(Err(e)) => fail(m, errno_of(&e)),
@@ -708,7 +742,7 @@ fn mkstemp(m: &mut dyn Machine) -> Result<()> {
                         candidate.len(),
                     )
                 };
-                return ret(m, add_fd(f, O_RDWR) as u64);
+                return ret(m, add_fd(f, O_RDWR, candidate.into()) as u64);
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return fail(m, errno_of(&e)),
@@ -790,8 +824,44 @@ fn fill_from_file(fd: i32, off: u64, p: u64, len: usize) -> Option<std::io::Resu
     })
 }
 
-fn munmap(m: &mut dyn Machine) -> Result<()> {
-    let (addr, len) = (m.x(0), m.x(1) as usize);
+/// `vm_map(task, &address, size, mask, flags, object, offset, copy,
+/// cur_protection, max_protection, inheritance)` for anonymous memory
+/// (no memory object): zeroed pages aligned to `mask + 1`.
+fn vm_map(m: &mut dyn Machine) -> Result<()> {
+    let (out, size, mask, flags, object) = (m.x(1), m.x(2) as usize, m.x(3), m.x(4), m.x(5));
+    // KERN_INVALID_ARGUMENT.
+    if object != 0 || size == 0 || out == 0 {
+        return ret(m, 4);
+    }
+    let page = PAGE_SIZE as usize;
+    let len = size.div_ceil(page) * page;
+    // VM_FLAGS_ANYWHERE is 1; without it the address is fixed.
+    if flags & 1 == 0 {
+        // SAFETY: the app passes a vm_address_t *.
+        let addr: u64 = unsafe { mem::read(out) };
+        let inside = MAPS.with(|t| {
+            t.lock()
+                .unwrap()
+                .iter()
+                .any(|(&s, &l)| addr >= s && addr + len as u64 <= s + l as u64)
+        });
+        if !inside {
+            // KERN_NO_SPACE.
+            return ret(m, 3);
+        }
+        zero(addr, len);
+        return ret(m, 0);
+    }
+    let align = ((mask + 1) as usize).max(page).next_power_of_two();
+    let p = mem::alloc_aligned(len, align);
+    MAPS.with(|t| t.lock().unwrap().insert(p, len));
+    // SAFETY: as above.
+    unsafe { mem::write(out, p) };
+    ret(m, 0)
+}
+
+/// Frees a mapped region when `addr..addr+len` covers all of it.
+fn unmap(addr: u64, len: usize) {
     let whole = MAPS.with(|t| {
         let mut t = t.lock().unwrap();
         match t.get(&addr) {
@@ -802,8 +872,13 @@ fn munmap(m: &mut dyn Machine) -> Result<()> {
     if whole {
         mem::free(addr);
     }
+}
+
+fn munmap(m: &mut dyn Machine) -> Result<()> {
+    let (addr, len) = (m.x(0), m.x(1) as usize);
     // Unmapping part of a region keeps its memory until the rest goes:
     // allocations can't be split.
+    unmap(addr, len);
     ret(m, 0)
 }
 

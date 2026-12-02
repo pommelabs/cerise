@@ -54,6 +54,25 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             "_UIAccessibilityConvertFrameToScreenCoordinates",
             convert_frame,
         ),
+        // The Accessibility framework's Swift API, `AccessibilitySettings`:
+        // static getters.
+        (
+            "_$sSo21AccessibilitySettingsV0A0E21animatedImagesEnabledSbvgZ",
+            yes,
+        ),
+        (
+            "_$sSo21AccessibilitySettingsV0A0E40prefersNonBlinkingTextInsertionIndicatorSbvgZ",
+            no,
+        ),
+        (
+            "_$sSo21AccessibilitySettingsV0A0E42animatedImagesEnabledDidChangeNotificationSo18NSNotificationNameavgZ",
+            // A notification name is an NSString, returned +1.
+            |m| {
+                let s = crate::foundation::new_string("AXAnimatedImagesEnabledDidChangeNotification");
+                m.set_x(0, s);
+                Ok(())
+            },
+        ),
     ]);
     v
 }

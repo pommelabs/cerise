@@ -17,7 +17,9 @@
 pub mod assets;
 pub mod blocks;
 mod constants;
+pub mod corefoundation;
 pub mod coregraphics;
+pub mod coretext;
 mod declared;
 pub mod dispatch;
 pub mod env;
@@ -26,6 +28,7 @@ pub mod foundation;
 pub mod graphics;
 pub mod libsystem;
 pub mod mem;
+pub mod metal;
 pub mod objc;
 pub mod process;
 pub mod quartzcore;
@@ -48,6 +51,9 @@ pub fn setup() {
     coregraphics::context::setup(foundation::nsobject());
     uikit::setup();
     quartzcore::setup(foundation::nsobject());
+    metal::setup(foundation::nsobject());
+    corefoundation::setup();
+    coretext::setup(foundation::nsobject());
     declared::setup();
 }
 

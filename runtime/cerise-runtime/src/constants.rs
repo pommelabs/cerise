@@ -12,6 +12,17 @@ use crate::mem;
 
 /// String constants whose value is their name without the leading `_`.
 const NAMED: &[&str] = &[
+    // IOSurface: surface property keys.
+    "_kIOSurfaceAllocSize",
+    "_kIOSurfaceBytesPerElement",
+    "_kIOSurfaceBytesPerRow",
+    "_kIOSurfaceColorSpace",
+    "_kIOSurfaceHeight",
+    "_kIOSurfacePixelFormat",
+    "_kIOSurfaceWidth",
+    // Core Graphics: colour space names.
+    "_kCGColorSpaceSRGB",
+    "_kCGColorSpaceExtendedSRGB",
     // UIKit: application and scene life cycle.
     "_UIApplicationDidBecomeActiveNotification",
     "_UIApplicationDidChangeStatusBarFrameNotification",
@@ -95,11 +106,69 @@ const NAMED: &[&str] = &[
     "_kCFProxyUsernameKey",
     // CoreText.
     "_kCTFontManagerRegisteredFontsChangedNotification",
+    "_AXPrefersNonBlinkingTextInsertionIndicatorDidChangeNotification",
     "_kCTFontVariationAttribute",
+    "_kCTFontDisplayNameAttribute",
+    "_kCTFontFamilyNameAttribute",
+    "_kCTFontFamilyNameKey",
+    "_kCTFontFormatAttribute",
+    "_kCTFontFullNameKey",
+    "_kCTFontNameAttribute",
+    "_kCTFontPostScriptNameKey",
+    "_kCTFontSizeAttribute",
+    "_kCTFontSlantTrait",
+    "_kCTFontStyleNameAttribute",
+    "_kCTFontStyleNameKey",
+    "_kCTFontSubFamilyNameKey",
+    "_kCTFontSymbolicTrait",
+    "_kCTFontTraitsAttribute",
+    "_kCTFontVariationAxesAttribute",
+    "_kCTFontVariationAxisDefaultValueKey",
+    "_kCTFontVariationAxisIdentifierKey",
+    "_kCTFontVariationAxisMaximumValueKey",
+    "_kCTFontVariationAxisMinimumValueKey",
+    "_kCTFontVariationAxisNameKey",
+    "_kCTFontWeightTrait",
+    "_kCTFontWidthTrait",
+    "_kCGImagePropertyHasAlpha",
+    "_kCGImagePropertyOrientation",
+    "_kCGImagePropertyPixelHeight",
+    "_kCGImagePropertyPixelWidth",
+    // Flutter's engine.
+    "_NSCurrentLocaleDidChangeNotification",
+    "_NSProcessInfoPowerStateDidChangeNotification",
+    "_NSProcessInfoThermalStateDidChangeNotification",
+    "_NSURLContentModificationDateKey",
+    "_NSURLIsExcludedFromBackupKey",
+    "_UIAccessibilityOnOffSwitchLabelsDidChangeNotification",
+    "_UIAccessibilitySpeakScreenStatusDidChangeNotification",
+    "_UIAccessibilitySpeechAttributeLanguage",
+    "_UIAccessibilitySpeechAttributeSpellOut",
+    "_UIAccessibilitySwitchControlStatusDidChangeNotification",
+    "_UIAccessibilityVideoAutoplayStatusDidChangeNotification",
+    "_UIApplicationLaunchOptionsShortcutItemKey",
+    "_UIApplicationLaunchOptionsSourceApplicationKey",
+    "_UIApplicationOpenURLOptionsAnnotationKey",
+    "_UIApplicationOpenURLOptionsEventAttributionKey",
+    "_UIApplicationOpenURLOptionsOpenInPlaceKey",
+    "_UIApplicationOpenURLOptionsSourceApplicationKey",
+    "_UISceneDidActivateNotification",
+    "_UISceneDidDisconnectNotification",
+    "_UISceneDidEnterBackgroundNotification",
+    "_UISceneWillConnectNotification",
+    "_UISceneWillDeactivateNotification",
+    "_UISceneWillEnterForegroundNotification",
+    "_UIScreenModeDidChangeNotification",
+    "_MTLCommandBufferEncoderInfoErrorKey",
 ];
 
 /// String constants with a value other than their name.
 const VALUED: &[(&str, &str)] = &[
+    // NSLocale components (the CFLocale keys they bridge to).
+    ("_NSLocaleCountryCode", "kCFLocaleCountryCodeKey"),
+    ("_NSLocaleLanguageCode", "kCFLocaleLanguageCodeKey"),
+    ("_NSLocaleScriptCode", "kCFLocaleScriptCodeKey"),
+    ("_NSLocaleVariantCode", "kCFLocaleVariantCodeKey"),
     // Attributed string keys.
     ("_NSAttachmentAttributeName", "NSAttachment"),
     ("_NSBackgroundColorAttributeName", "NSBackgroundColor"),
@@ -246,6 +315,7 @@ const VALUED: &[(&str, &str)] = &[
 
 /// `CGFloat` and `NSTimeInterval` constants.
 const DOUBLES: &[(&str, f64)] = &[
+    ("_UIViewNoIntrinsicMetric", -1.0),
     ("_UIFontWeightUltraLight", -0.8),
     ("_UIFontWeightThin", -0.6),
     ("_UIFontWeightLight", -0.4),
@@ -282,6 +352,19 @@ const INTEGERS: &[(&str, u64)] = &[
     ("_UIAccessibilityScreenChangedNotification", 1000),
     ("_UIAccessibilityLayoutChangedNotification", 1001),
     ("_UIAccessibilityAnnouncementNotification", 1008),
+    ("_UIAccessibilityPageScrolledNotification", 1009),
+    ("_UIBackgroundTaskInvalid", 0),
+    // Core Foundation: allocators are references to nothing (the default
+    // allocator) and callback tables are only compared by address.
+    ("_kCFAllocatorDefault", 0),
+    ("_kCFAllocatorSystemDefault", 0),
+    ("_kCFAllocatorMalloc", 0),
+    ("_kCFAllocatorNull", 0),
+    ("_kCFTypeArrayCallBacks", 0),
+    ("_kCFTypeDictionaryKeyCallBacks", 0),
+    ("_kCFTypeDictionaryValueCallBacks", 0),
+    ("_kCFCopyStringDictionaryKeyCallBacks", 0),
+    ("_kCFTypeSetCallBacks", 0),
 ];
 
 fn cell(v: u64) -> u64 {
