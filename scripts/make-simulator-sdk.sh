@@ -4,7 +4,8 @@
 # The two SDKs share every header and module map (TargetConditionals.h checks
 # the target environment). Only SDKSettings.json and the .tbd targets differ:
 # simulator stubs are for arm64-ios-simulator and x86_64-ios-simulator. The
-# Swift files in usr/lib/swift are per target and come from swift/build.py.
+# Swift files in usr/lib/swift and the Swift-only frameworks are per target
+# and come from swift/build.py.
 # Edit iPhoneOS.sdk, then run this script; CI checks the output is in sync.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -17,12 +18,24 @@ trap 'rm -rf "$keep"' EXIT
 if [ -d "$dst/usr/lib/swift" ]; then
   mv "$dst/usr/lib/swift" "$keep/swift"
 fi
+# So do the Swift-only frameworks (those with a Modules/*.swiftmodule).
+mkdir "$keep/frameworks"
+for m in "$dst"/System/Library/Frameworks/*.framework/Modules/*.swiftmodule; do
+  [ -d "$m" ] || continue
+  fw=$(dirname "$(dirname "$m")")
+  mv "$fw" "$keep/frameworks/"
+done
 rm -rf "$dst"
 cp -R "$src" "$dst"
 rm -rf "$dst/usr/lib/swift"
 if [ -d "$keep/swift" ]; then
   mv "$keep/swift" "$dst/usr/lib/swift"
 fi
+for fw in "$keep"/frameworks/*.framework; do
+  [ -d "$fw" ] || continue
+  rm -rf "$dst/System/Library/Frameworks/$(basename "$fw")"
+  mv "$fw" "$dst/System/Library/Frameworks/"
+done
 find "$dst" -name '*.tbd' -type f -not -path "$dst/usr/lib/swift/*" | while read -r f; do
   sed -i.bak \
     -e 's/\[ arm64-ios \]/[ arm64-ios-simulator, x86_64-ios-simulator ]/g' "$f"
