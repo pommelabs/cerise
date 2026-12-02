@@ -1,0 +1,72 @@
+/* cerise: view controller transitions. */
+#import <Foundation/Foundation.h>
+#import <UIKit/UIKitDefines.h>
+#import <UIKit/UIGeometry.h>
+#import <UIKit/UIViewAnimating.h>
+#import <UIKit/UITimingCurveProvider.h>
+#import <UIKit/UIViewController.h>
+NS_ASSUME_NONNULL_BEGIN
+@class UIView, UIViewController, UIPresentationController;
+typedef NSString *UITransitionContextViewControllerKey NS_TYPED_ENUM;
+typedef NSString *UITransitionContextViewKey NS_TYPED_ENUM;
+UIKIT_EXTERN UITransitionContextViewControllerKey const UITransitionContextFromViewControllerKey NS_SWIFT_NAME(from);
+UIKIT_EXTERN UITransitionContextViewControllerKey const UITransitionContextToViewControllerKey NS_SWIFT_NAME(to);
+UIKIT_EXTERN UITransitionContextViewKey const UITransitionContextFromViewKey NS_SWIFT_NAME(from);
+UIKIT_EXTERN UITransitionContextViewKey const UITransitionContextToViewKey NS_SWIFT_NAME(to);
+NS_SWIFT_UI_ACTOR
+@protocol UIViewControllerContextTransitioning <NSObject>
+@property (nonatomic, readonly) UIView *containerView;
+@property (nonatomic, readonly, getter=isAnimated) BOOL animated;
+@property (nonatomic, readonly, getter=isInteractive) BOOL interactive;
+@property (nonatomic, readonly) BOOL transitionWasCancelled;
+@property (nonatomic, readonly) UIModalPresentationStyle presentationStyle;
+- (void)updateInteractiveTransition:(CGFloat)percentComplete;
+- (void)finishInteractiveTransition;
+- (void)cancelInteractiveTransition;
+- (void)pauseInteractiveTransition;
+- (void)completeTransition:(BOOL)didComplete;
+- (nullable __kindof UIViewController *)viewControllerForKey:(UITransitionContextViewControllerKey)key;
+- (nullable __kindof UIView *)viewForKey:(UITransitionContextViewKey)key;
+@property (nonatomic, readonly) CGAffineTransform targetTransform;
+- (CGRect)initialFrameForViewController:(UIViewController *)vc;
+- (CGRect)finalFrameForViewController:(UIViewController *)vc;
+@end
+NS_SWIFT_UI_ACTOR
+@protocol UIViewControllerAnimatedTransitioning <NSObject>
+- (NSTimeInterval)transitionDuration:(nullable id <UIViewControllerContextTransitioning>)transitionContext;
+- (void)animateTransition:(id <UIViewControllerContextTransitioning>)transitionContext;
+@optional
+- (id <UIViewImplicitlyAnimating>)interruptibleAnimatorForTransition:(id <UIViewControllerContextTransitioning>)transitionContext;
+- (void)animationEnded:(BOOL)transitionCompleted;
+@end
+NS_SWIFT_UI_ACTOR
+@protocol UIViewControllerInteractiveTransitioning <NSObject>
+- (void)startInteractiveTransition:(id <UIViewControllerContextTransitioning>)transitionContext;
+@optional
+@property (nonatomic, readonly) CGFloat completionSpeed;
+@property (nonatomic, readonly) UIViewAnimationCurve completionCurve;
+@property (nonatomic, readonly) BOOL wantsInteractiveStart;
+@end
+NS_SWIFT_UI_ACTOR
+@protocol UIViewControllerTransitioningDelegate <NSObject>
+@optional
+- (nullable id <UIViewControllerAnimatedTransitioning>)animationControllerForPresentedController:(UIViewController *)presented presentingController:(UIViewController *)presenting sourceController:(UIViewController *)source;
+- (nullable id <UIViewControllerAnimatedTransitioning>)animationControllerForDismissedController:(UIViewController *)dismissed;
+- (nullable id <UIViewControllerInteractiveTransitioning>)interactionControllerForPresentation:(id <UIViewControllerAnimatedTransitioning>)animator;
+- (nullable id <UIViewControllerInteractiveTransitioning>)interactionControllerForDismissal:(id <UIViewControllerAnimatedTransitioning>)animator;
+- (nullable UIPresentationController *)presentationControllerForPresentedViewController:(UIViewController *)presented presentingViewController:(nullable UIViewController *)presenting sourceViewController:(UIViewController *)source;
+@end
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+@interface UIPercentDrivenInteractiveTransition : NSObject <UIViewControllerInteractiveTransitioning>
+@property (readonly) CGFloat duration;
+@property (readonly) CGFloat percentComplete;
+@property (nonatomic, assign) CGFloat completionSpeed;
+@property (nonatomic, assign) UIViewAnimationCurve completionCurve;
+@property (nullable, nonatomic, strong) id <UITimingCurveProvider> timingCurve;
+@property (nonatomic) BOOL wantsInteractiveStart;
+- (void)pauseInteractiveTransition;
+- (void)updateInteractiveTransition:(CGFloat)percentComplete;
+- (void)cancelInteractiveTransition;
+- (void)finishInteractiveTransition;
+@end
+NS_ASSUME_NONNULL_END

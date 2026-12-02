@@ -1,0 +1,19 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+install-name:    '/System/Library/Frameworks/AVFoundation.framework/AVFoundation'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    symbols:         [ _AVCaptureSessionDidStartRunningNotification,
+                       _AVCaptureSessionDidStopRunningNotification,
+                       _AVCaptureSessionInterruptionEndedNotification,
+                       _AVCaptureSessionPreset1280x720, _AVCaptureSessionPreset1920x1080,
+                       _AVCaptureSessionPresetHigh, _AVCaptureSessionPresetInputPriority,
+                       _AVCaptureSessionPresetLow, _AVCaptureSessionPresetMedium,
+                       _AVCaptureSessionPresetPhoto, _AVCaptureSessionRuntimeErrorNotification,
+                       _AVCaptureSessionWasInterruptedNotification, _AVLayerVideoGravityResize,
+                       _AVLayerVideoGravityResizeAspect, _AVLayerVideoGravityResizeAspectFill ]
+    objc-classes:    [ AVCaptureInput, AVCaptureOutput, AVCaptureSession,
+                       AVCaptureVideoPreviewLayer ]
+...

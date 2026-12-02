@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Adds every function and extern variable the C headers declare to the
 export lists of libSystem.B.tbd, libobjc.A.tbd and the .tbd of each
-framework in sdk/iPhoneOS.sdk (CoreFoundation, CoreGraphics, Foundation,
-QuartzCore, UIKit), and every class an Objective-C framework's headers
+framework in sdk/iPhoneOS.sdk (CoreFoundation, CoreGraphics, Security,
+Foundation, QuartzCore, UIKit, AVFoundation), and every class an Objective-C framework's headers
 define to that framework's objc-classes.
 
 Usage: scripts/export-c-symbols.py <clang> [<llvm-nm>]
@@ -152,8 +152,9 @@ print(f"CoreFoundation: +{update(os.path.join(fw, 'CoreFoundation.framework', 'C
 
 # Frameworks above CoreFoundation, in dependency order: (name, language).
 # Each exports what its umbrella declares minus everything below it.
-FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("Foundation", "objective-c"),
-              ("QuartzCore", "objective-c"), ("UIKit", "objective-c")]
+FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("Security", "c"),
+              ("Foundation", "objective-c"), ("QuartzCore", "objective-c"), ("UIKit", "objective-c"),
+              ("AVFoundation", "objective-c"), ("JavaScriptCore", "c")]
 below = (declared("CoreFoundation.framework/Headers/CoreFoundation.h", "objective-c", fw)
          | declared("dispatch/dispatch.h", "objective-c") | objc_names)
 for name, lang in FRAMEWORKS:

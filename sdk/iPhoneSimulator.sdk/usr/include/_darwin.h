@@ -30,6 +30,7 @@
 #include <mach-o/loader.h>
 #include <mach-o/nlist.h>
 #include <mach-o/stab.h>
+#include <mach/boolean.h>
 #include <mach/clock_types.h>
 #include <mach/kern_return.h>
 #include <mach/mach.h>

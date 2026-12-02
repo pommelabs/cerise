@@ -45,6 +45,11 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
 - `os/log.h` and `os/signpost.h` (unified logging and signposts), and a
   CoreMotion subset (the motion manager and its samples), which React Native
   libraries use
+- UIKit's navigation, tab, search, sheet, split view, transition, pointer and
+  trait APIs (up to iOS 27), the keychain (`Security`), `NSPredicate`, the
+  core of JavaScriptCore's C API and an `AVCaptureSession` stub: what
+  react-native-screens, react-native-gesture-handler, Reanimated and Expo's
+  Objective-C code use
 
 The surface grows as apps in `pommelabs/conformance` hit gaps.
 

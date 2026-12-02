@@ -1,0 +1,5 @@
+framework module JavaScriptCore [system] [extern_c] {
+  umbrella header "JavaScriptCore.h"
+  export *
+  module * { export * }
+}

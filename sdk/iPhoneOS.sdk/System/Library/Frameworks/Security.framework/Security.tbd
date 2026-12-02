@@ -1,0 +1,46 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios ]
+install-name:    '/System/Library/Frameworks/Security.framework/Security'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios ]
+    symbols:         [ _SecCopyErrorMessageString, _SecItemAdd, _SecItemCopyMatching,
+                       _SecItemDelete, _SecItemUpdate, _SecRandomCopyBytes,
+                       _kSecAttrAccessControl, _kSecAttrAccessGroup, _kSecAttrAccessible,
+                       _kSecAttrAccessibleAfterFirstUnlock,
+                       _kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+                       _kSecAttrAccessibleAlways, _kSecAttrAccessibleAlwaysThisDeviceOnly,
+                       _kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly,
+                       _kSecAttrAccessibleWhenUnlocked,
+                       _kSecAttrAccessibleWhenUnlockedThisDeviceOnly, _kSecAttrAccount,
+                       _kSecAttrApplicationLabel, _kSecAttrApplicationTag,
+                       _kSecAttrAuthenticationType, _kSecAttrCanDecrypt, _kSecAttrCanDerive,
+                       _kSecAttrCanEncrypt, _kSecAttrCanSign, _kSecAttrCanUnwrap,
+                       _kSecAttrCanVerify, _kSecAttrCanWrap, _kSecAttrCertificateEncoding,
+                       _kSecAttrCertificateType, _kSecAttrComment, _kSecAttrCreationDate,
+                       _kSecAttrCreator, _kSecAttrDescription, _kSecAttrEffectiveKeySize,
+                       _kSecAttrGeneric, _kSecAttrIsExtractable, _kSecAttrIsInvisible,
+                       _kSecAttrIsNegative, _kSecAttrIsPermanent, _kSecAttrIsSensitive,
+                       _kSecAttrIssuer, _kSecAttrKeyClass, _kSecAttrKeyClassPrivate,
+                       _kSecAttrKeyClassPublic, _kSecAttrKeyClassSymmetric,
+                       _kSecAttrKeySizeInBits, _kSecAttrKeyType, _kSecAttrKeyTypeEC,
+                       _kSecAttrKeyTypeECSECPrimeRandom, _kSecAttrKeyTypeRSA, _kSecAttrLabel,
+                       _kSecAttrModificationDate, _kSecAttrPath, _kSecAttrPort, _kSecAttrProtocol,
+                       _kSecAttrPublicKeyHash, _kSecAttrSecurityDomain, _kSecAttrSerialNumber,
+                       _kSecAttrServer, _kSecAttrService, _kSecAttrSubject, _kSecAttrSubjectKeyID,
+                       _kSecAttrSynchronizable, _kSecAttrSynchronizableAny, _kSecAttrTokenID,
+                       _kSecAttrTokenIDSecureEnclave, _kSecAttrType, _kSecClass,
+                       _kSecClassCertificate, _kSecClassGenericPassword, _kSecClassIdentity,
+                       _kSecClassInternetPassword, _kSecClassKey, _kSecMatchCaseInsensitive,
+                       _kSecMatchEmailAddressIfPresent, _kSecMatchIssuers, _kSecMatchItemList,
+                       _kSecMatchLimit, _kSecMatchLimitAll, _kSecMatchLimitOne, _kSecMatchPolicy,
+                       _kSecMatchSearchList, _kSecMatchSubjectContains, _kSecMatchTrustedOnly,
+                       _kSecMatchValidOnDate, _kSecRandomDefault, _kSecReturnAttributes,
+                       _kSecReturnData, _kSecReturnPersistentRef, _kSecReturnRef,
+                       _kSecUseAuthenticationContext, _kSecUseAuthenticationUI,
+                       _kSecUseAuthenticationUIAllow, _kSecUseAuthenticationUIFail,
+                       _kSecUseAuthenticationUISkip, _kSecUseDataProtectionKeychain,
+                       _kSecUseOperationPrompt, _kSecValueData, _kSecValuePersistentRef,
+                       _kSecValueRef ]
+...

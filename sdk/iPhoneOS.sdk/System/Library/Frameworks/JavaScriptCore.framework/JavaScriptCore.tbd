@@ -1,0 +1,27 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios ]
+install-name:    '/System/Library/Frameworks/JavaScriptCore.framework/JavaScriptCore'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios ]
+    symbols:         [ _JSCheckScriptSyntax, _JSContextGetGlobalContext,
+                       _JSContextGetGlobalObject, _JSContextGetGroup, _JSContextGroupCreate,
+                       _JSContextGroupRelease, _JSContextGroupRetain, _JSEvaluateScript,
+                       _JSGarbageCollect, _JSGlobalContextCopyName, _JSGlobalContextCreate,
+                       _JSGlobalContextCreateInGroup, _JSGlobalContextIsInspectable,
+                       _JSGlobalContextRelease, _JSGlobalContextRetain,
+                       _JSGlobalContextSetInspectable, _JSGlobalContextSetName,
+                       _JSStringCreateWithCharacters, _JSStringCreateWithUTF8CString,
+                       _JSStringGetCharactersPtr, _JSStringGetLength,
+                       _JSStringGetMaximumUTF8CStringSize, _JSStringGetUTF8CString,
+                       _JSStringIsEqual, _JSStringIsEqualToUTF8CString, _JSStringRelease,
+                       _JSStringRetain, _JSValueCreateJSONString, _JSValueGetType,
+                       _JSValueIsArray, _JSValueIsBoolean, _JSValueIsEqual, _JSValueIsNull,
+                       _JSValueIsNumber, _JSValueIsObject, _JSValueIsStrictEqual,
+                       _JSValueIsString, _JSValueIsUndefined, _JSValueMakeBoolean,
+                       _JSValueMakeFromJSONString, _JSValueMakeNull, _JSValueMakeNumber,
+                       _JSValueMakeString, _JSValueMakeUndefined, _JSValueProtect,
+                       _JSValueToBoolean, _JSValueToNumber, _JSValueToObject,
+                       _JSValueToStringCopy, _JSValueUnprotect ]
+...

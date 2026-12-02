@@ -3,6 +3,7 @@
 #define _CERISE_MACH_MACH_TYPES_H_
 #include <stdint.h>
 #include <mach/kern_return.h>
+#include <mach/boolean.h>
 typedef unsigned int natural_t;
 typedef int integer_t;
 typedef natural_t mach_port_name_t;
