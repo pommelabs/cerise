@@ -57,3 +57,55 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     ]);
     v
 }
+
+/// The UIAccessibility informal protocol on NSObject: stored values that
+/// assistive technologies would read.
+pub(crate) fn setup() {
+    use crate::foundation::props;
+    let nsobject = crate::foundation::nsobject();
+    props::scalars(
+        nsobject,
+        &[
+            ("isAccessibilityElement", 0),
+            ("accessibilityTraits", 0),
+            ("accessibilityElementsHidden", 0),
+            ("accessibilityViewIsModal", 0),
+            ("shouldGroupAccessibilityChildren", 0),
+            ("accessibilityContainerType", 0),
+            ("accessibilityNavigationStyle", 0),
+            ("accessibilityRespondsToUserInteraction", 0),
+            ("accessibilityIgnoresInvertColors", 0),
+            ("accessibilityShowsLargeContentViewer", 0),
+        ],
+    );
+    props::copies(
+        nsobject,
+        &[
+            "accessibilityLabel",
+            "accessibilityHint",
+            "accessibilityValue",
+            "accessibilityIdentifier",
+            "accessibilityLanguage",
+        ],
+    );
+    props::objects(
+        nsobject,
+        &[
+            "accessibilityElements",
+            "accessibilityCustomActions",
+            "accessibilityAttributedLabel",
+            "accessibilityAttributedHint",
+            "accessibilityAttributedValue",
+            "accessibilityUserInputLabels",
+            "accessibilityCustomRotors",
+        ],
+    );
+    crate::objc::add_method(nsobject, "setIsAccessibilityElement:", |m| {
+        props::set_raw(
+            m.x(0),
+            "isAccessibilityElement",
+            crate::uikit::bool_arg(m, 2) as u64,
+        );
+        Ok(())
+    });
+}

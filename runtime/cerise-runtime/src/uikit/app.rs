@@ -670,6 +670,9 @@ pub fn run_loop_turn(m: &mut dyn Machine, refresh: std::time::Instant) -> Result
     for &w in &windows {
         view::layout(m, w)?;
     }
+    for &w in &windows {
+        view::display(m, w)?;
+    }
     let frame = current_frame();
     objc::pool_pop(m, token)?;
     let control = env::present(&frame);

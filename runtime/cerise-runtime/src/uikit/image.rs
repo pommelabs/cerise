@@ -18,6 +18,9 @@ pub struct ImageData {
     pub scale: f64,
     /// The name the image was loaded by, for automation.
     pub name: Option<String>,
+    /// For an image drawn by a renderer: its size in points and the ops
+    /// that draw it there.
+    pub vector: Option<(Size, Arc<Vec<DrawOp>>)>,
 }
 
 impl Payload for ImageData {
@@ -36,8 +39,9 @@ fn image_class() -> Class {
 
 /// The size of a `UIImage` in points.
 pub fn image_size(obj: Id) -> Size {
-    objc::try_payload(obj, |d: &mut ImageData| match &d.bitmap {
-        Some(b) if d.scale > 0.0 => Size {
+    objc::try_payload(obj, |d: &mut ImageData| match (&d.bitmap, &d.vector) {
+        (_, Some((size, _))) => *size,
+        (Some(b), _) if d.scale > 0.0 => Size {
             width: b.width as f64 / d.scale,
             height: b.height as f64 / d.scale,
         },
@@ -46,27 +50,181 @@ pub fn image_size(obj: Id) -> Size {
     .unwrap_or_default()
 }
 
+/// Makes a `UIImage` from recorded ops, with a retain count of one.
+pub fn new_vector_image(size: Size, scale: f64, ops: Vec<DrawOp>) -> Id {
+    let obj = objc::create_instance(image_class());
+    objc::payload(obj, |d: &mut ImageData| {
+        d.scale = scale;
+        d.vector = Some((size, Arc::new(ops)));
+    });
+    obj
+}
+
+/// Makes a `UIImage` from pixels, with a retain count of one.
+pub fn new_bitmap_image(bitmap: Arc<Bitmap>, scale: f64, name: Option<String>) -> Id {
+    let obj = objc::create_instance(image_class());
+    objc::payload(obj, |d: &mut ImageData| {
+        d.bitmap = Some(bitmap);
+        d.scale = scale;
+        d.name = name;
+    });
+    obj
+}
+
+/// The ops that draw `img` filling `rect`.
+pub fn image_ops(img: Id, rect: Rect) -> Vec<DrawOp> {
+    let parts = objc::try_payload(img, |d: &mut ImageData| {
+        (d.bitmap.clone(), d.vector.clone())
+    });
+    match parts {
+        Some((_, Some((size, ops)))) => {
+            let (sx, sy) = if size.width > 0.0 && size.height > 0.0 {
+                (rect.width / size.width, rect.height / size.height)
+            } else {
+                (1.0, 1.0)
+            };
+            let p = crate::graphics::Placement {
+                sx,
+                sy,
+                dx: rect.x,
+                dy: rect.y,
+            };
+            ops.iter().map(|op| op.placed(&p, 1.0, None)).collect()
+        }
+        Some((Some(bitmap), None)) => vec![DrawOp::Image {
+            rect,
+            bitmap,
+            alpha: 1.0,
+            clip: None,
+        }],
+        _ => Vec::new(),
+    }
+}
+
 pub fn image_name(obj: Id) -> Option<String> {
     objc::try_payload(obj, |d: &mut ImageData| d.name.clone()).flatten()
 }
 
-fn image_bitmap(obj: Id) -> Option<Arc<Bitmap>> {
-    objc::try_payload(obj, |d: &mut ImageData| d.bitmap.clone()).flatten()
+/// Decodes PNG data to pixels.
+pub fn decode_png(bytes: &[u8]) -> Option<Bitmap> {
+    let mut d = png::Decoder::new(std::io::Cursor::new(bytes));
+    d.set_transformations(png::Transformations::normalize_to_color8());
+    let mut reader = d.read_info().ok()?;
+    let mut buf = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut buf).ok()?;
+    let px = &buf[..info.buffer_size()];
+    let rgba: Vec<u8> = match info.color_type {
+        png::ColorType::Rgba => px.to_vec(),
+        png::ColorType::Rgb => px
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .flat_map(|c| [c[0], c[1], c[2], 255])
+            .collect(),
+        png::ColorType::GrayscaleAlpha => px
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .flat_map(|c| [c[0], c[0], c[0], c[1]])
+            .collect(),
+        png::ColorType::Grayscale => px.iter().flat_map(|&g| [g, g, g, 255]).collect(),
+        png::ColorType::Indexed => return None,
+    };
+    Some(Bitmap {
+        width: info.width,
+        height: info.height,
+        rgba,
+    })
+}
+
+/// The scale a file name's `@2x`/`@3x` suffix gives, or 1.
+fn scale_of_path(path: &str) -> f64 {
+    let stem = path.rsplit('/').next().unwrap_or(path);
+    let stem = stem.rsplit_once('.').map(|(s, _)| s).unwrap_or(stem);
+    let stem = stem.split('~').next().unwrap_or(stem);
+    match stem.rsplit_once('@') {
+        Some((_, "2x")) => 2.0,
+        Some((_, "3x")) => 3.0,
+        _ => 1.0,
+    }
+}
+
+/// An image file's pixels and scale. A path without a scale suffix also
+/// finds its `@3x` and `@2x` variants, as `imageWithContentsOfFile:` does.
+fn load_file(path: &str) -> Option<(Bitmap, f64)> {
+    let mut candidates = vec![path.to_owned()];
+    if scale_of_path(path) == 1.0 {
+        let (base, ext) = match path.rsplit_once('.') {
+            Some((b, e)) if !e.contains('/') => (b.to_owned(), format!(".{e}")),
+            _ => (path.to_owned(), ".png".to_owned()),
+        };
+        let device = env::device().scale.round() as i64;
+        let mut scales = vec![device, 3, 2];
+        scales.dedup();
+        let variants: Vec<String> = scales
+            .into_iter()
+            .filter(|&s| s > 1)
+            .map(|s| format!("{base}@{s}x{ext}"))
+            .collect();
+        candidates.splice(0..0, variants);
+        if !path.contains('.') {
+            candidates.push(format!("{path}.png"));
+        }
+    }
+    candidates.into_iter().find_map(|p| {
+        let bytes = std::fs::read(&p).ok()?;
+        Some((decode_png(&bytes)?, scale_of_path(&p)))
+    })
+}
+
+fn image_with_file(m: &mut dyn Machine) -> Result<()> {
+    let path = foundation::string_value(m.x(2)).unwrap_or_default();
+    let img = match load_file(&path) {
+        Some((b, scale)) => objc::autorelease(new_bitmap_image(Arc::new(b), scale, None)),
+        None => 0,
+    };
+    ret(m, img)
+}
+
+fn init_with_file(m: &mut dyn Machine) -> Result<()> {
+    let (obj, path) = (m.x(0), foundation::string_value(m.x(2)).unwrap_or_default());
+    init_with(m, obj, load_file(&path))
+}
+
+/// Fills in an alloc'd image, or releases it and returns nil.
+fn init_with(m: &mut dyn Machine, obj: Id, v: Option<(Bitmap, f64)>) -> Result<()> {
+    match v {
+        Some((b, scale)) => {
+            objc::payload(obj, |d: &mut ImageData| {
+                d.bitmap = Some(Arc::new(b));
+                d.scale = scale;
+            });
+            ret(m, obj)
+        }
+        None => {
+            objc::release(m, obj)?;
+            ret(m, 0)
+        }
+    }
+}
+
+fn data_image(data: Id, scale: f64) -> Option<(Bitmap, f64)> {
+    let bytes = foundation::data::bytes_of(data);
+    decode_png(&bytes).map(|b| (b, if scale > 0.0 { scale } else { 1.0 }))
 }
 
 fn image_named(m: &mut dyn Machine) -> Result<()> {
     let name = foundation::string_value(m.x(2)).unwrap_or_default();
-    let Some((bitmap, scale)) = assets::image(&name, env::device().scale) else {
+    let found = assets::image(&name, env::device().scale).or_else(|| {
+        // Loose files in the app bundle.
+        let dir = env::with(|e| e.bundle_path.clone());
+        let path = dir.join(&name);
+        load_file(&path.display().to_string()).map(|(b, s)| (Arc::new(b), s))
+    });
+    let Some((bitmap, scale)) = found else {
         return ret(m, 0);
     };
-    let obj = objc::create_instance(image_class());
-    objc::payload(obj, |d: &mut ImageData| {
-        *d = ImageData {
-            bitmap: Some(bitmap),
-            scale,
-            name: Some(name),
-        }
-    });
+    let obj = new_bitmap_image(bitmap, scale, Some(name));
     ret(m, objc::autorelease(obj))
 }
 
@@ -78,6 +236,50 @@ fn image_size_imp(m: &mut dyn Machine) -> Result<()> {
 fn image_scale(m: &mut dyn Machine) -> Result<()> {
     let s = objc::try_payload(m.x(0), |d: &mut ImageData| d.scale).unwrap_or(1.0);
     ret_f(m, s)
+}
+
+fn retain_autorelease_self(m: &mut dyn Machine) -> Result<()> {
+    let v = objc::autorelease(objc::retain(m.x(0)));
+    ret(m, v)
+}
+
+/// `CGImageGetWidth` and friends, on the `UIImage` standing in for a
+/// `CGImage`.
+pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
+    fn pixels(obj: Id) -> (f64, f64) {
+        let s = image_size(obj);
+        let k = objc::try_payload(obj, |d: &mut ImageData| d.scale).unwrap_or(1.0);
+        ((s.width * k).round(), (s.height * k).round())
+    }
+    vec![
+        ("_CGImageGetWidth", |m| {
+            let v = pixels(m.x(0)).0;
+            ret(m, v as u64)
+        }),
+        ("_CGImageGetHeight", |m| {
+            let v = pixels(m.x(0)).1;
+            ret(m, v as u64)
+        }),
+        ("_CGImageRetain", |m| {
+            let v = objc::retain(m.x(0));
+            ret(m, v)
+        }),
+        ("_CGImageRelease", |m| {
+            let v = m.x(0);
+            if v != 0 {
+                objc::release(m, v)?;
+            }
+            Ok(())
+        }),
+        ("_CGImageGetBitsPerComponent", |m| ret(m, 8)),
+        ("_CGImageGetBitsPerPixel", |m| ret(m, 32)),
+        ("_CGImageGetBytesPerRow", |m| {
+            let v = pixels(m.x(0)).0 as u64 * 4;
+            ret(m, v)
+        }),
+        // kCGImageAlphaLast.
+        ("_CGImageGetAlphaInfo", |m| ret(m, 3)),
+    ]
 }
 
 fn retain_self(m: &mut dyn Machine) -> Result<()> {
@@ -181,15 +383,13 @@ pub(crate) fn image_view_ops(
     ops: &mut Vec<DrawOp>,
 ) {
     let (img, mode) = view::view(obj, |v| (v.image.unwrap_or(0), v.content_mode));
-    let Some(bitmap) = image_bitmap(img) else {
-        return;
-    };
-    ops.push(DrawOp::Image {
-        rect: place(mode, rect, image_size(img)),
-        bitmap,
-        alpha,
-        clip,
-    });
+    let placed = place(mode, rect, image_size(img));
+    let p = crate::graphics::Placement::translate(0.0, 0.0);
+    ops.extend(
+        image_ops(img, placed)
+            .iter()
+            .map(|op| op.placed(&p, alpha, clip)),
+    );
 }
 
 pub(crate) fn setup() {
@@ -197,6 +397,106 @@ pub(crate) fn setup() {
     let nsobject = foundation::nsobject();
     let image = define_class("UIImage", Some(nsobject), true);
     cm(image, "imageNamed:", image_named);
+    for sel in [
+        "imageNamed:inBundle:compatibleWithTraitCollection:",
+        "imageNamed:inBundle:withConfiguration:",
+        "imageNamed:withConfiguration:",
+    ] {
+        cm(image, sel, image_named);
+    }
+    cm(image, "imageWithContentsOfFile:", image_with_file);
+    cm(image, "imageWithData:", |m| {
+        let v = data_image(m.x(2), 1.0);
+        let img = v
+            .map(|(b, s)| objc::autorelease(new_bitmap_image(Arc::new(b), s, None)))
+            .unwrap_or(0);
+        ret(m, img)
+    });
+    cm(image, "imageWithData:scale:", |m| {
+        let v = data_image(m.x(2), m.d(0));
+        let img = v
+            .map(|(b, s)| objc::autorelease(new_bitmap_image(Arc::new(b), s, None)))
+            .unwrap_or(0);
+        ret(m, img)
+    });
+    for sel in ["imageWithCGImage:", "imageWithCGImage:scale:orientation:"] {
+        cm(image, sel, |m| {
+            let (src, sel) = (m.x(2), objc::sel_name(m.x(1)));
+            let scale = if sel.contains("scale") { m.d(0) } else { 1.0 };
+            let parts = objc::try_payload(src, |d: &mut ImageData| {
+                (d.bitmap.clone(), d.vector.clone(), d.scale)
+            });
+            let img = match parts {
+                Some((Some(b), _, _)) => new_bitmap_image(b, scale, None),
+                Some((None, Some((size, ops)), s)) => {
+                    // A recording keeps its size in points at its own scale.
+                    let k = s / scale.max(f64::MIN_POSITIVE);
+                    new_vector_image(
+                        Size {
+                            width: size.width * k,
+                            height: size.height * k,
+                        },
+                        scale,
+                        ops.iter()
+                            .map(|op| {
+                                op.placed(
+                                    &crate::graphics::Placement {
+                                        sx: k,
+                                        sy: k,
+                                        dx: 0.0,
+                                        dy: 0.0,
+                                    },
+                                    1.0,
+                                    None,
+                                )
+                            })
+                            .collect(),
+                    )
+                }
+                _ => return ret(m, 0),
+            };
+            ret(m, objc::autorelease(img))
+        });
+    }
+    im(image, "initWithContentsOfFile:", init_with_file);
+    im(image, "initWithData:", |m| {
+        let (obj, v) = (m.x(0), data_image(m.x(2), 1.0));
+        init_with(m, obj, v)
+    });
+    im(image, "initWithData:scale:", |m| {
+        let (obj, v) = (m.x(0), data_image(m.x(2), m.d(0)));
+        init_with(m, obj, v)
+    });
+    for (sel, f) in [
+        // The image stands in for its CGImage.
+        ("CGImage", retain_autorelease_self as HostFn),
+        ("imageWithRenderingMode:", retain_autorelease_self),
+        ("imageWithTintColor:", retain_autorelease_self),
+        ("imageWithTintColor:renderingMode:", retain_autorelease_self),
+        ("resizableImageWithCapInsets:", retain_autorelease_self),
+        (
+            "resizableImageWithCapInsets:resizingMode:",
+            retain_autorelease_self,
+        ),
+        ("imageWithAlignmentRectInsets:", retain_autorelease_self),
+        (
+            "imageFlippedForRightToLeftLayoutDirection",
+            retain_autorelease_self,
+        ),
+        ("imageWithConfiguration:", retain_autorelease_self),
+        ("renderingMode", |m| ret(m, 0)),
+        ("capInsets", |m| super::ret_rect(m, Rect::default())),
+        ("alignmentRectInsets", |m| {
+            super::ret_rect(m, Rect::default())
+        }),
+        ("resizingMode", |m| ret(m, 0)),
+        ("imageOrientation", |m| ret(m, 0)),
+        ("images", |m| ret(m, 0)),
+        ("duration", |m| ret_f(m, 0.0)),
+        ("isSymbolImage", |m| ret(m, 0)),
+    ] {
+        im(image, sel, f);
+    }
     for (sel, f) in [
         ("size", image_size_imp as HostFn),
         ("scale", image_scale),

@@ -234,6 +234,15 @@ pub(crate) fn invoke(m: &mut dyn Machine, block: u64, args: &[u64]) -> Result<()
     m.call(f, &x, &[])
 }
 
+/// Calls a block with integer and floating-point arguments.
+pub(crate) fn invoke_f(m: &mut dyn Machine, block: u64, args: &[u64], fargs: &[f64]) -> Result<()> {
+    // SAFETY: as in `invoke`.
+    let f: u64 = unsafe { mem::read(block + 16) };
+    let mut x = vec![block];
+    x.extend_from_slice(args);
+    m.call(f, &x, fargs)
+}
+
 fn block_copy(m: &mut dyn Machine) -> Result<()> {
     let b = m.x(0);
     let c = copy(m, b)?;

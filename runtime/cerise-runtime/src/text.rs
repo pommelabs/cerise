@@ -5,6 +5,8 @@
 //! used. Metrics therefore differ from a real device, so text sizes and
 //! positions are close to, not identical with, iOS.
 
+pub mod layout;
+
 use std::sync::OnceLock;
 
 use fontdue::{Font, FontSettings};

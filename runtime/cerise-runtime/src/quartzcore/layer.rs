@@ -1,0 +1,766 @@
+//! CALayer and its relatives: what a view's appearance is made of.
+//!
+//! Every UIView has a layer. A view's layer shares the view's geometry,
+//! background colour, opacity, visibility and clipping, so setting either
+//! side changes both, as on iOS. Layers added with `addSublayer:` are drawn
+//! above their layer's content and below the view's subviews.
+//!
+//! Drawn so far: background colour, corner radius with masked corners,
+//! borders, and sublayers' own backgrounds and borders. Shadows, contents
+//! images, transforms and masks are kept but not drawn yet. Animations
+//! don't animate: a change takes its final value at once and completion
+//! callbacks run at the end of the transaction.
+
+use cerise_abi::{HostFn, Machine, Result};
+
+use crate::foundation::{self, props};
+use crate::graphics::{rounded_rect, Color, DrawOp, Point, Rect, Size, Stroke};
+use crate::objc::{self, Class, Id};
+use crate::uikit::{self, style, view};
+
+/// `kCALayerMinXMinYCorner | ... | kCALayerMaxXMaxYCorner`.
+const ALL_CORNERS: u64 = 15;
+
+fn ret(m: &mut dyn Machine, v: u64) -> Result<()> {
+    m.set_x(0, v);
+    Ok(())
+}
+
+fn f(obj: Id, key: &str) -> f64 {
+    props::get_f64(obj, key)
+}
+
+fn set_f(obj: Id, key: &str, v: f64) {
+    props::set_raw(obj, key, v.to_bits());
+}
+
+/// The view a layer backs, if any.
+fn view_of(layer: Id) -> Id {
+    props::get(layer, "_view")
+}
+
+/// `-[UIView layer]`: made on first use from `+layerClass`. The view owns
+/// it; the layer points back at the view without retaining it.
+pub(crate) fn layer_of(m: &mut dyn Machine, view: Id) -> Result<Id> {
+    let existing = props::get(view, "_layer");
+    if existing != 0 {
+        return Ok(existing);
+    }
+    let cls = objc::send(m, objc::isa(view), "layerClass", &[])?;
+    let layer = objc::send(m, cls, "alloc", &[])?;
+    let layer = objc::send(m, layer, "init", &[])?;
+    props::set_raw(layer, "_view", view);
+    props::set_raw(layer, "delegate", view);
+    props::set_object(m, view, "_layer", layer)?;
+    objc::release(m, layer)?;
+    Ok(layer)
+}
+
+// ---- Geometry ------------------------------------------------------------------
+
+#[derive(Clone, Copy)]
+struct Geometry {
+    position: Point,
+    anchor: Point,
+    bounds: Rect,
+}
+
+fn geometry(layer: Id) -> Geometry {
+    let v = view_of(layer);
+    let anchor = Point {
+        x: f(layer, "_anchorX"),
+        y: f(layer, "_anchorY"),
+    };
+    if v != 0 {
+        let (frame, origin) = view::view(v, |d| (d.frame, d.bounds_origin));
+        return Geometry {
+            position: Point {
+                x: frame.x + frame.width * anchor.x,
+                y: frame.y + frame.height * anchor.y,
+            },
+            anchor,
+            bounds: Rect::new(origin.x, origin.y, frame.width, frame.height),
+        };
+    }
+    Geometry {
+        position: Point {
+            x: f(layer, "_px"),
+            y: f(layer, "_py"),
+        },
+        anchor,
+        bounds: Rect::new(
+            f(layer, "_bx"),
+            f(layer, "_by"),
+            f(layer, "_bw"),
+            f(layer, "_bh"),
+        ),
+    }
+}
+
+fn frame_of(g: Geometry) -> Rect {
+    Rect::new(
+        g.position.x - g.bounds.width * g.anchor.x,
+        g.position.y - g.bounds.height * g.anchor.y,
+        g.bounds.width,
+        g.bounds.height,
+    )
+}
+
+fn set_geometry(m: &mut dyn Machine, layer: Id, g: Geometry) -> Result<()> {
+    set_f(layer, "_anchorX", g.anchor.x);
+    set_f(layer, "_anchorY", g.anchor.y);
+    let v = view_of(layer);
+    if v != 0 {
+        let frame = frame_of(g);
+        view::view(v, |d| {
+            d.bounds_origin = Point {
+                x: g.bounds.x,
+                y: g.bounds.y,
+            }
+        });
+        return view::set_frame(m, v, frame);
+    }
+    for (k, x) in [
+        ("_px", g.position.x),
+        ("_py", g.position.y),
+        ("_bx", g.bounds.x),
+        ("_by", g.bounds.y),
+        ("_bw", g.bounds.width),
+        ("_bh", g.bounds.height),
+    ] {
+        set_f(layer, k, x);
+    }
+    Ok(())
+}
+
+// ---- Sublayers -------------------------------------------------------------------
+
+fn sublayers(layer: Id) -> Vec<Id> {
+    match props::get(layer, "sublayers") {
+        0 => Vec::new(),
+        a => foundation::collections::items(a),
+    }
+}
+
+fn store_sublayers(m: &mut dyn Machine, layer: Id, list: &[Id]) -> Result<()> {
+    let v = if list.is_empty() {
+        0
+    } else {
+        foundation::collections::array(list)
+    };
+    props::set_object(m, layer, "sublayers", v)
+}
+
+fn remove_from_superlayer(m: &mut dyn Machine, layer: Id) -> Result<()> {
+    let sup = props::get(layer, "superlayer");
+    if sup == 0 {
+        return Ok(());
+    }
+    objc::retain(layer);
+    let mut list = sublayers(sup);
+    list.retain(|&l| l != layer);
+    store_sublayers(m, sup, &list)?;
+    props::set_raw(layer, "superlayer", 0);
+    objc::release(m, layer)
+}
+
+fn insert_sublayer(
+    m: &mut dyn Machine,
+    layer: Id,
+    sub: Id,
+    at: impl FnOnce(&[Id]) -> usize,
+) -> Result<()> {
+    if sub == 0 || sub == layer {
+        return Ok(());
+    }
+    objc::retain(sub);
+    remove_from_superlayer(m, sub)?;
+    let mut list = sublayers(layer);
+    let i = at(&list).min(list.len());
+    list.insert(i, sub);
+    store_sublayers(m, layer, &list)?;
+    props::set_raw(sub, "superlayer", layer);
+    objc::release(m, sub)
+}
+
+// ---- Drawing ---------------------------------------------------------------------
+
+/// The corner radii a layer draws with: top-left, top-right, bottom-right,
+/// bottom-left. On iOS the MinY corners of `maskedCorners` are the top ones.
+fn radii(layer: Id) -> [f64; 4] {
+    let r = f(layer, "cornerRadius").max(0.0);
+    let mask = props::get(layer, "maskedCorners");
+    [1u64, 2, 8, 4].map(|bit| if mask & bit != 0 { r } else { 0.0 })
+}
+
+fn cg(obj: Id) -> Option<Color> {
+    style::any_color_value(obj)
+}
+
+/// Draws a layer's background and border into `rect` (screen points).
+fn draw_box(
+    layer: Id,
+    rect: Rect,
+    background: Option<Color>,
+    alpha: f64,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+) {
+    let radii = if layer == 0 { [0.0; 4] } else { radii(layer) };
+    let rounded = radii.iter().any(|&r| r > 0.0);
+    if let Some(c) = background.filter(|c| c.a > 0.0) {
+        let color = c.with_alpha_scaled(alpha);
+        if rounded {
+            ops.push(DrawOp::Path {
+                path: rounded_rect(rect, radii),
+                color,
+                stroke: None,
+                clip,
+            });
+        } else {
+            ops.push(DrawOp::Fill { rect, color, clip });
+        }
+    }
+    if layer == 0 {
+        return;
+    }
+    let width = f(layer, "borderWidth");
+    let border = props::get(layer, "borderColor");
+    // The default border colour is opaque black.
+    let color = if border == 0 {
+        Color::rgba(0.0, 0.0, 0.0, 1.0)
+    } else {
+        cg(border).unwrap_or_default()
+    };
+    if width > 0.0 && color.a > 0.0 {
+        // Core Animation draws the border inside the bounds.
+        let inset = Rect::new(
+            rect.x + width / 2.0,
+            rect.y + width / 2.0,
+            rect.width - width,
+            rect.height - width,
+        );
+        let radii = radii.map(|r| (r - width / 2.0).max(0.0));
+        ops.push(DrawOp::Path {
+            path: rounded_rect(inset, radii),
+            color: color.with_alpha_scaled(alpha),
+            stroke: Some(Stroke { width }),
+            clip,
+        });
+    }
+}
+
+/// Draws a view's background (through its layer, if it has one) into
+/// `rect`.
+pub(crate) fn draw_view_background(
+    view: Id,
+    rect: Rect,
+    background: Id,
+    alpha: f64,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+) {
+    let layer = props::get(view, "_layer");
+    draw_box(layer, rect, cg(background), alpha, clip, ops);
+}
+
+/// Draws the sublayers added to a view's layer, in the view's bounds
+/// coordinates whose origin is at `inner` on the screen.
+pub(crate) fn draw_view_sublayers(
+    view: Id,
+    inner: Point,
+    alpha: f64,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+) {
+    let layer = props::get(view, "_layer");
+    if layer != 0 {
+        for sub in sublayers(layer) {
+            draw_layer(sub, inner, alpha, clip, ops);
+        }
+    }
+}
+
+fn draw_layer(layer: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
+    if props::get(layer, "isHidden") != 0 {
+        return;
+    }
+    let alpha = alpha * f(layer, "opacity");
+    if alpha <= 0.0 {
+        return;
+    }
+    let g = geometry(layer);
+    let rect = frame_of(g).offset(origin.x, origin.y);
+    let background = props::get(layer, "backgroundColor");
+    draw_box(layer, rect, cg(background), alpha, clip, ops);
+    let clip = if props::get(layer, "masksToBounds") != 0 {
+        Some(clip.map_or(rect, |c| c.intersection(&rect).unwrap_or_default()))
+    } else {
+        clip
+    };
+    let inner = Point {
+        x: rect.x - g.bounds.x,
+        y: rect.y - g.bounds.y,
+    };
+    for sub in sublayers(layer) {
+        draw_layer(sub, inner, alpha, clip, ops);
+    }
+}
+
+// ---- Methods -----------------------------------------------------------------------
+
+fn init(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    set_f(obj, "_anchorX", 0.5);
+    set_f(obj, "_anchorY", 0.5);
+    ret(m, obj)
+}
+
+/// Getters and setters that a view-backed layer shares with its view.
+fn background(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let v = view_of(obj);
+    if v == 0 {
+        let c = props::get(obj, "backgroundColor");
+        return ret(m, c);
+    }
+    let ui = view::view(v, |d| d.background);
+    if ui == 0 {
+        return ret(m, 0);
+    }
+    let c = objc::send(m, ui, "CGColor", &[])?;
+    ret(m, c)
+}
+
+fn set_background(m: &mut dyn Machine) -> Result<()> {
+    let (obj, c) = (m.x(0), m.x(2));
+    let v = view_of(obj);
+    if v == 0 {
+        return props::set_object(m, obj, "backgroundColor", c);
+    }
+    let ui = match cg(c) {
+        Some(color) => style::new_color(color),
+        None => 0,
+    };
+    let old = view::view(v, |d| std::mem::replace(&mut d.background, ui));
+    objc::release(m, old)
+}
+
+fn opacity(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let v = view_of(obj);
+    let a = if v == 0 {
+        f(obj, "opacity")
+    } else {
+        view::view(v, |d| d.alpha)
+    };
+    // `opacity` is a float.
+    m.set_d(0, props::as_float_reg(a));
+    Ok(())
+}
+
+fn set_opacity(m: &mut dyn Machine) -> Result<()> {
+    let (obj, a) = (m.x(0), props::float_bits(m.d(0)));
+    let v = view_of(obj);
+    if v == 0 {
+        set_f(obj, "opacity", a);
+    } else {
+        view::view(v, |d| d.alpha = a.clamp(0.0, 1.0));
+    }
+    Ok(())
+}
+
+fn shared_bool(m: &mut dyn Machine, set: bool) -> Result<()> {
+    let obj = m.x(0);
+    let sel = objc::sel_name(m.x(1));
+    let hidden = sel.contains("idden");
+    let key = if hidden { "isHidden" } else { "masksToBounds" };
+    let v = view_of(obj);
+    if set {
+        let b = uikit::bool_arg(m, 2);
+        if v == 0 {
+            props::set_raw(obj, key, b as u64);
+        } else {
+            view::view(v, |d| if hidden { d.hidden = b } else { d.clips = b });
+        }
+        return Ok(());
+    }
+    let b = if v == 0 {
+        props::get(obj, key) != 0
+    } else {
+        view::view(v, |d| if hidden { d.hidden } else { d.clips })
+    };
+    ret(m, b as u64)
+}
+
+/// `CATransform3D` is 16 doubles, passed by reference and returned through
+/// `x8`.
+fn ret_transform(m: &mut dyn Machine, t: &[f64; 16]) -> Result<()> {
+    let out = m.x(8);
+    for (i, v) in t.iter().enumerate() {
+        // SAFETY: the caller passes room for a CATransform3D in x8.
+        unsafe { crate::mem::write(out + 8 * i as u64, *v) };
+    }
+    Ok(())
+}
+
+fn identity3d() -> [f64; 16] {
+    std::array::from_fn(|i| if i % 5 == 0 { 1.0 } else { 0.0 })
+}
+
+fn transform(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let p = props::get(obj, "_transform");
+    let t = if p == 0 {
+        identity3d()
+    } else {
+        // SAFETY: `_transform` is a 128-byte buffer this module made.
+        std::array::from_fn(|i| unsafe { crate::mem::read(p + 8 * i as u64) })
+    };
+    ret_transform(m, &t)
+}
+
+fn set_transform(m: &mut dyn Machine) -> Result<()> {
+    let (obj, src) = (m.x(0), m.x(2));
+    let mut p = props::get(obj, "_transform");
+    if p == 0 {
+        p = crate::mem::leak(128);
+        props::set_raw(obj, "_transform", p);
+    }
+    // SAFETY: the caller passes a CATransform3D by reference; `p` holds 128 bytes.
+    unsafe { std::ptr::copy_nonoverlapping(src as *const u8, p as *mut u8, 128) };
+    Ok(())
+}
+
+pub(crate) fn setup(nsobject: Class) {
+    use objc::{add_class_method as cm, add_method as im, define_class};
+    let layer = define_class("CALayer", Some(nsobject), true);
+    props::scalars(
+        layer,
+        &[
+            ("delegate", 0),
+            ("maskedCorners", ALL_CORNERS),
+            ("shouldRasterize", 0),
+            ("allowsEdgeAntialiasing", 0),
+            ("allowsGroupOpacity", 1),
+            ("isOpaque", 0),
+            ("isDoubleSided", 1),
+            ("isGeometryFlipped", 0),
+            ("needsDisplayOnBoundsChange", 0),
+            ("drawsAsynchronously", 0),
+            ("edgeAntialiasingMask", 15),
+            ("superlayer", 0),
+        ],
+    );
+    props::doubles(
+        layer,
+        &[
+            ("borderWidth", 0.0),
+            ("cornerRadius", 0.0),
+            ("shadowRadius", 3.0),
+            ("contentsScale", 1.0),
+            ("rasterizationScale", 1.0),
+            ("zPosition", 0.0),
+            ("anchorPointZ", 0.0),
+            ("timeOffset", 0.0),
+            ("beginTime", 0.0),
+            ("duration", 0.0),
+        ],
+    );
+    // These are floats, not CGFloats.
+    props::floats(
+        layer,
+        &[
+            ("opacity", 1.0),
+            ("shadowOpacity", 0.0),
+            ("speed", 1.0),
+            ("repeatCount", 0.0),
+        ],
+    );
+    props::objects(
+        layer,
+        &[
+            "borderColor",
+            "shadowColor",
+            "shadowPath",
+            "contents",
+            "mask",
+            "actions",
+            "style",
+            "filters",
+            "backgroundFilters",
+            "compositingFilter",
+            "sublayers",
+        ],
+    );
+    props::copies(
+        layer,
+        &[
+            "name",
+            "contentsGravity",
+            "cornerCurve",
+            "minificationFilter",
+            "magnificationFilter",
+        ],
+    );
+    cm(layer, "layer", |m| {
+        let cls = m.x(0);
+        let obj = objc::send(m, cls, "new", &[])?;
+        ret(m, objc::autorelease(obj))
+    });
+    cm(layer, "defaultActionForKey:", |m| ret(m, 0));
+    cm(layer, "needsDisplayForKey:", |m| ret(m, 0));
+    for sel in ["setOpaque:", "setDoubleSided:", "setGeometryFlipped:"] {
+        im(layer, sel, |m| {
+            let key = match objc::sel_name(m.x(1)).as_str() {
+                "setOpaque:" => "isOpaque",
+                "setDoubleSided:" => "isDoubleSided",
+                _ => "isGeometryFlipped",
+            };
+            props::set_raw(m.x(0), key, uikit::bool_arg(m, 2) as u64);
+            Ok(())
+        });
+    }
+    for (sel, func) in [
+        ("init", init as HostFn),
+        ("initWithLayer:", init),
+        ("backgroundColor", background),
+        ("setBackgroundColor:", set_background),
+        ("opacity", opacity),
+        ("setOpacity:", set_opacity),
+        ("isHidden", |m| shared_bool(m, false)),
+        ("setHidden:", |m| shared_bool(m, true)),
+        ("masksToBounds", |m| shared_bool(m, false)),
+        ("setMasksToBounds:", |m| shared_bool(m, true)),
+        ("frame", |m| {
+            let r = frame_of(geometry(m.x(0)));
+            uikit::ret_rect(m, r)
+        }),
+        ("setFrame:", |m| {
+            let (obj, r) = (m.x(0), uikit::rect_arg(m, 0));
+            let mut g = geometry(obj);
+            g.bounds.width = r.width;
+            g.bounds.height = r.height;
+            g.position = Point {
+                x: r.x + r.width * g.anchor.x,
+                y: r.y + r.height * g.anchor.y,
+            };
+            set_geometry(m, obj, g)
+        }),
+        ("bounds", |m| {
+            let r = geometry(m.x(0)).bounds;
+            uikit::ret_rect(m, r)
+        }),
+        ("setBounds:", |m| {
+            let (obj, r) = (m.x(0), uikit::rect_arg(m, 0));
+            let mut g = geometry(obj);
+            g.bounds = r;
+            set_geometry(m, obj, g)
+        }),
+        ("position", |m| {
+            let p = geometry(m.x(0)).position;
+            uikit::ret_point(m, p)
+        }),
+        ("setPosition:", |m| {
+            let (obj, p) = (m.x(0), uikit::point_arg(m, 0));
+            let mut g = geometry(obj);
+            g.position = p;
+            set_geometry(m, obj, g)
+        }),
+        ("anchorPoint", |m| {
+            let p = geometry(m.x(0)).anchor;
+            uikit::ret_point(m, p)
+        }),
+        ("setAnchorPoint:", |m| {
+            // The position stays; the frame moves.
+            let (obj, p) = (m.x(0), uikit::point_arg(m, 0));
+            let mut g = geometry(obj);
+            g.anchor = p;
+            set_geometry(m, obj, g)
+        }),
+        ("shadowOffset", |m| {
+            let obj = m.x(0);
+            let s = if props::get(obj, "_shadowSet") == 0 {
+                Size {
+                    width: 0.0,
+                    height: -3.0,
+                }
+            } else {
+                Size {
+                    width: f(obj, "_shadowW"),
+                    height: f(obj, "_shadowH"),
+                }
+            };
+            uikit::ret_size(m, s)
+        }),
+        ("setShadowOffset:", |m| {
+            let (obj, s) = (m.x(0), uikit::size_arg(m, 0));
+            props::set_raw(obj, "_shadowSet", 1);
+            set_f(obj, "_shadowW", s.width);
+            set_f(obj, "_shadowH", s.height);
+            Ok(())
+        }),
+        ("contentsRect", |m| {
+            uikit::ret_rect(m, Rect::new(0.0, 0.0, 1.0, 1.0))
+        }),
+        ("setContentsRect:", |_| Ok(())),
+        ("contentsCenter", |m| {
+            uikit::ret_rect(m, Rect::new(0.0, 0.0, 1.0, 1.0))
+        }),
+        ("setContentsCenter:", |_| Ok(())),
+        ("transform", transform),
+        ("setTransform:", set_transform),
+        ("sublayerTransform", |m| ret_transform(m, &identity3d())),
+        ("setSublayerTransform:", |_| Ok(())),
+        ("affineTransform", |m| {
+            let out = m.x(8);
+            for (i, v) in [1.0, 0.0, 0.0, 1.0, 0.0, 0.0].into_iter().enumerate() {
+                // SAFETY: the caller passes room for a CGAffineTransform.
+                unsafe { crate::mem::write(out + 8 * i as u64, v) };
+            }
+            Ok(())
+        }),
+        ("setAffineTransform:", |_| Ok(())),
+        ("addSublayer:", |m| {
+            let (obj, sub) = (m.x(0), m.x(2));
+            insert_sublayer(m, obj, sub, |l| l.len())
+        }),
+        ("insertSublayer:atIndex:", |m| {
+            let (obj, sub, i) = (m.x(0), m.x(2), m.x(3) as u32 as usize);
+            insert_sublayer(m, obj, sub, |_| i)
+        }),
+        ("insertSublayer:above:", |m| {
+            let (obj, sub, other) = (m.x(0), m.x(2), m.x(3));
+            insert_sublayer(m, obj, sub, |l| {
+                l.iter()
+                    .position(|&s| s == other)
+                    .map_or(l.len(), |p| p + 1)
+            })
+        }),
+        ("insertSublayer:below:", |m| {
+            let (obj, sub, other) = (m.x(0), m.x(2), m.x(3));
+            insert_sublayer(m, obj, sub, |l| {
+                l.iter().position(|&s| s == other).unwrap_or(0)
+            })
+        }),
+        ("replaceSublayer:with:", |m| {
+            let (obj, old, new) = (m.x(0), m.x(2), m.x(3));
+            insert_sublayer(m, obj, new, |l| {
+                l.iter().position(|&s| s == old).unwrap_or(l.len())
+            })?;
+            remove_from_superlayer(m, old)
+        }),
+        ("removeFromSuperlayer", |m| {
+            let obj = m.x(0);
+            remove_from_superlayer(m, obj)
+        }),
+        ("setSublayers:", |m| {
+            let (obj, list) = (m.x(0), m.x(2));
+            for sub in sublayers(obj) {
+                remove_from_superlayer(m, sub)?;
+            }
+            let new = if list == 0 {
+                Vec::new()
+            } else {
+                foundation::collections::items(list)
+            };
+            for sub in new {
+                insert_sublayer(m, obj, sub, |l| l.len())?;
+            }
+            Ok(())
+        }),
+        ("setNeedsDisplay", |_| Ok(())),
+        ("setNeedsDisplayInRect:", |_| Ok(())),
+        ("displayIfNeeded", |_| Ok(())),
+        ("needsDisplay", |m| ret(m, 0)),
+        ("display", |_| Ok(())),
+        ("drawInContext:", |_| Ok(())),
+        ("renderInContext:", |_| Ok(())),
+        ("setNeedsLayout", |m| {
+            let v = view_of(m.x(0));
+            if v != 0 {
+                view::view(v, |d| d.needs_layout = true);
+            }
+            Ok(())
+        }),
+        ("layoutIfNeeded", |_| Ok(())),
+        ("layoutSublayers", |_| Ok(())),
+        ("needsLayout", |m| ret(m, 0)),
+        ("presentationLayer", |m| {
+            let v = m.x(0);
+            ret(m, v)
+        }),
+        ("modelLayer", |m| {
+            let v = m.x(0);
+            ret(m, v)
+        }),
+        ("actionForKey:", |m| ret(m, 0)),
+        ("addAnimation:forKey:", super::animation::add_animation),
+        ("removeAnimationForKey:", |_| Ok(())),
+        ("removeAllAnimations", |_| Ok(())),
+        ("animationForKey:", |m| ret(m, 0)),
+        ("animationKeys", |m| ret(m, 0)),
+        ("convertPoint:toLayer:", |m| {
+            let p = uikit::point_arg(m, 0);
+            uikit::ret_point(m, p)
+        }),
+        ("convertPoint:fromLayer:", |m| {
+            let p = uikit::point_arg(m, 0);
+            uikit::ret_point(m, p)
+        }),
+        ("convertRect:toLayer:", |m| {
+            let r = uikit::rect_arg(m, 0);
+            uikit::ret_rect(m, r)
+        }),
+        ("convertRect:fromLayer:", |m| {
+            let r = uikit::rect_arg(m, 0);
+            uikit::ret_rect(m, r)
+        }),
+        ("containsPoint:", |m| {
+            let (obj, p) = (m.x(0), uikit::point_arg(m, 0));
+            let b = geometry(obj).bounds;
+            let v = p.x >= b.x && p.y >= b.y && p.x < b.max_x() && p.y < b.max_y();
+            ret(m, v as u64)
+        }),
+        ("hitTest:", |m| ret(m, 0)),
+        ("preferredFrameSize", |m| {
+            let b = geometry(m.x(0)).bounds;
+            uikit::ret_size(
+                m,
+                Size {
+                    width: b.width,
+                    height: b.height,
+                },
+            )
+        }),
+    ] {
+        im(layer, sel, func);
+    }
+
+    // Subclasses whose own drawing isn't done yet keep their properties.
+    let shape = define_class("CAShapeLayer", Some(layer), true);
+    props::objects(
+        shape,
+        &["path", "fillColor", "strokeColor", "lineDashPattern"],
+    );
+    props::copies(shape, &["fillRule", "lineCap", "lineJoin"]);
+    props::doubles(
+        shape,
+        &[
+            ("lineWidth", 1.0),
+            ("miterLimit", 10.0),
+            ("lineDashPhase", 0.0),
+            ("strokeStart", 0.0),
+            ("strokeEnd", 1.0),
+        ],
+    );
+    let gradient = define_class("CAGradientLayer", Some(layer), true);
+    props::objects(gradient, &["colors", "locations"]);
+    props::copies(gradient, &["type"]);
+    let text = define_class("CATextLayer", Some(layer), true);
+    props::objects(text, &["string", "font", "foregroundColor"]);
+    props::doubles(text, &[("fontSize", 36.0)]);
+    define_class("CAReplicatorLayer", Some(layer), true);
+    define_class("CATransformLayer", Some(layer), true);
+    define_class("CAEmitterLayer", Some(layer), true);
+}

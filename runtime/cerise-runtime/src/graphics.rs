@@ -103,6 +103,87 @@ impl Color {
     }
 }
 
+/// A path element, in points.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PathEl {
+    MoveTo(Point),
+    LineTo(Point),
+    QuadTo(Point, Point),
+    CubicTo(Point, Point, Point),
+    Close,
+}
+
+/// How a path is stroked.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Stroke {
+    pub width: f64,
+}
+
+/// A rounded rectangle's outline. `radii` are the top-left, top-right,
+/// bottom-right and bottom-left corner radii, each clamped so that
+/// adjacent corners fit, as Core Animation does.
+pub fn rounded_rect(r: Rect, radii: [f64; 4]) -> Vec<PathEl> {
+    let p = |x, y| Point { x, y };
+    if r.width <= 0.0 || r.height <= 0.0 {
+        return Vec::new();
+    }
+    // Scale all radii down together when two on one side overlap.
+    let [tl, tr, br, bl] = radii.map(|v| v.max(0.0));
+    let mut f: f64 = 1.0;
+    for (sum, len) in [
+        (tl + tr, r.width),
+        (bl + br, r.width),
+        (tl + bl, r.height),
+        (tr + br, r.height),
+    ] {
+        if sum > len {
+            f = f.min(len / sum);
+        }
+    }
+    let [tl, tr, br, bl] = [tl * f, tr * f, br * f, bl * f];
+    // The cubic approximation of a quarter circle.
+    const K: f64 = 0.552_284_749_830_793_4;
+    let (x0, y0, x1, y1) = (r.x, r.y, r.max_x(), r.max_y());
+    let mut v = vec![
+        PathEl::MoveTo(p(x0 + tl, y0)),
+        PathEl::LineTo(p(x1 - tr, y0)),
+    ];
+    if tr > 0.0 {
+        v.push(PathEl::CubicTo(
+            p(x1 - tr + tr * K, y0),
+            p(x1, y0 + tr - tr * K),
+            p(x1, y0 + tr),
+        ));
+    }
+    v.push(PathEl::LineTo(p(x1, y1 - br)));
+    if br > 0.0 {
+        v.push(PathEl::CubicTo(
+            p(x1, y1 - br + br * K),
+            p(x1 - br + br * K, y1),
+            p(x1 - br, y1),
+        ));
+    }
+    v.push(PathEl::LineTo(p(x0 + bl, y1)));
+    if bl > 0.0 {
+        v.push(PathEl::CubicTo(
+            p(x0 + bl - bl * K, y1),
+            p(x0, y1 - bl + bl * K),
+            p(x0, y1 - bl),
+        ));
+    }
+    v.push(PathEl::LineTo(p(x0, y0 + tl)));
+    if tl > 0.0 {
+        v.push(PathEl::CubicTo(
+            p(x0, y0 + tl - tl * K),
+            p(x0 + tl - tl * K, y0),
+            p(x0 + tl, y0),
+        ));
+    }
+    v.push(PathEl::Close);
+    v
+}
+
 /// One glyph of a text run, positioned on its baseline, in points.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Glyph {
@@ -154,6 +235,14 @@ pub enum DrawOp {
         glyphs: Vec<Glyph>,
         clip: Option<Rect>,
     },
+    /// Fills `path`, or strokes it when `stroke` is set.
+    Path {
+        path: Vec<PathEl>,
+        color: Color,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        stroke: Option<Stroke>,
+        clip: Option<Rect>,
+    },
     /// Draws `bitmap` scaled to fill `rect`, with `alpha` applied.
     Image {
         rect: Rect,
@@ -190,4 +279,122 @@ pub struct Frame {
     pub ops: Vec<DrawOp>,
     /// Visible windows, back to front.
     pub windows: Vec<ViewNode>,
+}
+
+/// A scale then a translation: `p -> (p.x * sx + dx, p.y * sy + dy)`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Placement {
+    pub sx: f64,
+    pub sy: f64,
+    pub dx: f64,
+    pub dy: f64,
+}
+
+impl Placement {
+    pub const fn translate(dx: f64, dy: f64) -> Placement {
+        Placement {
+            sx: 1.0,
+            sy: 1.0,
+            dx,
+            dy,
+        }
+    }
+
+    pub fn point(&self, p: Point) -> Point {
+        Point {
+            x: p.x * self.sx + self.dx,
+            y: p.y * self.sy + self.dy,
+        }
+    }
+
+    pub fn rect(&self, r: Rect) -> Rect {
+        Rect::new(
+            r.x * self.sx + self.dx,
+            r.y * self.sy + self.dy,
+            r.width * self.sx,
+            r.height * self.sy,
+        )
+        .standardized()
+    }
+}
+
+/// Intersects two optional clips; `None` is no clip.
+pub fn clip_intersection(a: Option<Rect>, b: Option<Rect>) -> Option<Rect> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(a.intersection(&b).unwrap_or_default()),
+        (a, b) => a.or(b),
+    }
+}
+
+impl DrawOp {
+    /// This op placed by `p`, with `alpha` applied and clipped to `clip`
+    /// (in the placed space). Text sizes scale with the vertical scale.
+    pub fn placed(&self, p: &Placement, alpha: f64, clip: Option<Rect>) -> DrawOp {
+        let own = |c: &Option<Rect>| clip_intersection(c.map(|c| p.rect(c)), clip);
+        match self {
+            DrawOp::Fill { rect, color, clip } => DrawOp::Fill {
+                rect: p.rect(*rect),
+                color: color.with_alpha_scaled(alpha),
+                clip: own(clip),
+            },
+            DrawOp::Text {
+                face,
+                size,
+                color,
+                glyphs,
+                clip,
+            } => DrawOp::Text {
+                face: *face,
+                size: size * p.sy.abs(),
+                color: color.with_alpha_scaled(alpha),
+                glyphs: glyphs
+                    .iter()
+                    .map(|g| {
+                        let q = p.point(Point { x: g.x, y: g.y });
+                        Glyph {
+                            id: g.id,
+                            x: q.x,
+                            y: q.y,
+                        }
+                    })
+                    .collect(),
+                clip: own(clip),
+            },
+            DrawOp::Path {
+                path,
+                color,
+                stroke,
+                clip,
+            } => DrawOp::Path {
+                path: path
+                    .iter()
+                    .map(|el| match *el {
+                        PathEl::MoveTo(a) => PathEl::MoveTo(p.point(a)),
+                        PathEl::LineTo(a) => PathEl::LineTo(p.point(a)),
+                        PathEl::QuadTo(a, b) => PathEl::QuadTo(p.point(a), p.point(b)),
+                        PathEl::CubicTo(a, b, c) => {
+                            PathEl::CubicTo(p.point(a), p.point(b), p.point(c))
+                        }
+                        PathEl::Close => PathEl::Close,
+                    })
+                    .collect(),
+                color: color.with_alpha_scaled(alpha),
+                stroke: stroke.map(|s| Stroke {
+                    width: s.width * ((p.sx.abs() + p.sy.abs()) / 2.0),
+                }),
+                clip: own(clip),
+            },
+            DrawOp::Image {
+                rect,
+                bitmap,
+                alpha: a,
+                clip,
+            } => DrawOp::Image {
+                rect: p.rect(*rect),
+                bitmap: bitmap.clone(),
+                alpha: a * alpha,
+                clip: own(clip),
+            },
+        }
+    }
 }

@@ -149,6 +149,12 @@ fn build() -> HashMap<String, Export> {
             .chain(foundation::runloop::functions())
             .chain(crate::quartzcore::functions())
             .chain(uikit::accessibility::functions())
+            .chain(uikit::drawing::functions())
+            .chain(uikit::image::functions())
+            .chain(cg::functions())
+            .chain(cg::color::functions())
+            .chain(cg::path::functions())
+            .chain(cg::context::functions())
         {
             t.insert(
                 name.to_owned(),
@@ -167,6 +173,7 @@ fn build() -> HashMap<String, Export> {
                 pointer_data(foundation::empty_dictionary()),
             ),
             ("_CGRectZero", rect_data(Rect::default())),
+            ("_CGAffineTransformIdentity", cg::identity_data()),
             ("_CGRectNull", rect_data(cg::NULL)),
             ("_CGRectInfinite", rect_data(cg::INFINITE)),
             ("_CGPointZero", rect_data(Rect::default())),
