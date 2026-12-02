@@ -66,9 +66,11 @@ BUILTINS = ["divti3", "modti3", "udivti3", "umodti3", "udivmodti4", "divmodti4",
 OVERLAYS = [m for m, version in sdk_build.OVERLAYS if version]
 OVERLAY_LINKS = {
     "ObjectiveC": ["-lobjc"],
-    "Foundation": ["-lobjc", "-framework", "Foundation", "-lswiftObjectiveC"],
+    "CoreFoundation": ["-framework", "CoreFoundation"],
+    "Foundation": ["-lobjc", "-framework", "Foundation", "-lswiftObjectiveC",
+                   "-lswiftCoreFoundation"],
     "UIKit": ["-lobjc", "-framework", "Foundation", "-framework", "UIKit",
-              "-lswiftFoundation", "-lswiftObjectiveC"],
+              "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],
 }
 
 run = sdk_build.run
