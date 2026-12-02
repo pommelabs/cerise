@@ -1,0 +1,5 @@
+# Check the SDK out byte for byte on every platform. Git for Windows converts
+# line endings to CRLF by default, and swiftc then can't read the
+# .swiftinterface files ("error extracting version from module interface").
+sdk/** -text
+*.sh text eol=lf
