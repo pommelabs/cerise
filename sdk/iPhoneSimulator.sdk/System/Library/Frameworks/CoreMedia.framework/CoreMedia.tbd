@@ -1,0 +1,12 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+install-name:    '/System/Library/Frameworks/CoreMedia.framework/CoreMedia'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    symbols:         [ _CMTimeAdd, _CMTimeCompare, _CMTimeGetSeconds, _CMTimeMake,
+                       _CMTimeMakeWithSeconds, _CMTimeSubtract, _kCMTimeIndefinite,
+                       _kCMTimeInvalid, _kCMTimeNegativeInfinity, _kCMTimePositiveInfinity,
+                       _kCMTimeZero ]
+...

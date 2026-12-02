@@ -40,6 +40,8 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
 - clang module maps for every framework and for `Darwin` and `ObjectiveC`
 - the Objective-C runtime interface (`objc/`)
 - CoreFoundation, CoreGraphics geometry, Foundation and UIKit subsets
+- UserNotifications, CoreMedia and CoreVideo subsets, enough for
+  Flutter.framework's public headers
 
 The surface grows as apps in `pommelabs/conformance` hit gaps.
 
