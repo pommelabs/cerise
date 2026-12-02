@@ -2,12 +2,14 @@
 //! NSURLSession and its tasks.
 //!
 //! Requests, responses and configurations are plain property holders.
-//! Sessions make tasks; running a task (`resume`) is not implemented yet
-//! and stops the app with a gap report naming it.
+//! Sessions make tasks. A resumed task runs on a network thread of its own
+//! ([`super::http`]); what happens is handed back, in order, as delegate
+//! calls or a completion handler on the session's delegate queue, so the
+//! app's threads never wait for the network.
 
-use cerise_abi::{HostFn, Machine, Result, Trap};
+use cerise_abi::{HostFn, Machine, Result};
 
-use super::{collections, props, ret, string, string_value};
+use super::{collections, http, props, ret, string, string_value};
 use crate::objc::{self, Class, Id};
 
 crate::process_local! {
@@ -131,6 +133,8 @@ fn new_session(m: &mut dyn Machine, cls: Class, config: Id, delegate: Id, queue:
             "new",
             &[],
         )?;
+        // The session's own queue is serial, as on iOS.
+        objc::send(m, q, "setMaxConcurrentOperationCount:", &[1])?;
         objc::autorelease(q)
     } else {
         queue
@@ -139,8 +143,30 @@ fn new_session(m: &mut dyn Machine, cls: Class, config: Id, delegate: Id, queue:
     Ok(objc::autorelease(obj))
 }
 
+/// Task kinds, by class.
+#[derive(Clone, Copy)]
+enum Kind {
+    Data,
+    Upload,
+    Download,
+}
+
 fn make_task(m: &mut dyn Machine, session: Id, request: Id, handler: u64) -> Result<Id> {
-    let cls = CLASSES.with(|c| c.get()).4;
+    make_task_of(m, Kind::Data, session, request, handler)
+}
+
+fn make_task_of(
+    m: &mut dyn Machine,
+    kind: Kind,
+    session: Id,
+    request: Id,
+    handler: u64,
+) -> Result<Id> {
+    let cls = match kind {
+        Kind::Data => CLASSES.with(|c| c.get()).4,
+        Kind::Upload => objc::class_named("NSURLSessionUploadTask").unwrap_or(0),
+        Kind::Download => objc::class_named("NSURLSessionDownloadTask").unwrap_or(0),
+    };
     let task = objc::create_instance(cls);
     let id = NEXT_TASK.with(|n| n.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
     props::set_raw(task, "taskIdentifier", id);
@@ -158,6 +184,25 @@ fn make_task(m: &mut dyn Machine, session: Id, request: Id, handler: u64) -> Res
     Ok(objc::autorelease(task))
 }
 
+fn upload_task(
+    m: &mut dyn Machine,
+    session: Id,
+    request: Id,
+    data: Id,
+    file: Id,
+    handler: u64,
+) -> Result<()> {
+    let t = make_task_of(m, Kind::Upload, session, request, handler)?;
+    if data != 0 {
+        props::set_object(m, t, "uploadBody", data)?;
+    }
+    if file != 0 {
+        let path = super::url::file_path(file).unwrap_or_default();
+        props::set_object(m, t, "uploadFile", string(&path))?;
+    }
+    ret(m, t)
+}
+
 fn request_for_url(m: &mut dyn Machine, url: Id) -> Result<Id> {
     let cls = request_class();
     objc::send(m, cls, "requestWithURL:", &[url])
@@ -165,13 +210,586 @@ fn request_for_url(m: &mut dyn Machine, url: Id) -> Result<Id> {
 
 fn task_resume(m: &mut dyn Machine) -> Result<()> {
     let task = m.x(0);
-    let req = props::get(task, "originalRequest");
+    if props::get(task, "state") != STATE_SUSPENDED || flight(task).is_some() {
+        return Ok(());
+    }
+    props::set_raw(task, "state", STATE_RUNNING);
+    let request = http_request(m, task)?;
+    let session = props::get(task, "session");
+    let f = begin(m, session, task);
+    let sink = f.clone();
+    http::start(request, f.cancel.clone(), move |e| sink.push(e));
+    Ok(())
+}
+
+fn task_cancel(m: &mut dyn Machine) -> Result<()> {
+    let task = m.x(0);
+    let state = props::get(task, "state");
+    if state == STATE_CANCELING || state == STATE_COMPLETED {
+        return Ok(());
+    }
+    props::set_raw(task, "state", STATE_CANCELING);
+    match flight(task) {
+        Some(f) => f.cancel.cancel(),
+        // Never resumed: it ends now, cancelled.
+        None => {
+            let session = props::get(task, "session");
+            let f = begin(m, session, task);
+            f.push(http::Event::Done(Err(http::Error {
+                kind: http::ErrorKind::Cancelled,
+                detail: "cancelled".into(),
+            })));
+        }
+    }
+    Ok(())
+}
+
+// ---- Tasks in flight --------------------------------------------------------------
+
+const STATE_RUNNING: u64 = 0;
+const STATE_SUSPENDED: u64 = 1;
+const STATE_CANCELING: u64 = 2;
+const STATE_COMPLETED: u64 = 3;
+
+/// A task between `resume` and its end. The network thread pushes events;
+/// they are handled in order on the session's delegate queue.
+struct Flight {
+    task: Id,
+    session: Id,
+    queue: Id,
+    cancel: http::Cancel,
+    state: std::sync::Mutex<FlightState>,
+}
+
+#[derive(Default)]
+struct FlightState {
+    events: std::collections::VecDeque<http::Event>,
+    /// A job on the delegate queue is handling events.
+    draining: bool,
+    /// The body, for completion handlers and downloads.
+    body: Vec<u8>,
+    received: u64,
+}
+
+crate::process_local! {
+    static FLIGHTS: std::sync::Mutex<std::collections::HashMap<Id, Arc<Flight>>> =
+        std::sync::Mutex::new(std::collections::HashMap::new());
+    /// Per session: tasks in flight, and whether it is invalidating.
+    static SESSIONS: std::sync::Mutex<std::collections::HashMap<Id, (usize, bool)>> =
+        std::sync::Mutex::new(std::collections::HashMap::new());
+}
+
+use std::sync::Arc;
+
+fn flight(task: Id) -> Option<Arc<Flight>> {
+    FLIGHTS.with(|f| f.lock().unwrap().get(&task).cloned())
+}
+
+/// Starts tracking `task`, keeping it and its session alive until it ends.
+fn begin(_m: &mut dyn Machine, session: Id, task: Id) -> Arc<Flight> {
+    let queue = props::get(session, "delegateQueue");
+    let f = Arc::new(Flight {
+        task: objc::retain(task),
+        session: objc::retain(session),
+        queue,
+        cancel: http::Cancel::default(),
+        state: Default::default(),
+    });
+    FLIGHTS.with(|t| t.lock().unwrap().insert(task, f.clone()));
+    SESSIONS.with(|s| s.lock().unwrap().entry(session).or_default().0 += 1);
+    f
+}
+
+impl Flight {
+    /// Queues an event (on any thread) and makes sure a job handles it.
+    fn push(self: &Arc<Self>, e: http::Event) {
+        let schedule = {
+            let mut st = self.state.lock().unwrap();
+            st.events.push_back(e);
+            !std::mem::replace(&mut st.draining, true)
+        };
+        if schedule {
+            let f = self.clone();
+            let job: crate::dispatch::HostJob = Box::new(move |m| f.drain(m));
+            let r = if self.queue != 0 {
+                super::operation::add_host_job(self.queue, job)
+            } else {
+                crate::dispatch::async_host(crate::dispatch::main_queue(), job)
+            };
+            if let Err(e) = r {
+                eprintln!("cerise: can't deliver URL session events: {e:?}");
+            }
+        }
+    }
+
+    fn drain(self: &Arc<Self>, m: &mut dyn Machine) -> Result<()> {
+        loop {
+            let e = {
+                let mut st = self.state.lock().unwrap();
+                match st.events.pop_front() {
+                    Some(e) => e,
+                    None => {
+                        st.draining = false;
+                        return Ok(());
+                    }
+                }
+            };
+            self.handle(m, e)?;
+        }
+    }
+
+    fn handle(self: &Arc<Self>, m: &mut dyn Machine, e: http::Event) -> Result<()> {
+        let (task, session) = (self.task, self.session);
+        let delegate = props::get(session, "delegate");
+        let handler = props::get(task, "completionHandler");
+        let download = is_kind(task, "NSURLSessionDownloadTask");
+        match e {
+            http::Event::Sent(sent, total) => {
+                props::set_raw(task, "countOfBytesSent", sent);
+                props::set_raw(task, "countOfBytesExpectedToSend", total);
+                if handler == 0 {
+                    objc::send_if_responds(
+                        m,
+                        delegate,
+                        "URLSession:task:didSendBodyData:totalBytesSent:totalBytesExpectedToSend:",
+                        &[session, task, sent, sent, total],
+                    )?;
+                }
+            }
+            http::Event::Head(h) => {
+                let response = response_object(m, &h)?;
+                props::set_object(m, task, "response", response)?;
+                props::set_raw(
+                    task,
+                    "countOfBytesExpectedToReceive",
+                    h.expected_length as u64,
+                );
+                if handler == 0
+                    && !download
+                    && objc::responds_to(
+                        delegate,
+                        objc::sel("URLSession:dataTask:didReceiveResponse:completionHandler:"),
+                    )
+                {
+                    let block = disposition_block(task);
+                    objc::send(
+                        m,
+                        delegate,
+                        "URLSession:dataTask:didReceiveResponse:completionHandler:",
+                        &[session, task, response, block],
+                    )?;
+                }
+            }
+            http::Event::Data(d) => {
+                let received = {
+                    let mut st = self.state.lock().unwrap();
+                    st.received += d.len() as u64;
+                    if handler != 0 || download {
+                        st.body.extend_from_slice(&d);
+                    }
+                    st.received
+                };
+                props::set_raw(task, "countOfBytesReceived", received);
+                if handler == 0 {
+                    if download {
+                        let expected = props::get(task, "countOfBytesExpectedToReceive");
+                        objc::send_if_responds(
+                            m,
+                            delegate,
+                            "URLSession:downloadTask:didWriteData:totalBytesWritten:totalBytesExpectedToWrite:",
+                            &[session, task, d.len() as u64, received, expected],
+                        )?;
+                    } else {
+                        let data = super::data::data(&d);
+                        objc::send_if_responds(
+                            m,
+                            delegate,
+                            "URLSession:dataTask:didReceiveData:",
+                            &[session, task, data],
+                        )?;
+                    }
+                }
+            }
+            http::Event::Done(r) => return self.finish(m, r),
+        }
+        Ok(())
+    }
+
+    fn finish(
+        self: &Arc<Self>,
+        m: &mut dyn Machine,
+        r: std::result::Result<(), http::Error>,
+    ) -> Result<()> {
+        let (task, session) = (self.task, self.session);
+        let delegate = props::get(session, "delegate");
+        let handler = objc::retain(props::get(task, "completionHandler"));
+        let download = is_kind(task, "NSURLSessionDownloadTask");
+        let error = match &r {
+            Ok(()) => 0,
+            Err(e) => {
+                let req = props::get(task, "originalRequest");
+                url_error(m, e, props::get(req, "URL"))?
+            }
+        };
+        props::set_object(m, task, "error", error)?;
+        props::set_raw(task, "state", STATE_COMPLETED);
+        FLIGHTS.with(|t| t.lock().unwrap().remove(&task));
+        let body = std::mem::take(&mut self.state.lock().unwrap().body);
+        let response = if error == 0 {
+            props::get(task, "response")
+        } else {
+            0
+        };
+
+        if download {
+            let file = (error == 0).then(|| download_file(&body)).flatten();
+            let location = file.as_deref().map_or(0, |p| super::url::url(&file_url(p)));
+            if handler != 0 {
+                crate::blocks::invoke(m, handler, &[location, response, error])?;
+            } else if location != 0 {
+                objc::send_if_responds(
+                    m,
+                    delegate,
+                    "URLSession:downloadTask:didFinishDownloadingToURL:",
+                    &[session, task, location],
+                )?;
+            }
+            // The file is the app's only while the call lasts.
+            if let Some(p) = file {
+                let _ = std::fs::remove_file(p);
+            }
+        } else if handler != 0 {
+            let data = if error == 0 {
+                super::data::data(&body)
+            } else {
+                0
+            };
+            crate::blocks::invoke(m, handler, &[data, response, error])?;
+        }
+        if handler == 0 {
+            objc::send_if_responds(
+                m,
+                delegate,
+                "URLSession:task:didCompleteWithError:",
+                &[session, task, error],
+            )?;
+        } else {
+            crate::blocks::release(m, handler)?;
+            props::set_object(m, task, "completionHandler", 0)?;
+        }
+
+        let invalidated = SESSIONS.with(|s| {
+            let mut s = s.lock().unwrap();
+            let e = s.entry(session).or_default();
+            e.0 = e.0.saturating_sub(1);
+            let done = e.0 == 0 && e.1;
+            if e.0 == 0 {
+                s.remove(&session);
+            }
+            done
+        });
+        if invalidated {
+            become_invalid(m, session)?;
+        }
+        objc::release(m, task)?;
+        objc::release(m, session)
+    }
+}
+
+fn is_kind(obj: Id, class: &str) -> bool {
+    objc::class_named(class).is_some_and(|c| objc::is_subclass(objc::isa(obj), c))
+}
+
+fn file_url(path: &str) -> String {
+    let path = path.replace('\\', "/");
+    if path.starts_with('/') {
+        format!("file://{path}")
+    } else {
+        format!("file:///{path}")
+    }
+}
+
+/// Writes a finished download where the app can move it from, as
+/// CFNetwork's `CFNetworkDownload_*.tmp` files.
+fn download_file(body: &[u8]) -> Option<String> {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    let name = format!(
+        "CFNetworkDownload_{}_{}.tmp",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    );
+    let path = std::env::temp_dir().join(name);
+    std::fs::write(&path, body).ok()?;
+    Some(path.to_string_lossy().into_owned())
+}
+
+/// An NSHTTPURLResponse (or, for other schemes, an NSURLResponse).
+pub(crate) fn response_object(m: &mut dyn Machine, h: &http::Head) -> Result<Id> {
+    let http = h.status != 0;
+    let cls = objc::class_named(if http {
+        "NSHTTPURLResponse"
+    } else {
+        "NSURLResponse"
+    })
+    .unwrap_or(0);
+    super::cookies::store_from_response(&h.url, &h.headers);
+    let obj = objc::autorelease(objc::create_instance(cls));
+    props::set_object(m, obj, "URL", super::url::url(&h.url))?;
+    if let Some(t) = &h.mime_type {
+        props::set_object(m, obj, "MIMEType", string(t))?;
+    }
+    if let Some(t) = &h.text_encoding {
+        props::set_object(m, obj, "textEncodingName", string(t))?;
+    }
+    props::set_raw(obj, "expectedContentLength", h.expected_length as u64);
+    props::set_object(m, obj, "suggestedFilename", string(&suggested_filename(h)))?;
+    if http {
+        props::set_raw(obj, "statusCode", h.status as u64);
+        // Repeated fields are joined with commas, as CFNetwork does.
+        let mut fields: Vec<(String, String)> = Vec::new();
+        for (k, v) in &h.headers {
+            match fields.iter_mut().find(|(f, _)| f.eq_ignore_ascii_case(k)) {
+                Some((_, old)) => {
+                    old.push_str(", ");
+                    old.push_str(v);
+                }
+                None => fields.push((k.clone(), v.clone())),
+            }
+        }
+        let entries: Vec<(Id, Id)> = fields.iter().map(|(k, v)| (string(k), string(v))).collect();
+        let d = collections::dictionary(m, &entries)?;
+        props::set_object(m, obj, "allHeaderFields", d)?;
+    }
+    Ok(obj)
+}
+
+/// The file name a response suggests: `Content-Disposition`'s, else the
+/// URL's last path component, else `Unknown`.
+fn suggested_filename(h: &http::Head) -> String {
+    let disposition = h
+        .headers
+        .iter()
+        .find(|(k, _)| k.eq_ignore_ascii_case("content-disposition"))
+        .and_then(|(_, v)| {
+            v.split(';').find_map(|p| {
+                let (k, v) = p.split_once('=')?;
+                (k.trim() == "filename").then(|| v.trim().trim_matches('"').to_owned())
+            })
+        });
+    if let Some(d) = disposition.filter(|d| !d.is_empty()) {
+        return d;
+    }
+    let path = super::url::parse(&h.url).path;
+    match path.rsplit('/').next().filter(|n| !n.is_empty()) {
+        Some(n) => n.to_owned(),
+        None => match h.mime_type.as_deref() {
+            Some("text/html") => "Unknown.html".into(),
+            _ => "Unknown".into(),
+        },
+    }
+}
+
+/// An `NSURLErrorDomain` error, with the failing URL, as CFNetwork reports.
+pub(crate) fn url_error(m: &mut dyn Machine, e: &http::Error, url: Id) -> Result<Id> {
+    let mut entries = vec![(
+        string("NSLocalizedDescription"),
+        string(e.kind.description()),
+    )];
+    if url != 0 {
+        let s = objc::send(m, url, "absoluteString", &[])?;
+        entries.push((string("NSErrorFailingURLKey"), url));
+        entries.push((string("NSErrorFailingURLStringKey"), s));
+    }
+    let info = collections::dictionary(m, &entries)?;
+    let cls = objc::class_named("NSError").unwrap_or(0);
+    let err = objc::send(m, cls, "alloc", &[])?;
+    let err = objc::send(
+        m,
+        err,
+        "initWithDomain:code:userInfo:",
+        &[string("NSURLErrorDomain"), e.kind.code() as u64, info],
+    )?;
+    Ok(objc::autorelease(err))
+}
+
+/// The block passed as `didReceiveResponse:`'s completion handler. Only
+/// `NSURLSessionResponseCancel` (0) changes anything: it cancels the task.
+fn disposition_block(task: Id) -> u64 {
+    static INVOKE: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    static DESCRIPTOR: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    let invoke = *INVOKE.get_or_init(|| {
+        cerise_abi::register("NSURLSessionResponseDisposition handler", |m| {
+            let (block, disposition) = (m.x(0), m.x(1));
+            // SAFETY: the block's captured task is its fifth word.
+            let task: u64 = unsafe { crate::mem::read(block + 32) };
+            if disposition == 0 {
+                objc::send(m, task, "cancel", &[])?;
+            }
+            Ok(())
+        })
+    });
+    let descriptor = *DESCRIPTOR.get_or_init(|| {
+        let d = crate::mem::leak(16);
+        // SAFETY: a fresh allocation: { reserved, size }.
+        unsafe {
+            crate::mem::write(d, 0u64);
+            crate::mem::write(d + 8, 40u64);
+        }
+        d
+    });
+    // A global block (never freed or copied), one per response: small.
+    let b = crate::mem::leak(40);
+    // SAFETY: a fresh allocation with the block layout.
+    unsafe {
+        crate::mem::write(b, crate::blocks::classes().2);
+        crate::mem::write(b + 8, 1u32 << 28);
+        crate::mem::write(b + 12, 0u32);
+        crate::mem::write(b + 16, invoke);
+        crate::mem::write(b + 24, descriptor);
+        crate::mem::write(b + 32, task);
+    }
+    b
+}
+
+/// Copies a task's request into a [`http::Request`], with the session's
+/// extra headers and the headers CFNetwork adds.
+fn http_request(m: &mut dyn Machine, task: Id) -> Result<http::Request> {
+    let req = props::get(task, "currentRequest");
+    let session = props::get(task, "session");
+    let config = props::get(session, "configuration");
+    let upload = props::get(task, "uploadBody");
+    let body = if upload != 0 {
+        Some(super::data::bytes_of(upload))
+    } else {
+        string_value(props::get(task, "uploadFile")).map(|p| std::fs::read(p).unwrap_or_default())
+    };
+    request_from(m, req, config, body)
+}
+
+/// Copies an NSURLRequest into a [`http::Request`], with a session
+/// configuration's extra headers and timeout (`config` may be nil) and the
+/// headers CFNetwork adds. `body` replaces the request's own.
+pub(crate) fn request_from(
+    m: &mut dyn Machine,
+    req: Id,
+    config: Id,
+    body: Option<Vec<u8>>,
+) -> Result<http::Request> {
     let url = props::get(req, "URL");
-    let url = objc::send(m, url, "absoluteString", &[])?;
-    Err(Trap::MissingFunction(format!(
-        "-[NSURLSessionTask resume] (networking; request for {})",
-        string_value(url).unwrap_or_default()
-    )))
+    let url = string_value(objc::send(m, url, "absoluteString", &[])?).unwrap_or_default();
+    let method =
+        string_value(objc::send(m, req, "HTTPMethod", &[])?).unwrap_or_else(|| "GET".into());
+    let mut headers: Vec<(String, String)> = Vec::new();
+    let mut add = |k: String, v: String, replace: bool| match headers
+        .iter_mut()
+        .find(|(f, _)| f.eq_ignore_ascii_case(&k))
+    {
+        Some(slot) if replace => slot.1 = v,
+        Some(_) => {}
+        None => headers.push((k, v)),
+    };
+    for (k, v) in collections::entries(props::get(req, "allHTTPHeaderFields")) {
+        if let (Some(k), Some(v)) = (string_value(k), string_value(v)) {
+            add(k, v, true);
+        }
+    }
+    for (k, v) in collections::entries(props::get(config, "HTTPAdditionalHeaders")) {
+        if let (Some(k), Some(v)) = (string_value(k), string_value(v)) {
+            add(k, v, false);
+        }
+    }
+    let send_cookies = (config == 0 || props::get(config, "HTTPShouldSetCookies") != 0)
+        && props::get(req, "HTTPShouldHandleCookies") != 0;
+    if send_cookies {
+        if let Some(c) = super::cookies::header_for(&url) {
+            add("Cookie".into(), c, false);
+        }
+    }
+    add("Accept".into(), "*/*".into(), false);
+    add("Accept-Language".into(), "en-US,en;q=0.9".into(), false);
+    let ua = user_agent(m)?;
+    add("User-Agent".into(), ua, false);
+    let body = body.or_else(|| {
+        let b = props::get(req, "HTTPBody");
+        (b != 0).then(|| super::data::bytes_of(b))
+    });
+    let request_timeout = props::get_f64(req, "timeoutInterval");
+    let timeout = if config == 0 || request_timeout > 0.0 && request_timeout != 60.0 {
+        request_timeout
+    } else {
+        props::get_f64(config, "timeoutIntervalForRequest")
+    };
+    Ok(http::Request {
+        method,
+        url,
+        headers,
+        body,
+        timeout,
+    })
+}
+
+/// `<CFBundleName>/<CFBundleVersion> CFNetwork Darwin`, the shape of the
+/// User-Agent CFNetwork sends.
+fn user_agent(m: &mut dyn Machine) -> Result<String> {
+    let bundle = objc::class_named("NSBundle").unwrap_or(0);
+    let main = objc::send(m, bundle, "mainBundle", &[])?;
+    let mut info = |key: &str| -> Result<Option<String>> {
+        let v = objc::send(m, main, "objectForInfoDictionaryKey:", &[string(key)])?;
+        Ok(string_value(v))
+    };
+    let name = info("CFBundleName")?
+        .or(info("CFBundleExecutable")?)
+        .unwrap_or_else(|| "app".into());
+    let version = info("CFBundleVersion")?.unwrap_or_else(|| "1".into());
+    let name: String = name.chars().filter(|c| !c.is_whitespace()).collect();
+    Ok(format!(
+        "{name}/{version} CFNetwork/3860.100.1 Darwin/25.0.0"
+    ))
+}
+
+/// Ends a session that was told to invalidate, once no task is left.
+fn become_invalid(m: &mut dyn Machine, session: Id) -> Result<()> {
+    let delegate = props::get(session, "delegate");
+    objc::send_if_responds(
+        m,
+        delegate,
+        "URLSession:didBecomeInvalidWithError:",
+        &[session, 0],
+    )?;
+    props::set_object(m, session, "delegate", 0)
+}
+
+fn invalidate(m: &mut dyn Machine, cancel: bool) -> Result<()> {
+    let session = m.x(0);
+    if SESSIONS.with(|s| s.lock().unwrap().get(&session).is_none_or(|e| e.0 == 0)) {
+        // Nothing in flight: invalid now (on the delegate queue).
+        let queue = props::get(session, "delegateQueue");
+        let s = objc::retain(session);
+        return super::operation::add_host_job(
+            queue,
+            Box::new(move |m| {
+                become_invalid(m, s)?;
+                objc::release(m, s)
+            }),
+        );
+    }
+    SESSIONS.with(|s| s.lock().unwrap().entry(session).or_default().1 = true);
+    if cancel {
+        let flights: Vec<Arc<Flight>> = FLIGHTS.with(|f| {
+            f.lock()
+                .unwrap()
+                .values()
+                .filter(|f| f.session == session)
+                .cloned()
+                .collect()
+        });
+        for f in flights {
+            props::set_raw(f.task, "state", STATE_CANCELING);
+            f.cancel.cancel();
+        }
+    }
+    Ok(())
 }
 
 pub(crate) fn setup(nsobject: Class) {
@@ -418,24 +1036,46 @@ pub(crate) fn setup(nsobject: Class) {
             let t = make_task(m, s, r, h)?;
             ret(m, t)
         }),
+        ("uploadTaskWithRequest:fromData:", |m| {
+            let (s, r, d) = (m.x(0), m.x(2), m.x(3));
+            upload_task(m, s, r, d, 0, 0)
+        }),
         ("uploadTaskWithRequest:fromData:completionHandler:", |m| {
-            let (s, r, h) = (m.x(0), m.x(2), m.x(4));
-            let t = make_task(m, s, r, h)?;
+            let (s, r, d, h) = (m.x(0), m.x(2), m.x(3), m.x(4));
+            upload_task(m, s, r, d, 0, h)
+        }),
+        ("uploadTaskWithRequest:fromFile:", |m| {
+            let (s, r, f) = (m.x(0), m.x(2), m.x(3));
+            upload_task(m, s, r, 0, f, 0)
+        }),
+        ("uploadTaskWithRequest:fromFile:completionHandler:", |m| {
+            let (s, r, f, h) = (m.x(0), m.x(2), m.x(3), m.x(4));
+            upload_task(m, s, r, 0, f, h)
+        }),
+        ("downloadTaskWithRequest:", |m| {
+            let (s, r) = (m.x(0), m.x(2));
+            let t = make_task_of(m, Kind::Download, s, r, 0)?;
             ret(m, t)
         }),
         ("downloadTaskWithRequest:completionHandler:", |m| {
             let (s, r, h) = (m.x(0), m.x(2), m.x(3));
-            let t = make_task(m, s, r, h)?;
+            let t = make_task_of(m, Kind::Download, s, r, h)?;
             ret(m, t)
         }),
-        ("finishTasksAndInvalidate", |m| {
-            let s = m.x(0);
-            props::set_object(m, s, "delegate", 0)
+        ("downloadTaskWithURL:", |m| {
+            let (s, u) = (m.x(0), m.x(2));
+            let r = request_for_url(m, u)?;
+            let t = make_task_of(m, Kind::Download, s, r, 0)?;
+            ret(m, t)
         }),
-        ("invalidateAndCancel", |m| {
-            let s = m.x(0);
-            props::set_object(m, s, "delegate", 0)
+        ("downloadTaskWithURL:completionHandler:", |m| {
+            let (s, u, h) = (m.x(0), m.x(2), m.x(3));
+            let r = request_for_url(m, u)?;
+            let t = make_task_of(m, Kind::Download, s, r, h)?;
+            ret(m, t)
         }),
+        ("finishTasksAndInvalidate", |m| invalidate(m, false)),
+        ("invalidateAndCancel", |m| invalidate(m, true)),
         ("getTasksWithCompletionHandler:", |m| {
             let h = m.x(2);
             let empty = super::array(&[]);
@@ -459,6 +1099,8 @@ pub(crate) fn setup(nsobject: Class) {
             "error",
             "session",
             "completionHandler",
+            "uploadBody",
+            "uploadFile",
         ],
     );
     props::copies(task, &["taskDescription"]);
@@ -476,10 +1118,7 @@ pub(crate) fn setup(nsobject: Class) {
     props::doubles(task, &[("priority", 0.5)]);
     im(task, "resume", task_resume);
     im(task, "suspend", |_| Ok(()));
-    im(task, "cancel", |m| {
-        props::set_raw(m.x(0), "state", 2); // NSURLSessionTaskStateCanceling
-        Ok(())
-    });
+    im(task, "cancel", task_cancel);
 }
 
 pub(crate) fn data() -> Vec<(&'static str, u64)> {
@@ -502,4 +1141,78 @@ pub(crate) fn data() -> Vec<(&'static str, u64)> {
         p
     }));
     v
+}
+
+// ---- Text encodings of responses ---------------------------------------------------
+//
+// Apps decode a body with the charset a response names (`textEncodingName`)
+// through these CoreFoundation functions.
+
+const CF_INVALID: u64 = 0xffff_ffff;
+
+/// (IANA names, CFStringEncoding, NSStringEncoding)
+const ENCODINGS: &[(&[&str], u64, u64)] = &[
+    (&["utf-8", "utf8"], 0x0800_0100, 4),
+    (&["us-ascii", "ascii"], 0x0600, 1),
+    (&["iso-8859-1", "latin1", "iso_8859-1"], 0x0201, 5),
+    (&["windows-1252", "cp1252"], 0x0500, 12),
+    (&["macintosh", "x-mac-roman"], 0, 30),
+    (&["utf-16"], 0x0100, 10),
+    (&["utf-16be"], 0x1000_0100, 0x9000_0100),
+    (&["utf-16le"], 0x1400_0100, 0x9400_0100),
+    (&["utf-32"], 0x0c00_0100, 0x8c00_0100),
+    (&["utf-32be"], 0x1800_0100, 0x9800_0100),
+    (&["utf-32le"], 0x1c00_0100, 0x9c00_0100),
+    (&["iso-8859-2"], 0x0202, 9),
+    (&["shift_jis", "shift-jis", "sjis"], 0x0a01, 8),
+    (&["euc-jp"], 0x0920, 3),
+    (&["iso-2022-jp"], 0x0820, 21),
+    (&["windows-1251"], 0x0502, 11),
+    (&["windows-1250"], 0x0501, 15),
+];
+
+pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
+    vec![
+        ("_CFStringConvertIANACharSetNameToEncoding", |m| {
+            let name = string_value(m.x(0))
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            let e = ENCODINGS
+                .iter()
+                .find(|(names, _, _)| names.contains(&name.as_str()))
+                .map_or(CF_INVALID, |e| e.1);
+            ret(m, e)
+        }),
+        ("_CFStringConvertEncodingToIANACharSetName", |m| {
+            let cf = m.x(0) & 0xffff_ffff;
+            let name = ENCODINGS.iter().find(|e| e.1 == cf).map(|e| e.0[0]);
+            ret(m, name.map_or(0, crate::foundation::static_string))
+        }),
+        ("_CFStringConvertEncodingToNSStringEncoding", |m| {
+            let cf = m.x(0) & 0xffff_ffff;
+            let ns = ENCODINGS.iter().find(|e| e.1 == cf).map_or(
+                if cf == CF_INVALID {
+                    0
+                } else {
+                    0x8000_0000 | cf
+                },
+                |e| e.2,
+            );
+            ret(m, ns)
+        }),
+        ("_CFStringConvertNSStringEncodingToEncoding", |m| {
+            let ns = m.x(0);
+            let cf = ENCODINGS.iter().find(|e| e.2 == ns).map_or_else(
+                || {
+                    if ns & 0x8000_0000 != 0 {
+                        ns & 0x7fff_ffff
+                    } else {
+                        CF_INVALID
+                    }
+                },
+                |e| e.1,
+            );
+            ret(m, cf)
+        }),
+    ]
 }
