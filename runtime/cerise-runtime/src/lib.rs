@@ -15,7 +15,11 @@
 //! behaviour of public APIs, never from Apple's SDKs or runtime binaries.
 
 pub mod assets;
+pub mod blocks;
+mod constants;
 pub mod coregraphics;
+mod declared;
+pub mod dispatch;
 pub mod env;
 pub mod exports;
 pub mod foundation;
@@ -23,6 +27,8 @@ pub mod graphics;
 pub mod libsystem;
 pub mod mem;
 pub mod objc;
+pub mod process;
+pub mod quartzcore;
 pub mod text;
 pub mod uikit;
 
@@ -30,14 +36,16 @@ pub use cerise_abi::{Machine, Result, Trap};
 
 /// Defines the runtime's classes on this thread. Idempotent.
 pub fn setup() {
-    thread_local! {
-        static DONE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    crate::process_local! {
+        static DONE: crate::process::Cell<bool> = const { crate::process::Cell::new(false) };
     }
     if DONE.with(|d| d.replace(true)) {
         return;
     }
     foundation::setup();
     uikit::setup();
+    quartzcore::setup(foundation::nsobject());
+    declared::setup();
 }
 
 /// Prepares the runtime to run an app on this thread: defines the classes
@@ -46,5 +54,6 @@ pub fn start(env: env::Environment) {
     setup();
     assets::reset();
     libsystem::reset();
+    foundation::url::reset();
     env::install(env);
 }

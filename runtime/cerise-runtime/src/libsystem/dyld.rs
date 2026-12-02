@@ -5,7 +5,7 @@
 //! The loader (pomme) maps the images and tells the runtime about each one
 //! with [`add_image`], before any of their code runs.
 
-use std::cell::RefCell;
+use crate::process::RefCell;
 use std::collections::HashMap;
 
 use cerise_abi::{HostFn, Machine, Result};
@@ -35,8 +35,6 @@ struct Entry {
     end: u64,
     /// `names[0]` as a C string.
     name: u64,
-    /// The image's thread-local variables (one thread, so one block).
-    tlv: Option<u64>,
 }
 
 #[derive(Default)]
@@ -46,6 +44,11 @@ struct Registry {
 }
 
 thread_local! {
+    /// This thread's block of thread-local variables, by image header.
+    static TLV: std::cell::RefCell<HashMap<u64, u64>> = std::cell::RefCell::new(HashMap::new());
+}
+
+crate::process_local! {
     static REGISTRY: RefCell<Registry> = RefCell::new(Registry::default());
     /// The handle `dlopen` returns for libraries cerise implements.
     static CERISE: u64 = mem::leak(16);
@@ -61,14 +64,41 @@ pub fn add_image(image: Image) {
         .unwrap_or(image.header)
         .max(image.header + 1);
     let name = mem::leak_cstr(image.names.first().map_or("", |s| s.as_str()));
-    REGISTRY.with(|r| {
-        r.borrow_mut().images.push(Entry {
-            image,
-            end,
-            name,
-            tlv: None,
-        })
-    });
+    REGISTRY.with(|r| r.borrow_mut().images.push(Entry { image, end, name }));
+}
+
+/// `addr` as `image+offset`, with the nearest export before it, for crash
+/// reports.
+pub fn symbolize(addr: u64) -> String {
+    with(|r| {
+        let Some(e) = r
+            .images
+            .iter()
+            .find(|e| (e.image.header..e.end).contains(&addr))
+        else {
+            return format!("{addr:#x}");
+        };
+        let image = e
+            .image
+            .names
+            .first()
+            .and_then(|n| n.rsplit('/').next())
+            .unwrap_or("?");
+        match e
+            .image
+            .exports
+            .iter()
+            .filter(|&(_, &a)| a <= addr)
+            .max_by_key(|&(_, &a)| a)
+        {
+            Some((name, &a)) => format!(
+                "{image}+{:#x} ({name}+{:#x})",
+                addr - e.image.header,
+                addr - a
+            ),
+            None => format!("{image}+{:#x}", addr - e.image.header),
+        }
+    })
 }
 
 pub(super) fn reset() {
@@ -104,6 +134,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("__dyld_register_func_for_add_image", register_add_image),
         ("__dyld_register_func_for_remove_image", |_| Ok(())),
+        ("__dyld_find_unwind_sections", find_unwind_sections),
         ("_objc_addLoadImageFunc", add_load_image_func),
         ("__tlv_bootstrap", tlv_bootstrap),
         ("__tlv_atexit", |_| Ok(())),
@@ -157,6 +188,16 @@ fn dlopen(m: &mut dyn Machine) -> Result<()> {
         }
     };
     ret(m, handle)
+}
+
+/// The address of an exported symbol (with its leading underscore) in a
+/// loaded image, for calling app-side libraries such as libc++abi.
+pub(crate) fn image_symbol(symbol: &str) -> Option<u64> {
+    with(|r| {
+        r.images
+            .iter()
+            .find_map(|e| e.image.exports.get(symbol).copied())
+    })
 }
 
 fn dlsym(m: &mut dyn Machine) -> Result<()> {
@@ -248,6 +289,44 @@ fn getsectiondata(m: &mut dyn Machine) -> Result<()> {
     ret(m, addr)
 }
 
+/// `_dyld_find_unwind_sections(void *addr, struct dyld_unwind_sections *info)`:
+/// the unwind tables of the image holding `addr`, for libunwind. The
+/// structure is `{ mh, dwarf_section, dwarf_section_length,
+/// compact_unwind_section, compact_unwind_section_length }`.
+fn find_unwind_sections(m: &mut dyn Machine) -> Result<()> {
+    let (addr, info) = (m.x(0), m.x(1));
+    let found = with(|r| {
+        let e = r
+            .images
+            .iter()
+            .find(|e| (e.image.header..e.end).contains(&addr))?;
+        let section = |name: &str| {
+            e.image
+                .sections
+                .iter()
+                .find(|s| s.segment == "__TEXT" && s.name == name)
+                .map_or((0, 0), |s| (s.addr, s.size))
+        };
+        Some((
+            e.image.header,
+            section("__eh_frame"),
+            section("__unwind_info"),
+        ))
+    });
+    let Some((header, dwarf, compact)) = found else {
+        return ret(m, 0);
+    };
+    // SAFETY: the caller passes the structure to fill in.
+    unsafe {
+        mem::write(info, header);
+        mem::write(info + 8, dwarf.0);
+        mem::write(info + 16, dwarf.1);
+        mem::write(info + 24, compact.0);
+        mem::write(info + 32, compact.1);
+    }
+    ret(m, 1)
+}
+
 fn headers() -> Vec<(u64, u64)> {
     with(|r| {
         r.images
@@ -279,41 +358,46 @@ fn register_add_image(m: &mut dyn Machine) -> Result<()> {
 
 /// The thunk of every thread-local variable descriptor
 /// (`{ thunk, key, offset }`): returns the variable's address in `x0`,
-/// leaving every other register alone. The image's variables live in one
-/// block, set up from its `__thread_data` template on first use.
+/// leaving every other register alone. Each thread has its own block of an
+/// image's variables, set up from the image's `__thread_data` template on
+/// the thread's first use.
 fn tlv_bootstrap(m: &mut dyn Machine) -> Result<()> {
     let descriptor = m.x(0);
     // SAFETY: the caller passes its descriptor.
     let offset: u64 = unsafe { mem::read(descriptor + 16) };
-    let block = with(|r| {
-        let e = r
-            .images
-            .iter_mut()
-            .find(|e| (e.image.header..e.end).contains(&descriptor))?;
-        if e.tlv.is_none() {
-            let tlv = |name: &str| e.image.sections.iter().find(|s| s.name == name);
-            let (data, bss) = (tlv("__thread_data"), tlv("__thread_bss"));
-            let start = data.or(bss).map_or(0, |s| s.addr);
-            let end = [data, bss]
-                .iter()
-                .flatten()
-                .map(|s| s.addr + s.size)
-                .max()
-                .unwrap_or(start);
-            let block = mem::leak((end - start) as usize + 16);
-            if let Some(d) = data {
-                // SAFETY: the template is mapped; the block has room for it.
-                unsafe {
-                    std::ptr::copy_nonoverlapping(
-                        d.addr as *const u8,
-                        (block + d.addr - start) as *mut u8,
-                        d.size as usize,
-                    )
-                };
-            }
-            e.tlv = Some(block);
-        }
-        e.tlv
+    let image = with(|r| {
+        r.images
+            .iter()
+            .find(|e| (e.image.header..e.end).contains(&descriptor))
+            .map(|e| (e.image.header, e.image.sections.clone()))
+    });
+    let block = image.map(|(header, sections)| {
+        TLV.with(|t| {
+            *t.borrow_mut().entry(header).or_insert_with(|| {
+                let tlv = |name: &str| sections.iter().find(|s| s.name == name);
+                let (data, bss) = (tlv("__thread_data"), tlv("__thread_bss"));
+                let start = data.or(bss).map_or(0, |s| s.addr);
+                let end = [data, bss]
+                    .iter()
+                    .flatten()
+                    .map(|s| s.addr + s.size)
+                    .max()
+                    .unwrap_or(start);
+                // Zeroed, so `__thread_bss` starts out zero.
+                let block = mem::alloc((end - start) as usize + 16);
+                if let Some(d) = data {
+                    // SAFETY: the template is mapped; the block has room for it.
+                    unsafe {
+                        std::ptr::copy_nonoverlapping(
+                            d.addr as *const u8,
+                            (block + d.addr - start) as *mut u8,
+                            d.size as usize,
+                        )
+                    };
+                }
+                block
+            })
+        })
     });
     match block {
         Some(b) => ret(m, b + offset),

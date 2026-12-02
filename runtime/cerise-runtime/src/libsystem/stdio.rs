@@ -1,7 +1,7 @@
 //! `<stdio.h>`. `stdout` and `stderr` go to the front end's log a line at
 //! a time; `fopen` opens host files (an app's paths are host paths).
 
-use std::cell::RefCell;
+use crate::process::RefCell;
 use std::collections::HashMap;
 use std::io::{Read, Seek, SeekFrom, Write};
 
@@ -114,7 +114,7 @@ struct Files {
     next_fd: i32,
 }
 
-thread_local! {
+crate::process_local! {
     static FILES: RefCell<Files> = RefCell::new({
         let standard = [mem::leak(FILE_SIZE), mem::leak(FILE_SIZE), mem::leak(FILE_SIZE)];
         let variables = standard.map(|f| {
@@ -146,6 +146,22 @@ fn with_stream<R>(file: u64, f: impl FnOnce(&mut Stream) -> R) -> Option<R> {
         set_errno(EBADF);
     }
     r
+}
+
+/// A new file descriptor number, shared with the descriptors of
+/// [`super::posix`].
+pub(super) fn allocate_fd() -> i32 {
+    FILES.with(|fs| {
+        let mut fs = fs.borrow_mut();
+        let fd = fs.next_fd;
+        fs.next_fd += 1;
+        fd
+    })
+}
+
+/// Writes to `stdout` (1) or `stderr` (2).
+pub(super) fn write_standard(fd: i32, bytes: &[u8]) {
+    write_to(standard(fd as usize), bytes);
 }
 
 pub(super) fn reset() {
@@ -193,7 +209,6 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_fputs", fputs),
         ("_puts", puts),
-        ("_write", write),
         ("_fread", fread),
         ("_fgetc", fgetc),
         ("_getc", fgetc),
@@ -419,19 +434,6 @@ fn puts(m: &mut dyn Machine) -> Result<()> {
     bytes.push(b'\n');
     let ok = write_to(standard(1), &bytes);
     ret_i(m, if ok { 0 } else { EOF })
-}
-
-fn write(m: &mut dyn Machine) -> Result<()> {
-    // ssize_t write(int fd, const void *buf, size_t n)
-    let (fd, p, n) = (m.x(0) as i32, m.x(1), m.x(2) as usize);
-    if fd != 1 && fd != 2 {
-        set_errno(EBADF);
-        return ret_i(m, -1);
-    }
-    // SAFETY: the caller passes `n` readable bytes.
-    let bytes = unsafe { mem::bytes(p, n) };
-    write_to(standard(fd as usize), &bytes);
-    ret(m, n as u64)
 }
 
 fn fread(m: &mut dyn Machine) -> Result<()> {

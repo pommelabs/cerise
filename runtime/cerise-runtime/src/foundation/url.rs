@@ -1,0 +1,573 @@
+//! NSURL and NSBundle.
+//!
+//! A URL is kept as its string. File URLs hold the absolute path behind a
+//! `file://` scheme, as on iOS. The main bundle is the app's folder on the
+//! host, which libSystem's file functions read directly.
+
+use cerise_abi::{Machine, Result};
+
+use super::{ret, ret_bool, returns_self, string, string_value};
+use crate::objc::{self, Class, Id, Payload};
+use crate::{env, mem};
+
+#[derive(Default)]
+pub struct UrlData {
+    pub string: String,
+}
+
+impl Payload for UrlData {
+    fn references(&self) -> Vec<Id> {
+        Vec::new()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+/// The parts of a URL string (RFC 3986), as NSURL reports them.
+#[derive(Debug, Default, PartialEq)]
+pub struct Parts {
+    pub scheme: Option<String>,
+    pub host: Option<String>,
+    pub port: Option<u16>,
+    pub path: String,
+    pub query: Option<String>,
+    pub fragment: Option<String>,
+}
+
+pub fn parse(s: &str) -> Parts {
+    let mut p = Parts::default();
+    let mut rest = s;
+    if let Some(i) = rest.find('#') {
+        p.fragment = Some(rest[i + 1..].to_owned());
+        rest = &rest[..i];
+    }
+    if let Some(i) = rest.find('?') {
+        p.query = Some(rest[i + 1..].to_owned());
+        rest = &rest[..i];
+    }
+    if let Some(i) = rest.find(':') {
+        let scheme = &rest[..i];
+        if !scheme.is_empty()
+            && scheme
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+        {
+            p.scheme = Some(scheme.to_owned());
+            rest = &rest[i + 1..];
+        }
+    }
+    if let Some(after) = rest.strip_prefix("//") {
+        let end = after.find('/').unwrap_or(after.len());
+        let authority = &after[..end];
+        rest = &after[end..];
+        let hostport = authority.rsplit('@').next().unwrap_or("");
+        match hostport.rsplit_once(':') {
+            Some((h, port)) if !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()) => {
+                p.host = Some(h.to_owned());
+                p.port = port.parse().ok();
+            }
+            _ => p.host = Some(hostport.to_owned()),
+        }
+    }
+    p.path = percent_decode(rest);
+    p
+}
+
+fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn file_url_string(path: &str, is_dir: bool) -> String {
+    let mut path = if path.starts_with('/') {
+        path.to_owned()
+    } else {
+        let cwd = std::env::current_dir().unwrap_or_default();
+        format!("{}/{path}", cwd.display())
+    };
+    if is_dir && !path.ends_with('/') {
+        path.push('/');
+    }
+    format!("file://{}", path.replace(' ', "%20"))
+}
+
+fn url_class() -> Class {
+    objc::class_named("NSURL").expect("NSURL is defined")
+}
+
+/// Makes an autoreleased NSURL.
+pub fn url(s: &str) -> Id {
+    let obj = objc::create_instance(url_class());
+    objc::payload(obj, |u: &mut UrlData| u.string = s.to_owned());
+    objc::autorelease(obj)
+}
+
+fn url_string(obj: Id) -> String {
+    objc::try_payload(obj, |u: &mut UrlData| u.string.clone()).unwrap_or_default()
+}
+
+fn opt_string(m: &mut dyn Machine, s: Option<String>) -> Result<()> {
+    match s {
+        Some(s) => ret(m, string(&s)),
+        None => ret(m, 0),
+    }
+}
+
+fn url_with_string(m: &mut dyn Machine) -> Result<()> {
+    match string_value(m.x(2)) {
+        Some(s) if !s.is_empty() => ret(m, url(&s)),
+        _ => ret(m, 0),
+    }
+}
+
+fn url_init_with_string(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    match string_value(m.x(2)) {
+        Some(s) if !s.is_empty() => {
+            objc::payload(obj, |u: &mut UrlData| u.string = s);
+            ret(m, obj)
+        }
+        _ => {
+            objc::release(m, obj)?;
+            ret(m, 0)
+        }
+    }
+}
+
+fn file_url_with_path(m: &mut dyn Machine) -> Result<()> {
+    let path = string_value(m.x(2)).unwrap_or_default();
+    ret(m, url(&file_url_string(&path, false)))
+}
+
+fn file_url_with_path_is_dir(m: &mut dyn Machine) -> Result<()> {
+    let path = string_value(m.x(2)).unwrap_or_default();
+    let is_dir = m.x(3) & 0xff != 0;
+    ret(m, url(&file_url_string(&path, is_dir)))
+}
+
+fn init_file_url_with_path(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let path = string_value(m.x(2)).unwrap_or_default();
+    objc::payload(obj, |u: &mut UrlData| {
+        u.string = file_url_string(&path, false)
+    });
+    ret(m, obj)
+}
+
+fn init_file_url_with_path_is_dir(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let path = string_value(m.x(2)).unwrap_or_default();
+    let is_dir = m.x(3) & 0xff != 0;
+    objc::payload(obj, |u: &mut UrlData| {
+        u.string = file_url_string(&path, is_dir)
+    });
+    ret(m, obj)
+}
+
+fn absolute_string(m: &mut dyn Machine) -> Result<()> {
+    let s = url_string(m.x(0));
+    ret(m, string(&s))
+}
+
+fn parts(m: &dyn Machine) -> Parts {
+    parse(&url_string(m.x(0)))
+}
+
+fn scheme(m: &mut dyn Machine) -> Result<()> {
+    let p = parts(m);
+    opt_string(m, p.scheme)
+}
+
+fn host(m: &mut dyn Machine) -> Result<()> {
+    let p = parts(m);
+    opt_string(m, p.host)
+}
+
+fn query(m: &mut dyn Machine) -> Result<()> {
+    let p = parts(m);
+    opt_string(m, p.query)
+}
+
+fn fragment(m: &mut dyn Machine) -> Result<()> {
+    let p = parts(m);
+    opt_string(m, p.fragment)
+}
+
+/// The path, without the trailing slash of a directory, as NSURL's `path`.
+fn path_of(p: &Parts) -> String {
+    let path = &p.path;
+    if path.len() > 1 {
+        path.trim_end_matches('/').to_owned()
+    } else {
+        path.clone()
+    }
+}
+
+/// The file-system path of a URL object (percent-decoded), or `None` if
+/// it isn't an NSURL.
+pub fn file_path(url: Id) -> Option<String> {
+    let s = objc::try_payload(url, |u: &mut UrlData| u.string.clone())?;
+    let p = path_of(&parse(&s));
+    Some(super::nsstring::remove_percent_encoding(&p).unwrap_or(p))
+}
+
+fn path(m: &mut dyn Machine) -> Result<()> {
+    let p = parts(m);
+    let path = path_of(&p);
+    ret(m, string(&path))
+}
+
+fn last_path_component(m: &mut dyn Machine) -> Result<()> {
+    let p = path_of(&parts(m));
+    let last = if p == "/" {
+        "/"
+    } else {
+        p.rsplit('/').next().unwrap_or("")
+    };
+    ret(m, string(last))
+}
+
+fn path_extension(m: &mut dyn Machine) -> Result<()> {
+    let p = path_of(&parts(m));
+    let last = p.rsplit('/').next().unwrap_or("");
+    let ext = match last.rsplit_once('.') {
+        Some((stem, ext)) if !stem.is_empty() => ext,
+        _ => "",
+    };
+    ret(m, string(ext))
+}
+
+fn is_file_url(m: &mut dyn Machine) -> Result<()> {
+    let p = parts(m);
+    ret_bool(m, p.scheme.as_deref() == Some("file"))
+}
+
+fn has_directory_path(m: &mut dyn Machine) -> Result<()> {
+    let p = parts(m);
+    ret_bool(m, p.path.ends_with('/'))
+}
+
+fn file_system_representation(m: &mut dyn Machine) -> Result<()> {
+    let p = path_of(&parts(m));
+    let holder = super::new_string(&p);
+    objc::autorelease(holder);
+    // SAFETY: run-time strings are NUL-terminated.
+    let ptr: u64 = unsafe { mem::read(holder + 16) };
+    ret(m, ptr)
+}
+
+/// Replaces the URL's path, keeping everything around it.
+fn with_path(s: &str, new_path: &str) -> String {
+    let p = parse(s);
+    let mut out = String::new();
+    if let Some(scheme) = &p.scheme {
+        out.push_str(scheme);
+        out.push(':');
+    }
+    if let Some(host) = &p.host {
+        out.push_str("//");
+        out.push_str(host);
+        if let Some(port) = p.port {
+            out.push_str(&format!(":{port}"));
+        }
+    }
+    out.push_str(&new_path.replace(' ', "%20"));
+    if let Some(q) = &p.query {
+        out.push('?');
+        out.push_str(q);
+    }
+    if let Some(f) = &p.fragment {
+        out.push('#');
+        out.push_str(f);
+    }
+    out
+}
+
+fn appending_path_component(m: &mut dyn Machine) -> Result<()> {
+    let s = url_string(m.x(0));
+    let component = string_value(m.x(2)).unwrap_or_default();
+    let path = parse(&s).path;
+    let joined = if path.ends_with('/') || path.is_empty() {
+        format!("{path}{component}")
+    } else {
+        format!("{path}/{component}")
+    };
+    ret(m, url(&with_path(&s, &joined)))
+}
+
+fn appending_path_extension(m: &mut dyn Machine) -> Result<()> {
+    let s = url_string(m.x(0));
+    let ext = string_value(m.x(2)).unwrap_or_default();
+    let path = path_of(&parse(&s));
+    ret(m, url(&with_path(&s, &format!("{path}.{ext}"))))
+}
+
+fn deleting_last_path_component(m: &mut dyn Machine) -> Result<()> {
+    let s = url_string(m.x(0));
+    let path = path_of(&parse(&s));
+    let parent = match path.rfind('/') {
+        Some(0) | None => "/".to_owned(),
+        Some(i) => format!("{}/", &path[..i]),
+    };
+    ret(m, url(&with_path(&s, &parent)))
+}
+
+fn deleting_path_extension(m: &mut dyn Machine) -> Result<()> {
+    let s = url_string(m.x(0));
+    let path = path_of(&parse(&s));
+    let stem = match path.rsplit_once('.') {
+        Some((stem, _)) if !stem.ends_with('/') && !stem.is_empty() => stem.to_owned(),
+        _ => path.clone(),
+    };
+    ret(m, url(&with_path(&s, &stem)))
+}
+
+fn url_is_equal(m: &mut dyn Machine) -> Result<()> {
+    let other = m.x(2);
+    let equal = other != 0
+        && objc::try_payload(other, |u: &mut UrlData| u.string.clone())
+            .is_some_and(|s| s == url_string(m.x(0)));
+    ret_bool(m, equal)
+}
+
+fn url_hash(m: &mut dyn Machine) -> Result<()> {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    url_string(m.x(0)).hash(&mut h);
+    ret(m, h.finish())
+}
+
+fn null(m: &mut dyn Machine) -> Result<()> {
+    ret(m, 0)
+}
+
+// ---- NSBundle --------------------------------------------------------------
+
+crate::process_local! {
+    static MAIN_BUNDLE: crate::process::Cell<Id> = const { crate::process::Cell::new(0) };
+}
+
+/// Forgets the main bundle, between runs.
+pub fn reset() {
+    MAIN_BUNDLE.with(|b| b.set(0));
+}
+
+fn bundle_path_string() -> String {
+    env::with(|e| e.bundle_path.display().to_string())
+}
+
+fn main_bundle(m: &mut dyn Machine) -> Result<()> {
+    let b = MAIN_BUNDLE.with(|b| b.get());
+    let b = if b == 0 {
+        let cls = objc::class_named("NSBundle").expect("NSBundle is defined");
+        let b = objc::create_instance(cls);
+        MAIN_BUNDLE.with(|c| c.set(b));
+        b
+    } else {
+        b
+    };
+    ret(m, b)
+}
+
+fn bundle_path(m: &mut dyn Machine) -> Result<()> {
+    ret(m, string(&bundle_path_string()))
+}
+
+fn bundle_url(m: &mut dyn Machine) -> Result<()> {
+    ret(m, url(&file_url_string(&bundle_path_string(), true)))
+}
+
+/// The file `name.ext` in the bundle, if it exists.
+fn resource(name: Id, ext: Id) -> Option<String> {
+    let name = string_value(name)?;
+    let ext = string_value(ext).unwrap_or_default();
+    let file = match ext.trim_start_matches('.') {
+        "" => name,
+        e => format!("{name}.{e}"),
+    };
+    let path = std::path::Path::new(&bundle_path_string()).join(file);
+    path.exists().then(|| path.display().to_string())
+}
+
+fn path_for_resource(m: &mut dyn Machine) -> Result<()> {
+    match resource(m.x(2), m.x(3)) {
+        Some(p) => ret(m, string(&p)),
+        None => ret(m, 0),
+    }
+}
+
+fn url_for_resource(m: &mut dyn Machine) -> Result<()> {
+    match resource(m.x(2), m.x(3)) {
+        Some(p) => ret(m, url(&file_url_string(&p, false))),
+        None => ret(m, 0),
+    }
+}
+
+/// A property-list value as Foundation objects (autoreleased).
+pub fn from_plist(m: &mut dyn Machine, v: &plist::Value) -> Result<Id> {
+    use super::value::{boolean, number, Number};
+    Ok(match v {
+        plist::Value::String(s) => string(s),
+        plist::Value::Boolean(b) => boolean(*b),
+        plist::Value::Integer(i) => number(Number::int(
+            i.as_signed()
+                .unwrap_or_else(|| i.as_unsigned().unwrap_or(0) as i64),
+        )),
+        plist::Value::Real(r) => number(Number::double(*r)),
+        plist::Value::Data(d) => super::data::data(d),
+        plist::Value::Date(d) => {
+            let t: std::time::SystemTime = (*d).into();
+            let secs = match t.duration_since(std::time::UNIX_EPOCH) {
+                Ok(d) => d.as_secs_f64(),
+                Err(e) => -e.duration().as_secs_f64(),
+            };
+            super::date::date(secs - 978_307_200.0)
+        }
+        plist::Value::Array(a) => {
+            let mut items = Vec::with_capacity(a.len());
+            for x in a {
+                items.push(from_plist(m, x)?);
+            }
+            super::array(&items)
+        }
+        plist::Value::Dictionary(d) => {
+            let mut pairs = Vec::with_capacity(d.len());
+            for (k, x) in d {
+                pairs.push((string(k), from_plist(m, x)?));
+            }
+            super::collections::dictionary(m, &pairs)?
+        }
+        _ => 0,
+    })
+}
+
+fn info_value(m: &mut dyn Machine) -> Result<()> {
+    let Some(key) = string_value(m.x(2)) else {
+        return ret(m, 0);
+    };
+    let v = env::info().get(&key).cloned();
+    match v {
+        Some(v) => {
+            let obj = from_plist(m, &v)?;
+            ret(m, obj)
+        }
+        None => ret(m, 0),
+    }
+}
+
+fn info_dictionary(m: &mut dyn Machine) -> Result<()> {
+    let info = plist::Value::Dictionary(env::info());
+    let obj = from_plist(m, &info)?;
+    ret(m, obj)
+}
+
+fn bundle_identifier(m: &mut dyn Machine) -> Result<()> {
+    let id = env::info()
+        .get("CFBundleIdentifier")
+        .and_then(|v| v.as_string().map(str::to_owned));
+    opt_string(m, id)
+}
+
+pub(super) fn setup(nsobject: Class) {
+    use objc::{add_class_method as cm, add_method as im, define_class};
+    let url_cls = define_class("NSURL", Some(nsobject), true);
+    for (sel, f) in [
+        ("URLWithString:", url_with_string as cerise_abi::HostFn),
+        ("fileURLWithPath:", file_url_with_path),
+        ("fileURLWithPath:isDirectory:", file_url_with_path_is_dir),
+    ] {
+        cm(url_cls, sel, f);
+    }
+    for (sel, f) in [
+        (
+            "initWithString:",
+            url_init_with_string as cerise_abi::HostFn,
+        ),
+        ("initFileURLWithPath:", init_file_url_with_path),
+        (
+            "initFileURLWithPath:isDirectory:",
+            init_file_url_with_path_is_dir,
+        ),
+        ("absoluteString", absolute_string),
+        ("relativeString", absolute_string),
+        ("description", absolute_string),
+        ("absoluteURL", returns_self),
+        ("standardizedURL", returns_self),
+        ("baseURL", null),
+        ("scheme", scheme),
+        ("host", host),
+        ("query", query),
+        ("fragment", fragment),
+        ("path", path),
+        ("relativePath", path),
+        ("lastPathComponent", last_path_component),
+        ("pathExtension", path_extension),
+        ("isFileURL", is_file_url),
+        ("hasDirectoryPath", has_directory_path),
+        ("fileSystemRepresentation", file_system_representation),
+        ("URLByAppendingPathComponent:", appending_path_component),
+        ("URLByAppendingPathExtension:", appending_path_extension),
+        (
+            "URLByDeletingLastPathComponent",
+            deleting_last_path_component,
+        ),
+        ("URLByDeletingPathExtension", deleting_path_extension),
+        ("isEqual:", url_is_equal),
+        ("hash", url_hash),
+        ("copyWithZone:", super::obj_retain),
+    ] {
+        im(url_cls, sel, f);
+    }
+
+    let bundle = define_class("NSBundle", Some(nsobject), true);
+    cm(bundle, "mainBundle", main_bundle);
+    for (sel, f) in [
+        ("bundlePath", bundle_path as cerise_abi::HostFn),
+        ("resourcePath", bundle_path),
+        ("bundleURL", bundle_url),
+        ("resourceURL", bundle_url),
+        ("pathForResource:ofType:", path_for_resource),
+        ("URLForResource:withExtension:", url_for_resource),
+        ("objectForInfoDictionaryKey:", info_value),
+        ("infoDictionary", info_dictionary),
+        ("localizedInfoDictionary", info_dictionary),
+        ("bundleIdentifier", bundle_identifier),
+    ] {
+        im(bundle, sel, f);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_urls() {
+        let p = parse("http://user@localhost:8081/index.bundle?platform=ios#top");
+        assert_eq!(p.scheme.as_deref(), Some("http"));
+        assert_eq!(p.host.as_deref(), Some("localhost"));
+        assert_eq!(p.port, Some(8081));
+        assert_eq!(p.path, "/index.bundle");
+        assert_eq!(p.query.as_deref(), Some("platform=ios"));
+        assert_eq!(p.fragment.as_deref(), Some("top"));
+        let f = parse("file:///App.app/main%20file.jsbundle");
+        assert_eq!(f.host.as_deref(), Some(""));
+        assert_eq!(f.path, "/App.app/main file.jsbundle");
+        assert_eq!(file_url_string("/a b", true), "file:///a%20b/");
+        assert_eq!(with_path("http://h:1/x?q", "/y"), "http://h:1/y?q");
+    }
+}

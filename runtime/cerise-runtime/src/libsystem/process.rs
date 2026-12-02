@@ -1,6 +1,6 @@
-//! The process: `errno`, `argv`, the environment, time, randomness,
-//! `abort`, and the stubs for C++ exception unwinding, which cerise does
-//! not support yet.
+//! The process: `errno`, `argv`, the environment, time, randomness and
+//! `abort`. Unwinding is LLVM's libunwind, which runs as app code from the
+//! system root (it is part of libSystem on iOS).
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -13,7 +13,6 @@ use crate::mem;
 pub(crate) const PAGE_SIZE: u64 = 16384;
 
 struct Cells {
-    errno: u64,
     argc: u64,
     argv: u64,
     environ: u64,
@@ -23,8 +22,12 @@ struct Cells {
 }
 
 thread_local! {
+    /// errno is per thread.
+    static ERRNO: u64 = mem::leak(8);
+}
+
+crate::process_local! {
     static CELLS: Cells = Cells {
-        errno: mem::leak(8),
         argc: mem::leak(8),
         argv: mem::leak(8),
         environ: {
@@ -53,10 +56,16 @@ fn cells<R>(f: impl FnOnce(&Cells) -> R) -> R {
     CELLS.with(f)
 }
 
+/// Nanoseconds since the app started: `mach_absolute_time`, whose
+/// timebase is 1/1.
+pub(crate) fn uptime_nanos() -> u64 {
+    cells(|c| c.started.elapsed().as_nanos() as u64)
+}
+
 /// Sets `errno` for the app.
 pub(crate) fn set_errno(v: u64) {
     // SAFETY: the errno cell is a live 8-byte allocation.
-    cells(|c| unsafe { mem::write(c.errno, v as i32) });
+    ERRNO.with(|&e| unsafe { mem::write(e, v as i32) });
 }
 
 /// Records the app's `argc`, `argv` and `envp`, as `main` receives them,
@@ -79,6 +88,42 @@ pub fn set_args(argc: u64, argv: u64, envp: u64) {
     });
 }
 
+/// The process's arguments, `argv[0]` first.
+pub(crate) fn arguments() -> Vec<String> {
+    cells(|c| {
+        // SAFETY: argc/argv as `set_args` stored them; argv holds argc C strings.
+        unsafe {
+            let argc: i32 = mem::read(c.argc);
+            let argv: u64 = mem::read(c.argv);
+            if argv == 0 {
+                return Vec::new();
+            }
+            (0..argc.max(0) as u64)
+                .map(|i| mem::cstr(mem::read(argv + i * 8)))
+                .collect()
+        }
+    })
+}
+
+/// The environment as `NAME=value` strings.
+pub(crate) fn environment() -> Vec<String> {
+    let environ = cells(|c| c.environ);
+    let mut out = Vec::new();
+    // SAFETY: the environment is a NULL-terminated array of C strings.
+    unsafe {
+        let mut p: u64 = mem::read(environ);
+        while p != 0 {
+            let entry: u64 = mem::read(p);
+            if entry == 0 {
+                break;
+            }
+            out.push(String::from_utf8_lossy(&c_bytes(entry, None)).into_owned());
+            p += 8;
+        }
+    }
+    out
+}
+
 pub(super) fn data() -> Vec<(&'static str, u64)> {
     cells(|c| {
         vec![
@@ -89,9 +134,45 @@ pub(super) fn data() -> Vec<(&'static str, u64)> {
     })
 }
 
+/// The app's call stack from `pc`, the link register and the frame
+/// pointer, by walking frame records, symbolized; for crash reports.
+pub fn backtrace(pc: u64, lr: u64, fp: u64) -> Vec<String> {
+    let mut lines = vec![super::dyld::symbolize(pc), super::dyld::symbolize(lr)];
+    let mut fp = fp;
+    while fp > 0x1000 && fp.is_multiple_of(16) && lines.len() < 64 {
+        // SAFETY: a frame record { previous fp, return address }, as arm64
+        // code built with frame pointers keeps.
+        let (next, ret): (u64, u64) = unsafe { (mem::read(fp), mem::read(fp + 8)) };
+        if ret == 0 {
+            break;
+        }
+        lines.push(super::dyld::symbolize(ret));
+        if next <= fp {
+            break;
+        }
+        fp = next;
+    }
+    lines
+}
+
+/// With `CERISE_BACKTRACE` set, logs the app's call stack, for finding
+/// where a crash comes from.
+pub(crate) fn log_backtrace(m: &dyn Machine) {
+    if std::env::var_os("CERISE_BACKTRACE").is_none() {
+        return;
+    }
+    for (i, l) in backtrace(m.x(30), m.x(30), m.x(29))
+        .iter()
+        .enumerate()
+        .skip(1)
+    {
+        crate::env::log(&format!("  #{} {l}", i - 1));
+    }
+}
+
 pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
-        ("___error", |m| ret(m, cells(|c| c.errno))),
+        ("___error", |m| ret(m, ERRNO.with(|&e| e))),
         ("__NSGetArgc", |m| ret(m, cells(|c| c.argc))),
         ("__NSGetArgv", |m| ret(m, cells(|c| c.argv))),
         ("__NSGetEnviron", |m| ret(m, cells(|c| c.environ))),
@@ -100,8 +181,12 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             ret(m, cells(|c| unsafe { mem::read(c.progname) }))
         }),
         ("_getenv", getenv),
-        ("_abort", |_| {
-            Err(Trap::Crash("the app called abort()".into()))
+        ("_abort", |m| {
+            log_backtrace(m);
+            Err(Trap::Crash(match crate::objc::uncaught_exception() {
+                Some(reason) => format!("the app called abort(): {reason}"),
+                None => "the app called abort()".into(),
+            }))
         }),
         ("___stack_chk_fail", |_| {
             Err(Trap::Crash(
@@ -118,11 +203,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_clock_gettime_nsec_np", clock_gettime_nsec),
         ("_gettimeofday", gettimeofday),
         ("_time", time),
-        ("_mach_absolute_time", |m| {
-            ret(m, cells(|c| c.started.elapsed().as_nanos() as u64))
-        }),
-        ("_nanosleep", |m| ret(m, 0)),
-        ("_usleep", |m| ret(m, 0)),
+        ("_mach_absolute_time", |m| ret(m, uptime_nanos())),
         ("_sysconf", sysconf),
         ("_getpagesize", |m| ret(m, PAGE_SIZE)),
         ("_getpid", |m| ret(m, 1)),
@@ -131,18 +212,6 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_strerror", strerror),
         ("_strerror_r", strerror_r),
         ("_backtrace", |m| ret(m, 0)),
-        ("__Unwind_RaiseException", unwind_raise),
-        ("__Unwind_Resume", |_| {
-            Err(Trap::Crash(
-                "C++ exception unwinding is not supported".into(),
-            ))
-        }),
-        ("__Unwind_DeleteException", unwind_delete),
-        ("__Unwind_GetIP", |m| ret(m, 0)),
-        ("__Unwind_GetLanguageSpecificData", |m| ret(m, 0)),
-        ("__Unwind_GetRegionStart", |m| ret(m, 0)),
-        ("__Unwind_SetGR", |_| Ok(())),
-        ("__Unwind_SetIP", |_| Ok(())),
     ]
 }
 
@@ -184,7 +253,7 @@ fn assert_rtn(m: &mut dyn Machine) -> Result<()> {
 }
 
 /// A pseudo-random 64-bit value. Not cryptographic.
-fn random() -> u64 {
+pub(crate) fn random() -> u64 {
     use std::hash::{BuildHasher, Hasher};
     thread_local! {
         static STATE: std::cell::Cell<u64> = std::cell::Cell::new({
@@ -342,23 +411,4 @@ fn strerror_r(m: &mut dyn Machine) -> Result<()> {
         mem::write(buf + c as u64, 0u8);
     }
     ret(m, if c < s.len() { 34 } else { 0 })
-}
-
-/// `_Unwind_RaiseException` finds no handler: cerise doesn't unwind, so
-/// `__cxa_throw` goes on to call `std::terminate`.
-fn unwind_raise(m: &mut dyn Machine) -> Result<()> {
-    const URC_END_OF_STACK: u64 = 5;
-    ret(m, URC_END_OF_STACK)
-}
-
-fn unwind_delete(m: &mut dyn Machine) -> Result<()> {
-    // struct _Unwind_Exception { u64 class; void (*cleanup)(int, _Unwind_Exception *); ... }
-    let exc = m.x(0);
-    // SAFETY: the caller passes an exception object.
-    let cleanup: u64 = unsafe { mem::read(exc + 8) };
-    if cleanup != 0 {
-        const URC_FOREIGN_EXCEPTION_CAUGHT: u64 = 1;
-        m.call(cleanup, &[URC_FOREIGN_EXCEPTION_CAUGHT, exc], &[])?;
-    }
-    Ok(())
 }

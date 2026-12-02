@@ -61,6 +61,18 @@ pub trait Machine {
     /// integer and floating-point arguments, and returns once it returns. The
     /// results are left in `x0`, `x1` and `d0`..`d3`.
     fn call(&mut self, addr: u64, x: &[u64], d: &[f64]) -> Result<()>;
+    /// Like [`Machine::call`], with more arguments on the stack: `stack`
+    /// is copied to the bottom of the caller's frame, where the callee finds
+    /// its stack arguments.
+    fn call_with_stack(&mut self, addr: u64, x: &[u64], d: &[f64], stack: &[u8]) -> Result<()> {
+        if stack.is_empty() {
+            self.call(addr, x, d)
+        } else {
+            Err(Trap::MissingFunction(
+                "calls with stack arguments on this machine".into(),
+            ))
+        }
+    }
     /// Makes the current host function end with a tail call to `addr`: the
     /// CPU continues there with the registers as they are, and that code
     /// returns straight to the host function's caller.

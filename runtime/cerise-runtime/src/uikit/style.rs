@@ -43,8 +43,8 @@ struct Classes {
     screen: Class,
 }
 
-thread_local! {
-    static CLASSES: std::cell::Cell<Option<Classes>> = const { std::cell::Cell::new(None) };
+crate::process_local! {
+    static CLASSES: crate::process::Cell<Option<Classes>> = const { crate::process::Cell::new(None) };
 }
 
 fn classes() -> Classes {
@@ -76,8 +76,8 @@ pub fn new_font(size: f64, weight: f64) -> Id {
 
 /// The main screen object.
 pub fn main_screen() -> Id {
-    thread_local! {
-        static SCREEN: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    crate::process_local! {
+        static SCREEN: crate::process::Cell<u64> = const { crate::process::Cell::new(0) };
     }
     SCREEN.with(|s| {
         if s.get() == 0 {
@@ -237,6 +237,26 @@ pub(crate) fn setup() {
     objc::add_class_method(screen, "mainScreen", screen_main);
     objc::add_method(screen, "bounds", screen_bounds_imp);
     objc::add_method(screen, "scale", screen_scale);
+    objc::add_method(screen, "nativeScale", screen_scale);
+    objc::add_method(screen, "nativeBounds", |m| {
+        let s = env::device().scale;
+        let b = screen_bounds();
+        ret_rect(m, Rect::new(0.0, 0.0, b.width * s, b.height * s))
+    });
+    objc::add_class_method(screen, "screens", |m| {
+        ret(m, foundation::array(&[main_screen()]))
+    });
+    objc::add_method(screen, "maximumFramesPerSecond", |m| ret(m, 60));
+    objc::add_method(screen, "brightness", |m| ret_f(m, 1.0));
+    objc::add_method(screen, "setBrightness:", |_| Ok(()));
+    objc::add_method(screen, "coordinateSpace", |m| {
+        let v = m.x(0);
+        ret(m, v)
+    });
+    objc::add_method(screen, "fixedCoordinateSpace", |m| {
+        let v = m.x(0);
+        ret(m, v)
+    });
 
     CLASSES.with(|c| {
         c.set(Some(Classes {

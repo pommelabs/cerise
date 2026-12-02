@@ -11,6 +11,8 @@ host code (runtime/), but these are compiled for arm64 iOS from source:
                                           (swift/overlays/), with their bodies
   usr/lib/libc++.1.dylib                  libc++ and libc++abi
   usr/lib/libc++abi.dylib                 (github.com/llvm/llvm-project)
+  usr/lib/system/libunwind.dylib          libunwind, which libSystem
+                                          re-exports on iOS
 
 The output is a folder laid out like the device's root file system. pomme
 loads from it when POMME_SYSTEM_ROOT names it.
@@ -109,6 +111,7 @@ class Build:
             "-DCMAKE_OSX_ARCHITECTURES=arm64", f"-DCMAKE_OSX_DEPLOYMENT_TARGET={DEPLOYMENT}",
             f"-DCMAKE_C_COMPILER={self.clang()}", f"-DCMAKE_CXX_COMPILER={self.clang(True)}",
             f"-DCMAKE_C_COMPILER_TARGET={TRIPLE}", f"-DCMAKE_CXX_COMPILER_TARGET={TRIPLE}",
+            f"-DCMAKE_ASM_COMPILER={self.clang()}", f"-DCMAKE_ASM_COMPILER_TARGET={TRIPLE}",
             f"-DCMAKE_AR={self.tc / 'bin/llvm-ar'}", f"-DCMAKE_RANLIB={self.tc / 'bin/llvm-ranlib'}",
             # Configure checks can't link for iOS before the libraries exist.
             "-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY",
@@ -138,10 +141,11 @@ class Build:
             shutil.rmtree(b)
         b.mkdir(parents=True)
         run([*self.cmake_common(), str(self.llvm_src / "runtimes"),
-             "-DLLVM_ENABLE_RUNTIMES=libcxx;libcxxabi",
+             "-DLLVM_ENABLE_RUNTIMES=libunwind;libcxx;libcxxabi",
              "-DLIBCXX_INCLUDE_TESTS=OFF", "-DLIBCXXABI_INCLUDE_TESTS=OFF",
              "-DLIBCXX_INCLUDE_BENCHMARKS=OFF", "-DLIBCXXABI_USE_LLVM_UNWINDER=OFF",
              "-DLIBCXX_ENABLE_STATIC=OFF", "-DLIBCXXABI_ENABLE_STATIC=OFF",
+             "-DLIBUNWIND_ENABLE_STATIC=OFF", "-DLIBUNWIND_INCLUDE_TESTS=OFF",
              # Apple's names, which apps and libswiftCore link against.
              "-DCMAKE_INSTALL_NAME_DIR=/usr/lib", "-DCMAKE_BUILD_WITH_INSTALL_NAME_DIR=ON",
              # These checks pass wrongly when nothing is linked; Apple
@@ -155,12 +159,28 @@ class Build:
         text = text.replace(" -Wl,-z,defs", "")
         # Apple's libc++abi is libc++abi.dylib, without the version.
         text = re.sub(r"(SONAME = libc\+\+abi)\.1\.dylib", r"\1.dylib", text)
+        # ld64.lld ignores -reexported_symbols_list, so libc++ would export
+        # none of libc++abi's symbols (operator new, the exception ABI, the
+        # type_info classes) as Apple's does. Re-export the whole library.
+        text = re.sub(r" -Wl,-reexported_symbols_list,\S+", "", text)
+        text = re.sub(r"^(  LINK_LIBRARIES = .*) lib/libc\+\+abi\.1\.0\.dylib ",
+                      r"\1 -Wl,-reexport_library,lib/libc++abi.1.0.dylib ", text, flags=re.M)
         ninja.write_text(text)
-        run(["ninja", "cxx", "cxxabi"], cwd=b)
+        # libunwind is part of libSystem on iOS: /usr/lib/system/libunwind.dylib.
+        # It finds images' unwind tables with _dyld_find_unwind_sections,
+        # which the SDK's libSystem stubs don't list yet; dyld binds it.
+        stanza = r"(build lib/libunwind\.1\.0\.dylib:.*(?:\n  .*)*?\n  {} = )"
+        text = re.sub(stanza.format("INSTALLNAME_DIR") + "/usr/lib/", r"\1/usr/lib/system/", text)
+        text = re.sub(stanza.format("LINK_FLAGS"), r"\1-Wl,-U,__dyld_find_unwind_sections ", text)
+        text = re.sub(r"(SONAME = libunwind)\.1\.dylib", r"\1.dylib", text)
+        ninja.write_text(text)
+        run(["ninja", "cxx", "cxxabi", "unwind"], cwd=b)
         lib = self.out / "usr/lib"
         lib.mkdir(parents=True, exist_ok=True)
         shutil.copy(b / "lib/libc++.1.0.dylib", lib / "libc++.1.dylib")
         shutil.copy(b / "lib/libc++abi.1.0.dylib", lib / "libc++abi.dylib")
+        (lib / "system").mkdir(exist_ok=True)
+        shutil.copy(b / "lib/libunwind.1.0.dylib", lib / "system/libunwind.dylib")
 
     def swift_core(self):
         step("Swift runtime and standard library")

@@ -60,12 +60,6 @@ fn functions() -> Vec<(&'static str, HostFn)> {
         ("_objc_autoreleasePoolPush", objc::objc_pool_push),
         ("_objc_autoreleasePoolPop", objc::objc_pool_pop),
         ("_objc_storeStrong", objc::objc_store_strong),
-        ("_objc_initWeak", objc::objc_init_weak),
-        ("_objc_storeWeak", objc::objc_init_weak),
-        ("_objc_loadWeakRetained", objc::objc_load_weak_retained),
-        ("_objc_destroyWeak", objc::objc_destroy_weak),
-        ("_objc_copyWeak", objc::objc_copy_weak),
-        ("_objc_moveWeak", objc::objc_move_weak),
         ("_objc_retainBlock", objc::objc_retain_block),
         ("_objc_getProperty", objc::objc_get_property),
         ("_objc_setProperty_atomic", objc::objc_set_property),
@@ -134,8 +128,8 @@ fn pointer_data(v: u64) -> u64 {
     p
 }
 
-thread_local! {
-    static TABLE: std::cell::OnceCell<HashMap<String, Export>> = const { std::cell::OnceCell::new() };
+crate::process_local! {
+    static TABLE: std::sync::OnceLock<HashMap<String, Export>> = const { std::sync::OnceLock::new() };
 }
 
 fn with_table<R>(f: impl FnOnce(&HashMap<String, Export>) -> R) -> R {
@@ -150,6 +144,11 @@ fn build() -> HashMap<String, Export> {
             .into_iter()
             .chain(objc::functions())
             .chain(crate::libsystem::functions())
+            .chain(crate::blocks::functions())
+            .chain(crate::dispatch::functions())
+            .chain(foundation::runloop::functions())
+            .chain(crate::quartzcore::functions())
+            .chain(uikit::accessibility::functions())
         {
             t.insert(
                 name.to_owned(),
@@ -161,6 +160,11 @@ fn build() -> HashMap<String, Export> {
             (
                 "___CFConstantStringClassReference",
                 foundation::constant_string_class(),
+            ),
+            ("___NSArray0__", pointer_data(foundation::empty_array())),
+            (
+                "___NSDictionary0__",
+                pointer_data(foundation::empty_dictionary()),
             ),
             ("_CGRectZero", rect_data(Rect::default())),
             ("_CGRectNull", rect_data(cg::NULL)),
@@ -182,7 +186,19 @@ fn build() -> HashMap<String, Export> {
                 pointer_data(uikit::app::role_string(uikit::app::ROLE_EXTERNAL_DISPLAY)),
             ),
         ];
-        for (name, addr) in data.into_iter().chain(crate::libsystem::data()) {
+        for (name, addr) in data
+            .into_iter()
+            .chain(crate::libsystem::data())
+            .chain(crate::blocks::data())
+            .chain(objc::exceptions_data())
+            .chain(crate::dispatch::data())
+            .chain(foundation::runloop::data())
+            .chain(foundation::exception::data())
+            .chain(foundation::value::data())
+            .chain(foundation::error::data())
+            .chain(foundation::urlsession::data())
+            .chain(crate::constants::data())
+        {
             t.insert(name.to_owned(), Export::Data(addr));
         }
         for name in objc::class_names() {

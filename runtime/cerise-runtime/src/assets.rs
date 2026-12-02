@@ -2,7 +2,7 @@
 //! banane's `assets-car` crate. `UIColor` and `UIImage` look up named assets
 //! here.
 
-use std::rc::Rc;
+use std::sync::Arc as Rc;
 use std::sync::Arc;
 
 use assets_car::{attr, Car};
@@ -13,9 +13,9 @@ use crate::graphics::{Bitmap, Color};
 /// Rendition idioms that apply on an iPhone: universal and phone.
 const IDIOMS: [u16; 2] = [0, 1];
 
-thread_local! {
+crate::process_local! {
     /// `None` until first read.
-    static CATALOG: std::cell::RefCell<Option<Option<Rc<Car>>>> = const { std::cell::RefCell::new(None) };
+    static CATALOG: crate::process::RefCell<Option<Option<Rc<Car>>>> = const { crate::process::RefCell::new(None) };
 }
 
 /// Forgets the catalog, for a new app.

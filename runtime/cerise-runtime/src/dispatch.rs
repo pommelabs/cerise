@@ -1,0 +1,1017 @@
+//! Grand Central Dispatch on real threads.
+//!
+//! Queues hold work items (blocks or function and context pairs). The main
+//! queue is drained by the main thread's run loop ([`drain_main`]). Other
+//! queues are drained by a pool of worker threads, which are app threads
+//! the front end starts: a serial queue runs one item at a time, in order;
+//! a concurrent queue runs as many at once as there are workers, and a
+//! barrier item runs alone. `dispatch_after` uses a timer thread, groups
+//! and semaphores are host counters with condition variables.
+//!
+//! Dispatch objects are Objective-C objects (`OS_dispatch_queue` and so
+//! on), as on iOS, so ARC can retain and release them.
+
+use std::collections::{BinaryHeap, HashMap, VecDeque};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, Instant};
+
+use cerise_abi::{HostFn, Machine, Result, Trap};
+
+use crate::libsystem::process::uptime_nanos;
+use crate::objc::{self, Class, Id};
+use crate::process::{self, ThreadStart, ThreadWork};
+use crate::{blocks, mem};
+
+const TIME_NOW: u64 = 0;
+const TIME_FOREVER: u64 = !0;
+
+/// Runtime code to run on a queue.
+pub(crate) type HostJob = Box<dyn FnOnce(&mut dyn Machine) -> Result<()> + Send>;
+
+/// One unit of work.
+enum Work {
+    /// A heap block, released after it runs.
+    Block(u64),
+    /// `f(context)`.
+    Function(u64, u64),
+    /// Runtime code (taken when it runs).
+    Host(Mutex<Option<HostJob>>),
+}
+
+impl Work {
+    fn run(&self, m: &mut dyn Machine) -> Result<()> {
+        match *self {
+            Work::Block(b) => {
+                if !cancelled(b) {
+                    // SAFETY: a block's invoke pointer is its third word.
+                    let invoke: u64 = unsafe { mem::read(b + 16) };
+                    m.call(invoke, &[b], &[])?;
+                }
+                Ok(())
+            }
+            Work::Function(f, ctx) => m.call(f, &[ctx], &[]),
+            Work::Host(ref job) => match job.lock().unwrap().take() {
+                Some(job) => job(m),
+                None => Ok(()),
+            },
+        }
+    }
+
+    fn finish(self, m: &mut dyn Machine) -> Result<()> {
+        if let Work::Block(b) = self {
+            blocks::release(m, b)?;
+        }
+        Ok(())
+    }
+}
+
+/// A queued item: the work, whether it's a barrier, and what to tell when
+/// it's done.
+struct Item {
+    work: Work,
+    barrier: bool,
+    group: Option<Arc<Group>>,
+    done: Option<Arc<Done>>,
+}
+
+#[derive(Default)]
+struct Done {
+    flag: Mutex<bool>,
+    cv: Condvar,
+}
+
+impl Done {
+    fn signal(&self) {
+        *self.flag.lock().unwrap() = true;
+        self.cv.notify_all();
+    }
+
+    /// Waits until signalled. Fails if the app ends meanwhile.
+    fn wait(&self) -> Result<()> {
+        let mut f = self.flag.lock().unwrap();
+        while !*f {
+            if process::ending() {
+                return Err(Trap::Exit(0));
+            }
+            f = self
+                .cv
+                .wait_timeout(f, Duration::from_millis(50))
+                .unwrap()
+                .0;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Kind {
+    Main,
+    Serial,
+    Concurrent,
+}
+
+#[derive(Default)]
+struct State {
+    items: VecDeque<Item>,
+    running: usize,
+    /// A serial queue has a drain scheduled or running.
+    scheduled: bool,
+    barrier_running: bool,
+}
+
+struct Queue {
+    id: Id,
+    kind: Kind,
+    label: u64,
+    state: Mutex<State>,
+    specific: Mutex<HashMap<u64, u64>>,
+    target: Mutex<Option<Id>>,
+}
+
+struct Group {
+    count: Mutex<i64>,
+    zero: Condvar,
+    notify: Mutex<Vec<(Id, Work)>>,
+}
+
+struct Semaphore {
+    value: Mutex<i64>,
+    cv: Condvar,
+}
+
+#[derive(Default)]
+struct Pool {
+    tasks: VecDeque<Arc<Queue>>,
+    idle: usize,
+    threads: usize,
+}
+
+#[derive(Default)]
+struct Registry {
+    queues: HashMap<Id, Arc<Queue>>,
+    groups: HashMap<Id, Arc<Group>>,
+    semaphores: HashMap<Id, Arc<Semaphore>>,
+    globals: HashMap<u64, Id>,
+    cancelled: std::collections::HashSet<u64>,
+}
+
+#[derive(Clone, Copy)]
+struct Classes {
+    queue: Class,
+    group: Class,
+    semaphore: Class,
+    main: Id,
+    concurrent_attr: u64,
+}
+
+crate::process_local! {
+    static REGISTRY: crate::process::RefCell<Registry> = crate::process::RefCell::new(Registry::default());
+    static POOL: (Mutex<Pool>, Condvar) = (Mutex::new(Pool::default()), Condvar::new());
+    static TIMERS: (Mutex<BinaryHeap<Timer>>, Condvar, Mutex<bool>) = (Mutex::new(BinaryHeap::new()), Condvar::new(), Mutex::new(false));
+    static CLASSES: crate::process::Cell<Option<Classes>> = const { crate::process::Cell::new(None) };
+}
+
+thread_local! {
+    /// The queues whose items this thread is running, innermost last.
+    static CURRENT: std::cell::RefCell<Vec<Id>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn classes() -> Classes {
+    CLASSES.with(|c| c.get()).expect("dispatch is set up")
+}
+
+fn queue(id: Id) -> Result<Arc<Queue>> {
+    REGISTRY
+        .with(|r| r.borrow().queues.get(&id).cloned())
+        .ok_or_else(|| Trap::Crash(format!("{id:#x} is not a dispatch queue")))
+}
+
+fn cancelled(block: u64) -> bool {
+    REGISTRY.with(|r| r.borrow().cancelled.contains(&block))
+}
+
+fn new_queue(cls: Class, kind: Kind, label: u64) -> Id {
+    let id = objc::create_instance(cls);
+    register_queue(id, kind, label);
+    id
+}
+
+fn register_queue(id: Id, kind: Kind, label: u64) {
+    let q = Arc::new(Queue {
+        id,
+        kind,
+        label,
+        state: Mutex::new(State::default()),
+        specific: Mutex::new(HashMap::new()),
+        target: Mutex::new(None),
+    });
+    REGISTRY.with(|r| r.borrow_mut().queues.insert(id, q));
+}
+
+/// Runs one item on this thread, as `queue` would.
+fn run_item(m: &mut dyn Machine, q: &Queue, item: Item) -> Result<()> {
+    CURRENT.with(|c| c.borrow_mut().push(q.id));
+    let token = objc::pool_push();
+    let result = item.work.run(m);
+    let popped = objc::pool_pop(m, token);
+    CURRENT.with(|c| c.borrow_mut().pop());
+    item.work.finish(m)?;
+    if let Some(done) = item.done {
+        done.signal();
+    }
+    if let Some(g) = item.group {
+        group_leave(m, &g)?;
+    }
+    result.and(popped)
+}
+
+/// Runs `job` on queue `q` (asynchronously, as `dispatch_async`).
+pub(crate) fn async_host(q: Id, job: HostJob) -> Result<()> {
+    enqueue(&queue(q)?, item(Work::Host(Mutex::new(Some(job)))));
+    Ok(())
+}
+
+/// A new dispatch queue for runtime use (retain count one).
+pub(crate) fn create_queue(serial: bool, label: &str) -> Id {
+    let kind = if serial {
+        Kind::Serial
+    } else {
+        Kind::Concurrent
+    };
+    new_queue(classes().queue, kind, mem::leak_cstr(label))
+}
+
+/// The main queue.
+pub(crate) fn main_queue() -> Id {
+    classes().main
+}
+
+fn enqueue(q: &Arc<Queue>, item: Item) {
+    let schedule = {
+        let mut s = q.state.lock().unwrap();
+        s.items.push_back(item);
+        match q.kind {
+            Kind::Main => {
+                crate::foundation::runloop::wake_main();
+                false
+            }
+            Kind::Serial => !std::mem::replace(&mut s.scheduled, true),
+            Kind::Concurrent => true,
+        }
+    };
+    if schedule {
+        submit(q.clone());
+    }
+}
+
+/// Runs the main queue's items that are waiting now. The main thread's
+/// run loop calls this each turn.
+pub fn drain_main(m: &mut dyn Machine) -> Result<()> {
+    let Some(c) = CLASSES.with(|c| c.get()) else {
+        return Ok(());
+    };
+    let q = queue(c.main)?;
+    let pending: Vec<Item> = q.state.lock().unwrap().items.drain(..).collect();
+    for item in pending {
+        run_item(m, &q, item)?;
+    }
+    Ok(())
+}
+
+/// Whether the main queue has work waiting.
+pub(crate) fn main_pending() -> bool {
+    CLASSES
+        .with(|c| c.get())
+        .and_then(|c| queue(c.main).ok())
+        .is_some_and(|q| !q.state.lock().unwrap().items.is_empty())
+}
+
+/// Drains a serial queue, or runs one item of a concurrent one.
+fn drain(m: &mut dyn Machine, q: &Arc<Queue>) -> Result<()> {
+    match q.kind {
+        Kind::Main => Ok(()),
+        Kind::Serial => loop {
+            let item = {
+                let mut s = q.state.lock().unwrap();
+                match s.items.pop_front() {
+                    Some(i) => i,
+                    None => {
+                        s.scheduled = false;
+                        return Ok(());
+                    }
+                }
+            };
+            run_item(m, q, item)?;
+        },
+        Kind::Concurrent => {
+            let item = {
+                let mut s = q.state.lock().unwrap();
+                if s.barrier_running {
+                    return Ok(());
+                }
+                match s.items.front() {
+                    None => return Ok(()),
+                    Some(i) if i.barrier && s.running > 0 => return Ok(()),
+                    Some(_) => {}
+                }
+                let item = s.items.pop_front().unwrap();
+                s.running += 1;
+                s.barrier_running = item.barrier;
+                item
+            };
+            let barrier = item.barrier;
+            let result = run_item(m, q, item);
+            let more = {
+                let mut s = q.state.lock().unwrap();
+                s.running -= 1;
+                if barrier {
+                    s.barrier_running = false;
+                }
+                s.items.len()
+            };
+            // Items held back by the barrier (or this one) can start now.
+            for _ in 0..more.min(if barrier { 64 } else { 1 }) {
+                submit(q.clone());
+            }
+            result
+        }
+    }
+}
+
+/// Asks the worker pool to drain `q`, starting a worker if none is idle.
+fn submit(q: Arc<Queue>) {
+    let start = POOL.with(|(pool, cv)| {
+        let mut p = pool.lock().unwrap();
+        p.tasks.push_back(q);
+        cv.notify_one();
+        let start = p.idle == 0 && p.threads < 64;
+        if start {
+            p.threads += 1;
+        }
+        start
+    });
+    if start {
+        let started = process::spawn(ThreadStart {
+            started: Box::new(crate::libsystem::thread::mark_secondary),
+            work: ThreadWork::Host(Box::new(worker)),
+        });
+        if !started {
+            POOL.with(|(pool, _)| pool.lock().unwrap().threads -= 1);
+        }
+    }
+}
+
+/// A worker thread: drains queues until it has been idle for a while.
+fn worker(m: &mut dyn Machine) -> Result<()> {
+    loop {
+        let task = POOL.with(|(pool, cv)| {
+            let mut p = pool.lock().unwrap();
+            let deadline = Instant::now() + Duration::from_secs(5);
+            loop {
+                if let Some(t) = p.tasks.pop_front() {
+                    return Some(t);
+                }
+                let now = Instant::now();
+                if process::ending() || now >= deadline {
+                    p.threads -= 1;
+                    return None;
+                }
+                p.idle += 1;
+                p = cv
+                    .wait_timeout(p, (deadline - now).min(Duration::from_millis(100)))
+                    .unwrap()
+                    .0;
+                p.idle -= 1;
+            }
+        });
+        match task {
+            Some(q) => drain(m, &q)?,
+            None => return Ok(()),
+        }
+    }
+}
+
+// ---- Timers ----------------------------------------------------------------
+
+struct Timer {
+    at: Instant,
+    queue: Id,
+    work: Work,
+}
+
+impl PartialEq for Timer {
+    fn eq(&self, other: &Self) -> bool {
+        self.at == other.at
+    }
+}
+impl Eq for Timer {}
+impl PartialOrd for Timer {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for Timer {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        // Earliest first in the max-heap.
+        other.at.cmp(&self.at)
+    }
+}
+
+// Work holds plain addresses; it moves between threads with the app.
+unsafe impl Send for Work {}
+
+fn add_timer(at: Instant, queue: Id, work: Work) {
+    let start = TIMERS.with(|(heap, cv, running)| {
+        heap.lock().unwrap().push(Timer { at, queue, work });
+        cv.notify_one();
+        !std::mem::replace(&mut *running.lock().unwrap(), true)
+    });
+    if start {
+        let p = process::current();
+        std::thread::Builder::new()
+            .name("dispatch timers".into())
+            .spawn(move || {
+                process::enter(p);
+                timer_thread();
+            })
+            .expect("starting the dispatch timer thread");
+    }
+}
+
+fn timer_thread() {
+    loop {
+        let due = TIMERS.with(|(heap, cv, _)| {
+            let mut h = heap.lock().unwrap();
+            loop {
+                if process::ending() {
+                    return None;
+                }
+                let now = Instant::now();
+                match h.peek() {
+                    Some(t) if t.at <= now => return h.pop(),
+                    Some(t) => {
+                        let wait = (t.at - now).min(Duration::from_millis(100));
+                        h = cv.wait_timeout(h, wait).unwrap().0;
+                    }
+                    None => h = cv.wait_timeout(h, Duration::from_millis(100)).unwrap().0,
+                }
+            }
+        });
+        let Some(t) = due else { return };
+        if let Ok(q) = queue(t.queue) {
+            enqueue(
+                &q,
+                Item {
+                    work: t.work,
+                    barrier: false,
+                    group: None,
+                    done: None,
+                },
+            );
+        }
+    }
+}
+
+/// A `dispatch_time_t` as an `Instant`, or None for "forever".
+fn deadline(when: u64) -> Option<Instant> {
+    match when {
+        TIME_FOREVER => None,
+        TIME_NOW => Some(Instant::now()),
+        // Wall-clock times have the top bit set (as negative values).
+        w if (w as i64) < 0 => {
+            let at = Duration::from_nanos(w.wrapping_neg());
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default();
+            Some(Instant::now() + at.saturating_sub(now))
+        }
+        w => Some(Instant::now() + Duration::from_nanos(w.saturating_sub(uptime_nanos()))),
+    }
+}
+
+// ---- The C API -------------------------------------------------------------
+
+fn ret(m: &mut dyn Machine, v: u64) -> Result<()> {
+    m.set_x(0, v);
+    Ok(())
+}
+
+fn item(work: Work) -> Item {
+    Item {
+        work,
+        barrier: false,
+        group: None,
+        done: None,
+    }
+}
+
+fn copied_block(m: &mut dyn Machine, block: u64) -> Result<Work> {
+    Ok(Work::Block(blocks::copy(m, block)?))
+}
+
+fn dispatch_async(m: &mut dyn Machine) -> Result<()> {
+    let (q, b) = (m.x(0), m.x(1));
+    let q = queue(q)?;
+    let w = copied_block(m, b)?;
+    enqueue(&q, item(w));
+    Ok(())
+}
+
+fn dispatch_async_f(m: &mut dyn Machine) -> Result<()> {
+    let (q, ctx, f) = (m.x(0), m.x(1), m.x(2));
+    enqueue(&queue(q)?, item(Work::Function(f, ctx)));
+    Ok(())
+}
+
+fn dispatch_barrier_async(m: &mut dyn Machine) -> Result<()> {
+    let (q, b) = (m.x(0), m.x(1));
+    let q = queue(q)?;
+    let w = copied_block(m, b)?;
+    enqueue(
+        &q,
+        Item {
+            barrier: true,
+            ..item(w)
+        },
+    );
+    Ok(())
+}
+
+/// Runs `work` on `q` and waits for it: inline for a concurrent queue, as
+/// the queue's next item for a serial one or the main queue.
+fn sync(m: &mut dyn Machine, q: Id, work: Work, barrier: bool) -> Result<()> {
+    let q = queue(q)?;
+    let on_q = CURRENT.with(|c| c.borrow().contains(&q.id));
+    let main_thread_main_q = q.kind == Kind::Main
+        && crate::libsystem::thread::is_main()
+        && CURRENT.with(|c| c.borrow().is_empty());
+    if q.kind == Kind::Main && crate::libsystem::thread::is_main() {
+        // Already on the main thread: the main queue's items run here.
+        if !main_thread_main_q && !on_q {
+            return Err(Trap::Crash(
+                "dispatch_sync to the main queue from the main thread deadlocks".into(),
+            ));
+        }
+    }
+    if (q.kind != Kind::Concurrent && on_q) || main_thread_main_q {
+        return Err(Trap::Crash(format!(
+            "dispatch_sync onto the queue it's running on ({:#x}) deadlocks",
+            q.id
+        )));
+    }
+    if q.kind == Kind::Concurrent && !barrier {
+        return run_item(m, &q, item(work));
+    }
+    let done = Arc::new(Done::default());
+    enqueue(
+        &q,
+        Item {
+            work,
+            barrier,
+            group: None,
+            done: Some(done.clone()),
+        },
+    );
+    done.wait()
+}
+
+fn dispatch_sync(m: &mut dyn Machine) -> Result<()> {
+    let (q, b) = (m.x(0), m.x(1));
+    // The caller waits, so the block outlives the call without a copy;
+    // copy anyway so finishing it releases nothing it doesn't own.
+    let w = copied_block(m, b)?;
+    sync(m, q, w, false)
+}
+
+fn dispatch_sync_f(m: &mut dyn Machine) -> Result<()> {
+    let (q, ctx, f) = (m.x(0), m.x(1), m.x(2));
+    sync(m, q, Work::Function(f, ctx), false)
+}
+
+fn dispatch_barrier_sync(m: &mut dyn Machine) -> Result<()> {
+    let (q, b) = (m.x(0), m.x(1));
+    let w = copied_block(m, b)?;
+    sync(m, q, w, true)
+}
+
+fn dispatch_after(m: &mut dyn Machine) -> Result<()> {
+    let (when, q, b) = (m.x(0), m.x(1), m.x(2));
+    let w = copied_block(m, b)?;
+    match deadline(when) {
+        Some(at) => add_timer(at, q, w),
+        // Never: the block never runs.
+        None => w.finish(m)?,
+    }
+    Ok(())
+}
+
+fn dispatch_after_f(m: &mut dyn Machine) -> Result<()> {
+    let (when, q, ctx, f) = (m.x(0), m.x(1), m.x(2), m.x(3));
+    if let Some(at) = deadline(when) {
+        add_timer(at, q, Work::Function(f, ctx));
+    }
+    Ok(())
+}
+
+fn dispatch_time(m: &mut dyn Machine) -> Result<()> {
+    let (when, delta) = (m.x(0), m.x(1) as i64);
+    let v = match when {
+        TIME_FOREVER => TIME_FOREVER,
+        TIME_NOW => (uptime_nanos() as i64).saturating_add(delta).max(1) as u64,
+        w if (w as i64) < 0 => {
+            // Wall clock, stored negated.
+            (w as i64).saturating_sub(delta).min(-1) as u64
+        }
+        w => (w as i64).saturating_add(delta).max(1) as u64,
+    };
+    ret(m, v)
+}
+
+fn dispatch_walltime(m: &mut dyn Machine) -> Result<()> {
+    let (spec, delta) = (m.x(0), m.x(1) as i64);
+    let base = if spec == 0 {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos() as i64
+    } else {
+        // SAFETY: the caller passes a struct timespec.
+        let (s, ns): (i64, i64) = unsafe { (mem::read(spec), mem::read(spec + 8)) };
+        s * 1_000_000_000 + ns
+    };
+    ret(m, (-(base.saturating_add(delta))).min(-1) as u64)
+}
+
+fn get_global_queue(m: &mut dyn Machine) -> Result<()> {
+    let identifier = m.x(0);
+    let existing = REGISTRY.with(|r| r.borrow().globals.get(&identifier).copied());
+    let id = match existing {
+        Some(id) => id,
+        None => {
+            let label = mem::leak_cstr(&format!("com.apple.root.qos-{identifier:#x}"));
+            // Global queues live for the whole run, as on iOS.
+            let id = objc::make_immortal(new_queue(classes().queue, Kind::Concurrent, label));
+            REGISTRY.with(|r| *r.borrow_mut().globals.entry(identifier).or_insert(id))
+        }
+    };
+    ret(m, id)
+}
+
+fn queue_create(m: &mut dyn Machine) -> Result<()> {
+    let (label, attr) = (m.x(0), m.x(1));
+    let kind = if attr != 0 && attr == classes().concurrent_attr {
+        Kind::Concurrent
+    } else {
+        Kind::Serial
+    };
+    let label = if label == 0 {
+        mem::leak_cstr("")
+    } else {
+        // SAFETY: the caller passes a C string, which iOS copies.
+        mem::leak_cstr(&unsafe { mem::cstr(label) })
+    };
+    let id = new_queue(classes().queue, kind, label);
+    ret(m, id)
+}
+
+fn queue_get_label(m: &mut dyn Machine) -> Result<()> {
+    let id = match m.x(0) {
+        // DISPATCH_CURRENT_QUEUE_LABEL
+        0 => CURRENT
+            .with(|c| c.borrow().last().copied())
+            .unwrap_or(classes().main),
+        q => q,
+    };
+    let label = queue(id).map(|q| q.label).unwrap_or(0);
+    ret(m, label)
+}
+
+fn queue_set_specific(m: &mut dyn Machine) -> Result<()> {
+    let (q, key, ctx) = (m.x(0), m.x(1), m.x(2));
+    let q = queue(q)?;
+    let mut s = q.specific.lock().unwrap();
+    if ctx == 0 {
+        s.remove(&key);
+    } else {
+        s.insert(key, ctx);
+    }
+    Ok(())
+}
+
+fn specific_of(q: Id, key: u64) -> u64 {
+    let mut id = q;
+    for _ in 0..16 {
+        let Ok(q) = queue(id) else { return 0 };
+        if let Some(&v) = q.specific.lock().unwrap().get(&key) {
+            return v;
+        }
+        let target = *q.target.lock().unwrap();
+        match target {
+            Some(t) => id = t,
+            None => return 0,
+        }
+    }
+    0
+}
+
+fn queue_get_specific(m: &mut dyn Machine) -> Result<()> {
+    let (q, key) = (m.x(0), m.x(1));
+    ret(m, specific_of(q, key))
+}
+
+fn get_specific(m: &mut dyn Machine) -> Result<()> {
+    let key = m.x(0);
+    let current = CURRENT
+        .with(|c| c.borrow().last().copied())
+        .or_else(|| crate::libsystem::thread::is_main().then(|| classes().main));
+    ret(m, current.map(|q| specific_of(q, key)).unwrap_or(0))
+}
+
+fn set_target_queue(m: &mut dyn Machine) -> Result<()> {
+    let (obj, target) = (m.x(0), m.x(1));
+    if let Ok(q) = queue(obj) {
+        *q.target.lock().unwrap() = (target != 0).then_some(target);
+    }
+    Ok(())
+}
+
+fn group_create(m: &mut dyn Machine) -> Result<()> {
+    let id = objc::create_instance(classes().group);
+    REGISTRY.with(|r| {
+        r.borrow_mut().groups.insert(
+            id,
+            Arc::new(Group {
+                count: Mutex::new(0),
+                zero: Condvar::new(),
+                notify: Mutex::new(Vec::new()),
+            }),
+        )
+    });
+    ret(m, id)
+}
+
+fn group(id: Id) -> Result<Arc<Group>> {
+    REGISTRY
+        .with(|r| r.borrow().groups.get(&id).cloned())
+        .ok_or_else(|| Trap::Crash(format!("{id:#x} is not a dispatch group")))
+}
+
+fn group_leave(_m: &mut dyn Machine, g: &Group) -> Result<()> {
+    let notify = {
+        let mut c = g.count.lock().unwrap();
+        *c -= 1;
+        if *c < 0 {
+            return Err(Trap::Crash("unbalanced dispatch_group_leave".into()));
+        }
+        if *c > 0 {
+            return Ok(());
+        }
+        g.zero.notify_all();
+        std::mem::take(&mut *g.notify.lock().unwrap())
+    };
+    for (q, work) in notify {
+        enqueue(&queue(q)?, item(work));
+    }
+    Ok(())
+}
+
+fn group_async(m: &mut dyn Machine) -> Result<()> {
+    let (g, q, b) = (m.x(0), m.x(1), m.x(2));
+    let g = group(g)?;
+    *g.count.lock().unwrap() += 1;
+    let w = copied_block(m, b)?;
+    enqueue(
+        &queue(q)?,
+        Item {
+            group: Some(g),
+            ..item(w)
+        },
+    );
+    Ok(())
+}
+
+fn group_notify(m: &mut dyn Machine) -> Result<()> {
+    let (g, q, b) = (m.x(0), m.x(1), m.x(2));
+    let g = group(g)?;
+    let w = copied_block(m, b)?;
+    let run_now = {
+        let c = g.count.lock().unwrap();
+        if *c == 0 {
+            true
+        } else {
+            g.notify.lock().unwrap().push((q, Work::Block(0)));
+            false
+        }
+    };
+    if run_now {
+        enqueue(&queue(q)?, item(w));
+    } else {
+        // Replace the placeholder pushed under the count's lock.
+        let mut n = g.notify.lock().unwrap();
+        if let Some(last) = n
+            .iter_mut()
+            .rev()
+            .find(|(_, w)| matches!(w, Work::Block(0)))
+        {
+            last.1 = w;
+        }
+    }
+    Ok(())
+}
+
+fn group_wait(m: &mut dyn Machine) -> Result<()> {
+    let (g, when) = (m.x(0), m.x(1));
+    let g = group(g)?;
+    let deadline = deadline(when);
+    let mut c = g.count.lock().unwrap();
+    while *c > 0 {
+        if process::ending() {
+            return Err(Trap::Exit(0));
+        }
+        let wait = match deadline {
+            Some(d) => {
+                let now = Instant::now();
+                if now >= d {
+                    return ret(m, 1);
+                }
+                (d - now).min(Duration::from_millis(50))
+            }
+            None => Duration::from_millis(50),
+        };
+        c = g.zero.wait_timeout(c, wait).unwrap().0;
+    }
+    drop(c);
+    ret(m, 0)
+}
+
+fn semaphore_create(m: &mut dyn Machine) -> Result<()> {
+    let value = m.x(0) as i64;
+    if value < 0 {
+        return ret(m, 0);
+    }
+    let id = objc::create_instance(classes().semaphore);
+    REGISTRY.with(|r| {
+        r.borrow_mut().semaphores.insert(
+            id,
+            Arc::new(Semaphore {
+                value: Mutex::new(value),
+                cv: Condvar::new(),
+            }),
+        )
+    });
+    ret(m, id)
+}
+
+fn semaphore(id: Id) -> Result<Arc<Semaphore>> {
+    REGISTRY
+        .with(|r| r.borrow().semaphores.get(&id).cloned())
+        .ok_or_else(|| Trap::Crash(format!("{id:#x} is not a dispatch semaphore")))
+}
+
+fn semaphore_wait(m: &mut dyn Machine) -> Result<()> {
+    let (s, when) = (m.x(0), m.x(1));
+    let s = semaphore(s)?;
+    let deadline = deadline(when);
+    let mut v = s.value.lock().unwrap();
+    while *v <= 0 {
+        if process::ending() {
+            return Err(Trap::Exit(0));
+        }
+        let wait = match deadline {
+            Some(d) => {
+                let now = Instant::now();
+                if now >= d {
+                    return ret(m, 1);
+                }
+                (d - now).min(Duration::from_millis(50))
+            }
+            None => Duration::from_millis(50),
+        };
+        v = s.cv.wait_timeout(v, wait).unwrap().0;
+    }
+    *v -= 1;
+    drop(v);
+    ret(m, 0)
+}
+
+fn semaphore_signal(m: &mut dyn Machine) -> Result<()> {
+    let s = semaphore(m.x(0))?;
+    *s.value.lock().unwrap() += 1;
+    s.cv.notify_one();
+    ret(m, 0)
+}
+
+fn dispatch_once(m: &mut dyn Machine) -> Result<()> {
+    // dispatch_once(predicate, block): dispatch_once_f with the block's
+    // invoke function and the block as context.
+    let (predicate, block) = (m.x(0), m.x(1));
+    // SAFETY: a block's invoke pointer is its third word.
+    let invoke: u64 = unsafe { mem::read(block + 16) };
+    crate::libsystem::thread::once(m, predicate, invoke, &[block])
+}
+
+fn block_create(m: &mut dyn Machine) -> Result<()> {
+    let b = m.x(1);
+    let c = blocks::copy(m, b)?;
+    ret(m, c)
+}
+
+fn block_cancel(m: &mut dyn Machine) -> Result<()> {
+    let b = m.x(0);
+    REGISTRY.with(|r| r.borrow_mut().cancelled.insert(b));
+    Ok(())
+}
+
+fn retain(m: &mut dyn Machine) -> Result<()> {
+    objc::retain(m.x(0));
+    Ok(())
+}
+
+fn release(m: &mut dyn Machine) -> Result<()> {
+    let o = m.x(0);
+    objc::release(m, o)
+}
+
+pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
+    vec![
+        ("_dispatch_async", dispatch_async),
+        ("_dispatch_async_f", dispatch_async_f),
+        ("_dispatch_barrier_async", dispatch_barrier_async),
+        ("_dispatch_sync", dispatch_sync),
+        ("_dispatch_sync_f", dispatch_sync_f),
+        ("_dispatch_barrier_sync", dispatch_barrier_sync),
+        ("_dispatch_after", dispatch_after),
+        ("_dispatch_after_f", dispatch_after_f),
+        ("_dispatch_time", dispatch_time),
+        ("_dispatch_walltime", dispatch_walltime),
+        ("_dispatch_get_global_queue", get_global_queue),
+        ("_dispatch_queue_create", queue_create),
+        ("_dispatch_queue_create_with_target", queue_create),
+        ("_dispatch_queue_attr_make_with_qos_class", |m| {
+            let a = m.x(0);
+            ret(m, a)
+        }),
+        (
+            "_dispatch_queue_attr_make_with_autorelease_frequency",
+            |m| {
+                let a = m.x(0);
+                ret(m, a)
+            },
+        ),
+        ("_dispatch_queue_get_label", queue_get_label),
+        ("_dispatch_queue_set_specific", queue_set_specific),
+        ("_dispatch_queue_get_specific", queue_get_specific),
+        ("_dispatch_get_specific", get_specific),
+        ("_dispatch_set_target_queue", set_target_queue),
+        ("_dispatch_group_create", group_create),
+        ("_dispatch_group_enter", |m| {
+            *group(m.x(0))?.count.lock().unwrap() += 1;
+            Ok(())
+        }),
+        ("_dispatch_group_leave", |m| {
+            let g = group(m.x(0))?;
+            group_leave(m, &g)
+        }),
+        ("_dispatch_group_async", group_async),
+        ("_dispatch_group_notify", group_notify),
+        ("_dispatch_group_wait", group_wait),
+        ("_dispatch_semaphore_create", semaphore_create),
+        ("_dispatch_semaphore_wait", semaphore_wait),
+        ("_dispatch_semaphore_signal", semaphore_signal),
+        ("_dispatch_once", dispatch_once),
+        ("_dispatch_block_create", block_create),
+        ("_dispatch_block_cancel", block_cancel),
+        ("_dispatch_retain", retain),
+        ("_dispatch_release", release),
+    ]
+}
+
+pub(crate) fn data() -> Vec<(&'static str, u64)> {
+    let c = classes();
+    vec![
+        ("__dispatch_main_q", c.main),
+        ("__dispatch_queue_attr_concurrent", c.concurrent_attr),
+    ]
+}
+
+/// Defines the dispatch classes and the main queue.
+pub(crate) fn setup(nsobject: Class) {
+    use objc::define_class;
+    let object = define_class("OS_dispatch_object", Some(nsobject), false);
+    let queue_cls = define_class("OS_dispatch_queue", Some(object), false);
+    let main_cls = define_class("OS_dispatch_queue_main", Some(queue_cls), false);
+    let group = define_class("OS_dispatch_group", Some(object), false);
+    let semaphore = define_class("OS_dispatch_semaphore", Some(object), false);
+    // The main queue lives as long as the app.
+    let main = objc::make_immortal(objc::create_instance(main_cls));
+    register_queue(main, Kind::Main, mem::leak_cstr("com.apple.main-thread"));
+    CLASSES.with(|c| {
+        c.set(Some(Classes {
+            queue: queue_cls,
+            group,
+            semaphore,
+            main,
+            concurrent_attr: mem::leak(16),
+        }))
+    });
+}
