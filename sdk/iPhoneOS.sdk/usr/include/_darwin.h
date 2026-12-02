@@ -49,7 +49,10 @@
 #include <os/availability.h>
 #include <os/base.h>
 #include <os/lock.h>
+#include <os/log.h>
 #include <os/object.h>
+#include <os/signpost.h>
+#include <os/trace_base.h>
 #include <poll.h>
 #include <pthread.h>
 #include <pthread/qos.h>
