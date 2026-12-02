@@ -360,7 +360,7 @@
 #define NS_CLASS_AVAILABLE_MAC(m)
 #define NS_CLASS_DEPRECATED(...)
 #define NS_CLASS_DEPRECATED_IOS(...)
-#define NS_EXTENSION_UNAVAILABLE(m) __attribute__((availability(app_extension, unavailable, message = m)))
+#define NS_EXTENSION_UNAVAILABLE(m) __attribute__((availability(ios_app_extension, unavailable, message = m)))
 #define NS_EXTENSION_UNAVAILABLE_IOS(m) NS_EXTENSION_UNAVAILABLE(m)
 #define NS_EXTENSION_UNAVAILABLE_MAC(m)
 #define NS_SWIFT_NAME(n) __attribute__((swift_name(#n)))

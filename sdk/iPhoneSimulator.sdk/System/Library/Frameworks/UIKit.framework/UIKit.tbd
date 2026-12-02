@@ -169,7 +169,8 @@ exports:
                        _UIKeyboardFrameEndUserInfoKey, _UIKeyboardIsLocalUserInfoKey,
                        _UIKeyboardWillChangeFrameNotification, _UIKeyboardWillHideNotification,
                        _UIKeyboardWillShowNotification, _UILayoutFittingCompressedSize,
-                       _UILayoutFittingExpandedSize, _UIMinimumKeepAliveTimeout,
+                       _UILayoutFittingExpandedSize, _UILocalNotificationDefaultSoundName,
+                       _UIMinimumKeepAliveTimeout,
                        _UIOffsetFromString, _UIOffsetZero, _UIPasteboardChangedNotification,
                        _UIPasteboardChangedTypesAddedKey, _UIPasteboardChangedTypesRemovedKey,
                        _UIPasteboardNameGeneral, _UIPasteboardOptionExpirationDate,
@@ -242,7 +243,8 @@ exports:
                        UIGraphicsRendererContext, UIGraphicsRendererFormat,
                        UIHoverGestureRecognizer, UIImage, UIImageConfiguration,
                        UIImageSymbolConfiguration, UIImageView, UIImpactFeedbackGenerator, UIKey,
-                       UIKeyCommand, UILabel, UILayoutGuide, UILongPressGestureRecognizer, UIMenu,
+                       UIKeyCommand, UILabel, UILayoutGuide, UILocalNotification,
+                       UILongPressGestureRecognizer, UIMenu,
                        UIMenuElement, UINavigationController, UINotificationFeedbackGenerator,
                        UIOpenURLContext, UIPanGestureRecognizer, UIPasteConfiguration,
                        UIPasteboard, UIPinchGestureRecognizer, UIPresentationController, UIPress,
@@ -256,6 +258,7 @@ exports:
                        UITableViewCell, UITapGestureRecognizer, UITextField, UITextInputMode,
                        UITextInputPasswordRules, UITextInputStringTokenizer, UITextPosition,
                        UITextRange, UITextSelectionRect, UITextView, UITouch, UITraitCollection,
+                       UIUserNotificationCategory, UIUserNotificationSettings,
                        UIVibrancyEffect, UIView, UIViewController, UIViewLayoutRegion,
                        UIVisualEffect, UIVisualEffectView, UIWindow, UIWindowScene ]
 ...

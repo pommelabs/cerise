@@ -83,6 +83,8 @@
 #import <UIKit/UIVibrancyEffect.h>
 #import <UIKit/UIVisualEffectView.h>
 #import <UIKit/UIUserActivity.h>
+#import <UIKit/UIUserNotificationSettings.h>
+#import <UIKit/UILocalNotification.h>
 #import <UIKit/UIApplication.h>
 #import <UIKit/UIScreen.h>
 #import <UIKit/UIWindow.h>

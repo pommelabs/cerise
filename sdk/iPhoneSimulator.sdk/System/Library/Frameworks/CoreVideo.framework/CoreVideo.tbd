@@ -1,0 +1,19 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+install-name:    '/System/Library/Frameworks/CoreVideo.framework/CoreVideo'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    symbols:         [ _CVBufferRelease, _CVBufferRetain, _CVImageBufferGetDisplaySize,
+                       _CVImageBufferGetEncodedSize, _CVPixelBufferCreate,
+                       _CVPixelBufferGetBaseAddress, _CVPixelBufferGetBaseAddressOfPlane,
+                       _CVPixelBufferGetBytesPerRow, _CVPixelBufferGetBytesPerRowOfPlane,
+                       _CVPixelBufferGetDataSize, _CVPixelBufferGetHeight,
+                       _CVPixelBufferGetHeightOfPlane, _CVPixelBufferGetPixelFormatType,
+                       _CVPixelBufferGetPlaneCount, _CVPixelBufferGetTypeID,
+                       _CVPixelBufferGetWidth, _CVPixelBufferGetWidthOfPlane,
+                       _CVPixelBufferIsPlanar, _CVPixelBufferLockBaseAddress,
+                       _CVPixelBufferRelease, _CVPixelBufferRetain,
+                       _CVPixelBufferUnlockBaseAddress ]
+...
