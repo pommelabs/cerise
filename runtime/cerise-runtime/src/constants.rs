@@ -96,10 +96,41 @@ const NAMED: &[&str] = &[
     // CoreText.
     "_kCTFontManagerRegisteredFontsChangedNotification",
     "_kCTFontVariationAttribute",
+    // Flutter's engine.
+    "_NSCurrentLocaleDidChangeNotification",
+    "_NSProcessInfoPowerStateDidChangeNotification",
+    "_NSProcessInfoThermalStateDidChangeNotification",
+    "_NSURLContentModificationDateKey",
+    "_NSURLIsExcludedFromBackupKey",
+    "_UIAccessibilityOnOffSwitchLabelsDidChangeNotification",
+    "_UIAccessibilitySpeakScreenStatusDidChangeNotification",
+    "_UIAccessibilitySpeechAttributeLanguage",
+    "_UIAccessibilitySpeechAttributeSpellOut",
+    "_UIAccessibilitySwitchControlStatusDidChangeNotification",
+    "_UIAccessibilityVideoAutoplayStatusDidChangeNotification",
+    "_UIApplicationLaunchOptionsShortcutItemKey",
+    "_UIApplicationLaunchOptionsSourceApplicationKey",
+    "_UIApplicationOpenURLOptionsAnnotationKey",
+    "_UIApplicationOpenURLOptionsEventAttributionKey",
+    "_UIApplicationOpenURLOptionsOpenInPlaceKey",
+    "_UIApplicationOpenURLOptionsSourceApplicationKey",
+    "_UISceneDidActivateNotification",
+    "_UISceneDidDisconnectNotification",
+    "_UISceneDidEnterBackgroundNotification",
+    "_UISceneWillConnectNotification",
+    "_UISceneWillDeactivateNotification",
+    "_UISceneWillEnterForegroundNotification",
+    "_UIScreenModeDidChangeNotification",
+    "_MTLCommandBufferEncoderInfoErrorKey",
 ];
 
 /// String constants with a value other than their name.
 const VALUED: &[(&str, &str)] = &[
+    // NSLocale components (the CFLocale keys they bridge to).
+    ("_NSLocaleCountryCode", "kCFLocaleCountryCodeKey"),
+    ("_NSLocaleLanguageCode", "kCFLocaleLanguageCodeKey"),
+    ("_NSLocaleScriptCode", "kCFLocaleScriptCodeKey"),
+    ("_NSLocaleVariantCode", "kCFLocaleVariantCodeKey"),
     // Attributed string keys.
     ("_NSAttachmentAttributeName", "NSAttachment"),
     ("_NSBackgroundColorAttributeName", "NSBackgroundColor"),
@@ -246,6 +277,7 @@ const VALUED: &[(&str, &str)] = &[
 
 /// `CGFloat` and `NSTimeInterval` constants.
 const DOUBLES: &[(&str, f64)] = &[
+    ("_UIViewNoIntrinsicMetric", -1.0),
     ("_UIFontWeightUltraLight", -0.8),
     ("_UIFontWeightThin", -0.6),
     ("_UIFontWeightLight", -0.4),
@@ -282,6 +314,8 @@ const INTEGERS: &[(&str, u64)] = &[
     ("_UIAccessibilityScreenChangedNotification", 1000),
     ("_UIAccessibilityLayoutChangedNotification", 1001),
     ("_UIAccessibilityAnnouncementNotification", 1008),
+    ("_UIAccessibilityPageScrolledNotification", 1009),
+    ("_UIBackgroundTaskInvalid", 0),
 ];
 
 fn cell(v: u64) -> u64 {

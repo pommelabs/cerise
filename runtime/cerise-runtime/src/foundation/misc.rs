@@ -261,6 +261,16 @@ fn setup_file_manager(nsobject: Class) {
             let d = v.map(|b| super::data::data(&b)).unwrap_or(0);
             ret(m, d)
         }),
+        ("createFileAtPath:contents:attributes:", |m| {
+            let (p, contents) = (path_arg(m, 2), m.x(3));
+            let bytes = if contents == 0 {
+                Vec::new()
+            } else {
+                super::data::bytes_of(contents)
+            };
+            let ok = p.is_some_and(|p| std::fs::write(p, bytes).is_ok());
+            ret(m, ok as u64)
+        }),
         (
             "createDirectoryAtPath:withIntermediateDirectories:attributes:error:",
             |m| {

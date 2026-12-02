@@ -124,6 +124,14 @@ pub(crate) fn environment() -> Vec<String> {
     out
 }
 
+/// The app's environment variable `name`, if set.
+pub(crate) fn env_var(name: &str) -> Option<String> {
+    let prefix = format!("{name}=");
+    environment()
+        .into_iter()
+        .find_map(|e| e.strip_prefix(&prefix).map(str::to_owned))
+}
+
 pub(super) fn data() -> Vec<(&'static str, u64)> {
     cells(|c| {
         vec![
