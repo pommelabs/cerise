@@ -81,13 +81,13 @@ pub fn new_color(c: Color) -> Id {
     obj
 }
 
-/// The face a font draws with. Only regular and bold ship; italics and
-/// other designs use them too.
+/// The face a font draws with: its weight at its optical size. Italics
+/// and other designs draw upright in the default design.
 pub fn face_of(f: &FontData) -> Face {
     if f.traits & TRAIT_BOLD != 0 {
-        Face::SystemBold
+        Face::system(crate::text::Weight::Bold, f.size)
     } else {
-        Face::for_weight(f.weight)
+        Face::for_weight(f.weight, f.size)
     }
 }
 
@@ -639,12 +639,6 @@ fn ret_new_font(m: &mut dyn Machine, f: FontData) -> Result<()> {
 }
 
 /// Height of a glyph's outline above the baseline, in points.
-fn glyph_top(face: Face, size: f64, c: char) -> f64 {
-    let font = crate::text::font(face);
-    let m = font.metrics(c, size as f32);
-    (m.height as f64 + m.ymin as f64).max(0.0)
-}
-
 #[derive(Default, Clone, Copy)]
 struct DescData(FontData);
 
@@ -829,11 +823,11 @@ pub(crate) fn setup_font(font: Class) {
         }),
         ("capHeight", |m| {
             let f = this_font(m);
-            ret_f(m, glyph_top(face_of(&f), f.size, 'H'))
+            ret_f(m, crate::text::cap_height(face_of(&f), f.size))
         }),
         ("xHeight", |m| {
             let f = this_font(m);
-            ret_f(m, glyph_top(face_of(&f), f.size, 'x'))
+            ret_f(m, crate::text::x_height(face_of(&f), f.size))
         }),
         ("fontWithSize:", |m| {
             let f = FontData {
@@ -863,7 +857,7 @@ pub(crate) fn setup_font(font: Class) {
             let f = this_font(m);
             let s = format!(
                 "<UICTFont> font-family: \"{SYSTEM_FAMILY}\"; font-weight: {}; font-style: {}; font-size: {:.2}pt",
-                if face_of(&f) == Face::SystemBold { "bold" } else { "normal" },
+                if face_of(&f).is_bold() { "bold" } else { "normal" },
                 if f.traits & TRAIT_ITALIC != 0 { "italic" } else { "normal" },
                 f.size
             );

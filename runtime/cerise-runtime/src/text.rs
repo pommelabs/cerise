@@ -2,8 +2,22 @@
 //!
 //! The system font is a stand-in: Inter (SIL Open Font License, see
 //! `fonts/Inter-LICENSE.txt`), because Apple's San Francisco fonts cannot be
-//! used. Metrics therefore differ from a real device, so text sizes and
-//! positions are close to, not identical with, iOS.
+//! used. Inter was chosen by measuring open-licence sans serifs against the
+//! widths iOS reports for the system font; it was the closest before any
+//! adjustment. To get closer:
+//!
+//! - Like San Francisco, text under 20 points uses the text optical size
+//!   and larger text the display one (Inter's `opsz` 14 and 32).
+//! - Four weights ship: regular, medium, semibold and bold, instanced
+//!   from Inter's variable font, with its pair kerning flattened into a
+//!   `kern` table for the Latin range.
+//! - Each size and weight gets the tracking that brings Inter's string
+//!   widths closest to the system font's, from [`TRACKING`].
+//! - Line metrics (ascender, descender, line height, cap and x heights)
+//!   use the system font's proportions.
+//!
+//! What remains are glyph shape differences: string widths are within
+//! about 1% on average of a device's, a few percent at worst (digits).
 
 pub mod layout;
 
@@ -14,48 +28,147 @@ use serde::Serialize;
 
 use crate::graphics::{Glyph, Size};
 
+/// A weight that ships as its own font file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Face {
-    SystemRegular,
-    SystemBold,
+pub enum Weight {
+    Regular,
+    Medium,
+    Semibold,
+    Bold,
 }
 
-impl Face {
-    /// The face used for a `UIFontWeight` value.
-    pub fn for_weight(weight: f64) -> Face {
-        // Semibold and heavier use the bold face until more weights ship.
-        if weight >= 0.3 {
-            Face::SystemBold
+impl Weight {
+    fn index(self) -> usize {
+        self as usize
+    }
+
+    /// The weight drawn for a `UIFontWeight` value. Lighter weights than
+    /// regular and heavier than bold use the nearest that ships.
+    pub fn for_value(weight: f64) -> Weight {
+        if weight < 0.115 {
+            Weight::Regular
+        } else if weight < 0.265 {
+            Weight::Medium
+        } else if weight < 0.35 {
+            Weight::Semibold
         } else {
-            Face::SystemRegular
+            Weight::Bold
         }
     }
 }
 
-static REGULAR: &[u8] = include_bytes!("../fonts/Inter-Regular.ttf");
-static BOLD: &[u8] = include_bytes!("../fonts/Inter-Bold.ttf");
+/// One font file: a weight at the text or display optical size.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+pub struct Face {
+    pub weight: Weight,
+    /// The display optical size, used from [`DISPLAY_SIZE`] points up.
+    pub display: bool,
+}
+
+/// The size from which the system font uses its display optical size.
+pub const DISPLAY_SIZE: f64 = 20.0;
+
+impl Face {
+    pub const REGULAR: Face = Face {
+        weight: Weight::Regular,
+        display: false,
+    };
+    pub const BOLD: Face = Face {
+        weight: Weight::Bold,
+        display: false,
+    };
+
+    /// The face the system font draws with at a weight and size.
+    pub fn system(weight: Weight, size: f64) -> Face {
+        Face {
+            weight,
+            display: size >= DISPLAY_SIZE,
+        }
+    }
+
+    /// The face used for a `UIFontWeight` value at a size.
+    pub fn for_weight(weight: f64, size: f64) -> Face {
+        Face::system(Weight::for_value(weight), size)
+    }
+
+    pub fn is_bold(self) -> bool {
+        matches!(self.weight, Weight::Semibold | Weight::Bold)
+    }
+
+    fn index(self) -> usize {
+        self.weight.index() + if self.display { 4 } else { 0 }
+    }
+}
+
+static FILES: [&[u8]; 8] = [
+    include_bytes!("../fonts/Inter-Regular.ttf"),
+    include_bytes!("../fonts/Inter-Medium.ttf"),
+    include_bytes!("../fonts/Inter-SemiBold.ttf"),
+    include_bytes!("../fonts/Inter-Bold.ttf"),
+    include_bytes!("../fonts/InterDisplay-Regular.ttf"),
+    include_bytes!("../fonts/InterDisplay-Medium.ttf"),
+    include_bytes!("../fonts/InterDisplay-SemiBold.ttf"),
+    include_bytes!("../fonts/InterDisplay-Bold.ttf"),
+];
 
 /// The font file for a face, for hosts that rasterise glyphs.
 pub fn font_data(face: Face) -> &'static [u8] {
-    match face {
-        Face::SystemRegular => REGULAR,
-        Face::SystemBold => BOLD,
-    }
+    FILES[face.index()]
 }
 
 /// The parsed font for a face.
 pub fn font(face: Face) -> &'static Font {
-    static FONTS: OnceLock<[Font; 2]> = OnceLock::new();
+    static FONTS: OnceLock<Vec<Font>> = OnceLock::new();
     let fonts = FONTS.get_or_init(|| {
-        let load =
-            |data: &[u8]| Font::from_bytes(data, FontSettings::default()).expect("bundled font");
-        [load(REGULAR), load(BOLD)]
+        FILES
+            .iter()
+            .map(|data| Font::from_bytes(*data, FontSettings::default()).expect("bundled font"))
+            .collect()
     });
-    match face {
-        Face::SystemRegular => &fonts[0],
-        Face::SystemBold => &fonts[1],
-    }
+    &fonts[face.index()]
+}
+
+/// Tracking in ems, by size, for regular, medium, semibold and bold:
+/// what brings Inter's widths (with its kerning) closest to the system
+/// font's, fitted to widths measured on iOS 27.2.
+const TRACKING: [(f64, [f64; 4]); 9] = [
+    (11.0, [0.0031, 0.0102, 0.0141, 0.0213]),
+    (12.0, [-0.0028, 0.0044, 0.0082, 0.0154]),
+    (13.0, [-0.0086, -0.0015, 0.0024, 0.0096]),
+    (15.0, [-0.0184, -0.0113, -0.0074, -0.0002]),
+    (17.0, [-0.0281, -0.0210, -0.0171, -0.0100]),
+    (20.0, [0.0011, 0.0045, 0.0045, 0.0079]),
+    (22.0, [-0.0042, -0.0006, -0.0003, 0.0033]),
+    (28.0, [-0.0050, -0.0009, -0.0002, 0.0039]),
+    (34.0, [-0.0074, -0.0033, -0.0027, 0.0015]),
+];
+
+/// The tracking added after each glyph of `face` at `size`, in points.
+/// Interpolated between measured sizes within one optical size, and held
+/// at the nearest measured size beyond them.
+pub fn tracking(face: Face, size: f64) -> f64 {
+    let w = face.weight.index();
+    let rows: Vec<(f64, f64)> = TRACKING
+        .iter()
+        .filter(|(s, _)| (*s >= DISPLAY_SIZE) == face.display)
+        .map(|(s, t)| (*s, t[w]))
+        .collect();
+    let em = match rows.iter().position(|&(s, _)| s >= size) {
+        Some(0) => rows[0].1,
+        None => rows[rows.len() - 1].1,
+        Some(i) => {
+            let ((s0, t0), (s1, t1)) = (rows[i - 1], rows[i]);
+            t0 + (t1 - t0) * (size - s0) / (s1 - s0)
+        }
+    };
+    em * size
+}
+
+/// The horizontal advance of glyph `id` of `face` at `size`, tracking
+/// included.
+pub fn advance(face: Face, size: f64, id: u16) -> f64 {
+    font(face).metrics_indexed(id, size as f32).advance_width as f64 + tracking(face, size)
 }
 
 /// Vertical metrics of a face at a size, in points.
@@ -66,15 +179,33 @@ pub struct LineMetrics {
     pub line_height: f64,
 }
 
-pub fn line_metrics(face: Face, size: f64) -> LineMetrics {
-    let m = font(face)
-        .horizontal_line_metrics(size as f32)
-        .expect("horizontal font");
+/// The system font's ascender, descender, cap height and, per weight, its
+/// x-height for the text and display optical sizes, in ems.
+const ASCENDER: f64 = 0.9522;
+const DESCENDER: f64 = 0.2412;
+const CAP_HEIGHT: f64 = 0.7046;
+const X_HEIGHT: [[f64; 4]; 2] = [
+    [0.5264, 0.5303, 0.5337, 0.5376],
+    [0.5078, 0.5137, 0.5176, 0.5234],
+];
+
+/// The system font's line metrics: no leading, so the line height is the
+/// ascender plus the descender.
+pub fn line_metrics(_face: Face, size: f64) -> LineMetrics {
+    let (ascent, descent) = (ASCENDER * size, DESCENDER * size);
     LineMetrics {
-        ascent: m.ascent as f64,
-        descent: -m.descent as f64,
-        line_height: (m.ascent - m.descent + m.line_gap) as f64,
+        ascent,
+        descent,
+        line_height: ascent + descent,
     }
+}
+
+pub fn cap_height(_face: Face, size: f64) -> f64 {
+    CAP_HEIGHT * size
+}
+
+pub fn x_height(face: Face, size: f64) -> f64 {
+    X_HEIGHT[face.display as usize][face.weight.index()] * size
 }
 
 /// A line of laid-out text, with glyph x positions from 0 and y = 0 on the baseline.
@@ -97,7 +228,7 @@ pub fn shape_line(face: Face, size: f64, text: &str) -> Line {
             x += font.horizontal_kern_indexed(p, id, px).unwrap_or(0.0) as f64;
         }
         glyphs.push(Glyph { id, x, y: 0.0 });
-        x += font.metrics_indexed(id, px).advance_width as f64;
+        x += advance(face, size, id);
         prev = Some(id);
     }
     Line { glyphs, width: x }
@@ -150,8 +281,8 @@ mod tests {
 
     #[test]
     fn bold_text_is_wider_than_regular() {
-        let regular = shape_line(Face::SystemRegular, 28.0, "Hello, world");
-        let bold = shape_line(Face::SystemBold, 28.0, "Hello, world");
+        let regular = shape_line(Face::REGULAR, 28.0, "Hello, world");
+        let bold = shape_line(Face::BOLD, 28.0, "Hello, world");
         assert!(bold.width > regular.width);
         assert!(
             regular.width > 100.0 && regular.width < 250.0,
@@ -162,7 +293,33 @@ mod tests {
 
     #[test]
     fn wraps_at_spaces() {
-        let lines = wrap(Face::SystemRegular, 17.0, "one two three four", 60.0, 0);
+        let lines = wrap(Face::REGULAR, 17.0, "one two three four", 60.0, 0);
         assert!(lines.len() > 1);
+    }
+
+    /// Widths the system font gives on iOS, which the tracking table is
+    /// fitted to.
+    #[test]
+    fn widths_follow_the_system_font() {
+        let cases = [
+            (
+                Weight::Regular,
+                17.0,
+                "The quick brown fox jumps over the lazy dog",
+                338.954,
+            ),
+            (Weight::Bold, 28.0, "Hello from Swift", 209.077),
+            (Weight::Regular, 12.0, "WELCOME TO REACT NATIVE", 167.959),
+            (Weight::Semibold, 22.0, "Hello, world", 116.848),
+        ];
+        for (w, size, text, want) in cases {
+            let got = shape_line(Face::system(w, size), size, text).width;
+            assert!(
+                (got / want - 1.0).abs() < 0.025,
+                "{text} at {size}: {got} vs {want}"
+            );
+        }
+        let m = line_metrics(Face::REGULAR, 17.0);
+        assert!((m.line_height - 20.287).abs() < 0.01);
     }
 }
