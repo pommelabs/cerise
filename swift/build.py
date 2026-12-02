@@ -48,11 +48,26 @@ TBD_TARGETS = {"iPhoneOS.sdk": ["arm64-ios"],
 # as an Xcode 27.2 build of conformance's hello-swift links it).
 OVERLAYS = [
     ("ObjectiveC", "973.1.0"),
+    # Has CGFloat (moved from CoreGraphics in iOS 14).
+    ("CoreFoundation", "120.100.0"),
     # Client-only: every declaration is inlined into the app, so there is no
     # library to link (Xcode-built apps don't link libswiftCoreGraphics).
     ("CoreGraphics", None),
     ("Foundation", "1.0.0"),
     ("UIKit", "1.0.0"),
+]
+
+# Swift-only frameworks written for cerise, in swift/frameworks/<Module>/:
+# (module, current version of the OS framework as an Xcode 27.2 build of
+# conformance's hello-swiftui links it, the overlay it must be built after,
+# the framework that apps link for it). They go in
+# System/Library/Frameworks/<Module>.framework, like Apple's.
+FRAMEWORKS = [
+    # The UIKit overlay uses its ColorResource and ImageResource.
+    ("DeveloperToolsSupport", "24.20.2", "Foundation", "DeveloperToolsSupport"),
+    # SwiftUI re-exports SwiftUICore, and apps link SwiftUI only.
+    ("SwiftUICore", None, "UIKit", "SwiftUI"),
+    ("SwiftUI", "8.1.13", "UIKit", "SwiftUI"),
 ]
 
 # The -D conditions the Swift CMake build passes when building the standard
@@ -213,19 +228,27 @@ class Builder:
         shutil.rmtree(self.build / "module-cache" / stem, ignore_errors=True)
         return stage
 
-    def compile(self, stage, triple, stem, module, files, flags, link_name, install_name):
+    def compile(self, stage, triple, stem, module, files, flags, link_name, install_name,
+                framework=False):
         out = self.build / "out" / stem / module
         if out.exists():
             shutil.rmtree(out)
         out.mkdir(parents=True)
-        mod_dir = stage / "usr/lib/swift" / f"{module}.swiftmodule"
+        if framework:
+            mod_dir = (stage / "System/Library/Frameworks" / f"{module}.framework" / "Modules"
+                       / f"{module}.swiftmodule")
+        else:
+            mod_dir = stage / "usr/lib/swift" / f"{module}.swiftmodule"
         mod_dir.mkdir(parents=True, exist_ok=True)
         cmd = [
             str(self.swiftc), "-target", f"{triple.replace('-apple-ios', '-apple-ios' + DEPLOYMENT)}",
             "-sdk", str(stage), "-resource-dir", str(self.rdir),
             "-module-cache-path", str(self.build / "module-cache" / stem),
             "-module-name", module,
-            *(["-module-link-name", link_name] if link_name else []),
+            # A Swift module in a framework autolinks `-framework <Module>`
+            # by itself (ModuleFile::collectLinkLibraries); a link name
+            # would add a `-l` the linker can't find.
+            *(["-module-link-name", link_name] if link_name and not framework else []),
             "-swift-version", "5", "-O", "-wmo", "-parse-as-library",
             "-enable-library-evolution", "-library-level", "api",
             "-runtime-compatibility-version", "none",
@@ -279,15 +302,31 @@ class Builder:
              "-enable-experimental-feature", "Extern", *features, *self.avail,
              "-Xfrontend", "-swift-async-frame-pointer=always"],
             "swift_Concurrency", "/usr/lib/swift/libswift_Concurrency.dylib")
+        def build_framework(module, linked):
+            print(f"  {stem}: {module} framework", flush=True)
+            fw = stage / "System/Library/Frameworks" / f"{module}.framework"
+            if fw.exists():
+                shutil.rmtree(fw)
+            files = sorted((ROOT / "swift/frameworks" / module).glob("*.swift"))
+            tbds[module] = self.compile(
+                stage, triple, stem, module, files, [], linked,
+                f"/System/Library/Frameworks/{linked}.framework/{linked}", framework=True)
+
         for module, version in OVERLAYS:
             print(f"  {stem}: {module} overlay", flush=True)
             files = sorted((ROOT / "swift/overlays" / module).glob("*.swift"))
             extra = ["-Xfrontend", "-disable-objc-attr-requires-foundation-module"] \
                 if module == "ObjectiveC" else []
+            # Declarations that need modules cerise's runtime doesn't have yet;
+            # see overlays/UIKit/Resources.swift.
+            extra += ["-D", "CERISE_SDK_INTERFACE"]
             tbds[module] = self.compile(
                 stage, triple, stem, module, files, extra,
                 f"swift{module}" if version else None,
                 f"/usr/lib/swift/libswift{module}.dylib")
+            for fw, _, after, linked in FRAMEWORKS:
+                if after == module:
+                    build_framework(fw, linked)
         return stage, tbds
 
 
@@ -376,9 +415,46 @@ def main():
         for key, (lib, cur, extra, classes) in libs.items():
             text = merge_tbds([r[1][key] for _, r in mine], targets, cur, extra, classes)
             (dest / f"lib{lib}.tbd").write_text(text)
+        frameworks = ROOT / "sdk" / sdk_name / "System/Library/Frameworks"
+        for module, version, _, _ in FRAMEWORKS:
+            fw = frameworks / f"{module}.framework"
+            if fw.exists():
+                shutil.rmtree(fw)
+            (fw / "Modules" / f"{module}.swiftmodule").mkdir(parents=True)
+            if version:
+                # The framework's own symbols and those of the modules it
+                # re-exports (whose link name is this framework).
+                parts = [m for m, _, _, linked in FRAMEWORKS if linked == module]
+                text = merge_tbds([r[1][m] for m in parts for _, r in mine], targets, version)
+                # @_originallyDefinedIn(module: "SwiftUI", iOS 18.0) makes
+                # the compiler hide SwiftUICore's symbols before iOS 18
+                # ($ld$hide$os...), when they were in SwiftUI. Here they are
+                # in SwiftUI, so they must not be hidden.
+                d = json.loads(text)
+                for group in d["main_library"]["exported_symbols"]:
+                    for kind in group.values():
+                        for k, names in kind.items():
+                            kind[k] = [n for n in names if not n.startswith("$ld$hide$")]
+                text = json.dumps(d, indent=1, sort_keys=True) + "\n"
+            else:
+                # A module whose symbols another framework exports. Its
+                # module still autolinks this framework, so give the linker
+                # a library with no symbols: never referenced, it gets no
+                # load command, as apps built with Xcode have none.
+                d = json.loads(merge_tbds([r[1][module] for _, r in mine], targets, "1.0.0"))
+                lib = d["main_library"]
+                lib["install_names"] = [
+                    {"name": f"/System/Library/Frameworks/{module}.framework/{module}"}]
+                lib["exported_symbols"] = []
+                text = json.dumps(d, indent=1, sort_keys=True) + "\n"
+            (fw / f"{module}.tbd").write_text(text)
         for (_, _, stem), (stage, _) in mine:
-            for mod in sorted((stage / "usr/lib/swift").glob("*.swiftmodule")):
-                out = dest / mod.name
+            mods = [(m, dest / m.name)
+                    for m in sorted((stage / "usr/lib/swift").glob("*.swiftmodule"))]
+            mods += [(stage / "System/Library/Frameworks" / f"{m}.framework/Modules/{m}.swiftmodule",
+                      frameworks / f"{m}.framework/Modules/{m}.swiftmodule")
+                     for m, _, _, _ in FRAMEWORKS]
+            for mod, out in mods:
                 out.mkdir(exist_ok=True)
                 for f in mod.glob(f"{stem}.*swiftinterface"):
                     text = f.read_text()

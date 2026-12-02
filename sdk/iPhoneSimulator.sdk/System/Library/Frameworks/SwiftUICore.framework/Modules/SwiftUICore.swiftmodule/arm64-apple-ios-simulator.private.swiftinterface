@@ -1,0 +1,82 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name SwiftUICore
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Swift
+import _Concurrency
+import _SwiftConcurrencyShims
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public struct _GraphValue<Value> : Swift::Equatable {
+  public static func == (lhs: SwiftUICore::_GraphValue<Value>, rhs: SwiftUICore::_GraphValue<Value>) -> Swift::Bool
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public struct _ViewInputs {
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public struct _ViewOutputs {
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public struct _ViewListInputs {
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public struct _ViewListOutputs {
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public struct _ViewListCountInputs {
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+@_Concurrency::MainActor @preconcurrency public protocol View {
+  associatedtype Body : SwiftUICore::View
+  @SwiftUICore::ViewBuilder @_Concurrency::MainActor @preconcurrency var body: Self.Body { get }
+  nonisolated static func _makeView(view: SwiftUICore::_GraphValue<Self>, inputs: SwiftUICore::_ViewInputs) -> SwiftUICore::_ViewOutputs
+  nonisolated static func _makeViewList(view: SwiftUICore::_GraphValue<Self>, inputs: SwiftUICore::_ViewListInputs) -> SwiftUICore::_ViewListOutputs
+  nonisolated static func _viewListCount(inputs: SwiftUICore::_ViewListCountInputs) -> Swift::Int?
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+@_functionBuilder public struct ViewBuilder {
+  @_alwaysEmitIntoClient public static func buildBlock<Content>(_ content: Content) -> Content where Content : SwiftUICore::View { content }
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public protocol ShapeStyle : Swift::Sendable {
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public protocol _FormatSpecifiable : Swift::Equatable {
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public protocol PrimitiveButtonStyle {
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public protocol DynamicProperty {
+  mutating func update()
+}
+@available(iOS 14.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+@_Concurrency::MainActor @preconcurrency public protocol Scene {
+  associatedtype Body : SwiftUICore::Scene
+  @SwiftUICore::SceneBuilder @_Concurrency::MainActor @preconcurrency var body: Self.Body { get }
+}
+@available(iOS 14.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+@_functionBuilder public struct SceneBuilder {
+  public static func buildBlock<Content>(_ content: Content) -> Content where Content : SwiftUICore::Scene
+  @_alwaysEmitIntoClient public static func buildExpression<Content>(_ content: Content) -> Content where Content : SwiftUICore::Scene { content }
+}
+@available(iOS 14.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+@_Concurrency::MainActor @preconcurrency public protocol App {
+  associatedtype Body : SwiftUICore::Scene
+  @SwiftUICore::SceneBuilder @_Concurrency::MainActor @preconcurrency var body: Self.Body { get }
+  @_Concurrency::MainActor @preconcurrency init()
+}

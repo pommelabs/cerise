@@ -40,6 +40,40 @@ in, so people who build apps never need to run it.
 
   `CoreGraphics` is client-only: everything in it is inlined into the app, so
   it has no `.tbd` and apps don't link a library for it, as with Xcode.
+
+  `CGFloat` is the frozen struct iOS has, `CoreGraphics.CGFloat`, declared in
+  the `CoreFoundation` overlay with `@_originallyDefinedIn(module:
+  "CoreGraphics", iOS 14.0)` as on iOS. It is adapted from
+  swift-corelibs-foundation's `CGFloat.swift` (Apache License 2.0). The Clang
+  importer maps the C typedef `CGFloat` to it, so APIs that take one mangle as
+  on iOS.
+
+  Overlays are compiled with `-D CERISE_SDK_INTERFACE`. Declarations that need
+  modules the runtime doesn't build yet (such as UIKit's
+  `UIColor(resource:)`, which needs DeveloperToolsSupport) sit behind it, so
+  they reach the interface but not `swift/build-runtime.py`'s libraries.
+- **Swift-only frameworks** (`DeveloperToolsSupport`, `SwiftUICore`,
+  `SwiftUI`) are written here, in `swift/frameworks/<Module>/`, from Apple's
+  public documentation. They go in `System/Library/Frameworks/<Module>.framework`
+  like Apple's, with a `.tbd` and `Modules/<Module>.swiftmodule`. A Swift
+  module in a framework autolinks `-framework <Module>`, so these have no
+  `-module-link-name`.
+
+  SwiftUI re-exports SwiftUICore, as on iOS 18 and later. The protocols that
+  must be resilient across modules (`View`, `App`, `Scene`, `ShapeStyle` and
+  others) live in SwiftUICore with `@_originallyDefinedIn(module: "SwiftUI",
+  iOS 18.0)`, so their symbols carry SwiftUI's name, and `SwiftUI.tbd`
+  exports them. `SwiftUICore.tbd` exports nothing: it is only there for the
+  autolink, and the linker drops it because nothing uses it. Apps built with
+  Xcode load SwiftUI and DeveloperToolsSupport only.
+
+  SwiftUI covers Xcode's app template so far (conformance's
+  `apps/hello-swiftui`). Its `#Preview` macro is
+  `#externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")`,
+  which banane provides as a compiler plugin. Declarations are resilient and
+  not inlinable, so apps import functions where Apple's inlinable bodies
+  would be inlined; the symbols an app imports are otherwise the same as an
+  Xcode build's (see `apps/hello-swiftui/reference/` in conformance).
 - **API notes** next to the framework headers (`Foundation.apinotes`,
   `CoreGraphics.apinotes`) tell the importer how to present C and
   Objective-C declarations in Swift: `NSString` as `String`, `NSBundle` as
@@ -99,12 +133,13 @@ cerise implements as host code (`runtime/cerise-runtime/src/libsystem/`).
 
 - The overlays cover what conformance apps use so far: `ObjCBool`,
   `Selector`, `NSObject`'s `Equatable` and `Hashable` conformances,
-  String/Array/Dictionary/Set bridging, and `UIApplicationMain`/`@main`. In
-  particular, `CGFloat` is still a `typealias` for `Double`, not Apple's
-  `CoreGraphics.CGFloat` struct. That works in source, but any overlay API
-  that takes a `CGFloat` would have the wrong symbol name.
-- No `Darwin`, `Dispatch`, `CoreFoundation` or `CoreGraphics` overlays, and no
-  `_StringProcessing` (regex literals).
+  String/Array/Dictionary/Set bridging, `CGFloat`, and
+  `UIApplicationMain`/`@main`.
+- SwiftUI, SwiftUICore and DeveloperToolsSupport are interfaces only: the
+  system root has no libraries for them yet, so SwiftUI apps build but don't
+  run in pomme.
+- No `Darwin` or `Dispatch` overlays, and no `_StringProcessing` (regex
+  literals).
 - No back-deployment libraries (`libswiftCompatibility56.a` and others),
   which the Swift driver links for deployment targets before iOS 15.4. Builds
   must pass `-runtime-compatibility-version none` for now, so apps run on

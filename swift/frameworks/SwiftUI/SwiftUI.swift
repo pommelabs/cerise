@@ -1,0 +1,646 @@
+// SwiftUI: the declarations apps compile against.
+//
+// Written for cerise from Apple's public documentation
+// (developer.apple.com/documentation/swiftui). Names, argument labels,
+// generic signatures and which declarations are protocols, structs or enums
+// were checked against the symbols an Xcode 27.2 build of conformance's
+// hello-swiftui imports (apps/hello-swiftui/reference/xcode-27.2/), so that
+// an app built against cerise links against the same SwiftUI symbols. Bodies
+// are cerise's own and stop the app with a message: cerise has no SwiftUI
+// runtime yet.
+//
+// On iOS, many SwiftUI types are defined in SwiftUICore and re-exported by
+// SwiftUI, but their symbols all carry the SwiftUI module name, so one
+// module describes them here.
+//
+// ABI notes:
+// - Types are resilient (not @frozen). Apple has frozen a few (Text, Color,
+//   Image, ...); a client reaches a frozen type's metadata directly, but the
+//   accessor that resilient access uses is exported for every type, so
+//   resilient access is always correct, while a guessed frozen layout would
+//   not be.
+// - Modifiers are ordinary functions returning `some View`. Apple's are
+//   often @inlinable, and an optimized app then inlines them; calling them
+//   instead links the same exported functions.
+// - Helpers that Apple emits into the client (@_alwaysEmitIntoClient), and
+//   whose own symbols therefore don't exist in SwiftUI, are the same here:
+//   for example `ShapeStyle.tint` calls `TintShapeStyle.init()`.
+
+// As on iOS, importing SwiftUI also imports UIKit (and through it Foundation
+// and CoreGraphics, whose CGFloat members such as `.infinity` apps use) and
+// DeveloperToolsSupport (for asset symbols such as `Color(.brand)`).
+@_exported import SwiftUICore
+@_exported import DeveloperToolsSupport
+@_spi(Cerise) import DeveloperToolsSupport
+@_exported import UIKit
+@_exported import CoreGraphics
+
+internal func _unimplemented(_ what: String = #function) -> Never {
+  fatalError("cerise: SwiftUI \(what) is not implemented")
+}
+
+// MARK: - View
+
+
+
+@available(iOS 13.0, *)
+extension View {
+  nonisolated public static func _makeView(view: _GraphValue<Self>, inputs: _ViewInputs) -> _ViewOutputs {
+    _unimplemented()
+  }
+  nonisolated public static func _makeViewList(view: _GraphValue<Self>, inputs: _ViewListInputs) -> _ViewListOutputs {
+    _unimplemented()
+  }
+  nonisolated public static func _viewListCount(inputs: _ViewListCountInputs) -> Int? {
+    _unimplemented()
+  }
+}
+
+@available(iOS 13.0, *)
+extension Never: View {
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+/// A view that shows nothing.
+@available(iOS 13.0, *)
+public struct EmptyView: View {
+  nonisolated public init() {}
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+/// A view made of several views, as a tuple.
+@available(iOS 13.0, *)
+public struct TupleView<T>: View {
+  public var value: T
+  public init(_ value: T) { self.value = value }
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+@available(iOS 13.0, *)
+extension ViewBuilder {
+  @_alwaysEmitIntoClient
+  public static func buildExpression<Content: View>(_ content: Content) -> Content { content }
+
+  @_alwaysEmitIntoClient
+  public static func buildBlock() -> EmptyView { EmptyView() }
+
+  @_alwaysEmitIntoClient
+  public static func buildBlock<C0: View, C1: View>(_ c0: C0, _ c1: C1) -> TupleView<(C0, C1)> {
+    TupleView((c0, c1))
+  }
+
+  @_alwaysEmitIntoClient
+  public static func buildBlock<C0: View, C1: View, C2: View>(
+    _ c0: C0, _ c1: C1, _ c2: C2
+  ) -> TupleView<(C0, C1, C2)> {
+    TupleView((c0, c1, c2))
+  }
+
+  @_alwaysEmitIntoClient
+  public static func buildBlock<C0: View, C1: View, C2: View, C3: View>(
+    _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3
+  ) -> TupleView<(C0, C1, C2, C3)> {
+    TupleView((c0, c1, c2, c3))
+  }
+
+  @_alwaysEmitIntoClient
+  public static func buildBlock<C0: View, C1: View, C2: View, C3: View, C4: View>(
+    _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4
+  ) -> TupleView<(C0, C1, C2, C3, C4)> {
+    TupleView((c0, c1, c2, c3, c4))
+  }
+
+  @_alwaysEmitIntoClient
+  public static func buildBlock<C0: View, C1: View, C2: View, C3: View, C4: View, C5: View>(
+    _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5
+  ) -> TupleView<(C0, C1, C2, C3, C4, C5)> {
+    TupleView((c0, c1, c2, c3, c4, c5))
+  }
+
+  @_alwaysEmitIntoClient
+  public static func buildBlock<C0: View, C1: View, C2: View, C3: View, C4: View, C5: View, C6: View>(
+    _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5, _ c6: C6
+  ) -> TupleView<(C0, C1, C2, C3, C4, C5, C6)> {
+    TupleView((c0, c1, c2, c3, c4, c5, c6))
+  }
+
+  @_alwaysEmitIntoClient
+  public static func buildBlock<C0: View, C1: View, C2: View, C3: View, C4: View, C5: View, C6: View, C7: View>(
+    _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5, _ c6: C6, _ c7: C7
+  ) -> TupleView<(C0, C1, C2, C3, C4, C5, C6, C7)> {
+    TupleView((c0, c1, c2, c3, c4, c5, c6, c7))
+  }
+
+  @_alwaysEmitIntoClient
+  public static func buildBlock<C0: View, C1: View, C2: View, C3: View, C4: View, C5: View, C6: View, C7: View, C8: View>(
+    _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5, _ c6: C6, _ c7: C7, _ c8: C8
+  ) -> TupleView<(C0, C1, C2, C3, C4, C5, C6, C7, C8)> {
+    TupleView((c0, c1, c2, c3, c4, c5, c6, c7, c8))
+  }
+
+  @_alwaysEmitIntoClient
+  public static func buildBlock<C0: View, C1: View, C2: View, C3: View, C4: View, C5: View, C6: View, C7: View, C8: View, C9: View>(
+    _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5, _ c6: C6, _ c7: C7, _ c8: C8, _ c9: C9
+  ) -> TupleView<(C0, C1, C2, C3, C4, C5, C6, C7, C8, C9)> {
+    TupleView((c0, c1, c2, c3, c4, c5, c6, c7, c8, c9))
+  }
+}
+
+// MARK: - Layout values
+
+/// The edges of a rectangle.
+@available(iOS 13.0, *)
+public enum Edge: Int8, CaseIterable, Hashable, Sendable {
+  case top, leading, bottom, trailing
+
+  /// A set of edges.
+  public struct Set: OptionSet, Sendable {
+    public typealias Element = Edge.Set
+    public let rawValue: Int8
+    public init(rawValue: Int8) { self.rawValue = rawValue }
+    public init(_ e: Edge) { self.init(rawValue: 1 << e.rawValue) }
+
+    public static let top = Edge.Set(.top)
+    public static let leading = Edge.Set(.leading)
+    public static let bottom = Edge.Set(.bottom)
+    public static let trailing = Edge.Set(.trailing)
+    public static let all: Edge.Set = [.top, .leading, .bottom, .trailing]
+    public static let horizontal: Edge.Set = [.leading, .trailing]
+    public static let vertical: Edge.Set = [.top, .bottom]
+  }
+}
+
+/// How views line up horizontally.
+@available(iOS 13.0, *)
+public struct HorizontalAlignment: Equatable {
+  internal let key: Int
+  public static let leading = HorizontalAlignment(key: 0)
+  public static let center = HorizontalAlignment(key: 1)
+  public static let trailing = HorizontalAlignment(key: 2)
+}
+
+/// How views line up vertically.
+@available(iOS 13.0, *)
+public struct VerticalAlignment: Equatable {
+  internal let key: Int
+  public static let top = VerticalAlignment(key: 0)
+  public static let center = VerticalAlignment(key: 1)
+  public static let bottom = VerticalAlignment(key: 2)
+}
+
+/// How views line up in both directions.
+@available(iOS 13.0, *)
+public struct Alignment: Equatable {
+  public var horizontal: HorizontalAlignment
+  public var vertical: VerticalAlignment
+
+  public init(horizontal: HorizontalAlignment, vertical: VerticalAlignment) {
+    self.horizontal = horizontal
+    self.vertical = vertical
+  }
+
+  public static let center = Alignment(horizontal: .center, vertical: .center)
+  public static let leading = Alignment(horizontal: .leading, vertical: .center)
+  public static let trailing = Alignment(horizontal: .trailing, vertical: .center)
+  public static let top = Alignment(horizontal: .center, vertical: .top)
+  public static let bottom = Alignment(horizontal: .center, vertical: .bottom)
+  public static let topLeading = Alignment(horizontal: .leading, vertical: .top)
+  public static let topTrailing = Alignment(horizontal: .trailing, vertical: .top)
+  public static let bottomLeading = Alignment(horizontal: .leading, vertical: .bottom)
+  public static let bottomTrailing = Alignment(horizontal: .trailing, vertical: .bottom)
+}
+
+// MARK: - Stacks
+
+/// A view that arranges its children in a vertical line.
+@available(iOS 13.0, *)
+public struct VStack<Content: View>: View {
+  internal var content: Content
+  public init(
+    alignment: HorizontalAlignment = .center, spacing: CGFloat? = nil,
+    @ViewBuilder content: () -> Content
+  ) {
+    self.content = content()
+  }
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+// MARK: - Text
+
+/// A key for looking up a localized string, made from a string literal.
+@available(iOS 13.0, *)
+public struct LocalizedStringKey: Equatable, ExpressibleByStringInterpolation {
+  internal var key: String
+
+  public init(_ value: String) { self.key = value }
+  public init(stringLiteral value: String) { self.key = value }
+  public init(stringInterpolation: StringInterpolation) { self.key = stringInterpolation.key }
+
+  /// Builds a key and its arguments from an interpolated string literal.
+  public struct StringInterpolation: StringInterpolationProtocol {
+    internal var key: String
+    internal var arguments: [Any] = []
+
+    public init(literalCapacity: Int, interpolationCount: Int) { self.key = "" }
+
+    public mutating func appendLiteral(_ literal: String) {
+      for c in literal { key += c == "%" ? "%%" : String(c) }
+    }
+
+    public mutating func appendInterpolation(_ string: String) {
+      key += "%@"
+      arguments.append(string)
+    }
+
+    public mutating func appendInterpolation<T>(_ value: T, specifier: String)
+      where T: _FormatSpecifiable
+    {
+      key += specifier
+      arguments.append(value)
+    }
+
+    @_alwaysEmitIntoClient
+    public mutating func appendInterpolation<T>(_ value: T) where T: _FormatSpecifiable {
+      appendInterpolation(value, specifier: _formatSpecifier(T.self))
+    }
+  }
+}
+
+
+@available(iOS 13.0, *)
+extension Int: _FormatSpecifiable {}
+@available(iOS 13.0, *)
+extension Int8: _FormatSpecifiable {}
+@available(iOS 13.0, *)
+extension Int16: _FormatSpecifiable {}
+@available(iOS 13.0, *)
+extension Int32: _FormatSpecifiable {}
+@available(iOS 13.0, *)
+extension Int64: _FormatSpecifiable {}
+@available(iOS 13.0, *)
+extension UInt: _FormatSpecifiable {}
+@available(iOS 13.0, *)
+extension UInt8: _FormatSpecifiable {}
+@available(iOS 13.0, *)
+extension UInt16: _FormatSpecifiable {}
+@available(iOS 13.0, *)
+extension UInt32: _FormatSpecifiable {}
+@available(iOS 13.0, *)
+extension UInt64: _FormatSpecifiable {}
+@available(iOS 13.0, *)
+extension Float: _FormatSpecifiable {}
+@available(iOS 13.0, *)
+extension Double: _FormatSpecifiable {}
+
+/// The format specifier for an interpolated value of type `T`.
+@available(iOS 13.0, *)
+@_alwaysEmitIntoClient @usableFromInline
+internal func _formatSpecifier<T>(_ type: T.Type) -> String {
+  switch type {
+  case is Int.Type, is Int64.Type: return "%lld"
+  case is Int8.Type, is Int16.Type, is Int32.Type: return "%d"
+  case is UInt.Type, is UInt64.Type: return "%llu"
+  case is UInt8.Type, is UInt16.Type, is UInt32.Type: return "%u"
+  case is Float.Type, is Double.Type: return "%lf"
+  default: return "%@"
+  }
+}
+
+/// A font.
+@available(iOS 13.0, *)
+public struct Font: Hashable, Sendable {
+  internal let style: Int
+
+  public static let largeTitle = Font(style: 0)
+  public static let title = Font(style: 1)
+  public static let headline = Font(style: 4)
+  public static let subheadline = Font(style: 5)
+  public static let body = Font(style: 6)
+  public static let callout = Font(style: 7)
+  public static let footnote = Font(style: 8)
+  public static let caption = Font(style: 9)
+}
+
+/// A view that shows read-only text.
+@available(iOS 13.0, *)
+public struct Text: Equatable, Sendable {
+  internal var storage: String
+
+  public init(
+    _ key: LocalizedStringKey, tableName: String? = nil, bundle: Bundle? = nil,
+    comment: StaticString? = nil
+  ) {
+    self.storage = key.key
+  }
+
+  public init(verbatim content: String) {
+    self.storage = content
+  }
+
+  @_disfavoredOverload
+  public init<S: StringProtocol>(_ content: S) {
+    self.storage = String(content)
+  }
+
+  public func font(_ font: Font?) -> Text { self }
+
+  @available(iOS 17.0, *)
+  public func foregroundStyle<S: ShapeStyle>(_ style: S) -> Text { self }
+}
+
+@available(iOS 13.0, *)
+extension Text: View {
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+// MARK: - Images
+
+/// A view that shows an image.
+@available(iOS 13.0, *)
+public struct Image: Equatable, Sendable {
+  internal let name: String
+
+  public init(systemName: String) { self.name = systemName }
+
+  public init(_ name: String, bundle: Bundle? = nil) { self.name = name }
+
+  @available(iOS 17.0, *)
+  public init(_ resource: ImageResource) { self.name = "" }
+
+  /// The size of an image relative to the text around it.
+  public enum Scale: Hashable, Sendable {
+    case small, medium, large
+  }
+}
+
+@available(iOS 13.0, *)
+extension Image: View {
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+// MARK: - Colors and shape styles
+
+
+/// A color.
+@available(iOS 13.0, *)
+public struct Color: Hashable, Sendable {
+  internal let value: Int
+
+  @available(iOS 17.0, *)
+  public init(_ resource: ColorResource) { self.value = 0 }
+
+  public init(_ name: String, bundle: Bundle? = nil) { self.value = 0 }
+
+  public func opacity(_ opacity: Double) -> Color { self }
+}
+
+@available(iOS 13.0, *)
+extension Color: ShapeStyle {}
+
+@available(iOS 13.0, *)
+extension Color: View {
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+/// The app's tint color.
+@available(iOS 15.0, *)
+public struct TintShapeStyle: ShapeStyle {
+  public init() {}
+}
+
+@available(iOS 15.0, *)
+extension ShapeStyle where Self == TintShapeStyle {
+  @_alwaysEmitIntoClient
+  public static var tint: TintShapeStyle { TintShapeStyle() }
+}
+
+/// The primary, secondary, ... levels of the current foreground style.
+@available(iOS 15.0, *)
+public struct HierarchicalShapeStyle: ShapeStyle {
+  internal let level: UInt32
+
+  public static let primary = HierarchicalShapeStyle(level: 0)
+  public static let secondary = HierarchicalShapeStyle(level: 1)
+  public static let tertiary = HierarchicalShapeStyle(level: 2)
+  public static let quaternary = HierarchicalShapeStyle(level: 3)
+}
+
+@available(iOS 15.0, *)
+extension ShapeStyle where Self == HierarchicalShapeStyle {
+  @_alwaysEmitIntoClient
+  public static var primary: HierarchicalShapeStyle { HierarchicalShapeStyle.primary }
+  @_alwaysEmitIntoClient
+  public static var secondary: HierarchicalShapeStyle { HierarchicalShapeStyle.secondary }
+  @_alwaysEmitIntoClient
+  public static var tertiary: HierarchicalShapeStyle { HierarchicalShapeStyle.tertiary }
+  @_alwaysEmitIntoClient
+  public static var quaternary: HierarchicalShapeStyle { HierarchicalShapeStyle.quaternary }
+}
+
+// MARK: - Buttons
+
+/// A control that runs an action when tapped.
+@available(iOS 13.0, *)
+public struct Button<Label: View>: View {
+  internal var label: Label
+  internal var action: () -> Void
+
+  @preconcurrency
+  public init(action: @escaping @MainActor () -> Void, @ViewBuilder label: () -> Label) {
+    self.label = label()
+    self.action = { _unimplemented("Button action") }
+  }
+
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+@available(iOS 13.0, *)
+extension Button where Label == Text {
+  @preconcurrency
+  public init(_ titleKey: LocalizedStringKey, action: @escaping @MainActor () -> Void) {
+    self.label = Text(titleKey)
+    self.action = { _unimplemented("Button action") }
+  }
+}
+
+
+/// The prominent bordered style.
+@available(iOS 15.0, *)
+public struct BorderedProminentButtonStyle: PrimitiveButtonStyle {
+  public init() {}
+}
+
+@available(iOS 15.0, *)
+extension PrimitiveButtonStyle where Self == BorderedProminentButtonStyle {
+  @_alwaysEmitIntoClient
+  public static var borderedProminent: BorderedProminentButtonStyle {
+    BorderedProminentButtonStyle()
+  }
+}
+
+// MARK: - Modifiers
+
+@available(iOS 13.0, *)
+extension View {
+  nonisolated public func padding(_ edges: Edge.Set = .all, _ length: CGFloat? = nil) -> some View {
+    EmptyView()
+  }
+
+  nonisolated public func padding(_ length: CGFloat) -> some View {
+    EmptyView()
+  }
+
+  nonisolated public func frame(
+    width: CGFloat? = nil, height: CGFloat? = nil, alignment: Alignment = .center
+  ) -> some View {
+    EmptyView()
+  }
+
+  nonisolated public func frame(
+    minWidth: CGFloat? = nil, idealWidth: CGFloat? = nil, maxWidth: CGFloat? = nil,
+    minHeight: CGFloat? = nil, idealHeight: CGFloat? = nil, maxHeight: CGFloat? = nil,
+    alignment: Alignment = .center
+  ) -> some View {
+    EmptyView()
+  }
+
+  nonisolated public func imageScale(_ scale: Image.Scale) -> some View {
+    EmptyView()
+  }
+
+  nonisolated public func font(_ font: Font?) -> some View {
+    EmptyView()
+  }
+
+  @available(iOS 15.0, *)
+  nonisolated public func foregroundStyle<S: ShapeStyle>(_ style: S) -> some View {
+    EmptyView()
+  }
+
+  @available(iOS 15.0, *)
+  nonisolated public func background<S: ShapeStyle>(
+    _ style: S, ignoresSafeAreaEdges edges: Edge.Set = .all
+  ) -> some View {
+    EmptyView()
+  }
+
+  nonisolated public func buttonStyle<S: PrimitiveButtonStyle>(_ style: S) -> some View {
+    EmptyView()
+  }
+}
+
+// MARK: - State
+
+
+/// A value that SwiftUI stores for a view and watches for changes.
+@available(iOS 13.0, *)
+@propertyWrapper
+public struct State<Value>: DynamicProperty {
+  internal var _value: Value
+
+  public init(wrappedValue value: Value) { self._value = value }
+  public init(initialValue value: Value) { self._value = value }
+
+  public var wrappedValue: Value {
+    get { _value }
+    nonmutating set { _unimplemented("State.wrappedValue.set") }
+  }
+
+  public var projectedValue: Binding<Value> { _unimplemented() }
+}
+
+@available(iOS 13.0, *)
+extension State where Value: ExpressibleByNilLiteral {
+  public init() { self._value = nil }
+}
+
+/// A two-way connection to a value stored elsewhere.
+@available(iOS 13.0, *)
+@propertyWrapper
+@dynamicMemberLookup
+public struct Binding<Value> {
+  internal var get: () -> Value
+  internal var set: (Value) -> Void
+
+  public init(get: @escaping () -> Value, set: @escaping (Value) -> Void) {
+    self.get = get
+    self.set = set
+  }
+
+  public static func constant(_ value: Value) -> Binding<Value> {
+    Binding(get: { value }, set: { _ in })
+  }
+
+  public var wrappedValue: Value {
+    get { get() }
+    nonmutating set { set(newValue) }
+  }
+
+  public var projectedValue: Binding<Value> { self }
+
+  public subscript<Subject>(dynamicMember keyPath: WritableKeyPath<Value, Subject>) -> Binding<Subject> {
+    _unimplemented()
+  }
+}
+
+@available(iOS 13.0, *)
+extension DynamicProperty {
+  public mutating func update() {}
+}
+
+// MARK: - Apps and scenes
+
+
+@available(iOS 14.0, *)
+extension Never: Scene {}
+
+
+/// A scene with a window for each of its views.
+@available(iOS 14.0, *)
+public struct WindowGroup<Content: View>: Scene {
+  internal var content: Content
+
+  public init(@ViewBuilder content: () -> Content) {
+    self.content = content()
+  }
+
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+
+@available(iOS 14.0, *)
+extension App {
+  @MainActor @preconcurrency
+  public static func main() {
+    _unimplemented("App.main")
+  }
+}
+
+// MARK: - Previews
+
+@available(iOS 17.0, *)
+extension Preview {
+  public init(
+    _ name: String? = nil, traits: PreviewTrait<Preview.ViewTraits>...,
+    body: @escaping @MainActor () -> any View
+  ) {
+    self.init(_name: name, _content: { _unimplemented("Preview") })
+  }
+}
+
+/// Makes a preview of the view the closure returns, which Xcode shows next
+/// to the source. banane expands it with its own macro plugin.
+@available(iOS 17.0, *)
+@freestanding(declaration)
+public macro Preview(
+  _ name: String? = nil, body: @escaping @MainActor () -> any View
+) = #externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")
