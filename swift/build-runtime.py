@@ -9,6 +9,9 @@ host code (runtime/), but these are compiled for arm64 iOS from source:
                                           library (github.com/swiftlang/swift)
   usr/lib/swift/libswift<Overlay>.dylib   cerise's Swift overlays
                                           (swift/overlays/), with their bodies
+  System/Library/Frameworks/<F>.framework the Swift-only frameworks
+                                          (swift/frameworks/): SwiftUI and
+                                          DeveloperToolsSupport
   usr/lib/libc++.1.dylib                  libc++ and libc++abi
   usr/lib/libc++abi.dylib                 (github.com/llvm/llvm-project)
   usr/lib/system/libunwind.dylib          libunwind, which libSystem
@@ -80,6 +83,21 @@ OVERLAY_LINKS = {
     "Intents": ["-lobjc", "-framework", "Foundation", "-framework", "Intents",
                 "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],
 }
+
+# Swift-only frameworks with a library in the system root, in dependency
+# order: (framework, the modules compiled into its library, what it links).
+# SwiftUI's library holds SwiftUICore too: on iOS, SwiftUI re-exports
+# SwiftUICore, and apps link SwiftUI's install name for both (see
+# FRAMEWORKS in build.py).
+RUNTIME_FRAMEWORKS = [
+    ("DeveloperToolsSupport", ["DeveloperToolsSupport"],
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
+    ("SwiftUI", ["SwiftUICore", "SwiftUI"],
+     ["-lobjc", "-framework", "Foundation", "-framework", "UIKit", "-framework", "CoreGraphics",
+      "-framework", "DeveloperToolsSupport",
+      "-framework", "QuartzCore", "-lswiftFoundation", "-lswiftUIKit", "-lswiftCoreGraphics",
+      "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftDispatch", "-lswiftDarwin"]),
+]
 
 run = sdk_build.run
 
@@ -269,6 +287,41 @@ class Build:
                  # `if #available` calls __isPlatformVersionAtLeast.
                  self.builtins])
 
+    def frameworks(self):
+        rd = sdk_build.resource_dir(self.tc, self.dir)
+        b = self.dir / "frameworks"
+        mods = b / "modules"
+        mods.mkdir(parents=True, exist_ok=True)
+        for framework, modules, links in RUNTIME_FRAMEWORKS:
+            objs = []
+            for module in modules:
+                step(f"{module} framework")
+                files = sorted((ROOT / "swift/frameworks" / module).glob("*.swift"))
+                obj = b / f"{module}.o"
+                run([str(self.tc / "bin/swiftc"), "-target", TRIPLE, "-sdk", str(self.sdk),
+                     "-resource-dir", str(rd), "-module-cache-path", str(b / "module-cache"),
+                     # This folder's modules (with their bodies) come before
+                     # the SDK's interfaces.
+                     "-I", str(mods),
+                     "-module-name", module, "-swift-version", "5", "-O", "-wmo",
+                     "-parse-as-library", "-enable-library-evolution",
+                     "-runtime-compatibility-version", "none",
+                     "-disable-autolinking-runtime-compatibility-dynamic-replacements",
+                     "-Xfrontend", "-disable-autolinking-runtime-compatibility-concurrency",
+                     # The modules of one library don't link each other.
+                     *[a for m in modules if m != module
+                       for a in ("-Xfrontend", "-disable-autolink-framework", "-Xfrontend", m)],
+                     "-emit-module", "-emit-module-path", str(mods / f"{module}.swiftmodule"),
+                     "-c", "-o", str(obj), *map(str, files)])
+                objs.append(str(obj))
+            fw = self.out / "System/Library/Frameworks" / f"{framework}.framework"
+            fw.mkdir(parents=True, exist_ok=True)
+            install = f"/System/Library/Frameworks/{framework}.framework/{framework}"
+            run([self.clang(), f"--target={TRIPLE}", "-isysroot", str(self.sdk), "-dynamiclib",
+                 *self.link_flags.split(), "-install_name", install,
+                 "-L", str(self.sdk / "usr/lib/swift"), "-o", str(fw / framework), *objs,
+                 "-lswiftCore", *links, self.builtins])
+
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -279,7 +332,7 @@ def main():
     p.add_argument("--llvm-src", help=f"a checkout of llvm/llvm-project at {LLVM_TAG}")
     p.add_argument("--sdk", help="the iPhoneOS SDK to build against (default: sdk/iPhoneOS.sdk)")
     p.add_argument("--out", help="where to put the system root (default: build/system-root)")
-    p.add_argument("--only", choices=["libcxx", "swift", "overlays"],
+    p.add_argument("--only", choices=["libcxx", "swift", "overlays", "frameworks"],
                    help="build one part (the builtins are always built)")
     args = p.parse_args()
     b = Build(args)
@@ -294,6 +347,8 @@ def main():
         b.swift_core()
     if args.only in (None, "overlays"):
         b.overlays()
+    if args.only in (None, "frameworks"):
+        b.frameworks()
     step(f"system root: {b.out}")
 
 
