@@ -37,3 +37,12 @@ extension CGRect: Equatable {
     lhs.origin == rhs.origin && lhs.size == rhs.size
   }
 }
+
+// Written for cerise from Apple's public documentation of CGAffineTransform's
+// Equatable conformance.
+extension CGAffineTransform: Equatable {
+  public static func == (lhs: CGAffineTransform, rhs: CGAffineTransform) -> Bool {
+    lhs.a == rhs.a && lhs.b == rhs.b && lhs.c == rhs.c && lhs.d == rhs.d
+      && lhs.tx == rhs.tx && lhs.ty == rhs.ty
+  }
+}

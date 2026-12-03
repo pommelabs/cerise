@@ -163,3 +163,6 @@ extension CoreFoundation::CGRect : Swift::Equatable {
     lhs.origin == rhs.origin && lhs.size == rhs.size
   }
 }
+extension CoreGraphics::CGAffineTransform : Swift::Equatable {
+  public static func == (lhs: CoreGraphics::CGAffineTransform, rhs: CoreGraphics::CGAffineTransform) -> Swift::Bool
+}
