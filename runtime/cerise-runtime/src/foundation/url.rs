@@ -694,7 +694,11 @@ pub(super) fn setup(nsobject: Class) {
         let mut dirs = vec![main.clone()];
         let frameworks = main.join("Frameworks");
         if let Ok(entries) = crate::host::files().read_dir(&frameworks) {
-            dirs.extend(entries.into_iter().map(|e| frameworks.join(e.name)));
+            dirs.extend(
+                entries
+                    .into_iter()
+                    .map(|e| crate::host::names::join(&frameworks, &e.name)),
+            );
         }
         for d in dirs {
             let info = crate::host::files::read_plist(&d.join("Info.plist"));

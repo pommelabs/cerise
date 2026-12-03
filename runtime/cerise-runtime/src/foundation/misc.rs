@@ -229,7 +229,10 @@ fn walk(root: Option<String>, options: u64) -> Vec<String> {
         let Ok(rd) = crate::host::files().read_dir(dir) else {
             return;
         };
-        let mut entries: Vec<_> = rd.into_iter().map(|e| dir.join(e.name)).collect();
+        let mut entries: Vec<_> = rd
+            .into_iter()
+            .map(|e| crate::host::names::join(dir, &e.name))
+            .collect();
         entries.sort();
         for p in entries {
             let name = p

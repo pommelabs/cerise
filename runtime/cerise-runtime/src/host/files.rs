@@ -342,7 +342,16 @@ mod tests {
 
     #[test]
     fn names_windows_refuses_round_trip() {
-        let dir = std::env::temp_dir().join(format!("cerise-names-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cerise-names-{}", std::process::id()));
+        // Joined as strings, as an app's paths arrive: on Windows,
+        // `Path::join("a:b")` reads `a:` as a drive.
+        struct Dir(PathBuf);
+        impl Dir {
+            fn join(&self, name: &str) -> PathBuf {
+                PathBuf::from(format!("{}/{name}", self.0.display()))
+            }
+        }
+        let dir = Dir(root.clone());
         let files = StdFiles;
         files.create_dir_all(&dir.join("what?")).unwrap();
         let mut want = vec!["a:b", "NUL.txt", "con", "end.", "what?"];
@@ -355,7 +364,7 @@ mod tests {
             .unwrap();
         want.retain(|n| *n != "con");
         let mut names: Vec<_> = files
-            .read_dir(&dir)
+            .read_dir(&root)
             .unwrap()
             .into_iter()
             .map(|e| e.name)
@@ -371,6 +380,6 @@ mod tests {
         let canonical = files.canonicalize(&dir.join("what?/aux")).unwrap();
         assert_eq!(canonical.file_name().unwrap(), "aux");
         assert_eq!(canonical.parent().unwrap().file_name().unwrap(), "what?");
-        files.remove_dir_all(&dir).unwrap();
+        files.remove_dir_all(&root).unwrap();
     }
 }

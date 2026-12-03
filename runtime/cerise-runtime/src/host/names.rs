@@ -127,27 +127,53 @@ pub fn to_host(path: &Path) -> Cow<'_, Path> {
 pub fn from_host(path: std::path::PathBuf) -> std::path::PathBuf {
     #[cfg(windows)]
     {
+        // Built as a string: `PathBuf::push` would read a decoded `a:b`
+        // as a drive-relative path and replace everything before it.
+        use std::ffi::OsString;
         use std::path::Prefix;
-        let mut out = PathBuf::new();
+        let mut out = OsString::new();
+        let mut separate = false;
         for c in path.components() {
+            if separate {
+                out.push("\\");
+            }
+            separate = true;
             match c {
-                Component::Prefix(p) => match p.kind() {
-                    Prefix::VerbatimDisk(d) => out.push(format!("{}:", d as char)),
-                    _ => out.push(p.as_os_str()),
-                },
+                Component::Prefix(p) => {
+                    match p.kind() {
+                        Prefix::VerbatimDisk(d) => out.push(format!("{}:", d as char)),
+                        _ => out.push(p.as_os_str()),
+                    }
+                    separate = false;
+                }
+                Component::RootDir => {
+                    out.push("\\");
+                    separate = false;
+                }
                 Component::Normal(n) => match n.to_str() {
                     Some(s) => out.push(&*decode(s)),
                     None => out.push(n),
                 },
-                other => out.push(other),
+                other => out.push(other.as_os_str()),
             }
         }
-        out
+        PathBuf::from(out)
     }
     #[cfg(not(windows))]
     {
         path
     }
+}
+
+/// `dir/name` for a name as an app sees it. On Windows,
+/// `Path::join("a:b")` reads `a:` as a drive and drops `dir`.
+pub fn join(dir: &Path, name: &str) -> std::path::PathBuf {
+    let mut s = dir.as_os_str().to_owned();
+    if !s.is_empty() && !dir.as_os_str().to_string_lossy().ends_with(['/', '\\']) {
+        s.push(std::path::MAIN_SEPARATOR_STR);
+    }
+    s.push(name);
+    s.into()
 }
 
 #[cfg(test)]
@@ -195,6 +221,14 @@ mod tests {
             assert!(!is_device(stem), "{e:?}");
             assert_eq!(decode(&e), n);
         }
+    }
+
+    #[test]
+    fn join_keeps_the_folder() {
+        let dir = Path::new("base");
+        let sep = std::path::MAIN_SEPARATOR;
+        assert_eq!(join(dir, "a:b"), Path::new(&format!("base{sep}a:b")));
+        assert_eq!(join(Path::new("base/"), "x"), Path::new("base/x"));
     }
 
     #[test]
