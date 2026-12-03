@@ -35,8 +35,8 @@ exports:
                        _NSExtensionHostWillResignActiveNotification,
                        _NSExtensionItemAttachmentsKey, _NSExtensionItemAttributedContentTextKey,
                        _NSExtensionItemAttributedTitleKey, _NSExtensionItemsAndErrorsKey,
-                       _NSExtraRefCount, _NSFileAppendOnly, _NSFileBusy, _NSFileCreationDate,
-                       _NSFileDeviceIdentifier, _NSFileExtensionHidden,
+                       _NSExtensionMain, _NSExtraRefCount, _NSFileAppendOnly, _NSFileBusy,
+                       _NSFileCreationDate, _NSFileDeviceIdentifier, _NSFileExtensionHidden,
                        _NSFileGroupOwnerAccountID, _NSFileGroupOwnerAccountName,
                        _NSFileHFSCreatorCode, _NSFileHFSTypeCode, _NSFileImmutable,
                        _NSFileModificationDate, _NSFileOwnerAccountID, _NSFileOwnerAccountName,
@@ -136,6 +136,9 @@ exports:
                        _NSURLVolumeLocalizedNameKey, _NSURLVolumeNameKey,
                        _NSURLVolumeResourceCountKey, _NSURLVolumeTotalCapacityKey,
                        _NSURLVolumeURLKey, _NSURLVolumeUUIDStringKey,
+                       _NSUbiquitousKeyValueStoreChangeReasonKey,
+                       _NSUbiquitousKeyValueStoreChangedKeysKey,
+                       _NSUbiquitousKeyValueStoreDidChangeExternallyNotification,
                        _NSUbiquityIdentityDidChangeNotification, _NSUndefinedKeyException,
                        _NSUnderlyingErrorKey, _NSUndoManagerCheckpointNotification,
                        _NSUndoManagerDidCloseUndoGroupNotification,
@@ -179,6 +182,6 @@ exports:
                        NSURLSessionConfiguration, NSURLSessionDataTask, NSURLSessionDownloadTask,
                        NSURLSessionStreamTask, NSURLSessionTask, NSURLSessionTaskMetrics,
                        NSURLSessionUploadTask, NSURLSessionWebSocketMessage,
-                       NSURLSessionWebSocketTask, NSUUID, NSUndoManager, NSUserActivity,
-                       NSUserDefaults, NSValue, NSXMLParser ]
+                       NSURLSessionWebSocketTask, NSUUID, NSUbiquitousKeyValueStore,
+                       NSUndoManager, NSUserActivity, NSUserDefaults, NSValue, NSXMLParser ]
 ...

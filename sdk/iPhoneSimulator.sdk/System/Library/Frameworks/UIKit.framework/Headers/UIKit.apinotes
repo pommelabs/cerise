@@ -294,6 +294,36 @@ Typedefs:
 - Name: UIActivityViewControllerCompletionHandler
   SwiftName: UIActivityViewController.CompletionHandler
 Globals:
+- Name: UIApplicationDidEnterBackgroundNotification
+  SwiftName: UIApplication.didEnterBackgroundNotification
+- Name: UIApplicationWillEnterForegroundNotification
+  SwiftName: UIApplication.willEnterForegroundNotification
+- Name: UIApplicationDidFinishLaunchingNotification
+  SwiftName: UIApplication.didFinishLaunchingNotification
+- Name: UIApplicationDidBecomeActiveNotification
+  SwiftName: UIApplication.didBecomeActiveNotification
+- Name: UIApplicationWillResignActiveNotification
+  SwiftName: UIApplication.willResignActiveNotification
+- Name: UIApplicationDidReceiveMemoryWarningNotification
+  SwiftName: UIApplication.didReceiveMemoryWarningNotification
+- Name: UIApplicationWillTerminateNotification
+  SwiftName: UIApplication.willTerminateNotification
+- Name: UIApplicationSignificantTimeChangeNotification
+  SwiftName: UIApplication.significantTimeChangeNotification
+- Name: UIApplicationWillChangeStatusBarFrameNotification
+  SwiftName: UIApplication.willChangeStatusBarFrameNotification
+- Name: UIApplicationDidChangeStatusBarFrameNotification
+  SwiftName: UIApplication.didChangeStatusBarFrameNotification
+- Name: UIApplicationBackgroundRefreshStatusDidChangeNotification
+  SwiftName: UIApplication.backgroundRefreshStatusDidChangeNotification
+- Name: UIApplicationUserDidTakeScreenshotNotification
+  SwiftName: UIApplication.userDidTakeScreenshotNotification
+- Name: UIApplicationProtectedDataWillBecomeUnavailable
+  SwiftName: UIApplication.protectedDataWillBecomeUnavailableNotification
+- Name: UIApplicationProtectedDataDidBecomeAvailable
+  SwiftName: UIApplication.protectedDataDidBecomeAvailableNotification
+- Name: UIContentSizeCategoryDidChangeNotification
+  SwiftName: UIContentSizeCategory.didChangeNotification
 - Name: UIApplicationLaunchOptionsAnnotationKey
   SwiftName: annotation
 - Name: UIApplicationLaunchOptionsLocationKey

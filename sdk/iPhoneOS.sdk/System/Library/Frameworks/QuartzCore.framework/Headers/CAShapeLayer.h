@@ -18,12 +18,12 @@ typedef NSString *CAShapeLayerLineCap NS_TYPED_ENUM;
 @property CGFloat lineDashPhase;
 @property (nullable, copy) NSArray<NSNumber *> *lineDashPattern;
 @end
-CA_EXTERN CAShapeLayerFillRule const kCAFillRuleNonZero;
-CA_EXTERN CAShapeLayerFillRule const kCAFillRuleEvenOdd;
-CA_EXTERN CAShapeLayerLineJoin const kCALineJoinMiter;
-CA_EXTERN CAShapeLayerLineJoin const kCALineJoinRound;
-CA_EXTERN CAShapeLayerLineJoin const kCALineJoinBevel;
-CA_EXTERN CAShapeLayerLineCap const kCALineCapButt;
-CA_EXTERN CAShapeLayerLineCap const kCALineCapRound;
-CA_EXTERN CAShapeLayerLineCap const kCALineCapSquare;
+CA_EXTERN CAShapeLayerFillRule const kCAFillRuleNonZero NS_SWIFT_NAME(CAShapeLayerFillRule.nonZero);
+CA_EXTERN CAShapeLayerFillRule const kCAFillRuleEvenOdd NS_SWIFT_NAME(CAShapeLayerFillRule.evenOdd);
+CA_EXTERN CAShapeLayerLineJoin const kCALineJoinMiter NS_SWIFT_NAME(CAShapeLayerLineJoin.miter);
+CA_EXTERN CAShapeLayerLineJoin const kCALineJoinRound NS_SWIFT_NAME(CAShapeLayerLineJoin.round);
+CA_EXTERN CAShapeLayerLineJoin const kCALineJoinBevel NS_SWIFT_NAME(CAShapeLayerLineJoin.bevel);
+CA_EXTERN CAShapeLayerLineCap const kCALineCapButt NS_SWIFT_NAME(CAShapeLayerLineCap.butt);
+CA_EXTERN CAShapeLayerLineCap const kCALineCapRound NS_SWIFT_NAME(CAShapeLayerLineCap.round);
+CA_EXTERN CAShapeLayerLineCap const kCALineCapSquare NS_SWIFT_NAME(CAShapeLayerLineCap.square);
 NS_ASSUME_NONNULL_END

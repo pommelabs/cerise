@@ -15,9 +15,9 @@ typedef NSString *CAMediaTimingFillMode NS_TYPED_ENUM;
 @property BOOL autoreverses;
 @property (copy) CAMediaTimingFillMode fillMode;
 @end
-CA_EXTERN CAMediaTimingFillMode const kCAFillModeForwards;
-CA_EXTERN CAMediaTimingFillMode const kCAFillModeBackwards;
-CA_EXTERN CAMediaTimingFillMode const kCAFillModeBoth;
-CA_EXTERN CAMediaTimingFillMode const kCAFillModeRemoved;
+CA_EXTERN CAMediaTimingFillMode const kCAFillModeForwards NS_SWIFT_NAME(CAMediaTimingFillMode.forwards);
+CA_EXTERN CAMediaTimingFillMode const kCAFillModeBackwards NS_SWIFT_NAME(CAMediaTimingFillMode.backwards);
+CA_EXTERN CAMediaTimingFillMode const kCAFillModeBoth NS_SWIFT_NAME(CAMediaTimingFillMode.both);
+CA_EXTERN CAMediaTimingFillMode const kCAFillModeRemoved NS_SWIFT_NAME(CAMediaTimingFillMode.removed);
 NS_ASSUME_NONNULL_END
 #endif

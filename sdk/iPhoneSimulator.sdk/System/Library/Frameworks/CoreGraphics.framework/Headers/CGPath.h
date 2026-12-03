@@ -18,6 +18,10 @@ typedef CF_ENUM(int, CGLineCap) {
     kCGLineCapRound = 1,
     kCGLineCapSquare = 2,
 };
+typedef CF_ENUM(int32_t, CGPathFillRule) {
+    kCGPathFillRuleWinding,
+    kCGPathFillRuleEvenOdd,
+} API_AVAILABLE(ios(11.0));
 typedef CF_ENUM(int, CGPathElementType) {
     kCGPathElementMoveToPoint = 0,
     kCGPathElementAddLineToPoint = 1,

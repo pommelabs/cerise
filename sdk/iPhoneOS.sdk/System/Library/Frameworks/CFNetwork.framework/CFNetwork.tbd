@@ -36,10 +36,12 @@ exports:
                        _kCFStreamPropertySOCKSProxyHost, _kCFStreamPropertySOCKSProxyPort,
                        _kCFStreamPropertySOCKSUser, _kCFStreamPropertySOCKSVersion,
                        _kCFStreamPropertySSLPeerTrust, _kCFStreamPropertySSLSettings,
-                       _kCFStreamPropertySocketSecurityLevel, _kCFStreamSSLCertificates,
-                       _kCFStreamSSLIsServer, _kCFStreamSSLLevel, _kCFStreamSSLPeerName,
-                       _kCFStreamSSLValidatesCertificateChain, _kCFStreamSocketSOCKSVersion4,
-                       _kCFStreamSocketSOCKSVersion5, _kCFStreamSocketSecurityLevelNegotiatedSSL,
+                       _kCFStreamPropertySocketSecurityLevel, _kCFStreamSSLAllowsAnyRoot,
+                       _kCFStreamSSLAllowsExpiredCertificates, _kCFStreamSSLAllowsExpiredRoots,
+                       _kCFStreamSSLCertificates, _kCFStreamSSLIsServer, _kCFStreamSSLLevel,
+                       _kCFStreamSSLPeerName, _kCFStreamSSLValidatesCertificateChain,
+                       _kCFStreamSocketSOCKSVersion4, _kCFStreamSocketSOCKSVersion5,
+                       _kCFStreamSocketSecurityLevelNegotiatedSSL,
                        _kCFStreamSocketSecurityLevelNone, _kCFStreamSocketSecurityLevelSSLv2,
                        _kCFStreamSocketSecurityLevelSSLv3, _kCFStreamSocketSecurityLevelTLSv1 ]
 ...

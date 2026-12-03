@@ -9,6 +9,7 @@
 #import <UIKit/UIAppearance.h>
 #import <UIKit/UIDynamicBehavior.h>
 #import <UIKit/NSLayoutConstraint.h>
+#import <UIKit/UIContentSizeCategory.h>
 #import <UIKit/NSLayoutAnchor.h>
 #import <UIKit/UITraitCollection.h>
 #import <UIKit/UIFocus.h>
@@ -253,6 +254,11 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (BOOL)needsUpdateConstraints;
 - (void)setNeedsUpdateConstraints;
 @end
+@interface UIView (UIContentSizeCategoryLimit)
+@property (nonatomic, copy, nullable) UIContentSizeCategory minimumContentSizeCategory API_AVAILABLE(ios(15.0));
+@property (nonatomic, copy, nullable) UIContentSizeCategory maximumContentSizeCategory API_AVAILABLE(ios(15.0));
+@property (nonatomic, copy, readonly) NSString *appliedContentSizeCategoryLimitsDescription API_AVAILABLE(ios(15.0));
+@end
 @interface UIView (UIConstraintBasedCompatibility)
 @property (nonatomic) BOOL translatesAutoresizingMaskIntoConstraints;
 @property (class, nonatomic, readonly) BOOL requiresConstraintBasedLayout;
@@ -261,6 +267,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (CGRect)alignmentRectForFrame:(CGRect)frame;
 - (CGRect)frameForAlignmentRect:(CGRect)alignmentRect;
 @property (nonatomic, readonly) UIEdgeInsets alignmentRectInsets;
+- (UIView *)viewForBaselineLayout API_DEPRECATED("Use viewForFirstBaselineLayout or viewForLastBaselineLayout", ios(6.0, 9.0));
 @property (nonatomic, readonly, strong) UIView *viewForFirstBaselineLayout;
 @property (nonatomic, readonly, strong) UIView *viewForLastBaselineLayout;
 UIKIT_EXTERN const CGFloat UIViewNoIntrinsicMetric;

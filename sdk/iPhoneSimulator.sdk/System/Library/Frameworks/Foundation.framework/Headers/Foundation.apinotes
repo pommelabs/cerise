@@ -454,6 +454,8 @@ Protocols:
 - Name: NSURLSessionWebSocketDelegate
   SwiftName: URLSessionWebSocketDelegate
 Globals:
+- Name: NSUbiquitousKeyValueStoreDidChangeExternallyNotification
+  SwiftName: NSUbiquitousKeyValueStore.didChangeExternallyNotification
 - Name: NSRunLoopCommonModes
   SwiftName: RunLoop.Mode.common
 - Name: NSDefaultRunLoopMode

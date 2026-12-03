@@ -5,10 +5,11 @@
 #import <UIKit/UIStringDrawing.h>
 #import <UIKit/UIKitDefines.h>
 #import <UIKit/NSParagraphStyle.h>
+#import <UIKit/UIContentSizeCategoryAdjusting.h>
 NS_ASSUME_NONNULL_BEGIN
 @class UIColor, UIFont;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
-@interface UILabel : UIView <NSCoding>
+@interface UILabel : UIView <NSCoding, UIContentSizeCategoryAdjusting>
 - (instancetype)initWithFrame:(CGRect)frame NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 @property (nullable, nonatomic, copy) NSString *text;
