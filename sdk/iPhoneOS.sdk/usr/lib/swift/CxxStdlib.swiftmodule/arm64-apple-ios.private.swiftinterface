@@ -1,0 +1,524 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -enable-experimental-feature Macros -enable-experimental-feature FreestandingMacros -enable-experimental-feature Extern -enable-experimental-feature BitwiseCopyable -enable-experimental-feature ValueGenerics -enable-experimental-feature AddressableParameters -enable-experimental-feature AddressableTypes -enable-experimental-feature AllowUnsafeAttribute -enable-experimental-feature SuppressedAssociatedTypesWithDefaults -enable-experimental-feature Reparenting -enable-experimental-feature Lifetimes -enable-experimental-feature BorrowAndMutateAccessors -enable-experimental-feature BorrowInout -enable-experimental-feature NonescapableTypes -enable-experimental-feature LifetimeDependence -enable-experimental-feature InoutLifetimeDependence -enable-experimental-feature LifetimeDependenceMutableAccessors -enable-experimental-feature AssumeResilientCxxTypes -disable-upcoming-feature MemberImportVisibility -module-name CxxStdlib
+// swift-module-flags-ignorable: -strict-memory-safety -formal-cxx-interoperability-mode=swift-6 -interface-compiler-version 6.4.3
+@_exported import Cxx
+@_exported import CxxStdlib
+import CxxStdlibShim
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+extension std.chrono.seconds {
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
+  @_alwaysEmitIntoClient public init(_ duration: Duration) {
+    let (seconds, _) = duration.components
+    self = __swift_interopMakeChronoSeconds(seconds)
+  }
+}
+extension std.chrono.milliseconds {
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
+  @_alwaysEmitIntoClient public init(_ duration: Duration) {
+    let (seconds, attoseconds) = duration.components
+    self = __swift_interopMakeChronoMilliseconds(
+      seconds * 1_000 + 
+      attoseconds / 1_000_000_000_000_000)
+  }
+}
+extension std.chrono.microseconds {
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
+  @_alwaysEmitIntoClient public init(_ duration: Duration) {
+    let (seconds, attoseconds) = duration.components
+    self = __swift_interopMakeChronoMicroseconds(
+      seconds * 1_000_000 +
+      attoseconds / 1_000_000_000_000)
+  }
+}
+extension std.chrono.nanoseconds {
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
+  @_alwaysEmitIntoClient public init(_ duration: Duration) {
+    let (seconds, attoseconds) = duration.components
+    self = __swift_interopMakeChronoNanoseconds(
+      seconds * 1_000_000_000 +
+      attoseconds / 1_000_000_000)
+  }
+}
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
+extension Duration {
+  @_alwaysEmitIntoClient public init(_ seconds: std.chrono.seconds) {
+    self = Duration.seconds(seconds.count())
+  }
+  @_alwaysEmitIntoClient public init(_ milliseconds: std.chrono.milliseconds) {
+    self = Duration.milliseconds(milliseconds.count())
+  }
+  @_alwaysEmitIntoClient public init(_ microseconds: std.chrono.microseconds) {
+    self = Duration.microseconds(microseconds.count())
+  }
+  @_alwaysEmitIntoClient public init(_ nanoseconds: std.chrono.nanoseconds) {
+    self = Duration.nanoseconds(nanoseconds.count())
+  }
+}
+extension std.string {
+  @_alwaysEmitIntoClient public init(_ string: String) {
+    self = string.withCString(encodedAs: UTF8.self) { buffer in
+      std.string(buffer, string.utf8.count)
+    }
+  }
+  @available(*, unavailable, message: "initializing std::string with an optional String is not supported; unwrap the optional value before passing it to std.string()")
+  @_alwaysEmitIntoClient public init(_ string: String?) {
+      fatalError("This initializer is unavailable and should never be called.")
+  }
+  @_alwaysEmitIntoClient public init(_ string: UnsafePointer<CChar>) {
+    self.init(string, UTF8._nullCodeUnitOffset(in: string))
+  }
+  @available(*, deprecated, message: "unwrap the optional value and use init(_ string: UnsafePointer<CChar>) instead")
+  @_alwaysEmitIntoClient @_disfavoredOverload public init(_ string: UnsafePointer<CChar>?) {
+    guard let str = string else {
+      self.init()
+      return
+    }
+    self.init(str)
+  }
+}
+extension std.u16string {
+  @_alwaysEmitIntoClient public init(_ string: String) {
+    self.init()
+    for char in string.utf16 {
+      self.push_back(char)
+    }
+  }
+}
+extension std.u32string {
+  @_alwaysEmitIntoClient public init(_ string: String) {
+    self.init()
+    for char in string.unicodeScalars {
+      self.push_back(char)
+    }
+  }
+}
+extension std.wstring {
+  @_alwaysEmitIntoClient public init(_ string: String) {
+    self.init()
+    for char in string.unicodeScalars {
+      self.push_back(char)
+    }
+  }
+}
+extension std.string : ExpressibleByStringLiteral, ExpressibleByStringInterpolation {
+  @_alwaysEmitIntoClient public init(stringLiteral value: String) {
+    self.init(value)
+  }
+  public typealias ExtendedGraphemeClusterLiteralType = Swift.String
+  public typealias StringInterpolation = Swift.DefaultStringInterpolation
+  public typealias StringLiteralType = Swift.String
+  public typealias UnicodeScalarLiteralType = Swift.String
+}
+extension std.u16string : ExpressibleByStringLiteral, ExpressibleByStringInterpolation {
+  @_alwaysEmitIntoClient public init(stringLiteral value: String) {
+    self.init(value)
+  }
+  public typealias ExtendedGraphemeClusterLiteralType = Swift.String
+  public typealias StringInterpolation = Swift.DefaultStringInterpolation
+  public typealias StringLiteralType = Swift.String
+  public typealias UnicodeScalarLiteralType = Swift.String
+}
+extension std.u32string : ExpressibleByStringLiteral, ExpressibleByStringInterpolation {
+  @_alwaysEmitIntoClient public init(stringLiteral value: String) {
+    self.init(value)
+  }
+  public typealias ExtendedGraphemeClusterLiteralType = Swift.String
+  public typealias StringInterpolation = Swift.DefaultStringInterpolation
+  public typealias StringLiteralType = Swift.String
+  public typealias UnicodeScalarLiteralType = Swift.String
+}
+extension std.wstring : ExpressibleByStringLiteral, ExpressibleByStringInterpolation {
+  @_alwaysEmitIntoClient public init(stringLiteral value: String) {
+    self.init(value)
+  }
+  public typealias ExtendedGraphemeClusterLiteralType = Swift.String
+  public typealias StringInterpolation = Swift.DefaultStringInterpolation
+  public typealias StringLiteralType = Swift.String
+  public typealias UnicodeScalarLiteralType = Swift.String
+}
+extension std.string : Equatable, Comparable {
+  @_alwaysEmitIntoClient public static func == (lhs: std.string, rhs: std.string) -> Bool {
+    return lhs.compare(rhs) == 0
+  }
+  @_alwaysEmitIntoClient public static func < (lhs: std.string, rhs: std.string) -> Bool {
+    return lhs.compare(rhs) < 0
+  }
+  @_alwaysEmitIntoClient public static func += (lhs: inout std.string, rhs: std.string) {
+    lhs.append(rhs)
+  }
+  @_alwaysEmitIntoClient public mutating func append(_ other: std.string) {
+    __appendUnsafe(other)  
+  }
+  @_alwaysEmitIntoClient public static func + (lhs: std.string, rhs: std.string) -> std.string {
+    var copy = lhs
+    copy += rhs
+    return copy
+  }
+}
+extension std.u16string : Equatable, Comparable {
+  @_alwaysEmitIntoClient public static func == (lhs: std.u16string, rhs: std.u16string) -> Bool {
+    return lhs.compare(rhs) == 0
+  }
+  @_alwaysEmitIntoClient public static func < (lhs: std.u16string, rhs: std.u16string) -> Bool {
+    return lhs.compare(rhs) < 0
+  }
+  @_alwaysEmitIntoClient public static func += (lhs: inout std.u16string, rhs: std.u16string) {
+    lhs.append(rhs)
+  }
+  @_alwaysEmitIntoClient public mutating func append(_ other: std.u16string) {
+    __appendUnsafe(other)  
+  }
+  @_alwaysEmitIntoClient public static func + (lhs: std.u16string, rhs: std.u16string) -> std.u16string {
+    var copy = lhs
+    copy += rhs
+    return copy
+  }
+}
+extension std.u32string : Equatable, Comparable {
+  @_alwaysEmitIntoClient public static func == (lhs: std.u32string, rhs: std.u32string) -> Bool {
+    return lhs.compare(rhs) == 0
+  }
+  @_alwaysEmitIntoClient public static func < (lhs: std.u32string, rhs: std.u32string) -> Bool {
+    return lhs.compare(rhs) < 0
+  }
+  @_alwaysEmitIntoClient public static func += (lhs: inout std.u32string, rhs: std.u32string) {
+    lhs.append(rhs)
+  }
+  @_alwaysEmitIntoClient public mutating func append(_ other: std.u32string) {
+    __appendUnsafe(other)  
+  }
+  @_alwaysEmitIntoClient public static func + (lhs: std.u32string, rhs: std.u32string) -> std.u32string {
+    var copy = lhs
+    copy += rhs
+    return copy
+  }
+}
+extension std.wstring : Equatable, Comparable {
+  @_alwaysEmitIntoClient public static func == (lhs: std.wstring, rhs: std.wstring) -> Bool {
+    return lhs.compare(rhs) == 0
+  }
+  @_alwaysEmitIntoClient public static func < (lhs: std.wstring, rhs: std.wstring) -> Bool {
+    return lhs.compare(rhs) < 0
+  }
+  @_alwaysEmitIntoClient public static func += (lhs: inout std.wstring, rhs: std.wstring) {
+    lhs.append(rhs)
+  }
+  @_alwaysEmitIntoClient public mutating func append(_ other: std.wstring) {
+    __appendUnsafe(other)  
+  }
+  @_alwaysEmitIntoClient public static func + (lhs: std.wstring, rhs: std.wstring) -> std.wstring {
+    var copy = lhs
+    copy += rhs
+    return copy
+  }
+}
+extension std.string : Hashable {
+  @_alwaysEmitIntoClient public func hash(into hasher: inout Hasher) {
+     
+    let cxxHash = __swift_interopComputeHashOfString(self)
+    hasher.combine(cxxHash)
+  }
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+extension std.u16string : Hashable {
+  @_alwaysEmitIntoClient public func hash(into hasher: inout Hasher) {
+     
+    let cxxHash = __swift_interopComputeHashOfU16String(self)
+    hasher.combine(cxxHash)
+  }
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+extension std.u32string : Hashable {
+  @_alwaysEmitIntoClient public func hash(into hasher: inout Hasher) {
+     
+    let cxxHash = __swift_interopComputeHashOfU32String(self)
+    hasher.combine(cxxHash)
+  }
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+extension std.wstring : Hashable {
+  @_alwaysEmitIntoClient public func hash(into hasher: inout Hasher) {
+     
+    let cxxHash = __swift_interopComputeHashOfWString(self)
+    hasher.combine(cxxHash)
+  }
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+extension std.string : CustomDebugStringConvertible {
+  @_alwaysEmitIntoClient public var debugDescription: String {
+    get {
+    return "std.string(\(String(self)))"
+  }
+  }
+}
+extension std.u16string : CustomDebugStringConvertible {
+  @_alwaysEmitIntoClient public var debugDescription: String {
+    get {
+    return "std.u16string(\(String(self)))"
+  }
+  }
+}
+extension std.u32string : CustomDebugStringConvertible {
+  @_alwaysEmitIntoClient public var debugDescription: String {
+    get {
+    return "std.u32string(\(String(self)))"
+  }
+  }
+}
+extension std.wstring : CustomDebugStringConvertible {
+  @_alwaysEmitIntoClient public var debugDescription: String {
+    get {
+    return "std.wstring(\(String(self)))"
+  }
+  }
+}
+extension std.string : CustomStringConvertible {
+  @_alwaysEmitIntoClient public var description: String {
+    get {
+    return String(self)
+  }
+  }
+}
+extension std.u16string : CustomStringConvertible {
+  @_alwaysEmitIntoClient public var description: String {
+    get {
+    return String(self)
+  }
+  }
+}
+extension std.u32string : CustomStringConvertible {
+  @_alwaysEmitIntoClient public var description: String {
+    get {
+    return String(self)
+  }
+  }
+}
+extension std.wstring : CustomStringConvertible {
+  @_alwaysEmitIntoClient public var description: String {
+    get {
+    return String(self)
+  }
+  }
+}
+extension String {
+  @_alwaysEmitIntoClient public init(_ cxxString: std.string) {
+    let buffer = UnsafeBufferPointer<CChar>(
+      start: cxxString.__c_strUnsafe(),
+      count: cxxString.size())
+    self = buffer.withMemoryRebound(to: UInt8.self) {
+      String(decoding: $0, as: UTF8.self)
+    }
+    withExtendedLifetime(cxxString) {}
+  }
+  @_alwaysEmitIntoClient public init(_ cxxU16String: std.u16string) {
+    let buffer = UnsafeBufferPointer<UInt16>(
+      start: cxxU16String.__dataUnsafe(),
+      count: cxxU16String.size())
+    self = String(decoding: buffer, as: UTF16.self)
+    withExtendedLifetime(cxxU16String) {}
+  }
+  @_alwaysEmitIntoClient public init(_ cxxU32String: std.u32string) {
+    let buffer = UnsafeBufferPointer<Unicode.Scalar>(
+      start: cxxU32String.__dataUnsafe(),
+      count: cxxU32String.size())
+    self = buffer.withMemoryRebound(to: UInt32.self) {
+      String(decoding: $0, as: UTF32.self)
+    }
+    withExtendedLifetime(cxxU32String) {}
+  }
+  @_alwaysEmitIntoClient public init(_ cxxWString: std.wstring) {
+    let buffer = UnsafeBufferPointer<Unicode.Scalar>(
+      start: cxxWString.__dataUnsafe(),
+      count: cxxWString.size())
+    self = buffer.withMemoryRebound(to: UInt32.self) {
+      String(decoding: $0, as: UTF32.self)
+    }
+    withExtendedLifetime(cxxWString) {}
+  }
+}
+extension String {
+  @_alwaysEmitIntoClient public init(_ cxxStringView: std.string_view) {
+    let buffer = UnsafeBufferPointer<CChar>(
+      start: cxxStringView.__dataUnsafe(),
+      count: cxxStringView.size())
+    self = buffer.withMemoryRebound(to: UInt8.self) {
+      String(decoding: $0, as: UTF8.self)
+    }
+    withExtendedLifetime(cxxStringView) {}
+  }
+  @_alwaysEmitIntoClient public init(_ cxxU16StringView: std.u16string_view) {
+    let buffer = UnsafeBufferPointer<UInt16>(
+      start: cxxU16StringView.__dataUnsafe(),
+      count: cxxU16StringView.size())
+    self = String(decoding: buffer, as: UTF16.self)
+    withExtendedLifetime(cxxU16StringView) {}
+  }
+  @_alwaysEmitIntoClient public init(_ cxxU32StringView: std.u32string_view) {
+    let buffer = UnsafeBufferPointer<Unicode.Scalar>(
+      start: cxxU32StringView.__dataUnsafe(),
+      count: cxxU32StringView.size())
+    self = buffer.withMemoryRebound(to: UInt32.self) {
+      String(decoding: $0, as: UTF32.self)
+    }
+    withExtendedLifetime(cxxU32StringView) {}
+  }
+  @_alwaysEmitIntoClient public init(_ cxxWStringView: std.wstring_view) {
+    let buffer = UnsafeBufferPointer<Unicode.Scalar>(
+      start: cxxWStringView.__dataUnsafe(),
+      count: cxxWStringView.size())
+    self = buffer.withMemoryRebound(to: UInt32.self) {
+      String(decoding: $0, as: UTF32.self)
+    }
+    withExtendedLifetime(cxxWStringView) {}
+  }
+}
+@available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, visionOS 1.0, *)
+extension std.string {
+  #if compiler(>=5.3) && $LifetimeDependence
+  #if compiler(>=5.3) && $Lifetimes
+  public var span: Span<CChar> {
+    @_lifetime(borrow self)
+    @_alwaysEmitIntoClient borrowing get {
+      let buffer = UnsafeBufferPointer(start: self.__dataUnsafe(), count: Int(self.size()))
+      let span = Span(_unsafeElements: buffer)
+      return _cxxOverrideLifetime(span, borrowing: self)
+    }
+  }
+  #else
+  public var span: Span<CChar> {
+    @lifetime(borrow self)
+    @_alwaysEmitIntoClient borrowing get {
+      let buffer = UnsafeBufferPointer(start: self.__dataUnsafe(), count: Int(self.size()))
+      let span = Span(_unsafeElements: buffer)
+      return _cxxOverrideLifetime(span, borrowing: self)
+    }
+  }
+  #endif
+  #endif
+}
+@available(anyAppleOS 26.0, *)
+extension std.string {
+  #if compiler(>=5.3) && $LifetimeDependence
+  #if compiler(>=5.3) && $Lifetimes
+  public var utf8Span: UTF8Span? {
+    @_lifetime(borrow self)
+    @_alwaysEmitIntoClient borrowing get {
+      let buffer = UnsafeBufferPointer(start: self.__dataUnsafe(), count: Int(self.size()))
+      let rawBuffer = UnsafeRawBufferPointer(buffer)
+      let bufferWithFixedType = rawBuffer.assumingMemoryBound(to: UInt8.self)
+      let span = Span(_unsafeElements: bufferWithFixedType)
+      let spanWithFixedLifetime = _cxxOverrideLifetime(span, borrowing: self)
+      return try? UTF8Span(validating: spanWithFixedLifetime)
+    }
+  }
+  #else
+  public var utf8Span: UTF8Span? {
+    @lifetime(borrow self)
+    @_alwaysEmitIntoClient borrowing get {
+      let buffer = UnsafeBufferPointer(start: self.__dataUnsafe(), count: Int(self.size()))
+      let rawBuffer = UnsafeRawBufferPointer(buffer)
+      let bufferWithFixedType = rawBuffer.assumingMemoryBound(to: UInt8.self)
+      let span = Span(_unsafeElements: bufferWithFixedType)
+      let spanWithFixedLifetime = _cxxOverrideLifetime(span, borrowing: self)
+      return try? UTF8Span(validating: spanWithFixedLifetime)
+    }
+  }
+  #endif
+  #endif
+}
+@available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, visionOS 1.0, *)
+extension std.u16string {
+  #if compiler(>=5.3) && $LifetimeDependence
+  #if compiler(>=5.3) && $Lifetimes
+  public var span: Span<UInt16> {
+    @_lifetime(borrow self)
+    @_alwaysEmitIntoClient borrowing get {
+      let buffer = UnsafeBufferPointer(start: self.__dataUnsafe(), count: Int(self.size()))
+      let rawBuffer = UnsafeRawBufferPointer(buffer)
+      let bufferWithFixedType = rawBuffer.assumingMemoryBound(to: UInt16.self)
+      let span = Span(_unsafeElements: bufferWithFixedType)
+      return _cxxOverrideLifetime(span, borrowing: self)
+    }
+  }
+  #else
+  public var span: Span<UInt16> {
+    @lifetime(borrow self)
+    @_alwaysEmitIntoClient borrowing get {
+      let buffer = UnsafeBufferPointer(start: self.__dataUnsafe(), count: Int(self.size()))
+      let rawBuffer = UnsafeRawBufferPointer(buffer)
+      let bufferWithFixedType = rawBuffer.assumingMemoryBound(to: UInt16.self)
+      let span = Span(_unsafeElements: bufferWithFixedType)
+      return _cxxOverrideLifetime(span, borrowing: self)
+    }
+  }
+  #endif
+  #endif
+}
+@available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, visionOS 1.0, *)
+extension std.u32string {
+  #if compiler(>=5.3) && $LifetimeDependence
+  #if compiler(>=5.3) && $Lifetimes
+  public var span: Span<UInt32> {
+    @_lifetime(borrow self)
+    @_alwaysEmitIntoClient borrowing get {
+      let buffer = UnsafeBufferPointer(start: self.__dataUnsafe(), count: Int(self.size()))
+      let rawBuffer = UnsafeRawBufferPointer(buffer)
+      let bufferWithFixedType = rawBuffer.assumingMemoryBound(to: UInt32.self)
+      let span = Span(_unsafeElements: bufferWithFixedType)
+      return _cxxOverrideLifetime(span, borrowing: self)
+    }
+  }
+  #else
+  public var span: Span<UInt32> {
+    @lifetime(borrow self)
+    @_alwaysEmitIntoClient borrowing get {
+      let buffer = UnsafeBufferPointer(start: self.__dataUnsafe(), count: Int(self.size()))
+      let rawBuffer = UnsafeRawBufferPointer(buffer)
+      let bufferWithFixedType = rawBuffer.assumingMemoryBound(to: UInt32.self)
+      let span = Span(_unsafeElements: bufferWithFixedType)
+      return _cxxOverrideLifetime(span, borrowing: self)
+    }
+  }
+  #endif
+  #endif
+}
+@available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, visionOS 1.0, *)
+extension std.wstring {
+  #if compiler(>=5.3) && $LifetimeDependence
+  #if compiler(>=5.3) && $Lifetimes
+  public var span: Span<CWideChar> {
+    @_lifetime(borrow self)
+    @_alwaysEmitIntoClient borrowing get {
+      let buffer = UnsafeBufferPointer(start: self.__dataUnsafe(), count: Int(self.size()))
+      let rawBuffer = UnsafeRawBufferPointer(buffer)
+      let bufferWithFixedType = rawBuffer.assumingMemoryBound(to: CWideChar.self)
+      let span = Span(_unsafeElements: bufferWithFixedType)
+      return _cxxOverrideLifetime(span, borrowing: self)
+    }
+  }
+  #else
+  public var span: Span<CWideChar> {
+    @lifetime(borrow self)
+    @_alwaysEmitIntoClient borrowing get {
+      let buffer = UnsafeBufferPointer(start: self.__dataUnsafe(), count: Int(self.size()))
+      let rawBuffer = UnsafeRawBufferPointer(buffer)
+      let bufferWithFixedType = rawBuffer.assumingMemoryBound(to: CWideChar.self)
+      let span = Span(_unsafeElements: bufferWithFixedType)
+      return _cxxOverrideLifetime(span, borrowing: self)
+    }
+  }
+  #endif
+  #endif
+}

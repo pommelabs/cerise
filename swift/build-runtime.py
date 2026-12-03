@@ -65,6 +65,7 @@ BUILTINS = ["divti3", "modti3", "udivti3", "umodti3", "udivmodti4", "divmodti4",
 # Overlays with a library, in dependency order (see OVERLAYS in build.py).
 OVERLAYS = [m for m, version in sdk_build.OVERLAYS if version]
 OVERLAY_LINKS = {
+    "Darwin": [],
     "ObjectiveC": ["-lobjc"],
     "CoreFoundation": ["-framework", "CoreFoundation"],
     "Dispatch": ["-lobjc", "-lswiftObjectiveC"],

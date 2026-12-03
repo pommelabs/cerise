@@ -47,6 +47,10 @@ TBD_TARGETS = {"iPhoneOS.sdk": ["arm64-ios"],
 # Overlays, in dependency order: (module, current version of the OS library
 # as an Xcode 27.2 build of conformance's hello-swift links it).
 OVERLAYS = [
+    # DarwinBoolean (which C's Boolean imports through), POSIXErrorCode,
+    # MachErrorCode, errno, stdin/stdout/stderr and the type-generic math
+    # functions.
+    ("Darwin", "1.0.0"),
     ("ObjectiveC", "973.1.0"),
     # Has CGFloat (moved from CoreGraphics in iOS 14).
     ("CoreFoundation", "120.100.0"),
@@ -130,6 +134,7 @@ STDLIB_FEATURES = [
 SPARSE_PATHS = [
     "stdlib/public/core", "stdlib/public/SwiftShims", "stdlib/public/SwiftOnoneSupport",
     "stdlib/public/Concurrency", "stdlib/public/runtime", "stdlib/public/stubs",
+    "stdlib/public/Cxx",
     "include/swift/Runtime", "/utils/gyb.py", "/utils/gyb_syntax_support",
     "/utils/SwiftIntTypes.py", "/utils/SwiftFloatingPointTypes.py",
     "/utils/availability-macros.def",
@@ -146,6 +151,9 @@ def run(cmd, **kw):
 
 def fetch_swift_src(dest):
     if (dest / "stdlib/public/core/CMakeLists.txt").exists():
+        if (dest / ".git").exists():
+            # A checkout from before SPARSE_PATHS grew.
+            run(["git", "-C", str(dest), "sparse-checkout", "set", "--no-cone", *SPARSE_PATHS])
         return
     dest.parent.mkdir(parents=True, exist_ok=True)
     run(["git", "clone", "--quiet", "--depth", "1", "--branch", SWIFT_TAG,
@@ -353,6 +361,36 @@ class Builder:
             "swiftRegexBuilder", "/usr/lib/swift/libswiftRegexBuilder.dylib")
         return tbds
 
+    def cxx(self, stage, triple, stem, features):
+        """Cxx and CxxStdlib, the Swift overlays for C++ interop (String from
+        std.string, C++ containers as Swift collections). Xcode has them in
+        its toolchain; the Swift toolchains for Linux and Windows don't have
+        iOS builds of them, so the SDK carries their interfaces and the
+        libcxxshim module map (usr/lib/swift/<platform>/), which swiftc looks
+        for in the SDK after the resource directory. Their code is
+        @inlinable, so they have no library to link here."""
+        cxx = self.src / "stdlib/public/Cxx"
+        platform = "iphonesimulator" if triple.endswith("-simulator") else "iphoneos"
+        shim_dir = stage / "usr/lib/swift" / platform
+        shim_dir.mkdir(parents=True, exist_ok=True)
+        for name in ("libcxxshim.modulemap", "libcxxshim.h", "libcxxstdlibshim.h"):
+            shutil.copy(cxx / "cxxshim" / name, shim_dir / name)
+        text = (cxx / "CMakeLists.txt").read_text().split("add_swift_target_library(swiftCxx")[1]
+        names = re.findall(r"^\s+(\w+\.swift)$", text.split("SWIFT_COMPILE_FLAGS")[0], re.M)
+        flags = ["-cxx-interoperability-mode=default", "-strict-memory-safety",
+                 *features, *self.avail]
+        print(f"  {stem}: Cxx", flush=True)
+        self.compile(stage, triple, stem, "Cxx", [cxx / n for n in names],
+                     [*flags, "-enable-experimental-feature", "BuiltinModule",
+                      "-Xcc", "-nostdinc++"], None, None)
+        print(f"  {stem}: CxxStdlib", flush=True)
+        self.compile(stage, triple, stem, "CxxStdlib",
+                     [cxx / "std" / n for n in ("std.swift", "Chrono.swift", "String.swift")],
+                     [*flags, "-Xfrontend", "-module-interface-preserve-types-as-written",
+                      "-Xfrontend", "-disable-module-selectors-in-module-interface",
+                      "-enable-experimental-feature", "AssumeResilientCxxTypes",
+                      "-disable-upcoming-feature", "MemberImportVisibility"], None, None)
+
     def build_target(self, sdk_name, triple, stem):
         stage = self.stage_sdk(sdk_name, stem)
         gen = self.build / "gen" / stem  # one per target: they build in parallel
@@ -390,6 +428,7 @@ class Builder:
              "-Xfrontend", "-swift-async-frame-pointer=always"],
             "swift_Concurrency", "/usr/lib/swift/libswift_Concurrency.dylib")
         tbds.update(self.string_processing(stage, triple, stem))
+        self.cxx(stage, triple, stem, features)
         def build_framework(module, linked):
             print(f"  {stem}: {module} framework", flush=True)
             fw = stage / "System/Library/Frameworks" / f"{module}.framework"
@@ -554,6 +593,8 @@ def main():
                 text = json.dumps(d, indent=1, sort_keys=True) + "\n"
             (fw / f"{module}.tbd").write_text(text)
         for (_, _, stem), (stage, _) in mine:
+            for platform in stage.joinpath("usr/lib/swift").glob("iphone*"):
+                shutil.copytree(platform, dest / platform.name, dirs_exist_ok=True)
             mods = [(m, dest / m.name)
                     for m in sorted((stage / "usr/lib/swift").glob("*.swiftmodule"))]
             mods += [(stage / "System/Library/Frameworks" / f"{m}.framework/Modules/{m}.swiftmodule",

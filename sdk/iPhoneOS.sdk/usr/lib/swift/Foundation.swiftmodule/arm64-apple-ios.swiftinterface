@@ -3566,6 +3566,512 @@ extension Foundation::URLError {
     get
   }
 }
+public struct POSIXError : Foundation::_BridgedStoredNSError {
+  public let _nsError: Foundation::NSError
+  public init(_nsError error: Foundation::NSError)
+  public static var errorDomain: Swift::String {
+    get
+  }
+  public var hashValue: Swift::Int {
+    get
+  }
+  public typealias Code = Darwin::POSIXErrorCode
+}
+extension Darwin::POSIXErrorCode : Foundation::_ErrorCodeProtocol {
+  public typealias _ErrorType = Foundation::POSIXError
+}
+extension Foundation::POSIXError {
+  public static var EPERM: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOENT: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ESRCH: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EINTR: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EIO: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENXIO: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var E2BIG: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOEXEC: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EBADF: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ECHILD: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EDEADLK: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOMEM: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EACCES: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EFAULT: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOTBLK: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EBUSY: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EEXIST: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EXDEV: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENODEV: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOTDIR: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EISDIR: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EINVAL: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENFILE: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EMFILE: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOTTY: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ETXTBSY: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EFBIG: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOSPC: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ESPIPE: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EROFS: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EMLINK: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EPIPE: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EDOM: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ERANGE: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EAGAIN: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EWOULDBLOCK: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EINPROGRESS: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EALREADY: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOTSOCK: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EDESTADDRREQ: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EMSGSIZE: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EPROTOTYPE: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOPROTOOPT: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EPROTONOSUPPORT: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ESOCKTNOSUPPORT: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOTSUP: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EPFNOSUPPORT: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EAFNOSUPPORT: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EADDRINUSE: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EADDRNOTAVAIL: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENETDOWN: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENETUNREACH: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENETRESET: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ECONNABORTED: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ECONNRESET: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOBUFS: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EISCONN: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOTCONN: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ESHUTDOWN: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ETOOMANYREFS: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ETIMEDOUT: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ECONNREFUSED: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ELOOP: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENAMETOOLONG: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EHOSTDOWN: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EHOSTUNREACH: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOTEMPTY: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EPROCLIM: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EUSERS: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EDQUOT: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ESTALE: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EREMOTE: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EBADRPC: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ERPCMISMATCH: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EPROGUNAVAIL: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EPROGMISMATCH: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EPROCUNAVAIL: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOLCK: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOSYS: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EFTYPE: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EAUTH: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENEEDAUTH: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EPWROFF: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EDEVERR: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EOVERFLOW: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EBADEXEC: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EBADARCH: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ESHLIBVERS: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EBADMACHO: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ECANCELED: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EIDRM: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOMSG: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EILSEQ: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOATTR: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EBADMSG: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EMULTIHOP: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENODATA: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOLINK: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOSR: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOSTR: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EPROTO: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ETIME: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOPOLICY: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var ENOTRECOVERABLE: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EOWNERDEAD: Darwin::POSIXErrorCode {
+    get
+  }
+  public static var EQFULL: Darwin::POSIXErrorCode {
+    get
+  }
+}
+public struct MachError : Foundation::_BridgedStoredNSError {
+  public let _nsError: Foundation::NSError
+  public init(_nsError error: Foundation::NSError)
+  public static var errorDomain: Swift::String {
+    get
+  }
+  public var hashValue: Swift::Int {
+    get
+  }
+  public typealias Code = Darwin::MachErrorCode
+}
+extension Darwin::MachErrorCode : Foundation::_ErrorCodeProtocol {
+  public typealias _ErrorType = Foundation::MachError
+}
+extension Foundation::MachError {
+  public static var success: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidAddress: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var protectionFailure: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var noSpace: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidArgument: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var failure: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var resourceShortage: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var notReceiver: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var noAccess: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var memoryFailure: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var memoryError: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var alreadyInSet: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var notInSet: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var nameExists: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var aborted: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidName: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidTask: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidRight: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidValue: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var userReferencesOverflow: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidCapability: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var rightExists: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidHost: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var memoryPresent: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var memoryDataMoved: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var memoryRestartCopy: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidProcessorSet: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var policyLimit: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidPolicy: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidObject: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var alreadyWaiting: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var defaultSet: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var exceptionProtected: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidLedger: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidMemoryControl: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var invalidSecurity: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var notDepressed: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var terminated: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var lockSetDestroyed: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var lockUnstable: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var lockOwned: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var lockOwnedSelf: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var semaphoreDestroyed: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var rpcServerTerminated: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var rpcTerminateOrphan: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var rpcContinueOrphan: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var notSupported: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var nodeDown: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var notWaiting: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var operationTimedOut: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var codesignError: Foundation::MachError.Foundation::Code {
+    get
+  }
+  public static var policyStatic: Foundation::MachError.Foundation::Code {
+    get
+  }
+}
 public struct ErrorUserInfoKey : Swift::RawRepresentable, Swift::_SwiftNewtypeWrapper, Swift::Equatable, Swift::Hashable, Swift::_ObjectiveCBridgeable {
   public typealias _ObjectiveCType = Foundation::NSString
   public init(rawValue: Swift::String)
