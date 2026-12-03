@@ -1,0 +1,5 @@
+framework module Contacts [system] {
+  umbrella header "Contacts.h"
+  export *
+  module * { export * }
+}

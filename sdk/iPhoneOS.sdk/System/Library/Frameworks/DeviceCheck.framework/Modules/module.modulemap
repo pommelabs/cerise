@@ -1,0 +1,5 @@
+framework module DeviceCheck [system] {
+  umbrella header "DeviceCheck.h"
+  export *
+  module * { export * }
+}

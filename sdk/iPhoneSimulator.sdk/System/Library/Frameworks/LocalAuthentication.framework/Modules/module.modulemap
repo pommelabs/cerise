@@ -1,0 +1,5 @@
+framework module LocalAuthentication [system] {
+  umbrella header "LocalAuthentication.h"
+  export *
+  module * { export * }
+}
