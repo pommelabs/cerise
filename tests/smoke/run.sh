@@ -30,7 +30,8 @@ build() { # sdk triple label
   clang $target -fuse-ld=lld --ld-path="$ld" $objs -o "$out/Hello-$3" \
     -framework UIKit -framework Foundation \
     -framework UserNotifications -framework CoreMedia -framework CoreVideo \
-    -framework CoreMotion -framework Security -framework JavaScriptCore
+    -framework CoreMotion -framework Security -framework JavaScriptCore \
+    -framework UniformTypeIdentifiers
   echo "ok: $3"
 }
 

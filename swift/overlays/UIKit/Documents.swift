@@ -1,10 +1,11 @@
 // The UIKit Swift overlay: UIDocumentPickerViewController's UTType
 // initializers.
 //
-// cerise has no Objective-C UTType class yet (UTType is the Swift struct in
-// swift/overlays/UniformTypeIdentifiers), so the Objective-C
-// initForOpeningContentTypes: initializers are not declared. These give
-// Swift code the same initializers, written from Apple's
+// The Objective-C initForOpeningContentTypes: initializers take the
+// Objective-C UTType class, which Swift sees as __UTType; UTType is the
+// Swift struct in swift/overlays/UniformTypeIdentifiers, which doesn't
+// bridge to it yet. These give Swift code the same initializers, written
+// from Apple's
 // UIDocumentPickerViewController documentation, over the identifier-based
 // initializer. Inlined into the app, so the dylib exports nothing new.
 

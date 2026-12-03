@@ -4,6 +4,7 @@
 #import <UIKit/UIKit.h>
 #import <UserNotifications/UserNotifications.h>
 #import <CoreMedia/CoreMedia.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 @interface NotificationHandler : NSObject <UNUserNotificationCenterDelegate>
 @end
@@ -46,4 +47,14 @@ double HelloPixelBufferArea(CVPixelBufferRef buffer, CMTime at) {
   double area = (double)CVPixelBufferGetWidth(buffer) * (double)CVPixelBufferGetHeight(buffer);
   CVPixelBufferUnlockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly);
   return area + CMTimeGetSeconds(CMTimeAdd(at, kCMTimeZero));
+}
+
+// A document picker for movies and folders, as VLC's opens one.
+UIDocumentPickerViewController *HelloMoviePicker(void) {
+  UTType *mp4 = [UTType typeWithFilenameExtension:@"mp4"];
+  if (![mp4 conformsToType:UTTypeMovie]) {
+    NSLog(@"%@ is not a %@", mp4.identifier, UTTypeMovie.identifier);
+  }
+  return [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeMovie, UTTypeFolder ]
+                                                                     asCopy:NO];
 }
