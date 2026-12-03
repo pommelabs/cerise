@@ -348,7 +348,7 @@ fn close(m: &mut dyn Machine) -> Result<()> {
 }
 
 /// `n` writable bytes at `p`.
-fn buffer<'a>(p: u64, n: usize) -> &'a mut [u8] {
+pub(super) fn buffer<'a>(p: u64, n: usize) -> &'a mut [u8] {
     if n == 0 {
         return &mut [];
     }
