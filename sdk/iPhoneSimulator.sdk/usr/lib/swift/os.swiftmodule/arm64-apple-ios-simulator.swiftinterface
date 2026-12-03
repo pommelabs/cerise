@@ -5,6 +5,7 @@
 import ObjectiveC
 import Swift
 import _Concurrency
+import _StringProcessing
 import _SwiftConcurrencyShims
 @_exported import os.log
 @_exported import os

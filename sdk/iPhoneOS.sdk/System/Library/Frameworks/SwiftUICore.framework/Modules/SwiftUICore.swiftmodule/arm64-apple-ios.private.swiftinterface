@@ -4,6 +4,7 @@
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
 import Swift
 import _Concurrency
+import _StringProcessing
 import _SwiftConcurrencyShims
 @available(iOS 13.0, *)
 @_originallyDefinedIn(module: "SwiftUI", iOS 18.0)

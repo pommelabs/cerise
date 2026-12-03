@@ -5,6 +5,7 @@
 @_exported import ObjectiveC
 import Swift
 import _Concurrency
+import _StringProcessing
 import _SwiftConcurrencyShims
 @frozen public struct ObjCBool : Swift::ExpressibleByBooleanLiteral {
   @usableFromInline

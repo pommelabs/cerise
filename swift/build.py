@@ -153,6 +153,18 @@ def fetch_swift_src(dest):
     run(["git", "-C", str(dest), "sparse-checkout", "set", "--no-cone", *SPARSE_PATHS])
 
 
+def fetch_string_processing_src(dest):
+    """swift-experimental-string-processing at the pinned tag: the sources of
+    _RegexParser, _StringProcessing (regex literals and Regex) and
+    RegexBuilder, which the Swift project builds into the standard library
+    (stdlib/public/{RegexParser,StringProcessing,RegexBuilder})."""
+    if (dest / "Sources/_StringProcessing").exists():
+        return
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    run(["git", "clone", "--quiet", "--depth", "1", "--branch", SWIFT_TAG,
+         "https://github.com/swiftlang/swift-experimental-string-processing.git", str(dest)])
+
+
 def resource_dir(toolchain, build):
     """The toolchain's lib/swift, minus the Linux-only modules that would
     shadow the SDK's, plus the parent module map Apple toolchains install so
@@ -241,9 +253,10 @@ def concurrency_sources(src, gen):
 
 
 class Builder:
-    def __init__(self, toolchain, src, build, rdir):
+    def __init__(self, toolchain, src, build, rdir, sp_src):
         self.swiftc = toolchain / "bin/swiftc"
         self.src = src
+        self.sp_src = sp_src
         self.build = build
         self.rdir = rdir
         self.avail = availability_flags(src)
@@ -301,6 +314,45 @@ class Builder:
         run(cmd)
         return out / "lib.tbd" if link_name else None
 
+    def string_processing(self, stage, triple, stem):
+        """_StringProcessing and RegexBuilder, and the _RegexParser module
+        they import. _RegexParser is built without library evolution, as the
+        Swift project builds it, and stays out of the SDK: _StringProcessing
+        imports it internally, so apps never see it."""
+        srcs = self.sp_src / "Sources"
+        no_implicit = ["-Xfrontend", "-disable-implicit-string-processing-module-import"]
+        print(f"  {stem}: _RegexParser", flush=True)
+        rp = self.build / "out" / stem / "_RegexParser"
+        if rp.exists():
+            shutil.rmtree(rp)
+        rp.mkdir(parents=True)
+        run([str(self.swiftc), "-target",
+             triple.replace("-apple-ios", "-apple-ios" + DEPLOYMENT),
+             "-sdk", str(stage), "-resource-dir", str(self.rdir),
+             "-module-cache-path", str(self.build / "module-cache" / stem),
+             "-module-name", "_RegexParser", "-module-link-name", "swift_RegexParser",
+             "-swift-version", "5", "-O", "-wmo", "-parse-as-library",
+             "-runtime-compatibility-version", "none",
+             "-experimental-skip-non-inlinable-function-bodies",
+             "-enable-experimental-feature", "AllowRuntimeSymbolDeclarations",
+             *no_implicit, *self.avail,
+             "-emit-module", "-emit-module-path", str(rp / "_RegexParser.swiftmodule"),
+             *map(str, sorted((srcs / "_RegexParser").rglob("*.swift")))])
+        tbds = {}
+        print(f"  {stem}: _StringProcessing", flush=True)
+        tbds["_StringProcessing"] = self.compile(
+            stage, triple, stem, "_StringProcessing",
+            sorted((srcs / "_StringProcessing").rglob("*.swift")),
+            ["-I", str(rp), "-D", "RESILIENT_LIBRARIES", *no_implicit, *self.avail],
+            "swift_StringProcessing", "/usr/lib/swift/libswift_StringProcessing.dylib")
+        print(f"  {stem}: RegexBuilder", flush=True)
+        tbds["RegexBuilder"] = self.compile(
+            stage, triple, stem, "RegexBuilder",
+            sorted((srcs / "RegexBuilder").rglob("*.swift")),
+            ["-I", str(rp), *self.avail],
+            "swiftRegexBuilder", "/usr/lib/swift/libswiftRegexBuilder.dylib")
+        return tbds
+
     def build_target(self, sdk_name, triple, stem):
         stage = self.stage_sdk(sdk_name, stem)
         gen = self.build / "gen" / stem  # one per target: they build in parallel
@@ -337,6 +389,7 @@ class Builder:
              "-enable-experimental-feature", "Extern", *features, *self.avail,
              "-Xfrontend", "-swift-async-frame-pointer=always"],
             "swift_Concurrency", "/usr/lib/swift/libswift_Concurrency.dylib")
+        tbds.update(self.string_processing(stage, triple, stem))
         def build_framework(module, linked):
             print(f"  {stem}: {module} framework", flush=True)
             fw = stage / "System/Library/Frameworks" / f"{module}.framework"
@@ -419,8 +472,10 @@ def main():
     src = (args.swift_src or build / "swift-src").resolve()
     print(f"Swift sources: {src}", flush=True)
     fetch_swift_src(src)
+    sp_src = build / "string-processing-src"
+    fetch_string_processing_src(sp_src)
     rdir = resource_dir(toolchain, build)
-    builder = Builder(toolchain, src, build, rdir)
+    builder = Builder(toolchain, src, build, rdir, sp_src)
 
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         results = list(pool.map(lambda t: builder.build_target(*t), TARGETS))
@@ -436,7 +491,9 @@ def main():
     # (stdlib/public/runtime/SwiftObject.mm).
     libs = {"Core": ("swiftCore", "0.0.0", core_rt, ["_TtCs12_SwiftObject"]),
             "SwiftOnoneSupport": ("swiftSwiftOnoneSupport", "0.0.0", (), ()),
-            "_Concurrency": ("swift_Concurrency", "0.0.0", conc_rt, ())}
+            "_Concurrency": ("swift_Concurrency", "0.0.0", conc_rt, ()),
+            "_StringProcessing": ("swift_StringProcessing", "0.0.0", (), ()),
+            "RegexBuilder": ("swiftRegexBuilder", "0.0.0", (), ())}
     for module, version in OVERLAYS:
         if version:
             libs[module] = (f"swift{module}", version, (), ())

@@ -6,6 +6,7 @@
 @_exported import CoreGraphics
 import Swift
 import _Concurrency
+import _StringProcessing
 import _SwiftConcurrencyShims
 extension CoreGraphics::CGPoint {
   @_transparent public static var zero: CoreGraphics::CGPoint {
