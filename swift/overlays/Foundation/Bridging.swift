@@ -314,3 +314,7 @@ extension CVarArg where Self: _ObjectiveCBridgeable {
     return _encodeBitsAsWords(object)
   }
 }
+
+// From the swift-5.2.5 Darwin overlay's String.swift (Apache 2.0): strings
+// pass to C variadic functions as their bridged NSString.
+extension String: CVarArg {}

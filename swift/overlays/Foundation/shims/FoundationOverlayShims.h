@@ -135,3 +135,10 @@ static inline NSIndexPath *_Nonnull __NSIndexPathCreateFromPair(NSInteger first,
     NSUInteger indexes[2] = {(NSUInteger)first, (NSUInteger)second};
     return [[NSIndexPath alloc] initWithIndexes:indexes length:2];
 }
+
+// NSCoder's decodeObject(of: [AnyClass]?, forKey:) passes its classes as an
+// NSSet; Swift can't spell NSSet<Class> as a Set, so the call goes through
+// here.
+static inline id _Nullable __NSCoderDecodeObjectOfClassesForKey(NSCoder *_Nonnull coder, id _Nullable classes, NSString *_Nonnull key) {
+    return [coder decodeObjectOfClasses:(NSSet *)classes forKey:key];
+}

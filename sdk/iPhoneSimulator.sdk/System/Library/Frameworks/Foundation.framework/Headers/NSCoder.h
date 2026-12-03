@@ -48,8 +48,8 @@ typedef NS_ENUM(NSInteger, NSDecodingFailurePolicy) {
 - (nullable const uint8_t *)decodeBytesForKey:(NSString *)key returnedLength:(nullable NSUInteger *)lengthp NS_RETURNS_INNER_POINTER;
 
 @property (readonly) BOOL requiresSecureCoding;
-- (nullable id)decodeObjectOfClass:(Class)aClass forKey:(NSString *)key;
-- (nullable id)decodeObjectOfClasses:(nullable NSSet<Class> *)classes forKey:(NSString *)key;
+- (nullable id)decodeObjectOfClass:(Class)aClass forKey:(NSString *)key NS_REFINED_FOR_SWIFT;
+- (nullable id)decodeObjectOfClasses:(nullable NSSet<Class> *)classes forKey:(NSString *)key NS_SWIFT_NAME(decodeObject(ofClasses:forKey:)) NS_REFINED_FOR_SWIFT;
 @property (nullable, readonly, copy) NSSet<Class> *allowedClasses;
 - (void)failWithError:(NSError *)error;
 @property (nullable, readonly, copy) NSError *error;

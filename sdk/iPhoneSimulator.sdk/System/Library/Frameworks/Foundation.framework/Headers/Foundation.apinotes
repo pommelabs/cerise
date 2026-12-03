@@ -113,6 +113,7 @@ Classes:
 - Name: NSDirectoryEnumerator
   SwiftName: FileManager.DirectoryEnumerator
 - Name: NSError
+  SwiftBridge: Swift.Error
   Methods:
   - Selector: 'setUserInfoValueProviderForDomain:provider:'
     MethodKind: Class
