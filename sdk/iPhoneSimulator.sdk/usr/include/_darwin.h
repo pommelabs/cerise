@@ -23,6 +23,7 @@
 #include <inttypes.h>
 #include <langinfo.h>
 #include <libgen.h>
+#include <libkern/OSAtomic.h>
 #include <libkern/OSByteOrder.h>
 #include <libkern/_OSByteOrder.h>
 #include <limits.h>

@@ -36,6 +36,8 @@
 #include <CoreFoundation/CFURL.h>
 #include <CoreFoundation/CFPropertyList.h>
 #include <CoreFoundation/CFRunLoop.h>
+#include <CoreFoundation/CFSocket.h>
+#include <CoreFoundation/CFStream.h>
 #include <CoreFoundation/CFUUID.h>
 #include <CoreFoundation/CFBundle.h>
 #include <CoreFoundation/CFNotificationCenter.h>

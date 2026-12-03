@@ -85,4 +85,7 @@
 #import <Foundation/NSURLProtectionSpace.h>
 #import <Foundation/NSURLAuthenticationChallenge.h>
 #import <Foundation/NSURLSession.h>
+#import <Foundation/NSURLConnection.h>
+#import <Foundation/NSNetServices.h>
+#import <Foundation/NSXMLParser.h>
 #import <Foundation/NSPredicate.h>

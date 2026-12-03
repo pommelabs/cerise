@@ -4,6 +4,7 @@
 #import <Foundation/NSHTTPCookieStorage.h>
 #import <Foundation/NSProgress.h>
 #import <Foundation/NSURLCache.h>
+#include <Security/SecureTransport.h>
 @class NSArray<ObjectType>, NSCachedURLResponse, NSData, NSDate, NSDateInterval, NSDictionary<KeyType, ObjectType>, NSError, NSHTTPCookie, NSHTTPURLResponse, NSInputStream, NSNumber, NSOperationQueue, NSOutputStream, NSString, NSURL, NSURLAuthenticationChallenge, NSURLCredential, NSURLCredentialStorage, NSURLProtectionSpace, NSURLResponse, NSURLSessionTaskMetrics;
 @class NSURLSession, NSURLSessionDataTask, NSURLSessionUploadTask, NSURLSessionDownloadTask, NSURLSessionStreamTask, NSURLSessionWebSocketTask, NSURLSessionConfiguration, NSURLSessionWebSocketMessage;
 @protocol NSURLSessionDelegate;
@@ -171,6 +172,10 @@ typedef NS_ENUM(NSInteger, NSURLSessionMultipathServiceType) {
 @property BOOL shouldUseExtendedBackgroundIdleMode;
 @property (nullable, copy) NSArray<Class> *protocolClasses;
 @property NSURLSessionMultipathServiceType multipathServiceType;
+@property SSLProtocol TLSMinimumSupportedProtocol API_DEPRECATED_WITH_REPLACEMENT("TLSMinimumSupportedProtocolVersion", ios(7.0, 13.0));
+@property SSLProtocol TLSMaximumSupportedProtocol API_DEPRECATED_WITH_REPLACEMENT("TLSMaximumSupportedProtocolVersion", ios(7.0, 13.0));
+@property tls_protocol_version_t TLSMinimumSupportedProtocolVersion API_AVAILABLE(ios(13.0));
+@property tls_protocol_version_t TLSMaximumSupportedProtocolVersion API_AVAILABLE(ios(13.0));
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 @end

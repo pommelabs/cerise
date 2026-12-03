@@ -97,6 +97,11 @@ CF_EXPORT CFStringRef CFStringCreateByCombiningStrings(CFAllocatorRef _Nullable 
 CF_EXPORT SInt32 CFStringGetIntValue(CFStringRef str);
 CF_EXPORT double CFStringGetDoubleValue(CFStringRef str);
 CF_EXPORT void CFStringAppend(CFMutableStringRef theString, CFStringRef appendedString);
+CF_EXPORT void CFStringInsert(CFMutableStringRef str, CFIndex idx, CFStringRef insertedStr);
+CF_EXPORT void CFStringDelete(CFMutableStringRef theString, CFRange range);
+CF_EXPORT void CFStringReplace(CFMutableStringRef theString, CFRange range, CFStringRef replacement);
+CF_EXPORT void CFStringReplaceAll(CFMutableStringRef theString, CFStringRef replacement);
+CF_EXPORT CFIndex CFStringFindAndReplace(CFMutableStringRef theString, CFStringRef stringToFind, CFStringRef replacementString, CFRange rangeToSearch, CFStringCompareFlags compareOptions);
 CF_EXPORT void CFStringAppendCString(CFMutableStringRef theString, const char *cStr, CFStringEncoding encoding);
 CF_EXPORT void CFStringAppendCharacters(CFMutableStringRef theString, const UniChar *chars, CFIndex numChars);
 CF_EXPORT void CFStringAppendFormat(CFMutableStringRef theString, CFDictionaryRef _Nullable formatOptions, CFStringRef format, ...) CF_FORMAT_FUNCTION(3, 4);

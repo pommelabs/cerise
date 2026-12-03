@@ -31,7 +31,34 @@ typedef NS_OPTIONS(NSUInteger, NSCalendarUnit) {
     NSCalendarUnitNanosecond = 0x8000,
     NSCalendarUnitCalendar = 0x100000,
     NSCalendarUnitTimeZone = 0x200000,
+    // The pre-iOS 8 names, still accepted.
+    NSEraCalendarUnit = NSCalendarUnitEra,
+    NSYearCalendarUnit = NSCalendarUnitYear,
+    NSMonthCalendarUnit = NSCalendarUnitMonth,
+    NSDayCalendarUnit = NSCalendarUnitDay,
+    NSHourCalendarUnit = NSCalendarUnitHour,
+    NSMinuteCalendarUnit = NSCalendarUnitMinute,
+    NSSecondCalendarUnit = NSCalendarUnitSecond,
+    NSWeekCalendarUnit = 0x100,
+    NSWeekdayCalendarUnit = NSCalendarUnitWeekday,
+    NSWeekdayOrdinalCalendarUnit = NSCalendarUnitWeekdayOrdinal,
+    NSQuarterCalendarUnit = NSCalendarUnitQuarter,
+    NSWeekOfMonthCalendarUnit = NSCalendarUnitWeekOfMonth,
+    NSWeekOfYearCalendarUnit = NSCalendarUnitWeekOfYear,
+    NSYearForWeekOfYearCalendarUnit = NSCalendarUnitYearForWeekOfYear,
+    NSCalendarCalendarUnit = NSCalendarUnitCalendar,
+    NSTimeZoneCalendarUnit = NSCalendarUnitTimeZone,
 };
+// The pre-iOS 8 calendar identifiers.
+FOUNDATION_EXPORT NSString * const NSGregorianCalendar;
+FOUNDATION_EXPORT NSString * const NSBuddhistCalendar;
+FOUNDATION_EXPORT NSString * const NSChineseCalendar;
+FOUNDATION_EXPORT NSString * const NSHebrewCalendar;
+FOUNDATION_EXPORT NSString * const NSIslamicCalendar;
+FOUNDATION_EXPORT NSString * const NSIslamicCivilCalendar;
+FOUNDATION_EXPORT NSString * const NSJapaneseCalendar;
+FOUNDATION_EXPORT NSString * const NSPersianCalendar;
+FOUNDATION_EXPORT NSString * const NSISO8601Calendar;
 typedef NS_OPTIONS(NSUInteger, NSCalendarOptions) {
     NSCalendarWrapComponents = 1,
     NSCalendarMatchStrictly = 2,
