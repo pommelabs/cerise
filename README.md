@@ -98,9 +98,10 @@ runs, for pomme to run iOS apps on Linux and Windows:
 It implements what `pommelabs/conformance` apps need so far: today, a
 scene-based Objective-C app with a window, view controller, views, labels,
 and colours and images from its asset catalog (`Assets.car`, read with
-banane's `assets-car` crate), in Objective-C or Swift. Swift apps also need
-the Swift runtime, libc++ and the Swift overlays as arm64 code; see
-[swift/README.md](swift/README.md) for building them.
+banane's `assets-car` crate), in Objective-C or Swift, and a SwiftUI app
+made from Xcode's template. Swift apps also need the Swift runtime, libc++,
+the Swift overlays and (for SwiftUI) the SwiftUI framework as arm64 code;
+see [swift/README.md](swift/README.md) for building them.
 The system font is a stand-in, [Inter](https://github.com/rsms/inter) (SIL
 Open Font License), because Apple's fonts cannot be used.
 

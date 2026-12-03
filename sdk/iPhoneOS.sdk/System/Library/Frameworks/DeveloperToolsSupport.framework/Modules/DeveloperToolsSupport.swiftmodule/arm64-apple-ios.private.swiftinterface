@@ -9,6 +9,12 @@ import _StringProcessing
 import _SwiftConcurrencyShims
 @available(iOS 17.0, *)
 public struct ColorResource : Swift::Hashable, Swift::Sendable {
+  @_spi(Cerise) public var _name: Swift::String {
+    @_spi(Cerise) get
+  }
+  @_spi(Cerise) public var _bundle: Foundation::Bundle {
+    @_spi(Cerise) get
+  }
   public init(name: Swift::String, bundle: Foundation::Bundle)
   public static func == (a: DeveloperToolsSupport::ColorResource, b: DeveloperToolsSupport::ColorResource) -> Swift::Bool
   public func hash(into hasher: inout Swift::Hasher)
@@ -18,6 +24,12 @@ public struct ColorResource : Swift::Hashable, Swift::Sendable {
 }
 @available(iOS 17.0, *)
 public struct ImageResource : Swift::Hashable, Swift::Sendable {
+  @_spi(Cerise) public var _name: Swift::String {
+    @_spi(Cerise) get
+  }
+  @_spi(Cerise) public var _bundle: Foundation::Bundle {
+    @_spi(Cerise) get
+  }
   public init(name: Swift::String, bundle: Foundation::Bundle)
   public static func == (a: DeveloperToolsSupport::ImageResource, b: DeveloperToolsSupport::ImageResource) -> Swift::Bool
   public func hash(into hasher: inout Swift::Hasher)

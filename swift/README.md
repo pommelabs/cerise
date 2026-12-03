@@ -210,9 +210,13 @@ cerise implements as host code (`runtime/cerise-runtime/src/libsystem/`).
   listed above, `CGFloat`, and `UIApplicationMain`/`@main`. Not yet:
   `Calendar`, `TimeZone`, `IndexPath`, `PropertyListEncoder`, Combine's
   `TopLevelEncoder` conformances and the rest of the 5.2.5 Foundation overlay.
-- SwiftUI and DeveloperToolsSupport have libraries in the system root, but
-  most of SwiftUI's bodies still stop the app with a message, so SwiftUI apps
-  load in pomme and stop in `App.main`. Combine, CryptoKit and
+- SwiftUI's runtime (`swift/frameworks/SwiftUI/{Graph,Layout,Hosting}.swift`)
+  covers Xcode's app template: `App` and `WindowGroup`, `VStack`, `Text`,
+  `Image` (asset catalog images; SF Symbols draw a stand-in ring, as they
+  are Apple's), `Color`, `Button` with the `.borderedProminent` style,
+  padding, frames, backgrounds, `@State` and re-rendering. It evaluates the
+  whole view tree again on every update and shows it as UIKit views. Other
+  views and modifiers stop the app with a message. Combine, CryptoKit and
   `_QuickLook_SwiftUI` are interfaces only.
 - No back-deployment libraries (`libswiftCompatibility56.a` and others),
   which the Swift driver links for deployment targets before iOS 15.4. Builds

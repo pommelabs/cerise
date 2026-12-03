@@ -878,6 +878,10 @@ pub fn retain(obj: Id) -> Id {
     if crate::blocks::is_block(obj) {
         return crate::blocks::retain(obj);
     }
+    if obj != 0 && swift_native(obj) {
+        swift_retain(obj);
+        return obj;
+    }
     if obj != 0 && !is_class(obj) && !is_static(obj) {
         with(|s| *s.extra_retains.entry(obj).or_insert(0) += 1);
     }
@@ -921,6 +925,14 @@ pub fn release(m: &mut dyn Machine, obj: Id) -> Result<()> {
     if crate::blocks::is_block(obj) {
         return crate::blocks::release(m, obj);
     }
+    if swift_native(obj) {
+        // The Swift runtime deinitializes the object when the count
+        // reaches zero.
+        let release = crate::libsystem::dyld::image_symbol("_swift_release").ok_or_else(|| {
+            Trap::Crash("a Swift object was released without the Swift runtime loaded".into())
+        })?;
+        return m.call(release, &[obj], &[]);
+    }
     let last = with(|s| match s.extra_retains.get_mut(&obj) {
         Some(n) if *n > 1 => {
             *n -= 1;
@@ -937,6 +949,52 @@ pub fn release(m: &mut dyn Machine, obj: Id) -> Result<()> {
         send(m, obj, "dealloc", &[])?;
     }
     Ok(())
+}
+
+/// Whether `obj` is an instance of a Swift class that counts its own
+/// references: one whose root is Swift's `SwiftObject` rather than
+/// `NSObject`. On iOS, `SwiftObject` overrides `-retain` and `-release`,
+/// so `objc_retain` and `objc_release` reach the Swift runtime's count;
+/// the Swift runtime calls them for objects it can't tell are Swift ones
+/// (`AnyObject` values, for example). The test is the Swift runtime's
+/// own: the class's data word has the "is Swift" bit (2 on Apple
+/// platforms) and its flags `UsesSwiftRefcounting` (2).
+fn swift_native(obj: Id) -> bool {
+    let cls = isa(obj);
+    if cls == 0 || is_class(obj) {
+        return false;
+    }
+    // SAFETY: an object's class is a class structure, at least as large as
+    // a Swift class's metadata up to its flags when its data word says it
+    // is a Swift class.
+    unsafe {
+        let data: u64 = mem::read(cls + 32);
+        data & 2 != 0 && mem::read::<u32>(cls + 40) & 2 != 0
+    }
+}
+
+/// Adds a strong reference to a Swift object, as `swift_retain` does:
+/// the strong extra count is bits 33 to 62 of the object's reference
+/// count word (or of its side table's, when bit 63 and bit 62 are set).
+/// Immortal objects (bit 63 alone) are left alone.
+fn swift_retain(obj: Id) {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    const ONE: u64 = 1 << 33;
+    const SLOW: u64 = 1 << 63;
+    const SIDE_TABLE: u64 = 1 << 62;
+    // SAFETY: a Swift object's second word is its reference count, which
+    // is 8-aligned like the object.
+    let word = unsafe { &*((obj + 8) as *const AtomicU64) };
+    let bits = word.load(Ordering::Relaxed);
+    if bits & SLOW == 0 {
+        word.fetch_add(ONE, Ordering::Relaxed);
+    } else if bits & SIDE_TABLE != 0 {
+        // The side table entry holds the object, then its count.
+        let side = (bits & (SIDE_TABLE - 1)) << 3;
+        // SAFETY: as above, for the side table entry's count.
+        let side_word = unsafe { &*((side + 8) as *const AtomicU64) };
+        side_word.fetch_add(ONE, Ordering::Relaxed);
+    }
 }
 
 /// Objects in an app image (constant strings) are never freed.
@@ -1434,7 +1492,25 @@ pub(crate) fn objc_enumeration_mutation(_: &mut dyn Machine) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::swift_mangled_name;
+    use super::{retain, swift_mangled_name, swift_native};
+
+    /// A Swift object (its class's data word has the "is Swift" bit and
+    /// its flags UsesSwiftRefcounting) counts its references in its
+    /// header, where retain adds to the strong extra count.
+    #[test]
+    fn swift_objects_count_their_own_references() {
+        let class = [0, 0, 0, 0, 0x1000u64 | 2, 2, 0, 0];
+        let mut object = [class.as_ptr() as u64, 0];
+        let obj = object.as_mut_ptr() as u64;
+        assert!(swift_native(obj));
+        assert_eq!(retain(obj), obj);
+        assert_eq!(object[1], 1 << 33);
+
+        // An Objective-C class (no "is Swift" bit) is counted by cerise.
+        let objc_class = [0, 0, 0, 0, 0x1000u64, 2, 0, 0];
+        let objc_object = [objc_class.as_ptr() as u64, 0];
+        assert!(!swift_native(objc_object.as_ptr() as u64));
+    }
 
     #[test]
     fn mangles_swift_class_names() {

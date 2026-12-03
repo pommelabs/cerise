@@ -13,7 +13,7 @@
 //
 // Written for cerise from Apple's public documentation; see SwiftUI.swift.
 
-import DeveloperToolsSupport
+@_spi(Cerise) import DeveloperToolsSupport
 import UIKit
 // Extensions of these protocols are in SwiftUI.swift: a member's symbol
 // names the module its extension is declared in.
@@ -126,14 +126,27 @@ public protocol App {
 @available(iOS 13.0, *)
 @_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
 public struct Color: Hashable, Sendable {
-  internal let value: Int
+  /// Where the color comes from.
+  internal enum Source: Hashable, @unchecked Sendable {
+    /// One of the standard colors (`.red`, `.primary`, ...), by number.
+    case standard(Int)
+    /// A color in an asset catalog.
+    case named(String, Bundle?)
+    /// A UIKit color.
+    case uiColor(UIColor)
+  }
 
-  internal init(_value: Int) { self.value = _value }
+  internal var source: Source
+  internal var opacityFactor: Double = 1
+
+  internal init(_value: Int) { self.source = .standard(_value) }
 
   @available(iOS 17.0, *)
-  public init(_ resource: ColorResource) { self.value = 0 }
+  public init(_ resource: ColorResource) {
+    self.source = .named(resource._name, resource._bundle)
+  }
 
-  public init(_ name: String, bundle: Bundle? = nil) { self.value = 0 }
+  public init(_ name: String, bundle: Bundle? = nil) { self.source = .named(name, bundle) }
 
   /// Creates a color from a UIKit color.
   ///
@@ -142,14 +155,18 @@ public struct Color: Hashable, Sendable {
   /// `UIColor.name`, as it does with Apple's SDK.
   @available(iOS 15.0, *)
   @_disfavoredOverload
-  public init(_ color: UIColor) { self.value = 0 }
+  public init(_ color: UIColor) { self.source = .uiColor(color) }
 
   /// Creates a color from a UIKit color.
   @available(iOS 15.0, *)
   @_alwaysEmitIntoClient
   public init(uiColor: UIColor) { self.init(uiColor) }
 
-  public func opacity(_ opacity: Double) -> Color { self }
+  public func opacity(_ opacity: Double) -> Color {
+    var c = self
+    c.opacityFactor *= opacity
+    return c
+  }
 
   public static var black: Color { Color(_value: 1) }
   public static var white: Color { Color(_value: 2) }
@@ -209,6 +226,9 @@ public struct UnitPoint: Hashable, Sendable {
 public struct AnyView {
   internal var storage: Any
 
+  /// For SwiftUI (cerise's own; not part of Apple's API).
+  @_spi(Cerise) public var _storage: Any { storage }
+
   /// Creates an instance that type-erases a view.
   public init<V: View>(_ view: V) { self.storage = view }
 
@@ -237,5 +257,55 @@ public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Content> {
   @_spi(Cerise) public init(_data: Data, content: @escaping (Data.Element) -> Content) {
     self.data = _data
     self.content = content
+  }
+}
+
+// MARK: - Resolving colors (cerise's own)
+
+@available(iOS 13.0, *)
+extension Color {
+  /// The UIKit color this color draws with. `tint` is the app's accent
+  /// color, which `.accentColor` stands for.
+  @_spi(Cerise) public func _uiColor(tint: UIColor) -> UIColor {
+    let base: UIColor
+    switch source {
+    case .standard(let n): base = Color._standard(n, tint: tint)
+    case .named(let name, let bundle):
+      base = UIColor(named: name, in: bundle, compatibleWith: nil) ?? .clear
+    case .uiColor(let c): base = c
+    }
+    if opacityFactor == 1 { return base }
+    var a: CGFloat = 1
+    var w: CGFloat = 0
+    if !base.getWhite(&w, alpha: &a) { a = 1 }
+    return base.withAlphaComponent(a * CGFloat(opacityFactor))
+  }
+
+  private static func _standard(_ n: Int, tint: UIColor) -> UIColor {
+    // Apple's documented light-mode values for the system colors.
+    func rgb(_ r: Int, _ g: Int, _ b: Int) -> UIColor {
+      UIColor(red: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: 1)
+    }
+    switch n {
+    case 1: return rgb(0, 0, 0)
+    case 2: return rgb(255, 255, 255)
+    case 3: return rgb(142, 142, 147)
+    case 4: return rgb(255, 56, 60)
+    case 5: return rgb(52, 199, 89)
+    case 6: return rgb(0, 136, 255)
+    case 7: return rgb(255, 141, 40)
+    case 8: return rgb(255, 204, 0)
+    case 9: return rgb(255, 45, 85)
+    case 10: return rgb(203, 48, 224)
+    case 11: return rgb(0, 0, 0)
+    case 12: return UIColor(red: 60 / 255, green: 60 / 255, blue: 67 / 255, alpha: 0.6)
+    case 13: return UIColor(white: 0, alpha: 0)
+    case 14: return rgb(0, 200, 179)
+    case 15: return rgb(0, 195, 208)
+    case 16: return rgb(0, 192, 232)
+    case 17: return rgb(97, 85, 245)
+    case 18: return rgb(172, 127, 94)
+    default: return tint
+    }
   }
 }

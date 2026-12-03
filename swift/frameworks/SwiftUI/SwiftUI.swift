@@ -6,8 +6,9 @@
 // were checked against the symbols an Xcode 27.2 build of conformance's
 // hello-swiftui imports (apps/hello-swiftui/reference/xcode-27.2/), so that
 // an app built against cerise links against the same SwiftUI symbols. Bodies
-// are cerise's own and stop the app with a message: cerise has no SwiftUI
-// runtime yet.
+// are cerise's own: Graph.swift, Layout.swift and Hosting.swift are a small
+// SwiftUI runtime over UIKit, and what it doesn't cover yet stops the app
+// with a message.
 //
 // On iOS, many SwiftUI types are defined in SwiftUICore and re-exported by
 // SwiftUI, but their symbols all carry the SwiftUI module name, so one
@@ -221,11 +222,15 @@ public struct Alignment: Equatable {
 @available(iOS 13.0, *)
 public struct VStack<Content: View>: View {
   internal var content: Content
+  internal var alignment: HorizontalAlignment
+  internal var spacing: CGFloat?
   public init(
     alignment: HorizontalAlignment = .center, spacing: CGFloat? = nil,
     @ViewBuilder content: () -> Content
   ) {
     self.content = content()
+    self.alignment = alignment
+    self.spacing = spacing
   }
   public typealias Body = Never
   public var body: Never { _unimplemented() }
@@ -237,10 +242,25 @@ public struct VStack<Content: View>: View {
 @available(iOS 13.0, *)
 public struct LocalizedStringKey: Equatable, ExpressibleByStringInterpolation {
   internal var key: String
+  internal var _arguments = _Arguments()
+
+  /// An interpolated key's arguments; keys are equal when their arguments
+  /// read the same.
+  internal struct _Arguments: Equatable {
+    var values: [Any] = []
+    static func == (a: _Arguments, b: _Arguments) -> Bool {
+      a.values.map { "\($0)" } == b.values.map { "\($0)" }
+    }
+  }
+
+  internal var arguments: [Any] { _arguments.values }
 
   public init(_ value: String) { self.key = value }
   public init(stringLiteral value: String) { self.key = value }
-  public init(stringInterpolation: StringInterpolation) { self.key = stringInterpolation.key }
+  public init(stringInterpolation: StringInterpolation) {
+    self.key = stringInterpolation.key
+    self._arguments.values = stringInterpolation.arguments
+  }
 
   /// Builds a key and its arguments from an interpolated string literal.
   public struct StringInterpolation: StringInterpolationProtocol {
@@ -331,12 +351,14 @@ public struct Font: Hashable, Sendable {
 @available(iOS 13.0, *)
 public struct Text: Equatable, Sendable {
   internal var storage: String
+  internal var style = _TextStyle()
 
   public init(
     _ key: LocalizedStringKey, tableName: String? = nil, bundle: Bundle? = nil,
     comment: StaticString? = nil
   ) {
-    self.storage = key.key
+    let format = (bundle ?? Bundle.main).localizedString(forKey: key.key, value: key.key, table: tableName)
+    self.storage = _format(format, key.arguments)
   }
 
   public init(verbatim content: String) {
@@ -348,10 +370,87 @@ public struct Text: Equatable, Sendable {
     self.storage = String(content)
   }
 
-  public func font(_ font: Font?) -> Text { self }
+  public func font(_ font: Font?) -> Text {
+    var t = self
+    t.style.font = font
+    return t
+  }
 
   @available(iOS 17.0, *)
-  public func foregroundStyle<S: ShapeStyle>(_ style: S) -> Text { self }
+  public func foregroundStyle<S: ShapeStyle>(_ style: S) -> Text {
+    var t = self
+    t.style.foreground = style as? any _ResolvableStyle
+    return t
+  }
+
+  internal var _string: String { storage }
+  internal var font: Font? { style.font }
+  internal var foreground: (any _ResolvableStyle)? { style.foreground }
+}
+
+/// What `Text`'s own modifiers set.
+@available(iOS 13.0, *)
+internal struct _TextStyle: Equatable, Sendable {
+  var font: Font?
+  var foreground: (any _ResolvableStyle)?
+
+  static func == (a: _TextStyle, b: _TextStyle) -> Bool {
+    a.font == b.font && (a.foreground == nil) == (b.foreground == nil)
+  }
+}
+
+/// `format` with its printf-style specifiers (`%@`, `%d`, `%lld`, `%f`,
+/// `%.2f`, ...) replaced by `arguments`, as a localized string key's
+/// arguments are.
+@available(iOS 13.0, *)
+internal func _format(_ format: String, _ arguments: [Any]) -> String {
+  var out = ""
+  var args = arguments.makeIterator()
+  var i = format.startIndex
+  while i < format.endIndex {
+    let c = format[i]
+    i = format.index(after: i)
+    guard c == "%", i < format.endIndex else { out.append(c); continue }
+    var precision: Int?
+    var spec = ""
+    while i < format.endIndex {
+      let d = format[i]
+      i = format.index(after: i)
+      if d == "." {
+        var digits = ""
+        while i < format.endIndex, format[i].isNumber {
+          digits.append(format[i])
+          i = format.index(after: i)
+        }
+        precision = Int(digits)
+        continue
+      }
+      spec.append(d)
+      if d.isLetter && d != "l" && d != "h" || d == "%" || d == "@" { break }
+    }
+    switch spec.last {
+    case "%": out += "%"
+    case "f", "F", "e", "g":
+      let v = args.next()
+      let x: Double = (v as? Double) ?? (v as? Float).map(Double.init) ?? 0
+      out += _fixed(x, precision ?? 6)
+    default:
+      if let v = args.next() { out += "\(v)" }
+    }
+  }
+  return out
+}
+
+@available(iOS 13.0, *)
+internal func _fixed(_ x: Double, _ digits: Int) -> String {
+  if !x.isFinite { return "\(x)" }
+  var scale = 1.0
+  for _ in 0..<digits { scale *= 10 }
+  let n = (abs(x) * scale).rounded()
+  let whole = Int(n / scale)
+  var frac = String(Int(n - Double(whole) * scale))
+  while frac.count < digits { frac = "0" + frac }
+  return (x < 0 && n != 0 ? "-" : "") + "\(whole)" + (digits > 0 ? "." + frac : "")
 }
 
 @available(iOS 13.0, *)
@@ -365,14 +464,18 @@ extension Text: View {
 /// A view that shows an image.
 @available(iOS 13.0, *)
 public struct Image: Equatable, Sendable {
-  internal let name: String
+  internal enum Source: Equatable, @unchecked Sendable {
+    case named(String, Bundle?)
+    case system(String)
+  }
+  internal let source: Source
 
-  public init(systemName: String) { self.name = systemName }
+  public init(systemName: String) { self.source = .system(systemName) }
 
-  public init(_ name: String, bundle: Bundle? = nil) { self.name = name }
+  public init(_ name: String, bundle: Bundle? = nil) { self.source = .named(name, bundle) }
 
   @available(iOS 17.0, *)
-  public init(_ resource: ImageResource) { self.name = "" }
+  public init(_ resource: ImageResource) { self.source = .named(resource._name, resource._bundle) }
 
   /// The size of an image relative to the text around it.
   public enum Scale: Hashable, Sendable {
@@ -439,12 +542,12 @@ extension ShapeStyle where Self == HierarchicalShapeStyle {
 @available(iOS 13.0, *)
 public struct Button<Label: View>: View {
   internal var label: Label
-  internal var action: () -> Void
+  internal var action: @MainActor () -> Void
 
   @preconcurrency
   public init(action: @escaping @MainActor () -> Void, @ViewBuilder label: () -> Label) {
     self.label = label()
-    self.action = { _unimplemented("Button action") }
+    self.action = action
   }
 
   public typealias Body = Never
@@ -456,7 +559,7 @@ extension Button where Label == Text {
   @preconcurrency
   public init(_ titleKey: LocalizedStringKey, action: @escaping @MainActor () -> Void) {
     self.label = Text(titleKey)
-    self.action = { _unimplemented("Button action") }
+    self.action = action
   }
 }
 
@@ -480,17 +583,19 @@ extension PrimitiveButtonStyle where Self == BorderedProminentButtonStyle {
 @available(iOS 13.0, *)
 extension View {
   nonisolated public func padding(_ edges: Edge.Set = .all, _ length: CGFloat? = nil) -> some View {
-    EmptyView()
+    modifier(_CerisePadding(edges: edges, length: length))
   }
 
   nonisolated public func padding(_ length: CGFloat) -> some View {
-    EmptyView()
+    modifier(_CerisePadding(edges: .all, length: length))
   }
 
   nonisolated public func frame(
     width: CGFloat? = nil, height: CGFloat? = nil, alignment: Alignment = .center
   ) -> some View {
-    EmptyView()
+    modifier(_CeriseFrame(
+      minWidth: nil, idealWidth: width, maxWidth: nil,
+      minHeight: nil, idealHeight: height, maxHeight: nil, fixed: true, alignment: alignment))
   }
 
   nonisolated public func frame(
@@ -498,31 +603,36 @@ extension View {
     minHeight: CGFloat? = nil, idealHeight: CGFloat? = nil, maxHeight: CGFloat? = nil,
     alignment: Alignment = .center
   ) -> some View {
-    EmptyView()
+    modifier(_CeriseFrame(
+      minWidth: minWidth, idealWidth: idealWidth, maxWidth: maxWidth,
+      minHeight: minHeight, idealHeight: idealHeight, maxHeight: maxHeight,
+      fixed: false, alignment: alignment))
   }
 
   nonisolated public func imageScale(_ scale: Image.Scale) -> some View {
-    EmptyView()
+    modifier(_CeriseEnvironmentModifier { $0.imageScale = scale })
   }
 
   nonisolated public func font(_ font: Font?) -> some View {
-    EmptyView()
+    modifier(_CeriseEnvironmentModifier { $0.font = font })
   }
 
   @available(iOS 15.0, *)
   nonisolated public func foregroundStyle<S: ShapeStyle>(_ style: S) -> some View {
-    EmptyView()
+    let resolvable = style as? any _ResolvableStyle
+    return modifier(_CeriseEnvironmentModifier { $0.foreground = resolvable })
   }
 
   @available(iOS 15.0, *)
   nonisolated public func background<S: ShapeStyle>(
     _ style: S, ignoresSafeAreaEdges edges: Edge.Set = .all
   ) -> some View {
-    EmptyView()
+    modifier(_CeriseBackground(style: style as? any _ResolvableStyle, ignoredEdges: edges))
   }
 
   nonisolated public func buttonStyle<S: PrimitiveButtonStyle>(_ style: S) -> some View {
-    EmptyView()
+    let prominent = style is BorderedProminentButtonStyle
+    return modifier(_CeriseEnvironmentModifier { $0.prominentButtons = prominent })
   }
 }
 
@@ -729,22 +839,25 @@ public struct UIApplicationDelegateAdaptor<DelegateType: NSObject & UIApplicatio
 @available(iOS 13.0, *)
 @propertyWrapper
 public struct State<Value>: DynamicProperty {
-  internal var _value: Value
+  internal var _box: _StateBox<Value>
 
-  public init(wrappedValue value: Value) { self._value = value }
-  public init(initialValue value: Value) { self._value = value }
+  public init(wrappedValue value: Value) { self._box = _StateBox(value) }
+  public init(initialValue value: Value) { self._box = _StateBox(value) }
 
   public var wrappedValue: Value {
-    get { _value }
-    nonmutating set { _unimplemented("State.wrappedValue.set") }
+    get { _box.value }
+    nonmutating set { _box.set(newValue) }
   }
 
-  public var projectedValue: Binding<Value> { _unimplemented() }
+  public var projectedValue: Binding<Value> {
+    let box = _box
+    return Binding(get: { box.value }, set: { box.set($0) })
+  }
 }
 
 @available(iOS 13.0, *)
 extension State where Value: ExpressibleByNilLiteral {
-  public init() { self._value = nil }
+  public init() { self._box = _StateBox(nil) }
 }
 
 /// A two-way connection to a value stored elsewhere.
@@ -814,7 +927,7 @@ public struct WindowGroup<Content: View>: Scene {
 extension App {
   @MainActor @preconcurrency
   public static func main() {
-    _unimplemented("App.main")
+    _runApp(Self.self)
   }
 }
 

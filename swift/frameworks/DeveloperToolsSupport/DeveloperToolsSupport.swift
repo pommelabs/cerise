@@ -17,6 +17,10 @@ public struct ColorResource: Hashable, Sendable {
   internal let name: String
   internal let bundle: Bundle
 
+  /// For SwiftUI and UIKit (cerise's own; not part of Apple's API).
+  @_spi(Cerise) public var _name: String { name }
+  @_spi(Cerise) public var _bundle: Bundle { bundle }
+
   public init(name: String, bundle: Bundle) {
     self.name = name
     self.bundle = bundle
@@ -28,6 +32,10 @@ public struct ColorResource: Hashable, Sendable {
 public struct ImageResource: Hashable, Sendable {
   internal let name: String
   internal let bundle: Bundle
+
+  /// For SwiftUI and UIKit (cerise's own; not part of Apple's API).
+  @_spi(Cerise) public var _name: String { name }
+  @_spi(Cerise) public var _bundle: Bundle { bundle }
 
   public init(name: String, bundle: Bundle) {
     self.name = name

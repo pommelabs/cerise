@@ -843,15 +843,27 @@ extension SwiftUI::EmptyView : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::TupleView : Swift::Sendable {}
 @available(iOS 13.0, *)
-extension SwiftUI::Edge : Swift::RawRepresentable {}
-@available(iOS 13.0, *)
 extension SwiftUI::VStack : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::Button : Swift::Sendable {}
 @available(iOS 13.0, *)
-extension SwiftUI::_ViewModifier_Content : Swift::Sendable {}
+extension SwiftUI::_EnvironmentKeyWritingModifier : Swift::Sendable {}
 @available(iOS 14.0, *)
 extension SwiftUI::_SafeAreaRegionsIgnoringLayout : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::_HiddenModifier : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::_HiddenModifier : Swift::BitwiseCopyable {}
+@available(iOS 13.0, *)
+extension SwiftUI::_OverlayModifier : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::_AppearanceActionModifier : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::WindowGroup : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::Edge : Swift::RawRepresentable {}
+@available(iOS 13.0, *)
+extension SwiftUI::_ViewModifier_Content : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::_IdentifiedViewTree : Swift::Equatable {}
 @available(iOS 13.0, *)
@@ -860,22 +872,10 @@ extension SwiftUI::_IdentifiedViewTree : Swift::Hashable {}
 extension SwiftUI::UIViewControllerRepresentableContext : Swift::Sendable {}
 @available(iOS 14.0, *)
 extension SwiftUI::UIApplicationDelegateAdaptor : Swift::Sendable {}
-@available(iOS 14.0, *)
-extension SwiftUI::WindowGroup : Swift::Sendable {}
-@available(iOS 13.0, *)
-extension SwiftUI::_HiddenModifier : Swift::Sendable {}
-@available(iOS 13.0, *)
-extension SwiftUI::_HiddenModifier : Swift::BitwiseCopyable {}
 @available(iOS 13.0, *)
 extension SwiftUI::_FixedSizeLayout : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::_FixedSizeLayout : Swift::BitwiseCopyable {}
-@available(iOS 13.0, *)
-extension SwiftUI::_OverlayModifier : Swift::Sendable {}
-@available(iOS 13.0, *)
-extension SwiftUI::_AppearanceActionModifier : Swift::Sendable {}
-@available(iOS 13.0, *)
-extension SwiftUI::_EnvironmentKeyWritingModifier : Swift::Sendable {}
 @available(iOS 16.0, *)
 extension SwiftUI::_GeometryActionModifier : Swift::Sendable {}
 @available(iOS 13.0, *)
