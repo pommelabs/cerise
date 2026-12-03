@@ -4,6 +4,13 @@
 @class NSArray<ObjectType>, NSString, NSCharacterSet;
 NS_ASSUME_NONNULL_BEGIN
 typedef NSString *NSLocaleKey NS_TYPED_ENUM;
+typedef NS_ENUM(NSUInteger, NSLocaleLanguageDirection) {
+    NSLocaleLanguageDirectionUnknown = 0,
+    NSLocaleLanguageDirectionLeftToRight = 1,
+    NSLocaleLanguageDirectionRightToLeft = 2,
+    NSLocaleLanguageDirectionTopToBottom = 3,
+    NSLocaleLanguageDirectionBottomToTop = 4,
+};
 @interface NSLocale : NSObject <NSCopying, NSSecureCoding>
 - (nullable id)objectForKey:(NSLocaleKey)key;
 - (nullable NSString *)displayNameForKey:(NSLocaleKey)key value:(id)value;
@@ -44,6 +51,11 @@ typedef NSString *NSLocaleKey NS_TYPED_ENUM;
 + (NSString *)localeIdentifierFromComponents:(NSDictionary<NSString *, NSString *> *)dict;
 + (NSString *)canonicalLocaleIdentifierFromString:(NSString *)string;
 + (NSString *)canonicalLanguageIdentifierFromString:(NSString *)string;
+@property (class, readonly, copy) NSArray<NSString *> *commonISOCurrencyCodes;
++ (nullable NSString *)localeIdentifierFromWindowsLocaleCode:(uint32_t)lcid;
++ (uint32_t)windowsLocaleCodeFromLocaleIdentifier:(NSString *)localeIdentifier;
++ (NSLocaleLanguageDirection)characterDirectionForLanguage:(NSString *)isoLangCode;
++ (NSLocaleLanguageDirection)lineDirectionForLanguage:(NSString *)isoLangCode;
 @end
 FOUNDATION_EXPORT NSNotificationName const NSCurrentLocaleDidChangeNotification;
 FOUNDATION_EXPORT NSLocaleKey const NSLocaleIdentifier;
@@ -60,4 +72,9 @@ FOUNDATION_EXPORT NSLocaleKey const NSLocaleDecimalSeparator;
 FOUNDATION_EXPORT NSLocaleKey const NSLocaleGroupingSeparator;
 FOUNDATION_EXPORT NSLocaleKey const NSLocaleCurrencySymbol;
 FOUNDATION_EXPORT NSLocaleKey const NSLocaleCurrencyCode;
+FOUNDATION_EXPORT NSLocaleKey const NSLocaleCollatorIdentifier;
+FOUNDATION_EXPORT NSLocaleKey const NSLocaleQuotationBeginDelimiterKey;
+FOUNDATION_EXPORT NSLocaleKey const NSLocaleQuotationEndDelimiterKey;
+FOUNDATION_EXPORT NSLocaleKey const NSLocaleAlternateQuotationBeginDelimiterKey;
+FOUNDATION_EXPORT NSLocaleKey const NSLocaleAlternateQuotationEndDelimiterKey;
 NS_ASSUME_NONNULL_END

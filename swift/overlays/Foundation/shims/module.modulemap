@@ -1,0 +1,4 @@
+module _SwiftFoundationOverlayShims {
+  header "FoundationOverlayShims.h"
+  export *
+}

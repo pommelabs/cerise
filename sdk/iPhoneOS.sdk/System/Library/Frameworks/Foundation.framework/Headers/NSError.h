@@ -6,7 +6,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NSString *NSErrorDomain;
-typedef NSString *NSErrorUserInfoKey NS_TYPED_EXTENSIBLE_ENUM;
+typedef NSString *NSErrorUserInfoKey;
 
 FOUNDATION_EXPORT NSErrorDomain const NSCocoaErrorDomain;
 FOUNDATION_EXPORT NSErrorDomain const NSPOSIXErrorDomain;
@@ -40,6 +40,8 @@ FOUNDATION_EXPORT NSErrorUserInfoKey const NSFilePathErrorKey;
 @property (nullable, readonly, strong) id recoveryAttempter;
 @property (nullable, readonly, copy) NSString *helpAnchor;
 @property (readonly, copy) NSArray<NSError *> *underlyingErrors;
++ (void)setUserInfoValueProviderForDomain:(NSErrorDomain)errorDomain provider:(id _Nullable (^ _Nullable)(NSError *err, NSErrorUserInfoKey userInfoKey))provider;
++ (id _Nullable (^ _Nullable)(NSError *err, NSErrorUserInfoKey userInfoKey))userInfoValueProviderForDomain:(NSErrorDomain)errorDomain;
 @end
 
 NS_ASSUME_NONNULL_END

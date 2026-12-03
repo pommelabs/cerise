@@ -59,7 +59,7 @@ public struct URL: Hashable, Equatable, CustomStringConvertible,
   public var absoluteURL: URL { _url.absolute ?? self }
   public var scheme: String? { _url.scheme }
   public var host: String? { _url.host }
-  public var port: Int? { _url.port.map { $0.intValue }.map(Int.init) }
+  public var port: Int? { _url.port?.intValue }
   public var user: String? { _url.user }
   public var password: String? { _url.password }
   public var path: String { _url.path ?? "" }

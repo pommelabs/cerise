@@ -95,8 +95,12 @@ SWIFT_DISPATCH_SOURCE_TYPE(PROC)
 SWIFT_DISPATCH_SOURCE_TYPE(VNODE)
 #endif
 
-extern void
-_swift_dispatch_source_create_abort(void);
+// Swift's Dispatch.mm reports the error before aborting; cerise's overlay has
+// no Objective-C++ part, so the shim aborts here.
+static inline __attribute__((noreturn)) void
+_swift_dispatch_source_create_abort(void) {
+  __builtin_trap();
+}
 
 SWIFT_DISPATCH_RETURNS_RETAINED
 static inline dispatch_source_t
