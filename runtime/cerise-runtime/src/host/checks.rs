@@ -195,8 +195,10 @@ pub fn files(report: &mut Report, fs: &dyn Files, scratch: &Path) {
         }
     });
     report.run(a, "append_seek_truncate", || {
+        // `open(path, O_RDWR | O_APPEND)`.
         let o = OpenOptions {
             read: true,
+            write: true,
             append: true,
             ..OpenOptions::default()
         };
