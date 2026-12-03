@@ -53,6 +53,7 @@
 #import <Foundation/NSKeyValueCoding.h>
 #import <Foundation/NSKeyValueObserving.h>
 #import <Foundation/NSSortDescriptor.h>
+#import <Foundation/NSPredicate.h>
 #import <Foundation/NSPathUtilities.h>
 #import <Foundation/NSProcessInfo.h>
 #import <Foundation/NSUserDefaults.h>
@@ -79,6 +80,7 @@
 #import <Foundation/NSHTTPCookie.h>
 #import <Foundation/NSHTTPCookieStorage.h>
 #import <Foundation/NSURLCache.h>
+#import <Foundation/NSURLProtocol.h>
 #import <Foundation/NSURLCredential.h>
 #import <Foundation/NSURLProtectionSpace.h>
 #import <Foundation/NSURLAuthenticationChallenge.h>

@@ -145,10 +145,10 @@ exports:
                        NSRunLoop, NSScanner, NSSet, NSSortDescriptor, NSStream, NSString,
                        NSTextCheckingResult, NSThread, NSTimeZone, NSTimer, NSURL,
                        NSURLAuthenticationChallenge, NSURLCache, NSURLComponents, NSURLCredential,
-                       NSURLProtectionSpace, NSURLQueryItem, NSURLRequest, NSURLResponse,
-                       NSURLSession, NSURLSessionConfiguration, NSURLSessionDataTask,
-                       NSURLSessionDownloadTask, NSURLSessionStreamTask, NSURLSessionTask,
-                       NSURLSessionTaskMetrics, NSURLSessionUploadTask,
+                       NSURLProtectionSpace, NSURLProtocol, NSURLQueryItem, NSURLRequest,
+                       NSURLResponse, NSURLSession, NSURLSessionConfiguration,
+                       NSURLSessionDataTask, NSURLSessionDownloadTask, NSURLSessionStreamTask,
+                       NSURLSessionTask, NSURLSessionTaskMetrics, NSURLSessionUploadTask,
                        NSURLSessionWebSocketMessage, NSURLSessionWebSocketTask, NSUUID,
                        NSUndoManager, NSUserActivity, NSUserDefaults, NSValue ]
 ...

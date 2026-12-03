@@ -147,6 +147,14 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) BOOL hidesBottomBarWhenPushed;
 @property (nullable, nonatomic, readonly, strong) UINavigationController *navigationController;
 @end
+@interface UIViewController (UIContentScrollView)
+- (void)setContentScrollView:(nullable UIScrollView *)scrollView forEdge:(NSDirectionalRectEdge)edge API_AVAILABLE(ios(15.0));
+- (nullable UIScrollView *)contentScrollViewForEdge:(NSDirectionalRectEdge)edge API_AVAILABLE(ios(15.0));
+@end
+@interface UIViewController (UIContainerViewControllerTraits)
+- (void)setOverrideTraitCollection:(nullable UITraitCollection *)collection forChildViewController:(UIViewController *)childViewController API_DEPRECATED("Use traitOverrides", ios(8.0, 17.0));
+- (nullable UITraitCollection *)overrideTraitCollectionForChildViewController:(UIViewController *)childViewController API_DEPRECATED("Use traitOverrides", ios(8.0, 17.0));
+@end
 @interface UIViewController (UISplitViewController)
 @property (nullable, nonatomic, readonly, strong) UISplitViewController *splitViewController;
 @end

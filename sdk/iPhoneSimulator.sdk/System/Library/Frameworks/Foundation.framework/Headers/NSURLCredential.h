@@ -1,5 +1,6 @@
 /* cerise: NSURLCredential. */
 #import <Foundation/NSObject.h>
+#import <Security/Security.h>
 @class NSString, NSArray<ObjectType>;
 NS_ASSUME_NONNULL_BEGIN
 typedef NS_ENUM(NSUInteger, NSURLCredentialPersistence) {

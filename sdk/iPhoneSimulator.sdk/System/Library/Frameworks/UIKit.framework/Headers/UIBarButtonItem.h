@@ -1,0 +1,121 @@
+/* cerise: UIBarButtonItem. */
+#import <Foundation/Foundation.h>
+#import <UIKit/UIKitDefines.h>
+#import <UIKit/UIBarItem.h>
+#import <UIKit/UIBarCommon.h>
+#import <UIKit/UIColor.h>
+#import <UIKit/UIMenu.h>
+#import <UIKit/UIAction.h>
+#import <UIKit/UIFont.h>
+NS_ASSUME_NONNULL_BEGIN
+@class UIImage, UIView, UIBarButtonItemGroup, UIDeferredMenuElement, UIMenuElement;
+typedef NS_ENUM(NSInteger, UIBarButtonItemStyle) {
+    UIBarButtonItemStylePlain = 0,
+    UIBarButtonItemStyleBordered API_DEPRECATED_WITH_REPLACEMENT("UIBarButtonItemStylePlain", ios(2.0, 8.0)) = 1,
+    UIBarButtonItemStyleDone API_DEPRECATED_WITH_REPLACEMENT("UIBarButtonItemStyleProminent", ios(2.0, 26.0)) = 2,
+    UIBarButtonItemStyleProminent API_AVAILABLE(ios(26.0)) = 2,
+};
+typedef NS_ENUM(NSInteger, UIBarButtonSystemItem) {
+    UIBarButtonSystemItemDone,
+    UIBarButtonSystemItemCancel,
+    UIBarButtonSystemItemEdit,
+    UIBarButtonSystemItemSave,
+    UIBarButtonSystemItemAdd,
+    UIBarButtonSystemItemFlexibleSpace,
+    UIBarButtonSystemItemFixedSpace,
+    UIBarButtonSystemItemCompose,
+    UIBarButtonSystemItemReply,
+    UIBarButtonSystemItemAction,
+    UIBarButtonSystemItemOrganize,
+    UIBarButtonSystemItemBookmarks,
+    UIBarButtonSystemItemSearch,
+    UIBarButtonSystemItemRefresh,
+    UIBarButtonSystemItemStop,
+    UIBarButtonSystemItemCamera,
+    UIBarButtonSystemItemTrash,
+    UIBarButtonSystemItemPlay,
+    UIBarButtonSystemItemPause,
+    UIBarButtonSystemItemRewind,
+    UIBarButtonSystemItemFastForward,
+    UIBarButtonSystemItemUndo,
+    UIBarButtonSystemItemRedo,
+    UIBarButtonSystemItemPageCurl API_DEPRECATED("", ios(4.0, 11.0)),
+    UIBarButtonSystemItemClose,
+    UIBarButtonSystemItemWritingTools API_AVAILABLE(ios(18.2)),
+};
+typedef NSInteger UIBarButtonItemVisibilityPriority NS_TYPED_EXTENSIBLE_ENUM API_AVAILABLE(ios(26.0));
+static const UIBarButtonItemVisibilityPriority UIBarButtonItemVisibilityPriorityLow API_AVAILABLE(ios(26.0)) = -1000;
+static const UIBarButtonItemVisibilityPriority UIBarButtonItemVisibilityPriorityStandard API_AVAILABLE(ios(26.0)) = 0;
+static const UIBarButtonItemVisibilityPriority UIBarButtonItemVisibilityPriorityHigh API_AVAILABLE(ios(26.0)) = 1000;
+
+UIKIT_EXTERN API_AVAILABLE(ios(26.0)) NS_SWIFT_UI_ACTOR
+@interface UIBarButtonItemBadge : NSObject <NSCopying, NSSecureCoding>
++ (instancetype)badgeWithCount:(NSUInteger)count;
++ (instancetype)badgeWithString:(NSString *)string;
++ (instancetype)indicatorBadge;
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@property (nonatomic, copy, nullable) NSString *stringValue;
+@property (nonatomic, strong, nullable) UIColor *backgroundColor;
+@property (nonatomic, strong, nullable) UIColor *foregroundColor;
+@property (nonatomic, strong, nullable) UIFont *font;
+@end
+
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+@interface UIBarButtonItem : UIBarItem <NSCoding>
+- (instancetype)init NS_DESIGNATED_INITIALIZER;
+- (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithImage:(nullable UIImage *)image style:(UIBarButtonItemStyle)style target:(nullable id)target action:(nullable SEL)action;
+- (instancetype)initWithImage:(nullable UIImage *)image landscapeImagePhone:(nullable UIImage *)landscapeImagePhone style:(UIBarButtonItemStyle)style target:(nullable id)target action:(nullable SEL)action;
+- (instancetype)initWithTitle:(nullable NSString *)title style:(UIBarButtonItemStyle)style target:(nullable id)target action:(nullable SEL)action;
+- (instancetype)initWithBarButtonSystemItem:(UIBarButtonSystemItem)systemItem target:(nullable id)target action:(nullable SEL)action;
+- (instancetype)initWithCustomView:(UIView *)customView;
+- (instancetype)initWithBarButtonSystemItem:(UIBarButtonSystemItem)systemItem primaryAction:(nullable UIAction *)primaryAction;
+- (instancetype)initWithPrimaryAction:(nullable UIAction *)primaryAction;
+- (instancetype)initWithBarButtonSystemItem:(UIBarButtonSystemItem)systemItem menu:(nullable UIMenu *)menu;
+- (instancetype)initWithTitle:(nullable NSString *)title menu:(nullable UIMenu *)menu;
+- (instancetype)initWithImage:(nullable UIImage *)image menu:(nullable UIMenu *)menu;
+- (instancetype)initWithPrimaryAction:(nullable UIAction *)primaryAction menu:(nullable UIMenu *)menu;
+- (instancetype)initWithTitle:(nullable NSString *)title image:(nullable UIImage *)image target:(nullable id)target action:(nullable SEL)action menu:(nullable UIMenu *)menu;
++ (instancetype)fixedSpaceItemOfWidth:(CGFloat)width;
++ (instancetype)flexibleSpaceItem;
+@property (nonatomic) UIBarButtonItemStyle style;
+@property (nonatomic) CGFloat width;
+@property (nullable, nonatomic, copy) NSSet<NSString *> *possibleTitles;
+@property (nullable, nonatomic, strong) __kindof UIView *customView;
+@property (nullable, nonatomic) SEL action;
+@property (nullable, nonatomic, weak) id target;
+@property (nullable, nonatomic, copy) UIAction *primaryAction;
+@property (nullable, nonatomic, copy) UIMenu *menu;
+@property (nonatomic) BOOL changesSelectionAsPrimaryAction;
+@property (nonatomic, getter=isSelected) BOOL selected;
+@property (nonatomic, getter=isHidden) BOOL hidden;
+@property (nonatomic, readonly, weak, nullable) UIBarButtonItemGroup *buttonGroup;
+@property (nullable, nonatomic, strong) UIColor *tintColor;
+@property (nonatomic, copy, nullable) NSString *identifier API_AVAILABLE(ios(26.0));
+@property (nonatomic) BOOL hidesSharedBackground API_AVAILABLE(ios(26.0));
+@property (nonatomic) BOOL sharesBackground API_AVAILABLE(ios(26.0));
+@property (nonatomic, copy, nullable) UIBarButtonItemBadge *badge API_AVAILABLE(ios(26.0));
+@property (nonatomic) UIBarButtonItemVisibilityPriority visibilityPriority API_AVAILABLE(ios(26.0));
++ (instancetype)new;
+- (void)setBackgroundImage:(nullable UIImage *)backgroundImage forState:(UIControlState)state barMetrics:(UIBarMetrics)barMetrics UI_APPEARANCE_SELECTOR;
+- (nullable UIImage *)backgroundImageForState:(UIControlState)state barMetrics:(UIBarMetrics)barMetrics UI_APPEARANCE_SELECTOR;
+- (void)setBackgroundVerticalPositionAdjustment:(CGFloat)adjustment forBarMetrics:(UIBarMetrics)barMetrics UI_APPEARANCE_SELECTOR;
+- (void)setTitlePositionAdjustment:(UIOffset)adjustment forBarMetrics:(UIBarMetrics)barMetrics UI_APPEARANCE_SELECTOR;
+- (void)setBackButtonBackgroundImage:(nullable UIImage *)backgroundImage forState:(UIControlState)state barMetrics:(UIBarMetrics)barMetrics UI_APPEARANCE_SELECTOR;
+- (void)setBackButtonTitlePositionAdjustment:(UIOffset)adjustment forBarMetrics:(UIBarMetrics)barMetrics UI_APPEARANCE_SELECTOR;
+@end
+
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+@interface UIBarButtonItemGroup : NSObject <NSCoding>
++ (UIBarButtonItemGroup *)fixedGroupWithRepresentativeItem:(nullable UIBarButtonItem *)representativeItem items:(NSArray<UIBarButtonItem *> *)items;
++ (UIBarButtonItemGroup *)movableGroupWithCustomizationIdentifier:(NSString *)customizationIdentifier representativeItem:(nullable UIBarButtonItem *)representativeItem items:(NSArray<UIBarButtonItem *> *)items;
++ (UIBarButtonItemGroup *)optionalGroupWithCustomizationIdentifier:(NSString *)customizationIdentifier inDefaultCustomization:(BOOL)inDefaultCustomization representativeItem:(nullable UIBarButtonItem *)representativeItem items:(NSArray<UIBarButtonItem *> *)items;
+- (instancetype)initWithBarButtonItems:(NSArray<UIBarButtonItem *> *)barButtonItems representativeItem:(nullable UIBarButtonItem *)representativeItem NS_DESIGNATED_INITIALIZER;
+- (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
+@property (nonatomic, readwrite, copy) NSArray<UIBarButtonItem *> *barButtonItems;
+@property (nonatomic, readwrite, strong, nullable) UIBarButtonItem *representativeItem;
+@property (nonatomic, readonly, assign, getter=isDisplayingRepresentativeItem) BOOL displayingRepresentativeItem;
+@property (nonatomic, readwrite, assign, getter=isHidden) BOOL hidden;
+@end
+NS_ASSUME_NONNULL_END

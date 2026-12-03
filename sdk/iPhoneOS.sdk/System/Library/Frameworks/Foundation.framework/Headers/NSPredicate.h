@@ -1,18 +1,18 @@
-/* cerise: NSPredicate. A subset: predicates from format strings, values and
-   blocks, and evaluating them. Written from Apple's NSPredicate
-   documentation. */
+/* cerise: NSPredicate. */
 #import <Foundation/NSObject.h>
 #import <Foundation/NSArray.h>
 #import <Foundation/NSSet.h>
-@class NSString, NSDictionary<KeyType, ObjectType>;
+#import <Foundation/NSOrderedSet.h>
+#import <Foundation/NSDictionary.h>
 NS_ASSUME_NONNULL_BEGIN
-API_AVAILABLE(ios(3.0))
+@class NSString;
+API_AVAILABLE(macos(10.4), ios(3.0))
 @interface NSPredicate : NSObject <NSSecureCoding, NSCopying>
 + (NSPredicate *)predicateWithFormat:(NSString *)predicateFormat argumentArray:(nullable NSArray *)arguments;
 + (NSPredicate *)predicateWithFormat:(NSString *)predicateFormat, ...;
 + (NSPredicate *)predicateWithFormat:(NSString *)predicateFormat arguments:(va_list)argList;
 + (NSPredicate *)predicateWithValue:(BOOL)value;
-+ (NSPredicate *)predicateWithBlock:(BOOL (^)(id _Nullable evaluatedObject, NSDictionary<NSString *, id> *_Nullable bindings))block;
++ (NSPredicate *)predicateWithBlock:(BOOL (^)(id _Nullable evaluatedObject, NSDictionary<NSString *, id> * _Nullable bindings))block;
 @property (readonly, copy) NSString *predicateFormat;
 - (instancetype)predicateWithSubstitutionVariables:(NSDictionary<NSString *, id> *)variables;
 - (BOOL)evaluateWithObject:(nullable id)object;
@@ -27,5 +27,14 @@ API_AVAILABLE(ios(3.0))
 @end
 @interface NSSet<ObjectType> (NSPredicateSupport)
 - (NSSet<ObjectType> *)filteredSetUsingPredicate:(NSPredicate *)predicate;
+@end
+@interface NSMutableSet<ObjectType> (NSPredicateSupport)
+- (void)filterUsingPredicate:(NSPredicate *)predicate;
+@end
+@interface NSOrderedSet<ObjectType> (NSPredicateSupport)
+- (NSOrderedSet<ObjectType> *)filteredOrderedSetUsingPredicate:(NSPredicate *)p;
+@end
+@interface NSMutableOrderedSet<ObjectType> (NSPredicateSupport)
+- (void)filterUsingPredicate:(NSPredicate *)p;
 @end
 NS_ASSUME_NONNULL_END

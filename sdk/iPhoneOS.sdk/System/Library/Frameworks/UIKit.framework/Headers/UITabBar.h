@@ -1,0 +1,35 @@
+/* cerise: UITabBar. */
+#import <Foundation/Foundation.h>
+#import <CoreGraphics/CoreGraphics.h>
+#import <UIKit/UIView.h>
+#import <UIKit/UIInterface.h>
+#import <UIKit/UITabBarItem.h>
+#import <UIKit/UITabBarAppearance.h>
+NS_ASSUME_NONNULL_BEGIN
+@protocol UITabBarDelegate;
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+@interface UITabBar : UIView
+@property (nullable, nonatomic, weak) id<UITabBarDelegate> delegate;
+@property (nullable, nonatomic, copy) NSArray<UITabBarItem *> *items;
+@property (nullable, nonatomic, weak) UITabBarItem *selectedItem;
+- (void)setItems:(nullable NSArray<UITabBarItem *> *)items animated:(BOOL)animated;
+@property (null_resettable, nonatomic, strong) UIColor *tintColor;
+@property (nullable, nonatomic, strong) UIColor *barTintColor UI_APPEARANCE_SELECTOR;
+@property (nonatomic, readwrite, copy, nullable) UIColor *unselectedItemTintColor UI_APPEARANCE_SELECTOR;
+@property (nullable, nonatomic, strong) UIImage *backgroundImage UI_APPEARANCE_SELECTOR;
+@property (nullable, nonatomic, strong) UIImage *selectionIndicatorImage UI_APPEARANCE_SELECTOR;
+@property (nullable, nonatomic, strong) UIImage *shadowImage UI_APPEARANCE_SELECTOR;
+@property (nonatomic) UITabBarItemPositioning itemPositioning UI_APPEARANCE_SELECTOR;
+@property (nonatomic) CGFloat itemWidth UI_APPEARANCE_SELECTOR;
+@property (nonatomic) CGFloat itemSpacing UI_APPEARANCE_SELECTOR;
+@property (nonatomic) UIBarStyle barStyle UI_APPEARANCE_SELECTOR;
+@property (nonatomic, getter=isTranslucent) BOOL translucent;
+@property (nonatomic, readwrite, copy) UITabBarAppearance *standardAppearance UI_APPEARANCE_SELECTOR;
+@property (nonatomic, readwrite, copy, nullable) UITabBarAppearance *scrollEdgeAppearance UI_APPEARANCE_SELECTOR;
+@end
+NS_SWIFT_UI_ACTOR
+@protocol UITabBarDelegate <NSObject>
+@optional
+- (void)tabBar:(UITabBar *)tabBar didSelectItem:(UITabBarItem *)item;
+@end
+NS_ASSUME_NONNULL_END

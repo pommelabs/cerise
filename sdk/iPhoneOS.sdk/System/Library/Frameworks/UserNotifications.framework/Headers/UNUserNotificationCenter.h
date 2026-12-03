@@ -2,6 +2,7 @@
 #import <Foundation/Foundation.h>
 #import <UserNotifications/UNNotification.h>
 #import <UserNotifications/UNNotificationResponse.h>
+#import <UserNotifications/UNNotificationSettings.h>
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_OPTIONS(NSUInteger, UNAuthorizationOptions) {
@@ -31,6 +32,7 @@ API_AVAILABLE(ios(10.0))
 + (UNUserNotificationCenter *)currentNotificationCenter;
 - (void)requestAuthorizationWithOptions:(UNAuthorizationOptions)options
                       completionHandler:(void (^)(BOOL granted, NSError *_Nullable error))completionHandler;
+- (void)getNotificationSettingsWithCompletionHandler:(void (^)(UNNotificationSettings *settings))completionHandler;
 - (void)setBadgeCount:(NSInteger)newBadgeCount
 withCompletionHandler:(nullable void (^)(NSError *_Nullable error))completionHandler API_AVAILABLE(ios(16.0));
 - (instancetype)init NS_UNAVAILABLE;

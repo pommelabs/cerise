@@ -136,6 +136,10 @@ module _c_mach_o_stab [system] [extern_c] {
   header "mach-o/stab.h"
   export *
 }
+module _c_mach_boolean [system] [extern_c] {
+  header "mach/boolean.h"
+  export *
+}
 module _c_mach_clock_types [system] [extern_c] {
   header "mach/clock_types.h"
   export *
