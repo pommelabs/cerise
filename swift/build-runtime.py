@@ -77,6 +77,8 @@ OVERLAY_LINKS = {
     "UniformTypeIdentifiers": [],
     "UIKit": ["-lobjc", "-framework", "Foundation", "-framework", "UIKit",
               "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],
+    "Intents": ["-lobjc", "-framework", "Foundation", "-framework", "Intents",
+                "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],
 }
 
 run = sdk_build.run
