@@ -67,6 +67,24 @@ extension UIKit::UICornerConfiguration : Swift::_ObjectiveCBridgeable {
   @available(iOS 26.0, *)
   public typealias _ObjectiveCType = UIKit::__UICornerConfiguration
 }
+extension Foundation::IndexPath {
+  public init(row: Swift::Int, section: Swift::Int)
+  public var section: Swift::Int {
+    get
+    set
+  }
+  public var row: Swift::Int {
+    get
+    set
+  }
+}
+extension Foundation::IndexPath {
+  public init(item: Swift::Int, section: Swift::Int)
+  public var item: Swift::Int {
+    get
+    set
+  }
+}
 extension UIKit::UIMenu {
   @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String = "", image: UIKit::UIImage? = nil, identifier: UIKit::UIMenu.UIKit::Identifier? = nil, options: UIKit::UIMenu.UIKit::Options = [], children: [UIKit::UIMenuElement] = []) {
     self.init(__title: title, image: image, identifier: identifier, options: options, children: children)

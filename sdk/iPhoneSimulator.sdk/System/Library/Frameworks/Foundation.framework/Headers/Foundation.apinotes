@@ -132,6 +132,8 @@ Classes:
   SwiftName: HTTPCookieStorage
 - Name: NSHTTPURLResponse
   SwiftName: HTTPURLResponse
+- Name: NSIndexPath
+  SwiftBridge: Foundation.IndexPath
 - Name: NSIndexSet
   SwiftBridge: Foundation.IndexSet
 - Name: NSISO8601DateFormatter
