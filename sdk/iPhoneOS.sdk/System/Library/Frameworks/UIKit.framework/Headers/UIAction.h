@@ -14,8 +14,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) UIMenuElementAttributes attributes;
 @property (nonatomic) UIMenuElementState state;
 @property (nullable, nonatomic, readonly) id sender;
-+ (instancetype)actionWithHandler:(UIActionHandler)handler;
-+ (instancetype)actionWithTitle:(NSString *)title image:(nullable UIImage *)image identifier:(nullable UIActionIdentifier)identifier handler:(UIActionHandler)handler;
++ (instancetype)actionWithHandler:(UIActionHandler)handler NS_REFINED_FOR_SWIFT;
++ (instancetype)actionWithTitle:(NSString *)title image:(nullable UIImage *)image identifier:(nullable UIActionIdentifier)identifier handler:(UIActionHandler)handler NS_REFINED_FOR_SWIFT;
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 @end

@@ -54,15 +54,21 @@ OVERLAYS = [
     ("ObjectiveC", "973.1.0"),
     # Has CGFloat (moved from CoreGraphics in iOS 14).
     ("CoreFoundation", "120.100.0"),
-    # Client-only: every declaration is inlined into the app, so there is no
-    # library to link (Xcode-built apps don't link libswiftCoreGraphics).
-    ("CoreGraphics", None),
+    # Mostly inlined into the app, but the geometry structs' Equatable
+    # conformances live in the library (Expo's prebuilt frameworks link it).
+    # cerise has no Xcode build that links it, so 1.0.0 is a placeholder.
+    ("CoreGraphics", "1.0.0"),
     # DispatchQueue and the rest of Dispatch's Swift API, over the C
     # library's classes (which Dispatch.apinotes renames).
     ("Dispatch", "1.0.0"),
     # os_log(), Logger, os_signpost() and OSAllocatedUnfairLock.
     ("os", "1.0.0"),
     ("Foundation", "1.0.0"),
+    # CMTime's initializers, properties and operators.
+    ("CoreMedia", "1.0.0"),
+    # UTType. On iOS its Swift API is in this library, not in
+    # UniformTypeIdentifiers.framework.
+    ("UniformTypeIdentifiers", "1.0.0"),
     ("UIKit", "1.0.0"),
 ]
 
@@ -72,12 +78,16 @@ OVERLAYS = [
 # __swift_FORCE_LOAD_$_<library> symbol, so the SDK has a link stub that
 # exports only that symbol. Godot's engine (libgodot.a) references these.
 LINK_ONLY_OVERLAYS = [
+    ("swiftAVFoundation", "1.0.0"),
+    ("swiftAccelerate", "1.0.0"),
+    ("swiftCoreAudio", "1.0.0"),
     ("swiftCoreImage", "1.0.0"),
+    ("swiftCoreLocation", "1.0.0"),
+    ("swiftCoreMIDI", "1.0.0"),
     ("swiftMetal", "1.0.0"),
     ("swiftOSLog", "1.0.0"),
     ("swiftQuartzCore", "1.0.0"),
     ("swiftSpatial", "1.0.0"),
-    ("swiftUniformTypeIdentifiers", "1.0.0"),
     ("swiftXPC", "1.0.0"),
     ("swift_Builtin_float", "1.0.0"),
     ("swiftsimd", "1.0.0"),
@@ -90,6 +100,12 @@ OVERLAY_FLAGS = {
     "Dispatch": ["-I", str(ROOT / "swift/overlays/Dispatch/shims")],
     "os": ["-I", str(ROOT / "swift/overlays/os/shims")],
     "Foundation": ["-I", str(ROOT / "swift/overlays/Foundation/shims")],
+    # The version `canImport(UIKit, _version:)` checks. Without one the
+    # check is ignored and passes, so packages compile code for UIKit APIs
+    # cerise doesn't have (expo-status-bar gates iOS 27's vertical bar API on
+    # 9127.0.85). This is an iOS 26 UIKit's version: cerise's UIKit covers
+    # APIs up to iOS 26.
+    "UIKit": ["-user-module-version", "9126.2"],
 }
 
 # Overlays whose OS library exports __swift_FORCE_LOAD_$_<library>, which
@@ -102,11 +118,18 @@ FORCE_LOAD = {"Dispatch", "os"}
 # the framework that apps link for it). They go in
 # System/Library/Frameworks/<Module>.framework, like Apple's.
 FRAMEWORKS = [
+    # Foundation re-exports it, as on iOS. (Version: no Xcode reference
+    # build links it yet.)
+    ("Combine", "1.0.0", "ObjectiveC", "Combine"),
     # The UIKit overlay uses its ColorResource and ImageResource.
     ("DeveloperToolsSupport", "24.20.2", "Foundation", "DeveloperToolsSupport"),
     # SwiftUI re-exports SwiftUICore, and apps link SwiftUI only.
     ("SwiftUICore", None, "UIKit", "SwiftUI"),
     ("SwiftUI", "8.1.13", "UIKit", "SwiftUI"),
+    # Hash functions. (Versions: no Xcode reference build links these yet.)
+    ("CryptoKit", "1.0.0", "Foundation", "CryptoKit"),
+    # SwiftUI's Quick Look modifier, a framework of its own on iOS.
+    ("_QuickLook_SwiftUI", "1.0.0", "UIKit", "_QuickLook_SwiftUI"),
 ]
 
 # The -D conditions the Swift CMake build passes when building the standard

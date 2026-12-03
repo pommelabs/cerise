@@ -2,10 +2,13 @@
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
 // swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -module-link-name swiftFoundation -language-mode 5 -O -library-level api -module-name Foundation
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+@_exported import Combine
 import CoreFoundation
+import CoreGraphics
 import Darwin
 import Dispatch
 @_exported import Foundation
+import ObjectiveC
 import Swift
 import _Concurrency
 import _StringProcessing
@@ -62,6 +65,138 @@ extension Swift::CVarArg where Self : Swift::_ObjectiveCBridgeable {
   public var _cVarArgEncoding: [Swift::Int] {
     get
   }
+}
+public struct CharacterSet : Foundation::ReferenceConvertible, Swift::Equatable, Swift::Hashable, Swift::SetAlgebra {
+  public typealias ReferenceType = Foundation::NSCharacterSet
+  public typealias Element = Swift::Unicode.Swift::Scalar
+  public typealias ArrayLiteralElement = Swift::Unicode.Swift::Scalar
+  public init()
+  public init(charactersIn range: Swift::Range<Swift::Unicode.Swift::Scalar>)
+  public init(charactersIn range: Swift::ClosedRange<Swift::Unicode.Swift::Scalar>)
+  public init(charactersIn string: __shared Swift::String)
+  public init(bitmapRepresentation data: __shared Foundation::Data)
+  public static var controlCharacters: Foundation::CharacterSet {
+    get
+  }
+  public static var whitespaces: Foundation::CharacterSet {
+    get
+  }
+  public static var whitespacesAndNewlines: Foundation::CharacterSet {
+    get
+  }
+  public static var decimalDigits: Foundation::CharacterSet {
+    get
+  }
+  public static var letters: Foundation::CharacterSet {
+    get
+  }
+  public static var lowercaseLetters: Foundation::CharacterSet {
+    get
+  }
+  public static var uppercaseLetters: Foundation::CharacterSet {
+    get
+  }
+  public static var nonBaseCharacters: Foundation::CharacterSet {
+    get
+  }
+  public static var alphanumerics: Foundation::CharacterSet {
+    get
+  }
+  public static var decomposables: Foundation::CharacterSet {
+    get
+  }
+  public static var illegalCharacters: Foundation::CharacterSet {
+    get
+  }
+  public static var punctuationCharacters: Foundation::CharacterSet {
+    get
+  }
+  public static var capitalizedLetters: Foundation::CharacterSet {
+    get
+  }
+  public static var symbols: Foundation::CharacterSet {
+    get
+  }
+  public static var newlines: Foundation::CharacterSet {
+    get
+  }
+  public static var urlUserAllowed: Foundation::CharacterSet {
+    get
+  }
+  public static var urlPasswordAllowed: Foundation::CharacterSet {
+    get
+  }
+  public static var urlHostAllowed: Foundation::CharacterSet {
+    get
+  }
+  public static var urlPathAllowed: Foundation::CharacterSet {
+    get
+  }
+  public static var urlQueryAllowed: Foundation::CharacterSet {
+    get
+  }
+  public static var urlFragmentAllowed: Foundation::CharacterSet {
+    get
+  }
+  public var bitmapRepresentation: Foundation::Data {
+    get
+  }
+  public var inverted: Foundation::CharacterSet {
+    get
+  }
+  public func hasMember(inPlane plane: Swift::UInt8) -> Swift::Bool
+  public mutating func insert(charactersIn range: Swift::Range<Swift::Unicode.Swift::Scalar>)
+  public mutating func insert(charactersIn range: Swift::ClosedRange<Swift::Unicode.Swift::Scalar>)
+  public mutating func remove(charactersIn range: Swift::Range<Swift::Unicode.Swift::Scalar>)
+  public mutating func remove(charactersIn range: Swift::ClosedRange<Swift::Unicode.Swift::Scalar>)
+  public mutating func insert(charactersIn string: Swift::String)
+  public mutating func remove(charactersIn string: Swift::String)
+  public mutating func invert()
+  @discardableResult
+  public mutating func insert(_ character: Swift::Unicode.Swift::Scalar) -> (inserted: Swift::Bool, memberAfterInsert: Swift::Unicode.Swift::Scalar)
+  @discardableResult
+  public mutating func update(with character: Swift::Unicode.Swift::Scalar) -> Swift::Unicode.Swift::Scalar?
+  @discardableResult
+  public mutating func remove(_ character: Swift::Unicode.Swift::Scalar) -> Swift::Unicode.Swift::Scalar?
+  public func contains(_ member: Swift::Unicode.Swift::Scalar) -> Swift::Bool
+  public func union(_ other: Foundation::CharacterSet) -> Foundation::CharacterSet
+  public mutating func formUnion(_ other: Foundation::CharacterSet)
+  public func intersection(_ other: Foundation::CharacterSet) -> Foundation::CharacterSet
+  public mutating func formIntersection(_ other: Foundation::CharacterSet)
+  public func subtracting(_ other: Foundation::CharacterSet) -> Foundation::CharacterSet
+  public mutating func subtract(_ other: Foundation::CharacterSet)
+  public func symmetricDifference(_ other: Foundation::CharacterSet) -> Foundation::CharacterSet
+  public mutating func formSymmetricDifference(_ other: Foundation::CharacterSet)
+  public func isSuperset(of other: Foundation::CharacterSet) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: Foundation::CharacterSet, rhs: Foundation::CharacterSet) -> Swift::Bool
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::CharacterSet : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSCharacterSet
+  public static func _forceBridgeFromObjectiveC(_ input: Foundation::NSCharacterSet, result: inout Foundation::CharacterSet?)
+  public static func _conditionallyBridgeFromObjectiveC(_ input: Foundation::NSCharacterSet, result: inout Foundation::CharacterSet?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSCharacterSet?) -> Foundation::CharacterSet
+  public typealias _ObjectiveCType = Foundation::NSCharacterSet
+}
+extension Foundation::NSCharacterSet : Swift::_HasCustomAnyHashableRepresentation {
+  public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Foundation::CharacterSet : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+extension Swift::EncodingError : Foundation::LocalizedError {
+}
+extension Swift::DecodingError : Foundation::LocalizedError {
 }
 extension Swift::Array : Foundation::DataProtocol where Element == Swift::UInt8 {
   public var regions: Swift::CollectionOfOne<Swift::Array<Swift::UInt8>> {
@@ -1598,6 +1733,177 @@ extension Foundation::Date : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
 }
+extension Foundation::Decimal {
+  public typealias RoundingMode = Foundation::NSDecimalNumber.Foundation::RoundingMode
+  public typealias CalculationError = Foundation::NSDecimalNumber.Foundation::CalculationError
+}
+public func pow(_ x: Foundation::Decimal, _ y: Swift::Int) -> Foundation::Decimal
+extension Foundation::Decimal : Swift::Hashable, Swift::Comparable {
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: Foundation::Decimal, rhs: Foundation::Decimal) -> Swift::Bool
+  public static func < (lhs: Foundation::Decimal, rhs: Foundation::Decimal) -> Swift::Bool
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::Decimal : Swift::CustomStringConvertible {
+  public init?(string: __shared Swift::String, locale: __shared Foundation::Locale? = nil)
+  public var description: Swift::String {
+    get
+  }
+}
+extension Foundation::Decimal : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+extension Foundation::Decimal : Swift::ExpressibleByFloatLiteral {
+  public init(floatLiteral value: Swift::Double)
+  public typealias FloatLiteralType = Swift::Double
+}
+extension Foundation::Decimal : Swift::ExpressibleByIntegerLiteral {
+  public init(integerLiteral value: Swift::Int)
+  public typealias IntegerLiteralType = Swift::Int
+}
+extension Foundation::Decimal : Swift::SignedNumeric {
+  public var magnitude: Foundation::Decimal {
+    get
+  }
+  public init?<T>(exactly source: T) where T : Swift::BinaryInteger
+  public static func += (lhs: inout Foundation::Decimal, rhs: Foundation::Decimal)
+  public static func -= (lhs: inout Foundation::Decimal, rhs: Foundation::Decimal)
+  public static func *= (lhs: inout Foundation::Decimal, rhs: Foundation::Decimal)
+  public static func /= (lhs: inout Foundation::Decimal, rhs: Foundation::Decimal)
+  public static func + (lhs: Foundation::Decimal, rhs: Foundation::Decimal) -> Foundation::Decimal
+  public static func - (lhs: Foundation::Decimal, rhs: Foundation::Decimal) -> Foundation::Decimal
+  public static func * (lhs: Foundation::Decimal, rhs: Foundation::Decimal) -> Foundation::Decimal
+  public static func / (lhs: Foundation::Decimal, rhs: Foundation::Decimal) -> Foundation::Decimal
+  public mutating func negate()
+  public typealias Magnitude = Foundation::Decimal
+}
+extension Foundation::Decimal {
+  @available(swift, obsoleted: 4, message: "Please use arithmetic operators instead")
+  @_transparent public mutating func add(_ other: Foundation::Decimal) {
+        self += other
+    }
+  @available(swift, obsoleted: 4, message: "Please use arithmetic operators instead")
+  @_transparent public mutating func subtract(_ other: Foundation::Decimal) {
+        self -= other
+    }
+  @available(swift, obsoleted: 4, message: "Please use arithmetic operators instead")
+  @_transparent public mutating func multiply(by other: Foundation::Decimal) {
+        self *= other
+    }
+  @available(swift, obsoleted: 4, message: "Please use arithmetic operators instead")
+  @_transparent public mutating func divide(by other: Foundation::Decimal) {
+        self /= other
+    }
+}
+extension Foundation::Decimal : Swift::Strideable {
+  public func distance(to other: Foundation::Decimal) -> Foundation::Decimal
+  public func advanced(by n: Foundation::Decimal) -> Foundation::Decimal
+  public typealias Stride = Foundation::Decimal
+}
+extension Foundation::Decimal {
+  public static let leastFiniteMagnitude: Foundation::Decimal
+  public static let greatestFiniteMagnitude: Foundation::Decimal
+  public static let leastNormalMagnitude: Foundation::Decimal
+  public static let leastNonzeroMagnitude: Foundation::Decimal
+  public static let pi: Foundation::Decimal
+  @available(*, unavailable, message: "Decimal does not yet fully adopt FloatingPoint.")
+  public static var infinity: Foundation::Decimal {
+    get
+  }
+  @available(*, unavailable, message: "Decimal does not yet fully adopt FloatingPoint.")
+  public static var signalingNaN: Foundation::Decimal {
+    get
+  }
+  public static var quietNaN: Foundation::Decimal {
+    get
+  }
+  public static var nan: Foundation::Decimal {
+    get
+  }
+  public static var radix: Swift::Int {
+    get
+  }
+  public init(_ value: Swift::UInt8)
+  public init(_ value: Swift::Int8)
+  public init(_ value: Swift::UInt16)
+  public init(_ value: Swift::Int16)
+  public init(_ value: Swift::UInt32)
+  public init(_ value: Swift::Int32)
+  public init(_ value: Swift::UInt64)
+  public init(_ value: Swift::Int64)
+  public init(_ value: Swift::UInt)
+  public init(_ value: Swift::Int)
+  public init(_ value: Swift::Double)
+  public init(sign: Swift::FloatingPointSign, exponent: Swift::Int, significand: Foundation::Decimal)
+  public init(signOf: Foundation::Decimal, magnitudeOf magnitude: Foundation::Decimal)
+  public var exponent: Swift::Int {
+    get
+  }
+  public var significand: Foundation::Decimal {
+    get
+  }
+  public var sign: Swift::FloatingPointSign {
+    get
+  }
+  public var ulp: Foundation::Decimal {
+    get
+  }
+  public var nextUp: Foundation::Decimal {
+    get
+  }
+  public var nextDown: Foundation::Decimal {
+    get
+  }
+  public var floatingPointClass: Swift::FloatingPointClassification {
+    get
+  }
+  public var isCanonical: Swift::Bool {
+    get
+  }
+  public var isSignMinus: Swift::Bool {
+    get
+  }
+  public var isZero: Swift::Bool {
+    get
+  }
+  public var isSubnormal: Swift::Bool {
+    get
+  }
+  public var isNormal: Swift::Bool {
+    get
+  }
+  public var isFinite: Swift::Bool {
+    get
+  }
+  public var isInfinite: Swift::Bool {
+    get
+  }
+  public var isNaN: Swift::Bool {
+    get
+  }
+  public var isSignaling: Swift::Bool {
+    get
+  }
+  public var isSignalingNaN: Swift::Bool {
+    get
+  }
+  public func isEqual(to other: Foundation::Decimal) -> Swift::Bool
+  public func isLess(than other: Foundation::Decimal) -> Swift::Bool
+  public func isLessThanOrEqualTo(_ other: Foundation::Decimal) -> Swift::Bool
+  public func isTotallyOrdered(belowOrEqualTo other: Foundation::Decimal) -> Swift::Bool
+  @available(*, unavailable, message: "Decimal does not yet fully adopt FloatingPoint.")
+  public mutating func formTruncatingRemainder(dividingBy other: Foundation::Decimal)
+}
+extension Foundation::Decimal : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSDecimalNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSDecimalNumber, result: inout Foundation::Decimal?)
+  public static func _conditionallyBridgeFromObjectiveC(_ input: Foundation::NSDecimalNumber, result: inout Foundation::Decimal?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSDecimalNumber?) -> Foundation::Decimal
+  public typealias _ObjectiveCType = Foundation::NSDecimalNumber
+}
 extension Dispatch::DispatchData : Foundation::DataProtocol {
   public struct Region : Foundation::DataProtocol, Foundation::ContiguousBytes {
     public var regions: Swift::CollectionOfOne<Dispatch::DispatchData.Foundation::Region> {
@@ -1624,6 +1930,240 @@ extension Dispatch::DispatchData : Foundation::DataProtocol {
     get
   }
   public typealias Regions = [Dispatch::DispatchData.Foundation::Region]
+}
+extension Foundation::FileHandle {
+  public func readToEnd() throws -> Foundation::Data?
+  public func read(upToCount count: Swift::Int) throws -> Foundation::Data?
+  public func write<T>(contentsOf data: T) throws where T : Foundation::DataProtocol
+  public func offset() throws -> Swift::UInt64
+  @discardableResult
+  public func seekToEnd() throws -> Swift::UInt64
+}
+extension Foundation::IndexSet.Foundation::Index {
+  public static func == (lhs: Foundation::IndexSet.Foundation::Index, rhs: Foundation::IndexSet.Foundation::Index) -> Swift::Bool
+  public static func < (lhs: Foundation::IndexSet.Foundation::Index, rhs: Foundation::IndexSet.Foundation::Index) -> Swift::Bool
+  public static func <= (lhs: Foundation::IndexSet.Foundation::Index, rhs: Foundation::IndexSet.Foundation::Index) -> Swift::Bool
+  public static func > (lhs: Foundation::IndexSet.Foundation::Index, rhs: Foundation::IndexSet.Foundation::Index) -> Swift::Bool
+  public static func >= (lhs: Foundation::IndexSet.Foundation::Index, rhs: Foundation::IndexSet.Foundation::Index) -> Swift::Bool
+}
+extension Foundation::IndexSet.Foundation::RangeView {
+  public static func == (lhs: Foundation::IndexSet.Foundation::RangeView, rhs: Foundation::IndexSet.Foundation::RangeView) -> Swift::Bool
+}
+public struct IndexSet : Foundation::ReferenceConvertible, Swift::Equatable, Swift::BidirectionalCollection, Swift::SetAlgebra {
+  public struct RangeView : Swift::Equatable, Swift::BidirectionalCollection {
+    public typealias Index = Swift::Int
+    public let startIndex: Foundation::IndexSet.Foundation::RangeView.Foundation::Index
+    public let endIndex: Foundation::IndexSet.Foundation::RangeView.Foundation::Index
+    public func makeIterator() -> Swift::IndexingIterator<Foundation::IndexSet.Foundation::RangeView>
+    public subscript(index: Foundation::IndexSet.Foundation::RangeView.Foundation::Index) -> Swift::Range<Foundation::IndexSet.Foundation::Element> {
+      get
+    }
+    public subscript(bounds: Swift::Range<Foundation::IndexSet.Foundation::RangeView.Foundation::Index>) -> Swift::Slice<Foundation::IndexSet.Foundation::RangeView> {
+      get
+    }
+    public func index(after i: Foundation::IndexSet.Foundation::RangeView.Foundation::Index) -> Foundation::IndexSet.Foundation::RangeView.Foundation::Index
+    public func index(before i: Foundation::IndexSet.Foundation::RangeView.Foundation::Index) -> Foundation::IndexSet.Foundation::RangeView.Foundation::Index
+    public typealias Element = Swift::Range<Foundation::IndexSet.Foundation::Element>
+    public typealias Indices = Swift::DefaultIndices<Foundation::IndexSet.Foundation::RangeView>
+    public typealias Iterator = Swift::IndexingIterator<Foundation::IndexSet.Foundation::RangeView>
+    public typealias SubSequence = Swift::Slice<Foundation::IndexSet.Foundation::RangeView>
+  }
+  public struct Index : Swift::CustomStringConvertible, Swift::Comparable {
+    public var description: Swift::String {
+      get
+    }
+  }
+  public typealias ReferenceType = Foundation::NSIndexSet
+  public typealias Element = Swift::Int
+  public init(integersIn range: Swift::Range<Foundation::IndexSet.Foundation::Element>)
+  public init<R>(integersIn range: R) where R : Swift::RangeExpression, R.Bound == Swift::Int
+  public init(integer: Foundation::IndexSet.Foundation::Element)
+  public init()
+  public func hash(into hasher: inout Swift::Hasher)
+  public var count: Swift::Int {
+    get
+  }
+  public func makeIterator() -> Swift::IndexingIterator<Foundation::IndexSet>
+  public var rangeView: Foundation::IndexSet.Foundation::RangeView {
+    get
+  }
+  public func rangeView(of range: Swift::Range<Foundation::IndexSet.Foundation::Element>) -> Foundation::IndexSet.Foundation::RangeView
+  public func rangeView<R>(of range: R) -> Foundation::IndexSet.Foundation::RangeView where R : Swift::RangeExpression, R.Bound == Swift::Int
+  public var startIndex: Foundation::IndexSet.Foundation::Index {
+    get
+  }
+  public var endIndex: Foundation::IndexSet.Foundation::Index {
+    get
+  }
+  public subscript(index: Foundation::IndexSet.Foundation::Index) -> Foundation::IndexSet.Foundation::Element {
+    get
+  }
+  public subscript(bounds: Swift::Range<Foundation::IndexSet.Foundation::Index>) -> Swift::Slice<Foundation::IndexSet> {
+    get
+  }
+  public var first: Foundation::IndexSet.Foundation::Element? {
+    get
+  }
+  public var last: Foundation::IndexSet.Foundation::Element? {
+    get
+  }
+  public func integerGreaterThan(_ integer: Foundation::IndexSet.Foundation::Element) -> Foundation::IndexSet.Foundation::Element?
+  public func integerLessThan(_ integer: Foundation::IndexSet.Foundation::Element) -> Foundation::IndexSet.Foundation::Element?
+  public func integerGreaterThanOrEqualTo(_ integer: Foundation::IndexSet.Foundation::Element) -> Foundation::IndexSet.Foundation::Element?
+  public func integerLessThanOrEqualTo(_ integer: Foundation::IndexSet.Foundation::Element) -> Foundation::IndexSet.Foundation::Element?
+  public func indexRange(in range: Swift::Range<Foundation::IndexSet.Foundation::Element>) -> Swift::Range<Foundation::IndexSet.Foundation::Index>
+  public func indexRange<R>(in range: R) -> Swift::Range<Foundation::IndexSet.Foundation::Index> where R : Swift::RangeExpression, R.Bound == Swift::Int
+  public func count(in range: Swift::Range<Foundation::IndexSet.Foundation::Element>) -> Swift::Int
+  public func count<R>(in range: R) -> Swift::Int where R : Swift::RangeExpression, R.Bound == Swift::Int
+  public func contains(_ integer: Foundation::IndexSet.Foundation::Element) -> Swift::Bool
+  public func contains(integersIn range: Swift::Range<Foundation::IndexSet.Foundation::Element>) -> Swift::Bool
+  public func contains<R>(integersIn range: R) -> Swift::Bool where R : Swift::RangeExpression, R.Bound == Swift::Int
+  public func contains(integersIn indexSet: Foundation::IndexSet) -> Swift::Bool
+  public func intersects(integersIn range: Swift::Range<Foundation::IndexSet.Foundation::Element>) -> Swift::Bool
+  public func intersects<R>(integersIn range: R) -> Swift::Bool where R : Swift::RangeExpression, R.Bound == Swift::Int
+  public func index(after i: Foundation::IndexSet.Foundation::Index) -> Foundation::IndexSet.Foundation::Index
+  public func formIndex(after i: inout Foundation::IndexSet.Foundation::Index)
+  public func index(before i: Foundation::IndexSet.Foundation::Index) -> Foundation::IndexSet.Foundation::Index
+  public func formIndex(before i: inout Foundation::IndexSet.Foundation::Index)
+  public mutating func formUnion(_ other: Foundation::IndexSet)
+  public func union(_ other: Foundation::IndexSet) -> Foundation::IndexSet
+  public func symmetricDifference(_ other: Foundation::IndexSet) -> Foundation::IndexSet
+  public mutating func formSymmetricDifference(_ other: Foundation::IndexSet)
+  public func intersection(_ other: Foundation::IndexSet) -> Foundation::IndexSet
+  public mutating func formIntersection(_ other: Foundation::IndexSet)
+  @discardableResult
+  public mutating func insert(_ integer: Foundation::IndexSet.Foundation::Element) -> (inserted: Swift::Bool, memberAfterInsert: Foundation::IndexSet.Foundation::Element)
+  @discardableResult
+  public mutating func update(with integer: Foundation::IndexSet.Foundation::Element) -> Foundation::IndexSet.Foundation::Element?
+  @discardableResult
+  public mutating func remove(_ integer: Foundation::IndexSet.Foundation::Element) -> Foundation::IndexSet.Foundation::Element?
+  public mutating func removeAll()
+  public mutating func insert(integersIn range: Swift::Range<Foundation::IndexSet.Foundation::Element>)
+  public mutating func insert<R>(integersIn range: R) where R : Swift::RangeExpression, R.Bound == Swift::Int
+  public mutating func remove(integersIn range: Swift::Range<Foundation::IndexSet.Foundation::Element>)
+  public mutating func remove(integersIn range: Swift::ClosedRange<Foundation::IndexSet.Foundation::Element>)
+  public var isEmpty: Swift::Bool {
+    get
+  }
+  public func filteredIndexSet(in range: Swift::Range<Foundation::IndexSet.Foundation::Element>, includeInteger: (Foundation::IndexSet.Foundation::Element) throws -> Swift::Bool) rethrows -> Foundation::IndexSet
+  public func filteredIndexSet(in range: Swift::ClosedRange<Foundation::IndexSet.Foundation::Element>, includeInteger: (Foundation::IndexSet.Foundation::Element) throws -> Swift::Bool) rethrows -> Foundation::IndexSet
+  public func filteredIndexSet(includeInteger: (Foundation::IndexSet.Foundation::Element) throws -> Swift::Bool) rethrows -> Foundation::IndexSet
+  public mutating func shift(startingAt integer: Foundation::IndexSet.Foundation::Element, by delta: Swift::Int)
+  public typealias ArrayLiteralElement = Foundation::IndexSet.Foundation::Element
+  public typealias Indices = Swift::DefaultIndices<Foundation::IndexSet>
+  public typealias Iterator = Swift::IndexingIterator<Foundation::IndexSet>
+  public typealias SubSequence = Swift::Slice<Foundation::IndexSet>
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::IndexSet : Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible, Swift::CustomReflectable {
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension Foundation::IndexSet {
+  public static func == (lhs: Foundation::IndexSet, rhs: Foundation::IndexSet) -> Swift::Bool
+}
+extension Foundation::IndexSet : Swift::_ObjectiveCBridgeable {
+  public static func _getObjectiveCType() -> any Any.Type
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSIndexSet
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSIndexSet, result: inout Foundation::IndexSet?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSIndexSet, result: inout Foundation::IndexSet?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSIndexSet?) -> Foundation::IndexSet
+  public typealias _ObjectiveCType = Foundation::NSIndexSet
+}
+extension Foundation::NSIndexSet : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Foundation::IndexSet : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+@_objcRuntimeName(_TtC10Foundation13__JSONEncoder) open class JSONEncoder {
+  public struct OutputFormatting : Swift::OptionSet {
+    public let rawValue: Swift::UInt
+    public init(rawValue: Swift::UInt)
+    public static let prettyPrinted: Foundation::JSONEncoder.Foundation::OutputFormatting
+    @available(macOS 10.13, iOS 11.0, watchOS 4.0, tvOS 11.0, *)
+    public static let sortedKeys: Foundation::JSONEncoder.Foundation::OutputFormatting
+    @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+    public static let withoutEscapingSlashes: Foundation::JSONEncoder.Foundation::OutputFormatting
+    public typealias ArrayLiteralElement = Foundation::JSONEncoder.Foundation::OutputFormatting
+    public typealias Element = Foundation::JSONEncoder.Foundation::OutputFormatting
+    public typealias RawValue = Swift::UInt
+  }
+  public enum DateEncodingStrategy {
+    case deferredToDate
+    case secondsSince1970
+    case millisecondsSince1970
+    @available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+    case iso8601
+    case formatted(Foundation::DateFormatter)
+    case custom((Foundation::Date, any Swift::Encoder) throws -> Swift::Void)
+  }
+  public enum DataEncodingStrategy {
+    case deferredToData
+    case base64
+    case custom((Foundation::Data, any Swift::Encoder) throws -> Swift::Void)
+  }
+  public enum NonConformingFloatEncodingStrategy {
+    case `throw`
+    case convertToString(positiveInfinity: Swift::String, negativeInfinity: Swift::String, nan: Swift::String)
+  }
+  public enum KeyEncodingStrategy {
+    case useDefaultKeys
+    case convertToSnakeCase
+    case custom((_ codingPath: [any Swift::CodingKey]) -> any Swift::CodingKey)
+  }
+  open var outputFormatting: Foundation::JSONEncoder.Foundation::OutputFormatting
+  open var dateEncodingStrategy: Foundation::JSONEncoder.Foundation::DateEncodingStrategy
+  open var dataEncodingStrategy: Foundation::JSONEncoder.Foundation::DataEncodingStrategy
+  open var nonConformingFloatEncodingStrategy: Foundation::JSONEncoder.Foundation::NonConformingFloatEncodingStrategy
+  open var keyEncodingStrategy: Foundation::JSONEncoder.Foundation::KeyEncodingStrategy
+  open var userInfo: [Swift::CodingUserInfoKey : Any]
+  public init()
+  open func encode<T>(_ value: T) throws -> Foundation::Data where T : Swift::Encodable
+  @objc deinit
+}
+@_objcRuntimeName(_TtC10Foundation13__JSONDecoder) open class JSONDecoder {
+  public enum DateDecodingStrategy {
+    case deferredToDate
+    case secondsSince1970
+    case millisecondsSince1970
+    @available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+    case iso8601
+    case formatted(Foundation::DateFormatter)
+    case custom((_ decoder: any Swift::Decoder) throws -> Foundation::Date)
+  }
+  public enum DataDecodingStrategy {
+    case deferredToData
+    case base64
+    case custom((_ decoder: any Swift::Decoder) throws -> Foundation::Data)
+  }
+  public enum NonConformingFloatDecodingStrategy {
+    case `throw`
+    case convertFromString(positiveInfinity: Swift::String, negativeInfinity: Swift::String, nan: Swift::String)
+  }
+  public enum KeyDecodingStrategy {
+    case useDefaultKeys
+    case convertFromSnakeCase
+    case custom((_ codingPath: [any Swift::CodingKey]) -> any Swift::CodingKey)
+  }
+  open var dateDecodingStrategy: Foundation::JSONDecoder.Foundation::DateDecodingStrategy
+  open var dataDecodingStrategy: Foundation::JSONDecoder.Foundation::DataDecodingStrategy
+  open var nonConformingFloatDecodingStrategy: Foundation::JSONDecoder.Foundation::NonConformingFloatDecodingStrategy
+  open var keyDecodingStrategy: Foundation::JSONDecoder.Foundation::KeyDecodingStrategy
+  open var userInfo: [Swift::CodingUserInfoKey : Any]
+  public init()
+  open func decode<T>(_ type: T.Type, from data: Foundation::Data) throws -> T where T : Swift::Decodable
+  @objc deinit
 }
 public struct Locale : Swift::Hashable, Swift::Equatable, Foundation::ReferenceConvertible {
   public typealias ReferenceType = Foundation::NSLocale
@@ -1784,6 +2324,31 @@ extension Foundation::Locale : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
 }
+extension Foundation::NSArray : Swift::ExpressibleByArrayLiteral {
+  required convenience public init(arrayLiteral elements: Any...)
+  public typealias ArrayLiteralElement = Any
+}
+extension Foundation::NSArray : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Foundation::NSArray : Swift::Sequence {
+  final public func makeIterator() -> Foundation::NSFastEnumerationIterator
+  public typealias Element = Any
+  public typealias Iterator = Foundation::NSFastEnumerationIterator
+}
+extension Foundation::NSArray {
+  convenience public init(objects elements: Any...)
+}
+extension Foundation::NSArray {
+  @nonobjc convenience public init(array anArray: __shared Foundation::NSArray)
+}
+extension Foundation::NSArray : Swift::CustomReflectable {
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension Swift::Array : Swift::CVarArg {
+}
 extension Foundation::NSData : Foundation::DataProtocol {
   @nonobjc public var startIndex: Swift::Int {
     get
@@ -1805,6 +2370,42 @@ extension Foundation::NSData : Foundation::DataProtocol {
   public typealias Iterator = Swift::IndexingIterator<Foundation::NSData>
   public typealias Regions = [Foundation::Data]
   public typealias SubSequence = Swift::Slice<Foundation::NSData>
+}
+extension Foundation::NSDictionary : Swift::ExpressibleByDictionaryLiteral {
+  required convenience public init(dictionaryLiteral elements: (Any, Any)...)
+  public typealias Key = Any
+  public typealias Value = Any
+}
+extension Foundation::NSDictionary : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Foundation::NSDictionary : Swift::Sequence {
+  @_hasMissingDesignatedInitializers @_objcRuntimeName(_TtCE10FoundationCSo12NSDictionary9_Iterator) final public class Iterator : Swift::IteratorProtocol {
+    final public func next() -> (key: Any, value: Any)?
+    public typealias Element = (key: Any, value: Any)
+    @objc deinit
+  }
+  @objc dynamic public subscript(key: Any) -> Any? {
+    @objc(__swift_objectForKeyedSubscript:) get
+  }
+  public func makeIterator() -> Foundation::NSDictionary.Foundation::Iterator
+  public typealias Element = (key: Any, value: Any)
+}
+extension Foundation::NSMutableDictionary {
+  @objc override dynamic public subscript(key: Any) -> Any? {
+    @objc(__swift_objectForKeyedSubscript:) get
+    @objc(__swift_setObject:forKeyedSubscript:) set
+  }
+}
+extension Foundation::NSDictionary {
+  @objc(__swiftInitWithDictionary_NSDictionary:) convenience dynamic public init(dictionary otherDictionary: __shared Foundation::NSDictionary)
+}
+extension Foundation::NSDictionary : Swift::CustomReflectable {
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension Swift::Dictionary : Swift::CVarArg {
 }
 public typealias NSErrorPointer = Swift::AutoreleasingUnsafeMutablePointer<Foundation::NSError?>?
 public typealias ErrorPointer = Foundation::NSErrorPointer
@@ -4100,6 +4701,211 @@ extension Foundation::ErrorUserInfoKey {
   @available(*, deprecated, renamed: "NSFilePathErrorKey")
   public static let filePathErrorKey: Foundation::ErrorUserInfoKey
 }
+public struct NSFastEnumerationIterator : Swift::IteratorProtocol {
+  public init(_ enumerable: any Foundation::NSFastEnumeration)
+  public mutating func next() -> Any?
+  public typealias Element = Any
+}
+extension Foundation::NSEnumerator : Swift::Sequence {
+  public func makeIterator() -> Foundation::NSFastEnumerationIterator
+  public typealias Element = Any
+  public typealias Iterator = Foundation::NSFastEnumerationIterator
+}
+extension Swift::Int8 : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Int8?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Int8?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> Swift::Int8
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension Swift::UInt8 : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::UInt8?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::UInt8?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> Swift::UInt8
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension Swift::Int16 : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Int16?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Int16?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> Swift::Int16
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension Swift::UInt16 : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::UInt16?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::UInt16?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> Swift::UInt16
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension Swift::Int32 : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Int32?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Int32?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> Swift::Int32
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension Swift::UInt32 : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::UInt32?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::UInt32?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> Swift::UInt32
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension Swift::Int64 : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Int64?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Int64?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> Swift::Int64
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension Swift::UInt64 : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::UInt64?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::UInt64?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> Swift::UInt64
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension Swift::Int : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Int?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Int?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> Swift::Int
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension Swift::UInt : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::UInt?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::UInt?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> Swift::UInt
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension Swift::Float : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Float?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Float?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> Swift::Float
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension Swift::Double : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Double?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Double?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> Swift::Double
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension Swift::Bool : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Bool?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout Swift::Bool?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> Swift::Bool
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension CoreFoundation::CGFloat : Swift::_ObjectiveCBridgeable {
+  @available(swift, deprecated: 4, renamed: "init(truncating:)")
+  public init(_ number: __shared Foundation::NSNumber)
+  public init(truncating number: __shared Foundation::NSNumber)
+  public init?(exactly number: __shared Foundation::NSNumber)
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNumber
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout CoreFoundation::CGFloat?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNumber, result: inout CoreFoundation::CGFloat?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNumber?) -> CoreFoundation::CGFloat
+  @available(iOS 8.0, *)
+  public typealias _ObjectiveCType = Foundation::NSNumber
+}
+extension Foundation::NSNumber : Swift::ExpressibleByFloatLiteral, Swift::ExpressibleByIntegerLiteral, Swift::ExpressibleByBooleanLiteral {
+  @nonobjc required convenience public init(integerLiteral value: Swift::Int)
+  @nonobjc required convenience public init(floatLiteral value: Swift::Double)
+  @nonobjc required convenience public init(booleanLiteral value: Swift::Bool)
+  public typealias BooleanLiteralType = Swift::Bool
+  public typealias FloatLiteralType = Swift::Double
+  public typealias IntegerLiteralType = Swift::Int
+}
+extension Foundation::NSNumber : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+public protocol _KeyValueCodingAndObserving {
+}
+extension ObjectiveC::NSObject : Foundation::_KeyValueCodingAndObserving {
+}
+public struct NSKeyValueObservedChange<Value> {
+  public typealias Kind = Foundation::NSKeyValueChange
+  public let kind: Foundation::NSKeyValueObservedChange<Value>.Foundation::Kind
+  public let newValue: Value?
+  public let oldValue: Value?
+  public let indexes: Foundation::IndexSet?
+  public let isPrior: Swift::Bool
+}
+public protocol NSKeyValueObservingCustomization : ObjectiveC::NSObjectProtocol {
+  static func keyPathsAffectingValue(for key: Swift::AnyKeyPath) -> Swift::Set<Swift::AnyKeyPath>
+  static func automaticallyNotifiesObservers(for key: Swift::AnyKeyPath) -> Swift::Bool
+}
+@_hasMissingDesignatedInitializers @objc(_NSKeyValueObservation) public class NSKeyValueObservation : ObjectiveC::NSObject {
+  @objc public func invalidate()
+  @objc deinit
+}
+extension Foundation::_KeyValueCodingAndObserving {
+  public func observe<Value>(_ keyPath: Swift::KeyPath<Self, Value>, options: Foundation::NSKeyValueObservingOptions = [], changeHandler: @escaping (Self, Foundation::NSKeyValueObservedChange<Value>) -> Swift::Void) -> Foundation::NSKeyValueObservation
+  public func willChangeValue<Value>(for keyPath: __owned Swift::KeyPath<Self, Value>)
+  public func willChange<Value>(_ changeKind: Foundation::NSKeyValueChange, valuesAt indexes: Foundation::IndexSet, for keyPath: __owned Swift::KeyPath<Self, Value>)
+  public func willChangeValue<Value>(for keyPath: __owned Swift::KeyPath<Self, Value>, withSetMutation mutation: Foundation::NSKeyValueSetMutationKind, using set: Swift::Set<Value>) where Value : Swift::Hashable
+  public func didChangeValue<Value>(for keyPath: __owned Swift::KeyPath<Self, Value>)
+  public func didChange<Value>(_ changeKind: Foundation::NSKeyValueChange, valuesAt indexes: Foundation::IndexSet, for keyPath: __owned Swift::KeyPath<Self, Value>)
+  public func didChangeValue<Value>(for keyPath: __owned Swift::KeyPath<Self, Value>, withSetMutation mutation: Foundation::NSKeyValueSetMutationKind, using set: Swift::Set<Value>) where Value : Swift::Hashable
+}
 extension Foundation::_NSRange : Swift::Hashable {
   public func hash(into hasher: inout Swift::Hasher)
   public static func == (lhs: Foundation::NSRange, rhs: Foundation::NSRange) -> Swift::Bool
@@ -4161,6 +4967,280 @@ extension Foundation::_NSRange : Swift::_CustomPlaygroundQuickLookable {
 extension Foundation::_NSRange : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
+}
+extension Swift::String {
+  public static var availableStringEncodings: [Swift::String.Foundation::Encoding] {
+    get
+  }
+  public static var defaultCStringEncoding: Swift::String.Foundation::Encoding {
+    get
+  }
+  public static func localizedName(of encoding: Swift::String.Foundation::Encoding) -> Swift::String
+  public static func localizedStringWithFormat(_ format: Swift::String, _ arguments: any Swift::CVarArg...) -> Swift::String
+  public init?(utf8String bytes: Swift::UnsafePointer<Swift::CChar>)
+}
+extension Swift::String {
+  public init?<S>(bytes: __shared S, encoding: Swift::String.Foundation::Encoding) where S : Swift::Sequence, S.Element == Swift::UInt8
+  public init?(bytesNoCopy bytes: Swift::UnsafeMutableRawPointer, length: Swift::Int, encoding: Swift::String.Foundation::Encoding, freeWhenDone flag: Swift::Bool)
+  public init(utf16CodeUnits: Swift::UnsafePointer<Foundation::unichar>, count: Swift::Int)
+  public init(utf16CodeUnitsNoCopy: Swift::UnsafePointer<Foundation::unichar>, count: Swift::Int, freeWhenDone flag: Swift::Bool)
+  public init(contentsOfFile path: __shared Swift::String, encoding enc: Swift::String.Foundation::Encoding) throws
+  public init(contentsOfFile path: __shared Swift::String, usedEncoding: inout Swift::String.Foundation::Encoding) throws
+  public init(contentsOfFile path: __shared Swift::String) throws
+  public init(contentsOf url: __shared Foundation::URL, encoding enc: Swift::String.Foundation::Encoding) throws
+  public init(contentsOf url: __shared Foundation::URL, usedEncoding: inout Swift::String.Foundation::Encoding) throws
+  public init(contentsOf url: __shared Foundation::URL) throws
+  public init?(cString: Swift::UnsafePointer<Swift::CChar>, encoding enc: Swift::String.Foundation::Encoding)
+  public init?(data: __shared Foundation::Data, encoding: Swift::String.Foundation::Encoding)
+  public init(format: __shared Swift::String, _ arguments: any Swift::CVarArg...)
+  public init(format: __shared Swift::String, arguments: __shared [any Swift::CVarArg])
+  public init(format: __shared Swift::String, locale: __shared Foundation::Locale?, _ args: any Swift::CVarArg...)
+  public init(format: __shared Swift::String, locale: __shared Foundation::Locale?, arguments: __shared [any Swift::CVarArg])
+}
+extension Swift::StringProtocol {
+  @inlinable internal func _toRelativeNSRange(_ r: Swift::Range<Swift::String.Swift::Index>) -> Foundation::NSRange {
+    return NSRange(self._toUTF16Offsets(r))
+  }
+  public func canBeConverted(to encoding: Swift::String.Foundation::Encoding) -> Swift::Bool
+  public var capitalized: Swift::String {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public var localizedCapitalized: Swift::String {
+    get
+  }
+  public func capitalized(with locale: Foundation::Locale?) -> Swift::String
+  public func caseInsensitiveCompare<T>(_ aString: T) -> Foundation::ComparisonResult where T : Swift::StringProtocol
+  public func commonPrefix<T>(with aString: T, options: Swift::String.Foundation::CompareOptions = []) -> Swift::String where T : Swift::StringProtocol
+  public func compare<T>(_ aString: T, options mask: Swift::String.Foundation::CompareOptions = [], range: Swift::Range<Self.Index>? = nil, locale: Foundation::Locale? = nil) -> Foundation::ComparisonResult where T : Swift::StringProtocol
+  public func completePath(into outputName: Swift::UnsafeMutablePointer<Swift::String>? = nil, caseSensitive: Swift::Bool, matchesInto outputArray: Swift::UnsafeMutablePointer<[Swift::String]>? = nil, filterTypes: [Swift::String]? = nil) -> Swift::Int
+  public func components(separatedBy separator: Foundation::CharacterSet) -> [Swift::String]
+  public func components<T>(separatedBy separator: T) -> [Swift::String] where T : Swift::StringProtocol
+  public func cString(using encoding: Swift::String.Foundation::Encoding) -> [Swift::CChar]?
+  public func data(using encoding: Swift::String.Foundation::Encoding, allowLossyConversion: Swift::Bool = false) -> Foundation::Data?
+  public var decomposedStringWithCanonicalMapping: Swift::String {
+    get
+  }
+  public var decomposedStringWithCompatibilityMapping: Swift::String {
+    get
+  }
+  public func enumerateLines(invoking body: @escaping (_ line: Swift::String, _ stop: inout Swift::Bool) -> Swift::Void)
+  public var fastestEncoding: Swift::String.Foundation::Encoding {
+    get
+  }
+  public func getCString(_ buffer: inout [Swift::CChar], maxLength: Swift::Int, encoding: Swift::String.Foundation::Encoding) -> Swift::Bool
+  public var hash: Swift::Int {
+    get
+  }
+  public func lengthOfBytes(using encoding: Swift::String.Foundation::Encoding) -> Swift::Int
+  public func localizedCaseInsensitiveCompare<T>(_ aString: T) -> Foundation::ComparisonResult where T : Swift::StringProtocol
+  public func localizedCompare<T>(_ aString: T) -> Foundation::ComparisonResult where T : Swift::StringProtocol
+  public func localizedStandardCompare<T>(_ string: T) -> Foundation::ComparisonResult where T : Swift::StringProtocol
+  @available(macOS 10.11, iOS 9.0, *)
+  public var localizedLowercase: Swift::String {
+    get
+  }
+  public func lowercased(with locale: Foundation::Locale?) -> Swift::String
+  public func maximumLengthOfBytes(using encoding: Swift::String.Foundation::Encoding) -> Swift::Int
+  public var precomposedStringWithCanonicalMapping: Swift::String {
+    get
+  }
+  public var precomposedStringWithCompatibilityMapping: Swift::String {
+    get
+  }
+  public func propertyList() -> Any
+  public func propertyListFromStringsFileFormat() -> [Swift::String : Swift::String]
+  @available(macOS 10.11, iOS 9.0, *)
+  public func localizedStandardContains<T>(_ string: T) -> Swift::Bool where T : Swift::StringProtocol
+  public var smallestEncoding: Swift::String.Foundation::Encoding {
+    get
+  }
+  public func addingPercentEncoding(withAllowedCharacters allowedCharacters: Foundation::CharacterSet) -> Swift::String?
+  public func appendingFormat<T>(_ format: T, _ arguments: any Swift::CVarArg...) -> Swift::String where T : Swift::StringProtocol
+  public func appending<T>(_ aString: T) -> Swift::String where T : Swift::StringProtocol
+  public func folding(options: Swift::String.Foundation::CompareOptions = [], locale: Foundation::Locale?) -> Swift::String
+  public func padding<T>(toLength newLength: Swift::Int, withPad padString: T, startingAt padIndex: Swift::Int) -> Swift::String where T : Swift::StringProtocol
+  public var removingPercentEncoding: Swift::String? {
+    get
+  }
+  public func replacingCharacters<T, R>(in range: R, with replacement: T) -> Swift::String where T : Swift::StringProtocol, R : Swift::RangeExpression, R.Bound == Swift::String.Swift::Index
+  public func replacingOccurrences<Target, Replacement>(of target: Target, with replacement: Replacement, options: Swift::String.Foundation::CompareOptions = [], range searchRange: Swift::Range<Self.Index>? = nil) -> Swift::String where Target : Swift::StringProtocol, Replacement : Swift::StringProtocol
+  @available(swift, deprecated: 3.0, obsoleted: 4.0, message: "Use removingPercentEncoding instead, which always uses the recommended UTF-8 encoding.")
+  public func replacingPercentEscapes(using encoding: Swift::String.Foundation::Encoding) -> Swift::String?
+  public func trimmingCharacters(in set: Foundation::CharacterSet) -> Swift::String
+  @available(macOS 10.11, iOS 9.0, *)
+  public var localizedUppercase: Swift::String {
+    get
+  }
+  public func uppercased(with locale: Foundation::Locale?) -> Swift::String
+  public func write<T>(toFile path: T, atomically useAuxiliaryFile: Swift::Bool, encoding enc: Swift::String.Foundation::Encoding) throws where T : Swift::StringProtocol
+  public func write(to url: Foundation::URL, atomically useAuxiliaryFile: Swift::Bool, encoding enc: Swift::String.Foundation::Encoding) throws
+  @available(macOS 10.11, iOS 9.0, *)
+  public func applyingTransform(_ transform: Foundation::StringTransform, reverse: Swift::Bool) -> Swift::String?
+  public func enumerateSubstrings<R>(in range: R, options opts: Swift::String.Foundation::EnumerationOptions = [], _ body: @escaping (_ substring: Swift::String?, _ substringRange: Swift::Range<Self.Index>, _ enclosingRange: Swift::Range<Self.Index>, inout Swift::Bool) -> Swift::Void) where R : Swift::RangeExpression, R.Bound == Swift::String.Swift::Index
+  public func getBytes<R>(_ buffer: inout [Swift::UInt8], maxLength maxBufferCount: Swift::Int, usedLength usedBufferCount: Swift::UnsafeMutablePointer<Swift::Int>, encoding: Swift::String.Foundation::Encoding, options: Swift::String.Foundation::EncodingConversionOptions = [], range: R, remaining leftover: Swift::UnsafeMutablePointer<Swift::Range<Self.Index>>) -> Swift::Bool where R : Swift::RangeExpression, R.Bound == Swift::String.Swift::Index
+  public func getLineStart<R>(_ start: Swift::UnsafeMutablePointer<Self.Index>, end: Swift::UnsafeMutablePointer<Self.Index>, contentsEnd: Swift::UnsafeMutablePointer<Self.Index>, for range: R) where R : Swift::RangeExpression, R.Bound == Swift::String.Swift::Index
+  public func getParagraphStart<R>(_ start: Swift::UnsafeMutablePointer<Self.Index>, end: Swift::UnsafeMutablePointer<Self.Index>, contentsEnd: Swift::UnsafeMutablePointer<Self.Index>, for range: R) where R : Swift::RangeExpression, R.Bound == Swift::String.Swift::Index
+  public func lineRange<R>(for aRange: R) -> Swift::Range<Self.Index> where R : Swift::RangeExpression, R.Bound == Swift::String.Swift::Index
+  public func paragraphRange<R>(for aRange: R) -> Swift::Range<Self.Index> where R : Swift::RangeExpression, R.Bound == Swift::String.Swift::Index
+  public func rangeOfCharacter(from aSet: Foundation::CharacterSet, options mask: Swift::String.Foundation::CompareOptions = [], range aRange: Swift::Range<Self.Index>? = nil) -> Swift::Range<Self.Index>?
+  public func rangeOfComposedCharacterSequence(at anIndex: Self.Index) -> Swift::Range<Self.Index>
+  public func rangeOfComposedCharacterSequences<R>(for range: R) -> Swift::Range<Self.Index> where R : Swift::RangeExpression, R.Bound == Swift::String.Swift::Index
+  public func range<T>(of aString: T, options mask: Swift::String.Foundation::CompareOptions = [], range searchRange: Swift::Range<Self.Index>? = nil, locale: Foundation::Locale? = nil) -> Swift::Range<Self.Index>? where T : Swift::StringProtocol
+  @available(macOS 10.11, iOS 9.0, *)
+  public func localizedStandardRange<T>(of string: T) -> Swift::Range<Self.Index>? where T : Swift::StringProtocol
+  @available(swift, deprecated: 3.0, obsoleted: 4.0, message: "Use addingPercentEncoding(withAllowedCharacters:) instead, which always uses the recommended UTF-8 encoding, and which encodes for a specific URL component or subcomponent since each URL component or subcomponent has different rules for what characters are valid.")
+  public func addingPercentEscapes(using encoding: Swift::String.Foundation::Encoding) -> Swift::String?
+  public func contains<T>(_ other: T) -> Swift::Bool where T : Swift::StringProtocol
+  public func localizedCaseInsensitiveContains<T>(_ other: T) -> Swift::Bool where T : Swift::StringProtocol
+}
+extension Swift::StringProtocol {
+  @available(swift, deprecated: 4.0, message: "Please use String slicing subscript with a 'partial range from' operator.")
+  public func substring(from index: Self.Index) -> Swift::String
+  @available(swift, deprecated: 4.0, message: "Please use String slicing subscript with a 'partial range upto' operator.")
+  public func substring(to index: Self.Index) -> Swift::String
+  @available(swift, deprecated: 4.0, message: "Please use String slicing subscript.")
+  public func substring(with aRange: Swift::Range<Self.Index>) -> Swift::String
+}
+extension Swift::StringProtocol {
+  @available(*, unavailable, message: "Use getFileSystemRepresentation on URL instead.")
+  public var fileSystemRepresentation: [Swift::CChar] {
+    get
+  }
+  @available(*, unavailable, message: "Use getFileSystemRepresentation on URL instead.")
+  public func getFileSystemRepresentation(_ buffer: inout [Swift::CChar], maxLength: Swift::Int) -> Swift::Bool
+  @available(*, unavailable, message: "Use lastPathComponent on URL instead.")
+  public var lastPathComponent: Swift::String {
+    get
+  }
+  @available(*, unavailable, message: "Take the count of a UTF-16 view instead, i.e. str.utf16.count")
+  public var utf16Count: Swift::Int {
+    get
+  }
+  @available(*, unavailable, message: "Use pathComponents on URL instead.")
+  public var pathComponents: [Swift::String] {
+    get
+  }
+  @available(*, unavailable, message: "Use pathExtension on URL instead.")
+  public var pathExtension: Swift::String {
+    get
+  }
+  @available(*, unavailable, message: "Use abbreviatingWithTildeInPath on NSString instead.")
+  public var abbreviatingWithTildeInPath: Swift::String {
+    get
+  }
+  @available(*, unavailable, message: "Use appendingPathComponent on URL instead.")
+  public func appendingPathComponent(_ aString: Swift::String) -> Swift::String
+  @available(*, unavailable, message: "Use appendingPathExtension on URL instead.")
+  public func appendingPathExtension(_ ext: Swift::String) -> Swift::String?
+  @available(*, unavailable, message: "Use deletingLastPathComponent on URL instead.")
+  public var deletingLastPathComponent: Swift::String {
+    get
+  }
+  @available(*, unavailable, message: "Use deletingPathExtension on URL instead.")
+  public var deletingPathExtension: Swift::String {
+    get
+  }
+  @available(*, unavailable, message: "Use expandingTildeInPath on NSString instead.")
+  public var expandingTildeInPath: Swift::String {
+    get
+  }
+  @available(*, unavailable, renamed: "folding(options:locale:)")
+  public func folding(_ options: Swift::String.Foundation::CompareOptions = [], locale: Foundation::Locale?) -> Swift::String
+  @available(*, unavailable, message: "Use resolvingSymlinksInPath on URL instead.")
+  public var resolvingSymlinksInPath: Swift::String {
+    get
+  }
+  @available(*, unavailable, message: "Use standardizingPath on URL instead.")
+  public var standardizingPath: Swift::String {
+    get
+  }
+  @available(*, unavailable, message: "Map over paths with appendingPathComponent instead.")
+  public func strings(byAppendingPaths paths: [Swift::String]) -> [Swift::String]
+}
+extension Swift::String {
+  @available(*, unavailable, renamed: "localizedName(of:)")
+  public static func localizedNameOfStringEncoding(_ encoding: Swift::String.Foundation::Encoding) -> Swift::String
+  @available(*, unavailable, message: "Use fileURL(withPathComponents:) on URL instead.")
+  public static func pathWithComponents(_ components: [Swift::String]) -> Swift::String
+  @available(*, unavailable, message: "Use fileURL(withPathComponents:) on URL instead.")
+  public static func path(withComponents components: [Swift::String]) -> Swift::String
+}
+extension Swift::StringProtocol {
+  @available(*, unavailable, renamed: "canBeConverted(to:)")
+  public func canBeConvertedToEncoding(_ encoding: Swift::String.Foundation::Encoding) -> Swift::Bool
+  @available(*, unavailable, renamed: "capitalizedString(with:)")
+  public func capitalizedStringWith(_ locale: Foundation::Locale?) -> Swift::String
+  @available(*, unavailable, renamed: "commonPrefix(with:options:)")
+  public func commonPrefixWith(_ aString: Swift::String, options: Swift::String.Foundation::CompareOptions) -> Swift::String
+  @available(*, unavailable, renamed: "completePath(into:outputName:caseSensitive:matchesInto:filterTypes:)")
+  public func completePathInto(_ outputName: Swift::UnsafeMutablePointer<Swift::String>? = nil, caseSensitive: Swift::Bool, matchesInto matchesIntoArray: Swift::UnsafeMutablePointer<[Swift::String]>? = nil, filterTypes: [Swift::String]? = nil) -> Swift::Int
+  @available(*, unavailable, renamed: "components(separatedBy:)")
+  public func componentsSeparatedByCharactersIn(_ separator: Foundation::CharacterSet) -> [Swift::String]
+  @available(*, unavailable, renamed: "components(separatedBy:)")
+  public func componentsSeparatedBy(_ separator: Swift::String) -> [Swift::String]
+  @available(*, unavailable, renamed: "cString(usingEncoding:)")
+  public func cStringUsingEncoding(_ encoding: Swift::String.Foundation::Encoding) -> [Swift::CChar]?
+  @available(*, unavailable, renamed: "data(usingEncoding:allowLossyConversion:)")
+  public func dataUsingEncoding(_ encoding: Swift::String.Foundation::Encoding, allowLossyConversion: Swift::Bool = false) -> Foundation::Data?
+  @available(*, unavailable, renamed: "enumerateSubstrings(in:options:_:)")
+  public func enumerateSubstringsIn(_ range: Swift::Range<Self.Index>, options opts: Swift::String.Foundation::EnumerationOptions = [], _ body: (_ substring: Swift::String?, _ substringRange: Swift::Range<Self.Index>, _ enclosingRange: Swift::Range<Self.Index>, inout Swift::Bool) -> Swift::Void)
+  @available(*, unavailable, renamed: "getBytes(_:maxLength:usedLength:encoding:options:range:remaining:)")
+  public func getBytes(_ buffer: inout [Swift::UInt8], maxLength maxBufferCount: Swift::Int, usedLength usedBufferCount: Swift::UnsafeMutablePointer<Swift::Int>, encoding: Swift::String.Foundation::Encoding, options: Swift::String.Foundation::EncodingConversionOptions = [], range: Swift::Range<Self.Index>, remainingRange leftover: Swift::UnsafeMutablePointer<Swift::Range<Self.Index>>) -> Swift::Bool
+  @available(*, unavailable, renamed: "getLineStart(_:end:contentsEnd:for:)")
+  public func getLineStart(_ start: Swift::UnsafeMutablePointer<Self.Index>, end: Swift::UnsafeMutablePointer<Self.Index>, contentsEnd: Swift::UnsafeMutablePointer<Self.Index>, forRange: Swift::Range<Self.Index>)
+  @available(*, unavailable, renamed: "getParagraphStart(_:end:contentsEnd:for:)")
+  public func getParagraphStart(_ start: Swift::UnsafeMutablePointer<Self.Index>, end: Swift::UnsafeMutablePointer<Self.Index>, contentsEnd: Swift::UnsafeMutablePointer<Self.Index>, forRange: Swift::Range<Self.Index>)
+  @available(*, unavailable, renamed: "lengthOfBytes(using:)")
+  public func lengthOfBytesUsingEncoding(_ encoding: Swift::String.Foundation::Encoding) -> Swift::Int
+  @available(*, unavailable, renamed: "lineRange(for:)")
+  public func lineRangeFor(_ aRange: Swift::Range<Self.Index>) -> Swift::Range<Self.Index>
+  @available(*, unavailable, renamed: "lowercased(with:)")
+  public func lowercaseStringWith(_ locale: Foundation::Locale?) -> Swift::String
+  @available(*, unavailable, renamed: "maximumLengthOfBytes(using:)")
+  public func maximumLengthOfBytesUsingEncoding(_ encoding: Swift::String.Foundation::Encoding) -> Swift::Int
+  @available(*, unavailable, renamed: "paragraphRange(for:)")
+  public func paragraphRangeFor(_ aRange: Swift::Range<Self.Index>) -> Swift::Range<Self.Index>
+  @available(*, unavailable, renamed: "rangeOfCharacter(from:options:range:)")
+  public func rangeOfCharacterFrom(_ aSet: Foundation::CharacterSet, options mask: Swift::String.Foundation::CompareOptions = [], range aRange: Swift::Range<Self.Index>? = nil) -> Swift::Range<Self.Index>?
+  @available(*, unavailable, renamed: "rangeOfComposedCharacterSequence(at:)")
+  public func rangeOfComposedCharacterSequenceAt(_ anIndex: Self.Index) -> Swift::Range<Self.Index>
+  @available(*, unavailable, renamed: "rangeOfComposedCharacterSequences(for:)")
+  public func rangeOfComposedCharacterSequencesFor(_ range: Swift::Range<Self.Index>) -> Swift::Range<Self.Index>
+  @available(*, unavailable, renamed: "range(of:options:range:locale:)")
+  public func rangeOf(_ aString: Swift::String, options mask: Swift::String.Foundation::CompareOptions = [], range searchRange: Swift::Range<Self.Index>? = nil, locale: Foundation::Locale? = nil) -> Swift::Range<Self.Index>?
+  @available(*, unavailable, renamed: "localizedStandardRange(of:)")
+  public func localizedStandardRangeOf(_ string: Swift::String) -> Swift::Range<Self.Index>?
+  @available(*, unavailable, renamed: "addingPercentEncoding(withAllowedCharacters:)")
+  public func addingPercentEncodingWithAllowedCharacters(_ allowedCharacters: Foundation::CharacterSet) -> Swift::String?
+  @available(*, unavailable, renamed: "addingPercentEscapes(using:)")
+  public func addingPercentEscapesUsingEncoding(_ encoding: Swift::String.Foundation::Encoding) -> Swift::String?
+  @available(*, unavailable, renamed: "appendingFormat")
+  public func stringByAppendingFormat(_ format: Swift::String, _ arguments: any Swift::CVarArg...) -> Swift::String
+  @available(*, unavailable, renamed: "padding(toLength:with:startingAt:)")
+  public func byPaddingToLength(_ newLength: Swift::Int, withString padString: Swift::String, startingAt padIndex: Swift::Int) -> Swift::String
+  @available(*, unavailable, renamed: "replacingCharacters(in:with:)")
+  public func replacingCharactersIn(_ range: Swift::Range<Self.Index>, withString replacement: Swift::String) -> Swift::String
+  @available(*, unavailable, renamed: "replacingOccurrences(of:with:options:range:)")
+  public func replacingOccurrencesOf(_ target: Swift::String, withString replacement: Swift::String, options: Swift::String.Foundation::CompareOptions = [], range searchRange: Swift::Range<Self.Index>? = nil) -> Swift::String
+  @available(*, unavailable, renamed: "replacingPercentEscapes(usingEncoding:)")
+  public func replacingPercentEscapesUsingEncoding(_ encoding: Swift::String.Foundation::Encoding) -> Swift::String?
+  @available(*, unavailable, renamed: "trimmingCharacters(in:)")
+  public func byTrimmingCharactersIn(_ set: Foundation::CharacterSet) -> Swift::String
+  @available(*, unavailable, renamed: "strings(byAppendingPaths:)")
+  public func stringsByAppendingPaths(_ paths: [Swift::String]) -> [Swift::String]
+  @available(*, unavailable, renamed: "substring(from:)")
+  public func substringFrom(_ index: Self.Index) -> Swift::String
+  @available(*, unavailable, renamed: "substring(to:)")
+  public func substringTo(_ index: Self.Index) -> Swift::String
+  @available(*, unavailable, renamed: "substring(with:)")
+  public func substringWith(_ aRange: Swift::Range<Self.Index>) -> Swift::String
+  @available(*, unavailable, renamed: "uppercased(with:)")
+  public func uppercaseStringWith(_ locale: Foundation::Locale?) -> Swift::String
+  @available(*, unavailable, renamed: "write(toFile:atomically:encoding:)")
+  public func writeToFile(_ path: Swift::String, atomically useAuxiliaryFile: Swift::Bool, encoding enc: Swift::String.Foundation::Encoding) throws
+  @available(*, unavailable, renamed: "write(to:atomically:encoding:)")
+  public func writeToURL(_ url: Foundation::URL, atomically useAuxiliaryFile: Swift::Bool, encoding enc: Swift::String.Foundation::Encoding) throws
 }
 public var kCFStringEncodingASCII: CoreFoundation::CFStringEncoding {
   get
@@ -4365,15 +5445,35 @@ extension Swift::UnsafeBufferPointer : Foundation::DataProtocol where Element ==
 public protocol ReferenceConvertible : Swift::CustomDebugStringConvertible, Swift::CustomStringConvertible, Swift::Hashable, Swift::_ObjectiveCBridgeable {
   associatedtype ReferenceType : ObjectiveC::NSObject, Foundation::NSCopying
 }
+extension Foundation::Data : @unchecked Swift::Sendable {
+}
+extension Foundation::URLRequest : @unchecked Swift::Sendable {
+}
+extension Foundation::URL : @unchecked Swift::Sendable {
+}
+extension Foundation::Date : @unchecked Swift::Sendable {
+}
+extension Foundation::UUID : @unchecked Swift::Sendable {
+}
+extension Foundation::Locale : @unchecked Swift::Sendable {
+}
+extension Foundation::IndexSet : @unchecked Swift::Sendable {
+}
+extension Foundation::CharacterSet : @unchecked Swift::Sendable {
+}
+extension Foundation::URLComponents : @unchecked Swift::Sendable {
+}
+extension Foundation::URLQueryItem : @unchecked Swift::Sendable {
+}
 public struct URL : Swift::Hashable, Swift::Equatable, Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible {
   public typealias ReferenceType = Foundation::NSURL
   @usableFromInline
   internal var _url: Foundation::NSURL
-  public init?(string: Swift::String)
-  public init?(string: Swift::String, relativeTo url: Foundation::URL?)
-  public init(fileURLWithPath path: Swift::String)
-  public init(fileURLWithPath path: Swift::String, isDirectory: Swift::Bool)
-  public init(fileURLWithPath path: Swift::String, relativeTo base: Foundation::URL?)
+  public init?(string: __shared Swift::String)
+  public init?(string: __shared Swift::String, relativeTo url: __shared Foundation::URL?)
+  public init(fileURLWithPath path: __shared Swift::String)
+  public init(fileURLWithPath path: __shared Swift::String, isDirectory: Swift::Bool)
+  public init(fileURLWithPath path: __shared Swift::String, relativeTo base: __shared Foundation::URL?)
   public var absoluteString: Swift::String {
     get
   }
@@ -4440,6 +5540,27 @@ public struct URL : Swift::Hashable, Swift::Equatable, Swift::CustomStringConver
   public mutating func appendPathExtension(_ pathExtension: Swift::String)
   public mutating func deleteLastPathComponent()
   public mutating func deletePathExtension()
+  public init(fileURLWithPath path: __shared Swift::String, isDirectory: Swift::Bool, relativeTo base: __shared Foundation::URL?)
+  public var dataRepresentation: Foundation::Data {
+    get
+  }
+  public var resourceSpecifier: Swift::String {
+    get
+  }
+  public var standardizedFileURL: Foundation::URL {
+    get
+  }
+  public mutating func standardize()
+  public func resolvingSymlinksInPath() -> Foundation::URL
+  public mutating func resolveSymlinksInPath()
+  public func withUnsafeFileSystemRepresentation<ResultType>(_ block: (Swift::UnsafePointer<Swift::Int8>?) throws -> ResultType) rethrows -> ResultType
+  public func checkResourceIsReachable() throws -> Swift::Bool
+  public func resourceValues(forKeys keys: Swift::Set<Foundation::URLResourceKey>) throws -> Foundation::URLResourceValues
+  public mutating func setResourceValues(_ values: Foundation::URLResourceValues) throws
+  public func setResourceValue(_ value: Swift::AnyObject?, forKey key: Foundation::URLResourceKey) throws
+  public func setResourceValues(_ keyedValues: [Foundation::URLResourceKey : Swift::AnyObject]) throws
+  public func startAccessingSecurityScopedResource() -> Swift::Bool
+  public func stopAccessingSecurityScopedResource()
   public var description: Swift::String {
     get
   }
@@ -4458,6 +5579,351 @@ extension Foundation::URL : Swift::_ObjectiveCBridgeable {
   public static func _conditionallyBridgeFromObjectiveC(_ source: Foundation::NSURL, result: inout Foundation::URL?) -> Swift::Bool
   @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSURL?) -> Foundation::URL
   public typealias _ObjectiveCType = Foundation::NSURL
+}
+extension Foundation::URL : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+extension Foundation::NSURL : Swift::_HasCustomAnyHashableRepresentation {
+  public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+public struct URLResourceValues {
+  public init()
+  public var allValues: [Foundation::URLResourceKey : Any] {
+    get
+  }
+  public var name: Swift::String? {
+    get
+    set
+  }
+  public var localizedName: Swift::String? {
+    get
+  }
+  public var isRegularFile: Swift::Bool? {
+    get
+  }
+  public var isDirectory: Swift::Bool? {
+    get
+  }
+  public var isSymbolicLink: Swift::Bool? {
+    get
+  }
+  public var isVolume: Swift::Bool? {
+    get
+  }
+  public var isPackage: Swift::Bool? {
+    get
+    set
+  }
+  public var isHidden: Swift::Bool? {
+    get
+    set
+  }
+  public var hasHiddenExtension: Swift::Bool? {
+    get
+    set
+  }
+  public var creationDate: Foundation::Date? {
+    get
+    set
+  }
+  public var contentAccessDate: Foundation::Date? {
+    get
+    set
+  }
+  public var contentModificationDate: Foundation::Date? {
+    get
+    set
+  }
+  public var attributeModificationDate: Foundation::Date? {
+    get
+  }
+  public var linkCount: Swift::Int? {
+    get
+  }
+  public var parentDirectory: Foundation::URL? {
+    get
+  }
+  public var volume: Foundation::URL? {
+    get
+  }
+  public var typeIdentifier: Swift::String? {
+    get
+  }
+  public var localizedTypeDescription: Swift::String? {
+    get
+  }
+  public var preferredIOBlockSize: Swift::Int? {
+    get
+  }
+  public var isReadable: Swift::Bool? {
+    get
+  }
+  public var isWritable: Swift::Bool? {
+    get
+  }
+  public var isExecutable: Swift::Bool? {
+    get
+  }
+  public var isExcludedFromBackup: Swift::Bool? {
+    get
+    set
+  }
+  public var path: Swift::String? {
+    get
+  }
+  public var canonicalPath: Swift::String? {
+    get
+  }
+  public var documentIdentifier: Swift::Int? {
+    get
+  }
+  public var addedToDirectoryDate: Foundation::Date? {
+    get
+  }
+  public var volumeLocalizedFormatDescription: Swift::String? {
+    get
+  }
+  public var volumeTotalCapacity: Swift::Int? {
+    get
+  }
+  public var volumeAvailableCapacity: Swift::Int? {
+    get
+  }
+  public var volumeAvailableCapacityForImportantUsage: Swift::Int64? {
+    get
+  }
+  public var volumeAvailableCapacityForOpportunisticUsage: Swift::Int64? {
+    get
+  }
+  public var volumeResourceCount: Swift::Int? {
+    get
+  }
+  public var volumeIsReadOnly: Swift::Bool? {
+    get
+  }
+  public var volumeIsRemovable: Swift::Bool? {
+    get
+  }
+  public var volumeIsInternal: Swift::Bool? {
+    get
+  }
+  public var volumeIsLocal: Swift::Bool? {
+    get
+  }
+  public var volumeUUIDString: Swift::String? {
+    get
+  }
+  public var volumeName: Swift::String? {
+    get
+    set
+  }
+  public var volumeLocalizedName: Swift::String? {
+    get
+  }
+  public var fileSize: Swift::Int? {
+    get
+  }
+  public var fileAllocatedSize: Swift::Int? {
+    get
+  }
+  public var totalFileSize: Swift::Int? {
+    get
+  }
+  public var totalFileAllocatedSize: Swift::Int? {
+    get
+  }
+  public var isAliasFile: Swift::Bool? {
+    get
+  }
+}
+public struct URLComponents : Foundation::ReferenceConvertible, Swift::Hashable, Swift::Equatable {
+  public typealias ReferenceType = Foundation::NSURLComponents
+  public init()
+  public init?(url: __shared Foundation::URL, resolvingAgainstBaseURL resolve: Swift::Bool)
+  public init?(string: __shared Swift::String)
+  public var url: Foundation::URL? {
+    get
+  }
+  public func url(relativeTo base: Foundation::URL?) -> Foundation::URL?
+  @available(macOS 10.10, iOS 8.0, *)
+  public var string: Swift::String? {
+    get
+  }
+  public var scheme: Swift::String? {
+    get
+    set
+  }
+  public var user: Swift::String? {
+    get
+    set
+  }
+  public var password: Swift::String? {
+    get
+    set
+  }
+  public var host: Swift::String? {
+    get
+    set
+  }
+  public var port: Swift::Int? {
+    get
+    set
+  }
+  public var path: Swift::String {
+    get
+    set
+  }
+  public var query: Swift::String? {
+    get
+    set
+  }
+  public var fragment: Swift::String? {
+    get
+    set
+  }
+  public var percentEncodedUser: Swift::String? {
+    get
+    set
+  }
+  public var percentEncodedPassword: Swift::String? {
+    get
+    set
+  }
+  public var percentEncodedHost: Swift::String? {
+    get
+    set
+  }
+  public var percentEncodedPath: Swift::String {
+    get
+    set
+  }
+  public var percentEncodedQuery: Swift::String? {
+    get
+    set
+  }
+  public var percentEncodedFragment: Swift::String? {
+    get
+    set
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public var rangeOfScheme: Swift::Range<Swift::String.Swift::Index>? {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public var rangeOfUser: Swift::Range<Swift::String.Swift::Index>? {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public var rangeOfPassword: Swift::Range<Swift::String.Swift::Index>? {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public var rangeOfHost: Swift::Range<Swift::String.Swift::Index>? {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public var rangeOfPort: Swift::Range<Swift::String.Swift::Index>? {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public var rangeOfPath: Swift::Range<Swift::String.Swift::Index>? {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public var rangeOfQuery: Swift::Range<Swift::String.Swift::Index>? {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public var rangeOfFragment: Swift::Range<Swift::String.Swift::Index>? {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public var queryItems: [Foundation::URLQueryItem]? {
+    get
+    set
+  }
+  @available(macOS 10.13, iOS 11.0, tvOS 11.0, watchOS 4.0, *)
+  public var percentEncodedQueryItems: [Foundation::URLQueryItem]? {
+    get
+    set
+  }
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: Foundation::URLComponents, rhs: Foundation::URLComponents) -> Swift::Bool
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::URLComponents : Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible, Swift::CustomReflectable {
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension Foundation::URLComponents : Swift::_ObjectiveCBridgeable {
+  public static func _getObjectiveCType() -> any Any.Type
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSURLComponents
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSURLComponents, result: inout Foundation::URLComponents?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSURLComponents, result: inout Foundation::URLComponents?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSURLComponents?) -> Foundation::URLComponents
+  public typealias _ObjectiveCType = Foundation::NSURLComponents
+}
+extension Foundation::NSURLComponents : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+@available(macOS 10.10, iOS 8.0, *)
+public struct URLQueryItem : Foundation::ReferenceConvertible, Swift::Hashable, Swift::Equatable {
+  public typealias ReferenceType = Foundation::NSURLQueryItem
+  public init(name: __shared Swift::String, value: __shared Swift::String?)
+  public var name: Swift::String {
+    get
+    set
+  }
+  public var value: Swift::String? {
+    get
+    set
+  }
+  public func hash(into hasher: inout Swift::Hasher)
+  @available(macOS 10.10, iOS 8.0, *)
+  public static func == (lhs: Foundation::URLQueryItem, rhs: Foundation::URLQueryItem) -> Swift::Bool
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(macOS 10.10, iOS 8.0, *)
+extension Foundation::URLQueryItem : Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible, Swift::CustomReflectable {
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+@available(macOS 10.10, iOS 8.0, *)
+extension Foundation::URLQueryItem : Swift::_ObjectiveCBridgeable {
+  public static func _getObjectiveCType() -> any Any.Type
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSURLQueryItem
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSURLQueryItem, result: inout Foundation::URLQueryItem?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSURLQueryItem, result: inout Foundation::URLQueryItem?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSURLQueryItem?) -> Foundation::URLQueryItem
+  @available(macOS 10.10, iOS 8.0, *)
+  public typealias _ObjectiveCType = Foundation::NSURLQueryItem
+}
+@available(macOS 10.10, iOS 8.0, *)
+extension Foundation::NSURLQueryItem : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Foundation::URLComponents : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
 }
 @available(*, deprecated, message: "Please use the struct type URLRequest")
 public typealias MutableURLRequest = Foundation::NSMutableURLRequest

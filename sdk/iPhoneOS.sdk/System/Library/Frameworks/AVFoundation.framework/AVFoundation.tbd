@@ -13,7 +13,8 @@ exports:
                        _AVCaptureSessionPresetLow, _AVCaptureSessionPresetMedium,
                        _AVCaptureSessionPresetPhoto, _AVCaptureSessionRuntimeErrorNotification,
                        _AVCaptureSessionWasInterruptedNotification, _AVLayerVideoGravityResize,
-                       _AVLayerVideoGravityResizeAspect, _AVLayerVideoGravityResizeAspectFill ]
-    objc-classes:    [ AVCaptureInput, AVCaptureOutput, AVCaptureSession,
-                       AVCaptureVideoPreviewLayer ]
+                       _AVLayerVideoGravityResizeAspect, _AVLayerVideoGravityResizeAspectFill,
+                       _AVURLAssetPreferPreciseDurationAndTimingKey ]
+    objc-classes:    [ AVAsset, AVCaptureInput, AVCaptureOutput, AVCaptureSession,
+                       AVCaptureVideoPreviewLayer, AVURLAsset ]
 ...

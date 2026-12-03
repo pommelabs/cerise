@@ -1,0 +1,5 @@
+framework module QuickLook [system] {
+  umbrella header "QuickLook.h"
+  export *
+  module * { export * }
+}

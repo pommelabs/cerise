@@ -5,14 +5,14 @@
 CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 CG_EXTERN_C_BEGIN
-struct CGPoint { CGFloat x; CGFloat y; };
-typedef struct CG_BOXABLE CGPoint CGPoint;
-struct CGSize { CGFloat width; CGFloat height; };
-typedef struct CG_BOXABLE CGSize CGSize;
-struct CGVector { CGFloat dx; CGFloat dy; };
-typedef struct CG_BOXABLE CGVector CGVector;
-struct CGRect { CGPoint origin; CGSize size; };
-typedef struct CG_BOXABLE CGRect CGRect;
+/* CGPoint, CGSize, CGVector and CGRect are defined in <CoreFoundation/CFCGTypes.h>. */
+/* Redeclared here so that CoreGraphics' API notes and NS_SWIFT_NAMEs that
+   make functions members of these types (getter:CGRect.width(self:), ...)
+   find the types in this module. */
+typedef struct CGPoint CGPoint;
+typedef struct CGSize CGSize;
+typedef struct CGVector CGVector;
+typedef struct CGRect CGRect;
 typedef CF_CLOSED_ENUM(unsigned int, CGRectEdge) {
     CGRectMinXEdge = 0,
     CGRectMinYEdge = 1,

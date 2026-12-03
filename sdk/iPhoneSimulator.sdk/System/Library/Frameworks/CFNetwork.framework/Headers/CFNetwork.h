@@ -4,4 +4,5 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <CFNetwork/CFNetworkDefs.h>
 #include <CFNetwork/CFHTTPMessage.h>
+#include <CFNetwork/CFNetworkErrors.h>
 #endif

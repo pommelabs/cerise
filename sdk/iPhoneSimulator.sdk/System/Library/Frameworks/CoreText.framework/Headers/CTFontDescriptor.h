@@ -13,6 +13,8 @@ CT_EXPORT const CFStringRef kCTFontFamilyNameAttribute;
 CT_EXPORT const CFStringRef kCTFontStyleNameAttribute;
 CT_EXPORT const CFStringRef kCTFontTraitsAttribute;
 CT_EXPORT const CFStringRef kCTFontSizeAttribute;
+CT_EXPORT const CFStringRef kCTFontVariationAttribute;
+CT_EXPORT const CFStringRef kCTFontVariationAxesAttribute;
 CT_EXPORT const CFStringRef kCTFontSymbolicTrait;
 CT_EXPORT const CFStringRef kCTFontWeightTrait;
 CT_EXPORT const CFStringRef kCTFontWidthTrait;

@@ -43,10 +43,20 @@ public struct DispatchWorkItemFlags : OptionSet, RawRepresentable {
 public class DispatchWorkItem {
 	internal var _block: _DispatchBlock
 
-	public init(qos: DispatchQoS = .unspecified, flags: DispatchWorkItemFlags = [], block: @escaping @convention(block) () -> Void) {
+	@preconcurrency
+	public init(qos: DispatchQoS = .unspecified, flags: DispatchWorkItemFlags = [], block: @escaping @Sendable @convention(block) () -> Void) {
 		_block =  _swift_dispatch_block_create_with_qos_class(
 			__dispatch_block_flags_t(rawValue: flags.rawValue),
 			qos.qosClass.rawValue, Int32(qos.relativePriority), block)
+	}
+
+	// cerise: a work item with flags and no QoS. Apple's Dispatch overlay
+	// exports this initializer (Expo's prebuilt frameworks call it).
+	@preconcurrency
+	public init(flags: DispatchWorkItemFlags, block: @escaping @Sendable @convention(block) () -> Void) {
+		_block = _swift_dispatch_block_create_with_qos_class(
+			__dispatch_block_flags_t(rawValue: flags.rawValue),
+			DispatchQoS.unspecified.qosClass.rawValue, 0, block)
 	}
 
 	// Used by DispatchQueue.synchronously<T> to provide a path through
@@ -72,11 +82,12 @@ public class DispatchWorkItem {
 		return _swift_dispatch_block_wait(_block, wallTimeout.rawValue) == 0 ? .success : .timedOut
 	}
 
+	@preconcurrency
 	public func notify(
 		qos: DispatchQoS = .unspecified, 
 		flags: DispatchWorkItemFlags = [], 
 		queue: DispatchQueue, 
-		execute: @escaping @convention(block) () -> Void) 
+		execute: @escaping @Sendable @convention(block) () -> Void) 
 	{
 		if qos != .unspecified || !flags.isEmpty {
 			let item = DispatchWorkItem(qos: qos, flags: flags, block: execute)

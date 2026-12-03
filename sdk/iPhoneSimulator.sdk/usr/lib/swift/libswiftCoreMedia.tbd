@@ -1,0 +1,84 @@
+{
+ "main_library": {
+  "compatibility_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "current_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "exported_symbols": [
+   {
+    "data": {
+     "global": [
+      "__swift_FORCE_LOAD_$_swiftCoreMedia"
+     ]
+    },
+    "text": {
+     "global": [
+      "_$s9CoreMedia15CMTIME_IS_VALIDySbSo6CMTimeaF",
+      "_$s9CoreMedia17CMTIME_IS_INVALIDySbSo6CMTimeaF",
+      "_$s9CoreMedia17CMTIME_IS_NUMERICySbSo6CMTimeaF",
+      "_$s9CoreMedia20CMTIME_IS_INDEFINITEySbSo6CMTimeaF",
+      "_$s9CoreMedia23CMTIME_HAS_BEEN_ROUNDEDySbSo6CMTimeaF",
+      "_$s9CoreMedia26CMTIME_IS_NEGATIVEINFINITYySbSo6CMTimeaF",
+      "_$s9CoreMedia26CMTIME_IS_POSITIVEINFINITYySbSo6CMTimeaF",
+      "_$sSo6CMTimea9CoreMediaE12convertScale_6methodABs5Int32V_So0A14RoundingMethodVtF",
+      "_$sSo6CMTimea9CoreMediaE12isIndefiniteSbvg",
+      "_$sSo6CMTimea9CoreMediaE12isIndefiniteSbvpMV",
+      "_$sSo6CMTimea9CoreMediaE14hasBeenRoundedSbvg",
+      "_$sSo6CMTimea9CoreMediaE14hasBeenRoundedSbvpMV",
+      "_$sSo6CMTimea9CoreMediaE18isNegativeInfinitySbvg",
+      "_$sSo6CMTimea9CoreMediaE18isNegativeInfinitySbvpMV",
+      "_$sSo6CMTimea9CoreMediaE18isPositiveInfinitySbvg",
+      "_$sSo6CMTimea9CoreMediaE18isPositiveInfinitySbvpMV",
+      "_$sSo6CMTimea9CoreMediaE1goiySbAB_ABtFZ",
+      "_$sSo6CMTimea9CoreMediaE1loiySbAB_ABtFZ",
+      "_$sSo6CMTimea9CoreMediaE1poiyA2B_ABtFZ",
+      "_$sSo6CMTimea9CoreMediaE1soiyA2B_ABtFZ",
+      "_$sSo6CMTimea9CoreMediaE2eeoiySbAB_ABtFZ",
+      "_$sSo6CMTimea9CoreMediaE2geoiySbAB_ABtFZ",
+      "_$sSo6CMTimea9CoreMediaE2leoiySbAB_ABtFZ",
+      "_$sSo6CMTimea9CoreMediaE2neoiySbAB_ABtFZ",
+      "_$sSo6CMTimea9CoreMediaE5value9timescaleABs5Int64V_s5Int32VtcfC",
+      "_$sSo6CMTimea9CoreMediaE7isValidSbvg",
+      "_$sSo6CMTimea9CoreMediaE7isValidSbvpMV",
+      "_$sSo6CMTimea9CoreMediaE7seconds18preferredTimescaleABSd_s5Int32VtcfC",
+      "_$sSo6CMTimea9CoreMediaE7secondsSdvg",
+      "_$sSo6CMTimea9CoreMediaE7secondsSdvpMV",
+      "_$sSo6CMTimea9CoreMediaE9isNumericSbvg",
+      "_$sSo6CMTimea9CoreMediaE9isNumericSbvpMV",
+      "_$sSo6CMTimeaSL9CoreMediaMc",
+      "_$sSo6CMTimeaSQ9CoreMediaMc"
+     ]
+    }
+   }
+  ],
+  "flags": [
+   {
+    "attributes": [
+     "not_app_extension_safe"
+    ]
+   }
+  ],
+  "install_names": [
+   {
+    "name": "/usr/lib/swift/libswiftCoreMedia.dylib"
+   }
+  ],
+  "target_info": [
+   {
+    "min_deployment": "15.0",
+    "target": "arm64-ios-simulator"
+   },
+   {
+    "min_deployment": "15.0",
+    "target": "x86_64-ios-simulator"
+   }
+  ]
+ },
+ "tapi_tbd_version": 5
+}

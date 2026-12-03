@@ -1,0 +1,565 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name Combine
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Darwin
+import ObjectiveC
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+public protocol CustomCombineIdentifierConvertible {
+  var combineIdentifier: Combine::CombineIdentifier { get }
+}
+extension Combine::CustomCombineIdentifierConvertible where Self : AnyObject {
+  public var combineIdentifier: Combine::CombineIdentifier {
+    get
+  }
+}
+public struct CombineIdentifier : Swift::Hashable, Swift::CustomStringConvertible {
+  public init()
+  public init(_ obj: Swift::AnyObject)
+  public var description: Swift::String {
+    get
+  }
+  public static func == (a: Combine::CombineIdentifier, b: Combine::CombineIdentifier) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public protocol Cancellable {
+  func cancel()
+}
+final public class AnyCancellable : Combine::Cancellable, Swift::Hashable {
+  public init(_ cancel: @escaping () -> Swift::Void)
+  public init<C>(_ canceller: C) where C : Combine::Cancellable
+  @objc deinit
+  final public func cancel()
+  final public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: Combine::AnyCancellable, rhs: Combine::AnyCancellable) -> Swift::Bool
+  final public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Combine::AnyCancellable {
+  final public func store<C>(in collection: inout C) where C : Swift::RangeReplaceableCollection, C.Element == Combine::AnyCancellable
+  final public func store(in set: inout Swift::Set<Combine::AnyCancellable>)
+}
+extension Combine::Cancellable {
+  public func store<C>(in collection: inout C) where C : Swift::RangeReplaceableCollection, C.Element == Combine::AnyCancellable
+  public func store(in set: inout Swift::Set<Combine::AnyCancellable>)
+}
+public protocol Publisher<Output, Failure> {
+  associatedtype Output
+  associatedtype Failure : Swift::Error
+  func receive<S>(subscriber: S) where S : Combine::Subscriber, Self.Failure == S.Failure, Self.Output == S.Input
+}
+extension Combine::Publisher {
+  public func subscribe<S>(_ subscriber: S) where S : Combine::Subscriber, Self.Failure == S.Failure, Self.Output == S.Input
+}
+public protocol Subscriber<Input, Failure> : Combine::CustomCombineIdentifierConvertible {
+  associatedtype Input
+  associatedtype Failure : Swift::Error
+  func receive(subscription: any Combine::Subscription)
+  func receive(_ input: Self.Input) -> Combine::Subscribers.Combine::Demand
+  func receive(completion: Combine::Subscribers.Combine::Completion<Self.Failure>)
+}
+extension Combine::Subscriber where Self.Input == () {
+  public func receive() -> Combine::Subscribers.Combine::Demand
+}
+public protocol Subscription : Combine::Cancellable, Combine::CustomCombineIdentifierConvertible {
+  func request(_ demand: Combine::Subscribers.Combine::Demand)
+}
+public enum Subscribers {
+}
+extension Combine::Subscribers {
+  public enum Completion<Failure> where Failure : Swift::Error {
+    case finished
+    case failure(Failure)
+  }
+}
+extension Combine::Subscribers.Combine::Completion : Swift::Equatable where Failure : Swift::Equatable {
+  public static func == (a: Combine::Subscribers.Combine::Completion<Failure>, b: Combine::Subscribers.Combine::Completion<Failure>) -> Swift::Bool
+}
+extension Combine::Subscribers.Combine::Completion : Swift::Hashable where Failure : Swift::Hashable {
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Combine::Subscribers.Combine::Completion : Swift::Sendable {
+}
+extension Combine::Subscribers {
+  @frozen public struct Demand : Swift::Equatable, Swift::Comparable, Swift::Hashable, Swift::CustomStringConvertible, Swift::Sendable {
+    @usableFromInline
+    internal let rawValue: Swift::UInt
+    @inline(__always) @inlinable internal init(rawValue: Swift::UInt) {
+      self.rawValue = min(UInt(Int.max) + 1, rawValue)
+    }
+    public static let unlimited: Combine::Subscribers.Combine::Demand
+    public static let none: Combine::Subscribers.Combine::Demand
+    @inline(__always) @inlinable public static func max(_ value: Swift::Int) -> Combine::Subscribers.Combine::Demand {
+      precondition(value >= 0, "demand cannot be negative")
+      return Demand(rawValue: UInt(value))
+    }
+    public var description: Swift::String {
+      get
+    }
+    @inlinable public static func + (lhs: Combine::Subscribers.Combine::Demand, rhs: Combine::Subscribers.Combine::Demand) -> Combine::Subscribers.Combine::Demand {
+      if lhs == .unlimited || rhs == .unlimited { return .unlimited }
+      let (sum, overflow) = Int(lhs.rawValue).addingReportingOverflow(Int(rhs.rawValue))
+      return overflow ? .unlimited : .max(sum)
+    }
+    @inlinable public static func += (lhs: inout Combine::Subscribers.Combine::Demand, rhs: Combine::Subscribers.Combine::Demand) {
+      lhs = lhs + rhs
+    }
+    @inlinable public static func + (lhs: Combine::Subscribers.Combine::Demand, rhs: Swift::Int) -> Combine::Subscribers.Combine::Demand {
+      if lhs == .unlimited { return .unlimited }
+      let (sum, overflow) = Int(lhs.rawValue).addingReportingOverflow(rhs)
+      return overflow ? .unlimited : .max(sum)
+    }
+    @inlinable public static func += (lhs: inout Combine::Subscribers.Combine::Demand, rhs: Swift::Int) {
+      lhs = lhs + rhs
+    }
+    public static func * (lhs: Combine::Subscribers.Combine::Demand, rhs: Swift::Int) -> Combine::Subscribers.Combine::Demand
+    @inlinable public static func *= (lhs: inout Combine::Subscribers.Combine::Demand, rhs: Swift::Int) {
+      lhs = lhs * rhs
+    }
+    @inlinable public static func - (lhs: Combine::Subscribers.Combine::Demand, rhs: Combine::Subscribers.Combine::Demand) -> Combine::Subscribers.Combine::Demand {
+      if lhs == .unlimited { return .unlimited }
+      if rhs == .unlimited { return .none }
+      return lhs.rawValue > rhs.rawValue ? Demand(rawValue: lhs.rawValue - rhs.rawValue) : .none
+    }
+    @inlinable public static func -= (lhs: inout Combine::Subscribers.Combine::Demand, rhs: Combine::Subscribers.Combine::Demand) {
+      lhs = lhs - rhs
+    }
+    @inlinable public static func - (lhs: Combine::Subscribers.Combine::Demand, rhs: Swift::Int) -> Combine::Subscribers.Combine::Demand {
+      if lhs == .unlimited { return .unlimited }
+      let r = Int(lhs.rawValue) - rhs
+      return r > 0 ? .max(r) : .none
+    }
+    @inlinable public static func -= (lhs: inout Combine::Subscribers.Combine::Demand, rhs: Swift::Int) {
+      lhs = lhs - rhs
+    }
+    @inlinable public static func > (lhs: Combine::Subscribers.Combine::Demand, rhs: Swift::Int) -> Swift::Bool {
+      return lhs == .unlimited || Int(lhs.rawValue) > rhs
+    }
+    @inlinable public static func >= (lhs: Combine::Subscribers.Combine::Demand, rhs: Swift::Int) -> Swift::Bool {
+      return lhs == .unlimited || Int(lhs.rawValue) >= rhs
+    }
+    @inlinable public static func > (lhs: Swift::Int, rhs: Combine::Subscribers.Combine::Demand) -> Swift::Bool {
+      return rhs != .unlimited && lhs > Int(rhs.rawValue)
+    }
+    @inlinable public static func >= (lhs: Swift::Int, rhs: Combine::Subscribers.Combine::Demand) -> Swift::Bool {
+      return rhs != .unlimited && lhs >= Int(rhs.rawValue)
+    }
+    @inlinable public static func < (lhs: Combine::Subscribers.Combine::Demand, rhs: Swift::Int) -> Swift::Bool {
+      return lhs != .unlimited && Int(lhs.rawValue) < rhs
+    }
+    @inlinable public static func < (lhs: Swift::Int, rhs: Combine::Subscribers.Combine::Demand) -> Swift::Bool {
+      return rhs == .unlimited || lhs < Int(rhs.rawValue)
+    }
+    @inlinable public static func <= (lhs: Combine::Subscribers.Combine::Demand, rhs: Swift::Int) -> Swift::Bool {
+      return lhs != .unlimited && Int(lhs.rawValue) <= rhs
+    }
+    @inlinable public static func <= (lhs: Swift::Int, rhs: Combine::Subscribers.Combine::Demand) -> Swift::Bool {
+      return rhs == .unlimited || lhs <= Int(rhs.rawValue)
+    }
+    @inlinable public static func < (lhs: Combine::Subscribers.Combine::Demand, rhs: Combine::Subscribers.Combine::Demand) -> Swift::Bool {
+      return lhs.rawValue < rhs.rawValue
+    }
+    @inlinable public static func <= (lhs: Combine::Subscribers.Combine::Demand, rhs: Combine::Subscribers.Combine::Demand) -> Swift::Bool {
+      return lhs.rawValue <= rhs.rawValue
+    }
+    @inlinable public static func >= (lhs: Combine::Subscribers.Combine::Demand, rhs: Combine::Subscribers.Combine::Demand) -> Swift::Bool {
+      return lhs.rawValue >= rhs.rawValue
+    }
+    @inlinable public static func > (lhs: Combine::Subscribers.Combine::Demand, rhs: Combine::Subscribers.Combine::Demand) -> Swift::Bool {
+      return lhs.rawValue > rhs.rawValue
+    }
+    @inlinable public static func == (lhs: Combine::Subscribers.Combine::Demand, rhs: Swift::Int) -> Swift::Bool {
+      return lhs != .unlimited && Int(lhs.rawValue) == rhs
+    }
+    @inlinable public static func != (lhs: Combine::Subscribers.Combine::Demand, rhs: Swift::Int) -> Swift::Bool {
+      return !(lhs == rhs)
+    }
+    @inlinable public static func == (lhs: Swift::Int, rhs: Combine::Subscribers.Combine::Demand) -> Swift::Bool {
+      return rhs == lhs
+    }
+    @inlinable public static func != (lhs: Swift::Int, rhs: Combine::Subscribers.Combine::Demand) -> Swift::Bool {
+      return rhs != lhs
+    }
+    @inlinable public static func == (lhs: Combine::Subscribers.Combine::Demand, rhs: Combine::Subscribers.Combine::Demand) -> Swift::Bool {
+      return lhs.rawValue == rhs.rawValue
+    }
+    @inlinable public var max: Swift::Int? {
+      get {
+      return self == .unlimited ? nil : Int(rawValue)
+    }
+    }
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+}
+public enum Publishers {
+}
+public protocol ObservableObject : AnyObject {
+  associatedtype ObjectWillChangePublisher : Combine::Publisher = Combine::ObservableObjectPublisher where Self.ObjectWillChangePublisher.Failure == Swift::Never
+  var objectWillChange: Self.ObjectWillChangePublisher { get }
+}
+extension Combine::ObservableObject where Self.ObjectWillChangePublisher == Combine::ObservableObjectPublisher {
+  public var objectWillChange: Combine::ObservableObjectPublisher {
+    get
+  }
+}
+final public class ObservableObjectPublisher : Combine::Publisher {
+  public typealias Output = Swift::Void
+  public typealias Failure = Swift::Never
+  public init()
+  final public func receive<S>(subscriber: S) where S : Combine::Subscriber, S.Failure == Swift::Never, S.Input == ()
+  final public func send()
+  @objc deinit
+}
+@propertyWrapper public struct Published<Value> {
+  public init(wrappedValue: Value)
+  public init(initialValue: Value)
+  public struct Publisher : Combine::Publisher {
+    public typealias Output = Value
+    public typealias Failure = Swift::Never
+    public func receive<S>(subscriber: S) where Value == S.Input, S : Combine::Subscriber, S.Failure == Swift::Never
+  }
+  @available(*, unavailable, message: "@Published is only available on properties of classes")
+  public var wrappedValue: Value {
+    get
+    set
+  }
+  public var projectedValue: Combine::Published<Value>.Combine::Publisher {
+    mutating get
+    set
+  }
+  public static subscript<EnclosingSelf>(_enclosingInstance object: EnclosingSelf, wrapped wrappedKeyPath: Swift::ReferenceWritableKeyPath<EnclosingSelf, Value>, storage storageKeyPath: Swift::ReferenceWritableKeyPath<EnclosingSelf, Combine::Published<Value>>) -> Value where EnclosingSelf : AnyObject {
+    get
+    set
+  }
+}
+extension Combine::Publisher where Self.Failure == Swift::Never {
+  public func assign(to published: inout Combine::Published<Self.Output>.Combine::Publisher)
+}
+extension Combine::Subscribers {
+  final public class Sink<Input, Failure> : Combine::Subscriber, Combine::Cancellable, Swift::CustomStringConvertible, Swift::CustomReflectable, Swift::CustomPlaygroundDisplayConvertible where Failure : Swift::Error {
+    final public let receiveValue: (Input) -> Swift::Void
+    final public let receiveCompletion: (Combine::Subscribers.Combine::Completion<Failure>) -> Swift::Void
+    final public var description: Swift::String {
+      get
+    }
+    final public var customMirror: Swift::Mirror {
+      get
+    }
+    final public var playgroundDescription: Any {
+      get
+    }
+    public init(receiveCompletion: @escaping (Combine::Subscribers.Combine::Completion<Failure>) -> Swift::Void, receiveValue: @escaping (Input) -> Swift::Void)
+    final public func receive(subscription: any Combine::Subscription)
+    final public func receive(_ value: Input) -> Combine::Subscribers.Combine::Demand
+    final public func receive(completion: Combine::Subscribers.Combine::Completion<Failure>)
+    final public func cancel()
+    @objc deinit
+  }
+  final public class Assign<Root, Input> : Combine::Subscriber, Combine::Cancellable, Swift::CustomStringConvertible, Swift::CustomReflectable, Swift::CustomPlaygroundDisplayConvertible {
+    public typealias Failure = Swift::Never
+    final public var object: Root? {
+      get
+    }
+    final public let keyPath: Swift::ReferenceWritableKeyPath<Root, Input>
+    final public var description: Swift::String {
+      get
+    }
+    final public var customMirror: Swift::Mirror {
+      get
+    }
+    final public var playgroundDescription: Any {
+      get
+    }
+    public init(object: Root, keyPath: Swift::ReferenceWritableKeyPath<Root, Input>)
+    final public func receive(subscription: any Combine::Subscription)
+    final public func receive(_ value: Input) -> Combine::Subscribers.Combine::Demand
+    final public func receive(completion: Combine::Subscribers.Combine::Completion<Swift::Never>)
+    final public func cancel()
+    @objc deinit
+  }
+}
+extension Combine::Publisher {
+  public func sink(receiveCompletion: @escaping (Combine::Subscribers.Combine::Completion<Self.Failure>) -> Swift::Void, receiveValue: @escaping (Self.Output) -> Swift::Void) -> Combine::AnyCancellable
+}
+extension Combine::Publisher where Self.Failure == Swift::Never {
+  public func sink(receiveValue: @escaping (Self.Output) -> Swift::Void) -> Combine::AnyCancellable
+  public func assign<Root>(to keyPath: Swift::ReferenceWritableKeyPath<Root, Self.Output>, on object: Root) -> Combine::AnyCancellable
+}
+extension Combine::Publishers {
+  public struct Map<Upstream, Output> : Combine::Publisher where Upstream : Combine::Publisher {
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public let transform: (Upstream.Output) -> Output
+    public init(upstream: Upstream, transform: @escaping (Upstream.Output) -> Output)
+    public func receive<S>(subscriber: S) where Output == S.Input, S : Combine::Subscriber, Upstream.Failure == S.Failure
+  }
+  public struct Filter<Upstream> : Combine::Publisher where Upstream : Combine::Publisher {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public let isIncluded: (Upstream.Output) -> Swift::Bool
+    public init(upstream: Upstream, isIncluded: @escaping (Upstream.Output) -> Swift::Bool)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Failure == S.Failure, Upstream.Output == S.Input
+  }
+  public struct CompactMap<Upstream, Output> : Combine::Publisher where Upstream : Combine::Publisher {
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public let transform: (Upstream.Output) -> Output?
+    public init(upstream: Upstream, transform: @escaping (Upstream.Output) -> Output?)
+    public func receive<S>(subscriber: S) where Output == S.Input, S : Combine::Subscriber, Upstream.Failure == S.Failure
+  }
+  public struct RemoveDuplicates<Upstream> : Combine::Publisher where Upstream : Combine::Publisher {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public let predicate: (Upstream.Output, Upstream.Output) -> Swift::Bool
+    public init(upstream: Upstream, predicate: @escaping (Upstream.Output, Upstream.Output) -> Swift::Bool)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Failure == S.Failure, Upstream.Output == S.Input
+  }
+}
+extension Combine::Publisher {
+  public func map<T>(_ transform: @escaping (Self.Output) -> T) -> Combine::Publishers.Combine::Map<Self, T>
+  public func filter(_ isIncluded: @escaping (Self.Output) -> Swift::Bool) -> Combine::Publishers.Combine::Filter<Self>
+  public func compactMap<T>(_ transform: @escaping (Self.Output) -> T?) -> Combine::Publishers.Combine::CompactMap<Self, T>
+  public func removeDuplicates(by predicate: @escaping (Self.Output, Self.Output) -> Swift::Bool) -> Combine::Publishers.Combine::RemoveDuplicates<Self>
+}
+extension Combine::Publisher where Self.Output : Swift::Equatable {
+  public func removeDuplicates() -> Combine::Publishers.Combine::RemoveDuplicates<Self>
+}
+public protocol SchedulerTimeIntervalConvertible {
+  static func seconds(_ s: Swift::Int) -> Self
+  static func seconds(_ s: Swift::Double) -> Self
+  static func milliseconds(_ ms: Swift::Int) -> Self
+  static func microseconds(_ us: Swift::Int) -> Self
+  static func nanoseconds(_ ns: Swift::Int) -> Self
+}
+public protocol Scheduler<SchedulerTimeType> {
+  associatedtype SchedulerTimeType : Swift::Strideable where Self.SchedulerTimeType.Stride : Combine::SchedulerTimeIntervalConvertible
+  associatedtype SchedulerOptions
+  var now: Self.SchedulerTimeType { get }
+  var minimumTolerance: Self.SchedulerTimeType.Stride { get }
+  func schedule(options: Self.SchedulerOptions?, _ action: @escaping () -> Swift::Void)
+  func schedule(after date: Self.SchedulerTimeType, tolerance: Self.SchedulerTimeType.Stride, options: Self.SchedulerOptions?, _ action: @escaping () -> Swift::Void)
+  func schedule(after date: Self.SchedulerTimeType, interval: Self.SchedulerTimeType.Stride, tolerance: Self.SchedulerTimeType.Stride, options: Self.SchedulerOptions?, _ action: @escaping () -> Swift::Void) -> any Combine::Cancellable
+}
+extension Combine::Scheduler {
+  public func schedule(after date: Self.SchedulerTimeType, tolerance: Self.SchedulerTimeType.Stride, _ action: @escaping () -> Swift::Void)
+  public func schedule(after date: Self.SchedulerTimeType, _ action: @escaping () -> Swift::Void)
+  public func schedule(_ action: @escaping () -> Swift::Void)
+  public func schedule(after date: Self.SchedulerTimeType, interval: Self.SchedulerTimeType.Stride, tolerance: Self.SchedulerTimeType.Stride, _ action: @escaping () -> Swift::Void) -> any Combine::Cancellable
+  public func schedule(after date: Self.SchedulerTimeType, interval: Self.SchedulerTimeType.Stride, _ action: @escaping () -> Swift::Void) -> any Combine::Cancellable
+}
+public struct ImmediateScheduler : Combine::Scheduler {
+  public struct SchedulerTimeType : Swift::Strideable {
+    public struct Stride : Swift::ExpressibleByFloatLiteral, Swift::Comparable, Swift::SignedNumeric, Swift::Codable, Combine::SchedulerTimeIntervalConvertible {
+      public typealias FloatLiteralType = Swift::Double
+      public typealias IntegerLiteralType = Swift::Int
+      public typealias Magnitude = Swift::Int
+      public var magnitude: Swift::Int
+      public init(_ value: Swift::Int)
+      public init(integerLiteral value: Swift::Int)
+      public init(floatLiteral value: Swift::Double)
+      public init?<T>(exactly source: T) where T : Swift::BinaryInteger
+      public static func < (lhs: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride, rhs: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride) -> Swift::Bool
+      public static func * (lhs: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride, rhs: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride) -> Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride
+      public static func + (lhs: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride, rhs: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride) -> Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride
+      public static func - (lhs: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride, rhs: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride) -> Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride
+      public static func -= (lhs: inout Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride, rhs: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride)
+      public static func *= (lhs: inout Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride, rhs: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride)
+      public static func += (lhs: inout Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride, rhs: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride)
+      public static func seconds(_ s: Swift::Int) -> Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride
+      public static func seconds(_ s: Swift::Double) -> Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride
+      public static func milliseconds(_ ms: Swift::Int) -> Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride
+      public static func microseconds(_ us: Swift::Int) -> Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride
+      public static func nanoseconds(_ ns: Swift::Int) -> Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride
+      public static func == (a: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride, b: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride) -> Swift::Bool
+      public func encode(to encoder: any Swift::Encoder) throws
+      public init(from decoder: any Swift::Decoder) throws
+    }
+    public func distance(to other: Combine::ImmediateScheduler.Combine::SchedulerTimeType) -> Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride
+    public func advanced(by n: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride) -> Combine::ImmediateScheduler.Combine::SchedulerTimeType
+  }
+  public typealias SchedulerOptions = Swift::Never
+  public static let shared: Combine::ImmediateScheduler
+  public var now: Combine::ImmediateScheduler.Combine::SchedulerTimeType {
+    get
+  }
+  public var minimumTolerance: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride {
+    get
+  }
+  public func schedule(options: Combine::ImmediateScheduler.Combine::SchedulerOptions?, _ action: @escaping () -> Swift::Void)
+  public func schedule(after date: Combine::ImmediateScheduler.Combine::SchedulerTimeType, tolerance: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride, options: Combine::ImmediateScheduler.Combine::SchedulerOptions?, _ action: @escaping () -> Swift::Void)
+  @discardableResult
+  public func schedule(after date: Combine::ImmediateScheduler.Combine::SchedulerTimeType, interval: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride, tolerance: Combine::ImmediateScheduler.Combine::SchedulerTimeType.Combine::Stride, options: Combine::ImmediateScheduler.Combine::SchedulerOptions?, _ action: @escaping () -> Swift::Void) -> any Combine::Cancellable
+}
+extension Combine::Publishers {
+  public struct ReceiveOn<Upstream, Context> : Combine::Publisher where Upstream : Combine::Publisher, Context : Combine::Scheduler {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public let scheduler: Context
+    public let options: Context.SchedulerOptions?
+    public init(upstream: Upstream, scheduler: Context, options: Context.SchedulerOptions?)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Failure == S.Failure, Upstream.Output == S.Input
+  }
+  public struct Debounce<Upstream, Context> : Combine::Publisher where Upstream : Combine::Publisher, Context : Combine::Scheduler {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public let dueTime: Context.SchedulerTimeType.Stride
+    public let scheduler: Context
+    public let options: Context.SchedulerOptions?
+    public init(upstream: Upstream, dueTime: Context.SchedulerTimeType.Stride, scheduler: Context, options: Context.SchedulerOptions?)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Failure == S.Failure, Upstream.Output == S.Input
+  }
+}
+extension Combine::Publisher {
+  public func receive<S>(on scheduler: S, options: S.SchedulerOptions? = nil) -> Combine::Publishers.Combine::ReceiveOn<Self, S> where S : Combine::Scheduler
+  public func debounce<S>(for dueTime: S.SchedulerTimeType.Stride, scheduler: S, options: S.SchedulerOptions? = nil) -> Combine::Publishers.Combine::Debounce<Self, S> where S : Combine::Scheduler
+}
+public protocol Subject<Output, Failure> : AnyObject, Combine::Publisher {
+  func send(_ value: Self.Output)
+  func send(completion: Combine::Subscribers.Combine::Completion<Self.Failure>)
+  func send(subscription: any Combine::Subscription)
+}
+extension Combine::Subject where Self.Output == () {
+  public func send()
+}
+final public class PassthroughSubject<Output, Failure> : Combine::Subject where Failure : Swift::Error {
+  public init()
+  final public func send(subscription: any Combine::Subscription)
+  final public func receive<S>(subscriber: S) where Output == S.Input, Failure == S.Failure, S : Combine::Subscriber
+  final public func send(_ input: Output)
+  final public func send(completion: Combine::Subscribers.Combine::Completion<Failure>)
+  @objc deinit
+}
+final public class CurrentValueSubject<Output, Failure> : Combine::Subject where Failure : Swift::Error {
+  final public var value: Output {
+    get
+    set
+  }
+  public init(_ value: Output)
+  final public func send(subscription: any Combine::Subscription)
+  final public func receive<S>(subscriber: S) where Output == S.Input, Failure == S.Failure, S : Combine::Subscriber
+  final public func send(_ input: Output)
+  final public func send(completion: Combine::Subscribers.Combine::Completion<Failure>)
+  @objc deinit
+}
+@frozen public struct AnySubscriber<Input, Failure> : Combine::Subscriber, Swift::CustomStringConvertible, Swift::CustomReflectable, Swift::CustomPlaygroundDisplayConvertible where Failure : Swift::Error {
+  @usableFromInline
+  internal let box: Combine::_AnySubscriberBox<Input, Failure>
+  @usableFromInline
+  internal let descriptionThunk: () -> Swift::String
+  @usableFromInline
+  internal let customMirrorThunk: () -> Swift::Mirror
+  @usableFromInline
+  internal let playgroundDescriptionThunk: () -> Any
+  public let combineIdentifier: Combine::CombineIdentifier
+  public var description: Swift::String {
+    get
+  }
+  public var customMirror: Swift::Mirror {
+    get
+  }
+  public var playgroundDescription: Any {
+    get
+  }
+  public init<S>(_ s: S) where Input == S.Input, Failure == S.Failure, S : Combine::Subscriber
+  public init<S>(_ s: S) where Input == S.Output, Failure == S.Failure, S : Combine::Subject
+  public init(receiveSubscription: ((any Combine::Subscription) -> Swift::Void)? = nil, receiveValue: ((Input) -> Combine::Subscribers.Combine::Demand)? = nil, receiveCompletion: ((Combine::Subscribers.Combine::Completion<Failure>) -> Swift::Void)? = nil)
+  @inlinable public func receive(subscription: any Combine::Subscription) {
+    box.receiveSubscription(subscription)
+  }
+  @inlinable public func receive(_ value: Input) -> Combine::Subscribers.Combine::Demand {
+    return box.receiveValue(value)
+  }
+  @inlinable public func receive(completion: Combine::Subscribers.Combine::Completion<Failure>) {
+    box.receiveCompletion(completion)
+  }
+}
+@_hasMissingDesignatedInitializers @usableFromInline
+final internal class _AnySubscriberBox<Input, Failure> where Failure : Swift::Error {
+  @usableFromInline
+  final internal let receiveSubscription: (any Combine::Subscription) -> Swift::Void
+  @usableFromInline
+  final internal let receiveValue: (Input) -> Combine::Subscribers.Combine::Demand
+  @usableFromInline
+  final internal let receiveCompletion: (Combine::Subscribers.Combine::Completion<Failure>) -> Swift::Void
+  @objc @usableFromInline
+  deinit
+}
+@frozen public struct AnyPublisher<Output, Failure> : Swift::CustomStringConvertible, Swift::CustomPlaygroundDisplayConvertible where Failure : Swift::Error {
+  @usableFromInline
+  internal let box: Combine::_AnyPublisherBox<Output, Failure>
+  public var description: Swift::String {
+    get
+  }
+  public var playgroundDescription: Any {
+    get
+  }
+  @inlinable public init<P>(_ publisher: P) where Output == P.Output, Failure == P.Failure, P : Combine::Publisher {
+    if let erased = publisher as? AnyPublisher<Output, Failure> {
+      self = erased
+    } else {
+      box = _AnyPublisherBox { publisher.subscribe($0) }
+    }
+  }
+}
+extension Combine::AnyPublisher : Combine::Publisher {
+  @inlinable public func receive<S>(subscriber: S) where Output == S.Input, Failure == S.Failure, S : Combine::Subscriber {
+    box.subscribe(AnySubscriber(subscriber))
+  }
+}
+@usableFromInline
+final internal class _AnyPublisherBox<Output, Failure> where Failure : Swift::Error {
+  @usableFromInline
+  final internal let subscribe: (Combine::AnySubscriber<Output, Failure>) -> Swift::Void
+  @usableFromInline
+  internal init(_ subscribe: @escaping (Combine::AnySubscriber<Output, Failure>) -> Swift::Void)
+  @objc @usableFromInline
+  deinit
+}
+extension Combine::Publisher {
+  @inlinable public func eraseToAnyPublisher() -> Combine::AnyPublisher<Self.Output, Self.Failure> {
+    return AnyPublisher(self)
+  }
+}
+public struct Just<Output> : Combine::Publisher {
+  public typealias Failure = Swift::Never
+  public let output: Output
+  public init(_ output: Output)
+  public func receive<S>(subscriber: S) where Output == S.Input, S : Combine::Subscriber, S.Failure == Swift::Never
+}
+public struct Empty<Output, Failure> : Combine::Publisher, Swift::Equatable where Failure : Swift::Error {
+  public let completeImmediately: Swift::Bool
+  public init(completeImmediately: Swift::Bool = true)
+  public init(completeImmediately: Swift::Bool = true, outputType: Output.Type, failureType: Failure.Type)
+  public func receive<S>(subscriber: S) where Output == S.Input, Failure == S.Failure, S : Combine::Subscriber
+  public static func == (lhs: Combine::Empty<Output, Failure>, rhs: Combine::Empty<Output, Failure>) -> Swift::Bool
+}
+public struct Fail<Output, Failure> : Combine::Publisher where Failure : Swift::Error {
+  public let error: Failure
+  public init(error: Failure)
+  public init(outputType: Output.Type, failure: Failure)
+  public func receive<S>(subscriber: S) where Output == S.Input, Failure == S.Failure, S : Combine::Subscriber
+}
+final public class Future<Output, Failure> : Combine::Publisher where Failure : Swift::Error {
+  public typealias Promise = (Swift::Result<Output, Failure>) -> Swift::Void
+  public init(_ attemptToFulfill: @escaping (@escaping Combine::Future<Output, Failure>.Combine::Promise) -> Swift::Void)
+  final public func receive<S>(subscriber: S) where Output == S.Input, Failure == S.Failure, S : Combine::Subscriber
+  @objc deinit
+}
+extension Combine::Subscribers.Combine::Demand : Swift::BitwiseCopyable {}

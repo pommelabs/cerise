@@ -14,8 +14,9 @@ exports:
                        _CFHTTPMessageCreateResponse, _CFHTTPMessageGetResponseStatusCode,
                        _CFHTTPMessageGetTypeID, _CFHTTPMessageIsHeaderComplete,
                        _CFHTTPMessageIsRequest, _CFHTTPMessageSetBody,
-                       _CFHTTPMessageSetHeaderFieldValue, _kCFHTTPAuthenticationSchemeBasic,
-                       _kCFHTTPAuthenticationSchemeDigest, _kCFHTTPAuthenticationSchemeNTLM,
-                       _kCFHTTPAuthenticationSchemeNegotiate, _kCFHTTPVersion1_0,
-                       _kCFHTTPVersion1_1, _kCFHTTPVersion2_0, _kCFHTTPVersion3_0 ]
+                       _CFHTTPMessageSetHeaderFieldValue, _kCFErrorDomainCFNetwork,
+                       _kCFHTTPAuthenticationSchemeBasic, _kCFHTTPAuthenticationSchemeDigest,
+                       _kCFHTTPAuthenticationSchemeNTLM, _kCFHTTPAuthenticationSchemeNegotiate,
+                       _kCFHTTPVersion1_0, _kCFHTTPVersion1_1, _kCFHTTPVersion2_0,
+                       _kCFHTTPVersion3_0 ]
 ...

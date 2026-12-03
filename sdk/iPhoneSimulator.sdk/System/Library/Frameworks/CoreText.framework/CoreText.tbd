@@ -12,9 +12,13 @@ exports:
                        _CTFontDescriptorCreateWithAttributes,
                        _CTFontDescriptorCreateWithNameAndSize, _CTFontDescriptorGetTypeID,
                        _CTFontGetSize, _CTFontGetSymbolicTraits, _CTFontGetTypeID,
-                       _CTFontManagerCopyAvailableFontFamilyNames, _kCTFontDisplayNameAttribute,
-                       _kCTFontFamilyNameAttribute, _kCTFontNameAttribute, _kCTFontSizeAttribute,
-                       _kCTFontSlantTrait, _kCTFontStyleNameAttribute, _kCTFontSymbolicTrait,
-                       _kCTFontTraitsAttribute, _kCTFontURLAttribute, _kCTFontWeightTrait,
-                       _kCTFontWidthTrait ]
+                       _CTFontManagerCopyAvailableFontFamilyNames,
+                       _CTFontManagerCreateFontDescriptorsFromURL,
+                       _CTFontManagerRegisterFontsForURL, _CTFontManagerUnregisterFontsForURL,
+                       _kCTFontDisplayNameAttribute, _kCTFontFamilyNameAttribute,
+                       _kCTFontManagerErrorDomain, _kCTFontManagerErrorFontURLsKey,
+                       _kCTFontNameAttribute, _kCTFontSizeAttribute, _kCTFontSlantTrait,
+                       _kCTFontStyleNameAttribute, _kCTFontSymbolicTrait, _kCTFontTraitsAttribute,
+                       _kCTFontURLAttribute, _kCTFontVariationAttribute,
+                       _kCTFontVariationAxesAttribute, _kCTFontWeightTrait, _kCTFontWidthTrait ]
 ...

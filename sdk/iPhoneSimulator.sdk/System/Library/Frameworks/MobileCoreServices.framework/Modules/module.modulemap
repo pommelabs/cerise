@@ -1,0 +1,5 @@
+framework module MobileCoreServices [system] {
+  umbrella header "MobileCoreServices.h"
+  export *
+  module * { export * }
+}

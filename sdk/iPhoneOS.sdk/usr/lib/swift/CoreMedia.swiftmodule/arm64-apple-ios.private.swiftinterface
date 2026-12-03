@@ -1,0 +1,56 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -module-link-name swiftCoreMedia -language-mode 5 -O -library-level api -module-name CoreMedia
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+@_exported import CoreMedia
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+extension CoreMedia::CMTime {
+  public init(seconds: Swift::Double, preferredTimescale: CoreMedia::CMTimeScale)
+  public init(value: CoreMedia::CMTimeValue, timescale: CoreMedia::CMTimeScale)
+}
+extension CoreMedia::CMTime {
+  public var isValid: Swift::Bool {
+    get
+  }
+  public var isPositiveInfinity: Swift::Bool {
+    get
+  }
+  public var isNegativeInfinity: Swift::Bool {
+    get
+  }
+  public var isIndefinite: Swift::Bool {
+    get
+  }
+  public var isNumeric: Swift::Bool {
+    get
+  }
+  public var hasBeenRounded: Swift::Bool {
+    get
+  }
+  public var seconds: Swift::Double {
+    get
+  }
+  public func convertScale(_ newTimescale: Swift::Int32, method: CoreMedia::CMTimeRoundingMethod) -> CoreMedia::CMTime
+}
+public func CMTIME_IS_VALID(_ time: CoreMedia::CMTime) -> Swift::Bool
+public func CMTIME_IS_INVALID(_ time: CoreMedia::CMTime) -> Swift::Bool
+public func CMTIME_IS_POSITIVEINFINITY(_ time: CoreMedia::CMTime) -> Swift::Bool
+public func CMTIME_IS_NEGATIVEINFINITY(_ time: CoreMedia::CMTime) -> Swift::Bool
+public func CMTIME_IS_INDEFINITE(_ time: CoreMedia::CMTime) -> Swift::Bool
+public func CMTIME_IS_NUMERIC(_ time: CoreMedia::CMTime) -> Swift::Bool
+public func CMTIME_HAS_BEEN_ROUNDED(_ time: CoreMedia::CMTime) -> Swift::Bool
+extension CoreMedia::CMTime {
+  public static func + (addend1: CoreMedia::CMTime, addend2: CoreMedia::CMTime) -> CoreMedia::CMTime
+  public static func - (minuend: CoreMedia::CMTime, subtrahend: CoreMedia::CMTime) -> CoreMedia::CMTime
+}
+extension CoreMedia::CMTime : Swift::Equatable, Swift::Comparable {
+  public static func < (time1: CoreMedia::CMTime, time2: CoreMedia::CMTime) -> Swift::Bool
+  public static func <= (time1: CoreMedia::CMTime, time2: CoreMedia::CMTime) -> Swift::Bool
+  public static func > (time1: CoreMedia::CMTime, time2: CoreMedia::CMTime) -> Swift::Bool
+  public static func >= (time1: CoreMedia::CMTime, time2: CoreMedia::CMTime) -> Swift::Bool
+  public static func == (time1: CoreMedia::CMTime, time2: CoreMedia::CMTime) -> Swift::Bool
+  public static func != (time1: CoreMedia::CMTime, time2: CoreMedia::CMTime) -> Swift::Bool
+}

@@ -54,8 +54,13 @@ def scan(macro_set, roots):
             if p.suffix not in (".h", ".cpp", ".mm", ".def", ".c"):
                 continue
             t = p.read_text(errors="ignore")
+            # Symbols defined in assembly: `.globl _swift_runtimeSupports...`.
+            out.update(re.findall(r"\.globl\s+_(\w+)", t))
             t = re.sub(r"/\*.*?\*/", " ", t, flags=re.S)
             t = re.sub(r"//[^\n]*", " ", t)
+            # Preprocessor lines between the macro and the declaration
+            # (`#if defined(__APPLE__)` ... SWIFT_WEAK_IMPORT `#endif`).
+            t = re.sub(r"^[ \t]*#[^\n]*", " ", t, flags=re.M)
             for m in export.finditer(t):
                 decl = re.split(r"[;{]", t[m.end(): m.end() + 600])[0]
                 for name, _ in re.findall(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*(\(|\[|=|$)", decl):
@@ -79,8 +84,9 @@ def builtin_metadata(builtin_types_def):
     syms = []
     for kind, sym in re.findall(r"^(BUILTIN_TYPE|BUILTIN_POINTER_TYPE)\((\w+),", t, re.M):
         syms += [f"$s{sym}WV", f"$s{sym}N"]
-    # Metadata for (), Any and AnyObject (Metadata.cpp).
-    return syms + ["$sytWV", "$sytN", "$sypN", "$syXlN"]
+    # Metadata for (), Any and AnyObject (Metadata.cpp), and the value
+    # witness table of escaping functions, `() -> ()` (KnownMetadata.cpp).
+    return syms + ["$sytWV", "$sytN", "$sypN", "$syXlN", "$syycWV"]
 
 
 if __name__ == "__main__":

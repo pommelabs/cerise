@@ -26,6 +26,16 @@ typedef struct {
   CMTimeEpoch epoch;
 } CMTime;
 
+typedef CF_ENUM(uint32_t, CMTimeRoundingMethod) {
+  kCMTimeRoundingMethod_RoundHalfAwayFromZero = 1,
+  kCMTimeRoundingMethod_RoundTowardZero = 2,
+  kCMTimeRoundingMethod_RoundAwayFromZero = 3,
+  kCMTimeRoundingMethod_QuickTime = 4,
+  kCMTimeRoundingMethod_RoundTowardPositiveInfinity = 5,
+  kCMTimeRoundingMethod_RoundTowardNegativeInfinity = 6,
+  kCMTimeRoundingMethod_Default = kCMTimeRoundingMethod_RoundHalfAwayFromZero
+};
+
 CM_EXPORT const CMTime kCMTimeInvalid;
 CM_EXPORT const CMTime kCMTimeIndefinite;
 CM_EXPORT const CMTime kCMTimePositiveInfinity;
@@ -38,6 +48,7 @@ CM_EXPORT double CMTimeGetSeconds(CMTime time);
 CM_EXPORT CMTime CMTimeAdd(CMTime lhs, CMTime rhs);
 CM_EXPORT CMTime CMTimeSubtract(CMTime lhs, CMTime rhs);
 CM_EXPORT int32_t CMTimeCompare(CMTime time1, CMTime time2);
+CM_EXPORT CMTime CMTimeConvertScale(CMTime time, int32_t newTimescale, CMTimeRoundingMethod method);
 
 CF_IMPLICIT_BRIDGING_DISABLED
 CF_ASSUME_NONNULL_END

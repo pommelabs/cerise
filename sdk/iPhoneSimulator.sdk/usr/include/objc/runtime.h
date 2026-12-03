@@ -26,8 +26,10 @@ typedef struct {
 	const char *_Nonnull value;
 } objc_property_attribute_t;
 
-typedef uintptr_t objc_AssociationPolicy;
-enum {
+/* As on iOS (OBJC_ENUM): Swift imports it as an enum, so code can pass
+   .OBJC_ASSOCIATION_RETAIN. */
+typedef enum __attribute__((enum_extensibility(open))) objc_AssociationPolicy : uintptr_t objc_AssociationPolicy;
+enum objc_AssociationPolicy : uintptr_t {
 	OBJC_ASSOCIATION_ASSIGN = 0,
 	OBJC_ASSOCIATION_RETAIN_NONATOMIC = 1,
 	OBJC_ASSOCIATION_COPY_NONATOMIC = 3,

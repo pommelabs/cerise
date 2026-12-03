@@ -2,7 +2,9 @@
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
 // swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name SwiftUICore
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import DeveloperToolsSupport
 import Swift
+import UIKit
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
@@ -80,4 +82,119 @@ public protocol DynamicProperty {
   associatedtype Body : SwiftUICore::Scene
   @SwiftUICore::SceneBuilder @_Concurrency::MainActor @preconcurrency var body: Self.Body { get }
   @_Concurrency::MainActor @preconcurrency init()
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public struct Color : Swift::Hashable, Swift::Sendable {
+  @available(iOS 17.0, *)
+  public init(_ resource: DeveloperToolsSupport::ColorResource)
+  public init(_ name: Swift::String, bundle: Foundation::Bundle? = nil)
+  @available(iOS 15.0, *)
+  public init(_ color: UIKit::UIColor)
+  @available(iOS 15.0, *)
+  @_alwaysEmitIntoClient public init(uiColor: UIKit::UIColor) { self.init(uiColor) }
+  public func opacity(_ opacity: Swift::Double) -> SwiftUICore::Color
+  public static var black: SwiftUICore::Color {
+    get
+  }
+  public static var white: SwiftUICore::Color {
+    get
+  }
+  public static var gray: SwiftUICore::Color {
+    get
+  }
+  public static var red: SwiftUICore::Color {
+    get
+  }
+  public static var green: SwiftUICore::Color {
+    get
+  }
+  public static var blue: SwiftUICore::Color {
+    get
+  }
+  public static var orange: SwiftUICore::Color {
+    get
+  }
+  public static var yellow: SwiftUICore::Color {
+    get
+  }
+  public static var pink: SwiftUICore::Color {
+    get
+  }
+  public static var purple: SwiftUICore::Color {
+    get
+  }
+  public static var primary: SwiftUICore::Color {
+    get
+  }
+  public static var secondary: SwiftUICore::Color {
+    get
+  }
+  public static var clear: SwiftUICore::Color {
+    get
+  }
+  @available(iOS 15.0, *)
+  public static var mint: SwiftUICore::Color {
+    get
+  }
+  @available(iOS 15.0, *)
+  public static var teal: SwiftUICore::Color {
+    get
+  }
+  @available(iOS 15.0, *)
+  public static var cyan: SwiftUICore::Color {
+    get
+  }
+  @available(iOS 15.0, *)
+  public static var indigo: SwiftUICore::Color {
+    get
+  }
+  @available(iOS 15.0, *)
+  public static var brown: SwiftUICore::Color {
+    get
+  }
+  public static var accentColor: SwiftUICore::Color {
+    get
+  }
+  public static func == (a: SwiftUICore::Color, b: SwiftUICore::Color) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public struct UnitPoint : Swift::Hashable, Swift::Sendable {
+  public var x: CoreFoundation::CGFloat
+  public var y: CoreFoundation::CGFloat
+  public init()
+  public init(x: CoreFoundation::CGFloat, y: CoreFoundation::CGFloat)
+  public static let zero: SwiftUICore::UnitPoint
+  public static let center: SwiftUICore::UnitPoint
+  public static let leading: SwiftUICore::UnitPoint
+  public static let trailing: SwiftUICore::UnitPoint
+  public static let top: SwiftUICore::UnitPoint
+  public static let bottom: SwiftUICore::UnitPoint
+  public static let topLeading: SwiftUICore::UnitPoint
+  public static let topTrailing: SwiftUICore::UnitPoint
+  public static let bottomLeading: SwiftUICore::UnitPoint
+  public static let bottomTrailing: SwiftUICore::UnitPoint
+  public static func == (a: SwiftUICore::UnitPoint, b: SwiftUICore::UnitPoint) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public struct AnyView {
+  public init<V>(_ view: V) where V : SwiftUICore::View
+  public init?(_fromValue value: Any)
+  @_alwaysEmitIntoClient public init<V>(erasing view: V) where V : SwiftUICore::View { self.init(view) }
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public struct ForEach<Data, ID, Content> where Data : Swift::RandomAccessCollection, ID : Swift::Hashable {
+  public var data: Data
+  public var content: (Data.Element) -> Content
 }

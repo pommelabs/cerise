@@ -60,6 +60,7 @@
 #import <UIKit/UIHoverGestureRecognizer.h>
 /* react-native-screens and Reanimated call -reset and set state on their
    recognizers without importing this header, so the umbrella includes it. */
+#import <UIKit/UIApplicationShortcutItem.h>
 #import <UIKit/UIGestureRecognizerSubclass.h>
 #import <UIKit/UIStringDrawing.h>
 #import <UIKit/UIControl.h>
@@ -83,8 +84,10 @@
 #import <UIKit/UIStackView.h>
 #import <UIKit/UIVisualEffect.h>
 #import <UIKit/UIBlurEffect.h>
+#import <UIKit/UIGlassEffect.h>
 #import <UIKit/UIVibrancyEffect.h>
 #import <UIKit/UIVisualEffectView.h>
+#import <UIKit/UICornerConfiguration.h>
 #import <UIKit/UIUserActivity.h>
 #import <UIKit/UIUserNotificationSettings.h>
 #import <UIKit/UILocalNotification.h>
@@ -94,6 +97,7 @@
 #import <UIKit/UIStatusBarManager.h>
 #import <UIKit/UIStateRestoration.h>
 #import <UIKit/UIViewController.h>
+#import <UIKit/UIDocumentPickerViewController.h>
 #import <UIKit/UIPresentationController.h>
 #import <UIKit/UIAlertController.h>
 #import <UIKit/UINavigationController.h>
@@ -139,6 +143,8 @@
 #import <UIKit/UITabBarController.h>
 #import <UIKit/UISheetPresentationController.h>
 #import <UIKit/UITargetedPreview.h>
+#import <UIKit/UIContextMenuConfiguration.h>
+#import <UIKit/UIContextMenuInteraction.h>
 #import <UIKit/UIPointerStyle.h>
 #import <UIKit/UIPointerInteraction.h>
 #import <UIKit/UIToolTipInteraction.h>
