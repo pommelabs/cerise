@@ -1,0 +1,522 @@
+// cerise's SwiftUI runtime: layout nodes, and the UIKit views that show
+// them.
+//
+// Layout follows SwiftUI's documented model: a parent proposes a size to
+// each child (either dimension may be unspecified), the child chooses its
+// own size, and the parent places it. Written for cerise.
+
+import UIKit
+@_spi(Cerise) import SwiftUICore
+
+/// A proposed size; nil means "your ideal size".
+struct _Proposal {
+  var width: CGFloat?
+  var height: CGFloat?
+
+  static let unspecified = _Proposal(width: nil, height: nil)
+
+  func inset(by i: UIEdgeInsets) -> _Proposal {
+    _Proposal(width: width.map { max(0, $0 - i.left - i.right) },
+              height: height.map { max(0, $0 - i.top - i.bottom) })
+  }
+}
+
+/// A laid-out piece of the view tree.
+@available(iOS 13.0, *)
+@MainActor
+class _Node {
+  /// Where the node was placed, in the host view's coordinates.
+  var frame = CGRect.zero
+
+  /// The size the node chooses for `proposal`.
+  func size(_ proposal: _Proposal) -> CGSize { .zero }
+
+  /// Places the node, and its children, in `rect`.
+  func place(_ rect: CGRect) { frame = rect }
+
+  /// Adds the UIKit views that show the node to `host`.
+  func render(into host: _RenderTarget) {}
+
+  /// What the node's views describe, for accessibility.
+  var children: [_Node] { [] }
+}
+
+/// Where nodes put their UIKit views: the host view, with the safe area
+/// that backgrounds may extend into.
+@available(iOS 13.0, *)
+@MainActor
+struct _RenderTarget {
+  var view: UIView
+  /// The host view's bounds, and its bounds inside the safe area.
+  var bounds: CGRect
+  var safeBounds: CGRect
+}
+
+// MARK: - Leaves
+
+@available(iOS 13.0, *)
+final class _TextNode: _Node {
+  let string: String
+  let font: UIFont
+  let color: UIColor
+
+  init(string: String, font: UIFont, color: UIColor) {
+    self.string = string
+    self.font = font
+    self.color = color
+  }
+
+  private func makeLabel() -> UILabel {
+    let label = UILabel()
+    label.text = string
+    label.font = font
+    label.textColor = color
+    label.numberOfLines = 0
+    label.textAlignment = .center
+    return label
+  }
+
+  private var measured: [String: CGSize] = [:]
+
+  override func size(_ p: _Proposal) -> CGSize {
+    let limit = CGSize(width: p.width ?? .greatestFiniteMagnitude,
+                       height: .greatestFiniteMagnitude)
+    let key = "\(limit.width)"
+    if let s = measured[key] { return s }
+    let fit = makeLabel().sizeThatFits(limit)
+    let s = CGSize(width: ceil(min(fit.width, limit.width)), height: ceil(fit.height))
+    measured[key] = s
+    return s
+  }
+
+  override func render(into host: _RenderTarget) {
+    let label = makeLabel()
+    label.frame = frame
+    host.view.addSubview(label)
+  }
+}
+
+@available(iOS 13.0, *)
+final class _ImageNode: _Node {
+  let image: UIImage?
+
+  init(image: UIImage?) { self.image = image }
+
+  override func size(_ p: _Proposal) -> CGSize { image?.size ?? .zero }
+
+  override func render(into host: _RenderTarget) {
+    let view = UIImageView(image: image)
+    view.frame = frame
+    host.view.addSubview(view)
+  }
+}
+
+/// A stand-in for an SF Symbol: a ring in the symbol's color.
+@available(iOS 13.0, *)
+final class _SymbolNode: _Node {
+  let name: String
+  let side: CGFloat
+  let color: UIColor
+
+  init(name: String, side: CGFloat, color: UIColor) {
+    self.name = name
+    self.side = side
+    self.color = color
+  }
+
+  override func size(_ p: _Proposal) -> CGSize { CGSize(width: side, height: side) }
+
+  override func render(into host: _RenderTarget) {
+    let view = UIView(frame: frame.insetBy(dx: 1, dy: 1))
+    view.layer.cornerRadius = (side - 2) / 2
+    view.layer.borderWidth = max(1.5, side / 12)
+    view.layer.borderColor = color.cgColor
+    view.accessibilityLabel = name
+    host.view.addSubview(view)
+  }
+}
+
+/// A color as a view: it fills what it is offered.
+@available(iOS 13.0, *)
+final class _ColorNode: _Node {
+  let color: UIColor
+
+  init(color: UIColor) { self.color = color }
+
+  override func size(_ p: _Proposal) -> CGSize {
+    CGSize(width: p.width ?? 10, height: p.height ?? 10)
+  }
+
+  override func render(into host: _RenderTarget) {
+    let view = UIView(frame: frame)
+    view.backgroundColor = color
+    host.view.addSubview(view)
+  }
+}
+
+// MARK: - Containers
+
+@available(iOS 13.0, *)
+final class _StackNode: _Node {
+  enum Axis { case vertical, horizontal }
+  let axis: Axis
+  /// 0, 1, 2: leading (top), center, trailing (bottom).
+  let alignment: Int
+  let spacing: CGFloat
+  let items: [_Node]
+
+  init(axis: Axis, alignment: Int, spacing: CGFloat?, children: [_Node]) {
+    self.axis = axis
+    self.alignment = alignment
+    // Apple's default spacing between most views on iPhone.
+    self.spacing = spacing ?? 8
+    self.items = children
+  }
+
+  override var children: [_Node] { items }
+
+  private func main(_ s: CGSize) -> CGFloat { axis == .vertical ? s.height : s.width }
+  private func cross(_ s: CGSize) -> CGFloat { axis == .vertical ? s.width : s.height }
+  private func proposal(main m: CGFloat?, cross c: CGFloat?) -> _Proposal {
+    axis == .vertical ? _Proposal(width: c, height: m) : _Proposal(width: m, height: c)
+  }
+
+  /// The children's sizes for `p`: as SwiftUI does, the least flexible
+  /// children are offered their share of the space first, and the rest is
+  /// shared among the others.
+  private func sizes(_ p: _Proposal) -> [CGSize] {
+    let pm = axis == .vertical ? p.height : p.width
+    let pc = axis == .vertical ? p.width : p.height
+    guard let available = pm else {
+      return items.map { $0.size(proposal(main: nil, cross: pc)) }
+    }
+    let flexibility = items.map { item -> CGFloat in
+      let lo = main(item.size(proposal(main: 0, cross: pc)))
+      let hi = main(item.size(proposal(main: .infinity, cross: pc)))
+      return hi - lo
+    }
+    var remaining = available - spacing * CGFloat(max(0, items.count - 1))
+    var result = Array(repeating: CGSize.zero, count: items.count)
+    let order = items.indices.sorted { flexibility[$0] < flexibility[$1] }
+    for (n, i) in order.enumerated() {
+      let share = max(0, remaining) / CGFloat(order.count - n)
+      let s = items[i].size(proposal(main: share, cross: pc))
+      result[i] = s
+      remaining -= main(s)
+    }
+    return result
+  }
+
+  override func size(_ p: _Proposal) -> CGSize {
+    let s = sizes(p)
+    let m = s.map(main).reduce(0, +) + spacing * CGFloat(max(0, s.count - 1))
+    let c = s.map(cross).max() ?? 0
+    return axis == .vertical ? CGSize(width: c, height: m) : CGSize(width: m, height: c)
+  }
+
+  override func place(_ rect: CGRect) {
+    frame = rect
+    let s = sizes(_Proposal(width: rect.width, height: rect.height))
+    var offset: CGFloat = 0
+    for (item, size) in zip(items, s) {
+      let crossSpace = axis == .vertical ? rect.width : rect.height
+      let c = cross(size)
+      let crossOffset: CGFloat = switch alignment {
+      case 0: 0
+      case 2: crossSpace - c
+      default: ((crossSpace - c) / 2).rounded()
+      }
+      let origin = axis == .vertical
+        ? CGPoint(x: rect.minX + crossOffset, y: rect.minY + offset)
+        : CGPoint(x: rect.minX + offset, y: rect.minY + crossOffset)
+      item.place(CGRect(origin: origin, size: size))
+      offset += main(size) + spacing
+    }
+  }
+
+  override func render(into host: _RenderTarget) {
+    for item in items { item.render(into: host) }
+  }
+}
+
+@available(iOS 13.0, *)
+final class _PaddingNode: _Node {
+  let insets: UIEdgeInsets
+  let child: _Node
+
+  init(insets: UIEdgeInsets, child: _Node) {
+    self.insets = insets
+    self.child = child
+  }
+
+  override var children: [_Node] { [child] }
+
+  override func size(_ p: _Proposal) -> CGSize {
+    let s = child.size(p.inset(by: insets))
+    return CGSize(width: s.width + insets.left + insets.right,
+                  height: s.height + insets.top + insets.bottom)
+  }
+
+  override func place(_ rect: CGRect) {
+    frame = rect
+    child.place(_inset(rect, insets))
+  }
+
+  override func render(into host: _RenderTarget) { child.render(into: host) }
+}
+
+@available(iOS 13.0, *)
+final class _FrameNode: _Node {
+  typealias Limits = (min: CGFloat?, ideal: CGFloat?, max: CGFloat?)
+  let width: Limits
+  let height: Limits
+  /// `frame(width:height:)`, whose sizes are exact, rather than limits.
+  let fixed: Bool
+  let alignment: Alignment
+  let child: _Node
+
+  init(width: Limits, height: Limits, fixed: Bool, alignment: Alignment, child: _Node) {
+    self.width = width
+    self.height = height
+    self.fixed = fixed
+    self.alignment = alignment
+    self.child = child
+  }
+
+  override var children: [_Node] { [child] }
+
+  /// What the frame offers its child in one dimension.
+  private func offer(_ p: CGFloat?, _ l: Limits) -> CGFloat? {
+    if fixed { return l.ideal ?? p }
+    guard let p else { return l.ideal }
+    var v = p
+    if let mx = l.max { v = min(v, mx) }
+    if let mn = l.min { v = max(v, mn) }
+    return v
+  }
+
+  /// The frame's size in one dimension, given its child's.
+  private func dimension(_ p: CGFloat?, _ l: Limits, _ child: CGFloat) -> CGFloat {
+    if fixed { return l.ideal ?? child }
+    if l.min == nil && l.max == nil { return child }
+    // Without a minimum the frame is at least as small as its child (or its
+    // maximum); without a maximum, at least as large.
+    let lower = l.min ?? Swift.min(child, l.max ?? child)
+    let upper = l.max ?? Swift.max(child, l.min ?? child)
+    let wanted = p ?? l.ideal ?? child
+    return Swift.min(upper, Swift.max(lower, wanted))
+  }
+
+  override func size(_ p: _Proposal) -> CGSize {
+    let c = child.size(_Proposal(width: offer(p.width, width), height: offer(p.height, height)))
+    return CGSize(width: dimension(p.width, width, c.width),
+                  height: dimension(p.height, height, c.height))
+  }
+
+  override func place(_ rect: CGRect) {
+    frame = rect
+    let c = child.size(_Proposal(width: offer(rect.width, width), height: offer(rect.height, height)))
+    child.place(_align(c, in: rect, alignment))
+  }
+
+  override func render(into host: _RenderTarget) { child.render(into: host) }
+}
+
+/// `rect` less `insets`.
+func _inset(_ rect: CGRect, _ insets: UIEdgeInsets) -> CGRect {
+  CGRect(x: rect.minX + insets.left, y: rect.minY + insets.top,
+         width: max(0, rect.width - insets.left - insets.right),
+         height: max(0, rect.height - insets.top - insets.bottom))
+}
+
+/// Where a child of size `size` goes in `rect` with `alignment`.
+@available(iOS 13.0, *)
+func _align(_ size: CGSize, in rect: CGRect, _ alignment: Alignment) -> CGRect {
+  let x: CGFloat = switch alignment.horizontal.key {
+  case 0: rect.minX
+  case 2: rect.maxX - size.width
+  default: (rect.minX + (rect.width - size.width) / 2).rounded()
+  }
+  let y: CGFloat = switch alignment.vertical.key {
+  case 0: rect.minY
+  case 2: rect.maxY - size.height
+  default: (rect.minY + (rect.height - size.height) / 2).rounded()
+  }
+  return CGRect(origin: CGPoint(x: x, y: y), size: size)
+}
+
+@available(iOS 13.0, *)
+final class _BackgroundNode: _Node {
+  let color: UIColor
+  let ignoredEdges: Edge.Set
+  let child: _Node
+
+  init(color: UIColor, ignoredEdges: Edge.Set, child: _Node) {
+    self.color = color
+    self.ignoredEdges = ignoredEdges
+    self.child = child
+  }
+
+  override var children: [_Node] { [child] }
+  override func size(_ p: _Proposal) -> CGSize { child.size(p) }
+  override func place(_ rect: CGRect) {
+    frame = rect
+    child.place(rect)
+  }
+
+  override func render(into host: _RenderTarget) {
+    let view = UIView(frame: _extend(frame, into: host, edges: ignoredEdges))
+    view.backgroundColor = color
+    host.view.addSubview(view)
+    child.render(into: host)
+  }
+}
+
+/// `rect` extended into the safe area on the `edges` where it touches it.
+@available(iOS 13.0, *)
+@MainActor
+func _extend(_ rect: CGRect, into host: _RenderTarget, edges: Edge.Set) -> CGRect {
+  let safe = host.safeBounds, full = host.bounds
+  var r = rect
+  if edges.contains(.top) && r.minY <= safe.minY {
+    r.size.height += r.minY - full.minY
+    r.origin.y = full.minY
+  }
+  if edges.contains(.leading) && r.minX <= safe.minX {
+    r.size.width += r.minX - full.minX
+    r.origin.x = full.minX
+  }
+  if edges.contains(.bottom) && r.maxY >= safe.maxY { r.size.height = full.maxY - r.minY }
+  if edges.contains(.trailing) && r.maxX >= safe.maxX { r.size.width = full.maxX - r.minX }
+  return r
+}
+
+/// `ignoresSafeArea(_:edges:)`: the content is laid out in the safe area
+/// and then extended into it.
+@available(iOS 13.0, *)
+final class _SafeAreaIgnoringNode: _Node {
+  let edges: Edge.Set
+  let child: _Node
+
+  init(edges: Edge.Set, child: _Node) {
+    self.edges = edges
+    self.child = child
+  }
+
+  override var children: [_Node] { [child] }
+  override func size(_ p: _Proposal) -> CGSize { child.size(p) }
+  override func place(_ rect: CGRect) {
+    frame = rect
+    child.place(rect)
+  }
+
+  override func render(into host: _RenderTarget) {
+    let extended = _extend(frame, into: host, edges: edges)
+    if extended != frame { child.place(extended) }
+    child.render(into: host)
+  }
+}
+
+@available(iOS 13.0, *)
+final class _HiddenNode: _Node {
+  let child: _Node
+  init(child: _Node) { self.child = child }
+  override func size(_ p: _Proposal) -> CGSize { child.size(p) }
+}
+
+@available(iOS 13.0, *)
+final class _OverlayNode: _Node {
+  let child: _Node
+  let overlay: _Node
+  let alignment: Alignment
+
+  init(child: _Node, overlay: _Node, alignment: Alignment) {
+    self.child = child
+    self.overlay = overlay
+    self.alignment = alignment
+  }
+
+  override var children: [_Node] { [child, overlay] }
+  override func size(_ p: _Proposal) -> CGSize { child.size(p) }
+  override func place(_ rect: CGRect) {
+    frame = rect
+    child.place(rect)
+    let s = overlay.size(_Proposal(width: rect.width, height: rect.height))
+    overlay.place(_align(s, in: rect, alignment))
+  }
+
+  override func render(into host: _RenderTarget) {
+    child.render(into: host)
+    overlay.render(into: host)
+  }
+}
+
+// MARK: - Buttons
+
+@available(iOS 13.0, *)
+final class _ButtonNode: _Node {
+  let label: _Node
+  let action: () -> Void
+  /// The fill of a `.borderedProminent` button; nil for a plain one.
+  let prominent: UIColor?
+
+  init(label: _Node, action: @escaping () -> Void, prominent: UIColor?) {
+    self.label = label
+    self.action = action
+    self.prominent = prominent
+  }
+
+  override var children: [_Node] { [label] }
+
+  /// A bordered button's label sits in a capsule, 7 points from its top
+  /// and bottom and 14 from its sides, as Apple's does on iPhone.
+  private var insets: UIEdgeInsets {
+    prominent == nil ? .zero : UIEdgeInsets(top: 7, left: 14, bottom: 7, right: 14)
+  }
+
+  override func size(_ p: _Proposal) -> CGSize {
+    let i = insets
+    let s = label.size(p.inset(by: i))
+    return CGSize(width: s.width + i.left + i.right, height: s.height + i.top + i.bottom)
+  }
+
+  override func place(_ rect: CGRect) {
+    frame = rect
+    label.place(_inset(rect, insets))
+  }
+
+  override func render(into host: _RenderTarget) {
+    let control = _ButtonControl(frame: frame)
+    control.action = action
+    if let prominent {
+      control.backgroundColor = prominent
+      control.layer.cornerRadius = frame.height / 2
+    }
+    host.view.addSubview(control)
+    // The label's views go in the control, so that touches on them reach
+    // it; their frames are in the host's coordinates, so shift them.
+    let inner = _RenderTarget(view: control, bounds: host.bounds, safeBounds: host.safeBounds)
+    label.place(label.frame.offsetBy(dx: -frame.minX, dy: -frame.minY))
+    label.render(into: inner)
+    for sub in control.subviews { sub.isUserInteractionEnabled = false }
+  }
+}
+
+/// The UIKit control behind a SwiftUI button.
+@available(iOS 13.0, *)
+@objc(_CeriseSwiftUIButton)
+final class _ButtonControl: UIControl {
+  var action: (() -> Void)?
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    addTarget(self, action: #selector(tapped), for: .touchUpInside)
+  }
+
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+  @objc func tapped() {
+    action?()
+    _GraphHost.flushAll()
+  }
+}

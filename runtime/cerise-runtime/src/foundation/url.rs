@@ -575,6 +575,40 @@ fn bundle_identifier(m: &mut dyn Machine) -> Result<()> {
     opt_string(m, id)
 }
 
+/// `localizedStringForKey:value:table:`: the key's string in the table
+/// (`Localizable` when nil) of the development region's `.lproj`, or, as
+/// on iOS, `value` when the key isn't there and `value` isn't empty, or
+/// else the key.
+fn localized_string(m: &mut dyn Machine) -> Result<()> {
+    let (bundle, key, value, table) = (m.x(0), m.x(2), m.x(3), m.x(4));
+    let Some(k) = string_value(key) else {
+        let v = string_value(value).unwrap_or_default();
+        return ret(m, string(&v));
+    };
+    let table = string_value(table).unwrap_or_else(|| "Localizable".into());
+    let region = info_of(bundle)
+        .get("CFBundleDevelopmentRegion")
+        .and_then(|v| v.as_string().map(str::to_owned));
+    let dir = bundle_dir_of(bundle);
+    let found = region
+        .iter()
+        .map(String::as_str)
+        .chain(["en", "Base"])
+        .filter_map(|lang| {
+            crate::host::files::read_plist(&dir.join(format!("{lang}.lproj/{table}.strings")))
+        })
+        .find_map(|strings| {
+            strings
+                .as_dictionary()
+                .and_then(|d| d.get(&k))
+                .and_then(|v| v.as_string().map(str::to_owned))
+        });
+    let s = found
+        .or_else(|| string_value(value).filter(|v| !v.is_empty()))
+        .unwrap_or(k);
+    ret(m, string(&s))
+}
+
 pub(super) fn setup(nsobject: Class) {
     use objc::{add_class_method as cm, add_method as im, define_class};
     let url_cls = define_class("NSURL", Some(nsobject), true);
@@ -639,6 +673,7 @@ pub(super) fn setup(nsobject: Class) {
         ("infoDictionary", info_dictionary),
         ("localizedInfoDictionary", info_dictionary),
         ("bundleIdentifier", bundle_identifier),
+        ("localizedStringForKey:value:table:", localized_string),
         ("pathForResource:ofType:inDirectory:", path_for_resource),
         (
             "URLForResource:withExtension:subdirectory:",

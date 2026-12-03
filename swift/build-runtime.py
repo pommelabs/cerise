@@ -319,7 +319,11 @@ class Build:
             install = f"/System/Library/Frameworks/{framework}.framework/{framework}"
             run([self.clang(), f"--target={TRIPLE}", "-isysroot", str(self.sdk), "-dynamiclib",
                  *self.link_flags.split(), "-install_name", install,
-                 "-L", str(self.sdk / "usr/lib/swift"), "-o", str(fw / framework), *objs,
+                 "-L", str(self.sdk / "usr/lib/swift"),
+                 # The frameworks built before this one, rather than their
+                 # SDK stubs, which have no SPI.
+                 "-F", str(self.out / "System/Library/Frameworks"),
+                 "-o", str(fw / framework), *objs,
                  "-lswiftCore", *links, self.builtins])
 
 
