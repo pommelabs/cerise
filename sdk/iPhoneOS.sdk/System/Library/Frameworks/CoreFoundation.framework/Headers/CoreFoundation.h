@@ -25,6 +25,7 @@
 
 #include <CoreFoundation/CFBase.h>
 #include <CoreFoundation/CFCGTypes.h>
+#include <CoreFoundation/CFByteOrder.h>
 #include <CoreFoundation/CFArray.h>
 #include <CoreFoundation/CFDictionary.h>
 #include <CoreFoundation/CFString.h>

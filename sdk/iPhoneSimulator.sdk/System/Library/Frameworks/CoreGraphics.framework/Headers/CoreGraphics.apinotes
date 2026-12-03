@@ -82,7 +82,519 @@ Functions:
   SwiftName: 'CGRect.equalTo(self:_:)'
 - Name: CGRectInset
   SwiftName: 'CGRect.insetBy(self:dx:dy:)'
+# CGContext: the drawing functions become CGContext methods, as in Apple's
+# SDK. The __-prefixed ones are wrapped by swift/overlays/CoreGraphics/CGContext.swift.
+# Position 0 (the context) is nonnull in Swift, so the functions can be methods.
+- Name: CGContextGetTypeID
+  SwiftName: 'getter:CGContext.typeID()'
+- Name: CGContextSaveGState
+  SwiftName: 'CGContext.saveGState(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextRestoreGState
+  SwiftName: 'CGContext.restoreGState(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextScaleCTM
+  SwiftName: 'CGContext.scaleBy(self:x:y:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextTranslateCTM
+  SwiftName: 'CGContext.translateBy(self:x:y:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextRotateCTM
+  SwiftName: 'CGContext.rotate(self:by:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextConcatCTM
+  SwiftName: 'CGContext.concatenate(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextGetCTM
+  SwiftName: 'getter:CGContext.ctm(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetLineWidth
+  SwiftName: 'CGContext.setLineWidth(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetLineCap
+  SwiftName: 'CGContext.setLineCap(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetLineJoin
+  SwiftName: 'CGContext.setLineJoin(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetMiterLimit
+  SwiftName: 'CGContext.setMiterLimit(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetLineDash
+  SwiftName: 'CGContext.__setLineDash(self:phase:lengths:count:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetFlatness
+  SwiftName: 'CGContext.setFlatness(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetAlpha
+  SwiftName: 'CGContext.setAlpha(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetBlendMode
+  SwiftName: 'CGContext.setBlendMode(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextBeginPath
+  SwiftName: 'CGContext.beginPath(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextMoveToPoint
+  SwiftName: 'CGContext.__moveTo(self:x:y:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextAddLineToPoint
+  SwiftName: 'CGContext.__addLineTo(self:x:y:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextAddCurveToPoint
+  SwiftName: 'CGContext.__addCurveTo(self:cp1x:cp1y:cp2x:cp2y:endingAtX:y:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextAddQuadCurveToPoint
+  SwiftName: 'CGContext.__addQuadCurveTo(self:cpx:cpy:endingAtX:y:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextClosePath
+  SwiftName: 'CGContext.closePath(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextAddRect
+  SwiftName: 'CGContext.addRect(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextAddRects
+  SwiftName: 'CGContext.__addRects(self:_:count:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextAddLines
+  SwiftName: 'CGContext.__addLines(self:between:count:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextAddEllipseInRect
+  SwiftName: 'CGContext.addEllipse(self:in:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextAddArc
+  SwiftName: 'CGContext.__addArc(self:centerX:y:radius:startAngle:endAngle:clockwise:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextAddArcToPoint
+  SwiftName: 'CGContext.__addArc(self:x1:y1:x2:y2:radius:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextAddPath
+  SwiftName: 'CGContext.addPath(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextReplacePathWithStrokedPath
+  SwiftName: 'CGContext.replacePathWithStrokedPath(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextIsPathEmpty
+  SwiftName: 'getter:CGContext.isPathEmpty(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextGetPathCurrentPoint
+  SwiftName: 'getter:CGContext.currentPointOfPath(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextGetPathBoundingBox
+  SwiftName: 'getter:CGContext.boundingBoxOfPath(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextCopyPath
+  SwiftName: 'getter:CGContext.path(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextPathContainsPoint
+  SwiftName: 'CGContext.pathContains(self:_:mode:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextDrawPath
+  SwiftName: 'CGContext.drawPath(self:using:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextFillPath
+  SwiftName: 'CGContext.__fillPath(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextEOFillPath
+  SwiftName: 'CGContext.__eoFillPath(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextStrokePath
+  SwiftName: 'CGContext.strokePath(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextFillRect
+  SwiftName: 'CGContext.fill(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextFillRects
+  SwiftName: 'CGContext.__fill(self:_:count:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextStrokeRect
+  SwiftName: 'CGContext.stroke(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextStrokeRectWithWidth
+  SwiftName: 'CGContext.stroke(self:_:width:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextClearRect
+  SwiftName: 'CGContext.clear(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextFillEllipseInRect
+  SwiftName: 'CGContext.fillEllipse(self:in:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextStrokeEllipseInRect
+  SwiftName: 'CGContext.strokeEllipse(self:in:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextStrokeLineSegments
+  SwiftName: 'CGContext.__strokeLineSegments(self:between:count:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextClip
+  SwiftName: 'CGContext.__clip(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextEOClip
+  SwiftName: 'CGContext.__eoClip(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextResetClip
+  SwiftName: 'CGContext.resetClip(self:)'
+- Name: CGContextClipToMask
+  SwiftName: 'CGContext.clip(self:to:mask:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextGetClipBoundingBox
+  SwiftName: 'getter:CGContext.boundingBoxOfClipPath(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextClipToRect
+  SwiftName: 'CGContext.clip(self:to:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextClipToRects
+  SwiftName: 'CGContext.__clip(self:to:count:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetFillColorWithColor
+  SwiftName: 'CGContext.setFillColor(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetStrokeColorWithColor
+  SwiftName: 'CGContext.setStrokeColor(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetFillColorSpace
+  SwiftName: 'CGContext.setFillColorSpace(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetStrokeColorSpace
+  SwiftName: 'CGContext.setStrokeColorSpace(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetFillColor
+  SwiftName: 'CGContext.setFillColor(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetStrokeColor
+  SwiftName: 'CGContext.setStrokeColor(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetGrayFillColor
+  SwiftName: 'CGContext.setFillColor(self:gray:alpha:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetGrayStrokeColor
+  SwiftName: 'CGContext.setStrokeColor(self:gray:alpha:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetRGBFillColor
+  SwiftName: 'CGContext.setFillColor(self:red:green:blue:alpha:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetRGBStrokeColor
+  SwiftName: 'CGContext.setStrokeColor(self:red:green:blue:alpha:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetRenderingIntent
+  SwiftName: 'CGContext.setRenderingIntent(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextDrawImage
+  SwiftName: 'CGContext.__draw(self:in:image:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextDrawTiledImage
+  SwiftName: 'CGContext.__draw(self:in:byTiling:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextGetInterpolationQuality
+  SwiftName: 'getter:CGContext.interpolationQuality(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetInterpolationQuality
+  SwiftName: 'setter:CGContext.interpolationQuality(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetShadowWithColor
+  SwiftName: 'CGContext.setShadow(self:offset:blur:color:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetShadow
+  SwiftName: 'CGContext.setShadow(self:offset:blur:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextDrawLinearGradient
+  SwiftName: 'CGContext.drawLinearGradient(self:_:start:end:options:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextDrawRadialGradient
+  SwiftName: 'CGContext.drawRadialGradient(self:_:startCenter:startRadius:endCenter:endRadius:options:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetCharacterSpacing
+  SwiftName: 'CGContext.setCharacterSpacing(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetTextPosition
+  SwiftName: 'CGContext.__setTextPosition(self:x:y:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextGetTextPosition
+  SwiftName: 'getter:CGContext.__textPosition(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextGetTextMatrix
+  SwiftName: 'getter:CGContext.textMatrix(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetTextMatrix
+  SwiftName: 'setter:CGContext.textMatrix(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetTextDrawingMode
+  SwiftName: 'CGContext.setTextDrawingMode(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetFont
+  SwiftName: 'CGContext.setFont(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetFontSize
+  SwiftName: 'CGContext.setFontSize(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextShowGlyphsAtPositions
+  SwiftName: 'CGContext.__showGlyphs(self:_:atPositions:count:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextFlush
+  SwiftName: 'CGContext.flush(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSynchronize
+  SwiftName: 'CGContext.synchronize(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetShouldAntialias
+  SwiftName: 'CGContext.setShouldAntialias(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetAllowsAntialiasing
+  SwiftName: 'CGContext.setAllowsAntialiasing(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetShouldSmoothFonts
+  SwiftName: 'CGContext.setShouldSmoothFonts(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextSetAllowsFontSmoothing
+  SwiftName: 'CGContext.setAllowsFontSmoothing(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextBeginTransparencyLayer
+  SwiftName: 'CGContext.beginTransparencyLayer(self:auxiliaryInfo:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextBeginTransparencyLayerWithRect
+  SwiftName: 'CGContext.beginTransparencyLayer(self:in:auxiliaryInfo:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextEndTransparencyLayer
+  SwiftName: 'CGContext.endTransparencyLayer(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextGetUserSpaceToDeviceSpaceTransform
+  SwiftName: 'getter:CGContext.userSpaceToDeviceSpaceTransform(self:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextConvertPointToDeviceSpace
+  SwiftName: 'CGContext.convertToDeviceSpace(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextConvertPointToUserSpace
+  SwiftName: 'CGContext.convertToUserSpace(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextConvertRectToDeviceSpace
+  SwiftName: 'CGContext.convertToDeviceSpace(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGContextConvertRectToUserSpace
+  SwiftName: 'CGContext.convertToUserSpace(self:_:)'
+  Parameters:
+  - Position: 0
+    Nullability: N
+- Name: CGRectDivide
+  SwiftName: 'CGRect.__divided(self:slice:remainder:atDistance:from:)'
+# CGAffineTransform: constructors and operations as members.
+- Name: CGAffineTransformMakeTranslation
+  SwiftName: 'CGAffineTransform.init(translationX:y:)'
+- Name: CGAffineTransformMakeScale
+  SwiftName: 'CGAffineTransform.init(scaleX:y:)'
+- Name: CGAffineTransformMakeRotation
+  SwiftName: 'CGAffineTransform.init(rotationAngle:)'
+- Name: CGAffineTransformIsIdentity
+  SwiftName: 'getter:CGAffineTransform.isIdentity(self:)'
+- Name: CGAffineTransformTranslate
+  SwiftName: 'CGAffineTransform.translatedBy(self:x:y:)'
+- Name: CGAffineTransformScale
+  SwiftName: 'CGAffineTransform.scaledBy(self:x:y:)'
+- Name: CGAffineTransformRotate
+  SwiftName: 'CGAffineTransform.rotated(self:by:)'
+- Name: CGAffineTransformInvert
+  SwiftName: 'CGAffineTransform.inverted(self:)'
+- Name: CGAffineTransformConcat
+  SwiftName: 'CGAffineTransform.concatenating(self:_:)'
+- Name: CGAffineTransformEqualToTransform
+  SwiftName: 'CGAffineTransform.__equalTo(self:_:)'
+- Name: CGPointApplyAffineTransform
+  SwiftName: 'CGPoint.applying(self:_:)'
+- Name: CGSizeApplyAffineTransform
+  SwiftName: 'CGSize.applying(self:_:)'
+- Name: CGRectApplyAffineTransform
+  SwiftName: 'CGRect.applying(self:_:)'
+- Name: CGAffineTransformDecompose
+  SwiftName: 'CGAffineTransform.decomposed(self:)'
+- Name: CGAffineTransformMakeWithComponents
+  SwiftName: 'CGAffineTransform.init(_:)'
 Globals:
+- Name: CGAffineTransformIdentity
+  SwiftName: 'CGAffineTransform.identity'
 - Name: kCGColorWhite
   SwiftName: 'CGColor.white'
 - Name: kCGColorBlack

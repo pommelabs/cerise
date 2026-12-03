@@ -9,7 +9,7 @@ typedef NSString *CAGradientLayerType NS_TYPED_ENUM;
 @property CGPoint endPoint;
 @property (copy) CAGradientLayerType type;
 @end
-CA_EXTERN CAGradientLayerType const kCAGradientLayerAxial;
-CA_EXTERN CAGradientLayerType const kCAGradientLayerRadial;
-CA_EXTERN CAGradientLayerType const kCAGradientLayerConic;
+CA_EXTERN CAGradientLayerType const kCAGradientLayerAxial NS_SWIFT_NAME(CAGradientLayerType.axial);
+CA_EXTERN CAGradientLayerType const kCAGradientLayerRadial NS_SWIFT_NAME(CAGradientLayerType.radial);
+CA_EXTERN CAGradientLayerType const kCAGradientLayerConic NS_SWIFT_NAME(CAGradientLayerType.conic);
 NS_ASSUME_NONNULL_END

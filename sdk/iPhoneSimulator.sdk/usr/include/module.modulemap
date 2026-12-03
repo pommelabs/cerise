@@ -100,18 +100,6 @@ module _c_libgen [system] [extern_c] {
   header "libgen.h"
   export *
 }
-module _c_libkern_OSAtomic [system] [extern_c] {
-  header "libkern/OSAtomic.h"
-  export *
-}
-module _c_libkern_OSByteOrder [system] [extern_c] {
-  header "libkern/OSByteOrder.h"
-  export *
-}
-module _c_libkern__OSByteOrder [system] [extern_c] {
-  header "libkern/_OSByteOrder.h"
-  export *
-}
 module _c_limits [system] [extern_c] {
   header "limits.h"
   export *
@@ -414,6 +402,21 @@ module _c_wctype [system] [extern_c] {
 }
 module _c_xlocale [system] [extern_c] {
   header "xlocale.h"
+  export *
+}
+module libkern [system] [extern_c] {
+  module OSAtomic {
+    header "libkern/OSAtomic.h"
+    export *
+  }
+  module OSByteOrder {
+    header "libkern/OSByteOrder.h"
+    export *
+  }
+  module _OSByteOrder {
+    header "libkern/_OSByteOrder.h"
+    export *
+  }
   export *
 }
 

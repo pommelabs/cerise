@@ -16,6 +16,86 @@ extension CoreGraphics::CGColor {
   }
   }
 }
+extension CoreGraphics::CGContext {
+  @_alwaysEmitIntoClient public func setLineDash(phase: CoreFoundation::CGFloat, lengths: [CoreFoundation::CGFloat]) {
+    self.__setLineDash(phase: phase, lengths: lengths, count: lengths.count)
+  }
+  @_alwaysEmitIntoClient public func move(to point: CoreFoundation::CGPoint) {
+    self.__moveTo(x: point.x, y: point.y)
+  }
+  @_alwaysEmitIntoClient public func addLine(to point: CoreFoundation::CGPoint) {
+    self.__addLineTo(x: point.x, y: point.y)
+  }
+  @_alwaysEmitIntoClient public func addCurve(to end: CoreFoundation::CGPoint, control1: CoreFoundation::CGPoint, control2: CoreFoundation::CGPoint) {
+    self.__addCurveTo(cp1x: control1.x, cp1y: control1.y,
+      cp2x: control2.x, cp2y: control2.y, endingAtX: end.x, y: end.y)
+  }
+  @_alwaysEmitIntoClient public func addQuadCurve(to end: CoreFoundation::CGPoint, control: CoreFoundation::CGPoint) {
+    self.__addQuadCurveTo(cpx: control.x, cpy: control.y,
+      endingAtX: end.x, y: end.y)
+  }
+  @_alwaysEmitIntoClient public func addRects(_ rects: [CoreFoundation::CGRect]) {
+    self.__addRects(rects, count: rects.count)
+  }
+  @_alwaysEmitIntoClient public func addLines(between points: [CoreFoundation::CGPoint]) {
+    self.__addLines(between: points, count: points.count)
+  }
+  @_alwaysEmitIntoClient public func addArc(center: CoreFoundation::CGPoint, radius: CoreFoundation::CGFloat, startAngle: CoreFoundation::CGFloat, endAngle: CoreFoundation::CGFloat, clockwise: Swift::Bool) {
+    self.__addArc(centerX: center.x, y: center.y, radius: radius,
+      startAngle: startAngle, endAngle: endAngle, clockwise: clockwise ? 1 : 0)
+  }
+  @_alwaysEmitIntoClient public func addArc(tangent1End: CoreFoundation::CGPoint, tangent2End: CoreFoundation::CGPoint, radius: CoreFoundation::CGFloat) {
+    self.__addArc(x1: tangent1End.x, y1: tangent1End.y,
+      x2: tangent2End.x, y2: tangent2End.y, radius: radius)
+  }
+  @_alwaysEmitIntoClient public func fillPath(using rule: CoreGraphics::CGPathFillRule = .winding) {
+    switch rule {
+    case .winding: self.__fillPath()
+    case .evenOdd: self.__eoFillPath()
+    @unknown default: self.__fillPath()
+    }
+  }
+  @_alwaysEmitIntoClient public func clip(using rule: CoreGraphics::CGPathFillRule = .winding) {
+    switch rule {
+    case .winding: self.__clip()
+    case .evenOdd: self.__eoClip()
+    @unknown default: self.__clip()
+    }
+  }
+  @_alwaysEmitIntoClient public func fill(_ rects: [CoreFoundation::CGRect]) {
+    self.__fill(rects, count: rects.count)
+  }
+  @_alwaysEmitIntoClient public func strokeLineSegments(between points: [CoreFoundation::CGPoint]) {
+    self.__strokeLineSegments(between: points, count: points.count)
+  }
+  @_alwaysEmitIntoClient public func clip(to rects: [CoreFoundation::CGRect]) {
+    self.__clip(to: rects, count: rects.count)
+  }
+  @_alwaysEmitIntoClient public func draw(_ image: CoreGraphics::CGImage, in rect: CoreFoundation::CGRect, byTiling: Swift::Bool = false) {
+    if byTiling {
+      self.__draw(in: rect, byTiling: image)
+    } else {
+      self.__draw(in: rect, image: image)
+    }
+  }
+  @_alwaysEmitIntoClient public var textPosition: CoreFoundation::CGPoint {
+    get { return self.__textPosition }
+    set { self.__setTextPosition(x: newValue.x, y: newValue.y) }
+  }
+  @_alwaysEmitIntoClient public func showGlyphs(_ glyphs: [CoreGraphics::CGGlyph], at positions: [CoreFoundation::CGPoint]) {
+    precondition(glyphs.count == positions.count)
+    self.__showGlyphs(glyphs, atPositions: positions, count: glyphs.count)
+  }
+}
+extension CoreFoundation::CGRect {
+  @_transparent public func divided(atDistance: CoreFoundation::CGFloat, from fromEdge: CoreGraphics::CGRectEdge) -> (slice: CoreFoundation::CGRect, remainder: CoreFoundation::CGRect) {
+    var slice = CGRect.zero
+    var remainder = CGRect.zero
+    self.__divided(slice: &slice, remainder: &remainder, atDistance: atDistance,
+      from: fromEdge)
+    return (slice, remainder)
+  }
+}
 extension CoreFoundation::CGPoint {
   @_transparent public static var zero: CoreFoundation::CGPoint {
     @_transparent get { CGPoint(x: 0.0, y: 0.0) }

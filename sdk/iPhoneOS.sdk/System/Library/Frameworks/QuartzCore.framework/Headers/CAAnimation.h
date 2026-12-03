@@ -49,13 +49,13 @@ typedef NSString *CATransitionSubtype NS_TYPED_ENUM;
 @property (nullable, copy) NSArray<NSNumber *> *biasValues;
 @property (nullable, copy) CAAnimationRotationMode rotationMode;
 @end
-CA_EXTERN CAAnimationCalculationMode const kCAAnimationLinear;
-CA_EXTERN CAAnimationCalculationMode const kCAAnimationDiscrete;
-CA_EXTERN CAAnimationCalculationMode const kCAAnimationPaced;
-CA_EXTERN CAAnimationCalculationMode const kCAAnimationCubic;
-CA_EXTERN CAAnimationCalculationMode const kCAAnimationCubicPaced;
-CA_EXTERN CAAnimationRotationMode const kCAAnimationRotateAuto;
-CA_EXTERN CAAnimationRotationMode const kCAAnimationRotateAutoReverse;
+CA_EXTERN CAAnimationCalculationMode const kCAAnimationLinear NS_SWIFT_NAME(CAAnimationCalculationMode.linear);
+CA_EXTERN CAAnimationCalculationMode const kCAAnimationDiscrete NS_SWIFT_NAME(CAAnimationCalculationMode.discrete);
+CA_EXTERN CAAnimationCalculationMode const kCAAnimationPaced NS_SWIFT_NAME(CAAnimationCalculationMode.paced);
+CA_EXTERN CAAnimationCalculationMode const kCAAnimationCubic NS_SWIFT_NAME(CAAnimationCalculationMode.cubic);
+CA_EXTERN CAAnimationCalculationMode const kCAAnimationCubicPaced NS_SWIFT_NAME(CAAnimationCalculationMode.cubicPaced);
+CA_EXTERN CAAnimationRotationMode const kCAAnimationRotateAuto NS_SWIFT_NAME(CAAnimationRotationMode.rotateAuto);
+CA_EXTERN CAAnimationRotationMode const kCAAnimationRotateAutoReverse NS_SWIFT_NAME(CAAnimationRotationMode.rotateAutoReverse);
 @interface CASpringAnimation : CABasicAnimation
 - (instancetype)initWithPerceptualDuration:(CFTimeInterval)perceptualDuration bounce:(CGFloat)bounce;
 @property CGFloat mass;
@@ -73,14 +73,14 @@ CA_EXTERN CAAnimationRotationMode const kCAAnimationRotateAutoReverse;
 @property float startProgress;
 @property float endProgress;
 @end
-CA_EXTERN CATransitionType const kCATransitionFade;
-CA_EXTERN CATransitionType const kCATransitionMoveIn;
-CA_EXTERN CATransitionType const kCATransitionPush;
-CA_EXTERN CATransitionType const kCATransitionReveal;
-CA_EXTERN CATransitionSubtype const kCATransitionFromRight;
-CA_EXTERN CATransitionSubtype const kCATransitionFromLeft;
-CA_EXTERN CATransitionSubtype const kCATransitionFromTop;
-CA_EXTERN CATransitionSubtype const kCATransitionFromBottom;
+CA_EXTERN CATransitionType const kCATransitionFade NS_SWIFT_NAME(CATransitionType.fade);
+CA_EXTERN CATransitionType const kCATransitionMoveIn NS_SWIFT_NAME(CATransitionType.moveIn);
+CA_EXTERN CATransitionType const kCATransitionPush NS_SWIFT_NAME(CATransitionType.push);
+CA_EXTERN CATransitionType const kCATransitionReveal NS_SWIFT_NAME(CATransitionType.reveal);
+CA_EXTERN CATransitionSubtype const kCATransitionFromRight NS_SWIFT_NAME(CATransitionSubtype.fromRight);
+CA_EXTERN CATransitionSubtype const kCATransitionFromLeft NS_SWIFT_NAME(CATransitionSubtype.fromLeft);
+CA_EXTERN CATransitionSubtype const kCATransitionFromTop NS_SWIFT_NAME(CATransitionSubtype.fromTop);
+CA_EXTERN CATransitionSubtype const kCATransitionFromBottom NS_SWIFT_NAME(CATransitionSubtype.fromBottom);
 @interface CAAnimationGroup : CAAnimation
 @property (nullable, copy) NSArray<CAAnimation *> *animations;
 @end

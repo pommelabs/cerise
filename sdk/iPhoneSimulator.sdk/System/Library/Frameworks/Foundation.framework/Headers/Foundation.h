@@ -62,6 +62,7 @@
 #import <Foundation/NSPathUtilities.h>
 #import <Foundation/NSProcessInfo.h>
 #import <Foundation/NSUserDefaults.h>
+#import <Foundation/NSUbiquitousKeyValueStore.h>
 #import <Foundation/NSBundle.h>
 #import <Foundation/NSURL.h>
 #import <Foundation/NSFileManager.h>

@@ -5,9 +5,16 @@ install-name:    '/System/Library/Frameworks/Security.framework/Security'
 current-version: 27.2
 exports:
   - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
-    symbols:         [ _SecCertificateCopyCommonName, _SecCertificateCopyData,
-                       _SecCertificateCopyEmailAddresses, _SecCertificateCopyKey,
-                       _SecCertificateCopyNormalizedIssuerSequence,
+    symbols:         [ _SSLClose, _SSLContextGetTypeID, _SSLCopyPeerTrust, _SSLCreateContext,
+                       _SSLGetBufferedReadSize, _SSLGetConnection, _SSLGetNegotiatedCipher,
+                       _SSLGetNegotiatedProtocolVersion, _SSLGetNumberSupportedCiphers,
+                       _SSLGetProtocolVersionMax, _SSLGetProtocolVersionMin, _SSLGetSessionState,
+                       _SSLGetSupportedCiphers, _SSLHandshake, _SSLRead, _SSLSetCertificate,
+                       _SSLSetConnection, _SSLSetEnabledCiphers, _SSLSetIOFuncs,
+                       _SSLSetPeerDomainName, _SSLSetProtocolVersionMax,
+                       _SSLSetProtocolVersionMin, _SSLWrite, _SecCertificateCopyCommonName,
+                       _SecCertificateCopyData, _SecCertificateCopyEmailAddresses,
+                       _SecCertificateCopyKey, _SecCertificateCopyNormalizedIssuerSequence,
                        _SecCertificateCopyNormalizedSubjectSequence,
                        _SecCertificateCopyNotValidAfterDate,
                        _SecCertificateCopyNotValidBeforeDate, _SecCertificateCopySerialNumberData,

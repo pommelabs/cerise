@@ -20,12 +20,14 @@
     "text": {
      "global": [
       "_$sSo10CGColorRefa12CoreGraphicsE10componentsSayAC7CGFloatVGSgvpMV",
+      "_$sSo12CGContextRefa12CoreGraphicsE12textPositionSo7CGPointVvpMV",
       "_$sSo6CGRectV12CoreGraphicsE1x1y5width6heightABSd_S3dtcfC",
       "_$sSo6CGRectV12CoreGraphicsE1x1y5width6heightABSi_S3itcfC",
       "_$sSo6CGRectV12CoreGraphicsE1x1y5width6heightAbC7CGFloatV_A3ItcfC",
       "_$sSo6CGRectV12CoreGraphicsE2eeoiySbAB_ABtFZ",
       "_$sSo6CGRectV12CoreGraphicsE4zeroABvgZ",
       "_$sSo6CGRectV12CoreGraphicsE4zeroABvpZMV",
+      "_$sSo6CGRectV12CoreGraphicsE7divided10atDistance4fromAB5slice_AB9remaindertAC7CGFloatV_So0A4EdgeVtF",
       "_$sSo6CGRectVSQ12CoreGraphicsMc",
       "_$sSo6CGSizeV12CoreGraphicsE2eeoiySbAB_ABtFZ",
       "_$sSo6CGSizeV12CoreGraphicsE4zeroABvgZ",
