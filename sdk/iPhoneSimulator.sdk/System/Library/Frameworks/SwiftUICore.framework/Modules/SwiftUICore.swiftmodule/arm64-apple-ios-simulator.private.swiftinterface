@@ -2,7 +2,7 @@
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
 // swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name SwiftUICore
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
-import DeveloperToolsSupport
+@_spi(Cerise) import DeveloperToolsSupport
 import Swift
 import UIKit
 import _Concurrency
@@ -188,6 +188,9 @@ public struct UnitPoint : Swift::Hashable, Swift::Sendable {
 @available(iOS 13.0, *)
 @_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
 public struct AnyView {
+  @_spi(Cerise) public var _storage: Any {
+    @_spi(Cerise) get
+  }
   public init<V>(_ view: V) where V : SwiftUICore::View
   public init?(_fromValue value: Any)
   @_alwaysEmitIntoClient public init<V>(erasing view: V) where V : SwiftUICore::View { self.init(view) }
@@ -198,4 +201,8 @@ public struct ForEach<Data, ID, Content> where Data : Swift::RandomAccessCollect
   public var data: Data
   public var content: (Data.Element) -> Content
   @_spi(Cerise) public init(_data: Data, content: @escaping (Data.Element) -> Content)
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::Color {
+  @_spi(Cerise) public func _uiColor(tint: UIKit::UIColor) -> UIKit::UIColor
 }
