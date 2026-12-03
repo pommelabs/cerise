@@ -140,18 +140,18 @@ const INFO: &[u8] = br#"<?xml version="1.0" encoding="UTF-8"?>
 #[test]
 fn hello_world_draws_a_centred_label_on_white() {
     let frames = Rc::new(RefCell::new(Vec::new()));
-    cerise_runtime::start(Environment {
-        device: Device {
+    cerise_runtime::start(Environment::with_front_end(
+        Device {
             name: "Test".into(),
             width: 402.0,
             height: 874.0,
             scale: 3.0,
             safe_area: [62.0, 0.0, 34.0, 0.0],
         },
-        info: plist::from_bytes(INFO).unwrap(),
-        bundle_path: "/nonexistent".into(),
-        front_end: Box::new(Capture(frames.clone())),
-    });
+        plist::from_bytes(INFO).unwrap(),
+        "/nonexistent".into(),
+        Box::new(Capture(frames.clone())),
+    ));
     let responder = objc::class_named("UIResponder").unwrap();
     let app_delegate = objc::define_class("AppDelegate", Some(responder), false);
     objc::add_method(

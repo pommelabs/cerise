@@ -7,8 +7,10 @@
 //! host overrides only what its platform's `std` gets wrong or lacks.
 //!
 //! The traits grow one area at a time as the runtime's direct calls move
-//! behind them: [`Environment`] first, then display and input, files,
-//! network, threads and memory, audio and the GPU.
+//! behind them: [`Environment`] first, then files, network, threads and
+//! memory, audio and the GPU. An app's display and input belong to the
+//! app, not the host, so they are [`crate::env::Display`] and
+//! [`crate::env::Input`], given with each app's [`crate::env::Environment`].
 
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock, RwLock};
@@ -43,6 +45,12 @@ pub trait Environment: Send + Sync {
     /// browser) read their own settings store.
     fn setting(&self, name: &str) -> Option<String> {
         std::env::var(name).ok()
+    }
+
+    /// Writes a log line from an app that has no log of its own, or from
+    /// the runtime. The default writes it to standard error.
+    fn log(&self, line: &str) {
+        eprintln!("{line}");
     }
 
     /// Whether a switch setting is on: set to anything but `0` or empty.
