@@ -60,8 +60,13 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
   attributes, `getifaddrs` and the Mach clock, and SwiftUI's
   `UIViewControllerRepresentable`, `UIApplicationDelegateAdaptor` and
   `ignoresSafeArea`. Swift overlays cerise has no interface for yet
-  (Dispatch, Metal, simd, os, ...) have stubs that export only their
+  (Metal, simd, ...) have stubs that export only their
   force-load symbol
+- the Swift overlays for Dispatch (`DispatchQueue` and the rest) and os
+  (`os_log`, `Logger`, `os_signpost`, `OSAllocatedUnfairLock`), and C headers
+  that import into Swift as on iOS (`size_t` as `Int`, `clockid_t`,
+  `qos_class_t` and `os_log_type_t` as enums, managed Core Foundation
+  returns)
 
 The surface grows as apps in `pommelabs/conformance` hit gaps.
 

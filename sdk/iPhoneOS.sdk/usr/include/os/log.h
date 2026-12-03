@@ -17,12 +17,15 @@ __BEGIN_DECLS
 /* A log handle: a subsystem and a category. */
 OS_OBJECT_DECL_CLASS(os_log);
 
-typedef uint8_t os_log_type_t;
-#define OS_LOG_TYPE_DEFAULT ((os_log_type_t)0x00)
-#define OS_LOG_TYPE_INFO    ((os_log_type_t)0x01)
-#define OS_LOG_TYPE_DEBUG   ((os_log_type_t)0x02)
-#define OS_LOG_TYPE_ERROR   ((os_log_type_t)0x10)
-#define OS_LOG_TYPE_FAULT   ((os_log_type_t)0x11)
+/* An enum with uint8_t as its type, as on iOS: Swift imports it as
+   OSLogType (os.apinotes) and the os overlay names its values. */
+OS_ENUM(os_log_type, uint8_t,
+	OS_LOG_TYPE_DEFAULT = 0x00,
+	OS_LOG_TYPE_INFO = 0x01,
+	OS_LOG_TYPE_DEBUG = 0x02,
+	OS_LOG_TYPE_ERROR = 0x10,
+	OS_LOG_TYPE_FAULT = 0x11,
+);
 
 /* Categories with a meaning to the system and to Instruments. */
 #define OS_LOG_CATEGORY_POINTS_OF_INTEREST "PointsOfInterest"

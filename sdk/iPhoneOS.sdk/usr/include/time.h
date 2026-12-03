@@ -16,7 +16,6 @@ typedef __clock_t clock_t;
 #define _CERISE_TIME_T
 typedef __time_t time_t;
 #endif
-typedef __clockid_t clockid_t;
 
 struct tm {
 	int tm_sec;
@@ -33,14 +32,26 @@ struct tm {
 };
 
 #define CLOCKS_PER_SEC 0xf4240UL
-#define CLOCK_REALTIME 0
-#define CLOCK_MONOTONIC 6
-#define CLOCK_MONOTONIC_RAW 4
-#define CLOCK_MONOTONIC_RAW_APPROX 5
-#define CLOCK_UPTIME_RAW 8
-#define CLOCK_UPTIME_RAW_APPROX 9
-#define CLOCK_PROCESS_CPUTIME_ID 12
-#define CLOCK_THREAD_CPUTIME_ID 16
+/* An enum, as on iOS, so Swift imports clockid_t as a struct and the
+   CLOCK_* names as its values. */
+typedef enum {
+	_CLOCK_REALTIME = 0,
+#define CLOCK_REALTIME _CLOCK_REALTIME
+	_CLOCK_MONOTONIC = 6,
+#define CLOCK_MONOTONIC _CLOCK_MONOTONIC
+	_CLOCK_MONOTONIC_RAW = 4,
+#define CLOCK_MONOTONIC_RAW _CLOCK_MONOTONIC_RAW
+	_CLOCK_MONOTONIC_RAW_APPROX = 5,
+#define CLOCK_MONOTONIC_RAW_APPROX _CLOCK_MONOTONIC_RAW_APPROX
+	_CLOCK_UPTIME_RAW = 8,
+#define CLOCK_UPTIME_RAW _CLOCK_UPTIME_RAW
+	_CLOCK_UPTIME_RAW_APPROX = 9,
+#define CLOCK_UPTIME_RAW_APPROX _CLOCK_UPTIME_RAW_APPROX
+	_CLOCK_PROCESS_CPUTIME_ID = 12,
+#define CLOCK_PROCESS_CPUTIME_ID _CLOCK_PROCESS_CPUTIME_ID
+	_CLOCK_THREAD_CPUTIME_ID = 16
+#define CLOCK_THREAD_CPUTIME_ID _CLOCK_THREAD_CPUTIME_ID
+} clockid_t;
 #define TIME_UTC 1
 
 __BEGIN_DECLS
@@ -57,7 +68,7 @@ struct tm *getdate(const char *);
 struct tm *gmtime(const time_t *);
 struct tm *localtime(const time_t *);
 time_t mktime(struct tm *);
-__size_t strftime(char *__restrict, __size_t, const char *__restrict, const struct tm *__restrict) __strftimelike(3);
+size_t strftime(char *__restrict, size_t, const char *__restrict, const struct tm *__restrict) __strftimelike(3);
 char *strptime(const char *__restrict, const char *__restrict, struct tm *__restrict);
 time_t time(time_t *);
 void tzset(void);

@@ -1,0 +1,4 @@
+module _SwiftDispatchOverlayShims {
+  header "DispatchOverlayShims.h"
+  export *
+}

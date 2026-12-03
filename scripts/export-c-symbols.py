@@ -163,6 +163,15 @@ cf |= {"___kCFBooleanTrue", "___kCFBooleanFalse"}
 c |= LIBSYSTEM_EXTRA
 lib = os.path.join(sdk, "usr", "lib")
 print(f"libSystem: +{update(os.path.join(lib, 'libSystem.B.tbd'), c)}")
+# The Objective-C classes behind os_log_t and the dispatch object types
+# (OS_OBJECT_DECL_CLASS and DISPATCH_DECL in os/ and dispatch/), which
+# Swift code references by class.
+LIBSYSTEM_CLASSES = {"OS_object", "OS_os_log", "OS_dispatch_object", "OS_dispatch_queue",
+                     "OS_dispatch_queue_global", "OS_dispatch_queue_serial",
+                     "OS_dispatch_queue_main", "OS_dispatch_queue_concurrent",
+                     "OS_dispatch_queue_attr", "OS_dispatch_group", "OS_dispatch_semaphore",
+                     "OS_dispatch_source", "OS_dispatch_data", "OS_dispatch_io"}
+print(f"libSystem: +{update(os.path.join(lib, 'libSystem.B.tbd'), LIBSYSTEM_CLASSES, 'objc-classes')} classes")
 print(f"libobjc: +{update(os.path.join(lib, 'libobjc.A.tbd'), objc)}")
 print(f"CoreFoundation: +{update(os.path.join(fw, 'CoreFoundation.framework', 'CoreFoundation.tbd'), cf)}")
 

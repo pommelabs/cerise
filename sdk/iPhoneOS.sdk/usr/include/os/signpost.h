@@ -15,10 +15,11 @@ typedef uint64_t os_signpost_id_t;
 #define OS_SIGNPOST_ID_INVALID ((os_signpost_id_t)~0ULL)
 #define OS_SIGNPOST_ID_EXCLUSIVE ((os_signpost_id_t)0xEEEEB0B5B2B2EEEEULL)
 
-typedef uint8_t os_signpost_type_t;
-#define OS_SIGNPOST_EVENT          ((os_signpost_type_t)0x00)
-#define OS_SIGNPOST_INTERVAL_BEGIN ((os_signpost_type_t)0x01)
-#define OS_SIGNPOST_INTERVAL_END   ((os_signpost_type_t)0x02)
+OS_ENUM(os_signpost_type, uint8_t,
+	OS_SIGNPOST_EVENT = 0x00,
+	OS_SIGNPOST_INTERVAL_BEGIN = 0x01,
+	OS_SIGNPOST_INTERVAL_END = 0x02,
+);
 
 /* A new identifier, unique within the process. */
 API_AVAILABLE(ios(12.0), macos(10.14))

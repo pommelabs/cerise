@@ -2,6 +2,8 @@
 #ifndef _CERISE_GRP_H_
 #define _CERISE_GRP_H_
 #include <sys/cdefs.h>
+#define __need_size_t
+#include <stddef.h>
 #include <sys/types.h>
 struct group {
 	char *gr_name;
@@ -12,8 +14,8 @@ struct group {
 __BEGIN_DECLS
 struct group *getgrgid(gid_t);
 struct group *getgrnam(const char *);
-int getgrgid_r(gid_t, struct group *, char *, __size_t, struct group **);
-int getgrnam_r(const char *, struct group *, char *, __size_t, struct group **);
+int getgrgid_r(gid_t, struct group *, char *, size_t, struct group **);
+int getgrnam_r(const char *, struct group *, char *, size_t, struct group **);
 struct group *getgrent(void);
 void setgrent(void);
 void endgrent(void);

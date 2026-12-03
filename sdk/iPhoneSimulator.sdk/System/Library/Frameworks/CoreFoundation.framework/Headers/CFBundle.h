@@ -7,6 +7,7 @@
 #include <CoreFoundation/CFString.h>
 #include <CoreFoundation/CFURL.h>
 CF_EXTERN_C_BEGIN
+CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef struct CF_BRIDGED_TYPE(id) __CFBundle *CFBundleRef;
 CF_EXPORT const CFStringRef kCFBundleInfoDictionaryVersionKey;
@@ -26,5 +27,6 @@ CF_EXPORT CFStringRef _Nullable CFBundleGetIdentifier(CFBundleRef bundle);
 CF_EXPORT CFURLRef _Nullable CFBundleCopyResourceURL(CFBundleRef bundle, CFStringRef resourceName, CFStringRef _Nullable resourceType, CFStringRef _Nullable subDirName) CF_RETURNS_RETAINED;
 CF_EXPORT CFURLRef _Nullable CFBundleCopyResourcesDirectoryURL(CFBundleRef bundle) CF_RETURNS_RETAINED;
 CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END
 #endif

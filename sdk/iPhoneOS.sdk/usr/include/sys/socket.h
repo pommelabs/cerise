@@ -2,6 +2,8 @@
 #ifndef _CERISE_SYS_SOCKET_H_
 #define _CERISE_SYS_SOCKET_H_
 #include <sys/cdefs.h>
+#define __need_size_t
+#include <stddef.h>
 #include <sys/types.h>
 #include <sys/uio.h>
 #include <machine/endian.h>
@@ -124,12 +126,12 @@ int getpeername(int, struct sockaddr *__restrict, socklen_t *__restrict);
 int getsockname(int, struct sockaddr *__restrict, socklen_t *__restrict);
 int getsockopt(int, int, int, void *__restrict, socklen_t *__restrict);
 int listen(int, int);
-__ssize_t recv(int, void *, __size_t, int);
-__ssize_t recvfrom(int, void *, __size_t, int, struct sockaddr *__restrict, socklen_t *__restrict);
+__ssize_t recv(int, void *, size_t, int);
+__ssize_t recvfrom(int, void *, size_t, int, struct sockaddr *__restrict, socklen_t *__restrict);
 __ssize_t recvmsg(int, struct msghdr *, int);
-__ssize_t send(int, const void *, __size_t, int);
+__ssize_t send(int, const void *, size_t, int);
 __ssize_t sendmsg(int, const struct msghdr *, int);
-__ssize_t sendto(int, const void *, __size_t, int, const struct sockaddr *, socklen_t);
+__ssize_t sendto(int, const void *, size_t, int, const struct sockaddr *, socklen_t);
 int setsockopt(int, int, int, const void *, socklen_t);
 int shutdown(int, int);
 int sockatmark(int);

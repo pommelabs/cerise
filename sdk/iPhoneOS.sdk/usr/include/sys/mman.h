@@ -2,6 +2,8 @@
 #ifndef _CERISE_SYS_MMAN_H_
 #define _CERISE_SYS_MMAN_H_
 #include <sys/cdefs.h>
+#define __need_size_t
+#include <stddef.h>
 #include <sys/types.h>
 
 #define PROT_NONE 0
@@ -43,17 +45,17 @@
 __BEGIN_DECLS
 int mlockall(int);
 int munlockall(void);
-int mlock(const void *, __size_t);
-void *mmap(void *, __size_t, int, int, int, off_t);
-int mprotect(void *, __size_t, int);
-int msync(void *, __size_t, int);
-int munlock(const void *, __size_t);
-int munmap(void *, __size_t);
+int mlock(const void *, size_t);
+void *mmap(void *, size_t, int, int, int, off_t);
+int mprotect(void *, size_t, int);
+int msync(void *, size_t, int);
+int munlock(const void *, size_t);
+int munmap(void *, size_t);
 int shm_open(const char *, int, ...);
 int shm_unlink(const char *);
-int posix_madvise(void *, __size_t, int);
-int madvise(void *, __size_t, int);
-int mincore(const void *, __size_t, char *);
-int minherit(void *, __size_t, int);
+int posix_madvise(void *, size_t, int);
+int madvise(void *, size_t, int);
+int mincore(const void *, size_t, char *);
+int minherit(void *, size_t, int);
 __END_DECLS
 #endif

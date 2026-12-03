@@ -5,6 +5,7 @@
 #include <CoreFoundation/CFString.h>
 #include <CoreFoundation/CFDictionary.h>
 CF_EXTERN_C_BEGIN
+CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef CFStringRef CFErrorDomain CF_EXTENSIBLE_STRING_ENUM;
 typedef struct CF_BRIDGED_TYPE(NSError) __CFError *CFErrorRef;
@@ -28,5 +29,6 @@ CF_EXPORT CFStringRef CFErrorCopyDescription(CFErrorRef err) CF_RETURNS_RETAINED
 CF_EXPORT CFStringRef _Nullable CFErrorCopyFailureReason(CFErrorRef err) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef _Nullable CFErrorCopyRecoverySuggestion(CFErrorRef err) CF_RETURNS_RETAINED;
 CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END
 #endif

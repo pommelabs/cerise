@@ -3,6 +3,7 @@
 #define __COREFOUNDATION_CFSET__
 #include <CoreFoundation/CFBase.h>
 CF_EXTERN_C_BEGIN
+CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef const void *_Nullable (*CFSetRetainCallBack)(CFAllocatorRef _Nullable allocator, const void * _Nullable value);
 typedef void (*CFSetReleaseCallBack)(CFAllocatorRef _Nullable allocator, const void * _Nullable value);
@@ -36,5 +37,6 @@ CF_EXPORT void CFSetAddValue(CFMutableSetRef theSet, const void * _Nullable valu
 CF_EXPORT void CFSetRemoveValue(CFMutableSetRef theSet, const void * _Nullable value);
 CF_EXPORT void CFSetRemoveAllValues(CFMutableSetRef theSet);
 CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END
 #endif

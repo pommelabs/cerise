@@ -2,13 +2,15 @@
 #ifndef _CERISE_GLOB_H_
 #define _CERISE_GLOB_H_
 #include <sys/cdefs.h>
+#define __need_size_t
+#include <stddef.h>
 #include <sys/_types.h>
 struct dirent;
 struct stat;
 typedef struct {
-	__size_t gl_pathc;
+	size_t gl_pathc;
 	int gl_matchc;
-	__size_t gl_offs;
+	size_t gl_offs;
 	int gl_flags;
 	char **gl_pathv;
 	int (*gl_errfunc)(const char *, int);
