@@ -5,6 +5,7 @@ NS_ASSUME_NONNULL_BEGIN
 typedef NSString *UISceneSessionRole NS_TYPED_EXTENSIBLE_ENUM;
 UIKIT_EXTERN UISceneSessionRole const UIWindowSceneSessionRoleApplication;
 UIKIT_EXTERN UISceneSessionRole const UIWindowSceneSessionRoleExternalDisplayNonInteractive;
+UIKIT_EXTERN UISceneSessionRole const UIWindowSceneSessionRoleExternalDisplay API_DEPRECATED_WITH_REPLACEMENT("UIWindowSceneSessionRoleExternalDisplayNonInteractive", ios(13.0, 16.0));
 typedef NS_ENUM(NSInteger, UISceneActivationState) {
     UISceneActivationStateUnattached = -1,
     UISceneActivationStateForegroundActive = 0,

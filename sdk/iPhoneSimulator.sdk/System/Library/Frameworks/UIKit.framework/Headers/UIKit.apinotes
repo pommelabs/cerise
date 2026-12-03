@@ -198,6 +198,64 @@ Tags:
   SwiftName: UIView.SystemAnimation
 - Name: UIViewTintAdjustmentMode
   SwiftName: UIView.TintAdjustmentMode
+- Name: UITableViewSeparatorInsetReference
+  SwiftName: UITableView.SeparatorInsetReference
+- Name: UITableViewSelfSizingInvalidation
+  SwiftName: UITableView.SelfSizingInvalidation
+- Name: UITableViewCellDragState
+  SwiftName: UITableViewCell.DragState
+- Name: UIActivityCategory
+  SwiftName: UIActivity.Category
+- Name: UICollectionViewScrollPosition
+  SwiftName: UICollectionView.ScrollPosition
+- Name: UICollectionViewReorderingCadence
+  SwiftName: UICollectionView.ReorderingCadence
+- Name: UICollectionViewSelfSizingInvalidation
+  SwiftName: UICollectionView.SelfSizingInvalidation
+- Name: UICollectionViewDropIntent
+  SwiftName: UICollectionView.DropIntent
+- Name: UICollectionViewCellDragState
+  SwiftName: UICollectionViewCell.DragState
+- Name: UICollectionViewFlowLayoutSectionInsetReference
+  SwiftName: UICollectionViewFlowLayout.SectionInsetReference
+- Name: UICollectionElementCategory
+  SwiftName: UICollectionView.ElementCategory
+- Name: UICollectionViewScrollDirection
+  SwiftName: UICollectionView.ScrollDirection
+- Name: UICollectionUpdateAction
+  SwiftName: UICollectionViewUpdateItem.Action
+- Name: UIContextualActionStyle
+  SwiftName: UIContextualAction.Style
+- Name: UIDatePickerMode
+  SwiftName: UIDatePicker.Mode
+- Name: UIMenuControllerArrowDirection
+  SwiftName: UIMenuController.ArrowDirection
+- Name: UIPageControlInteractionState
+  SwiftName: UIPageControl.InteractionState
+- Name: UIPageControlBackgroundStyle
+  SwiftName: UIPageControl.BackgroundStyle
+- Name: UIPageControlDirection
+  SwiftName: UIPageControl.Direction
+- Name: UIPageViewControllerNavigationOrientation
+  SwiftName: UIPageViewController.NavigationOrientation
+- Name: UIPageViewControllerSpineLocation
+  SwiftName: UIPageViewController.SpineLocation
+- Name: UIPageViewControllerNavigationDirection
+  SwiftName: UIPageViewController.NavigationDirection
+- Name: UIPageViewControllerTransitionStyle
+  SwiftName: UIPageViewController.TransitionStyle
+- Name: UIProgressViewStyle
+  SwiftName: UIProgressView.Style
+- Name: UISegmentedControlStyle
+  SwiftName: UISegmentedControl.Style
+- Name: UISegmentedControlSegment
+  SwiftName: UISegmentedControl.Segment
+- Name: UIWebViewNavigationType
+  SwiftName: UIWebView.NavigationType
+- Name: UIWebPaginationMode
+  SwiftName: UIWebView.PaginationMode
+- Name: UIWebPaginationBreakingMode
+  SwiftName: UIWebView.PaginationBreakingMode
 Typedefs:
 - Name: NSTextEffectStyle
   SwiftName: NSAttributedString.TextEffectStyle
@@ -223,6 +281,18 @@ Typedefs:
   SwiftName: UIPasteboard.OptionsKey
 - Name: UISceneSessionRole
   SwiftName: UISceneSession.Role
+- Name: UIActivityType
+  SwiftName: UIActivity.ActivityType
+- Name: UINibOptionsKey
+  SwiftName: UINib.OptionsKey
+- Name: UIPageViewControllerOptionsKey
+  SwiftName: UIPageViewController.OptionsKey
+- Name: UIContextualActionHandler
+  SwiftName: UIContextualAction.Handler
+- Name: UIActivityViewControllerCompletionWithItemsHandler
+  SwiftName: UIActivityViewController.CompletionWithItemsHandler
+- Name: UIActivityViewControllerCompletionHandler
+  SwiftName: UIActivityViewController.CompletionHandler
 Globals:
 - Name: UIApplicationLaunchOptionsAnnotationKey
   SwiftName: annotation

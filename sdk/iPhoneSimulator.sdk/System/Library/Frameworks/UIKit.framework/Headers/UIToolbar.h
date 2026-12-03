@@ -20,6 +20,10 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readwrite, copy, nullable) UIToolbarAppearance *scrollEdgeAppearance UI_APPEARANCE_SELECTOR;
 @property (nonatomic, readwrite, copy, nullable) UIToolbarAppearance *compactScrollEdgeAppearance UI_APPEARANCE_SELECTOR;
 @property (nullable, nonatomic, weak) id<UIToolbarDelegate> delegate;
+- (void)setBackgroundImage:(nullable UIImage *)backgroundImage forToolbarPosition:(UIBarPosition)topOrBottom barMetrics:(UIBarMetrics)barMetrics UI_APPEARANCE_SELECTOR;
+- (nullable UIImage *)backgroundImageForToolbarPosition:(UIBarPosition)topOrBottom barMetrics:(UIBarMetrics)barMetrics UI_APPEARANCE_SELECTOR;
+- (void)setShadowImage:(nullable UIImage *)shadowImage forToolbarPosition:(UIBarPosition)topOrBottom UI_APPEARANCE_SELECTOR;
+- (nullable UIImage *)shadowImageForToolbarPosition:(UIBarPosition)topOrBottom UI_APPEARANCE_SELECTOR;
 @end
 NS_SWIFT_UI_ACTOR
 @protocol UIToolbarDelegate <UIBarPositioningDelegate>

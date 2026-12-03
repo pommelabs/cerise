@@ -3,6 +3,9 @@
 #import <UIKit/UIView.h>
 #import <UIKit/UIStringDrawing.h>
 #import <UIKit/UIGestureRecognizer.h>
+#import <UIKit/UIConfigurationState.h>
+#import <UIKit/UIListContentConfiguration.h>
+#import <UIKit/UIBackgroundConfiguration.h>
 NS_ASSUME_NONNULL_BEGIN
 @class UIImage, UIColor, UILabel, UIImageView, UIButton, UITableView;
 typedef NS_ENUM(NSInteger, UITableViewCellStyle) {
@@ -38,6 +41,11 @@ typedef NS_ENUM(NSInteger, UITableViewCellAccessoryType) {
     UITableViewCellAccessoryCheckmark = 3,
     UITableViewCellAccessoryDetailButton = 4,
 };
+typedef NS_ENUM(NSInteger, UITableViewCellDragState) {
+    UITableViewCellDragStateNone,
+    UITableViewCellDragStateLifting,
+    UITableViewCellDragStateDragging,
+} API_AVAILABLE(ios(11.0));
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UITableViewCell : UIView <NSCoding, UIGestureRecognizerDelegate>
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(nullable NSString *)reuseIdentifier NS_DESIGNATED_INITIALIZER;
@@ -65,5 +73,20 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) UIEdgeInsets separatorInset;
 @property (nonatomic, getter=isEditing) BOOL editing;
 - (void)setEditing:(BOOL)editing animated:(BOOL)animated;
+@property (nonatomic) UITableViewCellAccessoryType editingAccessoryType;
+@property (nonatomic, strong, nullable) UIView *editingAccessoryView;
+@property (nonatomic, readonly) BOOL showingDeleteConfirmation;
+@property (nonatomic) UITableViewCellFocusStyle focusStyle;
+@property (nonatomic, strong, nullable) UIView *multipleSelectionBackgroundView;
+@property (nonatomic) BOOL userInteractionEnabledWhileDragging API_AVAILABLE(ios(11.0));
+- (void)dragStateDidChange:(UITableViewCellDragState)dragState API_AVAILABLE(ios(11.0));
+@property (nonatomic, readonly) UICellConfigurationState *configurationState API_AVAILABLE(ios(14.0));
+- (void)setNeedsUpdateConfiguration API_AVAILABLE(ios(14.0));
+- (void)updateConfigurationUsingState:(UICellConfigurationState *)state API_AVAILABLE(ios(14.0));
+@property (nonatomic, copy, nullable) id<UIContentConfiguration> contentConfiguration API_AVAILABLE(ios(14.0));
+- (UIListContentConfiguration *)defaultContentConfiguration API_AVAILABLE(ios(14.0));
+@property (nonatomic) BOOL automaticallyUpdatesContentConfiguration API_AVAILABLE(ios(14.0));
+@property (nonatomic, copy, nullable) UIBackgroundConfiguration *backgroundConfiguration API_AVAILABLE(ios(14.0));
+@property (nonatomic) BOOL automaticallyUpdatesBackgroundConfiguration API_AVAILABLE(ios(14.0));
 @end
 NS_ASSUME_NONNULL_END
