@@ -7,12 +7,16 @@
 //! host overrides only what its platform's `std` gets wrong or lacks.
 //!
 //! The traits grow one area at a time as the runtime's direct calls move
-//! behind them: [`Environment`] first, then files, network, threads and
-//! memory, audio and the GPU. An app's display and input belong to the
+//! behind them: [`Environment`] and [`Files`] first, then network, threads
+//! and memory, audio and the GPU. An app's display and input belong to the
 //! app, not the host, so they are [`crate::env::Display`] and
 //! [`crate::env::Input`], given with each app's [`crate::env::Environment`].
 
+pub mod files;
+
 use std::path::PathBuf;
+
+pub use files::{Files, StdFiles};
 use std::sync::{Arc, OnceLock, RwLock};
 
 /// Everything the runtime needs from the machine it runs on.
@@ -20,6 +24,11 @@ pub trait Host: Send + Sync {
     /// Folders, settings and other facts about the host.
     fn environment(&self) -> &dyn Environment {
         &StdEnvironment
+    }
+
+    /// The file system.
+    fn files(&self) -> &dyn Files {
+        &StdFiles
     }
 }
 
@@ -72,21 +81,23 @@ pub struct StdEnvironment;
 
 impl Environment for StdEnvironment {}
 
-fn slot() -> &'static RwLock<Arc<dyn Host>> {
-    static HOST: OnceLock<RwLock<Arc<dyn Host>>> = OnceLock::new();
-    HOST.get_or_init(|| RwLock::new(Arc::new(StdHost)))
+fn slot() -> &'static RwLock<&'static dyn Host> {
+    static HOST: OnceLock<RwLock<&'static dyn Host>> = OnceLock::new();
+    HOST.get_or_init(|| RwLock::new(&StdHost))
 }
 
 /// Makes `host` the one the runtime asks from now on. Without a call the
 /// runtime uses [`StdHost`]. The host belongs to the whole host process, not
-/// to one app, so every app in the process shares it.
+/// to one app, so every app in the process shares it. It lives until the
+/// process ends, even if another host replaces it.
 pub fn install(host: Arc<dyn Host>) {
-    *slot().write().unwrap() = host;
+    let host: &'static Arc<dyn Host> = Box::leak(Box::new(host));
+    *slot().write().unwrap() = host.as_ref();
 }
 
 /// The installed host.
-pub fn current() -> Arc<dyn Host> {
-    slot().read().unwrap().clone()
+pub fn current() -> &'static dyn Host {
+    *slot().read().unwrap()
 }
 
 /// A setting from the installed host's environment.
@@ -97,6 +108,11 @@ pub fn setting(name: &str) -> Option<String> {
 /// Whether a switch setting is on in the installed host's environment.
 pub fn switch(name: &str) -> bool {
     current().environment().switch(name)
+}
+
+/// The installed host's file system.
+pub fn files() -> &'static dyn Files {
+    current().files()
 }
 
 #[cfg(test)]

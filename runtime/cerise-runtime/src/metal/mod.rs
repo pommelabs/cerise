@@ -610,7 +610,7 @@ fn device_methods() -> Vec<(&'static str, HostFn)> {
             clear_error(err);
             let path = objc::send(m, url, "path", &[])?;
             let bytes = foundation::string_value(path)
-                .and_then(|p| std::fs::read(p).ok())
+                .and_then(|p| crate::host::files().read(p.as_ref()).ok())
                 .unwrap_or_default();
             ret(m, new_library(&bytes))
         }),
@@ -618,7 +618,7 @@ fn device_methods() -> Vec<(&'static str, HostFn)> {
             let (path, err) = (m.x(2), m.x(3));
             clear_error(err);
             let bytes = foundation::string_value(path)
-                .and_then(|p| std::fs::read(p).ok())
+                .and_then(|p| crate::host::files().read(p.as_ref()).ok())
                 .unwrap_or_default();
             ret(m, new_library(&bytes))
         }),

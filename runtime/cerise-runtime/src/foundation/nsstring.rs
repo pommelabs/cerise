@@ -371,7 +371,10 @@ fn init_with_contents_of_file(m: &mut dyn Machine) -> Result<()> {
     } else {
         m.x(3)
     };
-    let s = std::fs::read(&path).ok().and_then(|b| decode(&b, enc));
+    let s = crate::host::files()
+        .read(path.as_ref())
+        .ok()
+        .and_then(|b| decode(&b, enc));
     if s.is_none() && m.x(4) != 0 {
         let e = super::error::error(m, super::error::COCOA_DOMAIN, 260, None)?;
         // SAFETY: an `NSError **`.

@@ -21,7 +21,7 @@ const FILE_SIZE: usize = 152;
 enum Kind {
     Log,
     Input,
-    File(std::fs::File),
+    File(Box<dyn crate::host::files::File>),
 }
 
 struct Stream {
@@ -320,21 +320,29 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
 fn fopen(m: &mut dyn Machine) -> Result<()> {
     // SAFETY: C strings.
     let (path, mode) = unsafe { (mem::cstr(m.x(0)), mem::cstr(m.x(1))) };
-    let mut options = std::fs::OpenOptions::new();
     let plus = mode.contains('+');
+    let mut options = crate::host::files::OpenOptions {
+        read: true,
+        write: plus,
+        ..Default::default()
+    };
     match mode.chars().next() {
-        Some('r') => options.read(true).write(plus),
-        Some('w') => options.write(true).read(plus).create(true).truncate(true),
-        Some('a') => options.append(true).read(plus).create(true),
+        Some('r') => {}
+        Some('w') => {
+            (options.read, options.write) = (plus, true);
+            (options.create, options.truncate) = (true, true);
+        }
+        Some('a') => {
+            (options.read, options.append, options.create) = (plus, true, true);
+            options.write = true;
+        }
         _ => {
             set_errno(22);
             return ret(m, 0);
         }
     };
-    if mode.contains('x') {
-        options.create_new(true);
-    }
-    match options.open(&path) {
+    options.create_new = mode.contains('x');
+    match crate::host::files().open(path.as_ref(), options) {
         Ok(file) => {
             let addr = mem::leak(FILE_SIZE);
             FILES.with(|fs| {
@@ -550,7 +558,10 @@ fn rewind(m: &mut dyn Machine) -> Result<()> {
 fn remove(m: &mut dyn Machine) -> Result<()> {
     // SAFETY: a C string.
     let path = unsafe { mem::cstr(m.x(0)) };
-    let ok = std::fs::remove_file(&path).is_ok() || std::fs::remove_dir(&path).is_ok();
+    let ok = {
+        let (files, path) = (crate::host::files(), path.as_ref());
+        files.remove_file(path).is_ok() || files.remove_dir(path).is_ok()
+    };
     if !ok {
         set_errno(ENOENT);
     }
@@ -560,7 +571,9 @@ fn remove(m: &mut dyn Machine) -> Result<()> {
 fn rename(m: &mut dyn Machine) -> Result<()> {
     // SAFETY: C strings.
     let (from, to) = unsafe { (mem::cstr(m.x(0)), mem::cstr(m.x(1))) };
-    let ok = std::fs::rename(from, to).is_ok();
+    let ok = crate::host::files()
+        .rename(from.as_ref(), to.as_ref())
+        .is_ok();
     if !ok {
         set_errno(ENOENT);
     }

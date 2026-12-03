@@ -456,7 +456,7 @@ impl Flight {
             }
             // The file is the app's only while the call lasts.
             if let Some(p) = file {
-                let _ = std::fs::remove_file(p);
+                let _ = crate::host::files().remove_file(p.as_ref());
             }
         } else if handler != 0 {
             let data = if error == 0 {
@@ -520,7 +520,7 @@ fn download_file(body: &[u8]) -> Option<String> {
         NEXT.fetch_add(1, Ordering::Relaxed)
     );
     let path = crate::host::current().environment().temp_dir().join(name);
-    std::fs::write(&path, body).ok()?;
+    crate::host::files().write(&path, body).ok()?;
     Some(path.to_string_lossy().into_owned())
 }
 
@@ -662,7 +662,8 @@ fn http_request(m: &mut dyn Machine, task: Id) -> Result<http::Request> {
     let body = if upload != 0 {
         Some(super::data::bytes_of(upload))
     } else {
-        string_value(props::get(task, "uploadFile")).map(|p| std::fs::read(p).unwrap_or_default())
+        string_value(props::get(task, "uploadFile"))
+            .map(|p| crate::host::files().read(p.as_ref()).unwrap_or_default())
     };
     request_from(m, req, config, body)
 }

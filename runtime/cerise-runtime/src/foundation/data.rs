@@ -93,7 +93,7 @@ fn check_range(sel: &str, loc: u64, len: u64, total: usize) -> Result<(usize, us
 
 /// Reads the file at `path`; on failure stores an NSError in `*err`.
 fn read_file(m: &mut dyn Machine, path: Option<String>, err: u64) -> Result<Option<Vec<u8>>> {
-    let r = path.map(std::fs::read);
+    let r = path.map(|p| crate::host::files().read(p.as_ref()));
     match r {
         Some(Ok(b)) => Ok(Some(b)),
         other => {
@@ -112,7 +112,7 @@ fn read_file(m: &mut dyn Machine, path: Option<String>, err: u64) -> Result<Opti
 }
 
 fn write_file(m: &mut dyn Machine, path: Option<String>, bytes: &[u8], err: u64) -> Result<bool> {
-    let ok = path.is_some_and(|p| std::fs::write(p, bytes).is_ok());
+    let ok = path.is_some_and(|p| crate::host::files().write(p.as_ref(), bytes).is_ok());
     if !ok && err != 0 {
         let e = super::error::error(m, super::error::COCOA_DOMAIN, 512, None)?;
         // SAFETY: an `NSError **`.

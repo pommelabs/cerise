@@ -29,7 +29,7 @@ fn catalog() -> Option<Rc<Car>> {
         c.borrow_mut()
             .get_or_insert_with(|| {
                 let path = env::with(|e| e.bundle_path.join("Assets.car"));
-                let data = std::fs::read(&path).ok()?;
+                let data = crate::host::files().read(&path).ok()?;
                 match Car::parse(&data) {
                     Ok(car) => Some(Rc::new(car)),
                     Err(e) => {

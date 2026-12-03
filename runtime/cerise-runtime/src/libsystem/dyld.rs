@@ -199,7 +199,7 @@ fn dlopen(m: &mut dyn Machine) -> Result<()> {
         None => {
             let loader = LOADER.with(|l| l.borrow().clone());
             let loaded = match loader {
-                Some(load) if std::path::Path::new(&path).is_file() => load(m, &path),
+                Some(load) if crate::host::files::is_file(path.as_ref()) => load(m, &path),
                 _ => None,
             };
             loaded.unwrap_or_else(|| {

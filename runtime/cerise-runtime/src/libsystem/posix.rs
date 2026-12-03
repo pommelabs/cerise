@@ -7,13 +7,14 @@
 //! private copy of the file.
 
 use std::collections::HashMap;
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::{Seek, SeekFrom, Write};
 use std::sync::Mutex;
 
 use cerise_abi::{HostFn, Machine, Result, Trap};
 
 use super::process::{set_errno, PAGE_SIZE};
 use super::{ret, ret_i};
+use crate::host::files::{Kind, OpenOptions, Stat};
 use crate::mem;
 
 const ENOENT: u64 = 2;
@@ -39,7 +40,7 @@ const KERN_SUCCESS: u64 = 0;
 const KERN_FAILURE: u64 = 5;
 
 struct Fd {
-    file: std::fs::File,
+    file: Box<dyn crate::host::files::File>,
     flags: u64,
     /// The path it was opened with, for `openat` and `fdopendir`.
     path: std::path::PathBuf,
@@ -298,7 +299,7 @@ fn exit(m: &mut dyn Machine) -> Result<()> {
 
 // ---- Descriptors -------------------------------------------------------------
 
-fn add_fd(file: std::fs::File, flags: u64, path: std::path::PathBuf) -> i32 {
+fn add_fd(file: Box<dyn crate::host::files::File>, flags: u64, path: std::path::PathBuf) -> i32 {
     let fd = super::stdio::allocate_fd();
     FDS.with(|t| t.lock().unwrap().insert(fd, Fd { file, flags, path }));
     fd
@@ -316,24 +317,17 @@ pub(super) fn fd_path(fd: i32) -> Option<std::path::PathBuf> {
 
 /// `open` of `path`, returning the new descriptor in `x0`.
 pub(super) fn open_path(m: &mut dyn Machine, path: &str, flags: u64) -> Result<()> {
-    let mut o = std::fs::OpenOptions::new();
     let access = flags & 3;
-    o.read(access != O_WRONLY)
-        .write(access == O_WRONLY || access == O_RDWR)
-        .append(flags & O_APPEND != 0)
-        .truncate(flags & O_TRUNC != 0);
-    if flags & O_CREAT != 0 {
-        if flags & O_EXCL != 0 {
-            o.create_new(true);
-        } else {
-            o.create(true);
-        }
-        // `create` needs write access in Rust's model.
-        if access == 0 {
-            o.write(true);
-        }
-    }
-    match o.open(path) {
+    let creates = flags & O_CREAT != 0;
+    let o = OpenOptions {
+        read: access != O_WRONLY,
+        write: access == O_WRONLY || access == O_RDWR,
+        append: flags & O_APPEND != 0,
+        truncate: flags & O_TRUNC != 0,
+        create: creates && flags & O_EXCL == 0,
+        create_new: creates && flags & O_EXCL != 0,
+    };
+    match crate::host::files().open(path.as_ref(), o) {
         Ok(f) => ret(m, add_fd(f, flags, path.into()) as u64),
         Err(e) => fail(m, errno_of(&e)),
     }
@@ -362,7 +356,7 @@ fn buffer<'a>(p: u64, n: usize) -> &'a mut [u8] {
     unsafe { std::slice::from_raw_parts_mut(p as *mut u8, n) }
 }
 
-fn read_full(f: &mut std::fs::File, buf: &mut [u8]) -> std::io::Result<u64> {
+fn read_full(f: &mut dyn crate::host::files::File, buf: &mut [u8]) -> std::io::Result<u64> {
     let mut n = 0;
     while n < buf.len() {
         match f.read(&mut buf[n..]) {
@@ -388,7 +382,7 @@ fn read(m: &mut dyn Machine) -> Result<()> {
             Err(e) => fail(m, super::socket::errno_of(&e)),
         };
     }
-    let r = with_fd(fd, |f| read_full(&mut f.file, buffer(p, n)));
+    let r = with_fd(fd, |f| read_full(&mut *f.file, buffer(p, n)));
     io_result(m, r)
 }
 
@@ -397,7 +391,7 @@ fn pread(m: &mut dyn Machine) -> Result<()> {
     let r = with_fd(fd, |f| {
         let here = f.file.stream_position()?;
         f.file.seek(SeekFrom::Start(off))?;
-        let r = read_full(&mut f.file, buffer(p, n));
+        let r = read_full(&mut *f.file, buffer(p, n));
         f.file.seek(SeekFrom::Start(here))?;
         r
     });
@@ -503,7 +497,7 @@ fn readv(m: &mut dyn Machine) -> Result<()> {
     let r = with_fd(fd, |f| {
         let mut total = 0;
         for (p, n) in iovecs(v, count) {
-            let got = read_full(&mut f.file, buffer(p, n))?;
+            let got = read_full(&mut *f.file, buffer(p, n))?;
             total += got;
             if (got as usize) < n {
                 break;
@@ -538,48 +532,22 @@ fn lseek(m: &mut dyn Machine) -> Result<()> {
 }
 
 /// Fills a Darwin arm64 `struct stat` (144 bytes).
-fn write_stat(p: u64, md: &std::fs::Metadata) {
+fn write_stat(p: u64, st: &Stat) {
     zero(p, 144);
-    let kind: u16 = if md.is_dir() {
-        0o040000
-    } else if md.file_type().is_symlink() {
-        0o120000
-    } else {
-        0o100000
+    let kind: u16 = match st.kind {
+        Kind::Directory => 0o040000,
+        Kind::Symlink => 0o120000,
+        Kind::File => 0o100000,
     };
-    #[cfg(unix)]
-    let (mode, ino, nlink, uid, gid, times) = {
-        use std::os::unix::fs::MetadataExt;
-        (
-            (md.mode() & 0o7777) as u16,
-            md.ino(),
-            md.nlink() as u16,
-            md.uid(),
-            md.gid(),
-            [
-                (md.atime(), md.atime_nsec()),
-                (md.mtime(), md.mtime_nsec()),
-                (md.ctime(), md.ctime_nsec()),
-            ],
-        )
-    };
-    #[cfg(not(unix))]
-    let (mode, ino, nlink, uid, gid, times) = {
-        let t = md
-            .modified()
-            .ok()
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map_or((0, 0), |d| (d.as_secs() as i64, d.subsec_nanos() as i64));
-        (0o644u16, 0u64, 1u16, 501u32, 501u32, [t, t, t])
-    };
-    let size = md.len();
+    let times = [st.accessed, st.modified, st.changed];
+    let size = st.len;
     // SAFETY: the caller passes a `struct stat *`.
     unsafe {
-        mem::write(p + 4, kind | mode);
-        mem::write(p + 6, nlink);
-        mem::write(p + 8, ino);
-        mem::write(p + 16, uid);
-        mem::write(p + 20, gid);
+        mem::write(p + 4, kind | st.mode);
+        mem::write(p + 6, st.links);
+        mem::write(p + 8, st.inode);
+        mem::write(p + 16, st.uid);
+        mem::write(p + 20, st.gid);
         for (i, (s, ns)) in times.iter().enumerate() {
             mem::write(p + 32 + i as u64 * 16, *s);
             mem::write(p + 40 + i as u64 * 16, *ns);
@@ -602,7 +570,7 @@ fn fstat(m: &mut dyn Machine) -> Result<()> {
         unsafe { mem::write(p + 4, 0o020620u16) };
         return ret(m, 0);
     }
-    match with_fd(fd, |f| f.file.metadata()) {
+    match with_fd(fd, |f| f.file.stat()) {
         Some(Ok(md)) => {
             write_stat(p, &md);
             ret(m, 0)
@@ -614,7 +582,7 @@ fn fstat(m: &mut dyn Machine) -> Result<()> {
 
 fn stat(m: &mut dyn Machine) -> Result<()> {
     let (path, p) = (path_arg(m, 0), m.x(1));
-    match std::fs::metadata(&path) {
+    match crate::host::files().stat(path.as_ref()) {
         Ok(md) => {
             write_stat(p, &md);
             ret(m, 0)
@@ -625,7 +593,7 @@ fn stat(m: &mut dyn Machine) -> Result<()> {
 
 fn access(m: &mut dyn Machine) -> Result<()> {
     let path = path_arg(m, 0);
-    match std::fs::metadata(&path) {
+    match crate::host::files().stat(path.as_ref()) {
         Ok(_) => ret(m, 0),
         Err(e) => fail(m, errno_of(&e)),
     }
@@ -683,9 +651,12 @@ fn ftruncate(m: &mut dyn Machine) -> Result<()> {
 
 fn truncate(m: &mut dyn Machine) -> Result<()> {
     let (path, len) = (path_arg(m, 0), m.x(1));
-    let r = std::fs::OpenOptions::new()
-        .write(true)
-        .open(&path)
+    let o = OpenOptions {
+        write: true,
+        ..OpenOptions::default()
+    };
+    let r = crate::host::files()
+        .open(path.as_ref(), o)
         .and_then(|f| f.set_len(len))
         .map(|_| 0);
     io_result(m, Some(r))
@@ -727,12 +698,13 @@ fn mkstemp(m: &mut dyn Machine) -> Result<()> {
             .map(|_| CHARS[super::process::random() as usize % CHARS.len()] as char)
             .collect();
         let candidate = format!("{stem}{suffix}");
-        match std::fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create_new(true)
-            .open(&candidate)
-        {
+        let o = OpenOptions {
+            read: true,
+            write: true,
+            create_new: true,
+            ..OpenOptions::default()
+        };
+        match crate::host::files().open(candidate.as_ref(), o) {
             Ok(f) => {
                 // SAFETY: the template is writable and the same length.
                 unsafe {
@@ -753,13 +725,9 @@ fn mkstemp(m: &mut dyn Machine) -> Result<()> {
 
 fn symlink(m: &mut dyn Machine) -> Result<()> {
     let (target, link) = (path_arg(m, 0), path_arg(m, 1));
-    #[cfg(unix)]
-    let r = std::os::unix::fs::symlink(target, link).map(|_| 0);
-    #[cfg(not(unix))]
-    let r: std::io::Result<u64> = {
-        let _ = (target, link);
-        Err(std::io::ErrorKind::Unsupported.into())
-    };
+    let r = crate::host::files()
+        .symlink(target.as_ref(), link.as_ref())
+        .map(|_| 0);
     io_result(m, Some(r))
 }
 
@@ -818,7 +786,7 @@ fn fill_from_file(fd: i32, off: u64, p: u64, len: usize) -> Option<std::io::Resu
     with_fd(fd, |f| {
         let here = f.file.stream_position()?;
         f.file.seek(SeekFrom::Start(off))?;
-        let r = read_full(&mut f.file, buffer(p, len));
+        let r = read_full(&mut *f.file, buffer(p, len));
         f.file.seek(SeekFrom::Start(here))?;
         r
     })
