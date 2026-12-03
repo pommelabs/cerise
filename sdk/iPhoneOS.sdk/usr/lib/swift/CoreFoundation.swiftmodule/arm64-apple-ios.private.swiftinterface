@@ -5,6 +5,7 @@
 @_exported import CoreFoundation
 import Swift
 import _Concurrency
+import _StringProcessing
 import _SwiftConcurrencyShims
 @available(iOS 8.0, *)
 @_originallyDefinedIn(module: "CoreGraphics", iOS 14.0)

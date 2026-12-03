@@ -5,6 +5,7 @@
 import Foundation
 import Swift
 import _Concurrency
+import _StringProcessing
 import _SwiftConcurrencyShims
 @available(iOS 17.0, *)
 public struct ColorResource : Swift::Hashable, Swift::Sendable {

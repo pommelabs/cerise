@@ -8,6 +8,7 @@ import Swift
 @_exported import SwiftUICore
 @_exported import UIKit
 import _Concurrency
+import _StringProcessing
 import _SwiftConcurrencyShims
 @available(iOS 13.0, *)
 extension SwiftUICore::View {

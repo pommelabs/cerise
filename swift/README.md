@@ -28,6 +28,12 @@ in, so people who build apps never need to run it.
   symbols that `swiftc -emit-tbd` lists with the runtime's C entry points
   (`swift_retain`, `swift_allocObject`, ...), which `swift/tools/runtime_syms.py`
   reads from the runtime's sources.
+
+  `_StringProcessing` (regex literals and `Regex`) and `RegexBuilder` come
+  from swift-experimental-string-processing at the same tag, as the Swift
+  project builds them into the standard library. Their private dependency,
+  `_RegexParser`, is compiled for the build only: `_StringProcessing`
+  imports it internally, so it is not in the SDK.
 - **The overlays** (`ObjectiveC`, `CoreGraphics`, `Dispatch`, `os`, `Foundation`, `UIKit`) are written here, in
   `swift/overlays/<Module>/`. Their declarations follow the overlays that the
   Swift project published as open source until Swift 5.2
@@ -146,7 +152,8 @@ cerise implements as host code (`runtime/cerise-runtime/src/libsystem/`).
 ## Not here yet
 
 - `libswiftSwiftOnoneSupport.dylib`, which apps built with `-Onone` (Debug)
-  link, isn't in the system root yet, and neither is `_Concurrency`.
+  link, isn't in the system root yet, and neither are `_Concurrency`,
+  `_StringProcessing` and `RegexBuilder`.
 
 - The overlays cover what conformance apps use so far: `ObjCBool`,
   `Selector`, `NSObject`'s `Equatable` and `Hashable` conformances,
@@ -157,7 +164,7 @@ cerise implements as host code (`runtime/cerise-runtime/src/libsystem/`).
 - SwiftUI, SwiftUICore and DeveloperToolsSupport are interfaces only: the
   system root has no libraries for them yet, so SwiftUI apps build but don't
   run in pomme.
-- No `Darwin` overlay, and no `_StringProcessing` (regex literals).
+- No `Darwin` overlay.
 - No back-deployment libraries (`libswiftCompatibility56.a` and others),
   which the Swift driver links for deployment targets before iOS 15.4. Builds
   must pass `-runtime-compatibility-version none` for now, so apps run on

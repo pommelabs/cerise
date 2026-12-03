@@ -6,6 +6,7 @@ import Darwin
 @_exported import Dispatch
 import Swift
 import _Concurrency
+import _StringProcessing
 import _SwiftConcurrencyShims
 public struct DispatchWorkItemFlags : Swift::OptionSet, Swift::RawRepresentable {
   public let rawValue: Swift::UInt

@@ -8,6 +8,7 @@ import Dispatch
 @_exported import Foundation
 import Swift
 import _Concurrency
+import _StringProcessing
 import _SwiftConcurrencyShims
 @usableFromInline
 internal func _cerisePlaceholder(_ function: Swift::StaticString = #function) -> Swift::Never

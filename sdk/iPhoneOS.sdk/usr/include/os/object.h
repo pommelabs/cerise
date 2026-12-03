@@ -188,6 +188,19 @@
 #define OS_OBJECT_DECL_SUBCLASS_SWIFT(name, super) \
 		OS_EXPORT OS_OBJECT_OBJC_RUNTIME_VISIBLE \
 		OS_OBJECT_DECL_IMPL_CLASS(name, OS_OBJECT_CLASS(super))
+// Objects that are safe to share between threads, which Swift imports as
+// Sendable (DispatchQueue, DispatchGroup, ...).
+#if __has_attribute(swift_attr)
+#define OS_OBJECT_SWIFT_SENDABLE __attribute__((swift_attr("@Sendable")))
+#else
+#define OS_OBJECT_SWIFT_SENDABLE
+#endif
+#define OS_OBJECT_DECL_SENDABLE_SWIFT(name) \
+		OS_EXPORT OS_OBJECT_OBJC_RUNTIME_VISIBLE OS_OBJECT_SWIFT_SENDABLE \
+		OS_OBJECT_DECL_IMPL_CLASS(name, NSObject)
+#define OS_OBJECT_DECL_SENDABLE_SUBCLASS_SWIFT(name, super) \
+		OS_EXPORT OS_OBJECT_OBJC_RUNTIME_VISIBLE OS_OBJECT_SWIFT_SENDABLE \
+		OS_OBJECT_DECL_IMPL_CLASS(name, OS_OBJECT_CLASS(super))
 OS_EXPORT OS_OBJECT_OBJC_RUNTIME_VISIBLE
 OS_OBJECT_DECL_BASE(object, NSObject);
 #endif // OS_OBJECT_SWIFT3
