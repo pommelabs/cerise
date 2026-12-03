@@ -911,7 +911,7 @@ pub(crate) fn forward(m: &mut dyn Machine, recv: Id, sel: Sel) -> Result<()> {
     // A debugging aid for bringing up an app: with
     // CERISE_LENIENT_SELECTORS set, log the selector and return nil/0, so
     // one run lists every missing method instead of stopping at the first.
-    if std::env::var_os("CERISE_LENIENT_SELECTORS").is_some() {
+    if crate::host::switch("CERISE_LENIENT_SELECTORS") {
         crate::env::log(&format!("cerise: lenient: {reason}"));
         m.set_x(0, 0);
         m.set_x(1, 0);

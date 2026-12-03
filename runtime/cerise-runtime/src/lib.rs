@@ -26,6 +26,7 @@ pub mod env;
 pub mod exports;
 pub mod foundation;
 pub mod graphics;
+pub mod host;
 pub mod libsystem;
 pub mod mem;
 pub mod metal;

@@ -37,7 +37,7 @@ fn ret(m: &mut dyn Machine, v: u64) -> Result<()> {
 /// Logs Metal calls and draws when `CERISE_TRACE_METAL` is set.
 pub(crate) fn tracing() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("CERISE_TRACE_METAL").is_some())
+    *ON.get_or_init(|| crate::host::switch("CERISE_TRACE_METAL"))
 }
 
 macro_rules! trace {
