@@ -82,6 +82,9 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)setNeedsUserInterfaceAppearanceUpdate;
 @property (nonatomic) UIUserInterfaceStyle overrideUserInterfaceStyle;
 @end
+@interface UIViewController (NSExtensionAdditions) <NSExtensionRequestHandling>
+@property (nullable, nonatomic, readonly, strong) NSExtensionContext *extensionContext API_AVAILABLE(ios(8.0));
+@end
 @interface UIViewController (UIViewControllerRotation)
 @property (nonatomic, readonly) BOOL shouldAutorotate;
 @property (nonatomic, readonly) UIInterfaceOrientationMask supportedInterfaceOrientations;

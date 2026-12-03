@@ -37,7 +37,7 @@ OBJC_ROOT_CLASS
 }
 + (void)load;
 + (void)initialize;
-- (instancetype _Nonnull)init;
+- (instancetype)init;
 + (instancetype _Nonnull)new;
 + (instancetype _Nonnull)alloc;
 - (void)dealloc;

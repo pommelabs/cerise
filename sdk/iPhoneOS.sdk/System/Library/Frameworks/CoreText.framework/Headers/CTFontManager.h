@@ -14,6 +14,8 @@ typedef CF_ENUM(uint32_t, CTFontManagerScope) {
 };
 CT_EXPORT bool CTFontManagerRegisterFontsForURL(CFURLRef fontURL, CTFontManagerScope scope, CFErrorRef _Nullable * _Nullable error);
 CT_EXPORT bool CTFontManagerUnregisterFontsForURL(CFURLRef fontURL, CTFontManagerScope scope, CFErrorRef _Nullable * _Nullable error);
+CT_EXPORT bool CTFontManagerRegisterGraphicsFont(CGFontRef font, CFErrorRef _Nullable * _Nullable error);
+CT_EXPORT bool CTFontManagerUnregisterGraphicsFont(CGFontRef font, CFErrorRef _Nullable * _Nullable error);
 
 CT_EXPORT const CFStringRef kCTFontManagerErrorDomain;
 CT_EXPORT const CFStringRef kCTFontManagerErrorFontURLsKey;
