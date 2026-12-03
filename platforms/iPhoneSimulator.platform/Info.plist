@@ -21,12 +21,18 @@
 	</dict>
 	<key>DefaultProperties</key>
 	<dict>
+		<key>COMPRESS_PNG_FILES</key>
+		<string>YES</string>
 		<key>DEFAULT_COMPILER</key>
 		<string>com.apple.compilers.llvm.clang.1_0</string>
 		<key>DEPLOYMENT_TARGET_SETTING_NAME</key>
 		<string>IPHONEOS_DEPLOYMENT_TARGET</string>
 		<key>PLATFORM_NAME</key>
 		<string>iphonesimulator</string>
+		<key>STRINGS_FILE_OUTPUT_ENCODING</key>
+		<string>binary</string>
+		<key>STRIP_PNG_TEXT</key>
+		<string>YES</string>
 	</dict>
 	<key>Description</key>
 	<string>iOS Simulator</string>
