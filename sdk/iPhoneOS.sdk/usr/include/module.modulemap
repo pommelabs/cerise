@@ -100,6 +100,10 @@ module _c_libgen [system] [extern_c] {
   header "libgen.h"
   export *
 }
+module _c_libkern_OSAtomic [system] [extern_c] {
+  header "libkern/OSAtomic.h"
+  export *
+}
 module _c_libkern_OSByteOrder [system] [extern_c] {
   header "libkern/OSByteOrder.h"
   export *

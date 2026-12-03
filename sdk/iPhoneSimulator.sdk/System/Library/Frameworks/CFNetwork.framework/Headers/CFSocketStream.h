@@ -1,0 +1,49 @@
+/* cerise: socket streams and their TLS settings. */
+#ifndef _CERISE_CFSOCKETSTREAM_H_
+#define _CERISE_CFSOCKETSTREAM_H_
+#include <CoreFoundation/CoreFoundation.h>
+#include <CFNetwork/CFNetworkDefs.h>
+CF_EXTERN_C_BEGIN
+CF_ASSUME_NONNULL_BEGIN
+CFN_EXPORT const CFStringRef kCFStreamPropertySSLPeerTrust;
+CFN_EXPORT const CFStringRef kCFStreamSSLValidatesCertificateChain;
+CFN_EXPORT const CFStringRef kCFStreamPropertySSLSettings;
+CFN_EXPORT const CFStringRef kCFStreamSSLLevel;
+CFN_EXPORT const CFStringRef kCFStreamSSLPeerName;
+CFN_EXPORT const CFStringRef kCFStreamSSLCertificates;
+CFN_EXPORT const CFStringRef kCFStreamSSLIsServer;
+CFN_EXPORT const CFStringRef kCFStreamNetworkServiceType;
+CFN_EXPORT const CFStringRef kCFStreamNetworkServiceTypeVideo;
+CFN_EXPORT const CFStringRef kCFStreamNetworkServiceTypeVoice;
+CFN_EXPORT const CFStringRef kCFStreamNetworkServiceTypeBackground;
+CFN_EXPORT const CFStringRef kCFStreamNetworkServiceTypeResponsiveData;
+CFN_EXPORT const CFStringRef kCFStreamNetworkServiceTypeCallSignaling;
+CFN_EXPORT const CFStringRef kCFStreamNetworkServiceTypeAVStreaming;
+CFN_EXPORT const CFStringRef kCFStreamNetworkServiceTypeResponsiveAV;
+CFN_EXPORT const CFStringRef kCFStreamNetworkServiceTypeVoIP;
+CFN_EXPORT const CFStringRef kCFStreamPropertyNoCellular;
+CFN_EXPORT const CFStringRef kCFStreamPropertyConnectionIsCellular;
+CFN_EXPORT const CFStringRef kCFStreamPropertyAllowExpensiveNetworkAccess;
+CFN_EXPORT const CFStringRef kCFStreamPropertyConnectionIsExpensive;
+CFN_EXPORT const CFStringRef kCFStreamPropertyAllowConstrainedNetworkAccess;
+CFN_EXPORT const CFStringRef kCFStreamPropertyConnectionIsConstrained;
+CFN_EXPORT const int kCFStreamErrorDomainSOCKS;
+CFN_EXPORT const CFStringRef kCFStreamPropertySOCKSProxy;
+CFN_EXPORT const CFStringRef kCFStreamPropertySOCKSProxyHost;
+CFN_EXPORT const CFStringRef kCFStreamPropertySOCKSProxyPort;
+CFN_EXPORT const CFStringRef kCFStreamPropertySOCKSVersion;
+CFN_EXPORT const CFStringRef kCFStreamSocketSOCKSVersion4;
+CFN_EXPORT const CFStringRef kCFStreamSocketSOCKSVersion5;
+CFN_EXPORT const CFStringRef kCFStreamPropertySOCKSUser;
+CFN_EXPORT const CFStringRef kCFStreamPropertySOCKSPassword;
+CFN_EXPORT const int kCFStreamErrorDomainSSL;
+CFN_EXPORT const CFStringRef kCFStreamPropertySocketSecurityLevel;
+CFN_EXPORT const CFStringRef kCFStreamSocketSecurityLevelNone;
+CFN_EXPORT const CFStringRef kCFStreamSocketSecurityLevelSSLv2;
+CFN_EXPORT const CFStringRef kCFStreamSocketSecurityLevelSSLv3;
+CFN_EXPORT const CFStringRef kCFStreamSocketSecurityLevelTLSv1;
+CFN_EXPORT const CFStringRef kCFStreamSocketSecurityLevelNegotiatedSSL;
+CFN_EXPORT void CFStreamCreatePairWithSocketToHost(CFAllocatorRef _Nullable alloc, CFStringRef host, UInt32 port, CFReadStreamRef _Nullable * _Nullable readStream, CFWriteStreamRef _Nullable * _Nullable writeStream);
+CF_ASSUME_NONNULL_END
+CF_EXTERN_C_END
+#endif

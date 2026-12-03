@@ -9,6 +9,9 @@ FOUNDATION_EXPORT NSString * const NSURLAuthenticationMethodHTTPBasic;
 FOUNDATION_EXPORT NSString * const NSURLAuthenticationMethodHTTPDigest;
 FOUNDATION_EXPORT NSString * const NSURLAuthenticationMethodClientCertificate;
 FOUNDATION_EXPORT NSString * const NSURLAuthenticationMethodServerTrust;
+FOUNDATION_EXPORT NSString * const NSURLAuthenticationMethodHTMLForm;
+FOUNDATION_EXPORT NSString * const NSURLAuthenticationMethodNTLM;
+FOUNDATION_EXPORT NSString * const NSURLAuthenticationMethodNegotiate;
 @interface NSURLProtectionSpace : NSObject <NSSecureCoding, NSCopying>
 - (instancetype)initWithHost:(NSString *)host port:(NSInteger)port protocol:(nullable NSString *)protocol realm:(nullable NSString *)realm authenticationMethod:(nullable NSString *)authenticationMethod;
 @property (nullable, readonly, copy) NSString *realm;
