@@ -7,6 +7,7 @@
 #include <TargetConditionals.h>
 #include <alloca.h>
 #include <arpa/inet.h>
+#include <asl.h>
 #include <copyfile.h>
 #include <crt_externs.h>
 #include <ctype.h>
@@ -35,8 +36,10 @@
 #include <mach-o/stab.h>
 #include <mach/boolean.h>
 #include <mach/clock_types.h>
+#include <mach/host_info.h>
 #include <mach/kern_return.h>
 #include <mach/mach.h>
+#include <mach/mach_host.h>
 #include <mach/mach_time.h>
 #include <mach/mach_types.h>
 #include <mach/machine.h>
@@ -70,6 +73,7 @@
 #include <sys/_types.h>
 #include <sys/_types/_mach_port_t.h>
 #include <sys/_types/_mbstate_t.h>
+#include <sys/attr.h>
 #include <sys/cdefs.h>
 #include <sys/errno.h>
 #include <sys/fcntl.h>

@@ -1,6 +1,8 @@
 /* cerise: UIDocumentPickerViewController. A subset: the picker class, its
    delegate and its options. The UTType-based initializers are left out:
-   cerise has no Objective-C UniformTypeIdentifiers. */
+   cerise has no Objective-C UniformTypeIdentifiers. The UIKit Swift overlay
+   (Documents.swift) gives Swift code init(forOpeningContentTypes:asCopy:)
+   over the identifier-based initializer. */
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKitDefines.h>
 #import <UIKit/UIViewController.h>
@@ -23,6 +25,12 @@ NS_SWIFT_UI_ACTOR
 
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIDocumentPickerViewController : UIViewController
+- (instancetype)initWithDocumentTypes:(NSArray<NSString *> *)allowedUTIs inMode:(UIDocumentPickerMode)mode NS_DESIGNATED_INITIALIZER API_DEPRECATED("Use initForOpeningContentTypes:asCopy:", ios(8.0, 14.0));
+- (instancetype)initWithURL:(NSURL *)url inMode:(UIDocumentPickerMode)mode NS_DESIGNATED_INITIALIZER API_DEPRECATED("Use initForExportingURLs:asCopy:", ios(8.0, 14.0));
+- (instancetype)initWithURLs:(NSArray<NSURL *> *)urls inMode:(UIDocumentPickerMode)mode NS_DESIGNATED_INITIALIZER API_DEPRECATED("Use initForExportingURLs:asCopy:", ios(11.0, 14.0));
+- (instancetype)initForExportingURLs:(NSArray<NSURL *> *)urls asCopy:(BOOL)asCopy NS_DESIGNATED_INITIALIZER API_AVAILABLE(ios(14.0));
+- (instancetype)initForExportingURLs:(NSArray<NSURL *> *)urls API_AVAILABLE(ios(14.0));
+- (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 @property (nullable, nonatomic, weak) id<UIDocumentPickerDelegate> delegate;
 @property (nonatomic, assign, readonly) UIDocumentPickerMode documentPickerMode;
 @property (nonatomic, assign) BOOL allowsMultipleSelection;

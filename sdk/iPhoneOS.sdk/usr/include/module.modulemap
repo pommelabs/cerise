@@ -32,6 +32,10 @@ module _c_arpa_inet [system] [extern_c] {
   header "arpa/inet.h"
   export *
 }
+module _c_asl [system] [extern_c] {
+  header "asl.h"
+  export *
+}
 module _c_assert [system] [extern_c] {
   textual header "assert.h"
   export *
@@ -136,12 +140,20 @@ module _c_mach_clock_types [system] [extern_c] {
   header "mach/clock_types.h"
   export *
 }
+module _c_mach_host_info [system] [extern_c] {
+  header "mach/host_info.h"
+  export *
+}
 module _c_mach_kern_return [system] [extern_c] {
   header "mach/kern_return.h"
   export *
 }
 module _c_mach_mach [system] [extern_c] {
   header "mach/mach.h"
+  export *
+}
+module _c_mach_mach_host [system] [extern_c] {
+  header "mach/mach_host.h"
   export *
 }
 module _c_mach_mach_time [system] [extern_c] {
@@ -274,6 +286,10 @@ module _c_sys__types__mach_port_t [system] [extern_c] {
 }
 module _c_sys__types__mbstate_t [system] [extern_c] {
   header "sys/_types/_mbstate_t.h"
+  export *
+}
+module _c_sys_attr [system] [extern_c] {
+  header "sys/attr.h"
   export *
 }
 module _c_sys_cdefs [system] [extern_c] {

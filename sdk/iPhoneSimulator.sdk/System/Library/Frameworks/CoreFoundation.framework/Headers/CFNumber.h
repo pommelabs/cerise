@@ -6,8 +6,8 @@ CF_EXTERN_C_BEGIN
 CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef const struct CF_BRIDGED_TYPE(NSNumber) __CFBoolean *CFBooleanRef;
-CF_EXPORT const CFBooleanRef kCFBooleanTrue;
-CF_EXPORT const CFBooleanRef kCFBooleanFalse;
+CF_EXPORT const CFBooleanRef _Null_unspecified kCFBooleanTrue;
+CF_EXPORT const CFBooleanRef _Null_unspecified kCFBooleanFalse;
 CF_EXPORT CFTypeID CFBooleanGetTypeID(void);
 CF_EXPORT Boolean CFBooleanGetValue(CFBooleanRef boolean);
 typedef CF_ENUM(CFIndex, CFNumberType) {
