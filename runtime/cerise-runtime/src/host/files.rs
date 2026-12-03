@@ -35,7 +35,64 @@ impl OpenOptions {
             .truncate(self.truncate)
             .create(self.create)
             .create_new(self.create_new);
+        #[cfg(windows)]
+        if self.append {
+            // Windows' append-only handles can't be truncated or written
+            // anywhere but the end, and `ftruncate` on an `O_APPEND` file
+            // works on Darwin. Open for writing and append in
+            // [`AppendFile`] instead.
+            use std::os::windows::fs::OpenOptionsExt;
+            const GENERIC_READ: u32 = 0x8000_0000;
+            const GENERIC_WRITE: u32 = 0x4000_0000;
+            o.append(false).write(true).access_mode(if self.read {
+                GENERIC_READ | GENERIC_WRITE
+            } else {
+                GENERIC_WRITE
+            });
+        }
         o
+    }
+}
+
+/// A file opened with `O_APPEND` on Windows: every write goes to the end.
+#[cfg(windows)]
+struct AppendFile(std::fs::File);
+
+#[cfg(windows)]
+impl Read for AppendFile {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.0.read(buf)
+    }
+}
+
+#[cfg(windows)]
+impl Write for AppendFile {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.0.seek(io::SeekFrom::End(0))?;
+        self.0.write(buf)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.0.flush()
+    }
+}
+
+#[cfg(windows)]
+impl Seek for AppendFile {
+    fn seek(&mut self, pos: io::SeekFrom) -> io::Result<u64> {
+        self.0.seek(pos)
+    }
+}
+
+#[cfg(windows)]
+impl File for AppendFile {
+    fn stat(&self) -> io::Result<Stat> {
+        File::stat(&self.0)
+    }
+    fn set_len(&self, len: u64) -> io::Result<()> {
+        self.0.set_len(len)
+    }
+    fn try_clone(&self) -> io::Result<Box<dyn File>> {
+        Ok(Box::new(AppendFile(self.0.try_clone()?)))
     }
 }
 
@@ -151,6 +208,10 @@ impl File for std::fs::File {
 /// The file system, as the runtime uses it.
 pub trait Files: Send + Sync {
     fn open(&self, path: &Path, options: OpenOptions) -> io::Result<Box<dyn File>> {
+        #[cfg(windows)]
+        if options.append {
+            return Ok(Box::new(AppendFile(options.std().open(to_host(path))?)));
+        }
         Ok(Box::new(options.std().open(to_host(path))?))
     }
     /// What a path names, following symlinks.
