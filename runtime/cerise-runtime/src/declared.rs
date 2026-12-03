@@ -84,6 +84,8 @@ const CLASSES: &[(&str, &str)] = &[
     ("NSLayoutManager", "NSObject"),
     ("NSTextStorage", "NSMutableAttributedString"),
     ("NSLayoutConstraint", "NSObject"),
+    // UniformTypeIdentifiers
+    ("UTType", "NSObject"),
     // QuartzCore
     ("CALayer", "NSObject"),
     ("CAGradientLayer", "CALayer"),

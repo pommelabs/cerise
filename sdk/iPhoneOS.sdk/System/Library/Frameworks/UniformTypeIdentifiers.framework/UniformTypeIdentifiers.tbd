@@ -1,0 +1,23 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios ]
+install-name:    '/System/Library/Frameworks/UniformTypeIdentifiers.framework/UniformTypeIdentifiers'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios ]
+    symbols:         [ _UTTagClassFilenameExtension, _UTTagClassMIMEType, _UTTypeAIFF, _UTTypeAVI,
+                       _UTTypeAliasFile, _UTTypeApplication, _UTTypeApplicationBundle, _UTTypeArchive,
+                       _UTTypeAudio, _UTTypeAudiovisualContent, _UTTypeBMP, _UTTypeBundle, _UTTypeCalendarEvent,
+                       _UTTypeCommaSeparatedText, _UTTypeCompositeContent, _UTTypeContent, _UTTypeData,
+                       _UTTypeDatabase, _UTTypeDirectory, _UTTypeExecutable, _UTTypeFileURL, _UTTypeFolder,
+                       _UTTypeFont, _UTTypeGIF, _UTTypeGZIP, _UTTypeHEIC, _UTTypeHEIF, _UTTypeHTML,
+                       _UTTypeICO, _UTTypeImage, _UTTypeItem, _UTTypeJPEG, _UTTypeJSON, _UTTypeJavaScript,
+                       _UTTypeLog, _UTTypeMP3, _UTTypeMPEG, _UTTypeMPEG4Audio, _UTTypeMPEG4Movie,
+                       _UTTypeMovie, _UTTypePDF, _UTTypePNG, _UTTypePackage, _UTTypePlainText, _UTTypePresentation,
+                       _UTTypePropertyList, _UTTypeQuickTimeMovie, _UTTypeRTF, _UTTypeSVG, _UTTypeScript,
+                       _UTTypeShellScript, _UTTypeSourceCode, _UTTypeSpreadsheet, _UTTypeSwiftSource,
+                       _UTTypeSymbolicLink, _UTTypeTIFF, _UTTypeText, _UTTypeURL, _UTTypeUTF16PlainText,
+                       _UTTypeUTF8PlainText, _UTTypeUnixExecutable, _UTTypeVCard, _UTTypeVideo,
+                       _UTTypeVolume, _UTTypeWAV, _UTTypeWebP, _UTTypeXML, _UTTypeYAML, _UTTypeZIP ]
+    objc-classes:    [ UTType ]
+...

@@ -81,6 +81,9 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
   `UIControl.State` and `UIBarButtonItem.Style`, attribute keys such as
   `NSAttributedString.Key.font`, and `CGRect` members such as `width` and
   `union`)
+- UniformTypeIdentifiers for Objective-C (`UTType`, its common types such
+  as `UTTypeMovie`, and the document picker's `initForOpeningContentTypes:`),
+  which VLC uses; Swift code keeps the overlay's `UTType` value type
 
 The surface grows as apps in `pommelabs/conformance` hit gaps.
 
