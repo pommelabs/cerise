@@ -680,9 +680,6 @@ pub fn current_frame() -> Frame {
     }
 }
 
-/// The display refreshes at 60 Hz.
-const REFRESH: std::time::Duration = std::time::Duration::from_nanos(16_666_667);
-
 /// One turn of the main run loop: it runs until `refresh`, then the screen
 /// is laid out and drawn. Returns what the front end wants next.
 pub fn run_loop_turn(m: &mut dyn Machine, refresh: std::time::Instant) -> Result<Control> {
@@ -777,7 +774,7 @@ pub(crate) fn ui_application_main(m: &mut dyn Machine) -> Result<()> {
             Control::Continue => {}
             Control::Exit(code) => return Err(Trap::Exit(code)),
         }
-        refresh = (refresh + REFRESH).max(std::time::Instant::now());
+        refresh = (refresh + env::refresh_interval()).max(std::time::Instant::now());
     }
 }
 

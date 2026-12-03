@@ -1,7 +1,8 @@
 //! What the host (pomme) tells the runtime about the device and the app, and
 //! how the runtime hands frames back to it.
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use crate::graphics::Frame;
 
@@ -44,7 +45,31 @@ pub struct Touch {
     pub y: f64,
 }
 
-/// The part of pomme that shows frames and supplies input.
+/// Where the app's frames go: a desktop window, a canvas in a browser page,
+/// a video stream, or a test that keeps them.
+pub trait Display: Send {
+    /// Called once per run-loop turn with what the screen should show.
+    fn present(&mut self, frame: &Frame) -> Control;
+    /// How long one refresh of the screen lasts. UIKit draws once per
+    /// refresh and runs the app's timers and queues in between.
+    fn refresh_interval(&self) -> Duration {
+        Duration::from_nanos(16_666_667)
+    }
+}
+
+/// Where the app's input comes from: a person at a window, a test script,
+/// or a remote viewer.
+pub trait Input: Send {
+    /// Called once per run-loop turn, before layout, for the touches that
+    /// changed since the last turn, in order.
+    fn touches(&mut self) -> Vec<Touch> {
+        Vec::new()
+    }
+}
+
+/// A display, input and log in one, as front ends were written before
+/// [`Display`] and [`Input`] existed. Pass one to
+/// [`Environment::with_front_end`]; new front ends implement the two traits.
 pub trait FrontEnd: Send {
     /// Called once per run-loop turn with what the screen should show.
     fn frame(&mut self, frame: &Frame) -> Control;
@@ -59,12 +84,56 @@ pub trait FrontEnd: Send {
     }
 }
 
+/// Receives the app's `NSLog` and standard output, and runtime warnings.
+pub type Log = Box<dyn FnMut(&str) + Send>;
+
 pub struct Environment {
     pub device: Device,
     /// The app's Info.plist.
     pub info: plist::Dictionary,
     pub bundle_path: std::path::PathBuf,
-    pub front_end: Box<dyn FrontEnd>,
+    pub display: Box<dyn Display>,
+    pub input: Box<dyn Input>,
+    /// Where this app's log lines go. Without one they go to the host's
+    /// [`crate::host::Environment::log`].
+    pub log: Option<Log>,
+}
+
+impl Environment {
+    /// An environment whose display, input and log are one [`FrontEnd`].
+    pub fn with_front_end(
+        device: Device,
+        info: plist::Dictionary,
+        bundle_path: std::path::PathBuf,
+        front_end: Box<dyn FrontEnd>,
+    ) -> Environment {
+        let shared = Shared(Arc::new(Mutex::new(front_end)));
+        let log = shared.clone();
+        Environment {
+            device,
+            info,
+            bundle_path,
+            display: Box::new(shared.clone()),
+            input: Box::new(shared),
+            log: Some(Box::new(move |line| log.0.lock().unwrap().log(line))),
+        }
+    }
+}
+
+/// One [`FrontEnd`] serving as both display and input.
+#[derive(Clone)]
+struct Shared(Arc<Mutex<Box<dyn FrontEnd>>>);
+
+impl Display for Shared {
+    fn present(&mut self, frame: &Frame) -> Control {
+        self.0.lock().unwrap().frame(frame)
+    }
+}
+
+impl Input for Shared {
+    fn touches(&mut self) -> Vec<Touch> {
+        self.0.lock().unwrap().touches()
+    }
 }
 
 crate::process_local! {
@@ -93,13 +162,26 @@ pub fn info() -> plist::Dictionary {
 }
 
 pub fn log(line: &str) {
-    with(|e| e.front_end.log(line));
+    let handled = with(|e| match &mut e.log {
+        Some(log) => {
+            log(line);
+            true
+        }
+        None => false,
+    });
+    if !handled {
+        crate::host::current().environment().log(line);
+    }
 }
 
 pub(crate) fn take_touches() -> Vec<Touch> {
-    with(|e| e.front_end.touches())
+    with(|e| e.input.touches())
 }
 
 pub(crate) fn present(frame: &Frame) -> Control {
-    with(|e| e.front_end.frame(frame))
+    with(|e| e.display.present(frame))
+}
+
+pub(crate) fn refresh_interval() -> Duration {
+    with(|e| e.display.refresh_interval())
 }
