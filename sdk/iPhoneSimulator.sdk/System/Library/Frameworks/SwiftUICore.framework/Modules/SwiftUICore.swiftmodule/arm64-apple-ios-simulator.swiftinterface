@@ -90,7 +90,7 @@ public struct Color : Swift::Hashable, Swift::Sendable {
   public init(_ resource: DeveloperToolsSupport::ColorResource)
   public init(_ name: Swift::String, bundle: Foundation::Bundle? = nil)
   @available(iOS 15.0, *)
-  public init(_ color: UIKit::UIColor)
+  @_disfavoredOverload public init(_ color: UIKit::UIColor)
   @available(iOS 15.0, *)
   @_alwaysEmitIntoClient public init(uiColor: UIKit::UIColor) { self.init(uiColor) }
   public func opacity(_ opacity: Swift::Double) -> SwiftUICore::Color

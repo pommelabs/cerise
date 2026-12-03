@@ -136,7 +136,12 @@ public struct Color: Hashable, Sendable {
   public init(_ name: String, bundle: Bundle? = nil) { self.value = 0 }
 
   /// Creates a color from a UIKit color.
+  ///
+  /// Disfavored so that `Color(.name)` picks the asset catalog's
+  /// `ColorResource` when Xcode's generated asset symbols also declare
+  /// `UIColor.name`, as it does with Apple's SDK.
   @available(iOS 15.0, *)
+  @_disfavoredOverload
   public init(_ color: UIColor) { self.value = 0 }
 
   /// Creates a color from a UIKit color.
