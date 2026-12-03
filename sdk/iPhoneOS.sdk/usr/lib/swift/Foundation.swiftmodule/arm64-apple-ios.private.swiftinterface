@@ -66,6 +66,8 @@ extension Swift::CVarArg where Self : Swift::_ObjectiveCBridgeable {
     get
   }
 }
+extension Swift::String : Swift::CVarArg {
+}
 public struct CharacterSet : Foundation::ReferenceConvertible, Swift::Equatable, Swift::Hashable, Swift::SetAlgebra {
   public typealias ReferenceType = Foundation::NSCharacterSet
   public typealias Element = Swift::Unicode.Swift::Scalar
@@ -2427,6 +2429,10 @@ extension Foundation::NSArray : Swift::CustomReflectable {
   }
 }
 extension Swift::Array : Swift::CVarArg {
+}
+extension Foundation::NSCoder {
+  public func decodeObject<DecodedObjectType>(of cls: DecodedObjectType.Type, forKey key: Swift::String) -> DecodedObjectType? where DecodedObjectType : ObjectiveC::NSObject, DecodedObjectType : Foundation::NSCoding
+  @nonobjc public func decodeObject(of classes: [Swift::AnyClass]?, forKey key: Swift::String) -> Any?
 }
 extension Foundation::NSData : Foundation::DataProtocol {
   @nonobjc public var startIndex: Swift::Int {
