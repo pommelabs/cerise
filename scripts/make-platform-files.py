@@ -46,6 +46,11 @@ def main():
                 "PLATFORM_NAME": name,
                 "DEFAULT_COMPILER": "com.apple.compilers.llvm.clang.1_0",
                 "DEPLOYMENT_TARGET_SETTING_NAME": "IPHONEOS_DEPLOYMENT_TARGET",
+                # As Xcode's iOS platforms: strings files are copied into
+                # the bundle as binary plists, PNGs through copypng.
+                "STRINGS_FILE_OUTPUT_ENCODING": "binary",
+                "COMPRESS_PNG_FILES": "YES",
+                "STRIP_PNG_TEXT": "YES",
             },
             # Merged into every app's Info.plist. Xcode also writes build
             # numbers of the SDK, Xcode and the Mac (DTSDKBuild, DTXcode,
