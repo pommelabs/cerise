@@ -1,0 +1,38 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftIntents -language-mode 5 -O -library-level api -module-name Intents
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+@_exported import Intents
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+public protocol _INIntentSetImageKeyPath {
+}
+extension Intents::_INIntentSetImageKeyPath {
+  @available(iOS 12.0, watchOS 5.0, *)
+  public func setImage<Value>(_ image: Intents::INImage?, forParameterNamed parameterName: Swift::KeyPath<Self, Value>)
+  @available(iOS 12.0, watchOS 5.0, *)
+  public func image<Value>(forParameterNamed parameterName: Swift::KeyPath<Self, Value>) -> Intents::INImage?
+}
+@available(iOS 10.0, watchOS 3.2, *)
+extension Intents::INIntent : Intents::_INIntentSetImageKeyPath {
+}
+@available(iOS 12.0, watchOS 5.0, *)
+extension Intents::INPlayMediaIntent {
+  @nonobjc convenience public init(mediaItems: [Intents::INMediaItem]? = nil, mediaContainer: Intents::INMediaItem? = nil, playShuffled: Swift::Bool? = nil, playbackRepeatMode: Intents::INPlaybackRepeatMode = .unknown, resumePlayback: Swift::Bool? = nil)
+  @nonobjc final public var playShuffled: Swift::Bool? {
+    get
+  }
+  @nonobjc final public var resumePlayback: Swift::Bool? {
+    get
+  }
+}
+@available(iOS 13.0, watchOS 6.0, *)
+extension Intents::INPlayMediaIntent {
+  @nonobjc convenience public init(mediaItems: [Intents::INMediaItem]? = nil, mediaContainer: Intents::INMediaItem? = nil, playShuffled: Swift::Bool? = nil, playbackRepeatMode: Intents::INPlaybackRepeatMode = .unknown, resumePlayback: Swift::Bool? = nil, playbackQueueLocation: Intents::INPlaybackQueueLocation = .unknown, playbackSpeed: Swift::Double? = nil, mediaSearch: Intents::INMediaSearch? = nil)
+  @nonobjc final public var playbackSpeed: Swift::Double? {
+    get
+  }
+}

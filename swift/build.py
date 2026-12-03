@@ -70,6 +70,9 @@ OVERLAYS = [
     # UniformTypeIdentifiers.framework.
     ("UniformTypeIdentifiers", "1.0.0"),
     ("UIKit", "1.0.0"),
+    # INPlayMediaIntent's Bool? and Double? properties and initializers,
+    # and INIntent's key-path image accessors.
+    ("Intents", "1.0.0"),
 ]
 
 # Overlays cerise has no interface for yet: (library, current version; not
