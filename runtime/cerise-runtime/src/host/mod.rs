@@ -16,12 +16,14 @@ pub mod files;
 pub mod http;
 pub mod names;
 pub mod net;
+pub mod platform;
 
 use std::path::PathBuf;
 
 pub use files::{Files, StdFiles};
 pub use http::{Http, StdHttp};
 pub use net::{Network, StdNetwork};
+pub use platform::{Platform, StdPlatform};
 use std::sync::{Arc, OnceLock, RwLock};
 
 /// Everything the runtime needs from the machine it runs on.
@@ -44,6 +46,11 @@ pub trait Host: Send + Sync {
     /// Sockets and name lookup for libSystem.
     fn network(&self) -> &dyn Network {
         &StdNetwork
+    }
+
+    /// The clock and the runtime's helper threads.
+    fn platform(&self) -> &dyn Platform {
+        &StdPlatform
     }
 }
 

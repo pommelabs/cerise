@@ -2,8 +2,6 @@
 //! `abort`. Unwinding is LLVM's libunwind, which runs as app code from the
 //! system root (it is part of libSystem on iOS).
 
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use cerise_abi::{HostFn, Machine, Result, Trap};
 
 use super::format::c_bytes;
@@ -304,9 +302,7 @@ const CLOCK_REALTIME: u64 = 0;
 
 fn now_nanos(clock: u64) -> u128 {
     if clock == CLOCK_REALTIME {
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos())
+        crate::host::platform::since_epoch().as_nanos()
     } else {
         cells(|c| c.started.elapsed().as_nanos())
     }

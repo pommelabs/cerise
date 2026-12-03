@@ -99,10 +99,12 @@ fn write_cstr(dst: u64, s: &str, cap: usize) {
 }
 
 fn random_bytes(m: &mut dyn Machine, p: u64, n: u64) -> Result<()> {
-    let mut seed = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0x9e37_79b9_7f4a_7c15, |d| d.as_nanos() as u64)
-        ^ p;
+    let nanos = crate::host::platform::since_epoch().as_nanos() as u64;
+    let mut seed = if nanos == 0 {
+        0x9e37_79b9_7f4a_7c15
+    } else {
+        nanos
+    } ^ p;
     for i in 0..n {
         // xorshift64*
         seed ^= seed >> 12;

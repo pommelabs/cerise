@@ -430,14 +430,7 @@ fn add_timer(at: Instant, queue: Id, work: Work) {
         !std::mem::replace(&mut *running.lock().unwrap(), true)
     });
     if start {
-        let p = process::current();
-        std::thread::Builder::new()
-            .name("dispatch timers".into())
-            .spawn(move || {
-                process::enter(p);
-                timer_thread();
-            })
-            .expect("starting the dispatch timer thread");
+        crate::host::platform::spawn("dispatch timers", timer_thread);
     }
 }
 
@@ -483,9 +476,7 @@ fn deadline(when: u64) -> Option<Instant> {
         // Wall-clock times have the top bit set (as negative values).
         w if (w as i64) < 0 => {
             let at = Duration::from_nanos(w.wrapping_neg());
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default();
+            let now = crate::host::platform::since_epoch();
             Some(Instant::now() + at.saturating_sub(now))
         }
         w => Some(Instant::now() + Duration::from_nanos(w.saturating_sub(uptime_nanos()))),
@@ -633,10 +624,7 @@ fn dispatch_time(m: &mut dyn Machine) -> Result<()> {
 fn dispatch_walltime(m: &mut dyn Machine) -> Result<()> {
     let (spec, delta) = (m.x(0), m.x(1) as i64);
     let base = if spec == 0 {
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos() as i64
+        crate::host::platform::since_epoch().as_nanos() as i64
     } else {
         // SAFETY: the caller passes a struct timespec.
         let (s, ns): (i64, i64) = unsafe { (mem::read(spec), mem::read(spec + 8)) };

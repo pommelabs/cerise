@@ -6,7 +6,6 @@
 //! The shared storage lives for the app's run; it isn't saved to disk.
 
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use cerise_abi::{HostFn, Machine, Result};
 
@@ -55,9 +54,7 @@ impl Cookie {
 }
 
 fn now() -> f64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0.0, |d| d.as_secs_f64())
+    crate::host::platform::since_epoch().as_secs_f64()
 }
 
 /// Parses one `Set-Cookie` value received from `url`.

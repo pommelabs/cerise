@@ -4,7 +4,7 @@
 //! UTC, as `CFAbsoluteTime` counts. Waits on a date turn it into a host
 //! deadline on the monotonic clock.
 
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use cerise_abi::{HostFn, Machine, Result};
 
@@ -20,9 +20,7 @@ pub const DISTANT_PAST: f64 = -63_114_076_800.0;
 
 /// The current time, in seconds since the reference date.
 pub fn now() -> f64 {
-    let since = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default();
+    let since = crate::host::platform::since_epoch();
     since.as_secs_f64() - UNIX_TO_REFERENCE
 }
 
