@@ -1,0 +1,5 @@
+framework module BackgroundTasks [system] {
+  umbrella header "BackgroundTasks.h"
+  export *
+  module * { export * }
+}

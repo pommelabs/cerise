@@ -36,6 +36,8 @@
 #import <Foundation/NSISO8601DateFormatter.h>
 #import <Foundation/NSNumberFormatter.h>
 #import <Foundation/NSByteCountFormatter.h>
+#import <Foundation/NSPersonNameComponents.h>
+#import <Foundation/NSPersonNameComponentsFormatter.h>
 #import <Foundation/NSScanner.h>
 #import <Foundation/NSTextCheckingResult.h>
 #import <Foundation/NSRegularExpression.h>

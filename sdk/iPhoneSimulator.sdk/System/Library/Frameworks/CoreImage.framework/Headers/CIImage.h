@@ -1,0 +1,34 @@
+/* cerise: CIImage, a recipe for an image that a CIContext renders. */
+#import <CoreImage/CoreImageDefines.h>
+#import <CoreImage/CIColor.h>
+NS_ASSUME_NONNULL_BEGIN
+typedef NSString *CIImageOption NS_TYPED_ENUM;
+CORE_IMAGE_EXPORT CIImageOption const kCIImageColorSpace;
+CORE_IMAGE_EXPORT CIImageOption const kCIImageApplyOrientationProperty API_AVAILABLE(ios(11.0));
+CORE_IMAGE_EXPORT API_AVAILABLE(ios(5.0))
+@interface CIImage : NSObject <NSSecureCoding, NSCopying>
++ (CIImage *)imageWithCGImage:(CGImageRef)image;
++ (CIImage *)imageWithCGImage:(CGImageRef)image options:(nullable NSDictionary<CIImageOption, id> *)options;
++ (nullable CIImage *)imageWithData:(NSData *)data;
++ (nullable CIImage *)imageWithContentsOfURL:(NSURL *)url;
++ (CIImage *)imageWithColor:(CIColor *)color;
++ (CIImage *)emptyImage;
+- (instancetype)initWithCGImage:(CGImageRef)image;
+- (instancetype)initWithCGImage:(CGImageRef)image options:(nullable NSDictionary<CIImageOption, id> *)options;
+- (nullable instancetype)initWithData:(NSData *)data;
+- (nullable instancetype)initWithContentsOfURL:(NSURL *)url;
+- (instancetype)initWithColor:(CIColor *)color;
+- (CIImage *)imageByApplyingTransform:(CGAffineTransform)matrix;
+- (CIImage *)imageByApplyingOrientation:(int)orientation API_AVAILABLE(ios(8.0));
+- (CIImage *)imageByCroppingToRect:(CGRect)rect;
+- (CIImage *)imageByClampingToExtent API_AVAILABLE(ios(8.0));
+- (CIImage *)imageByCompositingOverImage:(CIImage *)dest API_AVAILABLE(ios(8.0));
+- (CIImage *)imageByApplyingFilter:(NSString *)filterName withInputParameters:(nullable NSDictionary<NSString *, id> *)params API_AVAILABLE(ios(8.0));
+- (CIImage *)imageByApplyingFilter:(NSString *)filterName API_AVAILABLE(ios(11.0));
+@property (nonatomic, readonly) CGRect extent;
+@property (nonatomic, readonly, nullable) CGImageRef CGImage API_AVAILABLE(ios(10.0));
+@property (nonatomic, readonly, nullable) NSURL *url API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, nullable) CGColorSpaceRef colorSpace CF_RETURNS_NOT_RETAINED API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly) NSDictionary<NSString *, id> *properties API_AVAILABLE(ios(5.0));
+@end
+NS_ASSUME_NONNULL_END

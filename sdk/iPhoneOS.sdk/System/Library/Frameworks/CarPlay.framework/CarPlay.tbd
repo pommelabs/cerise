@@ -1,0 +1,15 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios ]
+install-name:    '/System/Library/Frameworks/CarPlay.framework/CarPlay'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios ]
+    symbols:         [ _CPTemplateApplicationSceneSessionRoleApplication ]
+    objc-classes:    [ CPBarButton, CPGridButton, CPGridTemplate, CPInterfaceController,
+                       CPListItem, CPListSection, CPListTemplate, CPNowPlayingAddToLibraryButton,
+                       CPNowPlayingButton, CPNowPlayingImageButton, CPNowPlayingMoreButton,
+                       CPNowPlayingPlaybackRateButton, CPNowPlayingRepeatButton,
+                       CPNowPlayingShuffleButton, CPNowPlayingTemplate, CPTabBarTemplate,
+                       CPTemplate, CPTemplateApplicationScene, CPWindow ]
+...

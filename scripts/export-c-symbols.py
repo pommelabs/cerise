@@ -203,7 +203,14 @@ FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("
               ("Metal", "objective-c"), ("OpenGLES", "objective-c"), ("QuartzCore", "objective-c"),
               ("UIKit", "objective-c"), ("AVFAudio", "objective-c"), ("AVFoundation", "objective-c"),
               ("CoreHaptics", "objective-c"), ("GameController", "objective-c"), ("JavaScriptCore", "c"),
-              ("Photos", "objective-c"), ("QuickLook", "objective-c"), ("WebKit", "objective-c"), ("CoreSpotlight", "objective-c")]
+              ("Photos", "objective-c"), ("QuickLook", "objective-c"), ("WebKit", "objective-c"), ("CoreSpotlight", "objective-c"),
+              ("ImageIO", "c"), ("CoreImage", "objective-c"), ("SystemConfiguration", "c"),
+              ("SafariServices", "objective-c"), ("MessageUI", "objective-c"),
+              ("LocalAuthentication", "objective-c"), ("DeviceCheck", "objective-c"),
+              ("CoreTelephony", "objective-c"), ("BackgroundTasks", "objective-c"),
+              ("WatchConnectivity", "objective-c"), ("AuthenticationServices", "objective-c"),
+              ("MediaPlayer", "objective-c"), ("CarPlay", "objective-c"), ("Contacts", "objective-c"),
+              ("PassKit", "objective-c"), ("PhotosUI", "objective-c"), ("Intents", "objective-c")]
 below = (declared("CoreFoundation.framework/Headers/CoreFoundation.h", "objective-c", fw)
          | declared("dispatch/dispatch.h", "objective-c") | objc_names)
 for name, lang in FRAMEWORKS:

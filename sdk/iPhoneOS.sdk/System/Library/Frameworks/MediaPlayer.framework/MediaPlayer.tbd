@@ -1,0 +1,46 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios ]
+install-name:    '/System/Library/Frameworks/MediaPlayer.framework/MediaPlayer'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios ]
+    symbols:         [ _MPMediaItemPropertyAlbumArtist, _MPMediaItemPropertyAlbumPersistentID,
+                       _MPMediaItemPropertyAlbumTitle, _MPMediaItemPropertyAlbumTrackCount,
+                       _MPMediaItemPropertyAlbumTrackNumber, _MPMediaItemPropertyArtist,
+                       _MPMediaItemPropertyArtistPersistentID, _MPMediaItemPropertyArtwork,
+                       _MPMediaItemPropertyAssetURL, _MPMediaItemPropertyComposer,
+                       _MPMediaItemPropertyDiscCount, _MPMediaItemPropertyDiscNumber,
+                       _MPMediaItemPropertyGenre, _MPMediaItemPropertyIsExplicit,
+                       _MPMediaItemPropertyLyrics, _MPMediaItemPropertyMediaType,
+                       _MPMediaItemPropertyPersistentID, _MPMediaItemPropertyPlaybackDuration,
+                       _MPMediaItemPropertyPodcastTitle, _MPMediaItemPropertyReleaseDate,
+                       _MPMediaItemPropertyTitle, _MPNowPlayingInfoCollectionIdentifier,
+                       _MPNowPlayingInfoPropertyAssetURL,
+                       _MPNowPlayingInfoPropertyAvailableLanguageOptions,
+                       _MPNowPlayingInfoPropertyChapterCount,
+                       _MPNowPlayingInfoPropertyChapterNumber,
+                       _MPNowPlayingInfoPropertyCurrentLanguageOptions,
+                       _MPNowPlayingInfoPropertyCurrentPlaybackDate,
+                       _MPNowPlayingInfoPropertyDefaultPlaybackRate,
+                       _MPNowPlayingInfoPropertyElapsedPlaybackTime,
+                       _MPNowPlayingInfoPropertyExternalContentIdentifier,
+                       _MPNowPlayingInfoPropertyExternalUserProfileIdentifier,
+                       _MPNowPlayingInfoPropertyIsLiveStream, _MPNowPlayingInfoPropertyMediaType,
+                       _MPNowPlayingInfoPropertyPlaybackProgress,
+                       _MPNowPlayingInfoPropertyPlaybackQueueCount,
+                       _MPNowPlayingInfoPropertyPlaybackQueueIndex,
+                       _MPNowPlayingInfoPropertyPlaybackRate,
+                       _MPNowPlayingInfoPropertyServiceIdentifier,
+                       _MPVolumeViewWirelessRouteActiveDidChangeNotification,
+                       _MPVolumeViewWirelessRoutesAvailableDidChangeNotification ]
+    objc-classes:    [ MPChangeLanguageOptionCommandEvent, MPChangePlaybackPositionCommand,
+                       MPChangePlaybackPositionCommandEvent, MPChangePlaybackRateCommand,
+                       MPChangePlaybackRateCommandEvent, MPChangeRepeatModeCommand,
+                       MPChangeRepeatModeCommandEvent, MPChangeShuffleModeCommand,
+                       MPChangeShuffleModeCommandEvent, MPFeedbackCommand, MPFeedbackCommandEvent,
+                       MPMediaItemArtwork, MPNowPlayingInfoCenter, MPRatingCommand,
+                       MPRatingCommandEvent, MPRemoteCommand, MPRemoteCommandCenter,
+                       MPRemoteCommandEvent, MPSeekCommandEvent, MPSkipIntervalCommand,
+                       MPSkipIntervalCommandEvent, MPVolumeView ]
+...

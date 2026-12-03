@@ -20,6 +20,8 @@ typedef __in_port_t in_port_t;
 #define INADDR_LOOPBACK 0x7f000001U
 #define INADDR_BROADCAST 0xffffffffU
 #define INADDR_NONE 0xffffffffU
+#define IN_LINKLOCALNETNUM 0xa9fe0000U
+#define IN_LINKLOCAL(i) (((uint32_t)(i) & 0xffff0000U) == IN_LINKLOCALNETNUM)
 #define INET_ADDRSTRLEN 16
 #define INET6_ADDRSTRLEN 46
 #define IP_OPTIONS 1

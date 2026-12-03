@@ -1,0 +1,22 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios ]
+install-name:    '/System/Library/Frameworks/SystemConfiguration.framework/SystemConfiguration'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios ]
+    symbols:         [ _CNCopyCurrentNetworkInfo, _CNCopySupportedInterfaces,
+                       _CNMarkPortalOffline, _CNMarkPortalOnline, _CNSetSupportedSSIDs,
+                       _SCNetworkReachabilityCreateWithAddress,
+                       _SCNetworkReachabilityCreateWithAddressPair,
+                       _SCNetworkReachabilityCreateWithName, _SCNetworkReachabilityGetFlags,
+                       _SCNetworkReachabilityGetTypeID, _SCNetworkReachabilityScheduleWithRunLoop,
+                       _SCNetworkReachabilitySetCallback, _SCNetworkReachabilitySetDispatchQueue,
+                       _SCNetworkReachabilityUnscheduleFromRunLoop, _accept, _bind, _connect,
+                       _getpeername, _getsockname, _getsockopt, _kCNNetworkInfoKeyBSSID,
+                       _kCNNetworkInfoKeySSID, _kCNNetworkInfoKeySSIDData, _listen, _pfctlinput,
+                       _preadv, _pwritev, _readv, _recv, _recvfrom, _recvmsg, _send, _sendfile,
+                       _sendmsg, _sendto, _setsockopt, _shutdown, _sockatmark, _socket,
+                       _socketpair, _writev ]
+    objc-classes:    [  ]
+...

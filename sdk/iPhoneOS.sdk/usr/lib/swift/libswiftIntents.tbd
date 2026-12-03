@@ -1,0 +1,62 @@
+{
+ "main_library": {
+  "compatibility_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "current_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "exported_symbols": [
+   {
+    "data": {
+     "global": [
+      "_$sSo8INIntentC7Intents01_A15SetImageKeyPathACWP",
+      "__swift_FORCE_LOAD_$_swiftIntents"
+     ]
+    },
+    "text": {
+     "global": [
+      "_$s7Intents24_INIntentSetImageKeyPathMp",
+      "_$s7Intents24_INIntentSetImageKeyPathPAAE03setD0_17forParameterNamedySo7INImageCSg_s0eF0Cyxqd__GtlF",
+      "_$s7Intents24_INIntentSetImageKeyPathPAAE5image17forParameterNamedSo7INImageCSgs0eF0Cyxqd__G_tlF",
+      "_$s7Intents24_INIntentSetImageKeyPathTL",
+      "_$sSo17INPlayMediaIntentC7IntentsE10mediaItems0E9Container12playShuffled18playbackRepeatMode14resumePlayback0J13QueueLocation0J5Speed0E6SearchABSaySo11INMediaItemCGSg_AMSgSbSgSo010INPlaybackkL0VAQSo0uoP0VSdSgSo0sR0CSgtcfC",
+      "_$sSo17INPlayMediaIntentC7IntentsE10mediaItems0E9Container12playShuffled18playbackRepeatMode14resumePlayback0J13QueueLocation0J5Speed0E6SearchABSaySo11INMediaItemCGSg_AMSgSbSgSo010INPlaybackkL0VAQSo0uoP0VSdSgSo0sR0CSgtcfc",
+      "_$sSo17INPlayMediaIntentC7IntentsE10mediaItems0E9Container12playShuffled18playbackRepeatMode14resumePlaybackABSaySo11INMediaItemCGSg_AJSgSbSgSo010INPlaybackkL0VANtcfC",
+      "_$sSo17INPlayMediaIntentC7IntentsE10mediaItems0E9Container12playShuffled18playbackRepeatMode14resumePlaybackABSaySo11INMediaItemCGSg_AJSgSbSgSo010INPlaybackkL0VANtcfc",
+      "_$sSo17INPlayMediaIntentC7IntentsE12playShuffledSbSgvg",
+      "_$sSo17INPlayMediaIntentC7IntentsE12playShuffledSbSgvpMV",
+      "_$sSo17INPlayMediaIntentC7IntentsE13playbackSpeedSdSgvg",
+      "_$sSo17INPlayMediaIntentC7IntentsE13playbackSpeedSdSgvpMV",
+      "_$sSo17INPlayMediaIntentC7IntentsE14resumePlaybackSbSgvg",
+      "_$sSo17INPlayMediaIntentC7IntentsE14resumePlaybackSbSgvpMV",
+      "_$sSo8INIntentC7Intents01_A15SetImageKeyPathACMc"
+     ]
+    }
+   }
+  ],
+  "flags": [
+   {
+    "attributes": [
+     "not_app_extension_safe"
+    ]
+   }
+  ],
+  "install_names": [
+   {
+    "name": "/usr/lib/swift/libswiftIntents.dylib"
+   }
+  ],
+  "target_info": [
+   {
+    "min_deployment": "15.0",
+    "target": "arm64-ios"
+   }
+  ]
+ },
+ "tapi_tbd_version": 5
+}

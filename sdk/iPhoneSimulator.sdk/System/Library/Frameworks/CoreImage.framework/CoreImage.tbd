@@ -1,0 +1,18 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+install-name:    '/System/Library/Frameworks/CoreImage.framework/CoreImage'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    symbols:         [ _kCIAttributeFilterDisplayName, _kCIAttributeFilterName,
+                       _kCICategoryBuiltIn, _kCIContextCacheIntermediates,
+                       _kCIContextOutputColorSpace, _kCIContextUseSoftwareRenderer,
+                       _kCIContextWorkingColorSpace, _kCIImageApplyOrientationProperty,
+                       _kCIImageColorSpace, _kCIInputAngleKey, _kCIInputBackgroundImageKey,
+                       _kCIInputBrightnessKey, _kCIInputCenterKey, _kCIInputColorKey,
+                       _kCIInputContrastKey, _kCIInputExtentKey, _kCIInputImageKey,
+                       _kCIInputIntensityKey, _kCIInputRadiusKey, _kCIInputSaturationKey,
+                       _kCIInputScaleKey, _kCIInputTransformKey, _kCIOutputImageKey ]
+    objc-classes:    [ CIColor, CIContext, CIFilter, CIImage, CIVector ]
+...

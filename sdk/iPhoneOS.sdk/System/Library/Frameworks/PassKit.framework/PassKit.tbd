@@ -1,0 +1,18 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios ]
+install-name:    '/System/Library/Frameworks/PassKit.framework/PassKit'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios ]
+    symbols:         [ _PKContactFieldEmailAddress, _PKContactFieldName,
+                       _PKContactFieldPhoneNumber, _PKContactFieldPostalAddress,
+                       _PKPaymentNetworkAmex, _PKPaymentNetworkChinaUnionPay,
+                       _PKPaymentNetworkDiscover, _PKPaymentNetworkElectron,
+                       _PKPaymentNetworkInterac, _PKPaymentNetworkJCB, _PKPaymentNetworkMaestro,
+                       _PKPaymentNetworkMasterCard, _PKPaymentNetworkVisa ]
+    objc-classes:    [ PKContact, PKPayment, PKPaymentAuthorizationResult,
+                       PKPaymentAuthorizationViewController, PKPaymentButton, PKPaymentMethod,
+                       PKPaymentRequest, PKPaymentSummaryItem, PKPaymentToken,
+                       PKRecurringPaymentSummaryItem ]
+...
