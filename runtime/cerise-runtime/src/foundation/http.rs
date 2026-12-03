@@ -14,20 +14,15 @@ pub use crate::host::http::{parse_content_type, Cancel, Error, ErrorKind, Event,
 /// Runs `request` on a new host thread. `sink` gets each event on that
 /// thread; it must not block for long.
 pub fn start(request: Request, cancel: Cancel, mut sink: impl FnMut(Event) + Send + 'static) {
-    let process = crate::process::current();
-    std::thread::Builder::new()
-        .name("com.apple.CFNetwork.CustomProtocols".into())
-        .spawn(move || {
-            crate::process::enter(process);
-            let result = run(&request, &cancel, &mut sink);
-            let result = if cancel.is_cancelled() {
-                Err(Error::new(ErrorKind::Cancelled, "cancelled"))
-            } else {
-                result
-            };
-            sink(Event::Done(result));
-        })
-        .expect("start a network thread");
+    crate::host::platform::spawn("com.apple.CFNetwork.CustomProtocols", move || {
+        let result = run(&request, &cancel, &mut sink);
+        let result = if cancel.is_cancelled() {
+            Err(Error::new(ErrorKind::Cancelled, "cancelled"))
+        } else {
+            result
+        };
+        sink(Event::Done(result));
+    });
 }
 
 /// Runs `request` on this thread, returning everything at once, as

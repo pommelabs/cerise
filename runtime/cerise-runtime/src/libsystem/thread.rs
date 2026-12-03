@@ -8,7 +8,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::{Condvar, Mutex};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use cerise_abi::{HostFn, Machine, Result, Trap};
 
@@ -347,9 +347,7 @@ fn timespec(p: u64) -> Duration {
 /// An absolute `timespec` (since the epoch) as an `Instant`.
 fn timespec_deadline(p: u64) -> Instant {
     let at = timespec(p);
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default();
+    let now = crate::host::platform::since_epoch();
     Instant::now() + at.saturating_sub(now)
 }
 
