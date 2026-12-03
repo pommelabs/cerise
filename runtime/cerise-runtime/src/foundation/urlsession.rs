@@ -519,7 +519,7 @@ fn download_file(body: &[u8]) -> Option<String> {
         std::process::id(),
         NEXT.fetch_add(1, Ordering::Relaxed)
     );
-    let path = std::env::temp_dir().join(name);
+    let path = crate::host::current().environment().temp_dir().join(name);
     std::fs::write(&path, body).ok()?;
     Some(path.to_string_lossy().into_owned())
 }

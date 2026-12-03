@@ -166,7 +166,7 @@ pub fn backtrace(pc: u64, lr: u64, fp: u64) -> Vec<String> {
 /// With `CERISE_BACKTRACE` set, logs the app's call stack, for finding
 /// where a crash comes from.
 pub(crate) fn log_backtrace(m: &dyn Machine) {
-    if std::env::var_os("CERISE_BACKTRACE").is_none() {
+    if !crate::host::switch("CERISE_BACKTRACE") {
         return;
     }
     for (i, l) in backtrace(m.x(30), m.x(30), m.x(29))

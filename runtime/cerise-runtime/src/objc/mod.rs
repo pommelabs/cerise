@@ -1136,7 +1136,7 @@ fn ret(m: &mut dyn Machine, v: u64) -> Result<()> {
 /// (a debugging aid).
 fn trace_messages() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("CERISE_TRACE_MESSAGES").is_some())
+    *ON.get_or_init(|| crate::host::switch("CERISE_TRACE_MESSAGES"))
 }
 
 /// The class to send `+initialize` to before `recv` gets a message, if
