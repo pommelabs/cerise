@@ -3,6 +3,7 @@
 
 use cerise_abi::{Machine, Result};
 
+pub mod bitmap;
 pub mod color;
 pub mod context;
 pub mod path;

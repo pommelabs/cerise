@@ -112,9 +112,13 @@ exports:
                        _CGRectStandardize, _CGRectUnion, _CGRectZero, _CGSizeApplyAffineTransform,
                        _CGSizeCreateDictionaryRepresentation,
                        _CGSizeMakeWithDictionaryRepresentation, _CGSizeZero, _kCGColorBlack,
-                       _kCGColorClear, _kCGColorSpaceDisplayP3, _kCGColorSpaceExtendedDisplayP3,
-                       _kCGColorSpaceExtendedLinearSRGB, _kCGColorSpaceExtendedSRGB,
-                       _kCGColorSpaceGenericGray, _kCGColorSpaceGenericGrayGamma2_2,
-                       _kCGColorSpaceGenericRGBLinear, _kCGColorSpaceLinearSRGB,
-                       _kCGColorSpaceSRGB, _kCGColorWhite ]
+                       _kCGColorClear, _kCGColorSpaceAdobeRGB1998, _kCGColorSpaceDCIP3,
+                       _kCGColorSpaceDisplayP3, _kCGColorSpaceExtendedDisplayP3,
+                       _kCGColorSpaceExtendedLinearDisplayP3,
+                       _kCGColorSpaceExtendedLinearITUR_2020, _kCGColorSpaceExtendedLinearSRGB,
+                       _kCGColorSpaceExtendedSRGB, _kCGColorSpaceGenericGray,
+                       _kCGColorSpaceGenericGrayGamma2_2, _kCGColorSpaceGenericRGBLinear,
+                       _kCGColorSpaceITUR_2100_HLG, _kCGColorSpaceITUR_2100_PQ,
+                       _kCGColorSpaceITUR_709, _kCGColorSpaceLinearSRGB, _kCGColorSpaceSRGB,
+                       _kCGColorWhite ]
 ...

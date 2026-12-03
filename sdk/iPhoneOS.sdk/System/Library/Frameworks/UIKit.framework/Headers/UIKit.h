@@ -106,6 +106,7 @@
 #import <UIKit/UIWindowScene.h>
 #import <UIKit/UIPasteboard.h>
 #import <UIKit/UIFeedbackGenerator.h>
+#import <UIKit/UIStoryboard.h>
 #import <UIKit/UIAccessibilityIdentification.h>
 #import <UIKit/UIInteraction.h>
 #import <UIKit/UITimingCurveProvider.h>

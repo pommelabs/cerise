@@ -371,6 +371,158 @@ extension SwiftUICore::View {
   
 }
 @available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency public protocol ViewModifier {
+  associatedtype Body : SwiftUICore::View
+  typealias Content = SwiftUI::_ViewModifier_Content<Self>
+  @SwiftUICore::ViewBuilder @_Concurrency::MainActor @preconcurrency func body(content: Self.Content) -> Self.Body
+}
+@available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency public struct _ViewModifier_Content<Modifier> : SwiftUICore::View where Modifier : SwiftUI::ViewModifier {
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+@frozen public struct ModifiedContent<Content, Modifier> {
+  public var content: Content
+  public var modifier: Modifier
+  @inlinable public init(content: Content, modifier: Modifier) {
+    self.content = content
+    self.modifier = modifier
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::ModifiedContent : SwiftUICore::View where Content : SwiftUICore::View, Modifier : SwiftUI::ViewModifier {
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::View {
+  @inlinable nonisolated public func modifier<T>(_ modifier: T) -> SwiftUI::ModifiedContent<Self, T> {
+    ModifiedContent(content: self, modifier: modifier)
+  }
+}
+@available(iOS 14.0, *)
+public struct SafeAreaRegions : Swift::OptionSet, Swift::Sendable {
+  public let rawValue: Swift::UInt
+  public init(rawValue: Swift::UInt)
+  public static var container: SwiftUI::SafeAreaRegions {
+    get
+  }
+  public static var keyboard: SwiftUI::SafeAreaRegions {
+    get
+  }
+  public static var all: SwiftUI::SafeAreaRegions {
+    get
+  }
+  @available(iOS 14.0, *)
+  public typealias ArrayLiteralElement = SwiftUI::SafeAreaRegions
+  @available(iOS 14.0, *)
+  public typealias Element = SwiftUI::SafeAreaRegions
+  @available(iOS 14.0, *)
+  public typealias RawValue = Swift::UInt
+}
+@available(iOS 14.0, *)
+@frozen @_Concurrency::MainActor @preconcurrency public struct _SafeAreaRegionsIgnoringLayout : SwiftUI::ViewModifier {
+  @_Concurrency::MainActor @preconcurrency public var regions: SwiftUI::SafeAreaRegions
+  @_Concurrency::MainActor @preconcurrency public var edges: SwiftUI::Edge.SwiftUI::Set
+  @inlinable @_Concurrency::MainActor @preconcurrency public init(regions: SwiftUI::SafeAreaRegions, edges: SwiftUI::Edge.SwiftUI::Set) {
+    self.regions = regions
+    self.edges = edges
+  }
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public func body(content: SwiftUI::_SafeAreaRegionsIgnoringLayout.SwiftUI::Content) -> Swift::Never
+}
+@available(iOS 14.0, *)
+extension SwiftUICore::View {
+  @inlinable nonisolated public func ignoresSafeArea(_ regions: SwiftUI::SafeAreaRegions = .all, edges: SwiftUI::Edge.SwiftUI::Set = .all) -> some SwiftUICore::View {
+    modifier(_SafeAreaRegionsIgnoringLayout(regions: regions, edges: edges))
+  }
+  
+}
+@available(iOS 16.0, *)
+public struct ProposedViewSize : Swift::Equatable, Swift::Sendable {
+  public var width: CoreFoundation::CGFloat?
+  public var height: CoreFoundation::CGFloat?
+  public init(width: CoreFoundation::CGFloat?, height: CoreFoundation::CGFloat?)
+  public init(_ size: CoreGraphics::CGSize)
+  public static var zero: SwiftUI::ProposedViewSize {
+    get
+  }
+  public static var unspecified: SwiftUI::ProposedViewSize {
+    get
+  }
+  public static var infinity: SwiftUI::ProposedViewSize {
+    get
+  }
+  public static func == (a: SwiftUI::ProposedViewSize, b: SwiftUI::ProposedViewSize) -> Swift::Bool
+}
+@available(iOS 13.0, *)
+public struct _PlatformViewRepresentableLayoutOptions : Swift::OptionSet, Swift::Sendable {
+  public let rawValue: Swift::Int
+  public init(rawValue: Swift::Int)
+  @available(iOS 13.0, *)
+  public typealias ArrayLiteralElement = SwiftUI::_PlatformViewRepresentableLayoutOptions
+  @available(iOS 13.0, *)
+  public typealias Element = SwiftUI::_PlatformViewRepresentableLayoutOptions
+  @available(iOS 13.0, *)
+  public typealias RawValue = Swift::Int
+}
+@available(iOS 13.0, *)
+public enum _IdentifiedViewTree {
+  case empty
+  public static func == (a: SwiftUI::_IdentifiedViewTree, b: SwiftUI::_IdentifiedViewTree) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency public struct UIViewControllerRepresentableContext<Representable> where Representable : SwiftUI::UIViewControllerRepresentable {
+  @_Concurrency::MainActor @preconcurrency public let coordinator: Representable.Coordinator
+}
+@available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency public protocol UIViewControllerRepresentable : SwiftUICore::View where Self.Body == Swift::Never {
+  associatedtype UIViewControllerType : UIKit::UIViewController
+  associatedtype Coordinator = Swift::Void
+  typealias Context = SwiftUI::UIViewControllerRepresentableContext<Self>
+  @_Concurrency::MainActor @preconcurrency func makeUIViewController(context: Self.Context) -> Self.UIViewControllerType
+  @_Concurrency::MainActor @preconcurrency func updateUIViewController(_ uiViewController: Self.UIViewControllerType, context: Self.Context)
+  @available(iOS 16.0, *)
+  @_Concurrency::MainActor @preconcurrency func sizeThatFits(_ proposal: SwiftUI::ProposedViewSize, uiViewController: Self.UIViewControllerType, context: Self.Context) -> CoreGraphics::CGSize?
+  @_Concurrency::MainActor @preconcurrency static func dismantleUIViewController(_ uiViewController: Self.UIViewControllerType, coordinator: Self.Coordinator)
+  @_Concurrency::MainActor @preconcurrency func makeCoordinator() -> Self.Coordinator
+  @_Concurrency::MainActor @preconcurrency static func _layoutOptions(_ provider: Self.UIViewControllerType) -> SwiftUI::_PlatformViewRepresentableLayoutOptions
+  @_Concurrency::MainActor @preconcurrency func _identifiedViewTree(in uiViewController: Self.UIViewControllerType) -> SwiftUI::_IdentifiedViewTree
+}
+@available(iOS 13.0, *)
+extension SwiftUI::UIViewControllerRepresentable where Self.Coordinator == () {
+  @_Concurrency::MainActor @preconcurrency public func makeCoordinator() -> Self.Coordinator
+}
+@available(iOS 13.0, *)
+extension SwiftUI::UIViewControllerRepresentable {
+  @available(iOS 16.0, *)
+  @_Concurrency::MainActor @preconcurrency public func sizeThatFits(_ proposal: SwiftUI::ProposedViewSize, uiViewController: Self.UIViewControllerType, context: Self.Context) -> CoreGraphics::CGSize?
+  @_Concurrency::MainActor @preconcurrency public static func dismantleUIViewController(_ uiViewController: Self.UIViewControllerType, coordinator: Self.Coordinator)
+  @_Concurrency::MainActor @preconcurrency public static func _layoutOptions(_ provider: Self.UIViewControllerType) -> SwiftUI::_PlatformViewRepresentableLayoutOptions
+  @_Concurrency::MainActor @preconcurrency public func _identifiedViewTree(in uiViewController: Self.UIViewControllerType) -> SwiftUI::_IdentifiedViewTree
+  nonisolated public static func _makeView(view: SwiftUICore::_GraphValue<Self>, inputs: SwiftUICore::_ViewInputs) -> SwiftUICore::_ViewOutputs
+  nonisolated public static func _makeViewList(view: SwiftUICore::_GraphValue<Self>, inputs: SwiftUICore::_ViewListInputs) -> SwiftUICore::_ViewListOutputs
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 14.0, *)
+@_Concurrency::MainActor @preconcurrency @propertyWrapper public struct UIApplicationDelegateAdaptor<DelegateType> : SwiftUICore::DynamicProperty where DelegateType : ObjectiveC::NSObject, DelegateType : UIKit::UIApplicationDelegate {
+  @_Concurrency::MainActor @preconcurrency public init(_ delegateType: DelegateType.Type = DelegateType.self)
+  @_Concurrency::MainActor @preconcurrency public var wrappedValue: DelegateType {
+    get
+  }
+}
+@available(iOS 13.0, *)
 @propertyWrapper public struct State<Value> : SwiftUICore::DynamicProperty {
   public init(wrappedValue value: Value)
   public init(initialValue value: Value)
@@ -411,6 +563,9 @@ extension Swift::Never : SwiftUICore::Scene {
 @available(iOS 14.0, *)
 @_Concurrency::MainActor @preconcurrency public struct WindowGroup<Content> : SwiftUICore::Scene where Content : SwiftUICore::View {
   @_Concurrency::MainActor @preconcurrency public init(@SwiftUICore::ViewBuilder content: () -> Content)
+  @available(iOS 14.0, *)
+  @usableFromInline
+  @_Concurrency::MainActor @preconcurrency internal init(id: Swift::String?, title: SwiftUI::Text?, lazyContent: @escaping () -> Content)
   public typealias Body = Swift::Never
   @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
     get
@@ -436,5 +591,17 @@ extension SwiftUI::Edge : Swift::RawRepresentable {}
 extension SwiftUI::VStack : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::Button : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::_ViewModifier_Content : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::_SafeAreaRegionsIgnoringLayout : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::_IdentifiedViewTree : Swift::Equatable {}
+@available(iOS 13.0, *)
+extension SwiftUI::_IdentifiedViewTree : Swift::Hashable {}
+@available(iOS 13.0, *)
+extension SwiftUI::UIViewControllerRepresentableContext : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::UIApplicationDelegateAdaptor : Swift::Sendable {}
 @available(iOS 14.0, *)
 extension SwiftUI::WindowGroup : Swift::Sendable {}

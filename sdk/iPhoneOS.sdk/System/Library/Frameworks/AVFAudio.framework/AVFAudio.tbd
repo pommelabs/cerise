@@ -1,0 +1,17 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios ]
+install-name:    '/System/Library/Frameworks/AVFAudio.framework/AVFAudio'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios ]
+    symbols:         [ _AVAudioSessionCategoryAmbient, _AVAudioSessionCategoryMultiRoute,
+                       _AVAudioSessionCategoryPlayAndRecord, _AVAudioSessionCategoryPlayback,
+                       _AVAudioSessionCategoryRecord, _AVAudioSessionCategorySoloAmbient,
+                       _AVAudioSessionInterruptionNotification,
+                       _AVAudioSessionInterruptionOptionKey, _AVAudioSessionInterruptionTypeKey,
+                       _AVSpeechUtteranceDefaultSpeechRate, _AVSpeechUtteranceMaximumSpeechRate,
+                       _AVSpeechUtteranceMinimumSpeechRate ]
+    objc-classes:    [ AVAudioApplication, AVAudioSession, AVSpeechSynthesisVoice,
+                       AVSpeechSynthesizer, AVSpeechUtterance ]
+...

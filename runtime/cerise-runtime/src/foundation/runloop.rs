@@ -80,6 +80,8 @@ enum Job {
         arg: Id,
         done: Option<Arc<Done>>,
     },
+    /// Runtime code (taken when it runs).
+    Host(crate::dispatch::HostJob),
 }
 
 #[derive(Default)]
@@ -530,6 +532,7 @@ fn run_jobs(m: &mut dyn Machine, l: &Loop, mode: &str) -> Result<bool> {
                 }
                 r?;
             }
+            Job::Host(job) => job(m)?,
         }
     }
     Ok(any)
@@ -765,6 +768,12 @@ pub fn service_main_until(m: &mut dyn Machine, deadline: Instant) -> Result<()> 
         // loop keeps it running until the refresh.
         run(m, rl, &mode, Some(left.as_secs_f64()), false)?;
     }
+}
+
+/// Runs runtime code on `rl`'s thread in its common modes, the way a
+/// source such as NSURLConnection's delivers its callbacks.
+pub(crate) fn perform_host(rl: Id, job: crate::dispatch::HostJob) -> Result<()> {
+    enqueue(rl, vec![COMMON_MODES.to_owned()], Job::Host(job))
 }
 
 fn enqueue(rl: Id, modes: Vec<String>, job: Job) -> Result<()> {

@@ -193,6 +193,16 @@ class Build:
         # Runtimes/Core builds from copies of stdlib/'s sources, which this
         # script makes; they aren't checked in.
         run([self.cmake, "-P", str(self.swift_src / "Runtimes/Resync.cmake")])
+        # iOS's libobjc packs flags around the class pointer in an object's
+        # isa, so the runtime masks it to 36 bits. cerise's isa is the bare
+        # class pointer, and classes live at host addresses above 2^36, so
+        # mask to 47 bits as macOS does. Apps read the mask from
+        # swift_isaMask, which takes this value.
+        private = self.swift_src / "Runtimes/Core/runtime/Private.h"
+        text = private.read_text()
+        mask = "#      define SWIFT_ISA_MASK 0x0000000ffffffff8ULL"
+        if mask in text:
+            private.write_text(text.replace(mask, "#      define SWIFT_ISA_MASK 0x00007ffffffffff8ULL"))
         # The runtime links swiftrt, which registers images on ELF and COFF.
         # Mach-O needs nothing, so it is an empty archive here.
         empty = self.dir / "empty"

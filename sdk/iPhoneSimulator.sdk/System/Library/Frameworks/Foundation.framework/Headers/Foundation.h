@@ -85,3 +85,4 @@
 #import <Foundation/NSURLProtectionSpace.h>
 #import <Foundation/NSURLAuthenticationChallenge.h>
 #import <Foundation/NSURLSession.h>
+#import <Foundation/NSPredicate.h>

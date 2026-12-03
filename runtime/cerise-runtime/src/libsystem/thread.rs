@@ -129,6 +129,21 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_pthread_attr_set_qos_class_np", ok),
         ("_pthread_setname_np", ok),
         ("_pthread_set_qos_class_self_np", ok),
+        ("_pthread_getschedparam", |m| {
+            // SCHED_OTHER at the default priority.
+            let (policy, param) = (m.x(1), m.x(2));
+            // SAFETY: the app passes an int and a sched_param to fill.
+            unsafe {
+                if policy != 0 {
+                    crate::mem::write(policy, 1i32);
+                }
+                if param != 0 {
+                    crate::mem::write(param, 31i32);
+                }
+            }
+            ret(m, 0)
+        }),
+        ("_pthread_setschedparam", ok),
         ("_pthread_key_create", key_create),
         ("_pthread_key_delete", ok),
         ("_pthread_key_init_np", ok),
@@ -345,6 +360,20 @@ fn cond_wait(m: &mut dyn Machine, deadline: Option<Instant>) -> Result<()> {
         return ret(m, EPERM);
     }
     let cond = CONDS.with(|t| t.get(cond));
+    // The main thread wakes now and then while it waits without a deadline,
+    // so a crash on another thread (which may be what it waits for) ends
+    // the run instead of hanging it.
+    let main = IS_MAIN.with(|i| i.get());
+    if deadline.is_none() && main {
+        loop {
+            if cond.wait(&lock, Some(Instant::now() + Duration::from_millis(250))) {
+                return ret(m, 0);
+            }
+            if let Some(trap) = crate::process::take_crash() {
+                return Err(trap);
+            }
+        }
+    }
     let signalled = cond.wait(&lock, deadline);
     ret(m, if signalled { 0 } else { ETIMEDOUT })
 }
@@ -352,6 +381,17 @@ fn cond_wait(m: &mut dyn Machine, deadline: Option<Instant>) -> Result<()> {
 fn ulock_wait(m: &mut dyn Machine, timeout_us: u64) -> Result<()> {
     let (addr, value) = (m.x(1), m.x(2) as u32);
     let timeout = (timeout_us != 0).then(|| Duration::from_micros(timeout_us));
+    if timeout.is_none() && IS_MAIN.with(|i| i.get()) {
+        // As in `cond_wait`: a spurious wake-up every so often, to notice
+        // other threads' crashes.
+        WAITS
+            .with(|t| t.get(addr))
+            .wait(addr, value, Some(Duration::from_millis(250)));
+        if let Some(trap) = crate::process::take_crash() {
+            return Err(trap);
+        }
+        return ret(m, 0);
+    }
     WAITS.with(|t| t.get(addr)).wait(addr, value, timeout);
     ret(m, 0)
 }

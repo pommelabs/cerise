@@ -84,8 +84,16 @@ module _c_grp [system] [extern_c] {
   header "grp.h"
   export *
 }
+module _c_ifaddrs [system] [extern_c] {
+  header "ifaddrs.h"
+  export *
+}
 module _c_inttypes [system] [extern_c] {
   header "inttypes.h"
+  export *
+}
+module _c_langinfo [system] [extern_c] {
+  header "langinfo.h"
   export *
 }
 module _c_libgen [system] [extern_c] {
@@ -180,6 +188,10 @@ module _c_math [system] [extern_c] {
   header "math.h"
   export *
 }
+module _c_net_if [system] [extern_c] {
+  header "net/if.h"
+  export *
+}
 module _c_netdb [system] [extern_c] {
   header "netdb.h"
   export *
@@ -214,6 +226,10 @@ module _c_os_log [system] [extern_c] {
 }
 module _c_os_object [system] [extern_c] {
   header "os/object.h"
+  export *
+}
+module _c_os_proc [system] [extern_c] {
+  header "os/proc.h"
   export *
 }
 module _c_os_signpost [system] [extern_c] {
@@ -396,6 +412,10 @@ module _c_sys_wait [system] [extern_c] {
   header "sys/wait.h"
   export *
 }
+module _c_sys_xattr [system] [extern_c] {
+  header "sys/xattr.h"
+  export *
+}
 module _c_syslog [system] [extern_c] {
   header "syslog.h"
   export *
@@ -433,3 +453,4 @@ module Darwin [system] [extern_c] {
 
 extern module ObjectiveC "objc/module.modulemap"
 extern module Dispatch "dispatch/module.modulemap"
+extern module CommonCrypto "CommonCrypto/module.modulemap"

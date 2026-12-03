@@ -1,0 +1,26 @@
+/* cerise: CTFontDescriptor and the font attribute and trait keys. */
+#ifndef __CERISE_CTFONTDESCRIPTOR__
+#define __CERISE_CTFONTDESCRIPTOR__
+#include <CoreText/CTDefines.h>
+CF_IMPLICIT_BRIDGING_ENABLED
+CF_ASSUME_NONNULL_BEGIN
+typedef const struct CF_BRIDGED_TYPE(id) __CTFontDescriptor *CTFontDescriptorRef;
+CT_EXPORT CFTypeID CTFontDescriptorGetTypeID(void);
+CT_EXPORT const CFStringRef kCTFontURLAttribute;
+CT_EXPORT const CFStringRef kCTFontNameAttribute;
+CT_EXPORT const CFStringRef kCTFontDisplayNameAttribute;
+CT_EXPORT const CFStringRef kCTFontFamilyNameAttribute;
+CT_EXPORT const CFStringRef kCTFontStyleNameAttribute;
+CT_EXPORT const CFStringRef kCTFontTraitsAttribute;
+CT_EXPORT const CFStringRef kCTFontSizeAttribute;
+CT_EXPORT const CFStringRef kCTFontSymbolicTrait;
+CT_EXPORT const CFStringRef kCTFontWeightTrait;
+CT_EXPORT const CFStringRef kCTFontWidthTrait;
+CT_EXPORT const CFStringRef kCTFontSlantTrait;
+CT_EXPORT CTFontDescriptorRef CTFontDescriptorCreateWithNameAndSize(CFStringRef name, CGFloat size) CF_RETURNS_RETAINED;
+CT_EXPORT CTFontDescriptorRef CTFontDescriptorCreateWithAttributes(CFDictionaryRef attributes) CF_RETURNS_RETAINED;
+CT_EXPORT CFDictionaryRef CTFontDescriptorCopyAttributes(CTFontDescriptorRef descriptor) CF_RETURNS_RETAINED;
+CT_EXPORT CFTypeRef _Nullable CTFontDescriptorCopyAttribute(CTFontDescriptorRef descriptor, CFStringRef attribute) CF_RETURNS_RETAINED;
+CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
+#endif

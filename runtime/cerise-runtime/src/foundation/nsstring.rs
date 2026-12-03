@@ -726,7 +726,7 @@ fn standardized(s: &str) -> String {
 
 fn expand_tilde(s: &str) -> String {
     if s == "~" || s.starts_with("~/") {
-        let home = std::env::var("HOME").unwrap_or_else(|_| "/".into());
+        let home = crate::libsystem::process::env_var("HOME").unwrap_or_else(|| "/".into());
         format!("{home}{}", &s[1..])
     } else {
         s.to_owned()

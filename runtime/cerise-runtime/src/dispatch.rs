@@ -251,14 +251,17 @@ fn enqueue(q: &Arc<Queue>, item: Item) {
         let mut s = q.state.lock().unwrap();
         s.items.push_back(item);
         match q.kind {
-            Kind::Main => {
-                crate::foundation::runloop::wake_main();
-                false
-            }
+            Kind::Main => false,
             Kind::Serial => !std::mem::replace(&mut s.scheduled, true),
             Kind::Concurrent => true,
         }
     };
+    // Woken only once the queue's lock is released: the main run loop
+    // checks this queue while holding its own lock, so waking it (which
+    // takes that lock) with the queue's lock held could deadlock.
+    if q.kind == Kind::Main {
+        crate::foundation::runloop::wake_main();
+    }
     if schedule {
         submit(q.clone());
     }
@@ -932,8 +935,31 @@ fn release(m: &mut dyn Machine) -> Result<()> {
     objc::release(m, o)
 }
 
+/// `dispatch_data_create`: dispatch data is an NSData here, as it is
+/// toll-free bridged on iOS. The bytes are copied, so the destructor isn't
+/// needed later.
+fn dispatch_data_create(m: &mut dyn Machine) -> Result<()> {
+    let (buffer, size) = (m.x(0), m.x(1) as usize);
+    // SAFETY: the app passes `size` readable bytes.
+    let bytes = unsafe { mem::bytes(buffer, size) };
+    let d = crate::foundation::data::new_data(&bytes);
+    m.set_x(0, d);
+    Ok(())
+}
+
+/// The bytes of dispatch data.
+pub(crate) fn data_bytes(data: Id) -> Vec<u8> {
+    crate::foundation::data::bytes_of(data)
+}
+
 pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
+        ("_dispatch_data_create", dispatch_data_create),
+        ("_dispatch_data_get_size", |m| {
+            let n = data_bytes(m.x(0)).len() as u64;
+            m.set_x(0, n);
+            Ok(())
+        }),
         ("_dispatch_async", dispatch_async),
         ("_dispatch_async_f", dispatch_async_f),
         ("_dispatch_barrier_async", dispatch_barrier_async),

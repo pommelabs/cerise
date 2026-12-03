@@ -50,6 +50,18 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
   core of JavaScriptCore's C API and an `AVCaptureSession` stub: what
   react-native-screens, react-native-gesture-handler, Reanimated and Expo's
   Objective-C code use
+- link stubs for what Godot's prebuilt engine (`libgodot.a`, Godot 4.7)
+  links against, with header subsets that declare them: Metal (the default
+  device, descriptor classes, counters and error domains), OpenGLES (EAGL and
+  the OpenGL ES 3.0 functions Godot calls), IOSurface, CoreText (fonts and
+  descriptors), AudioToolbox and CoreAudioTypes (audio units), AVFAudio (the
+  audio session and speech synthesis), CoreHaptics, GameController,
+  `CAMetalLayer` and `CAEAGLLayer`, CommonCrypto digests, extended
+  attributes, `getifaddrs` and the Mach clock, and SwiftUI's
+  `UIViewControllerRepresentable`, `UIApplicationDelegateAdaptor` and
+  `ignoresSafeArea`. Swift overlays cerise has no interface for yet
+  (Dispatch, Metal, simd, os, ...) have stubs that export only their
+  force-load symbol
 
 The surface grows as apps in `pommelabs/conformance` hit gaps.
 

@@ -54,6 +54,20 @@ crate::process_local! {
     static CERISE: u64 = mem::leak(16);
 }
 
+/// Maps an image from a file at run time (`dlopen` of an image that isn't
+/// loaded yet) and returns its header, after telling the runtime about it
+/// and running its initialisers. The loader (pomme) provides it.
+pub type ImageLoader = dyn Fn(&mut dyn Machine, &str) -> Option<u64> + Send + Sync;
+
+crate::process_local! {
+    static LOADER: RefCell<Option<std::sync::Arc<ImageLoader>>> = RefCell::new(None);
+}
+
+/// Lets `dlopen` load images from files.
+pub fn set_image_loader(loader: std::sync::Arc<ImageLoader>) {
+    LOADER.with(|l| *l.borrow_mut() = Some(loader));
+}
+
 /// Tells the runtime about a mapped image.
 pub fn add_image(image: Image) {
     let end = image
@@ -183,8 +197,15 @@ fn dlopen(m: &mut dyn Machine) -> Result<()> {
             CERISE.with(|c| *c)
         }
         None => {
-            set_error(&format!("dlopen({path}): image not found"));
-            0
+            let loader = LOADER.with(|l| l.borrow().clone());
+            let loaded = match loader {
+                Some(load) if std::path::Path::new(&path).is_file() => load(m, &path),
+                _ => None,
+            };
+            loaded.unwrap_or_else(|| {
+                set_error(&format!("dlopen({path}): image not found"));
+                0
+            })
         }
     };
     ret(m, handle)
@@ -192,7 +213,7 @@ fn dlopen(m: &mut dyn Machine) -> Result<()> {
 
 /// The address of an exported symbol (with its leading underscore) in a
 /// loaded image, for calling app-side libraries such as libc++abi.
-pub(crate) fn image_symbol(symbol: &str) -> Option<u64> {
+pub fn image_symbol(symbol: &str) -> Option<u64> {
     with(|r| {
         r.images
             .iter()
@@ -225,6 +246,16 @@ fn dlsym(m: &mut dyn Machine) -> Result<()> {
 fn dlerror(m: &mut dyn Machine) -> Result<()> {
     let e = with(|r| r.error.take());
     ret(m, e.unwrap_or(0))
+}
+
+/// The file path of the image containing `addr`, if one does.
+pub fn image_path_containing(addr: u64) -> Option<String> {
+    with(|r| {
+        r.images
+            .iter()
+            .find(|e| (e.image.header..e.end).contains(&addr))
+            .and_then(|e| e.image.names.last().cloned())
+    })
 }
 
 fn dladdr(m: &mut dyn Machine) -> Result<()> {
