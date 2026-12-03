@@ -172,9 +172,11 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_task_info", |m| ret(m, KERN_FAILURE)),
         ("_thread_info", |m| ret(m, KERN_FAILURE)),
         ("_mach_timebase_info", |m| {
-            // `mach_absolute_time` counts nanoseconds: numer = denom = 1.
             // SAFETY: the caller passes a `mach_timebase_info_data_t *`.
-            unsafe { mem::write(m.x(0), 0x1_0000_0001u64) };
+            unsafe {
+                mem::write(m.x(0), super::process::TIMEBASE_NUMER as u32);
+                mem::write(m.x(0) + 4, super::process::TIMEBASE_DENOM as u32);
+            }
             ret(m, KERN_SUCCESS)
         }),
         ("_malloc_zone_statistics", |m| {

@@ -7,6 +7,8 @@ host code (runtime/), but these are compiled for arm64 iOS from source:
 
   usr/lib/swift/libswiftCore.dylib        the Swift runtime and standard
                                           library (github.com/swiftlang/swift)
+  usr/lib/swift/libswift_Concurrency.dylib
+                                          the concurrency runtime (same source)
   usr/lib/swift/libswift<Overlay>.dylib   cerise's Swift overlays
                                           (swift/overlays/), with their bodies
   System/Library/Frameworks/<F>.framework the Swift-only frameworks
@@ -64,6 +66,11 @@ LLVM_SPARSE = [
 # availability checks behind `if #available`.
 BUILTINS = ["divti3", "modti3", "udivti3", "umodti3", "udivmodti4", "divmodti4",
             "os_version_check"]
+
+# Private libSystem functions libswift_Concurrency calls.
+CONCURRENCY_SPI = ["dispatch_async_swift_job", "voucher_adopt", "voucher_copy",
+                   "os_unfair_recursive_lock_lock_with_options",
+                   "os_unfair_recursive_lock_unlock"]
 
 # Overlays with a library, in dependency order (see OVERLAYS in build.py).
 OVERLAYS = [m for m, version in sdk_build.OVERLAYS if version]
@@ -237,18 +244,27 @@ class Build:
         run([str(self.tc / "bin/llvm-ar"), "rcs", str(empty / "libswiftrt.a")])
         common = self.cmake_common()
         common[-1] += f" -L{empty}"
+        # The concurrency runtime calls libSystem SPI that the SDK's
+        # headers and stubs leave out; cerise implements it and dyld binds
+        # it (runtime/cerise-runtime/src/dispatch.rs, libsystem/sync.rs).
+        common[-1] += "".join(f" -Wl,-U,_{name}" for name in CONCURRENCY_SPI)
         run([*common, str(self.swift_src / "Runtimes/Core"),
              f"-DCMAKE_Swift_COMPILER={self.tc / 'bin/swiftc'}",
              f"-DCMAKE_Swift_COMPILER_TARGET={TRIPLE}",
              "-DCMAKE_Swift_COMPILER_WORKS=ON", "-DBUILD_SHARED_LIBS=ON",
              "-DCMAKE_INSTALL_NAME_DIR=/usr/lib/swift", "-DCMAKE_BUILD_WITH_INSTALL_NAME_DIR=ON",
-             "-DSwiftCore_ENABLE_CONCURRENCY=OFF"], cwd=b)
+             "-DSwiftCore_ENABLE_CONCURRENCY=ON",
+             # libdispatch is part of libSystem on iOS; the SDK has no
+             # separate libdispatch.tbd.
+             f"-Ddispatch_IMPLIB={self.sdk / 'usr/lib/libSystem.B.tbd'}",
+             f"-Ddispatch_INCLUDE_DIR={self.sdk / 'usr/include'}"], cwd=b)
         # The build writes modules into these directories but doesn't make them.
-        for d in ("Core/Swift.swiftmodule", "SwiftOnoneSupport/SwiftOnoneSupport.swiftmodule"):
+        for d in ("Core/Swift.swiftmodule", "SwiftOnoneSupport/SwiftOnoneSupport.swiftmodule",
+                  "Concurrency/_Concurrency.swiftmodule"):
             (b / d).mkdir(parents=True, exist_ok=True)
         # Only libswiftCore: SwiftOnoneSupport (for -Onone app builds) links
         # through swiftc, which doesn't take clang's linker flags. TODO.
-        run(["ninja", "swiftCore"], cwd=b)
+        run(["ninja", "swiftCore", "swift_Concurrency"], cwd=b)
         swift = self.out / "usr/lib/swift"
         swift.mkdir(parents=True, exist_ok=True)
         for lib in b.rglob("libswift*.dylib"):
