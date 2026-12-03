@@ -89,6 +89,46 @@ pub trait Environment: Send + Sync {
         self.setting(name)
             .is_some_and(|v| !v.is_empty() && v != "0")
     }
+
+    /// The device's region: a locale identifier such as `en_US` or
+    /// `fr_CA`, as `NSLocale.currentLocale` reports it.
+    fn locale(&self) -> String {
+        "en_US".into()
+    }
+
+    /// The device's languages, most preferred first, as language tags
+    /// such as `en-US`, as `NSLocale.preferredLanguages` reports them.
+    fn preferred_languages(&self) -> Vec<String> {
+        vec!["en-US".into()]
+    }
+
+    /// The device's time zone at `unix_seconds`, as `localtime_r` sees
+    /// it. The default is UTC.
+    fn time_zone(&self, unix_seconds: i64) -> ZoneOffset {
+        let _ = unix_seconds;
+        ZoneOffset::utc()
+    }
+}
+
+/// A time zone's offset from UTC at some moment.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ZoneOffset {
+    /// Seconds east of UTC.
+    pub seconds: i32,
+    /// Such as `PST` or `CEST`.
+    pub abbreviation: String,
+    /// Whether daylight saving time is in effect.
+    pub daylight_saving: bool,
+}
+
+impl ZoneOffset {
+    pub fn utc() -> ZoneOffset {
+        ZoneOffset {
+            seconds: 0,
+            abbreviation: "UTC".into(),
+            daylight_saving: false,
+        }
+    }
 }
 
 /// The host made of the standard library's defaults.

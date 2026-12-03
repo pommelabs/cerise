@@ -566,8 +566,20 @@ fn data_functions() -> Vec<(&'static str, HostFn)> {
 
 // ---- Locales, bundles, URLs, property lists -------------------------------------------------
 
-/// The app's locale: English (United States).
-const LOCALE: &str = "en_US";
+/// The device's locale, from the host.
+fn current_locale() -> String {
+    crate::host::current().environment().locale()
+}
+
+/// The device's languages, from the host.
+fn preferred_languages() -> Vec<Id> {
+    crate::host::current()
+        .environment()
+        .preferred_languages()
+        .iter()
+        .map(|l| foundation::string(l))
+        .collect()
+}
 
 fn locale_object(m: &mut dyn Machine, identifier: &str) -> Result<Id> {
     let cls = objc::class_named("NSLocale").unwrap_or(0);
@@ -578,7 +590,7 @@ fn locale_object(m: &mut dyn Machine, identifier: &str) -> Result<Id> {
 
 fn identifier_of(locale: Id) -> String {
     string_value(crate::foundation::props::get(locale, "localeIdentifier"))
-        .unwrap_or_else(|| LOCALE.to_owned())
+        .unwrap_or_else(current_locale)
 }
 
 fn locale_component(id: &str, key: &str) -> Option<String> {
@@ -607,7 +619,7 @@ fn locale_setup() {
     crate::foundation::props::copies(cls, &["localeIdentifier"]);
     for sel in ["currentLocale", "autoupdatingCurrentLocale", "systemLocale"] {
         cm(cls, sel, |m| {
-            let l = locale_object(m, LOCALE)?;
+            let l = locale_object(m, &current_locale())?;
             ret(m, objc::autorelease(l))
         });
     }
@@ -617,11 +629,11 @@ fn locale_setup() {
         ret(m, objc::autorelease(l))
     });
     cm(cls, "preferredLanguages", |m| {
-        let a = collections::array(&[foundation::string("en-US")]);
+        let a = collections::array(&preferred_languages());
         ret(m, a)
     });
     cm(cls, "availableLocaleIdentifiers", |m| {
-        let a = collections::array(&[foundation::string(LOCALE)]);
+        let a = collections::array(&[foundation::string(&current_locale())]);
         ret(m, a)
     });
     cm(cls, "componentsFromLocaleIdentifier:", |m| {
@@ -722,11 +734,11 @@ fn misc_functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_CFLocaleGetTypeID", |m| ret(m, TYPE_LOCALE)),
         ("_CFLocaleCopyCurrent", |m| {
-            let l = locale_object(m, LOCALE)?;
+            let l = locale_object(m, &current_locale())?;
             ret(m, l)
         }),
         ("_CFLocaleGetSystem", |m| {
-            let l = locale_object(m, LOCALE)?;
+            let l = locale_object(m, &current_locale())?;
             ret(m, objc::autorelease(l))
         }),
         ("_CFLocaleGetIdentifier", |m| {
@@ -740,10 +752,7 @@ fn misc_functions() -> Vec<(&'static str, HostFn)> {
             ret(m, v.map_or(0, |v| foundation::string(&v)))
         }),
         ("_CFLocaleCopyPreferredLanguages", |m| {
-            let a = collections::new_array_of(
-                collection_classes().array,
-                &[foundation::string("en-US")],
-            );
+            let a = collections::new_array_of(collection_classes().array, &preferred_languages());
             ret(m, a)
         }),
         ("_CFBundleGetMainBundle", |m| {

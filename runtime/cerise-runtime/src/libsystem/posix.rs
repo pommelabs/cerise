@@ -201,8 +201,8 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_openlog", |_| Ok(())),
         ("_closelog", |_| Ok(())),
         ("_tzset", |_| Ok(())),
-        ("_localtime_r", localtime_r),
-        ("_gmtime_r", localtime_r),
+        ("_localtime_r", |m| broken_down(m, true)),
+        ("_gmtime_r", |m| broken_down(m, false)),
     ]
 }
 
@@ -920,11 +920,17 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
     (y, mo, d)
 }
 
-/// `localtime_r` and `gmtime_r`; the device's time zone is UTC.
-fn localtime_r(m: &mut dyn Machine) -> Result<()> {
+/// `localtime_r` (in the host's time zone, when `local`) and `gmtime_r`.
+fn broken_down(m: &mut dyn Machine, local: bool) -> Result<()> {
     let (tp, out) = (m.x(0), m.x(1));
     // SAFETY: the caller passes a `time_t *`.
     let t: i64 = unsafe { mem::read(tp) };
+    let zone = if local {
+        crate::host::current().environment().time_zone(t)
+    } else {
+        crate::host::ZoneOffset::utc()
+    };
+    let t = t + zone.seconds as i64;
     let days = t.div_euclid(86_400);
     let secs = t.rem_euclid(86_400);
     let (y, mo, d) = civil_from_days(days);
@@ -942,24 +948,28 @@ fn localtime_r(m: &mut dyn Machine) -> Result<()> {
         y - 1900,
         (days + 4).rem_euclid(7),
         days - jan1,
-        0,
+        zone.daylight_saving as i64,
     ];
     zero(out, 56);
     crate::process_local! {
-        static UTC: crate::process::Cell<u64> = const { crate::process::Cell::new(0) };
+        /// Each zone abbreviation `tm_zone` has pointed to, kept for good
+        /// as the C library keeps its own.
+        static ZONES: Mutex<HashMap<String, u64>> = Mutex::new(HashMap::new());
     }
-    let zone = UTC.with(|z| {
-        if z.get() == 0 {
-            z.set(mem::leak_cstr("UTC"));
-        }
-        z.get()
+    let name = ZONES.with(|z| {
+        *z.lock()
+            .unwrap()
+            .entry(zone.abbreviation.clone())
+            .or_insert_with(|| mem::leak_cstr(&zone.abbreviation))
     });
     // SAFETY: the caller passes a `struct tm *` (56 bytes on Darwin).
     unsafe {
         for (i, v) in fields.iter().enumerate() {
             mem::write(out + i as u64 * 4, *v as i32);
         }
-        mem::write(out + 48, zone);
+        // tm_gmtoff, then tm_zone.
+        mem::write(out + 40, zone.seconds as i64);
+        mem::write(out + 48, name);
     }
     ret(m, out)
 }
