@@ -65,4 +65,6 @@ NS_ASSUME_NONNULL_BEGIN
 #define NSLocalizedStringFromTableInBundle(key, tbl, bundle, comment) [bundle localizedStringForKey:(key) value:@"" table:(tbl)]
 FOUNDATION_EXPORT NSNotificationName const NSBundleDidLoadNotification;
 FOUNDATION_EXPORT NSString *const NSLoadedClasses;
+/* On-demand resources: posted when the device is low on space for them. */
+FOUNDATION_EXPORT NSNotificationName const NSBundleResourceRequestLowDiskSpaceNotification API_AVAILABLE(ios(9.0));
 NS_ASSUME_NONNULL_END

@@ -195,6 +195,7 @@ __ssize_t write(int, const void *, __size_t);
 /* BSD */
 int getdtablesize(void);
 int getpagesize(void) __pure2;
+void *sbrk(int);
 char *getusershell(void);
 void setusershell(void);
 void endusershell(void);

@@ -57,4 +57,15 @@ typedef NS_ENUM(NSInteger, NSProcessInfoThermalState) {
 @end
 FOUNDATION_EXTERN NSNotificationName const NSProcessInfoThermalStateDidChangeNotification;
 FOUNDATION_EXTERN NSNotificationName const NSProcessInfoPowerStateDidChangeNotification;
+/* Device certifications and performance profiles (iOS 26). */
+typedef NSInteger NSDeviceCertification NS_TYPED_EXTENSIBLE_ENUM;
+FOUNDATION_EXTERN const NSDeviceCertification NSDeviceCertificationiPhonePerformanceGaming API_AVAILABLE(ios(26.0));
+typedef NSInteger NSProcessPerformanceProfile NS_TYPED_EXTENSIBLE_ENUM;
+FOUNDATION_EXTERN const NSProcessPerformanceProfile NSProcessPerformanceProfileDefault API_AVAILABLE(ios(26.0));
+FOUNDATION_EXTERN const NSProcessPerformanceProfile NSProcessPerformanceProfileSustained API_AVAILABLE(ios(26.0));
+@interface NSProcessInfo (NSProcessInfoPerformanceProfile)
+- (BOOL)isDeviceCertifiedFor:(NSDeviceCertification)performanceTier API_AVAILABLE(ios(26.0));
+- (BOOL)hasPerformanceProfile:(NSProcessPerformanceProfile)performanceProfile API_AVAILABLE(ios(26.0));
+@end
+FOUNDATION_EXTERN NSNotificationName const NSProcessInfoPerformanceProfileDidChangeNotification API_AVAILABLE(ios(26.0));
 NS_ASSUME_NONNULL_END

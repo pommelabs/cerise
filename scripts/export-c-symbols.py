@@ -127,6 +127,17 @@ LIBSYSTEM_EXTRA = {"___progname", "__Unwind_Resume", "__availability_version_che
                    "__Unwind_DeleteException", "__Unwind_GetIP",
                    "__Unwind_GetLanguageSpecificData", "__Unwind_GetRegionStart",
                    "__Unwind_RaiseException", "__Unwind_SetGR", "__Unwind_SetIP"}
+# Referenced by code compiled against Apple's headers, whose inline functions
+# and macros call these where cerise's headers call the plain functions:
+# _FORTIFY_SOURCE checks, <ctype.h>'s rune table lookups, FD_SET's bounds
+# check, the $DARWIN_EXTSN variants of fopen and select, thread-local
+# destructors, and the compiler-rt helpers libSystem re-exports.
+LIBSYSTEM_EXTRA |= {"___memcpy_chk", "___memmove_chk", "___memset_chk", "___strcat_chk",
+                    "___strcpy_chk", "___strncpy_chk", "___strncat_chk", "___snprintf_chk",
+                    "___sprintf_chk", "___vsnprintf_chk", "___maskrune", "___tolower",
+                    "___toupper", "___darwin_check_fd_set_overflow",
+                    "_fopen$DARWIN_EXTSN", "_select$DARWIN_EXTSN", "__tlv_atexit",
+                    "___chkstk_darwin", "___udivti3", "___umodti3", "___divti3", "___modti3"}
 # Called by code clang generates rather than by name: atomic struct
 # properties, and the personality and catch-all type of @try/@catch.
 LIBOBJC_EXTRA = {"__objc_rootAutorelease", "_objc_readClassPair", "_objc_copyStruct",
@@ -138,12 +149,17 @@ FOUNDATION_EXTRA = {"___NSArray0__", "___NSDictionary0__", "___NSArray0__struct"
 
 c = symbols(["_darwin.h"], declared("_darwin.h", "c"), "c")
 c |= symbols(["dispatch/dispatch.h"], declared("dispatch/dispatch.h", "c") - declared("_darwin.h", "c"), "c")
+# libcommonCrypto is part of libSystem.
+c |= symbols(["CommonCrypto/CommonCrypto.h"], declared("CommonCrypto/CommonCrypto.h", "c") - declared("_darwin.h", "c"), "c")
 objc_names = declared("objc/runtime.h", "objective-c") | declared("objc/message.h", "objective-c")
 objc_names |= declared("objc/objc-sync.h", "objective-c") | declared("objc/objc-exception.h", "objective-c")
 objc = symbols(["objc/runtime.h", "objc/message.h", "objc/objc-sync.h", "objc/objc-exception.h"], objc_names, "objective-c") | LIBOBJC_EXTRA
 fw = os.path.join(sdk, "System", "Library", "Frameworks")
 cf_names = declared("CoreFoundation.framework/Headers/CoreFoundation.h", "c", fw) - declared("_darwin.h", "c")
 cf = symbols(["CoreFoundation/CoreFoundation.h"], cf_names, "c")
+# kCFBooleanTrue's storage, which code built against Apple's headers can
+# reference directly.
+cf |= {"___kCFBooleanTrue", "___kCFBooleanFalse"}
 c |= LIBSYSTEM_EXTRA
 lib = os.path.join(sdk, "usr", "lib")
 print(f"libSystem: +{update(os.path.join(lib, 'libSystem.B.tbd'), c)}")
@@ -152,8 +168,11 @@ print(f"CoreFoundation: +{update(os.path.join(fw, 'CoreFoundation.framework', 'C
 
 # Frameworks above CoreFoundation, in dependency order: (name, language).
 # Each exports what its umbrella declares minus everything below it.
-FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("Foundation", "objective-c"),
-              ("QuartzCore", "objective-c"), ("UIKit", "objective-c")]
+FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("IOSurface", "c"),
+              ("CoreText", "c"), ("AudioToolbox", "c"), ("Foundation", "objective-c"),
+              ("Metal", "objective-c"), ("OpenGLES", "objective-c"), ("QuartzCore", "objective-c"),
+              ("UIKit", "objective-c"), ("AVFAudio", "objective-c"), ("CoreHaptics", "objective-c"),
+              ("GameController", "objective-c")]
 below = (declared("CoreFoundation.framework/Headers/CoreFoundation.h", "objective-c", fw)
          | declared("dispatch/dispatch.h", "objective-c") | objc_names)
 for name, lang in FRAMEWORKS:

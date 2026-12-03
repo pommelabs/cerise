@@ -1,0 +1,28 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios ]
+install-name:    '/System/Library/Frameworks/GameController.framework/GameController'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios ]
+    symbols:         [ _GCControllerDidBecomeCurrentNotification,
+                       _GCControllerDidConnectNotification,
+                       _GCControllerDidDisconnectNotification,
+                       _GCControllerDidStopBeingCurrentNotification, _GCHapticDurationInfinite,
+                       _GCHapticsLocalityAll, _GCHapticsLocalityDefault,
+                       _GCHapticsLocalityHandles, _GCHapticsLocalityLeftHandle,
+                       _GCHapticsLocalityLeftTrigger, _GCHapticsLocalityRightHandle,
+                       _GCHapticsLocalityRightTrigger, _GCHapticsLocalityTriggers,
+                       _GCInputButtonA, _GCInputButtonB, _GCInputButtonHome, _GCInputButtonMenu,
+                       _GCInputButtonOptions, _GCInputButtonShare, _GCInputButtonX,
+                       _GCInputButtonY, _GCInputDirectionPad, _GCInputDualShockTouchpadButton,
+                       _GCInputDualShockTouchpadOne, _GCInputDualShockTouchpadTwo,
+                       _GCInputLeftShoulder, _GCInputLeftThumbstick, _GCInputLeftThumbstickButton,
+                       _GCInputLeftTrigger, _GCInputRightShoulder, _GCInputRightThumbstick,
+                       _GCInputRightThumbstickButton, _GCInputRightTrigger,
+                       _GCInputXboxPaddleFour, _GCInputXboxPaddleOne, _GCInputXboxPaddleThree,
+                       _GCInputXboxPaddleTwo, _GCKeyboardDidConnectNotification,
+                       _GCKeyboardDidDisconnectNotification ]
+    objc-classes:    [ GCColor, GCController, GCControllerAxisInput, GCControllerButtonInput,
+                       GCControllerElement, GCDeviceLight, GCHaptics, GCKeyboard ]
+...

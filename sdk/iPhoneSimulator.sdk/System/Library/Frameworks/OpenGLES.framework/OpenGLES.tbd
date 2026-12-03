@@ -1,0 +1,49 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+install-name:    '/System/Library/Frameworks/OpenGLES.framework/OpenGLES'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    symbols:         [ _glActiveTexture, _glAttachShader, _glBeginTransformFeedback,
+                       _glBindBuffer, _glBindBufferBase, _glBindBufferRange, _glBindFramebuffer,
+                       _glBindFramebufferOES, _glBindRenderbuffer, _glBindRenderbufferOES,
+                       _glBindTexture, _glBindVertexArray, _glBlendColor, _glBlendEquation,
+                       _glBlendFunc, _glBlendFuncSeparate, _glBlitFramebuffer, _glBufferData,
+                       _glBufferSubData, _glCheckFramebufferStatus, _glCheckFramebufferStatusOES,
+                       _glClear, _glClearBufferfv, _glClearColor, _glClearDepthf, _glClearStencil,
+                       _glClientWaitSync, _glColorMask, _glCompileShader, _glCompressedTexImage2D,
+                       _glCompressedTexImage3D, _glCompressedTexSubImage3D, _glCopyBufferSubData,
+                       _glCreateProgram, _glCreateShader, _glCullFace, _glDeleteBuffers,
+                       _glDeleteFramebuffers, _glDeleteFramebuffersOES, _glDeleteProgram,
+                       _glDeleteQueries, _glDeleteRenderbuffers, _glDeleteRenderbuffersOES,
+                       _glDeleteShader, _glDeleteSync, _glDeleteTextures, _glDeleteVertexArrays,
+                       _glDepthFunc, _glDepthMask, _glDisable, _glDisableVertexAttribArray,
+                       _glDrawArrays, _glDrawArraysInstanced, _glDrawBuffers, _glDrawElements,
+                       _glDrawElementsInstanced, _glEnable, _glEnableVertexAttribArray,
+                       _glEndTransformFeedback, _glFenceSync, _glFinish, _glFlush,
+                       _glFramebufferRenderbuffer, _glFramebufferRenderbufferOES,
+                       _glFramebufferTexture2D, _glFramebufferTextureLayer, _glFrontFace,
+                       _glGenBuffers, _glGenFramebuffers, _glGenFramebuffersOES, _glGenQueries,
+                       _glGenRenderbuffers, _glGenRenderbuffersOES, _glGenTextures,
+                       _glGenVertexArrays, _glGenerateMipmap, _glGetError, _glGetFloatv,
+                       _glGetInteger64v, _glGetIntegerv, _glGetProgramBinary,
+                       _glGetProgramInfoLog, _glGetProgramiv, _glGetRenderbufferParameterivOES,
+                       _glGetShaderInfoLog, _glGetShaderiv, _glGetString, _glGetStringi,
+                       _glGetSynciv, _glGetUniformBlockIndex, _glGetUniformLocation,
+                       _glLinkProgram, _glMapBufferRange, _glPixelStorei, _glProgramBinary,
+                       _glReadBuffer, _glReadPixels, _glRenderbufferStorage,
+                       _glRenderbufferStorageMultisample, _glRenderbufferStorageOES, _glScissor,
+                       _glShaderSource, _glStencilFunc, _glStencilMask, _glStencilOp,
+                       _glTexImage2D, _glTexImage3D, _glTexParameterf, _glTexParameteri,
+                       _glTexStorage2D, _glTexSubImage2D, _glTexSubImage3D,
+                       _glTransformFeedbackVaryings, _glUniform1f, _glUniform1i, _glUniform1iv,
+                       _glUniform1ui, _glUniform1uiv, _glUniform2f, _glUniform2fv, _glUniform2iv,
+                       _glUniform3fv, _glUniform4f, _glUniform4fv, _glUniformBlockBinding,
+                       _glUniformMatrix3fv, _glUniformMatrix4fv, _glUnmapBuffer, _glUseProgram,
+                       _glVertexAttrib4f, _glVertexAttribDivisor, _glVertexAttribI4ui,
+                       _glVertexAttribIPointer, _glVertexAttribPointer, _glViewport,
+                       _kEAGLColorFormatRGB565, _kEAGLColorFormatRGBA8, _kEAGLColorFormatSRGBA8,
+                       _kEAGLDrawablePropertyColorFormat, _kEAGLDrawablePropertyRetainedBacking ]
+    objc-classes:    [ EAGLContext, EAGLSharegroup ]
+...

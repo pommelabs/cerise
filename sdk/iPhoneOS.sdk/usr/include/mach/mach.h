@@ -5,6 +5,7 @@
 #include <mach/mach_types.h>
 #include <mach/kern_return.h>
 #include <mach/mach_time.h>
+#include <mach/clock_types.h>
 
 #define VM_PROT_NONE 0
 #define VM_PROT_READ 1
@@ -49,6 +50,11 @@ kern_return_t thread_info(thread_act_t, thread_flavor_t, thread_info_t, mach_msg
 kern_return_t host_statistics(host_t, host_flavor_t, host_info_t, mach_msg_type_number_t *);
 kern_return_t host_statistics64(host_t, host_flavor_t, host_info64_t, mach_msg_type_number_t *);
 kern_return_t host_page_size(host_t, vm_size_t *);
+#define SYSTEM_CLOCK 0
+#define CALENDAR_CLOCK 1
+#define REALTIME_CLOCK 0
+kern_return_t host_get_clock_service(host_t, clock_id_t, clock_serv_t *);
+kern_return_t clock_get_time(clock_serv_t, mach_timespec_t *);
 kern_return_t vm_deallocate(vm_map_t, vm_address_t, vm_size_t);
 kern_return_t vm_allocate(vm_map_t, vm_address_t *, vm_size_t, int);
 kern_return_t mach_vm_allocate(vm_map_t, mach_vm_address_t *, mach_vm_size_t, int);

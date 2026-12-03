@@ -537,6 +537,202 @@ extension View {
   }
 }
 
+// MARK: - View modifiers
+
+/// A modifier that you apply to a view, producing a different version of
+/// it. Declared here rather than in SwiftUICore so that conformances to it
+/// in this module are non-resilient for apps, which then link their witness
+/// tables directly, as Xcode-built apps do for `_SafeAreaRegionsIgnoringLayout`.
+@available(iOS 13.0, *)
+@MainActor @preconcurrency
+public protocol ViewModifier {
+  associatedtype Body: View
+  typealias Content = _ViewModifier_Content<Self>
+  @ViewBuilder @MainActor @preconcurrency func body(content: Self.Content) -> Self.Body
+}
+
+/// The content a view modifier's body receives.
+@available(iOS 13.0, *)
+public struct _ViewModifier_Content<Modifier: ViewModifier>: View {
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+/// A view with a modifier applied. `View.modifier(_:)` builds it in the app
+/// (Apple's is inlinable), so the stored properties are part of the ABI.
+@available(iOS 13.0, *)
+@frozen
+public struct ModifiedContent<Content, Modifier> {
+  public var content: Content
+  public var modifier: Modifier
+
+  @inlinable
+  public init(content: Content, modifier: Modifier) {
+    self.content = content
+    self.modifier = modifier
+  }
+}
+
+@available(iOS 13.0, *)
+extension ModifiedContent: View where Content: View, Modifier: ViewModifier {
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+@available(iOS 13.0, *)
+extension View {
+  @inlinable
+  nonisolated public func modifier<T>(_ modifier: T) -> ModifiedContent<Self, T> {
+    ModifiedContent(content: self, modifier: modifier)
+  }
+}
+
+/// Kinds of safe area: the container's and the keyboard's.
+@available(iOS 14.0, *)
+public struct SafeAreaRegions: OptionSet, Sendable {
+  public let rawValue: UInt
+  public init(rawValue: UInt) { self.rawValue = rawValue }
+  public static var container: SafeAreaRegions { SafeAreaRegions(rawValue: 1 << 0) }
+  public static var keyboard: SafeAreaRegions { SafeAreaRegions(rawValue: 1 << 1) }
+  public static var all: SafeAreaRegions { SafeAreaRegions(rawValue: .max) }
+}
+
+/// The modifier `ignoresSafeArea(_:edges:)` applies. Apple's modifier is
+/// inlinable, so apps build this struct themselves.
+@available(iOS 14.0, *)
+@frozen
+public struct _SafeAreaRegionsIgnoringLayout: ViewModifier {
+  public var regions: SafeAreaRegions
+  public var edges: Edge.Set
+
+  @inlinable
+  public init(regions: SafeAreaRegions, edges: Edge.Set) {
+    self.regions = regions
+    self.edges = edges
+  }
+
+  public typealias Body = Never
+  public func body(content: Content) -> Never { _unimplemented() }
+}
+
+@available(iOS 14.0, *)
+extension View {
+  @inlinable
+  nonisolated public func ignoresSafeArea(
+    _ regions: SafeAreaRegions = .all, edges: Edge.Set = .all
+  ) -> some View {
+    modifier(_SafeAreaRegionsIgnoringLayout(regions: regions, edges: edges))
+  }
+}
+
+// MARK: - UIKit integration
+
+/// A proposal for a view's size, either dimension possibly unspecified.
+@available(iOS 16.0, *)
+public struct ProposedViewSize: Equatable, Sendable {
+  public var width: CGFloat?
+  public var height: CGFloat?
+  public init(width: CGFloat?, height: CGFloat?) {
+    self.width = width
+    self.height = height
+  }
+  public init(_ size: CGSize) { self.init(width: size.width, height: size.height) }
+  public static var zero: ProposedViewSize { ProposedViewSize(width: 0, height: 0) }
+  public static var unspecified: ProposedViewSize { ProposedViewSize(width: nil, height: nil) }
+  public static var infinity: ProposedViewSize {
+    ProposedViewSize(width: .infinity, height: .infinity)
+  }
+}
+
+/// How a platform view takes part in layout. Private to SwiftUI; it
+/// appears in UIViewControllerRepresentable's requirements.
+@available(iOS 13.0, *)
+public struct _PlatformViewRepresentableLayoutOptions: OptionSet, Sendable {
+  public let rawValue: Int
+  public init(rawValue: Int) { self.rawValue = rawValue }
+}
+
+/// A description of a platform view's tree, for testing. Private to
+/// SwiftUI; it appears in UIViewControllerRepresentable's requirements.
+@available(iOS 13.0, *)
+public enum _IdentifiedViewTree {
+  case empty
+}
+
+/// What a UIViewControllerRepresentable's methods receive: its coordinator
+/// and the SwiftUI environment.
+@available(iOS 13.0, *)
+@MainActor @preconcurrency
+public struct UIViewControllerRepresentableContext<Representable: UIViewControllerRepresentable> {
+  public let coordinator: Representable.Coordinator
+  internal init(coordinator: Representable.Coordinator) { self.coordinator = coordinator }
+}
+
+/// A view that shows a UIKit view controller.
+@available(iOS 13.0, *)
+@MainActor @preconcurrency
+public protocol UIViewControllerRepresentable: View where Self.Body == Never {
+  associatedtype UIViewControllerType: UIViewController
+  associatedtype Coordinator = Void
+  typealias Context = UIViewControllerRepresentableContext<Self>
+  @MainActor @preconcurrency func makeUIViewController(context: Self.Context) -> Self.UIViewControllerType
+  @MainActor @preconcurrency func updateUIViewController(_ uiViewController: Self.UIViewControllerType, context: Self.Context)
+  @available(iOS 16.0, *)
+  @MainActor @preconcurrency func sizeThatFits(
+    _ proposal: ProposedViewSize, uiViewController: Self.UIViewControllerType, context: Self.Context
+  ) -> CGSize?
+  @MainActor @preconcurrency static func dismantleUIViewController(
+    _ uiViewController: Self.UIViewControllerType, coordinator: Self.Coordinator)
+  @MainActor @preconcurrency func makeCoordinator() -> Self.Coordinator
+  @MainActor @preconcurrency static func _layoutOptions(
+    _ provider: Self.UIViewControllerType) -> _PlatformViewRepresentableLayoutOptions
+  @MainActor @preconcurrency func _identifiedViewTree(
+    in uiViewController: Self.UIViewControllerType) -> _IdentifiedViewTree
+}
+
+@available(iOS 13.0, *)
+extension UIViewControllerRepresentable where Self.Coordinator == () {
+  public func makeCoordinator() -> Self.Coordinator { () }
+}
+
+@available(iOS 13.0, *)
+extension UIViewControllerRepresentable {
+  @available(iOS 16.0, *)
+  public func sizeThatFits(
+    _ proposal: ProposedViewSize, uiViewController: Self.UIViewControllerType, context: Self.Context
+  ) -> CGSize? {
+    nil
+  }
+  public static func dismantleUIViewController(
+    _ uiViewController: Self.UIViewControllerType, coordinator: Self.Coordinator
+  ) {}
+  public static func _layoutOptions(
+    _ provider: Self.UIViewControllerType
+  ) -> _PlatformViewRepresentableLayoutOptions {
+    []
+  }
+  public func _identifiedViewTree(in uiViewController: Self.UIViewControllerType) -> _IdentifiedViewTree {
+    .empty
+  }
+  nonisolated public static func _makeView(view: _GraphValue<Self>, inputs: _ViewInputs) -> _ViewOutputs {
+    _unimplemented()
+  }
+  nonisolated public static func _makeViewList(view: _GraphValue<Self>, inputs: _ViewListInputs) -> _ViewListOutputs {
+    _unimplemented()
+  }
+  public var body: Never { _unimplemented() }
+}
+
+/// Gives a SwiftUI app a UIKit app delegate: SwiftUI creates one of the
+/// given class and forwards the application's delegate calls to it.
+@available(iOS 14.0, *)
+@MainActor @preconcurrency
+@propertyWrapper
+public struct UIApplicationDelegateAdaptor<DelegateType: NSObject & UIApplicationDelegate>: DynamicProperty {
+  public init(_ delegateType: DelegateType.Type = DelegateType.self) { _unimplemented() }
+  public var wrappedValue: DelegateType { _unimplemented() }
+}
+
 // MARK: - State
 
 
@@ -610,6 +806,14 @@ public struct WindowGroup<Content: View>: Scene {
 
   public init(@ViewBuilder content: () -> Content) {
     self.content = content()
+  }
+
+  /// What Apple's inlinable initializers call (`init(content:)` from iOS 26,
+  /// and those with an id or a title).
+  @available(iOS 14.0, *)
+  @usableFromInline
+  internal init(id: String?, title: Text?, lazyContent: @escaping () -> Content) {
+    self.content = lazyContent()
   }
 
   public typealias Body = Never

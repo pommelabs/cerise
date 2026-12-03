@@ -103,3 +103,6 @@
 #import <UIKit/UIWindowScene.h>
 #import <UIKit/UIPasteboard.h>
 #import <UIKit/UIFeedbackGenerator.h>
+#import <UIKit/UIStoryboard.h>
+#import <UIKit/UITrait.h>
+#import <UIKit/UIWindowSceneGeometryPreferences.h>
