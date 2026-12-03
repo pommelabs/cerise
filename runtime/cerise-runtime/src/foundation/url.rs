@@ -398,8 +398,7 @@ fn bundle_path_string_of(b: Id) -> String {
 fn info_of(b: Id) -> plist::Dictionary {
     match objc::try_payload(b, |d: &mut BundleData| d.path.clone()).flatten() {
         None => env::info(),
-        Some(p) => plist::Value::from_file(p.join("Info.plist"))
-            .ok()
+        Some(p) => crate::host::files::read_plist(&p.join("Info.plist"))
             .and_then(|v| v.into_dictionary())
             .unwrap_or_default(),
     }
@@ -432,7 +431,7 @@ fn bundle_at(m: &mut dyn Machine, path: std::path::PathBuf) -> Result<Id> {
     if let Some(o) = known {
         return Ok(o);
     }
-    if !path.is_dir() {
+    if !crate::host::files::is_dir(&path) {
         return Ok(0);
     }
     let cls = objc::class_named("NSBundle").expect("NSBundle is defined");
@@ -482,7 +481,7 @@ fn resource(bundle: Id, name: Id, ext: Id, dir: Id) -> Option<String> {
         path = path.join(d);
     }
     let path = path.join(file);
-    path.exists().then(|| path.display().to_string())
+    crate::host::files::exists(&path).then(|| path.display().to_string())
 }
 
 fn path_for_resource(m: &mut dyn Machine) -> Result<()> {
@@ -693,11 +692,12 @@ pub(super) fn setup(nsobject: Class) {
         // The app and the frameworks it embeds.
         let main = main_bundle_path();
         let mut dirs = vec![main.clone()];
-        if let Ok(rd) = std::fs::read_dir(main.join("Frameworks")) {
-            dirs.extend(rd.filter_map(|e| e.ok()).map(|e| e.path()));
+        let frameworks = main.join("Frameworks");
+        if let Ok(entries) = crate::host::files().read_dir(&frameworks) {
+            dirs.extend(entries.into_iter().map(|e| frameworks.join(e.name)));
         }
         for d in dirs {
-            let info = plist::Value::from_file(d.join("Info.plist")).ok();
+            let info = crate::host::files::read_plist(&d.join("Info.plist"));
             let found = info
                 .as_ref()
                 .and_then(|v| v.as_dictionary())

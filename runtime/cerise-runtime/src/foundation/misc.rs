@@ -226,10 +226,10 @@ fn path_arg(m: &dyn Machine, i: usize) -> Option<String> {
 /// skip descendants (1), package descendants (2) and hidden files (4).
 fn walk(root: Option<String>, options: u64) -> Vec<String> {
     fn visit(dir: &std::path::Path, options: u64, out: &mut Vec<String>) {
-        let Ok(rd) = std::fs::read_dir(dir) else {
+        let Ok(rd) = crate::host::files().read_dir(dir) else {
             return;
         };
-        let mut entries: Vec<_> = rd.filter_map(|e| e.ok()).map(|e| e.path()).collect();
+        let mut entries: Vec<_> = rd.into_iter().map(|e| dir.join(e.name)).collect();
         entries.sort();
         for p in entries {
             let name = p
@@ -243,7 +243,8 @@ fn walk(root: Option<String>, options: u64) -> Vec<String> {
             let package = p
                 .extension()
                 .is_some_and(|e| ["app", "framework", "bundle"].contains(&&*e.to_string_lossy()));
-            if p.is_dir() && options & 1 == 0 && !(options & 2 != 0 && package) {
+            if crate::host::files::is_dir(&p) && options & 1 == 0 && !(options & 2 != 0 && package)
+            {
                 visit(&p, options, out);
             }
         }
@@ -256,6 +257,7 @@ fn walk(root: Option<String>, options: u64) -> Vec<String> {
 }
 
 fn setup_file_manager(nsobject: Class) {
+    use crate::host::files::Kind;
     use objc::{add_class_method as cm, add_method as im, define_class};
     let cls = define_class("NSFileManager", Some(nsobject), true);
     props::objects(cls, &["delegate"]);
@@ -273,25 +275,25 @@ fn setup_file_manager(nsobject: Class) {
         (
             "fileExistsAtPath:",
             (|m: &mut dyn Machine| {
-                let v = path_arg(m, 2).is_some_and(|p| std::path::Path::new(&p).exists());
+                let v = path_arg(m, 2).is_some_and(|p| crate::host::files::exists(p.as_ref()));
                 ret(m, v as u64)
             }) as HostFn,
         ),
         ("fileExistsAtPath:isDirectory:", |m| {
             let (p, out) = (path_arg(m, 2), m.x(3));
-            let meta = p.and_then(|p| std::fs::metadata(p).ok());
+            let meta = p.and_then(|p| crate::host::files().stat(p.as_ref()).ok());
             if let (Some(md), true) = (&meta, out != 0) {
                 // SAFETY: a `BOOL *`.
-                unsafe { crate::mem::write(out, md.is_dir() as u8) };
+                unsafe { crate::mem::write(out, (md.kind == Kind::Directory) as u8) };
             }
             ret(m, meta.is_some() as u64)
         }),
         ("isReadableFileAtPath:", |m| {
-            let v = path_arg(m, 2).is_some_and(|p| std::fs::metadata(p).is_ok());
+            let v = path_arg(m, 2).is_some_and(|p| crate::host::files::exists(p.as_ref()));
             ret(m, v as u64)
         }),
         ("contentsAtPath:", |m| {
-            let v = path_arg(m, 2).and_then(|p| std::fs::read(p).ok());
+            let v = path_arg(m, 2).and_then(|p| crate::host::files().read(p.as_ref()).ok());
             let d = v.map(|b| super::data::data(&b)).unwrap_or(0);
             ret(m, d)
         }),
@@ -302,7 +304,7 @@ fn setup_file_manager(nsobject: Class) {
             } else {
                 super::data::bytes_of(contents)
             };
-            let ok = p.is_some_and(|p| std::fs::write(p, bytes).is_ok());
+            let ok = p.is_some_and(|p| crate::host::files().write(p.as_ref(), &bytes).is_ok());
             ret(m, ok as u64)
         }),
         (
@@ -311,9 +313,9 @@ fn setup_file_manager(nsobject: Class) {
                 let (p, all) = (path_arg(m, 2), crate::uikit::bool_arg(m, 3));
                 let ok = p.is_some_and(|p| {
                     if all {
-                        std::fs::create_dir_all(p).is_ok()
+                        crate::host::files().create_dir_all(p.as_ref()).is_ok()
                     } else {
-                        std::fs::create_dir(p).is_ok()
+                        crate::host::files().create_dir(p.as_ref()).is_ok()
                     }
                 });
                 ret(m, ok as u64)
@@ -322,21 +324,19 @@ fn setup_file_manager(nsobject: Class) {
         ("removeItemAtPath:error:", |m| {
             let ok = path_arg(m, 2).is_some_and(|p| {
                 let path = std::path::Path::new(&p);
-                if path.is_dir() {
-                    std::fs::remove_dir_all(path).is_ok()
+                let files = crate::host::files();
+                if crate::host::files::is_dir(path) {
+                    files.remove_dir_all(path).is_ok()
                 } else {
-                    std::fs::remove_file(path).is_ok()
+                    files.remove_file(path).is_ok()
                 }
             });
             ret(m, ok as u64)
         }),
         ("contentsOfDirectoryAtPath:error:", |m| {
             let names: Option<Vec<String>> = path_arg(m, 2).and_then(|p| {
-                let rd = std::fs::read_dir(p).ok()?;
-                let mut v: Vec<String> = rd
-                    .filter_map(|e| e.ok())
-                    .map(|e| e.file_name().to_string_lossy().into_owned())
-                    .collect();
+                let rd = crate::host::files().read_dir(p.as_ref()).ok()?;
+                let mut v: Vec<String> = rd.into_iter().map(|e| e.name).collect();
                 v.sort();
                 Some(v)
             });

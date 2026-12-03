@@ -9,6 +9,7 @@ use cerise_abi::{HostFn, Machine, Result};
 
 use super::posix::{errno_of, fail, fd_path, open_path};
 use super::{ret, ret_i};
+use crate::host::files::Kind;
 use crate::mem;
 
 /// `AT_FDCWD` on Darwin.
@@ -53,33 +54,16 @@ crate::process_local! {
 /// namlen, type, name[1024].
 const DIRENT_SIZE: usize = 8 + 8 + 2 + 2 + 1 + 1024;
 
-/// An entry's inode number; a stand-in on hosts without them.
-#[cfg(unix)]
-fn inode(e: &std::fs::DirEntry, _: usize) -> u64 {
-    use std::os::unix::fs::DirEntryExt;
-    e.ino()
-}
-
-#[cfg(not(unix))]
-fn inode(_: &std::fs::DirEntry, index: usize) -> u64 {
-    index as u64 + 2
-}
-
 fn list(path: &Path) -> std::io::Result<Vec<(String, u8, u64)>> {
     let mut entries = vec![(".".to_owned(), 4, 1), ("..".to_owned(), 4, 1)];
-    for e in std::fs::read_dir(path)? {
-        let e = e?;
-        let t = e.file_type()?;
+    for e in crate::host::files().read_dir(path)? {
         // DT_DIR 4, DT_REG 8, DT_LNK 10.
-        let kind = if t.is_dir() {
-            4
-        } else if t.is_symlink() {
-            10
-        } else {
-            8
+        let kind = match e.kind {
+            Kind::Directory => 4,
+            Kind::Symlink => 10,
+            Kind::File => 8,
         };
-        let ino = inode(&e, entries.len());
-        entries.push((e.file_name().to_string_lossy().into_owned(), kind, ino));
+        entries.push((e.name, kind, e.inode));
     }
     Ok(entries)
 }
@@ -160,7 +144,7 @@ fn write_cstr(dst: u64, s: &str, cap: usize) -> usize {
 
 fn realpath(m: &mut dyn Machine) -> Result<()> {
     let (path, out) = (path_arg(m, 0), m.x(1));
-    match std::fs::canonicalize(&path) {
+    match crate::host::files().canonicalize(path.as_ref()) {
         Ok(p) => {
             let s = p.to_string_lossy();
             let out = if out == 0 { mem::alloc(1024) } else { out };
@@ -230,14 +214,14 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_dirfd", |m| ret_i(m, -1)),
         ("_mkdir", |m| {
             let p = path_arg(m, 0);
-            let r = std::fs::create_dir(p);
+            let r = crate::host::files().create_dir(p.as_ref());
             result_of(m, r)
         }),
         ("_mkdirat", |m| {
             let (dirfd, p) = (m.x(0) as i32, path_arg(m, 1));
             match resolve(dirfd, &p) {
                 Some(p) => {
-                    let r = std::fs::create_dir(p);
+                    let r = crate::host::files().create_dir(&p);
                     result_of(m, r)
                 }
                 None => fail(m, 9),
@@ -245,7 +229,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_rmdir", |m| {
             let p = path_arg(m, 0);
-            let r = std::fs::remove_dir(p);
+            let r = crate::host::files().remove_dir(p.as_ref());
             result_of(m, r)
         }),
         ("_unlinkat", |m| {
@@ -253,11 +237,11 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             match resolve(dirfd, &p) {
                 // AT_REMOVEDIR is 0x80.
                 Some(p) if flags & 0x80 != 0 => {
-                    let r = std::fs::remove_dir(p);
+                    let r = crate::host::files().remove_dir(&p);
                     result_of(m, r)
                 }
                 Some(p) => {
-                    let r = std::fs::remove_file(p);
+                    let r = crate::host::files().remove_file(&p);
                     result_of(m, r)
                 }
                 None => fail(m, 9),
@@ -265,7 +249,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_readlink", |m| {
             let (p, buf, cap) = (path_arg(m, 0), m.x(1), m.x(2) as usize);
-            match std::fs::read_link(p) {
+            match crate::host::files().read_link(p.as_ref()) {
                 Ok(t) => {
                     let s = t.to_string_lossy();
                     let n = s.len().min(cap);
@@ -298,7 +282,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
                 .take(n)
                 .collect();
                 let candidate = format!("{stem}{suffix}");
-                if std::fs::create_dir(&candidate).is_ok() {
+                if crate::host::files().create_dir(candidate.as_ref()).is_ok() {
                     write_cstr(template, &candidate, t.len() + 1);
                     return ret(m, template);
                 }

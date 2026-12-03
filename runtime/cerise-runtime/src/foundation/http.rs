@@ -444,10 +444,12 @@ fn percent_decode(s: &str) -> Vec<u8> {
 fn run_file(request: &Request, sink: &mut dyn FnMut(Event)) -> std::result::Result<(), Error> {
     let path = super::url::parse(&request.url).path;
     let path = String::from_utf8_lossy(&percent_decode(&path)).into_owned();
-    let bytes = std::fs::read(&path).map_err(|e| match e.kind() {
-        std::io::ErrorKind::NotFound => Error::new(ErrorKind::FileDoesNotExist, path.clone()),
-        _ => Error::new(ErrorKind::ResourceUnavailable, e.to_string()),
-    })?;
+    let bytes = crate::host::files()
+        .read(path.as_ref())
+        .map_err(|e| match e.kind() {
+            std::io::ErrorKind::NotFound => Error::new(ErrorKind::FileDoesNotExist, path.clone()),
+            _ => Error::new(ErrorKind::ResourceUnavailable, e.to_string()),
+        })?;
     let mut h = head(request.url.clone(), 0, Vec::new());
     h.mime_type = Some(mime_for_path(&path).to_owned());
     h.expected_length = bytes.len() as i64;

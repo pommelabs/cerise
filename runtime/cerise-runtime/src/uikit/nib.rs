@@ -477,7 +477,8 @@ fn connect(m: &mut dyn Machine, coder: Id, conn: &Object) -> Result<()> {
 }
 
 fn load_archive(path: &Path) -> Result<Arc<Archive>> {
-    let bytes = std::fs::read(path)
+    let bytes = crate::host::files()
+        .read(path)
         .map_err(|e| Trap::Crash(format!("cannot read nib {}: {e}", path.display())))?;
     parse(&bytes)
         .map(Arc::new)
@@ -513,15 +514,15 @@ fn find_resource(dir: &Path, name: &str) -> Option<PathBuf> {
     ["", "Base.lproj", "en.lproj"]
         .iter()
         .map(|sub| dir.join(sub).join(name))
-        .find(|p| p.exists())
+        .find(|p| crate::host::files::exists(p))
 }
 
 /// The path of nib `name`: a `.nib` file, or a `.nib` folder holding
 /// `runtime.nib`.
 fn nib_path(dir: &Path, name: &str) -> Option<PathBuf> {
     let p = find_resource(dir, &format!("{name}.nib"))?;
-    if p.is_dir() {
-        Some(p.join("runtime.nib")).filter(|r| r.exists())
+    if crate::host::files::is_dir(&p) {
+        Some(p.join("runtime.nib")).filter(|r| crate::host::files::exists(r))
     } else {
         Some(p)
     }
@@ -683,7 +684,7 @@ pub(crate) fn storyboard_named(m: &mut dyn Machine, name: &str, bundle: Id) -> R
     let Some(sb_dir) = find_resource(&dir, &format!("{name}.storyboardc")) else {
         return Ok(0);
     };
-    let info = plist::Value::from_file(sb_dir.join("Info.plist")).ok();
+    let info = crate::host::files::read_plist(&sb_dir.join("Info.plist"));
     let info = info.as_ref().and_then(|v| v.as_dictionary());
     let entry = info
         .and_then(|d| d.get("UIStoryboardDesignatedEntryPointIdentifier"))
@@ -780,7 +781,9 @@ pub(crate) fn load_controller_view(m: &mut dyn Machine, vc: Id) -> Result<bool> 
     };
     let sb = props::get(vc, "storyboard");
     let path = match storyboard_dir(sb) {
-        Some(dir) => Some(dir.join(format!("{name}.nib"))).filter(|p| p.exists()),
+        Some(dir) => {
+            Some(dir.join(format!("{name}.nib"))).filter(|p| crate::host::files::exists(p))
+        }
         None => {
             let bundle = props::get(vc, "nibBundle");
             let dir = bundle_dir(m, bundle)?;

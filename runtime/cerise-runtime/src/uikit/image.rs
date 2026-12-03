@@ -172,7 +172,7 @@ fn load_file(path: &str) -> Option<(Bitmap, f64)> {
         }
     }
     candidates.into_iter().find_map(|p| {
-        let bytes = std::fs::read(&p).ok()?;
+        let bytes = crate::host::files().read(p.as_ref()).ok()?;
         Some((decode_png(&bytes)?, scale_of_path(&p)))
     })
 }
