@@ -34,7 +34,13 @@ in, so people who build apps never need to run it.
   project builds them into the standard library. Their private dependency,
   `_RegexParser`, is compiled for the build only: `_StringProcessing`
   imports it internally, so it is not in the SDK.
-- **The overlays** (`ObjectiveC`, `CoreGraphics`, `Dispatch`, `os`, `Foundation`, `UIKit`) are written here, in
+
+  `Cxx` and `CxxStdlib` (C++ interoperability, such as `String(std.string)`)
+  are built from `stdlib/public/Cxx` at the same tag. Their code is inlinable,
+  so they ship as interfaces only. The `libcxxshim` module map and header they
+  import go in `usr/lib/swift/iphoneos` and `usr/lib/swift/iphonesimulator`,
+  where swiftc looks for them in an SDK.
+- **The overlays** (`Darwin`, `ObjectiveC`, `CoreGraphics`, `Dispatch`, `os`, `Foundation`, `UIKit`) are written here, in
   `swift/overlays/<Module>/`. Their declarations follow the overlays that the
   Swift project published as open source until Swift 5.2
   (`stdlib/public/Darwin/` at `swift-5.2.5-RELEASE`). Since then Apple has
@@ -52,14 +58,18 @@ in, so people who build apps never need to run it.
   C headers' Swift names come from the Swift project's `Dispatch.apinotes`
   and `os.apinotes`, installed next to the module maps in `usr/include`.
 
+  `Darwin` is the 5.2.5 overlay's source (`DarwinBoolean`, `POSIXError` and
+  `MachError` codes, `errno`, the tgmath functions and the rest), with
+  `tgmath.swift` generated from the pinned tag. Clang imports C `Boolean` as
+  `Bool` only when a `Darwin` module provides `DarwinBoolean`, as on iOS.
+
   `Foundation` adds the 5.2.5 overlay's value types (`Data`, `Date`,
   `Locale`, `URLRequest`, `Notification`, `UUID`), `NSError`'s Swift side
-  (`CocoaError`, `URLError`, ...), `NSRange` and `String.Encoding`. Its shims
+  (`CocoaError`, `URLError`, `POSIXError`, `MachError`, ...), `NSRange` and `String.Encoding`. Its shims
   in `swift/overlays/Foundation/shims` are cerise's: the 5.2.5 overlay called
   private Foundation functions that cerise's Foundation doesn't have, so the
   shims do the same work with public API. `Locale`'s `calendar` and
-  `exemplarCharacterSet`, `POSIXError` and `MachError` wait for `Calendar`,
-  `CharacterSet` and a `Darwin` overlay.
+  `exemplarCharacterSet` wait for `Calendar` and `CharacterSet`.
 
   `CoreGraphics` is client-only: everything in it is inlined into the app, so
   it has no `.tbd` and apps don't link a library for it, as with Xcode.
@@ -164,7 +174,6 @@ cerise implements as host code (`runtime/cerise-runtime/src/libsystem/`).
 - SwiftUI, SwiftUICore and DeveloperToolsSupport are interfaces only: the
   system root has no libraries for them yet, so SwiftUI apps build but don't
   run in pomme.
-- No `Darwin` overlay.
 - No back-deployment libraries (`libswiftCompatibility56.a` and others),
   which the Swift driver links for deployment targets before iOS 15.4. Builds
   must pass `-runtime-compatibility-version none` for now, so apps run on

@@ -8,11 +8,41 @@
 #include <stddef.h>
 #include <stdarg.h>
 
+typedef __int64_t fpos_t;
 #ifndef _CERISE_FILE_T
 #define _CERISE_FILE_T
 typedef struct __sFILE FILE;
 #endif
-typedef __int64_t fpos_t;
+/* The 4.4BSD stdio layout that iOS's FILE has. Code doesn't read the fields,
+ * but a complete type lets Swift import FILE as a struct, so stdin is an
+ * UnsafeMutablePointer<FILE> as on iOS. */
+struct __sbuf {
+    unsigned char *_base;
+    int _size;
+};
+struct __sFILEX;
+struct __sFILE {
+    unsigned char *_p;
+    int _r;
+    int _w;
+    short _flags;
+    short _file;
+    struct __sbuf _bf;
+    int _lbfsize;
+    void *_cookie;
+    int (*_close)(void *);
+    int (*_read)(void *, char *, int);
+    fpos_t (*_seek)(void *, fpos_t, int);
+    int (*_write)(void *, const char *, int);
+    struct __sbuf _ub;
+    struct __sFILEX *_extra;
+    int _ur;
+    unsigned char _ubuf[3];
+    unsigned char _nbuf[1];
+    struct __sbuf _lb;
+    int _blksize;
+    fpos_t _offset;
+};
 #ifndef _CERISE_OFF_T
 #define _CERISE_OFF_T
 typedef __off_t off_t;

@@ -36,7 +36,8 @@ implementations behind these interfaces.
 Just enough to build a one-screen Objective-C UIKit app that uses scenes
 (required from iOS 27):
 
-- a small libc subset, `TargetConditionals.h`, `Availability.h`
+- a small libc subset (`FILE` is a complete struct, as on iOS, so Swift
+  imports it), `TargetConditionals.h`, `Availability.h`
 - clang module maps for every framework and for `Darwin` and `ObjectiveC`
 - the Objective-C runtime interface (`objc/`)
 - CoreFoundation, CoreGraphics geometry, Foundation and UIKit subsets
