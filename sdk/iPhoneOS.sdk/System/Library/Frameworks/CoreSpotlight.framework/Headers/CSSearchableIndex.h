@@ -3,7 +3,7 @@
 @class CSSearchableItem;
 NS_ASSUME_NONNULL_BEGIN
 CORESPOTLIGHT_EXPORT NSString * const CSIndexErrorDomain;
-typedef NS_ERROR_ENUM(NSInteger, CSIndexErrorCode, CSIndexErrorDomain) {
+typedef NS_ERROR_ENUM(CSIndexErrorDomain, CSIndexErrorCode) {
   CSIndexErrorCodeUnknownError = -1,
   CSIndexErrorCodeIndexUnavailableError = -1000,
   CSIndexErrorCodeInvalidItemError = -1001,
