@@ -1,5 +1,6 @@
 //! BSD sockets and name resolution: `socket`, `connect`, `send`, `recv`,
-//! `poll`, `select`, `getaddrinfo` and friends, on the host's sockets.
+//! `poll`, `select`, `getaddrinfo` and friends, on the sockets and
+//! resolver of the host's [`Network`](crate::host::Network).
 //!
 //! Sockets share descriptor numbers with files (see `posix`), so `read`,
 //! `write`, `close` and `fcntl(O_NONBLOCK)` work on them too. Addresses
@@ -8,14 +9,12 @@
 //! only, as on iOS. `AF_UNIX` and raw sockets aren't supported yet.
 
 use std::collections::{HashMap, VecDeque};
-use std::io::{Read, Write};
-use std::mem::MaybeUninit;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6, ToSocketAddrs};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use crate::host::net::{Family, Kind, Opt, Socket};
 use cerise_abi::{HostFn, Machine, Result};
-use socket2::{Domain, Protocol, SockAddr, Socket, Type};
 
 use super::process::set_errno;
 use super::{ret, ret_i};
@@ -51,7 +50,7 @@ pub(super) const POLLNVAL: u16 = 0x20;
 
 /// An open socket.
 struct Sock {
-    socket: Socket,
+    socket: Box<dyn Socket>,
     /// What the app asked for (the host socket is switched to non-blocking
     /// briefly to test readiness).
     nonblocking: bool,
@@ -59,7 +58,7 @@ struct Sock {
     /// A non-blocking `connect` that hasn't finished.
     connecting: bool,
     /// Connections `poll` accepted to see that one was waiting.
-    accepted: VecDeque<(Socket, SockAddr)>,
+    accepted: VecDeque<(Box<dyn Socket>, Option<SocketAddr>)>,
     /// An error `poll` took from the socket, for `SO_ERROR`.
     error: Option<i32>,
 }
@@ -88,14 +87,14 @@ pub(super) fn close(fd: i32) -> bool {
 pub(super) fn read(fd: i32, buf: &mut [u8]) -> Option<std::io::Result<u64>> {
     let s = get(fd)?;
     let sock = s.lock().unwrap().socket.try_clone();
-    Some(sock.and_then(|mut sock| sock.read(buf).map(|n| n as u64)))
+    Some(sock.and_then(|sock| sock.recv_from(buf, false).map(|(n, _)| n as u64)))
 }
 
 /// `write` on a socket.
 pub(super) fn write(fd: i32, bytes: &[u8]) -> Option<std::io::Result<u64>> {
     let s = get(fd)?;
     let sock = s.lock().unwrap().socket.try_clone();
-    Some(sock.and_then(|mut sock| sock.write(bytes).map(|n| n as u64)))
+    Some(sock.and_then(|sock| sock.send_to(bytes, None).map(|n| n as u64)))
 }
 
 /// `fcntl(F_GETFL)`'s `O_NONBLOCK` for a socket.
@@ -239,23 +238,21 @@ fn socket(m: &mut dyn Machine) -> Result<()> {
         m.x(1) as u32 as u64,
         m.x(2) as u32 as u64,
     );
-    let domain = match domain {
-        AF_INET => Domain::IPV4,
-        AF_INET6 => Domain::IPV6,
+    let family = match domain {
+        AF_INET => Family::V4,
+        AF_INET6 => Family::V6,
         _ => return fail(m, EAFNOSUPPORT),
     };
-    let ty = match ty {
-        SOCK_STREAM => Type::STREAM,
-        SOCK_DGRAM => Type::DGRAM,
+    let kind = match ty {
+        SOCK_STREAM => Kind::Stream,
+        SOCK_DGRAM => Kind::Datagram,
         _ => return fail(m, EPROTONOSUPPORT),
     };
-    let proto = match proto {
-        0 => None,
-        IPPROTO_TCP => Some(Protocol::TCP),
-        IPPROTO_UDP => Some(Protocol::UDP),
+    match (proto, kind) {
+        (0, _) | (IPPROTO_TCP, Kind::Stream) | (IPPROTO_UDP, Kind::Datagram) => {}
         _ => return fail(m, EPROTONOSUPPORT),
-    };
-    match Socket::new(domain, ty, proto) {
+    }
+    match crate::host::current().network().socket(family, kind) {
         Ok(s) => {
             let fd = add(s);
             ret(m, fd as u64)
@@ -264,7 +261,7 @@ fn socket(m: &mut dyn Machine) -> Result<()> {
     }
 }
 
-fn add(socket: Socket) -> i32 {
+fn add(socket: Box<dyn Socket>) -> i32 {
     let fd = super::stdio::allocate_fd();
     let s = Sock {
         socket,
@@ -293,7 +290,7 @@ fn with_socket(
 }
 
 /// A clone of the host socket, so a blocking call doesn't hold the lock.
-fn handle(s: &Shared) -> std::io::Result<Socket> {
+fn handle(s: &Shared) -> std::io::Result<Box<dyn Socket>> {
     s.lock().unwrap().socket.try_clone()
 }
 
@@ -311,7 +308,7 @@ fn connect(m: &mut dyn Machine) -> Result<()> {
             Ok(x) => x,
             Err(e) => return fail_io(m, &e),
         };
-        match sock.connect(&SockAddr::from(addr)) {
+        match sock.connect(&addr) {
             Ok(()) => ret(m, 0),
             Err(e) => {
                 let errno = errno_of(&e);
@@ -334,7 +331,7 @@ fn bind(m: &mut dyn Machine) -> Result<()> {
         return fail(m, EINVAL);
     };
     with_socket(m, fd, |m, s| {
-        let r = s.lock().unwrap().socket.bind(&SockAddr::from(addr));
+        let r = s.lock().unwrap().socket.bind(&addr);
         match r {
             Ok(()) => ret(m, 0),
             Err(e) => fail_io(m, &e),
@@ -372,7 +369,7 @@ fn accept(m: &mut dyn Machine) -> Result<()> {
             Ok((conn, from)) => {
                 // Accepted sockets start out blocking, as on Darwin.
                 let _ = conn.set_nonblocking(false);
-                write_addr(from.as_socket().as_ref(), p, lenp);
+                write_addr(from.as_ref(), p, lenp);
                 let fd = add(conn);
                 ret(m, fd as u64)
             }
@@ -416,21 +413,14 @@ fn receive(
         if dontwait {
             let _ = h.set_nonblocking(true);
         }
-        // SAFETY: the caller passes `n` writable bytes.
-        let buf: &mut [MaybeUninit<u8>] =
-            unsafe { std::slice::from_raw_parts_mut(p as *mut MaybeUninit<u8>, n) };
-        let r = if flags & MSG_PEEK != 0 {
-            h.peek_from(buf)
-        } else {
-            h.recv_from(buf)
-        };
+        let r = h.recv_from(super::posix::buffer(p, n), flags & MSG_PEEK != 0);
         if dontwait {
             let _ = h.set_nonblocking(false);
         }
         match r {
             Ok((k, addr)) => {
                 if let Some((ap, lenp)) = from {
-                    write_addr(addr.as_socket().as_ref(), ap, lenp);
+                    write_addr(addr.as_ref(), ap, lenp);
                 }
                 ret(m, k as u64)
             }
@@ -460,8 +450,8 @@ fn send_to(
             let _ = h.set_nonblocking(true);
         }
         let r = match to {
-            Some(a) => h.send_to(&bytes, &SockAddr::from(a)),
-            None => h.send(&bytes),
+            Some(a) => h.send_to(&bytes, Some(&a)),
+            None => h.send_to(&bytes, None),
         };
         if dontwait {
             let _ = h.set_nonblocking(false);
@@ -486,7 +476,7 @@ fn name(m: &mut dyn Machine, peer: bool) -> Result<()> {
         };
         match r {
             Ok(a) => {
-                write_addr(a.as_socket().as_ref(), p, lenp);
+                write_addr(a.as_ref(), p, lenp);
                 ret(m, 0)
             }
             Err(e) => fail_io(m, &e),
@@ -525,19 +515,19 @@ fn setsockopt(m: &mut dyn Machine) -> Result<()> {
         let st = s.lock().unwrap();
         let v = read_i32(p, len);
         let r = match (level, name) {
-            (SOL_SOCKET, 0x4) => st.socket.set_reuse_address(v != 0),
+            (SOL_SOCKET, 0x4) => st.socket.set_option(Opt::ReuseAddress, v),
             (SOL_SOCKET, 0x200) => Ok(()), // SO_REUSEPORT
-            (SOL_SOCKET, 0x8) => st.socket.set_keepalive(v != 0),
-            (SOL_SOCKET, 0x20) => st.socket.set_broadcast(v != 0),
-            (SOL_SOCKET, 0x1001) => st.socket.set_send_buffer_size(v.max(0) as usize),
-            (SOL_SOCKET, 0x1002) => st.socket.set_recv_buffer_size(v.max(0) as usize),
-            (SOL_SOCKET, 0x1005) => st.socket.set_write_timeout(read_timeval(p)),
-            (SOL_SOCKET, 0x1006) => st.socket.set_read_timeout(read_timeval(p)),
+            (SOL_SOCKET, 0x8) => st.socket.set_option(Opt::KeepAlive, v),
+            (SOL_SOCKET, 0x20) => st.socket.set_option(Opt::Broadcast, v),
+            (SOL_SOCKET, 0x1001) => st.socket.set_option(Opt::SendBuffer, v),
+            (SOL_SOCKET, 0x1002) => st.socket.set_option(Opt::ReceiveBuffer, v),
+            (SOL_SOCKET, 0x1005) => st.socket.set_timeout(false, read_timeval(p)),
+            (SOL_SOCKET, 0x1006) => st.socket.set_timeout(true, read_timeval(p)),
             // SO_NOSIGPIPE: the host never raises SIGPIPE for the app.
             (SOL_SOCKET, 0x1022) => Ok(()),
             (SOL_SOCKET, 0x80) => Ok(()), // SO_LINGER
-            (IPPROTO_TCP, 0x1) => st.socket.set_tcp_nodelay(v != 0),
-            (IPPROTO_IPV6, 27) => st.socket.set_only_v6(v != 0),
+            (IPPROTO_TCP, 0x1) => st.socket.set_option(Opt::NoDelay, v),
+            (IPPROTO_IPV6, 27) => st.socket.set_option(Opt::V6Only, v),
             // Others (TCP keepalive timings, traffic classes...) are
             // accepted and ignored.
             _ => Ok(()),
@@ -569,15 +559,15 @@ fn getsockopt(m: &mut dyn Machine) -> Result<()> {
                     _ => 0,
                 },
             },
-            (SOL_SOCKET, 0x1008) => match st.socket.r#type() {
-                Ok(t) if t == Type::DGRAM => SOCK_DGRAM as i32,
+            (SOL_SOCKET, 0x1008) => match st.socket.kind() {
+                Ok(Kind::Datagram) => SOCK_DGRAM as i32,
                 _ => SOCK_STREAM as i32,
             },
-            (SOL_SOCKET, 0x4) => st.socket.reuse_address().unwrap_or(false) as i32,
-            (SOL_SOCKET, 0x8) => st.socket.keepalive().unwrap_or(false) as i32,
-            (SOL_SOCKET, 0x1001) => st.socket.send_buffer_size().unwrap_or(0) as i32,
-            (SOL_SOCKET, 0x1002) => st.socket.recv_buffer_size().unwrap_or(0) as i32,
-            (IPPROTO_TCP, 0x1) => st.socket.tcp_nodelay().unwrap_or(false) as i32,
+            (SOL_SOCKET, 0x4) => st.socket.option(Opt::ReuseAddress).unwrap_or(0),
+            (SOL_SOCKET, 0x8) => st.socket.option(Opt::KeepAlive).unwrap_or(0),
+            (SOL_SOCKET, 0x1001) => st.socket.option(Opt::SendBuffer).unwrap_or(0),
+            (SOL_SOCKET, 0x1002) => st.socket.option(Opt::ReceiveBuffer).unwrap_or(0),
+            (IPPROTO_TCP, 0x1) => st.socket.option(Opt::NoDelay).unwrap_or(0),
             _ => 0,
         };
         drop(st);
@@ -633,15 +623,15 @@ pub(super) fn readiness(fd: i32, want: u16) -> u16 {
                 r |= POLLOUT | POLLERR | POLLHUP;
             }
             _ => {
-                if st.socket.peer_addr().is_ok() {
+                if st.socket.peer_addr().is_ok_and(|a| a.is_some()) {
                     st.connecting = false;
                     r |= POLLOUT;
                 }
             }
         }
     } else {
-        let mut b = [MaybeUninit::<u8>::uninit(); 1];
-        match st.socket.peek(&mut b) {
+        let mut b = [0u8; 1];
+        match st.socket.recv_from(&mut b, true).map(|(n, _)| n) {
             Ok(0) => {
                 // A stream at end of file (UDP datagrams of size 0 too).
                 r |= POLLIN | POLLHUP;
@@ -816,8 +806,8 @@ pub fn resolve(
         Some(n) => match n.parse::<IpAddr>() {
             Ok(ip) => vec![SocketAddr::new(ip, port)],
             Err(_) if flags & AI_NUMERICHOST != 0 => return Err(EAI_NONAME),
-            Err(_) => match (n, port).to_socket_addrs() {
-                Ok(it) => it.collect(),
+            Err(_) => match crate::host::current().network().resolve(n, port) {
+                Ok(addrs) => addrs,
                 Err(_) => return Err(EAI_NONAME),
             },
         },

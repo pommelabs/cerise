@@ -15,11 +15,13 @@
 pub mod files;
 pub mod http;
 pub mod names;
+pub mod net;
 
 use std::path::PathBuf;
 
 pub use files::{Files, StdFiles};
 pub use http::{Http, StdHttp};
+pub use net::{Network, StdNetwork};
 use std::sync::{Arc, OnceLock, RwLock};
 
 /// Everything the runtime needs from the machine it runs on.
@@ -37,6 +39,11 @@ pub trait Host: Send + Sync {
     /// HTTP and HTTPS for URL loading.
     fn http(&self) -> &dyn Http {
         &StdHttp
+    }
+
+    /// Sockets and name lookup for libSystem.
+    fn network(&self) -> &dyn Network {
+        &StdNetwork
     }
 }
 
