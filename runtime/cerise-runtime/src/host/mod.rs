@@ -12,6 +12,7 @@
 //! app, not the host, so they are [`crate::env::Display`] and
 //! [`crate::env::Input`], given with each app's [`crate::env::Environment`].
 
+pub mod checks;
 pub mod files;
 pub mod http;
 pub mod names;
