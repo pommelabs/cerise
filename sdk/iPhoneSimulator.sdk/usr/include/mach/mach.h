@@ -6,6 +6,7 @@
 #include <mach/kern_return.h>
 #include <mach/mach_time.h>
 #include <mach/clock_types.h>
+#include <mach/mach_host.h>
 
 #define VM_PROT_NONE 0
 #define VM_PROT_READ 1
@@ -19,10 +20,6 @@
 #define THREAD_BASIC_INFO 3
 #define THREAD_EXTENDED_INFO 5
 #define THREAD_IDENTIFIER_INFO 4
-#define HOST_BASIC_INFO 1
-#define HOST_VM_INFO 2
-#define HOST_VM_INFO64 4
-#define HOST_CPU_LOAD_INFO 3
 #define TH_USAGE_SCALE 1000
 #define TH_FLAGS_IDLE 2
 #define TH_STATE_RUNNING 1

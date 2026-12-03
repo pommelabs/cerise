@@ -6,6 +6,7 @@ import DeveloperToolsSupport
 import Foundation
 import Swift
 @_exported import UIKit
+import UniformTypeIdentifiers
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
@@ -66,6 +67,14 @@ extension UIKit::UICornerConfiguration : Swift::_ObjectiveCBridgeable {
   public static func _unconditionallyBridgeFromObjectiveC(_ source: UIKit::__UICornerConfiguration?) -> UIKit::UICornerConfiguration
   @available(iOS 26.0, *)
   public typealias _ObjectiveCType = UIKit::__UICornerConfiguration
+}
+extension UIKit::UIDocumentPickerViewController {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(forOpeningContentTypes contentTypes: [UniformTypeIdentifiers::UTType], asCopy: Swift::Bool) {
+    self.init(documentTypes: contentTypes.map { $0.identifier }, in: asCopy ? .import : .open)
+  }
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(forOpeningContentTypes contentTypes: [UniformTypeIdentifiers::UTType]) {
+    self.init(forOpeningContentTypes: contentTypes, asCopy: false)
+  }
 }
 extension Foundation::IndexPath {
   public init(row: Swift::Int, section: Swift::Int)
