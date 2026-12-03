@@ -130,4 +130,7 @@ exports:
                        _kCFRunLoopCommonModes, _kCFRunLoopDefaultMode, _kCFTypeArrayCallBacks,
                        _kCFTypeDictionaryKeyCallBacks, _kCFTypeDictionaryValueCallBacks,
                        _kCFTypeSetCallBacks ]
+    objc-eh-types:   [ NSException ]
+    objc-classes:    [ NSConstantArray, NSConstantDictionary, NSConstantDoubleNumber,
+                       NSConstantFloatNumber, NSConstantIntegerNumber ]
 ...

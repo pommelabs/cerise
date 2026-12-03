@@ -68,6 +68,19 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
   that import into Swift as on iOS (`size_t` as `Int`, `clockid_t`,
   `qos_class_t` and `os_log_type_t` as enums, managed Core Foundation
   returns)
+- what Expo's prebuilt modules and Expo Router (conformance's `hello-expo`)
+  compile and link against: Photos, QuickLook, CoreServices' `UTType`
+  functions, MobileCoreServices, iOS 26's Liquid Glass effects and corner
+  configuration, the document picker, `AVURLAsset`, a WebKit subset
+  (`WKWebView`, user scripts and script message handlers), font registration
+  (`CTFontManagerRegisterFontsForURL`), `CFCGTypes.h`, where iOS 18 moved
+  `CGFloat` and the geometry structs into CoreFoundation, the `kUTType`
+  constants, a CoreSpotlight subset (`CSSearchableIndex` and the attribute
+  set an `NSUserActivity` carries), context menus, the iOS 18 zoom
+  transition, and UIKit's Swift names (enums nested in their classes, such as
+  `UIControl.State` and `UIBarButtonItem.Style`, attribute keys such as
+  `NSAttributedString.Key.font`, and `CGRect` members such as `width` and
+  `union`)
 
 The surface grows as apps in `pommelabs/conformance` hit gaps.
 

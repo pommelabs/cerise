@@ -1,0 +1,39 @@
+// The CoreGraphics Swift overlay: the geometry structs' Equatable
+// conformances, which live in the OS's libswiftCoreGraphics (Expo's prebuilt
+// frameworks reference `CGSize: Equatable` there).
+//
+// From the Swift project's CoreGraphics overlay
+// (stdlib/public/Darwin/CoreGraphics/CGFloat.swift.gyb and
+// CoreGraphics.swift, swift-5.2.5-RELEASE), Copyright (c) 2014 - 2017 Apple
+// Inc. and the Swift project authors, licensed under Apache License v2.0 with
+// Runtime Library Exception. See swift/README.md.
+
+@_exported import CoreGraphics // Clang module
+
+extension CGPoint: Equatable {
+  @_transparent
+  public static func == (lhs: CGPoint, rhs: CGPoint) -> Bool {
+    lhs.x == rhs.x && lhs.y == rhs.y
+  }
+}
+
+extension CGSize: Equatable {
+  @_transparent
+  public static func == (lhs: CGSize, rhs: CGSize) -> Bool {
+    lhs.width == rhs.width && lhs.height == rhs.height
+  }
+}
+
+extension CGVector: Equatable {
+  @_transparent
+  public static func == (lhs: CGVector, rhs: CGVector) -> Bool {
+    lhs.dx == rhs.dx && lhs.dy == rhs.dy
+  }
+}
+
+extension CGRect: Equatable {
+  @_transparent
+  public static func == (lhs: CGRect, rhs: CGRect) -> Bool {
+    lhs.origin == rhs.origin && lhs.size == rhs.size
+  }
+}

@@ -7,7 +7,9 @@ exports:
   - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
     symbols:         [ _CC_MD5, _CC_MD5_Final, _CC_MD5_Init, _CC_MD5_Update, _CC_SHA1,
                        _CC_SHA1_Final, _CC_SHA1_Init, _CC_SHA1_Update, _CC_SHA256,
-                       _CC_SHA256_Final, _CC_SHA256_Init, _CC_SHA256_Update,
+                       _CC_SHA256_Final, _CC_SHA256_Init, _CC_SHA256_Update, _CC_SHA384,
+                       _CC_SHA384_Final, _CC_SHA384_Init, _CC_SHA384_Update, _CC_SHA512,
+                       _CC_SHA512_Final, _CC_SHA512_Init, _CC_SHA512_Update,
                        _NSVersionOfLinkTimeLibrary, _NSVersionOfRunTimeLibrary, __Block_copy,
                        __Block_object_assign, __Block_object_dispose, __Block_release,
                        __CurrentRuneLocale, __DefaultRuneLocale, __Exit, __FE_DFL_ENV,

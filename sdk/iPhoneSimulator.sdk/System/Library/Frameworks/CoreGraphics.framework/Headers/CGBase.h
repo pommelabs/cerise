@@ -22,11 +22,5 @@
 #define CG_PRINTF_FORMAT_ARG(i)
 #define CF_IMPLICIT_BRIDGING_ENABLED_IF_AVAILABLE CF_IMPLICIT_BRIDGING_ENABLED
 #define CG_NULLABLE _Nullable
-typedef double CGFloat;
-#define CGFLOAT_TYPE double
-#define CGFLOAT_IS_DOUBLE 1
-#define CGFLOAT_MIN DBL_MIN
-#define CGFLOAT_MAX DBL_MAX
-#define CGFLOAT_EPSILON DBL_EPSILON
-#define CGFLOAT_DEFINED 1
+/* CGFloat is defined in <CoreFoundation/CFCGTypes.h>. */
 #endif

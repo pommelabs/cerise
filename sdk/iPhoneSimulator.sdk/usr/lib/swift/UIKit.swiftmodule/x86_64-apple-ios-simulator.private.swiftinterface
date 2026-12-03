@@ -1,6 +1,6 @@
 // swift-interface-format-version: 1.0
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
-// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftUIKit -language-mode 5 -O -library-level api -module-name UIKit
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftUIKit -language-mode 5 -O -library-level api -user-module-version 9126.2 -module-name UIKit
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
 import DeveloperToolsSupport
 import Foundation
@@ -9,6 +9,98 @@ import Swift
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
+@available(iOS 26.0, *)
+public struct UICornerRadius : Swift::Hashable, Swift::CustomStringConvertible, Swift::ExpressibleByFloatLiteral, Swift::ExpressibleByIntegerLiteral {
+  public static func fixed(_ radius: Swift::Double) -> UIKit::UICornerRadius
+  public static func containerConcentric(minimum: CoreFoundation::CGFloat? = nil) -> UIKit::UICornerRadius
+  public init(floatLiteral value: Swift::Double)
+  public init(integerLiteral value: Swift::Int)
+  public var description: Swift::String {
+    get
+  }
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: UIKit::UICornerRadius, rhs: UIKit::UICornerRadius) -> Swift::Bool
+  @available(iOS 26.0, *)
+  public typealias FloatLiteralType = Swift::Double
+  @available(iOS 26.0, *)
+  public typealias IntegerLiteralType = Swift::Int
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 26.0, *)
+extension UIKit::UICornerRadius : Swift::_ObjectiveCBridgeable {
+  public func _bridgeToObjectiveC() -> UIKit::__UICornerRadius
+  public static func _forceBridgeFromObjectiveC(_ source: UIKit::__UICornerRadius, result: inout UIKit::UICornerRadius?)
+  public static func _conditionallyBridgeFromObjectiveC(_ source: UIKit::__UICornerRadius, result: inout UIKit::UICornerRadius?) -> Swift::Bool
+  public static func _unconditionallyBridgeFromObjectiveC(_ source: UIKit::__UICornerRadius?) -> UIKit::UICornerRadius
+  @available(iOS 26.0, *)
+  public typealias _ObjectiveCType = UIKit::__UICornerRadius
+}
+@available(iOS 26.0, *)
+public struct UICornerConfiguration : Swift::Hashable, Swift::CustomStringConvertible {
+  public static func corners(radius: UIKit::UICornerRadius) -> UIKit::UICornerConfiguration
+  public static func corners(topLeftRadius: UIKit::UICornerRadius?, topRightRadius: UIKit::UICornerRadius?, bottomLeftRadius: UIKit::UICornerRadius?, bottomRightRadius: UIKit::UICornerRadius?) -> UIKit::UICornerConfiguration
+  public static func capsule(maximumRadius: Swift::Double? = nil) -> UIKit::UICornerConfiguration
+  public static func uniformCorners(radius: UIKit::UICornerRadius) -> UIKit::UICornerConfiguration
+  public static func uniformEdges(leftRadius: UIKit::UICornerRadius, rightRadius: UIKit::UICornerRadius) -> UIKit::UICornerConfiguration
+  public static func uniformEdges(topRadius: UIKit::UICornerRadius, bottomRadius: UIKit::UICornerRadius) -> UIKit::UICornerConfiguration
+  public static func uniformBottomRadius(_ bottomRadius: UIKit::UICornerRadius, topLeftRadius: UIKit::UICornerRadius?, topRightRadius: UIKit::UICornerRadius?) -> UIKit::UICornerConfiguration
+  public static func uniformLeftRadius(_ leftRadius: UIKit::UICornerRadius, topRightRadius: UIKit::UICornerRadius?, bottomRightRadius: UIKit::UICornerRadius?) -> UIKit::UICornerConfiguration
+  public static func uniformRightRadius(_ rightRadius: UIKit::UICornerRadius, topLeftRadius: UIKit::UICornerRadius?, bottomLeftRadius: UIKit::UICornerRadius?) -> UIKit::UICornerConfiguration
+  public static func uniformTopRadius(_ topRadius: UIKit::UICornerRadius, bottomLeftRadius: UIKit::UICornerRadius?, bottomRightRadius: UIKit::UICornerRadius?) -> UIKit::UICornerConfiguration
+  public var description: Swift::String {
+    get
+  }
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: UIKit::UICornerConfiguration, rhs: UIKit::UICornerConfiguration) -> Swift::Bool
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 26.0, *)
+extension UIKit::UICornerConfiguration : Swift::_ObjectiveCBridgeable {
+  public func _bridgeToObjectiveC() -> UIKit::__UICornerConfiguration
+  public static func _forceBridgeFromObjectiveC(_ source: UIKit::__UICornerConfiguration, result: inout UIKit::UICornerConfiguration?)
+  public static func _conditionallyBridgeFromObjectiveC(_ source: UIKit::__UICornerConfiguration, result: inout UIKit::UICornerConfiguration?) -> Swift::Bool
+  public static func _unconditionallyBridgeFromObjectiveC(_ source: UIKit::__UICornerConfiguration?) -> UIKit::UICornerConfiguration
+  @available(iOS 26.0, *)
+  public typealias _ObjectiveCType = UIKit::__UICornerConfiguration
+}
+extension UIKit::UIMenu {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String = "", image: UIKit::UIImage? = nil, identifier: UIKit::UIMenu.UIKit::Identifier? = nil, options: UIKit::UIMenu.UIKit::Options = [], children: [UIKit::UIMenuElement] = []) {
+    self.init(__title: title, image: image, identifier: identifier, options: options, children: children)
+  }
+  @available(iOS 16.0, *)
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String = "", subtitle: Swift::String? = nil, image: UIKit::UIImage? = nil, identifier: UIKit::UIMenu.UIKit::Identifier? = nil, options: UIKit::UIMenu.UIKit::Options = [], preferredElementSize: UIKit::UIMenu.UIKit::ElementSize = .large, children: [UIKit::UIMenuElement] = []) {
+    self.init(__title: title, image: image, identifier: identifier, options: options, children: children)
+    self.subtitle = subtitle
+    self.preferredElementSize = preferredElementSize
+  }
+}
+extension UIKit::UIAction {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String = "", image: UIKit::UIImage? = nil, identifier: UIKit::UIAction.UIKit::Identifier? = nil, discoverabilityTitle: Swift::String? = nil, attributes: UIKit::UIMenuElement.UIKit::Attributes = [], state: UIKit::UIMenuElement.UIKit::State = .off, handler: @escaping UIKit::UIActionHandler) {
+    self.init(__title: title, image: image, identifier: identifier, handler: handler)
+    self.discoverabilityTitle = discoverabilityTitle
+    self.attributes = attributes
+    self.state = state
+  }
+  @available(iOS 15.0, *)
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String = "", subtitle: Swift::String? = nil, image: UIKit::UIImage? = nil, identifier: UIKit::UIAction.UIKit::Identifier? = nil, discoverabilityTitle: Swift::String? = nil, attributes: UIKit::UIMenuElement.UIKit::Attributes = [], state: UIKit::UIMenuElement.UIKit::State = .off, handler: @escaping UIKit::UIActionHandler) {
+    self.init(__title: title, image: image, identifier: identifier, handler: handler)
+    self.subtitle = subtitle
+    self.discoverabilityTitle = discoverabilityTitle
+    self.attributes = attributes
+    self.state = state
+  }
+}
+extension UIKit::UIBarButtonItem {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String? = nil, image: UIKit::UIImage? = nil, primaryAction: UIKit::UIAction? = nil, menu: UIKit::UIMenu? = nil) {
+    self.init(primaryAction: primaryAction, menu: menu)
+    if let title = title { self.title = title }
+    if let image = image { self.image = image }
+  }
+}
 @available(iOS 17.0, *)
 extension UIKit::UIColor {
   convenience public init(resource: DeveloperToolsSupport::ColorResource)
@@ -16,6 +108,25 @@ extension UIKit::UIColor {
 @available(iOS 17.0, *)
 extension UIKit::UIImage {
   convenience public init(resource: DeveloperToolsSupport::ImageResource)
+}
+@available(iOS 18.0, *)
+extension UIKit::UIViewController.UIKit::Transition.UIKit::ZoomOptions {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public var alignmentRectProvider: ((UIKit::UIViewController.UIKit::Transition.UIKit::ZoomOptions.UIKit::AlignmentRectContext) -> CoreFoundation::CGRect?)? {
+    get {
+      guard let provider = __alignmentRectProvider else { return nil }
+      return { context in
+        let rect = provider(context)
+        return rect.isNull ? nil : rect
+      }
+    }
+    set {
+      guard let newValue = newValue else {
+        __alignmentRectProvider = nil
+        return
+      }
+      __alignmentRectProvider = { context in newValue(context) ?? .null }
+    }
+  }
 }
 public func UIApplicationMain(_ argc: Swift::Int32, _ argv: Swift::UnsafeMutablePointer<Swift::UnsafeMutablePointer<Swift::Int8>>!, _ principalClassName: Swift::String?, _ delegateClassName: Swift::String?) -> Swift::Int32
 @_alwaysEmitIntoClient public func UIApplicationMain(_ argc: Swift::Int32, _ argv: Swift::UnsafeMutablePointer<Swift::UnsafeMutablePointer<Swift::CChar>?>, _ principalClassName: Swift::String?, _ delegateClassName: Swift::String?) -> Swift::Int32 {

@@ -1,0 +1,268 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftUniformTypeIdentifiers -language-mode 5 -O -library-level api -module-name UniformTypeIdentifiers
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+public struct UTTagClass : Swift::RawRepresentable, Swift::Hashable, Swift::Sendable, Swift::Codable, Swift::CustomStringConvertible {
+  public let rawValue: Swift::String
+  public init(rawValue: Swift::String)
+  public var description: Swift::String {
+    get
+  }
+  public static let filenameExtension: UniformTypeIdentifiers::UTTagClass
+  public static let mimeType: UniformTypeIdentifiers::UTTagClass
+  public typealias RawValue = Swift::String
+}
+public struct UTType : Swift::Hashable, Swift::Sendable, Swift::Codable, Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible {
+  public let identifier: Swift::String
+  public let isDynamic: Swift::Bool
+  public init?(_ identifier: Swift::String)
+  public init(importedAs identifier: Swift::String, conformingTo parentType: UniformTypeIdentifiers::UTType? = nil)
+  public init(exportedAs identifier: Swift::String, conformingTo parentType: UniformTypeIdentifiers::UTType? = nil)
+  public init?(tag: Swift::String, tagClass: UniformTypeIdentifiers::UTTagClass, conformingTo supertype: UniformTypeIdentifiers::UTType?)
+  public init?(filenameExtension: Swift::String, conformingTo supertype: UniformTypeIdentifiers::UTType = .data)
+  public init?(mimeType: Swift::String, conformingTo supertype: UniformTypeIdentifiers::UTType = .data)
+  public var tags: [UniformTypeIdentifiers::UTTagClass : [Swift::String]] {
+    get
+  }
+  public var preferredFilenameExtension: Swift::String? {
+    get
+  }
+  public var preferredMIMEType: Swift::String? {
+    get
+  }
+  public var localizedDescription: Swift::String? {
+    get
+  }
+  public var isDeclared: Swift::Bool {
+    get
+  }
+  public var isPublic: Swift::Bool {
+    get
+  }
+  public var supertypes: Swift::Set<UniformTypeIdentifiers::UTType> {
+    get
+  }
+  public func conforms(to type: UniformTypeIdentifiers::UTType) -> Swift::Bool
+  public func isSupertype(of type: UniformTypeIdentifiers::UTType) -> Swift::Bool
+  public func isSubtype(of type: UniformTypeIdentifiers::UTType) -> Swift::Bool
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public static func == (lhs: UniformTypeIdentifiers::UTType, rhs: UniformTypeIdentifiers::UTType) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension UniformTypeIdentifiers::UTType {
+  public static var item: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var content: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var compositeContent: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var data: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var directory: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var folder: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var volume: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var package: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var bundle: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var application: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var applicationBundle: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var symbolicLink: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var aliasFile: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var url: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var fileURL: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var text: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var plainText: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var utf8PlainText: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var utf16PlainText: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var rtf: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var html: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var xml: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var sourceCode: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var script: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var javaScript: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var shellScript: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var swiftSource: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var json: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var commaSeparatedText: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var yaml: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var propertyList: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var image: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var png: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var jpeg: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var gif: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var tiff: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var heic: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var heif: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var webP: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var bmp: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var ico: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var svg: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var audiovisualContent: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var movie: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var video: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var audio: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var mpeg4Movie: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var quickTimeMovie: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var mpeg: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var avi: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var mp3: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var mpeg4Audio: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var wav: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var aiff: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var pdf: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var archive: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var zip: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var gzip: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var font: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var executable: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var unixExecutable: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var log: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var vCard: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var calendarEvent: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var database: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var spreadsheet: UniformTypeIdentifiers::UTType {
+    get
+  }
+  public static var presentation: UniformTypeIdentifiers::UTType {
+    get
+  }
+}

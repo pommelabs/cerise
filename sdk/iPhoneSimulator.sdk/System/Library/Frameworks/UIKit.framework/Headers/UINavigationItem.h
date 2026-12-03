@@ -69,6 +69,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readwrite, assign) UINavigationItemSearchBarPlacement preferredSearchBarPlacement;
 @property (nonatomic, readonly, assign) UINavigationItemSearchBarPlacement searchBarPlacement;
 @property (nonatomic, readwrite, assign) BOOL searchBarPlacementAllowsToolbarIntegration API_AVAILABLE(ios(26.0));
+@property (nonatomic, readonly, strong) UIBarButtonItem *searchBarPlacementBarButtonItem API_AVAILABLE(ios(26.0));
 @property (nonatomic, readwrite, assign) BOOL searchBarPlacementAllowsExternalIntegration API_AVAILABLE(ios(26.0));
 @property (nonatomic, readwrite, copy, nullable) UINavigationBarAppearance *standardAppearance;
 @property (nonatomic, readwrite, copy, nullable) UINavigationBarAppearance *compactAppearance;

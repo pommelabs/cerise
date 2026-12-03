@@ -40,7 +40,8 @@ in, so people who build apps never need to run it.
   so they ship as interfaces only. The `libcxxshim` module map and header they
   import go in `usr/lib/swift/iphoneos` and `usr/lib/swift/iphonesimulator`,
   where swiftc looks for them in an SDK.
-- **The overlays** (`Darwin`, `ObjectiveC`, `CoreGraphics`, `Dispatch`, `os`, `Foundation`, `UIKit`) are written here, in
+- **The overlays** (`Darwin`, `ObjectiveC`, `CoreFoundation`, `CoreGraphics`, `Dispatch`, `os`, `Foundation`,
+  `CoreMedia`, `UniformTypeIdentifiers`, `UIKit`) are written here, in
   `swift/overlays/<Module>/`. Their declarations follow the overlays that the
   Swift project published as open source until Swift 5.2
   (`stdlib/public/Darwin/` at `swift-5.2.5-RELEASE`). Since then Apple has
@@ -64,15 +65,40 @@ in, so people who build apps never need to run it.
   `Bool` only when a `Darwin` module provides `DarwinBoolean`, as on iOS.
 
   `Foundation` adds the 5.2.5 overlay's value types (`Data`, `Date`,
-  `Locale`, `URLRequest`, `Notification`, `UUID`), `NSError`'s Swift side
-  (`CocoaError`, `URLError`, `POSIXError`, `MachError`, ...), `NSRange` and `String.Encoding`. Its shims
-  in `swift/overlays/Foundation/shims` are cerise's: the 5.2.5 overlay called
+  `Locale`, `URLRequest`, `Notification`, `UUID`, `URLComponents`,
+  `URLQueryItem`, `IndexSet`, `Decimal`), `NSError`'s Swift side
+  (`CocoaError`, `URLError`, `POSIXError`, `MachError`, ...), `NSRange`,
+  `String.Encoding`, the number bridging (`Int` and the other numeric types
+  to `NSNumber`), `JSONEncoder` and `JSONDecoder`, the `String` methods that
+  call `NSString` (`NSStringAPI.swift`, without the linguistic tagging ones),
+  `NSArray`'s and `NSDictionary`'s `Sequence` conformances, KVO's
+  `observe(_:options:changeHandler:)`, and `URL`'s resource values. Its
+  `CharacterSet` and `FileHandle` methods (`read(upToCount:)` and the rest)
+  are cerise's, over `NSCharacterSet` and `NSFileHandle`. Its shims in
+  `swift/overlays/Foundation/shims` are cerise's: the 5.2.5 overlay called
   private Foundation functions that cerise's Foundation doesn't have, so the
-  shims do the same work with public API. `Locale`'s `calendar` and
-  `exemplarCharacterSet` wait for `Calendar` and `CharacterSet`.
+  shims do the same work with public API. `Locale`'s `calendar` waits for
+  `Calendar`.
 
-  `CoreGraphics` is client-only: everything in it is inlined into the app, so
-  it has no `.tbd` and apps don't link a library for it, as with Xcode.
+  `CoreFoundation` has `CGFloat` (below) and the 5.2.5 overlay's `_CFObject`,
+  which the importer conforms every CF type to, so CF types are `Hashable`.
+  `CoreMedia` is the 5.2.5 overlay's `CMTime` arithmetic and comparisons.
+  `UniformTypeIdentifiers` is cerise's `UTType`, a value type over a table
+  of the common types, written from Apple's documentation.
+
+  `UIKit` declares `-user-module-version 9126.2`, an iOS 26 UIKit's version,
+  so `#if canImport(UIKit, _version: ...)` checks work: without a version the
+  check is ignored and passes, and packages such as expo-status-bar would
+  compile code for iOS 27 APIs cerise doesn't have. Its `UICornerRadius` and
+  `UICornerConfiguration` are value types over the Objective-C classes of the
+  same names (`UIKit.apinotes`). It also has the defaulted Swift
+  initializers of `UIMenu`, `UIAction` and `UIBarButtonItem`, and the zoom
+  transition's `alignmentRectProvider`, all inlined into the app.
+
+  `CoreGraphics` is mostly inlined into the app, as with Xcode, and has
+  `CGColor.components`. Its library holds the geometry structs' `Equatable`
+  conformances, which Expo's prebuilt
+  frameworks import from `libswiftCoreGraphics`.
 
   `CGFloat` is the frozen struct iOS has, `CoreGraphics.CGFloat`, declared in
   the `CoreFoundation` overlay with `@_originallyDefinedIn(module:
@@ -85,8 +111,8 @@ in, so people who build apps never need to run it.
   modules the runtime doesn't build yet (such as UIKit's
   `UIColor(resource:)`, which needs DeveloperToolsSupport) sit behind it, so
   they reach the interface but not `swift/build-runtime.py`'s libraries.
-- **Swift-only frameworks** (`DeveloperToolsSupport`, `SwiftUICore`,
-  `SwiftUI`) are written here, in `swift/frameworks/<Module>/`, from Apple's
+- **Swift-only frameworks** (`Combine`, `DeveloperToolsSupport`,
+  `SwiftUICore`, `SwiftUI`, `CryptoKit`, `_QuickLook_SwiftUI`) are written here, in `swift/frameworks/<Module>/`, from Apple's
   public documentation. They go in `System/Library/Frameworks/<Module>.framework`
   like Apple's, with a `.tbd` and `Modules/<Module>.swiftmodule`. A Swift
   module in a framework autolinks `-framework <Module>`, so these have no
@@ -100,6 +126,12 @@ in, so people who build apps never need to run it.
   autolink, and the linker drops it because nothing uses it. Apps built with
   Xcode load SwiftUI and DeveloperToolsSupport only.
 
+  `Combine` has the publishers, subscribers, subjects and operators Expo's
+  modules use, `ObservableObject` and `@Published`; Foundation re-exports it
+  in the interface, as on iOS. `CryptoKit` has the SHA-2 and insecure (MD5,
+  SHA-1) digests over CommonCrypto. `_QuickLook_SwiftUI` has the
+  `quickLookPreview` modifiers.
+
   SwiftUI covers Xcode's app template so far (conformance's
   `apps/hello-swiftui`). Its `#Preview` macro is
   `#externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")`,
@@ -108,9 +140,15 @@ in, so people who build apps never need to run it.
   would be inlined; the symbols an app imports are otherwise the same as an
   Xcode build's (see `apps/hello-swiftui/reference/` in conformance).
 - **API notes** next to the framework headers (`Foundation.apinotes`,
-  `CoreGraphics.apinotes`) tell the importer how to present C and
+  `CoreGraphics.apinotes`, `UIKit.apinotes`) tell the importer how to present C and
   Objective-C declarations in Swift: `NSString` as `String`, `NSBundle` as
   `Bundle`, `CGRectGetWidth` as `CGRect.width`. They are written for cerise.
+
+  A name that makes a declaration a member of a type (`CGRect.width`,
+  `UIViewController.Transition.ZoomOptions`) only resolves when the type is
+  declared earlier in the same module. So `CGGeometry.h` redeclares the
+  `CFCGTypes.h` typedefs, and a header declares an outer class before the
+  classes nested in it.
 
   For anything newer than Swift 5.2, check the declaration against an Xcode
   build of a conformance app that uses it. `dyld_info -imports` on the built
@@ -169,10 +207,11 @@ cerise implements as host code (`runtime/cerise-runtime/src/libsystem/`).
   `Selector`, `NSObject`'s `Equatable` and `Hashable` conformances,
   String/Array/Dictionary/Set/AnyHashable bridging, Foundation's value types
   listed above, `CGFloat`, and `UIApplicationMain`/`@main`. Not yet:
-  `Calendar`, `TimeZone`, `CharacterSet`, `IndexPath`, `URLComponents`,
-  `JSONEncoder` and the rest of the 5.2.5 Foundation overlay.
-- SwiftUI, SwiftUICore and DeveloperToolsSupport are interfaces only: the
-  system root has no libraries for them yet, so SwiftUI apps build but don't
+  `Calendar`, `TimeZone`, `IndexPath`, `PropertyListEncoder`, Combine's
+  `TopLevelEncoder` conformances and the rest of the 5.2.5 Foundation overlay.
+- The Swift-only frameworks (SwiftUI, SwiftUICore, DeveloperToolsSupport,
+  Combine, CryptoKit, `_QuickLook_SwiftUI`) are interfaces only: the system
+  root has no libraries for them yet, so apps that use them build but don't
   run in pomme.
 - No back-deployment libraries (`libswiftCompatibility56.a` and others),
   which the Swift driver links for deployment targets before iOS 15.4. Builds

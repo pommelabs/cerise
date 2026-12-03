@@ -12,25 +12,25 @@ typedef NS_ENUM(NSInteger, UIScrollViewIndicatorStyle) {
     UIScrollViewIndicatorStyleDefault = 0,
     UIScrollViewIndicatorStyleBlack = 1,
     UIScrollViewIndicatorStyleWhite = 2,
-};
+} NS_SWIFT_NAME(UIScrollView.IndicatorStyle);
 typedef NS_ENUM(NSInteger, UIScrollViewKeyboardDismissMode) {
     UIScrollViewKeyboardDismissModeNone = 0,
     UIScrollViewKeyboardDismissModeOnDrag = 1,
     UIScrollViewKeyboardDismissModeInteractive = 2,
     UIScrollViewKeyboardDismissModeOnDragWithAccessory = 3,
     UIScrollViewKeyboardDismissModeInteractiveWithAccessory = 4,
-};
+} NS_SWIFT_NAME(UIScrollView.KeyboardDismissMode);
 typedef NS_ENUM(NSInteger, UIScrollViewIndexDisplayMode) {
     UIScrollViewIndexDisplayModeAutomatic = 0,
     UIScrollViewIndexDisplayModeAlwaysHidden = 1,
-};
+} NS_SWIFT_NAME(UIScrollView.IndexDisplayMode);
 typedef NS_ENUM(NSInteger, UIScrollViewContentInsetAdjustmentBehavior) {
     UIScrollViewContentInsetAdjustmentAutomatic = 0,
     UIScrollViewContentInsetAdjustmentScrollableAxes = 1,
     UIScrollViewContentInsetAdjustmentNever = 2,
     UIScrollViewContentInsetAdjustmentAlways = 3,
-};
-typedef double UIScrollViewDecelerationRate NS_TYPED_ENUM;
+} NS_SWIFT_NAME(UIScrollView.ContentInsetAdjustmentBehavior);
+typedef CGFloat UIScrollViewDecelerationRate NS_TYPED_ENUM NS_SWIFT_NAME(UIScrollView.DecelerationRate);
 UIKIT_EXTERN const UIScrollViewDecelerationRate UIScrollViewDecelerationRateNormal;
 UIKIT_EXTERN const UIScrollViewDecelerationRate UIScrollViewDecelerationRateFast;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR

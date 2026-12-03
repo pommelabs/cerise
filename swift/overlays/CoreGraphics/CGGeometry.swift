@@ -6,14 +6,15 @@
 // 2017 Apple Inc. and the Swift project authors, licensed under Apache License
 // v2.0 with Runtime Library Exception. See swift/README.md.
 //
-// Everything here is @_transparent, so it is inlined into the app and there is
-// no library to link. An Xcode 27.2 build of conformance's hello-swift calls
-// CGRect(x:y:width:height:) without importing any Swift CoreGraphics symbol.
+// Everything here is @_transparent, so it is inlined into the app. An Xcode
+// 27.2 build of conformance's hello-swift calls CGRect(x:y:width:height:)
+// without importing any Swift CoreGraphics symbol.
 // The computed properties (width, midY, ...) are the C functions themselves,
 // renamed by CoreGraphics.apinotes.
 //
-// Not here yet: the Equatable, Codable and CustomDebugStringConvertible
-// conformances, which do live in the OS's libswiftCoreGraphics.
+// The Equatable conformances are in Equatable.swift. Not here yet: the Codable
+// and CustomDebugStringConvertible conformances, which also live in the OS's
+// libswiftCoreGraphics.
 
 @_exported import CoreGraphics // Clang module
 

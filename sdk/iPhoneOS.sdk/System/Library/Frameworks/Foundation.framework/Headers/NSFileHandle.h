@@ -10,11 +10,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (readonly, copy) NSData *availableData;
 - (instancetype)initWithFileDescriptor:(int)fd closeOnDealloc:(BOOL)closeopt NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
-- (nullable NSData *)readDataToEndOfFileAndReturnError:(out NSError **)error;
-- (nullable NSData *)readDataUpToLength:(NSUInteger)length error:(out NSError **)error;
-- (BOOL)writeData:(NSData *)data error:(out NSError **)error;
-- (BOOL)getOffset:(out unsigned long long *)offsetInFile error:(out NSError **)error;
-- (BOOL)seekToEndReturningOffset:(out unsigned long long * _Nullable)offsetInFile error:(out NSError **)error;
+- (nullable NSData *)readDataToEndOfFileAndReturnError:(out NSError **)error NS_REFINED_FOR_SWIFT;
+- (nullable NSData *)readDataUpToLength:(NSUInteger)length error:(out NSError **)error NS_REFINED_FOR_SWIFT;
+- (BOOL)writeData:(NSData *)data error:(out NSError **)error NS_REFINED_FOR_SWIFT;
+- (BOOL)getOffset:(out unsigned long long *)offsetInFile error:(out NSError **)error NS_REFINED_FOR_SWIFT;
+- (BOOL)seekToEndReturningOffset:(out unsigned long long * _Nullable)offsetInFile error:(out NSError **)error NS_REFINED_FOR_SWIFT;
 - (BOOL)seekToOffset:(unsigned long long)offset error:(out NSError **)error;
 - (BOOL)truncateAtOffset:(unsigned long long)offset error:(out NSError **)error;
 - (BOOL)synchronizeAndReturnError:(out NSError **)error;

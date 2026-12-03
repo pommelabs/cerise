@@ -1,0 +1,180 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name CryptoKit
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+public protocol Digest : Foundation::ContiguousBytes, Swift::CustomStringConvertible, Swift::Hashable, Swift::Sequence where Self.Element == Swift::UInt8 {
+  static var byteCount: Swift::Int { get }
+}
+extension CryptoKit::Digest {
+  public func makeIterator() -> Swift::Array<Swift::UInt8>.Swift::Iterator
+  public var description: Swift::String {
+    get
+  }
+}
+public protocol HashFunction {
+  static var blockByteCount: Swift::Int { get }
+  associatedtype Digest : CryptoKit::Digest
+  init()
+  mutating func update(bufferPointer: Swift::UnsafeRawBufferPointer)
+  func finalize() -> Self.Digest
+}
+extension CryptoKit::HashFunction {
+  @inlinable public static func hash<D>(data: D) -> Self.Digest where D : Foundation::DataProtocol {
+    var h = Self()
+    h.update(data: data)
+    return h.finalize()
+  }
+  @inlinable public mutating func update<D>(data: D) where D : Foundation::DataProtocol {
+    for region in data.regions {
+      region.withUnsafeBytes { update(bufferPointer: $0) }
+    }
+  }
+}
+@usableFromInline
+internal struct _DigestBytes : Swift::Hashable {
+  @usableFromInline
+  internal var bytes: [Swift::UInt8]
+  @usableFromInline
+  internal static func == (a: CryptoKit::_DigestBytes, b: CryptoKit::_DigestBytes) -> Swift::Bool
+  @usableFromInline
+  internal func hash(into hasher: inout Swift::Hasher)
+  @usableFromInline
+  internal var hashValue: Swift::Int {
+    @usableFromInline
+    get
+  }
+}
+public struct SHA256Digest : CryptoKit::Digest {
+  public static var byteCount: Swift::Int {
+    get
+  }
+  public func withUnsafeBytes<R>(_ body: (Swift::UnsafeRawBufferPointer) throws -> R) rethrows -> R
+  public static func == (a: CryptoKit::SHA256Digest, b: CryptoKit::SHA256Digest) -> Swift::Bool
+  public typealias Element = Swift::UInt8
+  public typealias Iterator = Swift::Array<Swift::UInt8>.Swift::Iterator
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct SHA384Digest : CryptoKit::Digest {
+  public static var byteCount: Swift::Int {
+    get
+  }
+  public func withUnsafeBytes<R>(_ body: (Swift::UnsafeRawBufferPointer) throws -> R) rethrows -> R
+  public static func == (a: CryptoKit::SHA384Digest, b: CryptoKit::SHA384Digest) -> Swift::Bool
+  public typealias Element = Swift::UInt8
+  public typealias Iterator = Swift::Array<Swift::UInt8>.Swift::Iterator
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct SHA512Digest : CryptoKit::Digest {
+  public static var byteCount: Swift::Int {
+    get
+  }
+  public func withUnsafeBytes<R>(_ body: (Swift::UnsafeRawBufferPointer) throws -> R) rethrows -> R
+  public static func == (a: CryptoKit::SHA512Digest, b: CryptoKit::SHA512Digest) -> Swift::Bool
+  public typealias Element = Swift::UInt8
+  public typealias Iterator = Swift::Array<Swift::UInt8>.Swift::Iterator
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct SHA256 : CryptoKit::HashFunction {
+  public typealias Digest = CryptoKit::SHA256Digest
+  public static var blockByteCount: Swift::Int {
+    get
+  }
+  public static var byteCount: Swift::Int {
+    get
+  }
+  public init()
+  public mutating func update(bufferPointer: Swift::UnsafeRawBufferPointer)
+  public func finalize() -> CryptoKit::SHA256Digest
+}
+public struct SHA384 : CryptoKit::HashFunction {
+  public typealias Digest = CryptoKit::SHA384Digest
+  public static var blockByteCount: Swift::Int {
+    get
+  }
+  public static var byteCount: Swift::Int {
+    get
+  }
+  public init()
+  public mutating func update(bufferPointer: Swift::UnsafeRawBufferPointer)
+  public func finalize() -> CryptoKit::SHA384Digest
+}
+public struct SHA512 : CryptoKit::HashFunction {
+  public typealias Digest = CryptoKit::SHA512Digest
+  public static var blockByteCount: Swift::Int {
+    get
+  }
+  public static var byteCount: Swift::Int {
+    get
+  }
+  public init()
+  public mutating func update(bufferPointer: Swift::UnsafeRawBufferPointer)
+  public func finalize() -> CryptoKit::SHA512Digest
+}
+public enum Insecure {
+}
+extension CryptoKit::Insecure {
+  public struct MD5Digest : CryptoKit::Digest {
+    public static var byteCount: Swift::Int {
+      get
+    }
+    public func withUnsafeBytes<R>(_ body: (Swift::UnsafeRawBufferPointer) throws -> R) rethrows -> R
+    public static func == (a: CryptoKit::Insecure.CryptoKit::MD5Digest, b: CryptoKit::Insecure.CryptoKit::MD5Digest) -> Swift::Bool
+    public typealias Element = Swift::UInt8
+    public typealias Iterator = Swift::Array<Swift::UInt8>.Swift::Iterator
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public struct SHA1Digest : CryptoKit::Digest {
+    public static var byteCount: Swift::Int {
+      get
+    }
+    public func withUnsafeBytes<R>(_ body: (Swift::UnsafeRawBufferPointer) throws -> R) rethrows -> R
+    public static func == (a: CryptoKit::Insecure.CryptoKit::SHA1Digest, b: CryptoKit::Insecure.CryptoKit::SHA1Digest) -> Swift::Bool
+    public typealias Element = Swift::UInt8
+    public typealias Iterator = Swift::Array<Swift::UInt8>.Swift::Iterator
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public struct MD5 : CryptoKit::HashFunction {
+    public typealias Digest = CryptoKit::Insecure.CryptoKit::MD5Digest
+    public static var blockByteCount: Swift::Int {
+      get
+    }
+    public static var byteCount: Swift::Int {
+      get
+    }
+    public init()
+    public mutating func update(bufferPointer: Swift::UnsafeRawBufferPointer)
+    public func finalize() -> CryptoKit::Insecure.CryptoKit::MD5Digest
+  }
+  public struct SHA1 : CryptoKit::HashFunction {
+    public typealias Digest = CryptoKit::Insecure.CryptoKit::SHA1Digest
+    public static var blockByteCount: Swift::Int {
+      get
+    }
+    public static var byteCount: Swift::Int {
+      get
+    }
+    public init()
+    public mutating func update(bufferPointer: Swift::UnsafeRawBufferPointer)
+    public func finalize() -> CryptoKit::Insecure.CryptoKit::SHA1Digest
+  }
+}

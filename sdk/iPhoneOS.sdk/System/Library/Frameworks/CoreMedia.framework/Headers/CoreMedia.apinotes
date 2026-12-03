@@ -1,0 +1,21 @@
+---
+# Swift names as on iOS (CoreMedia's API notes).
+Name: CoreMedia
+Functions:
+- Name: CMTimeMake
+  SwiftName: 'CMTimeMake(value:timescale:)'
+- Name: CMTimeMakeWithSeconds
+  SwiftName: 'CMTimeMakeWithSeconds(_:preferredTimescale:)'
+- Name: CMTimeConvertScale
+  SwiftName: 'CMTimeConvertScale(_:timescale:method:)'
+Globals:
+- Name: kCMTimeInvalid
+  SwiftName: CMTime.invalid
+- Name: kCMTimeIndefinite
+  SwiftName: CMTime.indefinite
+- Name: kCMTimePositiveInfinity
+  SwiftName: CMTime.positiveInfinity
+- Name: kCMTimeNegativeInfinity
+  SwiftName: CMTime.negativeInfinity
+- Name: kCMTimeZero
+  SwiftName: CMTime.zero

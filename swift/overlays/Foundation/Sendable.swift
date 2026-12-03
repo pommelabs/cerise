@@ -1,0 +1,18 @@
+// The Foundation Swift overlay: Sendable conformances of the value types,
+// as Swift 6 code expects (an Expo module captures a Data and a URLRequest
+// in a closure it sends to a DispatchQueue).
+//
+// Each type holds an immutable reference or copies its storage on write, so
+// it is safe to send. Sendable is a marker protocol: these conformances add
+// no symbols to the library.
+
+extension Data: @unchecked Sendable {}
+extension URLRequest: @unchecked Sendable {}
+extension URL: @unchecked Sendable {}
+extension Date: @unchecked Sendable {}
+extension UUID: @unchecked Sendable {}
+extension Locale: @unchecked Sendable {}
+extension IndexSet: @unchecked Sendable {}
+extension CharacterSet: @unchecked Sendable {}
+extension URLComponents: @unchecked Sendable {}
+extension URLQueryItem: @unchecked Sendable {}

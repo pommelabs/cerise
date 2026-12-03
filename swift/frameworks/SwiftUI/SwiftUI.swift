@@ -30,10 +30,12 @@
 // and CoreGraphics, whose CGFloat members such as `.infinity` apps use) and
 // DeveloperToolsSupport (for asset symbols such as `Color(.brand)`).
 @_exported import SwiftUICore
+@_spi(Cerise) import SwiftUICore
 @_exported import DeveloperToolsSupport
 @_spi(Cerise) import DeveloperToolsSupport
 @_exported import UIKit
 @_exported import CoreGraphics
+import Combine
 
 internal func _unimplemented(_ what: String = #function) -> Never {
   fatalError("cerise: SwiftUI \(what) is not implemented")
@@ -386,19 +388,6 @@ extension Image: View {
 
 // MARK: - Colors and shape styles
 
-
-/// A color.
-@available(iOS 13.0, *)
-public struct Color: Hashable, Sendable {
-  internal let value: Int
-
-  @available(iOS 17.0, *)
-  public init(_ resource: ColorResource) { self.value = 0 }
-
-  public init(_ name: String, bundle: Bundle? = nil) { self.value = 0 }
-
-  public func opacity(_ opacity: Double) -> Color { self }
-}
 
 @available(iOS 13.0, *)
 extension Color: ShapeStyle {}
@@ -848,3 +837,455 @@ extension Preview {
 public macro Preview(
   _ name: String? = nil, body: @escaping @MainActor () -> any View
 ) = #externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")
+
+// MARK: - Views for composition
+
+@available(iOS 13.0, *)
+extension AnyView: View {
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+@available(iOS 13.0, *)
+extension ForEach: View where Content: View {
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+@available(iOS 13.0, *)
+extension ForEach where Content: View {
+  /// Creates an instance that computes views on demand over a given
+  /// constant range.
+  public init(_ data: Data, id: KeyPath<Data.Element, ID>,
+              @ViewBuilder content: @escaping (Data.Element) -> Content) {
+    self.init(_data: data, content: content)
+  }
+}
+
+@available(iOS 13.0, *)
+extension ForEach where Data == Range<Int>, ID == Int, Content: View {
+  /// Creates an instance that computes views on demand over a given
+  /// constant range.
+  public init(_ data: Range<Int>, @ViewBuilder content: @escaping (Int) -> Content) {
+    self.init(_data: data, content: content)
+  }
+}
+
+@available(iOS 13.0, *)
+extension ForEach where ID == Data.Element.ID, Content: View, Data.Element: Identifiable {
+  /// Creates an instance that uniquely identifies and creates views across
+  /// updates based on the identity of the underlying data.
+  public init(_ data: Data, @ViewBuilder content: @escaping (Data.Element) -> Content) {
+    self.init(_data: data, content: content)
+  }
+}
+
+/// A type that collects multiple instances of a content type into a single
+/// unit.
+@available(iOS 13.0, *)
+public struct Group<Content> {
+  internal var content: Content
+}
+
+@available(iOS 13.0, *)
+extension Group: View where Content: View {
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+
+  /// Creates a group of views.
+  public init(@ViewBuilder content: () -> Content) {
+    self.content = content()
+  }
+}
+
+/// View content that shows one of two possible children.
+@available(iOS 13.0, *)
+@frozen
+public struct _ConditionalContent<TrueContent, FalseContent> {
+  @frozen
+  public enum Storage {
+    case trueContent(TrueContent)
+    case falseContent(FalseContent)
+  }
+
+  @usableFromInline
+  internal let storage: Storage
+}
+
+@available(iOS 13.0, *)
+extension _ConditionalContent: View where TrueContent: View, FalseContent: View {
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+
+  @usableFromInline
+  internal init(storage: Storage) {
+    self.storage = storage
+  }
+}
+
+@available(iOS 13.0, *)
+extension ViewBuilder {
+  @_alwaysEmitIntoClient
+  public static func buildIf<Content: View>(_ content: Content?) -> Content? { content }
+
+  @_alwaysEmitIntoClient
+  public static func buildEither<TrueContent: View, FalseContent: View>(
+    first: TrueContent
+  ) -> _ConditionalContent<TrueContent, FalseContent> {
+    _ConditionalContent(storage: .trueContent(first))
+  }
+
+  @_alwaysEmitIntoClient
+  public static func buildEither<TrueContent: View, FalseContent: View>(
+    second: FalseContent
+  ) -> _ConditionalContent<TrueContent, FalseContent> {
+    _ConditionalContent(storage: .falseContent(second))
+  }
+
+  @_alwaysEmitIntoClient
+  public static func buildLimitedAvailability<Content: View>(_ content: Content) -> AnyView {
+    AnyView(content)
+  }
+}
+
+@available(iOS 13.0, *)
+extension Optional: View where Wrapped: View {
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+// MARK: - More view modifiers
+
+/// A modifier that hides a view.
+@available(iOS 13.0, *)
+@frozen
+public struct _HiddenModifier: ViewModifier {
+  @inlinable public init() {}
+  public typealias Body = Never
+  public func body(content: Content) -> Never { _unimplemented() }
+}
+
+/// A modifier that fixes a view at its ideal size.
+@available(iOS 13.0, *)
+@frozen
+public struct _FixedSizeLayout: ViewModifier {
+  @usableFromInline internal var horizontal: Bool
+  @usableFromInline internal var vertical: Bool
+
+  @inlinable
+  public init(horizontal: Bool = true, vertical: Bool = true) {
+    self.horizontal = horizontal
+    self.vertical = vertical
+  }
+
+  public typealias Body = Never
+  public func body(content: Content) -> Never { _unimplemented() }
+}
+
+/// A modifier that layers a view in front of another.
+@available(iOS 13.0, *)
+@frozen
+public struct _OverlayModifier<Overlay: View>: ViewModifier {
+  public var overlay: Overlay
+  public var alignment: Alignment
+
+  @inlinable
+  public init(overlay: Overlay, alignment: Alignment = .center) {
+    self.overlay = overlay
+    self.alignment = alignment
+  }
+
+  public typealias Body = Never
+  public func body(content: Content) -> Never { _unimplemented() }
+}
+
+/// A modifier that runs actions when a view appears and disappears.
+@available(iOS 13.0, *)
+@frozen
+public struct _AppearanceActionModifier: ViewModifier {
+  public var appear: (() -> Void)?
+  public var disappear: (() -> Void)?
+
+  @inlinable
+  public init(appear: (() -> Void)? = nil, disappear: (() -> Void)? = nil) {
+    self.appear = appear
+    self.disappear = disappear
+  }
+
+  public typealias Body = Never
+  public func body(content: Content) -> Never { _unimplemented() }
+}
+
+/// A collection of environment values propagated through a view
+/// hierarchy.
+@available(iOS 13.0, *)
+public struct EnvironmentValues {
+  internal var objects: [ObjectIdentifier: AnyObject] = [:]
+  public init() {}
+}
+
+/// A modifier that writes a value into the environment.
+@available(iOS 13.0, *)
+@frozen
+public struct _EnvironmentKeyWritingModifier<Value>: ViewModifier {
+  public var keyPath: WritableKeyPath<EnvironmentValues, Value>
+  public var value: Value
+
+  @inlinable
+  public init(keyPath: WritableKeyPath<EnvironmentValues, Value>, value: Value) {
+    self.keyPath = keyPath
+    self.value = value
+  }
+
+  public typealias Body = Never
+  public func body(content: Content) -> Never { _unimplemented() }
+}
+
+/// A proxy for access to the size and coordinate space of the container
+/// view.
+@available(iOS 13.0, *)
+public struct GeometryProxy {
+  internal var _size: CGSize
+
+  /// The size of the container view.
+  public var size: CGSize { _size }
+}
+
+/// A modifier that calls an action when a value derived from the view's
+/// geometry changes.
+@available(iOS 16.0, *)
+public struct _GeometryActionModifier<Value: Equatable>: ViewModifier {
+  internal var value: (GeometryProxy) -> Value
+  internal var action: (Value) -> Void
+
+  public init(value: @escaping (GeometryProxy) -> Value, action: @escaping (Value) -> Void) {
+    self.value = value
+    self.action = action
+  }
+
+  public typealias Body = Never
+  public func body(content: Content) -> Never { _unimplemented() }
+}
+
+@available(iOS 13.0, *)
+extension View {
+  /// Hides this view unconditionally.
+  @inlinable
+  nonisolated public func hidden() -> some View {
+    modifier(_HiddenModifier())
+  }
+
+  /// Fixes this view at its ideal size in the specified dimensions.
+  @inlinable
+  nonisolated public func fixedSize(horizontal: Bool, vertical: Bool) -> some View {
+    modifier(_FixedSizeLayout(horizontal: horizontal, vertical: vertical))
+  }
+
+  /// Fixes this view at its ideal size.
+  @inlinable
+  nonisolated public func fixedSize() -> some View {
+    modifier(_FixedSizeLayout(horizontal: true, vertical: true))
+  }
+
+  /// Layers the views that you specify in front of this view.
+  @available(iOS 15.0, *)
+  @inlinable
+  nonisolated public func overlay<V: View>(
+    alignment: Alignment = .center, @ViewBuilder content: () -> V
+  ) -> some View {
+    modifier(_OverlayModifier(overlay: content(), alignment: alignment))
+  }
+
+  /// Adds an action to perform before this view appears.
+  @inlinable
+  nonisolated public func onAppear(perform action: (() -> Void)? = nil) -> some View {
+    modifier(_AppearanceActionModifier(appear: action, disappear: nil))
+  }
+
+  /// Adds an action to perform after this view disappears.
+  @inlinable
+  nonisolated public func onDisappear(perform action: (() -> Void)? = nil) -> some View {
+    modifier(_AppearanceActionModifier(appear: nil, disappear: action))
+  }
+
+  /// Supplies an observable object to a view's hierarchy.
+  nonisolated public func environmentObject<T: ObservableObject>(_ object: T) -> some View {
+    modifier(_EnvironmentKeyWritingModifier<AnyObject?>(
+      keyPath: \EnvironmentValues[_object: ObjectIdentifier(T.self)], value: object))
+  }
+
+  /// Adds an action to be performed when a value, created from a geometry
+  /// proxy, changes.
+  @available(iOS 16.0, *)
+  @inlinable
+  nonisolated public func onGeometryChange<T: Equatable>(
+    for type: T.Type, of transform: @escaping (GeometryProxy) -> T,
+    action: @escaping (_ newValue: T) -> Void
+  ) -> some View {
+    modifier(_GeometryActionModifier(value: transform, action: action))
+  }
+}
+
+@available(iOS 13.0, *)
+extension EnvironmentValues {
+  internal subscript(_object id: ObjectIdentifier) -> AnyObject? {
+    get { objects[id] }
+    set { objects[id] = newValue }
+  }
+}
+
+// MARK: - Hosting SwiftUI in UIKit
+
+/// Options for how a hosting controller tracks its content's size.
+@available(iOS 13.0, *)
+public struct UIHostingControllerSizingOptions: OptionSet, Sendable {
+  public let rawValue: Int
+  public init(rawValue: Int) { self.rawValue = rawValue }
+
+  /// The controller tracks its content's ideal size in its preferred
+  /// content size.
+  public static let preferredContentSize = UIHostingControllerSizingOptions(rawValue: 1 << 0)
+  /// The controller's view tracks its content's ideal size in its
+  /// intrinsic content size.
+  @available(iOS 16.4, *)
+  public static var intrinsicContentSize: UIHostingControllerSizingOptions {
+    UIHostingControllerSizingOptions(rawValue: 1 << 1)
+  }
+}
+
+/// A UIKit view controller that manages a SwiftUI view hierarchy.
+@available(iOS 13.0, *)
+@MainActor @preconcurrency
+open class UIHostingController<Content: View>: UIViewController {
+  /// The root view of the SwiftUI view hierarchy managed by this view
+  /// controller.
+  public var rootView: Content
+
+  /// Creates a hosting controller object that wraps the specified SwiftUI
+  /// view.
+  public init(rootView: Content) {
+    self.rootView = rootView
+    super.init(nibName: nil, bundle: nil)
+  }
+
+  /// Creates a hosting controller object from an archive and the specified
+  /// SwiftUI view.
+  public init?(coder aDecoder: NSCoder, rootView: Content) {
+    self.rootView = rootView
+    super.init(coder: aDecoder)
+  }
+
+  public required init?(coder aDecoder: NSCoder) {
+    _unimplemented("UIHostingController.init(coder:)")
+  }
+
+  /// The options for how the hosting controller tracks changes to the size
+  /// of its SwiftUI content (iOS 16 and later).
+  public var sizingOptions: UIHostingControllerSizingOptions = []
+
+  internal var _safeAreaRegions: UInt = .max
+
+  /// The safe area regions that this view controller adds to its view.
+  @available(iOS 16.4, *)
+  final public var safeAreaRegions: SafeAreaRegions {
+    get { SafeAreaRegions(rawValue: _safeAreaRegions) }
+    set { _safeAreaRegions = newValue.rawValue }
+  }
+
+  /// Calculates and returns the most appropriate size for the current view.
+  public func sizeThatFits(in size: CGSize) -> CGSize { size }
+}
+
+@available(iOS 13.0, *)
+extension UIColor {
+  /// Creates a color object from a SwiftUI color.
+  @available(iOS 14.0, *)
+  public convenience init(_ color: Color) {
+    self.init(red: 0, green: 0, blue: 0, alpha: 1)
+  }
+}
+
+/// Layout traits of a platform view. Private to SwiftUI; it appears in
+/// UIViewRepresentable's requirements.
+@available(iOS 13.0, *)
+public struct _LayoutTraits: Equatable {
+  public static func == (lhs: _LayoutTraits, rhs: _LayoutTraits) -> Bool { true }
+}
+
+/// A proposed size. Private to SwiftUI; it appears in
+/// UIViewRepresentable's requirements.
+@available(iOS 13.0, *)
+public struct _ProposedSize: Hashable {
+  internal var width: CGFloat?
+  internal var height: CGFloat?
+}
+
+/// What a UIViewRepresentable's methods receive: its coordinator and the
+/// SwiftUI environment.
+@available(iOS 13.0, *)
+@MainActor @preconcurrency
+public struct UIViewRepresentableContext<Representable: UIViewRepresentable> {
+  public let coordinator: Representable.Coordinator
+  internal init(coordinator: Representable.Coordinator) { self.coordinator = coordinator }
+}
+
+/// A wrapper for a UIKit view that you use to integrate that view into
+/// your SwiftUI view hierarchy.
+@available(iOS 13.0, *)
+@MainActor @preconcurrency
+public protocol UIViewRepresentable: View where Self.Body == Never {
+  associatedtype UIViewType: UIView
+  associatedtype Coordinator = Void
+  typealias Context = UIViewRepresentableContext<Self>
+  @MainActor @preconcurrency func makeUIView(context: Self.Context) -> Self.UIViewType
+  @MainActor @preconcurrency func updateUIView(_ uiView: Self.UIViewType, context: Self.Context)
+  @MainActor @preconcurrency static func dismantleUIView(
+    _ uiView: Self.UIViewType, coordinator: Self.Coordinator)
+  @MainActor @preconcurrency func makeCoordinator() -> Self.Coordinator
+  @MainActor @preconcurrency func _overrideSizeThatFits(
+    _ size: inout CGSize, in proposedSize: _ProposedSize, uiView: Self.UIViewType)
+  @MainActor @preconcurrency func _overrideLayoutTraits(
+    _ layoutTraits: inout _LayoutTraits, for uiView: Self.UIViewType)
+  @MainActor @preconcurrency static func _modifyBridgedViewInputs(_ inputs: inout _ViewInputs)
+  @MainActor @preconcurrency static func _layoutOptions(
+    _ provider: Self.UIViewType) -> _PlatformViewRepresentableLayoutOptions
+  @available(iOS 16.0, *)
+  @MainActor @preconcurrency func sizeThatFits(
+    _ proposal: ProposedViewSize, uiView: Self.UIViewType, context: Self.Context) -> CGSize?
+  @MainActor @preconcurrency func _identifiedViewTree(
+    in uiView: Self.UIViewType) -> _IdentifiedViewTree
+}
+
+@available(iOS 13.0, *)
+extension UIViewRepresentable where Self.Coordinator == () {
+  public func makeCoordinator() -> Self.Coordinator { () }
+}
+
+@available(iOS 13.0, *)
+extension UIViewRepresentable {
+  public static func dismantleUIView(_ uiView: Self.UIViewType, coordinator: Self.Coordinator) {}
+  public func _overrideSizeThatFits(
+    _ size: inout CGSize, in proposedSize: _ProposedSize, uiView: Self.UIViewType
+  ) {}
+  public func _overrideLayoutTraits(_ layoutTraits: inout _LayoutTraits, for uiView: Self.UIViewType) {}
+  public static func _modifyBridgedViewInputs(_ inputs: inout _ViewInputs) {}
+  public static func _layoutOptions(_ provider: Self.UIViewType) -> _PlatformViewRepresentableLayoutOptions {
+    []
+  }
+  @available(iOS 16.0, *)
+  public func sizeThatFits(
+    _ proposal: ProposedViewSize, uiView: Self.UIViewType, context: Self.Context
+  ) -> CGSize? {
+    nil
+  }
+  public func _identifiedViewTree(in uiView: Self.UIViewType) -> _IdentifiedViewTree {
+    .empty
+  }
+  nonisolated public static func _makeView(view: _GraphValue<Self>, inputs: _ViewInputs) -> _ViewOutputs {
+    _unimplemented()
+  }
+  nonisolated public static func _makeViewList(view: _GraphValue<Self>, inputs: _ViewListInputs) -> _ViewListOutputs {
+    _unimplemented()
+  }
+  public var body: Never { _unimplemented() }
+}

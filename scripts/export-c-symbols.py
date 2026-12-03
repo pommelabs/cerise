@@ -2,7 +2,7 @@
 """Adds every function and extern variable the C headers declare to the
 export lists of libSystem.B.tbd, libobjc.A.tbd and the .tbd of each
 framework in sdk/iPhoneOS.sdk (CoreFoundation, CoreGraphics, Security,
-Foundation, QuartzCore, UIKit, AVFoundation), and every class an Objective-C framework's headers
+Foundation, QuartzCore, UIKit, AVFoundation, ...; see FRAMEWORKS below), and every class an Objective-C framework's headers
 define to that framework's objc-classes.
 
 Usage: scripts/export-c-symbols.py <clang> [<llvm-nm>]
@@ -114,7 +114,12 @@ def objc_classes(headers):
     for d in headers:
         for f in sorted(os.listdir(d)):
             if f.endswith(".h"):
-                names |= set(re.findall(r"^@interface\s+(\w+)\s*(?::|<|$)", open(os.path.join(d, f)).read(), re.M))
+                text = open(os.path.join(d, f)).read()
+                # Also after macros on the same line, but not in a #define.
+                text = re.sub(r"^#\s*define.*$", "", text, flags=re.M)
+                names |= set(re.findall(r"(?:^|\s)@interface\s+(\w+)\s*(?::|<|$)", text, re.M))
+                # UITrait.h declares most trait classes through one macro.
+                names |= set(re.findall(r"^CERISE_TRAIT\((\w+)\)", text, re.M))
     return names
 
 
@@ -142,6 +147,12 @@ LIBSYSTEM_EXTRA |= {"___memcpy_chk", "___memmove_chk", "___memset_chk", "___strc
 # properties, and the personality and catch-all type of @try/@catch.
 LIBOBJC_EXTRA = {"__objc_rootAutorelease", "_objc_readClassPair", "_objc_copyStruct",
                  "_objc_copyCppObjectAtomic", "___objc_personality_v0", "_OBJC_EHTYPE_id"}
+# arm64 retain and release entry points that take the object in a register
+# other than x0, which Xcode's clang calls to save moves, and the autorelease
+# pool functions its @autoreleasepool lowering calls.
+LIBOBJC_EXTRA |= {f"_objc_{op}_x{r}" for op in ("retain", "release")
+                  for r in list(range(1, 16)) + list(range(19, 29))}
+LIBOBJC_EXTRA |= {"__objc_autoreleasePoolPush", "__objc_autoreleasePoolPop"}
 # The empty-collection singletons clang references for @[] and @{}: older
 # clangs name the object, Xcode 27.2's clang names the struct behind it.
 FOUNDATION_EXTRA = {"___NSArray0__", "___NSDictionary0__", "___NSArray0__struct",
@@ -174,14 +185,25 @@ LIBSYSTEM_CLASSES = {"OS_object", "OS_os_log", "OS_dispatch_object", "OS_dispatc
 print(f"libSystem: +{update(os.path.join(lib, 'libSystem.B.tbd'), LIBSYSTEM_CLASSES, 'objc-classes')} classes")
 print(f"libobjc: +{update(os.path.join(lib, 'libobjc.A.tbd'), objc)}")
 print(f"CoreFoundation: +{update(os.path.join(fw, 'CoreFoundation.framework', 'CoreFoundation.tbd'), cf)}")
+# The classes of the constant collection and number literals that Xcode's
+# clang emits for @[...], @{...} and @(...) with constant contents.
+CF_CLASSES = {"NSConstantArray", "NSConstantDictionary", "NSConstantIntegerNumber",
+              "NSConstantFloatNumber", "NSConstantDoubleNumber"}
+print(f"CoreFoundation: +{update(os.path.join(fw, 'CoreFoundation.framework', 'CoreFoundation.tbd'), CF_CLASSES, 'objc-classes')} classes")
+# The exception type that @catch (NSException *e) and Swift's ObjC
+# exception handling refer to (_OBJC_EHTYPE_$_NSException), which iOS's
+# CoreFoundation exports.
+print(f"CoreFoundation: +{update(os.path.join(fw, 'CoreFoundation.framework', 'CoreFoundation.tbd'), {'NSException'}, 'objc-eh-types')} eh-types")
 
 # Frameworks above CoreFoundation, in dependency order: (name, language).
 # Each exports what its umbrella declares minus everything below it.
 FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("IOSurface", "c"),
+              ("CoreServices", "c"), ("CoreVideo", "c"), ("CoreMedia", "c"),
               ("CoreText", "c"), ("AudioToolbox", "c"), ("Security", "c"), ("Foundation", "objective-c"),
               ("Metal", "objective-c"), ("OpenGLES", "objective-c"), ("QuartzCore", "objective-c"),
               ("UIKit", "objective-c"), ("AVFAudio", "objective-c"), ("AVFoundation", "objective-c"),
-              ("CoreHaptics", "objective-c"), ("GameController", "objective-c"), ("JavaScriptCore", "c")]
+              ("CoreHaptics", "objective-c"), ("GameController", "objective-c"), ("JavaScriptCore", "c"),
+              ("Photos", "objective-c"), ("QuickLook", "objective-c"), ("WebKit", "objective-c"), ("CoreSpotlight", "objective-c")]
 below = (declared("CoreFoundation.framework/Headers/CoreFoundation.h", "objective-c", fw)
          | declared("dispatch/dispatch.h", "objective-c") | objc_names)
 for name, lang in FRAMEWORKS:

@@ -1,0 +1,72 @@
+{
+ "main_library": {
+  "compatibility_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "current_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "exported_symbols": [
+   {
+    "data": {
+     "global": [
+      "__swift_FORCE_LOAD_$_swiftCoreGraphics"
+     ]
+    },
+    "text": {
+     "global": [
+      "_$sSo10CGColorRefa12CoreGraphicsE10componentsSayAC7CGFloatVGSgvpMV",
+      "_$sSo6CGRectV12CoreGraphicsE1x1y5width6heightABSd_S3dtcfC",
+      "_$sSo6CGRectV12CoreGraphicsE1x1y5width6heightABSi_S3itcfC",
+      "_$sSo6CGRectV12CoreGraphicsE1x1y5width6heightAbC7CGFloatV_A3ItcfC",
+      "_$sSo6CGRectV12CoreGraphicsE2eeoiySbAB_ABtFZ",
+      "_$sSo6CGRectV12CoreGraphicsE4zeroABvgZ",
+      "_$sSo6CGRectV12CoreGraphicsE4zeroABvpZMV",
+      "_$sSo6CGRectVSQ12CoreGraphicsMc",
+      "_$sSo6CGSizeV12CoreGraphicsE2eeoiySbAB_ABtFZ",
+      "_$sSo6CGSizeV12CoreGraphicsE4zeroABvgZ",
+      "_$sSo6CGSizeV12CoreGraphicsE4zeroABvpZMV",
+      "_$sSo6CGSizeV12CoreGraphicsE5width6heightABSd_SdtcfC",
+      "_$sSo6CGSizeV12CoreGraphicsE5width6heightABSi_SitcfC",
+      "_$sSo6CGSizeVSQ12CoreGraphicsMc",
+      "_$sSo7CGPointV12CoreGraphicsE1x1yABSd_SdtcfC",
+      "_$sSo7CGPointV12CoreGraphicsE1x1yABSi_SitcfC",
+      "_$sSo7CGPointV12CoreGraphicsE2eeoiySbAB_ABtFZ",
+      "_$sSo7CGPointV12CoreGraphicsE4zeroABvgZ",
+      "_$sSo7CGPointV12CoreGraphicsE4zeroABvpZMV",
+      "_$sSo7CGPointVSQ12CoreGraphicsMc",
+      "_$sSo8CGVectorV12CoreGraphicsE2dx2dyABSd_SdtcfC",
+      "_$sSo8CGVectorV12CoreGraphicsE2dx2dyABSi_SitcfC",
+      "_$sSo8CGVectorV12CoreGraphicsE2eeoiySbAB_ABtFZ",
+      "_$sSo8CGVectorV12CoreGraphicsE4zeroABvgZ",
+      "_$sSo8CGVectorV12CoreGraphicsE4zeroABvpZMV",
+      "_$sSo8CGVectorVSQ12CoreGraphicsMc"
+     ]
+    }
+   }
+  ],
+  "flags": [
+   {
+    "attributes": [
+     "not_app_extension_safe"
+    ]
+   }
+  ],
+  "install_names": [
+   {
+    "name": "/usr/lib/swift/libswiftCoreGraphics.dylib"
+   }
+  ],
+  "target_info": [
+   {
+    "min_deployment": "15.0",
+    "target": "arm64-ios"
+   }
+  ]
+ },
+ "tapi_tbd_version": 5
+}

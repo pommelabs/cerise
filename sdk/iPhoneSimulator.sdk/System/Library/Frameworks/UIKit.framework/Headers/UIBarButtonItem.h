@@ -7,8 +7,9 @@
 #import <UIKit/UIMenu.h>
 #import <UIKit/UIAction.h>
 #import <UIKit/UIFont.h>
+#import <UIKit/UIContextMenuConfiguration.h>
 NS_ASSUME_NONNULL_BEGIN
-@class UIImage, UIView, UIBarButtonItemGroup, UIDeferredMenuElement, UIMenuElement;
+@class UIBarButtonItemBadge, UIImage, UIView, UIBarButtonItemGroup, UIDeferredMenuElement, UIMenuElement;
 typedef NS_ENUM(NSInteger, UIBarButtonItemStyle) {
     UIBarButtonItemStylePlain = 0,
     UIBarButtonItemStyleBordered API_DEPRECATED_WITH_REPLACEMENT("UIBarButtonItemStylePlain", ios(2.0, 8.0)) = 1,
@@ -48,18 +49,6 @@ static const UIBarButtonItemVisibilityPriority UIBarButtonItemVisibilityPriority
 static const UIBarButtonItemVisibilityPriority UIBarButtonItemVisibilityPriorityStandard API_AVAILABLE(ios(26.0)) = 0;
 static const UIBarButtonItemVisibilityPriority UIBarButtonItemVisibilityPriorityHigh API_AVAILABLE(ios(26.0)) = 1000;
 
-UIKIT_EXTERN API_AVAILABLE(ios(26.0)) NS_SWIFT_UI_ACTOR
-@interface UIBarButtonItemBadge : NSObject <NSCopying, NSSecureCoding>
-+ (instancetype)badgeWithCount:(NSUInteger)count;
-+ (instancetype)badgeWithString:(NSString *)string;
-+ (instancetype)indicatorBadge;
-- (instancetype)init NS_UNAVAILABLE;
-+ (instancetype)new NS_UNAVAILABLE;
-@property (nonatomic, copy, nullable) NSString *stringValue;
-@property (nonatomic, strong, nullable) UIColor *backgroundColor;
-@property (nonatomic, strong, nullable) UIColor *foregroundColor;
-@property (nonatomic, strong, nullable) UIFont *font;
-@end
 
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIBarButtonItem : UIBarItem <NSCoding>
@@ -88,6 +77,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nullable, nonatomic, copy) UIAction *primaryAction;
 @property (nullable, nonatomic, copy) UIMenu *menu;
 @property (nonatomic) BOOL changesSelectionAsPrimaryAction;
+@property (nonatomic) UIContextMenuConfigurationElementOrder preferredMenuElementOrder API_AVAILABLE(ios(16.0));
 @property (nonatomic, getter=isSelected) BOOL selected;
 @property (nonatomic, getter=isHidden) BOOL hidden;
 @property (nonatomic, readonly, weak, nullable) UIBarButtonItemGroup *buttonGroup;
@@ -104,6 +94,20 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)setTitlePositionAdjustment:(UIOffset)adjustment forBarMetrics:(UIBarMetrics)barMetrics UI_APPEARANCE_SELECTOR;
 - (void)setBackButtonBackgroundImage:(nullable UIImage *)backgroundImage forState:(UIControlState)state barMetrics:(UIBarMetrics)barMetrics UI_APPEARANCE_SELECTOR;
 - (void)setBackButtonTitlePositionAdjustment:(UIOffset)adjustment forBarMetrics:(UIBarMetrics)barMetrics UI_APPEARANCE_SELECTOR;
+@end
+
+UIKIT_EXTERN API_AVAILABLE(ios(26.0)) NS_SWIFT_UI_ACTOR
+NS_SWIFT_NAME(UIBarButtonItem.Badge)
+@interface UIBarButtonItemBadge : NSObject <NSCopying, NSSecureCoding>
++ (instancetype)badgeWithCount:(NSUInteger)count NS_SWIFT_NAME(count(_:));
++ (instancetype)badgeWithString:(NSString *)string NS_SWIFT_NAME(string(_:));
++ (instancetype)indicatorBadge NS_SWIFT_NAME(indicator());
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@property (nonatomic, copy, nullable) NSString *stringValue;
+@property (nonatomic, strong, nullable) UIColor *backgroundColor;
+@property (nonatomic, strong, nullable) UIColor *foregroundColor;
+@property (nonatomic, strong, nullable) UIFont *font;
 @end
 
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR

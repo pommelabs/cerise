@@ -1289,6 +1289,7 @@
       "_swift_asyncLet_finish",
       "_swift_asyncLet_get",
       "_swift_asyncLet_get_throwing",
+      "_swift_async_extendedFramePointerFlags",
       "_swift_concurrency_jobPriority",
       "_swift_continuation_await",
       "_swift_continuation_init",

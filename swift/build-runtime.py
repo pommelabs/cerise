@@ -68,10 +68,13 @@ OVERLAY_LINKS = {
     "Darwin": [],
     "ObjectiveC": ["-lobjc"],
     "CoreFoundation": ["-framework", "CoreFoundation"],
+    "CoreGraphics": ["-framework", "CoreGraphics", "-lswiftCoreFoundation"],
     "Dispatch": ["-lobjc", "-lswiftObjectiveC"],
     "os": ["-lobjc", "-lswiftObjectiveC"],
     "Foundation": ["-lobjc", "-framework", "Foundation", "-lswiftObjectiveC",
                    "-lswiftCoreFoundation", "-lswiftDispatch"],
+    "CoreMedia": ["-framework", "CoreMedia", "-lswiftCoreFoundation"],
+    "UniformTypeIdentifiers": [],
     "UIKit": ["-lobjc", "-framework", "Foundation", "-framework", "UIKit",
               "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],
 }
@@ -260,7 +263,9 @@ class Build:
             run([self.clang(), f"--target={TRIPLE}", "-isysroot", str(self.sdk), "-dynamiclib",
                  *self.link_flags.split(), "-install_name", f"/usr/lib/swift/{name}",
                  "-L", str(self.sdk / "usr/lib/swift"), "-o", str(swift / name), str(obj),
-                 "-lswiftCore", *OVERLAY_LINKS[module]])
+                 "-lswiftCore", *OVERLAY_LINKS[module],
+                 # `if #available` calls __isPlatformVersionAtLeast.
+                 self.builtins])
 
 
 def main():

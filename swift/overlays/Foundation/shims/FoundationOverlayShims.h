@@ -96,3 +96,35 @@ NS_INLINE BOOL __NSLocaleIsAutoupdating(NSObject *locale) {
 }
 
 NS_ASSUME_NONNULL_END
+
+// From NSDictionaryShims.h: fills C arrays with a dictionary's values and keys.
+// The dictionary is an id so that Swift passes it unbridged.
+static inline void __NSDictionaryGetObjects(id _Nonnull nsDictionary, void *_Nullable objects, void *_Nullable keys, NSInteger count) {
+    [(NSDictionary *)nsDictionary getObjects:(__unsafe_unretained id _Nonnull *)objects andKeys:(__unsafe_unretained id _Nonnull *)keys count:(NSUInteger)count];
+}
+
+// From NSIndexSetShims.h: NSIndexSet's ranges, which IndexSet walks.
+@interface NSIndexSet (NSRanges)
+- (NSUInteger)rangeCount;
+- (NSRange)rangeAtIndex:(NSUInteger)rangeIndex;
+- (NSUInteger)_indexOfRangeContainingIndex:(NSUInteger)value;
+@end
+
+static inline NSUInteger __NSIndexSetRangeCount(id _Nonnull self_) {
+    return [(NSIndexSet *)self_ rangeCount];
+}
+
+static inline void __NSIndexSetRangeAtIndex(id _Nonnull self_, NSInteger rangeIndex, NSUInteger *_Nonnull location, NSUInteger *_Nonnull length) {
+    NSRange result = [(NSIndexSet *)self_ rangeAtIndex:(NSUInteger)rangeIndex];
+    *location = result.location;
+    *length = result.length;
+}
+
+static inline NSUInteger __NSIndexSetIndexOfRangeContainingIndex(id _Nonnull self_, NSInteger index) {
+    return [(NSIndexSet *)self_ _indexOfRangeContainingIndex:(NSUInteger)index];
+}
+
+// From FoundationOverlayShims.h: KVO's note that the Swift overlay is in use.
+@protocol _NSKVOCompatibilityShim <NSObject>
++ (void)_noteProcessHasUsedKVOSwiftOverlay;
+@end

@@ -27,6 +27,7 @@ typedef NS_ENUM(NSUInteger, NSURLRequestAttribution) {
     NSURLRequestAttributionDeveloper = 0,
     NSURLRequestAttributionUser = 1,
 };
+NS_SWIFT_SENDABLE
 @interface NSURLRequest : NSObject <NSSecureCoding, NSCopying, NSMutableCopying>
 + (instancetype)requestWithURL:(NSURL *)URL;
 @property (class, readonly) BOOL supportsSecureCoding;

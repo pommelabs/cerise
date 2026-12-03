@@ -9,6 +9,7 @@
 @protocol NSURLSessionDelegate;
 NS_ASSUME_NONNULL_BEGIN
 FOUNDATION_EXPORT const int64_t NSURLSessionTransferSizeUnknown;
+NS_SWIFT_SENDABLE
 @interface NSURLSession : NSObject
 @property (class, readonly, strong) NSURLSession *sharedSession;
 + (NSURLSession *)sessionWithConfiguration:(NSURLSessionConfiguration *)configuration;
@@ -54,6 +55,7 @@ typedef NS_ENUM(NSInteger, NSURLSessionTaskState) {
     NSURLSessionTaskStateCompleted = 3,
 };
 @protocol NSURLSessionTaskDelegate;
+NS_SWIFT_SENDABLE
 @interface NSURLSessionTask : NSObject <NSCopying, NSProgressReporting>
 @property (readonly) NSUInteger taskIdentifier;
 @property (nullable, readonly, copy) NSURLRequest *originalRequest;

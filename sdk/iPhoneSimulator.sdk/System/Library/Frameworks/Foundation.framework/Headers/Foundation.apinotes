@@ -35,6 +35,7 @@ Classes:
     MethodKind: Instance
     SwiftName: init(base64Encoded:options:)
 - Name: NSCharacterSet
+  SwiftBridge: Foundation.CharacterSet
   Properties:
   - Name: controlCharacterSet
     PropertyKind: Class
@@ -131,6 +132,8 @@ Classes:
   SwiftName: HTTPCookieStorage
 - Name: NSHTTPURLResponse
   SwiftName: HTTPURLResponse
+- Name: NSIndexSet
+  SwiftBridge: Foundation.IndexSet
 - Name: NSISO8601DateFormatter
   SwiftName: ISO8601DateFormatter
 - Name: NSInputStream
@@ -154,6 +157,97 @@ Classes:
     MethodKind: Instance
     SwiftName: addObserver(forName:object:queue:using:)
 - Name: NSNumber
+  Methods:
+  - Selector: 'initWithChar:'
+    MethodKind: Instance
+    SwiftName: init(value:)
+  - Selector: 'initWithUnsignedChar:'
+    MethodKind: Instance
+    SwiftName: init(value:)
+  - Selector: 'initWithShort:'
+    MethodKind: Instance
+    SwiftName: init(value:)
+  - Selector: 'initWithUnsignedShort:'
+    MethodKind: Instance
+    SwiftName: init(value:)
+  - Selector: 'initWithInt:'
+    MethodKind: Instance
+    SwiftName: init(value:)
+  - Selector: 'initWithUnsignedInt:'
+    MethodKind: Instance
+    SwiftName: init(value:)
+  - Selector: 'initWithLong:'
+    MethodKind: Instance
+    Availability: nonswift
+  - Selector: 'initWithUnsignedLong:'
+    MethodKind: Instance
+    Availability: nonswift
+  - Selector: 'initWithLongLong:'
+    MethodKind: Instance
+    SwiftName: init(value:)
+  - Selector: 'initWithUnsignedLongLong:'
+    MethodKind: Instance
+    SwiftName: init(value:)
+  - Selector: 'initWithFloat:'
+    MethodKind: Instance
+    SwiftName: init(value:)
+  - Selector: 'initWithDouble:'
+    MethodKind: Instance
+    SwiftName: init(value:)
+  - Selector: 'initWithBool:'
+    MethodKind: Instance
+    SwiftName: init(value:)
+  - Selector: 'initWithInteger:'
+    MethodKind: Instance
+    SwiftName: init(value:)
+  - Selector: 'initWithUnsignedInteger:'
+    MethodKind: Instance
+    SwiftName: init(value:)
+  - Selector: 'numberWithChar:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithUnsignedChar:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithShort:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithUnsignedShort:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithInt:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithUnsignedInt:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithLong:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithUnsignedLong:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithLongLong:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithUnsignedLongLong:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithFloat:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithDouble:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithBool:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithInteger:'
+    MethodKind: Class
+    Availability: nonswift
+  - Selector: 'numberWithUnsignedInteger:'
+    MethodKind: Class
+    Availability: nonswift
   Properties:
   - Name: charValue
     PropertyKind: Instance
@@ -228,7 +322,56 @@ Classes:
   SwiftName: Stream
 - Name: NSString
   SwiftBridge: Swift.String
+  Properties:
+  - Name: uppercaseString
+    PropertyKind: Instance
+    SwiftName: uppercased
+  - Name: lowercaseString
+    PropertyKind: Instance
+    SwiftName: lowercased
+  - Name: capitalizedString
+    PropertyKind: Instance
+    SwiftName: capitalized
   Methods:
+  - Selector: 'stringByAddingPercentEscapesUsingEncoding:'
+    MethodKind: Instance
+    SwiftName: addingPercentEscapes(using:)
+  - Selector: 'stringByReplacingPercentEscapesUsingEncoding:'
+    MethodKind: Instance
+    SwiftName: replacingPercentEscapes(using:)
+  - Selector: 'dataUsingEncoding:'
+    MethodKind: Instance
+    SwiftName: data(using:)
+  - Selector: 'dataUsingEncoding:allowLossyConversion:'
+    MethodKind: Instance
+    SwiftName: data(using:allowLossyConversion:)
+  - Selector: 'canBeConvertedToEncoding:'
+    MethodKind: Instance
+    SwiftName: canBeConverted(to:)
+  - Selector: 'cStringUsingEncoding:'
+    MethodKind: Instance
+    SwiftName: cString(using:)
+  - Selector: 'maximumLengthOfBytesUsingEncoding:'
+    MethodKind: Instance
+    SwiftName: maximumLengthOfBytes(using:)
+  - Selector: 'lengthOfBytesUsingEncoding:'
+    MethodKind: Instance
+    SwiftName: lengthOfBytes(using:)
+  - Selector: 'stringByPaddingToLength:withString:startingAtIndex:'
+    MethodKind: Instance
+    SwiftName: padding(toLength:withPad:startingAt:)
+  - Selector: 'componentsSeparatedByCharactersInSet:'
+    MethodKind: Instance
+    SwiftName: components(separatedBy:)
+  - Selector: 'uppercaseStringWithLocale:'
+    MethodKind: Instance
+    SwiftName: uppercased(with:)
+  - Selector: 'lowercaseStringWithLocale:'
+    MethodKind: Instance
+    SwiftName: lowercased(with:)
+  - Selector: 'capitalizedStringWithLocale:'
+    MethodKind: Instance
+    SwiftName: capitalized(with:)
   - Selector: 'localizedNameOfStringEncoding:'
     MethodKind: Class
     SwiftName: localizedName(of:)
@@ -246,8 +389,16 @@ Classes:
   SwiftName: URLCredential
 - Name: NSURLProtectionSpace
   SwiftName: URLProtectionSpace
+- Name: NSURLComponents
+  SwiftBridge: Foundation.URLComponents
+  Methods:
+  - Selector: 'URLRelativeToURL:'
+    MethodKind: Instance
+    SwiftName: url(relativeTo:)
 - Name: NSURLProtocol
   SwiftName: URLProtocol
+- Name: NSURLQueryItem
+  SwiftBridge: Foundation.URLQueryItem
 - Name: NSURLRequest
   SwiftBridge: Foundation.URLRequest
 - Name: NSURLResponse
@@ -299,6 +450,11 @@ Protocols:
   SwiftName: URLSessionTaskDelegate
 - Name: NSURLSessionWebSocketDelegate
   SwiftName: URLSessionWebSocketDelegate
+Globals:
+- Name: NSRunLoopCommonModes
+  SwiftName: RunLoop.Mode.common
+- Name: NSDefaultRunLoopMode
+  SwiftName: RunLoop.Mode.default
 Tags:
 - Name: NSActivityOptions
   SwiftName: ProcessInfo.ActivityOptions
@@ -417,6 +573,42 @@ Tags:
 - Name: NSVolumeEnumerationOptions
   SwiftName: FileManager.VolumeEnumerationOptions
 Enumerators:
+- Name: NSRoundPlain
+  SwiftName: plain
+- Name: NSRoundDown
+  SwiftName: down
+- Name: NSRoundUp
+  SwiftName: up
+- Name: NSRoundBankers
+  SwiftName: bankers
+- Name: NSCalculationNoError
+  SwiftName: noError
+- Name: NSCalculationLossOfPrecision
+  SwiftName: lossOfPrecision
+- Name: NSCalculationUnderflow
+  SwiftName: underflow
+- Name: NSCalculationOverflow
+  SwiftName: overflow
+- Name: NSCalculationDivideByZero
+  SwiftName: divideByZero
+- Name: NSCaseInsensitiveSearch
+  SwiftName: caseInsensitive
+- Name: NSLiteralSearch
+  SwiftName: literal
+- Name: NSBackwardsSearch
+  SwiftName: backwards
+- Name: NSAnchoredSearch
+  SwiftName: anchored
+- Name: NSNumericSearch
+  SwiftName: numeric
+- Name: NSDiacriticInsensitiveSearch
+  SwiftName: diacriticInsensitive
+- Name: NSWidthInsensitiveSearch
+  SwiftName: widthInsensitive
+- Name: NSForcedOrderingSearch
+  SwiftName: forcedOrdering
+- Name: NSRegularExpressionSearch
+  SwiftName: regularExpression
 - Name: NSDateFormatterNoStyle
   SwiftName: none
 - Name: NSDateFormatterShortStyle
@@ -428,6 +620,8 @@ Enumerators:
 - Name: NSDateFormatterFullStyle
   SwiftName: full
 Typedefs:
+- Name: NSDecimal
+  SwiftName: Decimal
 - Name: NSAttributedStringKey
   SwiftName: NSAttributedString.Key
 - Name: NSCalendarIdentifier

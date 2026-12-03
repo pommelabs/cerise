@@ -28,12 +28,13 @@ public struct DispatchWorkItemFlags : Swift::OptionSet, Swift::RawRepresentable 
 }
 @_hasMissingDesignatedInitializers @available(macOS 10.10, iOS 8.0, *)
 @_objcRuntimeName(_TtC8Dispatch17_DispatchWorkItem) public class DispatchWorkItem {
-  public init(qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], block: @escaping @convention(block) () -> Swift::Void)
+  @preconcurrency public init(qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], block: @escaping @Sendable @convention(block) () -> Swift::Void)
+  @preconcurrency public init(flags: Dispatch::DispatchWorkItemFlags, block: @escaping @Sendable @convention(block) () -> Swift::Void)
   public func perform()
   public func wait()
   public func wait(timeout: Dispatch::DispatchTime) -> Dispatch::DispatchTimeoutResult
   public func wait(wallTimeout: Dispatch::DispatchWallTime) -> Dispatch::DispatchTimeoutResult
-  public func notify(qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], queue: Dispatch::DispatchQueue, execute: @escaping @convention(block) () -> Swift::Void)
+  @preconcurrency public func notify(qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], queue: Dispatch::DispatchQueue, execute: @escaping @Sendable @convention(block) () -> Swift::Void)
   public func notify(queue: Dispatch::DispatchQueue, execute: Dispatch::DispatchWorkItem)
   public func cancel()
   public var isCancelled: Swift::Bool {
@@ -175,7 +176,7 @@ public struct DispatchQoS : Swift::Equatable {
   }
 }
 extension Dispatch::DispatchGroup {
-  public func notify(qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], queue: Dispatch::DispatchQueue, execute work: @escaping @convention(block) () -> Swift::Void)
+  @preconcurrency public func notify(qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], queue: Dispatch::DispatchQueue, execute work: @escaping @Sendable @convention(block) () -> Swift::Void)
   @available(macOS 10.10, iOS 8.0, *)
   public func notify(queue: Dispatch::DispatchQueue, work: Dispatch::DispatchWorkItem)
   public func wait()
@@ -515,11 +516,11 @@ extension Dispatch::DispatchQueue {
   public func async(execute workItem: Dispatch::DispatchWorkItem)
   @available(macOS 10.10, iOS 8.0, *)
   public func async(group: Dispatch::DispatchGroup, execute workItem: Dispatch::DispatchWorkItem)
-  public func async(group: Dispatch::DispatchGroup? = nil, qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], execute work: @escaping @convention(block) () -> Swift::Void)
+  @preconcurrency public func async(group: Dispatch::DispatchGroup? = nil, qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], execute work: @escaping @Sendable @convention(block) () -> Swift::Void)
   public func sync<T>(execute work: () throws -> T) rethrows -> T
   public func sync<T>(flags: Dispatch::DispatchWorkItemFlags, execute work: () throws -> T) rethrows -> T
-  public func asyncAfter(deadline: Dispatch::DispatchTime, qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], execute work: @escaping @convention(block) () -> Swift::Void)
-  public func asyncAfter(wallDeadline: Dispatch::DispatchWallTime, qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], execute work: @escaping @convention(block) () -> Swift::Void)
+  @preconcurrency public func asyncAfter(deadline: Dispatch::DispatchTime, qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], execute work: @escaping @Sendable @convention(block) () -> Swift::Void)
+  @preconcurrency public func asyncAfter(wallDeadline: Dispatch::DispatchWallTime, qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], execute work: @escaping @Sendable @convention(block) () -> Swift::Void)
   @available(macOS 10.10, iOS 8.0, *)
   public func asyncAfter(deadline: Dispatch::DispatchTime, execute: Dispatch::DispatchWorkItem)
   @available(macOS 10.10, iOS 8.0, *)

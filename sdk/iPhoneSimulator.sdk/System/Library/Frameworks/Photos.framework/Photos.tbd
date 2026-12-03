@@ -1,0 +1,12 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+install-name:    '/System/Library/Frameworks/Photos.framework/Photos'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    symbols:         [  ]
+    objc-classes:    [ PHAsset, PHAssetResource, PHAssetResourceManager,
+                       PHAssetResourceRequestOptions, PHCachingImageManager, PHFetchOptions,
+                       PHFetchResult, PHImageManager, PHObject, PHPhotoLibrary ]
+...

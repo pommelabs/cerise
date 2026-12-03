@@ -451,6 +451,15 @@ extension CoreFoundation::CGFloat : Swift::Codable {
         try container.encode(self.native)
     }
 }
+public protocol _CFObject : AnyObject, Swift::Hashable {
+}
+extension CoreFoundation::_CFObject {
+  public var hashValue: Swift::Int {
+    get
+  }
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (left: Self, right: Self) -> Swift::Bool
+}
 @available(iOS 8.0, *)
 @_originallyDefinedIn(module: "CoreGraphics", iOS 14.0)
 extension CoreFoundation::CGFloat : Swift::BitwiseCopyable {}

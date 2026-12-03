@@ -2,6 +2,7 @@
 #import <Foundation/NSObject.h>
 @class NSDictionary<KeyType, ObjectType>, NSString, NSURL, NSURLRequest;
 NS_ASSUME_NONNULL_BEGIN
+NS_SWIFT_SENDABLE
 @interface NSURLResponse : NSObject <NSSecureCoding, NSCopying>
 - (instancetype)initWithURL:(NSURL *)URL MIMEType:(nullable NSString *)MIMEType expectedContentLength:(NSInteger)length textEncodingName:(nullable NSString *)name NS_DESIGNATED_INITIALIZER;
 @property (nullable, readonly, copy) NSURL *URL;

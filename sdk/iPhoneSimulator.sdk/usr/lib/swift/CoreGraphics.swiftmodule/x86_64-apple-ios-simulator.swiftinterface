@@ -1,6 +1,6 @@
 // swift-interface-format-version: 1.0
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
-// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name CoreGraphics
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftCoreGraphics -language-mode 5 -O -library-level api -module-name CoreGraphics
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
 @_exported import CoreFoundation
 @_exported import CoreGraphics
@@ -8,8 +8,16 @@ import Swift
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
-extension CoreGraphics::CGPoint {
-  @_transparent public static var zero: CoreGraphics::CGPoint {
+extension CoreGraphics::CGColor {
+  @_alwaysEmitIntoClient public var components: [CoreFoundation::CGFloat]? {
+    get {
+    guard let p = __unsafeComponents else { return nil }
+    return Array(UnsafeBufferPointer(start: p, count: numberOfComponents))
+  }
+  }
+}
+extension CoreFoundation::CGPoint {
+  @_transparent public static var zero: CoreFoundation::CGPoint {
     @_transparent get { CGPoint(x: 0.0, y: 0.0) }
   }
   @_transparent public init(x: Swift::Int, y: Swift::Int) {
@@ -19,8 +27,8 @@ extension CoreGraphics::CGPoint {
     self.init(x: CGFloat(x), y: CGFloat(y))
   }
 }
-extension CoreGraphics::CGSize {
-  @_transparent public static var zero: CoreGraphics::CGSize {
+extension CoreFoundation::CGSize {
+  @_transparent public static var zero: CoreFoundation::CGSize {
     @_transparent get { CGSize(width: 0.0, height: 0.0) }
   }
   @_transparent public init(width: Swift::Int, height: Swift::Int) {
@@ -30,8 +38,8 @@ extension CoreGraphics::CGSize {
     self.init(width: CGFloat(width), height: CGFloat(height))
   }
 }
-extension CoreGraphics::CGVector {
-  @_transparent public static var zero: CoreGraphics::CGVector {
+extension CoreFoundation::CGVector {
+  @_transparent public static var zero: CoreFoundation::CGVector {
     @_transparent get { CGVector(dx: 0.0, dy: 0.0) }
   }
   @_transparent public init(dx: Swift::Int, dy: Swift::Int) {
@@ -41,8 +49,8 @@ extension CoreGraphics::CGVector {
     self.init(dx: CGFloat(dx), dy: CGFloat(dy))
   }
 }
-extension CoreGraphics::CGRect {
-  @_transparent public static var zero: CoreGraphics::CGRect {
+extension CoreFoundation::CGRect {
+  @_transparent public static var zero: CoreFoundation::CGRect {
     @_transparent get { CGRect(x: 0.0, y: 0.0, width: 0.0, height: 0.0) }
   }
   @_transparent public init(x: CoreFoundation::CGFloat, y: CoreFoundation::CGFloat, width: CoreFoundation::CGFloat, height: CoreFoundation::CGFloat) {
@@ -53,5 +61,25 @@ extension CoreGraphics::CGRect {
   }
   @_transparent public init(x: Swift::Double, y: Swift::Double, width: Swift::Double, height: Swift::Double) {
     self.init(origin: CGPoint(x: x, y: y), size: CGSize(width: width, height: height))
+  }
+}
+extension CoreFoundation::CGPoint : Swift::Equatable {
+  @_transparent public static func == (lhs: CoreFoundation::CGPoint, rhs: CoreFoundation::CGPoint) -> Swift::Bool {
+    lhs.x == rhs.x && lhs.y == rhs.y
+  }
+}
+extension CoreFoundation::CGSize : Swift::Equatable {
+  @_transparent public static func == (lhs: CoreFoundation::CGSize, rhs: CoreFoundation::CGSize) -> Swift::Bool {
+    lhs.width == rhs.width && lhs.height == rhs.height
+  }
+}
+extension CoreFoundation::CGVector : Swift::Equatable {
+  @_transparent public static func == (lhs: CoreFoundation::CGVector, rhs: CoreFoundation::CGVector) -> Swift::Bool {
+    lhs.dx == rhs.dx && lhs.dy == rhs.dy
+  }
+}
+extension CoreFoundation::CGRect : Swift::Equatable {
+  @_transparent public static func == (lhs: CoreFoundation::CGRect, rhs: CoreFoundation::CGRect) -> Swift::Bool {
+    lhs.origin == rhs.origin && lhs.size == rhs.size
   }
 }
