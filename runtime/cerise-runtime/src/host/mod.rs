@@ -13,6 +13,7 @@
 //! [`crate::env::Input`], given with each app's [`crate::env::Environment`].
 
 pub mod files;
+pub mod names;
 
 use std::path::PathBuf;
 

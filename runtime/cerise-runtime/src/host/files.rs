@@ -8,6 +8,8 @@
 use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 
+use super::names::{decode, from_host, to_host};
+
 /// How to open a file, as `open(2)` and `fopen(3)` ask for it.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct OpenOptions {
@@ -149,15 +151,15 @@ impl File for std::fs::File {
 /// The file system, as the runtime uses it.
 pub trait Files: Send + Sync {
     fn open(&self, path: &Path, options: OpenOptions) -> io::Result<Box<dyn File>> {
-        Ok(Box::new(options.std().open(path)?))
+        Ok(Box::new(options.std().open(to_host(path))?))
     }
     /// What a path names, following symlinks.
     fn stat(&self, path: &Path) -> io::Result<Stat> {
-        std::fs::metadata(path).map(|md| Stat::from_metadata(&md))
+        std::fs::metadata(to_host(path)).map(|md| Stat::from_metadata(&md))
     }
     /// What a path names, not following a final symlink.
     fn lstat(&self, path: &Path) -> io::Result<Stat> {
-        std::fs::symlink_metadata(path).map(|md| Stat::from_metadata(&md))
+        std::fs::symlink_metadata(to_host(path)).map(|md| Stat::from_metadata(&md))
     }
     fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
         let mut bytes = Vec::new();
@@ -187,7 +189,7 @@ pub trait Files: Send + Sync {
     /// order.
     fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
         let mut entries = Vec::new();
-        for (i, e) in std::fs::read_dir(path)?.enumerate() {
+        for (i, e) in std::fs::read_dir(to_host(path))?.enumerate() {
             let e = e?;
             let ft = e.file_type()?;
             let kind = if ft.is_dir() {
@@ -206,7 +208,7 @@ pub trait Files: Send + Sync {
             let inode = i as u64 + 3;
             let _ = i;
             entries.push(DirEntry {
-                name: e.file_name().to_string_lossy().into_owned(),
+                name: decode(&e.file_name().to_string_lossy()).into_owned(),
                 kind,
                 inode,
             });
@@ -214,34 +216,48 @@ pub trait Files: Send + Sync {
         Ok(entries)
     }
     fn create_dir(&self, path: &Path) -> io::Result<()> {
-        std::fs::create_dir(path)
+        std::fs::create_dir(to_host(path))
     }
     fn create_dir_all(&self, path: &Path) -> io::Result<()> {
-        std::fs::create_dir_all(path)
+        std::fs::create_dir_all(to_host(path))
     }
     fn remove_file(&self, path: &Path) -> io::Result<()> {
-        std::fs::remove_file(path)
+        std::fs::remove_file(to_host(path))
     }
     fn remove_dir(&self, path: &Path) -> io::Result<()> {
-        std::fs::remove_dir(path)
+        std::fs::remove_dir(to_host(path))
     }
     fn remove_dir_all(&self, path: &Path) -> io::Result<()> {
-        std::fs::remove_dir_all(path)
+        std::fs::remove_dir_all(to_host(path))
     }
     fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
-        std::fs::rename(from, to)
+        std::fs::rename(to_host(from), to_host(to))
     }
     fn read_link(&self, path: &Path) -> io::Result<PathBuf> {
-        std::fs::read_link(path)
+        std::fs::read_link(to_host(path)).map(from_host)
     }
-    /// Makes `link` a symlink to `target`. The default fails with
+    /// Makes `link` a symlink to `target`. On Windows that takes
+    /// Developer Mode or the symlink privilege, and fails with
+    /// `PermissionDenied` without them; the default fails with
     /// `Unsupported` on hosts whose `std` has no symlinks.
     fn symlink(&self, target: &Path, link: &Path) -> io::Result<()> {
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink(target, link)
         }
-        #[cfg(not(unix))]
+        #[cfg(windows)]
+        {
+            // Windows needs to know whether the target is a directory;
+            // a relative target is relative to the link's folder.
+            let (target, link) = (to_host(target), to_host(link));
+            let resolved = link.parent().unwrap_or(Path::new("")).join(&target);
+            if resolved.is_dir() {
+                std::os::windows::fs::symlink_dir(&target, &link)
+            } else {
+                std::os::windows::fs::symlink_file(&target, &link)
+            }
+        }
+        #[cfg(not(any(unix, windows)))]
         {
             let _ = (target, link);
             Err(io::ErrorKind::Unsupported.into())
@@ -249,7 +265,7 @@ pub trait Files: Send + Sync {
     }
     /// The absolute path with symlinks, `.` and `..` resolved.
     fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
-        std::fs::canonicalize(path)
+        std::fs::canonicalize(to_host(path)).map(from_host)
     }
 }
 
@@ -322,5 +338,48 @@ mod tests {
         assert_eq!(s, "he");
         files.remove_dir_all(&dir).unwrap();
         assert!(files.stat(&dir).is_err());
+    }
+
+    #[test]
+    fn names_windows_refuses_round_trip() {
+        let root = std::env::temp_dir().join(format!("cerise-names-{}", std::process::id()));
+        // Joined as strings, as an app's paths arrive: on Windows,
+        // `Path::join("a:b")` reads `a:` as a drive.
+        struct Dir(PathBuf);
+        impl Dir {
+            fn join(&self, name: &str) -> PathBuf {
+                PathBuf::from(format!("{}/{name}", self.0.display()))
+            }
+        }
+        let dir = Dir(root.clone());
+        let files = StdFiles;
+        files.create_dir_all(&dir.join("what?")).unwrap();
+        let mut want = vec!["a:b", "NUL.txt", "con", "end.", "what?"];
+        for name in &want[..4] {
+            files.write(&dir.join(name), name.as_bytes()).unwrap();
+            assert_eq!(files.read(&dir.join(name)).unwrap(), name.as_bytes());
+        }
+        files
+            .rename(&dir.join("con"), &dir.join("what?/aux"))
+            .unwrap();
+        want.retain(|n| *n != "con");
+        let mut names: Vec<_> = files
+            .read_dir(&root)
+            .unwrap()
+            .into_iter()
+            .map(|e| e.name)
+            .collect();
+        names.sort();
+        want.sort();
+        assert_eq!(names, want);
+        assert_eq!(
+            files.stat(&dir.join("what?")).unwrap().kind,
+            Kind::Directory
+        );
+        assert_eq!(files.read(&dir.join("what?/aux")).unwrap(), b"con");
+        let canonical = files.canonicalize(&dir.join("what?/aux")).unwrap();
+        assert_eq!(canonical.file_name().unwrap(), "aux");
+        assert_eq!(canonical.parent().unwrap().file_name().unwrap(), "what?");
+        files.remove_dir_all(&root).unwrap();
     }
 }
