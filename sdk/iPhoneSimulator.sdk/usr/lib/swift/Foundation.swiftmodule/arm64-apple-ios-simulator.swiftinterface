@@ -1939,6 +1939,85 @@ extension Foundation::FileHandle {
   @discardableResult
   public func seekToEnd() throws -> Swift::UInt64
 }
+public struct IndexPath : Foundation::ReferenceConvertible, Swift::Equatable, Swift::Hashable, Swift::MutableCollection, Swift::RandomAccessCollection, Swift::Comparable, Swift::ExpressibleByArrayLiteral {
+  public typealias ReferenceType = Foundation::NSIndexPath
+  public typealias Element = Swift::Int
+  public typealias Index = Swift::Array<Swift::Int>.Swift::Index
+  public typealias Indices = Swift::DefaultIndices<Foundation::IndexPath>
+  public init()
+  public init<ElementSequence>(indexes: ElementSequence) where ElementSequence : Swift::Sequence, ElementSequence.Element == Swift::Int
+  public init(arrayLiteral indexes: Foundation::IndexPath.Foundation::Element...)
+  public init(indexes: Swift::Array<Foundation::IndexPath.Foundation::Element>)
+  public init(index: Foundation::IndexPath.Foundation::Element)
+  public func dropLast() -> Foundation::IndexPath
+  public mutating func append(_ other: Foundation::IndexPath)
+  public mutating func append(_ other: Foundation::IndexPath.Foundation::Element)
+  public mutating func append(_ other: Swift::Array<Foundation::IndexPath.Foundation::Element>)
+  public func appending(_ other: Foundation::IndexPath.Foundation::Element) -> Foundation::IndexPath
+  public func appending(_ other: Foundation::IndexPath) -> Foundation::IndexPath
+  public func appending(_ other: Swift::Array<Foundation::IndexPath.Foundation::Element>) -> Foundation::IndexPath
+  public subscript(index: Foundation::IndexPath.Foundation::Index) -> Foundation::IndexPath.Foundation::Element {
+    get
+    set
+  }
+  public subscript(range: Swift::Range<Foundation::IndexPath.Foundation::Index>) -> Foundation::IndexPath {
+    get
+    set
+  }
+  public func makeIterator() -> Swift::IndexingIterator<Foundation::IndexPath>
+  public var count: Swift::Int {
+    get
+  }
+  public var startIndex: Foundation::IndexPath.Foundation::Index {
+    get
+  }
+  public var endIndex: Foundation::IndexPath.Foundation::Index {
+    get
+  }
+  public func index(before i: Foundation::IndexPath.Foundation::Index) -> Foundation::IndexPath.Foundation::Index
+  public func index(after i: Foundation::IndexPath.Foundation::Index) -> Foundation::IndexPath.Foundation::Index
+  public func compare(_ other: Foundation::IndexPath) -> Foundation::ComparisonResult
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: Foundation::IndexPath, rhs: Foundation::IndexPath) -> Swift::Bool
+  public static func + (lhs: Foundation::IndexPath, rhs: Foundation::IndexPath) -> Foundation::IndexPath
+  public static func += (lhs: inout Foundation::IndexPath, rhs: Foundation::IndexPath)
+  public static func < (lhs: Foundation::IndexPath, rhs: Foundation::IndexPath) -> Swift::Bool
+  public static func <= (lhs: Foundation::IndexPath, rhs: Foundation::IndexPath) -> Swift::Bool
+  public static func > (lhs: Foundation::IndexPath, rhs: Foundation::IndexPath) -> Swift::Bool
+  public static func >= (lhs: Foundation::IndexPath, rhs: Foundation::IndexPath) -> Swift::Bool
+  public typealias ArrayLiteralElement = Foundation::IndexPath.Foundation::Element
+  public typealias Iterator = Swift::IndexingIterator<Foundation::IndexPath>
+  public typealias SubSequence = Foundation::IndexPath
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::IndexPath : Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible, Swift::CustomReflectable {
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension Foundation::IndexPath : Swift::_ObjectiveCBridgeable {
+  public static func _getObjectiveCType() -> any Any.Type
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSIndexPath
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSIndexPath, result: inout Foundation::IndexPath?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSIndexPath, result: inout Foundation::IndexPath?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSIndexPath?) -> Foundation::IndexPath
+  public typealias _ObjectiveCType = Foundation::NSIndexPath
+}
+extension Foundation::NSIndexPath : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Foundation::IndexPath : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
 extension Foundation::IndexSet.Foundation::Index {
   public static func == (lhs: Foundation::IndexSet.Foundation::Index, rhs: Foundation::IndexSet.Foundation::Index) -> Swift::Bool
   public static func < (lhs: Foundation::IndexSet.Foundation::Index, rhs: Foundation::IndexSet.Foundation::Index) -> Swift::Bool
