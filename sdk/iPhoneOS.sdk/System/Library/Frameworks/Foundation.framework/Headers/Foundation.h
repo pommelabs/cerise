@@ -38,6 +38,9 @@
 #import <Foundation/NSByteCountFormatter.h>
 #import <Foundation/NSPersonNameComponents.h>
 #import <Foundation/NSPersonNameComponentsFormatter.h>
+#import <Foundation/NSExtensionItem.h>
+#import <Foundation/NSExtensionContext.h>
+#import <Foundation/NSExtensionRequestHandling.h>
 #import <Foundation/NSScanner.h>
 #import <Foundation/NSTextCheckingResult.h>
 #import <Foundation/NSRegularExpression.h>

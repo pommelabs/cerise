@@ -5,6 +5,8 @@
 #import <WebKit/WKFoundation.h>
 #import <WebKit/WKFrameInfo.h>
 #import <WebKit/WKNavigation.h>
+#import <WebKit/WKNavigationAction.h>
+#import <WebKit/WKNavigationResponse.h>
 #import <WebKit/WKNavigationDelegate.h>
 #import <WebKit/WKPreferences.h>
 #import <WebKit/WKScriptMessage.h>

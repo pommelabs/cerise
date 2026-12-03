@@ -1,0 +1,13 @@
+# Swift import rules for the Objective-C runtime (written for cerise).
+#
+# -[NSObject init] has no nullability in Objective-C, so a subclass may
+# declare its own init nullable; Swift sees it as a non-failable init(),
+# as Apple documents NSObject.init().
+---
+Name: ObjectiveC
+Classes:
+- Name: NSObject
+  Methods:
+  - Selector: init
+    MethodKind: Instance
+    NullabilityOfRet: N
