@@ -67,6 +67,8 @@ OVERLAYS = [m for m, version in sdk_build.OVERLAYS if version]
 OVERLAY_LINKS = {
     "ObjectiveC": ["-lobjc"],
     "CoreFoundation": ["-framework", "CoreFoundation"],
+    "Dispatch": ["-lobjc", "-lswiftObjectiveC"],
+    "os": ["-lobjc", "-lswiftObjectiveC"],
     "Foundation": ["-lobjc", "-framework", "Foundation", "-lswiftObjectiveC",
                    "-lswiftCoreFoundation"],
     "UIKit": ["-lobjc", "-framework", "Foundation", "-framework", "UIKit",
@@ -239,6 +241,11 @@ class Build:
             files = sorted((ROOT / "swift/overlays" / module).glob("*.swift"))
             extra = ["-Xfrontend", "-disable-objc-attr-requires-foundation-module"] \
                 if module == "ObjectiveC" else []
+            extra += sdk_build.OVERLAY_FLAGS.get(module, [])
+            if module in sdk_build.FORCE_LOAD:
+                # Defines __swift_FORCE_LOAD_$_swift<Module>, which the SDK's
+                # .tbd exports.
+                extra += ["-Xfrontend", "-autolink-force-load"]
             obj = b / f"{module}.o"
             run([str(self.tc / "bin/swiftc"), "-target", TRIPLE, "-sdk", str(self.sdk),
                  "-resource-dir", str(rd), "-module-cache-path", str(b / "module-cache"),

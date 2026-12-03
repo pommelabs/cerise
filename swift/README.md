@@ -28,7 +28,7 @@ in, so people who build apps never need to run it.
   symbols that `swiftc -emit-tbd` lists with the runtime's C entry points
   (`swift_retain`, `swift_allocObject`, ...), which `swift/tools/runtime_syms.py`
   reads from the runtime's sources.
-- **The overlays** (`ObjectiveC`, `CoreGraphics`, `Foundation`, `UIKit`) are written here, in
+- **The overlays** (`ObjectiveC`, `CoreGraphics`, `Dispatch`, `os`, `Foundation`, `UIKit`) are written here, in
   `swift/overlays/<Module>/`. Their declarations follow the overlays that the
   Swift project published as open source until Swift 5.2
   (`stdlib/public/Darwin/` at `swift-5.2.5-RELEASE`). Since then Apple has
@@ -37,6 +37,14 @@ in, so people who build apps never need to run it.
   are cerise's own: `swift/build-runtime.py` compiles them into the overlay
   libraries pomme runs (see below). Bodies not written yet stop the app with
   a message naming the function.
+
+  `Dispatch` is the Swift 5.2.5 overlay's source, and `os` combines it
+  (`os_log()`, `os_signpost()`) with the Swift project's open-source copy of
+  the `OSLogMessage` machinery (`stdlib/private/OSLog` at the pinned tag) for
+  `Logger`. Their bodies call static inline helpers in a private clang module
+  (`swift/overlays/<Module>/shims`), which the interfaces don't import. The
+  C headers' Swift names come from the Swift project's `Dispatch.apinotes`
+  and `os.apinotes`, installed next to the module maps in `usr/include`.
 
   `CoreGraphics` is client-only: everything in it is inlined into the app, so
   it has no `.tbd` and apps don't link a library for it, as with Xcode.

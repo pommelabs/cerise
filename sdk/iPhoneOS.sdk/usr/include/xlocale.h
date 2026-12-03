@@ -2,6 +2,8 @@
 #ifndef _CERISE_XLOCALE_H_
 #define _CERISE_XLOCALE_H_
 #include <sys/cdefs.h>
+#define __need_size_t
+#include <stddef.h>
 #include <sys/_types.h>
 
 struct _xlocale;
@@ -80,9 +82,9 @@ double atof_l(const char *, locale_t);
 int atoi_l(const char *, locale_t);
 long atol_l(const char *, locale_t);
 long long atoll_l(const char *, locale_t);
-int mblen_l(const char *, __size_t, locale_t);
-__size_t mbstowcs_l(__wchar_t *__restrict, const char *__restrict, __size_t, locale_t);
-int mbtowc_l(__wchar_t *__restrict, const char *__restrict, __size_t, locale_t);
+int mblen_l(const char *, size_t, locale_t);
+size_t mbstowcs_l(__wchar_t *__restrict, const char *__restrict, size_t, locale_t);
+int mbtowc_l(__wchar_t *__restrict, const char *__restrict, size_t, locale_t);
 double strtod_l(const char *__restrict, char **__restrict, locale_t);
 float strtof_l(const char *__restrict, char **__restrict, locale_t);
 long strtol_l(const char *__restrict, char **__restrict, int, locale_t);
@@ -90,15 +92,15 @@ long double strtold_l(const char *__restrict, char **__restrict, locale_t);
 long long strtoll_l(const char *__restrict, char **__restrict, int, locale_t);
 unsigned long strtoul_l(const char *__restrict, char **__restrict, int, locale_t);
 unsigned long long strtoull_l(const char *__restrict, char **__restrict, int, locale_t);
-__size_t wcstombs_l(char *__restrict, const __wchar_t *__restrict, __size_t, locale_t);
+size_t wcstombs_l(char *__restrict, const __wchar_t *__restrict, size_t, locale_t);
 int wctomb_l(char *, __wchar_t, locale_t);
 
 /* string */
 int strcoll_l(const char *, const char *, locale_t);
-__size_t strxfrm_l(char *, const char *, __size_t, locale_t);
+size_t strxfrm_l(char *, const char *, size_t, locale_t);
 int strcasecmp_l(const char *, const char *, locale_t);
 char *strcasestr_l(const char *, const char *, locale_t);
-int strncasecmp_l(const char *, const char *, __size_t, locale_t);
+int strncasecmp_l(const char *, const char *, size_t, locale_t);
 
 /* stdio */
 int asprintf_l(char **, locale_t, const char *, ...) __printflike(3, 4);
@@ -107,34 +109,34 @@ int fprintf_l(struct __sFILE *__restrict, locale_t, const char *__restrict, ...)
 int fscanf_l(struct __sFILE *__restrict, locale_t, const char *__restrict, ...) __scanflike(3, 4);
 int printf_l(locale_t, const char *__restrict, ...) __printflike(2, 3);
 int scanf_l(locale_t, const char *__restrict, ...) __scanflike(2, 3);
-int snprintf_l(char *__restrict, __size_t, locale_t, const char *__restrict, ...) __printflike(4, 5);
+int snprintf_l(char *__restrict, size_t, locale_t, const char *__restrict, ...) __printflike(4, 5);
 int sprintf_l(char *__restrict, locale_t, const char *__restrict, ...) __printflike(3, 4);
 int sscanf_l(const char *__restrict, locale_t, const char *__restrict, ...) __scanflike(3, 4);
 int vasprintf_l(char **, locale_t, const char *, __va_list) __printflike(3, 0);
 int vfprintf_l(struct __sFILE *__restrict, locale_t, const char *__restrict, __va_list) __printflike(3, 0);
 int vprintf_l(locale_t, const char *__restrict, __va_list) __printflike(2, 0);
-int vsnprintf_l(char *__restrict, __size_t, locale_t, const char *__restrict, __va_list) __printflike(4, 0);
+int vsnprintf_l(char *__restrict, size_t, locale_t, const char *__restrict, __va_list) __printflike(4, 0);
 int vsprintf_l(char *__restrict, locale_t, const char *__restrict, __va_list) __printflike(3, 0);
 int vsscanf_l(const char *__restrict, locale_t, const char *__restrict, __va_list) __scanflike(3, 0);
 
 /* time */
-__size_t strftime_l(char *__restrict, __size_t, const char *__restrict, const struct tm *__restrict, locale_t) __strftimelike(3);
+size_t strftime_l(char *__restrict, size_t, const char *__restrict, const struct tm *__restrict, locale_t) __strftimelike(3);
 char *strptime_l(const char *__restrict, const char *__restrict, struct tm *__restrict, locale_t);
 
 /* wchar */
 __wint_t btowc_l(int, locale_t);
 __wint_t fgetwc_l(struct __sFILE *, locale_t);
 __wint_t fputwc_l(__wchar_t, struct __sFILE *, locale_t);
-__size_t mbrlen_l(const char *__restrict, __size_t, __mbstate_t *__restrict, locale_t);
-__size_t mbrtowc_l(__wchar_t *__restrict, const char *__restrict, __size_t, __mbstate_t *__restrict, locale_t);
+size_t mbrlen_l(const char *__restrict, size_t, __mbstate_t *__restrict, locale_t);
+size_t mbrtowc_l(__wchar_t *__restrict, const char *__restrict, size_t, __mbstate_t *__restrict, locale_t);
 int mbsinit_l(const __mbstate_t *, locale_t);
-__size_t mbsnrtowcs_l(__wchar_t *__restrict, const char **__restrict, __size_t, __size_t, __mbstate_t *__restrict, locale_t);
-__size_t mbsrtowcs_l(__wchar_t *__restrict, const char **__restrict, __size_t, __mbstate_t *__restrict, locale_t);
-__size_t wcrtomb_l(char *__restrict, __wchar_t, __mbstate_t *__restrict, locale_t);
+size_t mbsnrtowcs_l(__wchar_t *__restrict, const char **__restrict, size_t, size_t, __mbstate_t *__restrict, locale_t);
+size_t mbsrtowcs_l(__wchar_t *__restrict, const char **__restrict, size_t, __mbstate_t *__restrict, locale_t);
+size_t wcrtomb_l(char *__restrict, __wchar_t, __mbstate_t *__restrict, locale_t);
 int wcscoll_l(const __wchar_t *, const __wchar_t *, locale_t);
-__size_t wcsftime_l(__wchar_t *__restrict, __size_t, const __wchar_t *__restrict, const struct tm *__restrict, locale_t);
-__size_t wcsnrtombs_l(char *__restrict, const __wchar_t **__restrict, __size_t, __size_t, __mbstate_t *__restrict, locale_t);
-__size_t wcsrtombs_l(char *__restrict, const __wchar_t **__restrict, __size_t, __mbstate_t *__restrict, locale_t);
+size_t wcsftime_l(__wchar_t *__restrict, size_t, const __wchar_t *__restrict, const struct tm *__restrict, locale_t);
+size_t wcsnrtombs_l(char *__restrict, const __wchar_t **__restrict, size_t, size_t, __mbstate_t *__restrict, locale_t);
+size_t wcsrtombs_l(char *__restrict, const __wchar_t **__restrict, size_t, __mbstate_t *__restrict, locale_t);
 double wcstod_l(const __wchar_t *__restrict, __wchar_t **__restrict, locale_t);
 float wcstof_l(const __wchar_t *__restrict, __wchar_t **__restrict, locale_t);
 long wcstol_l(const __wchar_t *__restrict, __wchar_t **__restrict, int, locale_t);
@@ -142,11 +144,11 @@ long double wcstold_l(const __wchar_t *__restrict, __wchar_t **__restrict, local
 long long wcstoll_l(const __wchar_t *__restrict, __wchar_t **__restrict, int, locale_t);
 unsigned long wcstoul_l(const __wchar_t *__restrict, __wchar_t **__restrict, int, locale_t);
 unsigned long long wcstoull_l(const __wchar_t *__restrict, __wchar_t **__restrict, int, locale_t);
-__size_t wcsxfrm_l(__wchar_t *__restrict, const __wchar_t *__restrict, __size_t, locale_t);
+size_t wcsxfrm_l(__wchar_t *__restrict, const __wchar_t *__restrict, size_t, locale_t);
 int wctob_l(__wint_t, locale_t);
 int wcwidth_l(__wchar_t, locale_t);
-int swprintf_l(__wchar_t *__restrict, __size_t, locale_t, const __wchar_t *__restrict, ...);
+int swprintf_l(__wchar_t *__restrict, size_t, locale_t, const __wchar_t *__restrict, ...);
 int swscanf_l(const __wchar_t *__restrict, locale_t, const __wchar_t *__restrict, ...);
-int vswprintf_l(__wchar_t *__restrict, __size_t, locale_t, const __wchar_t *__restrict, __va_list);
+int vswprintf_l(__wchar_t *__restrict, size_t, locale_t, const __wchar_t *__restrict, __va_list);
 __END_DECLS
 #endif

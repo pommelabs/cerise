@@ -2,6 +2,8 @@
 #ifndef _CERISE_SYS_TYPES_H_
 #define _CERISE_SYS_TYPES_H_
 #include <sys/_types.h>
+#define __need_size_t
+#include <stddef.h>
 #include <stddef.h>
 #include <stdint.h>
 

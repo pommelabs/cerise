@@ -2,6 +2,8 @@
 #ifndef _CERISE_SYS_SYSCTL_H_
 #define _CERISE_SYS_SYSCTL_H_
 #include <sys/cdefs.h>
+#define __need_size_t
+#include <stddef.h>
 #include <sys/types.h>
 #define CTL_UNSPEC 0
 #define CTL_KERN 1
@@ -47,8 +49,8 @@
 #define HW_CACHELINE 16
 #define P_TRACED 0x800
 __BEGIN_DECLS
-int sysctl(int *, unsigned int, void *, __size_t *, void *, __size_t);
-int sysctlbyname(const char *, void *, __size_t *, void *, __size_t);
-int sysctlnametomib(const char *, int *, __size_t *);
+int sysctl(int *, unsigned int, void *, size_t *, void *, size_t);
+int sysctlbyname(const char *, void *, size_t *, void *, size_t);
+int sysctlnametomib(const char *, int *, size_t *);
 __END_DECLS
 #endif

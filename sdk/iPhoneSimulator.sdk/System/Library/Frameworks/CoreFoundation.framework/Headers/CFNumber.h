@@ -3,6 +3,7 @@
 #define __COREFOUNDATION_CFNUMBER__
 #include <CoreFoundation/CFBase.h>
 CF_EXTERN_C_BEGIN
+CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef const struct CF_BRIDGED_TYPE(NSNumber) __CFBoolean *CFBooleanRef;
 CF_EXPORT const CFBooleanRef kCFBooleanTrue;
@@ -40,5 +41,6 @@ CF_EXPORT Boolean CFNumberIsFloatType(CFNumberRef number);
 CF_EXPORT Boolean CFNumberGetValue(CFNumberRef number, CFNumberType theType, void *valuePtr);
 CF_EXPORT CFComparisonResult CFNumberCompare(CFNumberRef number, CFNumberRef otherNumber, void * _Nullable context);
 CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END
 #endif

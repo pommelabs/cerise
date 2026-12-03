@@ -53,6 +53,11 @@ OVERLAYS = [
     # Client-only: every declaration is inlined into the app, so there is no
     # library to link (Xcode-built apps don't link libswiftCoreGraphics).
     ("CoreGraphics", None),
+    # DispatchQueue and the rest of Dispatch's Swift API, over the C
+    # library's classes (which Dispatch.apinotes renames).
+    ("Dispatch", "1.0.0"),
+    # os_log(), Logger, os_signpost() and OSAllocatedUnfairLock.
+    ("os", "1.0.0"),
     ("Foundation", "1.0.0"),
     ("UIKit", "1.0.0"),
 ]
@@ -64,7 +69,6 @@ OVERLAYS = [
 # exports only that symbol. Godot's engine (libgodot.a) references these.
 LINK_ONLY_OVERLAYS = [
     ("swiftCoreImage", "1.0.0"),
-    ("swiftDispatch", "1.0.0"),
     ("swiftMetal", "1.0.0"),
     ("swiftOSLog", "1.0.0"),
     ("swiftQuartzCore", "1.0.0"),
@@ -72,9 +76,20 @@ LINK_ONLY_OVERLAYS = [
     ("swiftUniformTypeIdentifiers", "1.0.0"),
     ("swiftXPC", "1.0.0"),
     ("swift_Builtin_float", "1.0.0"),
-    ("swiftos", "1.0.0"),
     ("swiftsimd", "1.0.0"),
 ]
+
+# Extra flags an overlay needs: the private clang module of static inline
+# helpers that its bodies call (swift/overlays/<Module>/shims), which its
+# interface doesn't import.
+OVERLAY_FLAGS = {
+    "Dispatch": ["-I", str(ROOT / "swift/overlays/Dispatch/shims")],
+    "os": ["-I", str(ROOT / "swift/overlays/os/shims")],
+}
+
+# Overlays whose OS library exports __swift_FORCE_LOAD_$_<library>, which
+# apps built with Xcode (and Godot's prebuilt engine) reference.
+FORCE_LOAD = {"Dispatch", "os"}
 
 # Swift-only frameworks written for cerise, in swift/frameworks/<Module>/:
 # (module, current version of the OS framework as an Xcode 27.2 build of
@@ -338,7 +353,7 @@ class Builder:
                 if module == "ObjectiveC" else []
             # Declarations that need modules cerise's runtime doesn't have yet;
             # see overlays/UIKit/Resources.swift.
-            extra += ["-D", "CERISE_SDK_INTERFACE"]
+            extra += ["-D", "CERISE_SDK_INTERFACE", *OVERLAY_FLAGS.get(module, [])]
             tbds[module] = self.compile(
                 stage, triple, stem, module, files, extra,
                 f"swift{module}" if version else None,
@@ -433,6 +448,11 @@ def main():
         mine = [(t, r) for t, r in zip(TARGETS, results) if t[0] == sdk_name]
         for key, (lib, cur, extra, classes) in libs.items():
             text = merge_tbds([r[1][key] for _, r in mine], targets, cur, extra, classes)
+            if key in FORCE_LOAD:
+                d = json.loads(text)
+                data = d["main_library"]["exported_symbols"][0]["data"]
+                data["global"] = sorted(set(data["global"]) | {f"__swift_FORCE_LOAD_$_{lib}"})
+                text = json.dumps(d, indent=1, sort_keys=True) + "\n"
             (dest / f"lib{lib}.tbd").write_text(text)
         template = json.loads((dest / "libswiftUIKit.tbd").read_text())
         for lib, cur in LINK_ONLY_OVERLAYS:

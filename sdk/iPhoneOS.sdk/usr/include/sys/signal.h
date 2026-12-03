@@ -2,6 +2,8 @@
 #ifndef _CERISE_SYS_SIGNAL_H_
 #define _CERISE_SYS_SIGNAL_H_
 #include <sys/cdefs.h>
+#define __need_size_t
+#include <stddef.h>
 #include <sys/_types.h>
 
 #define SIGHUP 1
@@ -105,7 +107,7 @@ typedef void (*sig_t)(int);
 
 typedef struct __sigaltstack {
 	void *ss_sp;
-	__size_t ss_size;
+	size_t ss_size;
 	int ss_flags;
 } stack_t;
 

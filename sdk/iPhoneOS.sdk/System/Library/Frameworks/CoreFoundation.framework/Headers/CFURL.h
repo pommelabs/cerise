@@ -6,6 +6,7 @@
 #include <CoreFoundation/CFError.h>
 #include <CoreFoundation/CFString.h>
 CF_EXTERN_C_BEGIN
+CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef CF_ENUM(CFIndex, CFURLPathStyle) {
     kCFURLPOSIXPathStyle = 0,
@@ -31,5 +32,6 @@ CF_EXPORT CFStringRef _Nullable CFURLCopyLastPathComponent(CFURLRef url) CF_RETU
 CF_EXPORT CFStringRef _Nullable CFURLCreateStringByAddingPercentEscapes(CFAllocatorRef _Nullable allocator, CFStringRef originalString, CFStringRef _Nullable charactersToLeaveUnescaped, CFStringRef _Nullable legalURLCharactersToBeEscaped, CFStringEncoding encoding) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef _Nullable CFURLCreateStringByReplacingPercentEscapes(CFAllocatorRef _Nullable allocator, CFStringRef originalString, CFStringRef charactersToLeaveEscaped) CF_RETURNS_RETAINED;
 CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END
 #endif

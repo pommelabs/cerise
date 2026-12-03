@@ -8,6 +8,7 @@
 #include <stdarg.h>
 
 CF_EXTERN_C_BEGIN
+CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef UInt32 CFStringEncoding;
 typedef CF_ENUM(CFStringEncoding, CFStringBuiltInEncodings) {
@@ -106,5 +107,6 @@ CF_EXPORT void CFStringReplaceAll(CFMutableStringRef theString, CFStringRef repl
 CF_EXPORT void CFShow(CFTypeRef obj);
 CF_EXPORT void CFShowStr(CFStringRef str);
 CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END
 #endif

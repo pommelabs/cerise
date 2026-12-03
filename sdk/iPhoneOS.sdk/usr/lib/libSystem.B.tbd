@@ -307,4 +307,8 @@ exports:
                        _wctomb_l, _wctrans, _wctrans_l, _wctype, _wctype_l, _wcwidth, _wcwidth_l,
                        _wmemchr, _wmemcmp, _wmemcpy, _wmemmove, _wmemset, _wprintf, _write,
                        _writev, _wscanf, _y0, _y1, _yn, dyld_stub_binder ]
+    objc-classes:    [ OS_dispatch_data, OS_dispatch_group, OS_dispatch_io, OS_dispatch_object,
+                       OS_dispatch_queue, OS_dispatch_queue_attr, OS_dispatch_queue_concurrent,
+                       OS_dispatch_queue_global, OS_dispatch_queue_main, OS_dispatch_queue_serial,
+                       OS_dispatch_semaphore, OS_dispatch_source, OS_object, OS_os_log ]
 ...

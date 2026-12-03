@@ -4,6 +4,7 @@
 #include <CoreFoundation/CFBase.h>
 #include <CoreFoundation/CFString.h>
 CF_EXTERN_C_BEGIN
+CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef const struct CF_BRIDGED_TYPE(id) __CFUUID *CFUUIDRef;
 typedef struct {
@@ -17,5 +18,6 @@ CF_EXPORT CFStringRef _Nullable CFUUIDCreateString(CFAllocatorRef _Nullable allo
 CF_EXPORT CFUUIDBytes CFUUIDGetUUIDBytes(CFUUIDRef uuid);
 CF_EXPORT CFUUIDRef CFUUIDCreateFromUUIDBytes(CFAllocatorRef _Nullable alloc, CFUUIDBytes bytes) CF_RETURNS_RETAINED;
 CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END
 #endif

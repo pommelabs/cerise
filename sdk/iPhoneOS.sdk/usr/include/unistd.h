@@ -2,6 +2,8 @@
 #ifndef _CERISE_UNISTD_H_
 #define _CERISE_UNISTD_H_
 #include <sys/cdefs.h>
+#define __need_size_t
+#include <stddef.h>
 #include <sys/types.h>
 #define __need_NULL
 #include <stddef.h>
@@ -111,7 +113,7 @@ unsigned int alarm(unsigned int);
 int chdir(const char *);
 int chown(const char *, uid_t, gid_t);
 int close(int);
-__size_t confstr(int, char *, __size_t);
+size_t confstr(int, char *, size_t);
 char *crypt(const char *, const char *);
 int dup(int);
 int dup2(int, int);
@@ -132,15 +134,15 @@ long fpathconf(int, int);
 int fsync(int);
 int fdatasync(int);
 int ftruncate(int, off_t);
-char *getcwd(char *, __size_t);
+char *getcwd(char *, size_t);
 gid_t getegid(void);
 uid_t geteuid(void);
 gid_t getgid(void);
 int getgroups(int, gid_t[]);
 long gethostid(void);
-int gethostname(char *, __size_t);
+int gethostname(char *, size_t);
 char *getlogin(void);
-int getlogin_r(char *, __size_t);
+int getlogin_r(char *, size_t);
 int getopt(int, char *const[], const char *);
 pid_t getpgid(pid_t);
 pid_t getpgrp(void);
@@ -159,11 +161,11 @@ int nice(int);
 long pathconf(const char *, int);
 int pause(void);
 int pipe(int[2]);
-__ssize_t pread(int, void *, __size_t, off_t);
-__ssize_t pwrite(int, const void *, __size_t, off_t);
-__ssize_t read(int, void *, __size_t);
-__ssize_t readlink(const char *__restrict, char *__restrict, __size_t);
-__ssize_t readlinkat(int, const char *__restrict, char *__restrict, __size_t);
+__ssize_t pread(int, void *, size_t, off_t);
+__ssize_t pwrite(int, const void *, size_t, off_t);
+__ssize_t read(int, void *, size_t);
+__ssize_t readlink(const char *__restrict, char *__restrict, size_t);
+__ssize_t readlinkat(int, const char *__restrict, char *__restrict, size_t);
 int rmdir(const char *);
 int setegid(gid_t);
 int seteuid(uid_t);
@@ -184,13 +186,13 @@ pid_t tcgetpgrp(int);
 int tcsetpgrp(int, pid_t);
 int truncate(const char *, off_t);
 char *ttyname(int);
-int ttyname_r(int, char *, __size_t);
+int ttyname_r(int, char *, size_t);
 useconds_t ualarm(useconds_t, useconds_t);
 int unlink(const char *);
 int unlinkat(int, const char *, int);
 int usleep(useconds_t);
 pid_t vfork(void);
-__ssize_t write(int, const void *, __size_t);
+__ssize_t write(int, const void *, size_t);
 
 /* BSD */
 int getdtablesize(void);
@@ -216,7 +218,7 @@ int mkstemp(char *);
 int mkstemps(char *, int);
 char *mktemp(char *);
 int nfssvc(int, void *);
-int profil(char *, __size_t, unsigned long, unsigned int);
+int profil(char *, size_t, unsigned long, unsigned int);
 int pthread_setugid_np(uid_t, gid_t);
 int pthread_getugid_np(uid_t *, gid_t *);
 int rcmd(char **, int, const char *, const char *, const char *, int *);
@@ -235,7 +237,7 @@ int swapon(const char *);
 int ttyslot(void);
 int undelete(const char *);
 int unwhiteout(const char *);
-int getentropy(void *, __size_t);
+int getentropy(void *, size_t);
 int syscall(int, ...);
 __END_DECLS
 #endif

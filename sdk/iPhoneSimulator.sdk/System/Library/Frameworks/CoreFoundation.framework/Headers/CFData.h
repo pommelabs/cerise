@@ -3,6 +3,7 @@
 #define __COREFOUNDATION_CFDATA__
 #include <CoreFoundation/CFBase.h>
 CF_EXTERN_C_BEGIN
+CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef const struct CF_BRIDGED_TYPE(NSData) __CFData *CFDataRef;
 typedef struct CF_BRIDGED_MUTABLE_TYPE(NSMutableData) __CFData *CFMutableDataRef;
@@ -22,5 +23,6 @@ CF_EXPORT void CFDataAppendBytes(CFMutableDataRef theData, const UInt8 *bytes, C
 CF_EXPORT void CFDataReplaceBytes(CFMutableDataRef theData, CFRange range, const UInt8 * _Nullable newBytes, CFIndex newLength);
 CF_EXPORT void CFDataDeleteBytes(CFMutableDataRef theData, CFRange range);
 CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END
 #endif

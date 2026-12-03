@@ -6,6 +6,7 @@
 #include <CoreFoundation/CFError.h>
 #include <CoreFoundation/CFString.h>
 CF_EXTERN_C_BEGIN
+CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef CF_OPTIONS(CFOptionFlags, CFPropertyListMutabilityOptions) {
     kCFPropertyListImmutable = 0,
@@ -22,5 +23,6 @@ CF_EXPORT CFPropertyListRef _Nullable CFPropertyListCreateWithData(CFAllocatorRe
 CF_EXPORT CFDataRef _Nullable CFPropertyListCreateData(CFAllocatorRef _Nullable allocator, CFPropertyListRef propertyList, CFPropertyListFormat format, CFOptionFlags options, CFErrorRef * _Nullable error) CF_RETURNS_RETAINED;
 CF_EXPORT CFPropertyListRef CFPropertyListCreateDeepCopy(CFAllocatorRef _Nullable allocator, CFPropertyListRef propertyList, CFOptionFlags mutabilityOption) CF_RETURNS_RETAINED;
 CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END
 #endif

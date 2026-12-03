@@ -3,6 +3,8 @@
 #ifndef _CERISE_PTHREAD_H_
 #define _CERISE_PTHREAD_H_
 #include <sys/cdefs.h>
+#define __need_size_t
+#include <stddef.h>
 #include <sys/types.h>
 #include <sys/_timespec.h>
 #include <sched.h>
@@ -66,24 +68,24 @@ __BEGIN_DECLS
 int pthread_atfork(void (*)(void), void (*)(void), void (*)(void));
 int pthread_attr_destroy(pthread_attr_t *);
 int pthread_attr_getdetachstate(const pthread_attr_t *, int *);
-int pthread_attr_getguardsize(const pthread_attr_t *__restrict, __size_t *__restrict);
+int pthread_attr_getguardsize(const pthread_attr_t *__restrict, size_t *__restrict);
 int pthread_attr_getinheritsched(const pthread_attr_t *__restrict, int *__restrict);
 int pthread_attr_getschedparam(const pthread_attr_t *__restrict, struct sched_param *__restrict);
 int pthread_attr_getschedpolicy(const pthread_attr_t *__restrict, int *__restrict);
 int pthread_attr_getscope(const pthread_attr_t *__restrict, int *__restrict);
-int pthread_attr_getstack(const pthread_attr_t *__restrict, void **__restrict, __size_t *__restrict);
+int pthread_attr_getstack(const pthread_attr_t *__restrict, void **__restrict, size_t *__restrict);
 int pthread_attr_getstackaddr(const pthread_attr_t *__restrict, void **__restrict);
-int pthread_attr_getstacksize(const pthread_attr_t *__restrict, __size_t *__restrict);
+int pthread_attr_getstacksize(const pthread_attr_t *__restrict, size_t *__restrict);
 int pthread_attr_init(pthread_attr_t *);
 int pthread_attr_setdetachstate(pthread_attr_t *, int);
-int pthread_attr_setguardsize(pthread_attr_t *, __size_t);
+int pthread_attr_setguardsize(pthread_attr_t *, size_t);
 int pthread_attr_setinheritsched(pthread_attr_t *, int);
 int pthread_attr_setschedparam(pthread_attr_t *__restrict, const struct sched_param *__restrict);
 int pthread_attr_setschedpolicy(pthread_attr_t *, int);
 int pthread_attr_setscope(pthread_attr_t *, int);
-int pthread_attr_setstack(pthread_attr_t *, void *, __size_t);
+int pthread_attr_setstack(pthread_attr_t *, void *, size_t);
 int pthread_attr_setstackaddr(pthread_attr_t *, void *);
-int pthread_attr_setstacksize(pthread_attr_t *, __size_t);
+int pthread_attr_setstacksize(pthread_attr_t *, size_t);
 int pthread_cancel(pthread_t);
 int pthread_cond_broadcast(pthread_cond_t *);
 int pthread_cond_destroy(pthread_cond_t *);
@@ -147,11 +149,11 @@ void pthread_testcancel(void);
 /* Darwin extensions */
 int pthread_is_threaded_np(void);
 int pthread_threadid_np(pthread_t, __uint64_t *);
-int pthread_getname_np(pthread_t, char *, __size_t);
+int pthread_getname_np(pthread_t, char *, size_t);
 int pthread_setname_np(const char *);
 int pthread_main_np(void);
 mach_port_t pthread_mach_thread_np(pthread_t);
-__size_t pthread_get_stacksize_np(pthread_t);
+size_t pthread_get_stacksize_np(pthread_t);
 void *pthread_get_stackaddr_np(pthread_t);
 int pthread_cond_signal_thread_np(pthread_cond_t *, pthread_t);
 int pthread_cond_timedwait_relative_np(pthread_cond_t *, pthread_mutex_t *, const struct timespec *);

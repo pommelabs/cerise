@@ -1,0 +1,25 @@
+// cerise: the os module. `import os` (Swift or clang) makes every
+// non-explicit submodule visible; `import os.log` names one.
+module os [system] [extern_c] {
+  header "availability.h"
+  header "base.h"
+  header "object.h"
+  header "trace_base.h"
+  module lock {
+    header "lock.h"
+    export *
+  }
+  module log {
+    header "log.h"
+    export *
+  }
+  module signpost {
+    header "signpost.h"
+    export *
+  }
+  module proc {
+    header "proc.h"
+    export *
+  }
+  export *
+}

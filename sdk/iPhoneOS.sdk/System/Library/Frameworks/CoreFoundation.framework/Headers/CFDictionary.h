@@ -4,6 +4,7 @@
 #include <CoreFoundation/CFBase.h>
 
 CF_EXTERN_C_BEGIN
+CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef const void *_Nullable (*CFDictionaryRetainCallBack)(CFAllocatorRef _Nullable allocator, const void * _Nullable value);
 typedef void (*CFDictionaryReleaseCallBack)(CFAllocatorRef _Nullable allocator, const void * _Nullable value);
@@ -53,5 +54,6 @@ CF_EXPORT void CFDictionaryReplaceValue(CFMutableDictionaryRef theDict, const vo
 CF_EXPORT void CFDictionaryRemoveValue(CFMutableDictionaryRef theDict, const void * _Nullable key);
 CF_EXPORT void CFDictionaryRemoveAllValues(CFMutableDictionaryRef theDict);
 CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END
 #endif

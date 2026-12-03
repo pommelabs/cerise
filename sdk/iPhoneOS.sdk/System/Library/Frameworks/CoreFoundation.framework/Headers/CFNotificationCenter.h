@@ -5,6 +5,7 @@
 #include <CoreFoundation/CFDictionary.h>
 #include <CoreFoundation/CFString.h>
 CF_EXTERN_C_BEGIN
+CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef CFStringRef CFNotificationName CF_EXTENSIBLE_STRING_ENUM;
 typedef struct CF_BRIDGED_MUTABLE_TYPE(id) __CFNotificationCenter *CFNotificationCenterRef;
@@ -19,5 +20,6 @@ CF_EXPORT void CFNotificationCenterRemoveObserver(CFNotificationCenterRef center
 CF_EXPORT void CFNotificationCenterRemoveEveryObserver(CFNotificationCenterRef center, const void * _Nullable observer);
 CF_EXPORT void CFNotificationCenterPostNotification(CFNotificationCenterRef center, CFNotificationName name, const void * _Nullable object, CFDictionaryRef _Nullable userInfo, Boolean deliverImmediately);
 CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END
 #endif

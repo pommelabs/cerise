@@ -4,6 +4,7 @@
 #include <CoreFoundation/CFBase.h>
 
 CF_EXTERN_C_BEGIN
+CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef const void *_Nullable (*CFArrayRetainCallBack)(CFAllocatorRef _Nullable allocator, const void * _Nullable value);
 typedef void (*CFArrayReleaseCallBack)(CFAllocatorRef _Nullable allocator, const void * _Nullable value);
@@ -46,5 +47,6 @@ CF_EXPORT void CFArrayExchangeValuesAtIndices(CFMutableArrayRef theArray, CFInde
 CF_EXPORT void CFArraySortValues(CFMutableArrayRef theArray, CFRange range, CFComparatorFunction comparator, void * _Nullable context);
 CF_EXPORT void CFArrayAppendArray(CFMutableArrayRef theArray, CFArrayRef otherArray, CFRange otherRange);
 CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END
 #endif
