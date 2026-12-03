@@ -44,6 +44,9 @@ fn functions() -> Vec<(&'static str, HostFn)> {
         ),
         ("_objc_retain", objc::objc_retain),
         ("_objc_release", objc::objc_release),
+        // OS objects (dispatch, XPC, vouchers) are Objective-C objects.
+        ("_os_retain", objc::objc_retain),
+        ("_os_release", objc::objc_release),
         ("_objc_autorelease", objc::objc_autorelease),
         ("_objc_retainAutorelease", objc::objc_retain_autorelease),
         ("_objc_autoreleaseReturnValue", objc::objc_autorelease),

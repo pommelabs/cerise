@@ -173,16 +173,10 @@ final class _StateBox<Value> {
   func set(_ newValue: Value) {
     value = newValue
     let host = self.host
-    _onMainActor { host?.invalidate() }
+    // `State`'s setter is nonisolated, as Apple's is, but apps call it
+    // from their views' main-actor code.
+    MainActor.assumeIsolated { host?.invalidate() }
   }
-}
-
-/// Runs `body`, which must be on the main thread, from code the compiler
-/// can't prove is: `State`'s setter is nonisolated, as Apple's is, but
-/// apps call it from their views' main-actor code. (Checking at run time
-/// would need the concurrency runtime, which cerise doesn't build yet.)
-func _onMainActor(_ body: @escaping @MainActor () -> Void) {
-  unsafeBitCast(body, to: (() -> Void).self)()
 }
 
 /// A property whose storage the host keeps (`State`).

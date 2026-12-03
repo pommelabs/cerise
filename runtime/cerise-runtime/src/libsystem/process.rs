@@ -54,10 +54,30 @@ fn cells<R>(f: impl FnOnce(&Cells) -> R) -> R {
     CELLS.with(f)
 }
 
-/// Nanoseconds since the app started: `mach_absolute_time`, whose
-/// timebase is 1/1.
+/// Nanoseconds since the app started.
 pub(crate) fn uptime_nanos() -> u64 {
     cells(|c| c.started.elapsed().as_nanos() as u64)
+}
+
+/// `mach_absolute_time`'s timebase, as on arm64 devices: 24 MHz ticks,
+/// 125/3 nanoseconds each. The concurrency runtime assumes it when it
+/// makes dispatch times.
+pub(crate) const TIMEBASE_NUMER: u64 = 125;
+pub(crate) const TIMEBASE_DENOM: u64 = 3;
+
+/// Nanoseconds as `mach_absolute_time` ticks.
+pub(crate) fn nanos_to_ticks(n: u64) -> u64 {
+    (n as u128 * TIMEBASE_DENOM as u128 / TIMEBASE_NUMER as u128) as u64
+}
+
+/// `mach_absolute_time` ticks as nanoseconds.
+pub(crate) fn ticks_to_nanos(t: u64) -> u64 {
+    (t as u128 * TIMEBASE_NUMER as u128 / TIMEBASE_DENOM as u128).min(u64::MAX as u128) as u64
+}
+
+/// `mach_absolute_time`: ticks since the app started.
+pub(crate) fn uptime_ticks() -> u64 {
+    nanos_to_ticks(uptime_nanos())
 }
 
 /// Sets `errno` for the app.
@@ -207,9 +227,12 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_arc4random_buf", arc4random_buf),
         ("_clock_gettime", clock_gettime),
         ("_clock_gettime_nsec_np", clock_gettime_nsec),
+        ("_clock_getres", clock_getres),
         ("_gettimeofday", gettimeofday),
         ("_time", time),
-        ("_mach_absolute_time", |m| ret(m, uptime_nanos())),
+        ("_mach_absolute_time", |m| ret(m, uptime_ticks())),
+        ("_mach_continuous_time", |m| ret(m, uptime_ticks())),
+        ("_mach_approximate_time", |m| ret(m, uptime_ticks())),
         ("_sysconf", sysconf),
         ("_getpagesize", |m| ret(m, PAGE_SIZE)),
         ("_getpid", |m| ret(m, 1)),
@@ -315,6 +338,19 @@ fn clock_gettime(m: &mut dyn Machine) -> Result<()> {
     unsafe {
         mem::write(ts, (n / 1_000_000_000) as i64);
         mem::write(ts + 8, (n % 1_000_000_000) as i64);
+    }
+    ret(m, 0)
+}
+
+/// Every clock counts in nanoseconds.
+fn clock_getres(m: &mut dyn Machine) -> Result<()> {
+    let ts = m.x(1);
+    if ts != 0 {
+        // SAFETY: the caller passes a `struct timespec`.
+        unsafe {
+            mem::write(ts, 0i64);
+            mem::write(ts + 8, 1i64);
+        }
     }
     ret(m, 0)
 }

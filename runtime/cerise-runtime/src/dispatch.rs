@@ -17,13 +17,22 @@ use std::time::{Duration, Instant};
 
 use cerise_abi::{HostFn, Machine, Result, Trap};
 
-use crate::libsystem::process::uptime_nanos;
+use crate::libsystem::process::{nanos_to_ticks, ticks_to_nanos, uptime_ticks};
 use crate::objc::{self, Class, Id};
 use crate::process::{self, ThreadStart, ThreadWork};
 use crate::{blocks, mem};
 
 const TIME_NOW: u64 = 0;
 const TIME_FOREVER: u64 = !0;
+/// `dispatch_time_t` has three clocks. Uptime is `mach_absolute_time`
+/// ticks. With the top bit set it's the continuous clock (which counts
+/// while the device sleeps; here, the same as uptime). With the top two
+/// bits set it's the wall clock: nanoseconds since 1970, negated.
+const TIME_MONOTONIC: u64 = 1 << 63;
+
+fn is_wall(t: u64) -> bool {
+    t >> 62 == 3
+}
 
 /// Runtime code to run on a queue.
 pub(crate) type HostJob = Box<dyn FnOnce(&mut dyn Machine) -> Result<()> + Send>;
@@ -36,6 +45,8 @@ enum Work {
     Function(u64, u64),
     /// Runtime code (taken when it runs).
     Host(Mutex<Option<HostJob>>),
+    /// A Swift concurrency job (`dispatch_async_swift_job`).
+    SwiftJob(u64),
 }
 
 impl Work {
@@ -50,6 +61,14 @@ impl Work {
                 Ok(())
             }
             Work::Function(f, ctx) => m.call(f, &[ctx], &[]),
+            Work::SwiftJob(job) => {
+                // A job's metadata is dispatch-compatible class metadata:
+                // after the kind word, an opaque word and three Objective-C
+                // words come the vtable's type (+40) and invoke (+48).
+                // SAFETY: the concurrency runtime passes a live job.
+                let invoke: u64 = unsafe { mem::read(mem::read::<u64>(job) + 48) };
+                m.call(invoke, &[job, 0, 0], &[])
+            }
             Work::Host(ref job) => match job.lock().unwrap().take() {
                 Some(job) => job(m),
                 None => Ok(()),
@@ -151,6 +170,7 @@ struct Registry {
     queues: HashMap<Id, Arc<Queue>>,
     groups: HashMap<Id, Arc<Group>>,
     semaphores: HashMap<Id, Arc<Semaphore>>,
+    sources: HashMap<Id, Arc<Mutex<Source>>>,
     globals: HashMap<u64, Id>,
     cancelled: std::collections::HashSet<u64>,
 }
@@ -160,8 +180,11 @@ struct Classes {
     queue: Class,
     group: Class,
     semaphore: Class,
+    source: Class,
     main: Id,
     concurrent_attr: u64,
+    /// `DISPATCH_SOURCE_TYPE_TIMER`.
+    timer_type: u64,
 }
 
 crate::process_local! {
@@ -473,13 +496,17 @@ fn deadline(when: u64) -> Option<Instant> {
     match when {
         TIME_FOREVER => None,
         TIME_NOW => Some(Instant::now()),
-        // Wall-clock times have the top bit set (as negative values).
-        w if (w as i64) < 0 => {
+        // The wall clock, negated.
+        w if is_wall(w) => {
             let at = Duration::from_nanos(w.wrapping_neg());
             let now = crate::host::platform::since_epoch();
             Some(Instant::now() + at.saturating_sub(now))
         }
-        w => Some(Instant::now() + Duration::from_nanos(w.saturating_sub(uptime_nanos()))),
+        // Uptime, in `mach_absolute_time` ticks.
+        w => {
+            let ticks = (w & !TIME_MONOTONIC).saturating_sub(uptime_ticks());
+            Some(Instant::now() + Duration::from_nanos(ticks_to_nanos(ticks)))
+        }
     }
 }
 
@@ -514,6 +541,145 @@ fn dispatch_async(m: &mut dyn Machine) -> Result<()> {
 fn dispatch_async_f(m: &mut dyn Machine) -> Result<()> {
     let (q, ctx, f) = (m.x(0), m.x(1), m.x(2));
     enqueue(&queue(q)?, item(Work::Function(f, ctx)));
+    Ok(())
+}
+
+/// `dispatch_async_swift_job(queue, job, qos)`, the SPI the concurrency
+/// runtime enqueues jobs with: dispatch runs the job through its metadata.
+fn dispatch_async_swift_job(m: &mut dyn Machine) -> Result<()> {
+    let (q, job) = (m.x(0), m.x(1));
+    enqueue(&queue(q)?, item(Work::SwiftJob(job)));
+    Ok(())
+}
+
+/// `dispatch_assert_queue`: crashes unless the caller runs on `q`.
+fn assert_queue(m: &mut dyn Machine) -> Result<()> {
+    let q = m.x(0);
+    let on_q = CURRENT.with(|c| c.borrow().contains(&q))
+        || (q == classes().main && crate::libsystem::thread::is_main());
+    if on_q {
+        Ok(())
+    } else {
+        Err(Trap::Crash(format!(
+            "BUG IN CLIENT OF LIBDISPATCH: not running on queue {q:#x}"
+        )))
+    }
+}
+
+/// `dispatch_main`: the main thread serves the main queue (and its run
+/// loop) until the app exits.
+fn dispatch_main(m: &mut dyn Machine) -> Result<()> {
+    loop {
+        if process::ending() {
+            return Err(Trap::Exit(0));
+        }
+        let next = Instant::now() + Duration::from_millis(16);
+        crate::foundation::runloop::service_main_until(m, next)?;
+    }
+}
+
+// ---- Sources ---------------------------------------------------------------
+//
+// Only timer sources, which the concurrency runtime uses for sleeps with a
+// tolerance: each firing queues the event handler with the source's context
+// on the source's queue.
+
+struct Source {
+    queue: Id,
+    context: u64,
+    handler: u64,
+    start: u64,
+    interval: u64,
+    cancelled: bool,
+}
+
+fn source_create(m: &mut dyn Machine) -> Result<()> {
+    let (kind, q) = (m.x(0), m.x(3));
+    if kind != classes().timer_type {
+        return Err(Trap::Crash(format!(
+            "dispatch_source_create: only timer sources are supported (type {kind:#x})"
+        )));
+    }
+    let q = if q == 0 { get_global_queue_id(0) } else { q };
+    let id = objc::create_instance(classes().source);
+    let s = Source {
+        queue: q,
+        context: 0,
+        handler: 0,
+        start: TIME_FOREVER,
+        interval: TIME_FOREVER,
+        cancelled: false,
+    };
+    REGISTRY.with(|r| r.borrow_mut().sources.insert(id, Arc::new(Mutex::new(s))));
+    ret(m, id)
+}
+
+fn source(id: Id) -> Option<Arc<Mutex<Source>>> {
+    REGISTRY.with(|r| r.borrow().sources.get(&id).cloned())
+}
+
+fn set_context(m: &mut dyn Machine) -> Result<()> {
+    let (obj, ctx) = (m.x(0), m.x(1));
+    if let Some(s) = source(obj) {
+        s.lock().unwrap().context = ctx;
+    }
+    Ok(())
+}
+
+fn source_set_timer(m: &mut dyn Machine) -> Result<()> {
+    let (obj, start, interval) = (m.x(0), m.x(1), m.x(2));
+    if let Some(s) = source(obj) {
+        let mut s = s.lock().unwrap();
+        s.start = start;
+        s.interval = interval;
+    }
+    Ok(())
+}
+
+fn source_set_event_handler_f(m: &mut dyn Machine) -> Result<()> {
+    let (obj, f) = (m.x(0), m.x(1));
+    if let Some(s) = source(obj) {
+        s.lock().unwrap().handler = f;
+    }
+    Ok(())
+}
+
+/// Arms a timer source to fire at `at`, and again every interval after.
+fn arm(s: Arc<Mutex<Source>>, at: Instant) {
+    let q = s.lock().unwrap().queue;
+    let job: HostJob = Box::new(move |m| {
+        let (handler, context, interval, cancelled) = {
+            let s = s.lock().unwrap();
+            (s.handler, s.context, s.interval, s.cancelled)
+        };
+        if cancelled {
+            return Ok(());
+        }
+        if interval != TIME_FOREVER && interval != 0 {
+            arm(s.clone(), Instant::now() + Duration::from_nanos(interval));
+        }
+        if handler != 0 {
+            m.call(handler, &[context], &[])?;
+        }
+        Ok(())
+    });
+    add_timer(at, q, Work::Host(Mutex::new(Some(job))));
+}
+
+fn activate(m: &mut dyn Machine) -> Result<()> {
+    if let Some(s) = source(m.x(0)) {
+        let start = s.lock().unwrap().start;
+        if let Some(at) = deadline(start) {
+            arm(s, at);
+        }
+    }
+    Ok(())
+}
+
+fn source_cancel(m: &mut dyn Machine) -> Result<()> {
+    if let Some(s) = source(m.x(0)) {
+        s.lock().unwrap().cancelled = true;
+    }
     Ok(())
 }
 
@@ -607,16 +773,24 @@ fn dispatch_after_f(m: &mut dyn Machine) -> Result<()> {
     Ok(())
 }
 
+/// `ticks` plus `delta` nanoseconds, as a nonzero uptime value.
+fn add_ticks(ticks: u64, delta: i64) -> u64 {
+    let d = nanos_to_ticks(delta.unsigned_abs()) as i64;
+    let d = if delta < 0 { -d } else { d };
+    (ticks as i64).saturating_add(d).clamp(1, (1 << 62) - 1) as u64
+}
+
 fn dispatch_time(m: &mut dyn Machine) -> Result<()> {
     let (when, delta) = (m.x(0), m.x(1) as i64);
     let v = match when {
         TIME_FOREVER => TIME_FOREVER,
-        TIME_NOW => (uptime_nanos() as i64).saturating_add(delta).max(1) as u64,
-        w if (w as i64) < 0 => {
-            // Wall clock, stored negated.
+        TIME_NOW => add_ticks(uptime_ticks(), delta),
+        w if is_wall(w) => {
+            // Wall clock: nanoseconds since 1970, stored negated.
             (w as i64).saturating_sub(delta).min(-1) as u64
         }
-        w => (w as i64).saturating_add(delta).max(1) as u64,
+        // Uptime, in ticks, keeping the continuous-clock mark.
+        w => (w & TIME_MONOTONIC) | add_ticks(w & !TIME_MONOTONIC, delta),
     };
     ret(m, v)
 }
@@ -634,7 +808,11 @@ fn dispatch_walltime(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn get_global_queue(m: &mut dyn Machine) -> Result<()> {
-    let identifier = m.x(0);
+    let id = get_global_queue_id(m.x(0));
+    ret(m, id)
+}
+
+fn get_global_queue_id(identifier: u64) -> Id {
     let existing = REGISTRY.with(|r| r.borrow().globals.get(&identifier).copied());
     let id = match existing {
         Some(id) => id,
@@ -645,7 +823,7 @@ fn get_global_queue(m: &mut dyn Machine) -> Result<()> {
             REGISTRY.with(|r| *r.borrow_mut().globals.entry(identifier).or_insert(id))
         }
     };
-    ret(m, id)
+    id
 }
 
 fn queue_create(m: &mut dyn Machine) -> Result<()> {
@@ -950,6 +1128,19 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_dispatch_async", dispatch_async),
         ("_dispatch_async_f", dispatch_async_f),
+        ("_dispatch_async_swift_job", dispatch_async_swift_job),
+        ("_dispatch_assert_queue", assert_queue),
+        ("_dispatch_assert_queue$V2", assert_queue),
+        ("_dispatch_main", dispatch_main),
+        ("_dispatch_set_context", set_context),
+        ("_dispatch_source_create", source_create),
+        ("_dispatch_source_set_timer", source_set_timer),
+        (
+            "_dispatch_source_set_event_handler_f",
+            source_set_event_handler_f,
+        ),
+        ("_dispatch_source_cancel", source_cancel),
+        ("_dispatch_activate", activate),
         ("_dispatch_barrier_async", dispatch_barrier_async),
         ("_dispatch_sync", dispatch_sync),
         ("_dispatch_sync_f", dispatch_sync_f),
@@ -1005,6 +1196,7 @@ pub(crate) fn data() -> Vec<(&'static str, u64)> {
     vec![
         ("__dispatch_main_q", c.main),
         ("__dispatch_queue_attr_concurrent", c.concurrent_attr),
+        ("__dispatch_source_type_timer", c.timer_type),
     ]
 }
 
@@ -1016,6 +1208,7 @@ pub(crate) fn setup(nsobject: Class) {
     let main_cls = define_class("OS_dispatch_queue_main", Some(queue_cls), false);
     let group = define_class("OS_dispatch_group", Some(object), false);
     let semaphore = define_class("OS_dispatch_semaphore", Some(object), false);
+    let source = define_class("OS_dispatch_source", Some(object), false);
     // The main queue lives as long as the app.
     let main = objc::make_immortal(objc::create_instance(main_cls));
     register_queue(main, Kind::Main, mem::leak_cstr("com.apple.main-thread"));
@@ -1024,8 +1217,32 @@ pub(crate) fn setup(nsobject: Class) {
             queue: queue_cls,
             group,
             semaphore,
+            source,
             main,
             concurrent_attr: mem::leak(16),
+            timer_type: mem::leak(16),
         }))
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn times_use_the_device_clocks() {
+        // 24 MHz ticks: a second is 24 million.
+        assert_eq!(nanos_to_ticks(1_000_000_000), 24_000_000);
+        assert_eq!(ticks_to_nanos(24_000_000), 1_000_000_000);
+        // The concurrency runtime marks continuous-clock times with the top
+        // bit; the wall clock is negated nanoseconds (top two bits set).
+        assert!(!is_wall(TIME_MONOTONIC | 24_000_000));
+        assert!(is_wall((-1_700_000_000_000_000_000i64) as u64));
+        assert_eq!(
+            add_ticks(1_000, 1_000_000_000),
+            1_000 + 24_000_000,
+            "dispatch_time adds nanoseconds to ticks"
+        );
+        assert_eq!(add_ticks(1_000, -1_000_000_000), 1, "never before boot");
+    }
 }

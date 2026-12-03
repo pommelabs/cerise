@@ -183,6 +183,7 @@ laid out like the device's root file system:
 | In `build/system-root/` | Built from |
 | --- | --- |
 | `usr/lib/swift/libswiftCore.dylib` | The Swift runtime and standard library (`Runtimes/Core` at the pinned tag) |
+| `usr/lib/swift/libswift_Concurrency.dylib` | The concurrency runtime (`Runtimes/Core/Concurrency`), on libdispatch's executors. Xcode's app template (default main-actor isolation) links it. It calls a few private libSystem functions (`dispatch_async_swift_job`, vouchers, `os_unfair_recursive_lock`), which cerise implements as host code and dyld binds |
 | `usr/lib/swift/libswift{ObjectiveC,Foundation,UIKit}.dylib` | The overlays in `swift/overlays/`, with their bodies |
 | `System/Library/Frameworks/{SwiftUI,DeveloperToolsSupport}.framework` | The Swift-only frameworks in `swift/frameworks/`, with their bodies. SwiftUI's library holds SwiftUICore too |
 | `usr/lib/libc++.1.dylib`, `usr/lib/libc++abi.dylib` | libc++ and libc++abi from LLVM (`llvmorg-21.1.8`) |
@@ -201,8 +202,8 @@ cerise implements as host code (`runtime/cerise-runtime/src/libsystem/`).
 ## Not here yet
 
 - `libswiftSwiftOnoneSupport.dylib`, which apps built with `-Onone` (Debug)
-  link, isn't in the system root yet, and neither are `_Concurrency`,
-  `_StringProcessing` and `RegexBuilder`.
+  link, isn't in the system root yet, and neither are `_StringProcessing`
+  and `RegexBuilder`.
 
 - The overlays cover what conformance apps use so far: `ObjCBool`,
   `Selector`, `NSObject`'s `Equatable` and `Hashable` conformances,
