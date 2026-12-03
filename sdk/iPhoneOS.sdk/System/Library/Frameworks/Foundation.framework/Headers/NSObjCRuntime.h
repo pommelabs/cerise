@@ -60,6 +60,7 @@
 /* Takes the error domain and the enum's name, as Apple documents it; the
    codes are NSIntegers. */
 #define NS_ERROR_ENUM(_domain, _name) \
+    enum _name : NSInteger _name; \
     enum __attribute__((ns_error_domain(_domain))) _name : NSInteger
 #define NS_ENUM(...) CF_ENUM(__VA_ARGS__)
 #define NS_CLOSED_ENUM(_type, _name) CF_CLOSED_ENUM(_type, _name)
