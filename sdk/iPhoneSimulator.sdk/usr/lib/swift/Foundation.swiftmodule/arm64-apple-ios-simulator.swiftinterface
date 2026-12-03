@@ -2,6 +2,9 @@
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
 // swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftFoundation -language-mode 5 -O -library-level api -module-name Foundation
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import CoreFoundation
+import Darwin
+import Dispatch
 @_exported import Foundation
 import Swift
 import _Concurrency
@@ -45,6 +48,3815 @@ extension Swift::Set : Swift::_ObjectiveCBridgeable {
   public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSSet, result: inout Swift::Set<Element>?) -> Swift::Bool
   @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ s: Foundation::NSSet?) -> Swift::Set<Element>
   public typealias _ObjectiveCType = Foundation::NSSet
+}
+public func NSLog(_ format: Swift::String, _ args: any Swift::CVarArg...)
+extension Swift::AnyHashable : Swift::_ObjectiveCBridgeable {
+  public func _bridgeToObjectiveC() -> ObjectiveC::NSObject
+  public static func _forceBridgeFromObjectiveC(_ x: ObjectiveC::NSObject, result: inout Swift::AnyHashable?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: ObjectiveC::NSObject, result: inout Swift::AnyHashable?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: ObjectiveC::NSObject?) -> Swift::AnyHashable
+  public typealias _ObjectiveCType = ObjectiveC::NSObject
+}
+extension Swift::CVarArg where Self : Swift::_ObjectiveCBridgeable {
+  public var _cVarArgEncoding: [Swift::Int] {
+    get
+  }
+}
+extension Swift::Array : Foundation::DataProtocol where Element == Swift::UInt8 {
+  public var regions: Swift::CollectionOfOne<Swift::Array<Swift::UInt8>> {
+    get
+  }
+  public typealias Regions = Swift::CollectionOfOne<Swift::Array<Swift::UInt8>>
+}
+extension Swift::ArraySlice : Foundation::DataProtocol where Element == Swift::UInt8 {
+  public var regions: Swift::CollectionOfOne<Swift::ArraySlice<Swift::UInt8>> {
+    get
+  }
+  public typealias Regions = Swift::CollectionOfOne<Swift::ArraySlice<Swift::UInt8>>
+}
+extension Swift::ContiguousArray : Foundation::DataProtocol where Element == Swift::UInt8 {
+  public var regions: Swift::CollectionOfOne<Swift::ContiguousArray<Swift::UInt8>> {
+    get
+  }
+  public typealias Regions = Swift::CollectionOfOne<Swift::ContiguousArray<Swift::UInt8>>
+}
+extension Swift::EmptyCollection : Foundation::DataProtocol where Element == Swift::UInt8 {
+  public var regions: Swift::EmptyCollection<Foundation::Data> {
+    get
+  }
+  public typealias Regions = Swift::EmptyCollection<Foundation::Data>
+}
+extension Swift::Repeated : Foundation::DataProtocol where Element == Swift::UInt8 {
+  public typealias Regions = Swift::Repeated<Foundation::Data>
+  public var regions: Swift::Repeated<Foundation::Data> {
+    get
+  }
+}
+extension Swift::Array : Foundation::MutableDataProtocol where Element == Swift::UInt8 {
+}
+extension Swift::ContiguousArray : Foundation::MutableDataProtocol where Element == Swift::UInt8 {
+}
+public protocol ContiguousBytes {
+  func withUnsafeBytes<R>(_ body: (Swift::UnsafeRawBufferPointer) throws -> R) rethrows -> R
+}
+extension Swift::Array : Foundation::ContiguousBytes where Element == Swift::UInt8 {
+}
+extension Swift::ArraySlice : Foundation::ContiguousBytes where Element == Swift::UInt8 {
+}
+extension Swift::ContiguousArray : Foundation::ContiguousBytes where Element == Swift::UInt8 {
+}
+extension Swift::UnsafeRawBufferPointer : Foundation::ContiguousBytes {
+  @inlinable public func withUnsafeBytes<R>(_ body: (Swift::UnsafeRawBufferPointer) throws -> R) rethrows -> R {
+        return try body(self)
+    }
+}
+extension Swift::UnsafeMutableRawBufferPointer : Foundation::ContiguousBytes {
+  @inlinable public func withUnsafeBytes<R>(_ body: (Swift::UnsafeRawBufferPointer) throws -> R) rethrows -> R {
+        return try body(UnsafeRawBufferPointer(self))
+    }
+}
+extension Swift::UnsafeBufferPointer : Foundation::ContiguousBytes where Element == Swift::UInt8 {
+  @inlinable public func withUnsafeBytes<R>(_ body: (Swift::UnsafeRawBufferPointer) throws -> R) rethrows -> R {
+        return try body(UnsafeRawBufferPointer(self))
+    }
+}
+extension Swift::UnsafeMutableBufferPointer : Foundation::ContiguousBytes where Element == Swift::UInt8 {
+  @inlinable public func withUnsafeBytes<R>(_ body: (Swift::UnsafeRawBufferPointer) throws -> R) rethrows -> R {
+        return try body(UnsafeRawBufferPointer(self))
+    }
+}
+extension Swift::EmptyCollection : Foundation::ContiguousBytes where Element == Swift::UInt8 {
+  @inlinable public func withUnsafeBytes<R>(_ body: (Swift::UnsafeRawBufferPointer) throws -> R) rethrows -> R {
+        return try body(UnsafeRawBufferPointer(start: nil, count: 0))
+    }
+}
+extension Swift::CollectionOfOne : Foundation::ContiguousBytes where Element == Swift::UInt8 {
+  @inlinable public func withUnsafeBytes<R>(_ body: (Swift::UnsafeRawBufferPointer) throws -> R) rethrows -> R {
+        let element = self.first!
+        return try Swift.withUnsafeBytes(of: element) {
+            return try body($0)
+        }
+    }
+}
+extension Swift::Slice : Foundation::ContiguousBytes where Base : Foundation::ContiguousBytes {
+  public func withUnsafeBytes<ResultType>(_ body: (Swift::UnsafeRawBufferPointer) throws -> ResultType) rethrows -> ResultType
+}
+@usableFromInline
+final internal class __DataStorage {
+  @usableFromInline
+  internal static let maxSize: Swift::Int
+  @usableFromInline
+  internal static let vmOpsThreshold: Swift::Int
+  @inlinable internal static func allocate(_ size: Swift::Int, _ clear: Swift::Bool) -> Swift::UnsafeMutableRawPointer? {
+        if clear {
+            return calloc(1, size)
+        } else {
+            return malloc(size)
+        }
+    }
+  @usableFromInline
+  internal static func move(_ dest_: Swift::UnsafeMutableRawPointer, _ source_: Swift::UnsafeRawPointer?, _ num_: Swift::Int)
+  @inlinable internal static func shouldAllocateCleared(_ size: Swift::Int) -> Swift::Bool {
+        return (size > (128 * 1024))
+    }
+  @usableFromInline
+  final internal var _bytes: Swift::UnsafeMutableRawPointer?
+  @usableFromInline
+  final internal var _length: Swift::Int
+  @usableFromInline
+  final internal var _capacity: Swift::Int
+  @usableFromInline
+  final internal var _offset: Swift::Int
+  @usableFromInline
+  final internal var _deallocator: ((Swift::UnsafeMutableRawPointer, Swift::Int) -> Swift::Void)?
+  @usableFromInline
+  final internal var _needToZero: Swift::Bool
+  @inlinable final internal var bytes: Swift::UnsafeRawPointer? {
+    get {
+        return UnsafeRawPointer(_bytes)?.advanced(by: -_offset)
+    }
+  }
+  @discardableResult
+  @inlinable final internal func withUnsafeBytes<Result>(in range: Swift::Range<Swift::Int>, apply: (Swift::UnsafeRawBufferPointer) throws -> Result) rethrows -> Result {
+        return try apply(UnsafeRawBufferPointer(start: _bytes?.advanced(by: range.lowerBound - _offset), count: Swift.min(range.upperBound - range.lowerBound, _length)))
+    }
+  @discardableResult
+  @inlinable final internal func withUnsafeMutableBytes<Result>(in range: Swift::Range<Swift::Int>, apply: (Swift::UnsafeMutableRawBufferPointer) throws -> Result) rethrows -> Result {
+        return try apply(UnsafeMutableRawBufferPointer(start: _bytes!.advanced(by:range.lowerBound - _offset), count: Swift.min(range.upperBound - range.lowerBound, _length)))
+    }
+  @inlinable final internal var mutableBytes: Swift::UnsafeMutableRawPointer? {
+    get {
+        return _bytes?.advanced(by: -_offset)
+    }
+  }
+  @inlinable final internal var capacity: Swift::Int {
+    get {
+        return _capacity
+    }
+  }
+  @inlinable final internal var length: Swift::Int {
+    get {
+            return _length
+        }
+    set {
+            setLength(newValue)
+        }
+  }
+  @inlinable final internal var isExternallyOwned: Swift::Bool {
+    get {
+         
+         
+        return _capacity == 0
+    }
+  }
+  @usableFromInline
+  final internal func ensureUniqueBufferReference(growingTo newLength: Swift::Int = 0, clear: Swift::Bool = false)
+  @inlinable final internal func _freeBytes() {
+        if let bytes = _bytes {
+            if let dealloc = _deallocator {
+                dealloc(bytes, length)
+            } else {
+                free(bytes)
+            }
+        }
+        _deallocator = nil
+    }
+  @inlinable final internal func enumerateBytes(in range: Swift::Range<Swift::Int>, _ block: (_ buffer: Swift::UnsafeBufferPointer<Swift::UInt8>, _ byteIndex: Foundation::Data.Foundation::Index, _ stop: inout Swift::Bool) -> Swift::Void) {
+        var stopv: Bool = false
+        block(UnsafeBufferPointer<UInt8>(start: _bytes?.advanced(by: range.lowerBound - _offset).assumingMemoryBound(to: UInt8.self), count: Swift.min(range.upperBound - range.lowerBound, _length)), 0, &stopv)
+    }
+  @inlinable final internal func setLength(_ length: Swift::Int) {
+        let origLength = _length
+        let newLength = length
+        if _capacity < newLength || _bytes == nil {
+            ensureUniqueBufferReference(growingTo: newLength, clear: true)
+        } else if origLength < newLength && _needToZero {
+            memset(_bytes! + origLength, 0, newLength - origLength)
+        } else if newLength < origLength {
+            _needToZero = true
+        }
+        _length = newLength
+    }
+  @inlinable final internal func append(_ bytes: Swift::UnsafeRawPointer, length: Swift::Int) {
+        precondition(length >= 0, "Length of appending bytes must not be negative")
+        let origLength = _length
+        let newLength = origLength + length
+        if _capacity < newLength || _bytes == nil {
+            ensureUniqueBufferReference(growingTo: newLength, clear: false)
+        }
+        _length = newLength
+        __DataStorage.move(_bytes!.advanced(by: origLength), bytes, length)
+    }
+  @inlinable final internal func get(_ index: Swift::Int) -> Swift::UInt8 {
+        return _bytes!.advanced(by: index - _offset).assumingMemoryBound(to: UInt8.self).pointee
+    }
+  @inlinable final internal func set(_ index: Swift::Int, to value: Swift::UInt8) {
+        ensureUniqueBufferReference()
+        _bytes!.advanced(by: index - _offset).assumingMemoryBound(to: UInt8.self).pointee = value
+    }
+  @inlinable final internal func copyBytes(to pointer: Swift::UnsafeMutableRawPointer, from range: Swift::Range<Swift::Int>) {
+        let offsetPointer = UnsafeRawBufferPointer(start: _bytes?.advanced(by: range.lowerBound - _offset), count: Swift.min(range.upperBound - range.lowerBound, _length))
+        UnsafeMutableRawBufferPointer(start: pointer, count: range.upperBound - range.lowerBound).copyMemory(from: offsetPointer)
+    }
+  @usableFromInline
+  final internal func replaceBytes(in range_: Foundation::NSRange, with replacementBytes: Swift::UnsafeRawPointer?, length replacementLength: Swift::Int)
+  @usableFromInline
+  final internal func resetBytes(in range_: Swift::Range<Swift::Int>)
+  @usableFromInline
+  internal init(length: Swift::Int)
+  @usableFromInline
+  internal init(capacity capacity_: Swift::Int = 0)
+  @usableFromInline
+  internal init(bytes: Swift::UnsafeRawPointer?, length: Swift::Int)
+  @usableFromInline
+  internal init(bytes: Swift::UnsafeMutableRawPointer?, length: Swift::Int, copy: Swift::Bool, deallocator: ((Swift::UnsafeMutableRawPointer, Swift::Int) -> Swift::Void)?, offset: Swift::Int)
+  @usableFromInline
+  internal init(immutableReference: Foundation::NSData, offset: Swift::Int)
+  @usableFromInline
+  internal init(mutableReference: Foundation::NSMutableData, offset: Swift::Int)
+  @usableFromInline
+  internal init(customReference: Foundation::NSData, offset: Swift::Int)
+  @usableFromInline
+  internal init(customMutableReference: Foundation::NSMutableData, offset: Swift::Int)
+  @objc deinit
+  @inlinable final internal func mutableCopy(_ range: Swift::Range<Swift::Int>) -> Foundation::__DataStorage {
+        return __DataStorage(bytes: _bytes?.advanced(by: range.lowerBound - _offset), length: range.upperBound - range.lowerBound, copy: true, deallocator: nil, offset: range.lowerBound)
+    }
+  @inlinable final internal func withInteriorPointerReference<T>(_ range: Swift::Range<Swift::Int>, _ work: (Foundation::NSData) throws -> T) rethrows -> T {
+        if range.isEmpty {
+            return try work(NSData())  
+        }
+        return try work(NSData(bytesNoCopy: _bytes!.advanced(by: range.lowerBound - _offset), length: range.upperBound - range.lowerBound, freeWhenDone: false))
+    }
+  @usableFromInline
+  @inline(never) final internal func bridgedReference(_ range: Swift::Range<Swift::Int>) -> Foundation::NSData
+}
+@frozen public struct Data : Foundation::ReferenceConvertible, Swift::Equatable, Swift::Hashable, Swift::RandomAccessCollection, Swift::MutableCollection, Swift::RangeReplaceableCollection, Foundation::MutableDataProtocol, Foundation::ContiguousBytes {
+  public typealias ReferenceType = Foundation::NSData
+  public typealias ReadingOptions = Foundation::NSData.Foundation::ReadingOptions
+  public typealias WritingOptions = Foundation::NSData.Foundation::WritingOptions
+  public typealias SearchOptions = Foundation::NSData.Foundation::SearchOptions
+  public typealias Base64EncodingOptions = Foundation::NSData.Foundation::Base64EncodingOptions
+  public typealias Base64DecodingOptions = Foundation::NSData.Foundation::Base64DecodingOptions
+  public typealias Index = Swift::Int
+  public typealias Indices = Swift::Range<Swift::Int>
+  @usableFromInline
+  @frozen internal struct InlineData {
+    @usableFromInline
+    internal typealias Buffer = (Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8)
+    @usableFromInline
+    internal var bytes: Foundation::Data.Foundation::InlineData.Foundation::Buffer
+    @usableFromInline
+    internal var length: Swift::UInt8
+    @inlinable internal static func canStore(count: Swift::Int) -> Swift::Bool {
+            return count <= MemoryLayout<Buffer>.size
+        }
+    @inlinable internal init(_ srcBuffer: Swift::UnsafeRawBufferPointer) {
+            self.init(count: srcBuffer.count)
+            if !srcBuffer.isEmpty {
+                Swift.withUnsafeMutableBytes(of: &bytes) { dstBuffer in
+                    dstBuffer.baseAddress?.copyMemory(from: srcBuffer.baseAddress!, byteCount: srcBuffer.count)
+                }
+            }
+        }
+    @inlinable internal init(count: Swift::Int = 0) {
+            assert(count <= MemoryLayout<Buffer>.size)
+            bytes = (UInt8(0), UInt8(0), UInt8(0), UInt8(0), UInt8(0), UInt8(0), UInt8(0), UInt8(0), UInt8(0), UInt8(0), UInt8(0), UInt8(0), UInt8(0), UInt8(0))
+            length = UInt8(count)
+        }
+    @inlinable internal init(_ slice: Foundation::Data.Foundation::InlineSlice, count: Swift::Int) {
+            self.init(count: count)
+            Swift.withUnsafeMutableBytes(of: &bytes) { dstBuffer in
+                slice.withUnsafeBytes { srcBuffer in
+                    dstBuffer.copyMemory(from: UnsafeRawBufferPointer(start: srcBuffer.baseAddress, count: count))
+                }
+            }
+        }
+    @inlinable internal init(_ slice: Foundation::Data.Foundation::LargeSlice, count: Swift::Int) {
+            self.init(count: count)
+            Swift.withUnsafeMutableBytes(of: &bytes) { dstBuffer in
+                slice.withUnsafeBytes { srcBuffer in
+                    dstBuffer.copyMemory(from: UnsafeRawBufferPointer(start: srcBuffer.baseAddress, count: count))
+                }
+            }
+        }
+    @inlinable internal var capacity: Swift::Int {
+      get {
+            return MemoryLayout<Buffer>.size
+        }
+    }
+    @inlinable internal var count: Swift::Int {
+      get {
+                return Int(length)
+            }
+      set(newValue) {
+                assert(newValue <= MemoryLayout<Buffer>.size)
+                length = UInt8(newValue)
+            }
+    }
+    @inlinable internal var startIndex: Swift::Int {
+      get {
+            return 0
+        }
+    }
+    @inlinable internal var endIndex: Swift::Int {
+      get {
+            return count
+        }
+    }
+    @inlinable internal func withUnsafeBytes<Result>(_ apply: (Swift::UnsafeRawBufferPointer) throws -> Result) rethrows -> Result {
+            let count = Int(length)
+            return try Swift.withUnsafeBytes(of: bytes) { (rawBuffer) throws -> Result in
+                return try apply(UnsafeRawBufferPointer(start: rawBuffer.baseAddress, count: count))
+            }
+        }
+    @inlinable internal mutating func withUnsafeMutableBytes<Result>(_ apply: (Swift::UnsafeMutableRawBufferPointer) throws -> Result) rethrows -> Result {
+            let count = Int(length)
+            return try Swift.withUnsafeMutableBytes(of: &bytes) { (rawBuffer) throws -> Result in
+                return try apply(UnsafeMutableRawBufferPointer(start: rawBuffer.baseAddress, count: count))
+            }
+        }
+    @inlinable internal mutating func append(byte: Swift::UInt8) {
+            let count = self.count
+            assert(count + 1 <= MemoryLayout<Buffer>.size)
+            Swift.withUnsafeMutableBytes(of: &bytes) { $0[count] = byte }
+            self.length += 1
+        }
+    @inlinable internal mutating func append(contentsOf buffer: Swift::UnsafeRawBufferPointer) {
+            guard !buffer.isEmpty else { return }
+            assert(count + buffer.count <= MemoryLayout<Buffer>.size)
+            let cnt = count
+            _ = Swift.withUnsafeMutableBytes(of: &bytes) { rawBuffer in
+                rawBuffer.baseAddress?.advanced(by: cnt).copyMemory(from: buffer.baseAddress!, byteCount: buffer.count)
+            }
+
+            length += UInt8(buffer.count)
+        }
+    @inlinable internal subscript(index: Foundation::Data.Foundation::Index) -> Swift::UInt8 {
+      get {
+                assert(index <= MemoryLayout<Buffer>.size)
+                precondition(index < length, "index \(index) is out of bounds of 0..<\(length)")
+                return Swift.withUnsafeBytes(of: bytes) { rawBuffer -> UInt8 in
+                    return rawBuffer[index]
+                }
+            }
+      set(newValue) {
+                assert(index <= MemoryLayout<Buffer>.size)
+                precondition(index < length, "index \(index) is out of bounds of 0..<\(length)")
+                Swift.withUnsafeMutableBytes(of: &bytes) { rawBuffer in
+                    rawBuffer[index] = newValue
+                }
+            }
+    }
+    @inlinable internal mutating func resetBytes(in range: Swift::Range<Foundation::Data.Foundation::Index>) {
+            assert(range.lowerBound <= MemoryLayout<Buffer>.size)
+            assert(range.upperBound <= MemoryLayout<Buffer>.size)
+            precondition(range.lowerBound <= length, "index \(range.lowerBound) is out of bounds of 0..<\(length)")
+            if count < range.upperBound {
+                count = range.upperBound
+            }
+
+            let _ = Swift.withUnsafeMutableBytes(of: &bytes) { rawBuffer in
+              memset(rawBuffer.baseAddress?.advanced(by: range.lowerBound), 0, range.upperBound - range.lowerBound)
+            }
+        }
+    @usableFromInline
+    internal mutating func replaceSubrange(_ subrange: Swift::Range<Foundation::Data.Foundation::Index>, with replacementBytes: Swift::UnsafeRawPointer?, count replacementLength: Swift::Int)
+    @inlinable internal func copyBytes(to pointer: Swift::UnsafeMutableRawPointer, from range: Swift::Range<Swift::Int>) {
+            precondition(startIndex <= range.lowerBound, "index \(range.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(range.lowerBound <= endIndex, "index \(range.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(startIndex <= range.upperBound, "index \(range.upperBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(range.upperBound <= endIndex, "index \(range.upperBound) is out of bounds of \(startIndex)..<\(endIndex)")
+
+            Swift.withUnsafeBytes(of: bytes) {
+                let cnt = Swift.min($0.count, range.upperBound - range.lowerBound)
+                guard cnt > 0 else { return }
+                pointer.copyMemory(from: $0.baseAddress!.advanced(by: range.lowerBound), byteCount: cnt)
+            }
+        }
+  }
+  @usableFromInline
+  internal typealias HalfInt = Swift::Int32
+  @usableFromInline
+  @frozen internal struct InlineSlice {
+    @usableFromInline
+    internal var slice: Swift::Range<Foundation::Data.Foundation::HalfInt>
+    @usableFromInline
+    internal var storage: Foundation::__DataStorage
+    @inlinable internal static func canStore(count: Swift::Int) -> Swift::Bool {
+            return count < HalfInt.max
+        }
+    @inlinable internal init(_ buffer: Swift::UnsafeRawBufferPointer) {
+            assert(buffer.count < HalfInt.max)
+            self.init(__DataStorage(bytes: buffer.baseAddress, length: buffer.count), count: buffer.count)
+        }
+    @inlinable internal init(capacity: Swift::Int) {
+            assert(capacity < HalfInt.max)
+            self.init(__DataStorage(capacity: capacity), count: 0)
+        }
+    @inlinable internal init(count: Swift::Int) {
+            assert(count < HalfInt.max)
+            self.init(__DataStorage(length: count), count: count)
+        }
+    @inlinable internal init(_ inline: Foundation::Data.Foundation::InlineData) {
+            assert(inline.count < HalfInt.max)
+            self.init(inline.withUnsafeBytes { return __DataStorage(bytes: $0.baseAddress, length: $0.count) }, count: inline.count)
+        }
+    @inlinable internal init(_ inline: Foundation::Data.Foundation::InlineData, range: Swift::Range<Swift::Int>) {
+            assert(range.lowerBound < HalfInt.max)
+            assert(range.upperBound < HalfInt.max)
+            self.init(inline.withUnsafeBytes { return __DataStorage(bytes: $0.baseAddress, length: $0.count) }, range: range)
+        }
+    @inlinable internal init(_ large: Foundation::Data.Foundation::LargeSlice) {
+            assert(large.range.lowerBound < HalfInt.max)
+            assert(large.range.upperBound < HalfInt.max)
+            self.init(large.storage, range: large.range)
+        }
+    @inlinable internal init(_ large: Foundation::Data.Foundation::LargeSlice, range: Swift::Range<Swift::Int>) {
+            assert(range.lowerBound < HalfInt.max)
+            assert(range.upperBound < HalfInt.max)
+            self.init(large.storage, range: range)
+        }
+    @inlinable internal init(_ storage: Foundation::__DataStorage, count: Swift::Int) {
+            assert(count < HalfInt.max)
+            self.storage = storage
+            slice = 0..<HalfInt(count)
+        }
+    @inlinable internal init(_ storage: Foundation::__DataStorage, range: Swift::Range<Swift::Int>) {
+            assert(range.lowerBound < HalfInt.max)
+            assert(range.upperBound < HalfInt.max)
+            self.storage = storage
+            slice = HalfInt(range.lowerBound)..<HalfInt(range.upperBound)
+        }
+    @inlinable internal mutating func ensureUniqueReference() {
+            if !isKnownUniquelyReferenced(&storage) {
+                storage = storage.mutableCopy(self.range)
+            }
+        }
+    @inlinable internal var startIndex: Swift::Int {
+      get {
+            return Int(slice.lowerBound)
+        }
+    }
+    @inlinable internal var endIndex: Swift::Int {
+      get {
+            return Int(slice.upperBound)
+        }
+    }
+    @inlinable internal var capacity: Swift::Int {
+      get {
+            return storage.capacity
+        }
+    }
+    @inlinable internal mutating func reserveCapacity(_ minimumCapacity: Swift::Int) {
+            ensureUniqueReference()
+             
+            storage.ensureUniqueBufferReference(growingTo: Swift.max(minimumCapacity, count))
+        }
+    @inlinable internal var count: Swift::Int {
+      get {
+                return Int(slice.upperBound - slice.lowerBound)
+            }
+      set(newValue) {
+                assert(newValue < HalfInt.max)
+                ensureUniqueReference()
+                storage.length = newValue
+                slice = slice.lowerBound..<(slice.lowerBound + HalfInt(newValue))
+            }
+    }
+    @inlinable internal var range: Swift::Range<Swift::Int> {
+      get {
+                return Int(slice.lowerBound)..<Int(slice.upperBound)
+            }
+      set(newValue) {
+                assert(newValue.lowerBound < HalfInt.max)
+                assert(newValue.upperBound < HalfInt.max)
+                slice = HalfInt(newValue.lowerBound)..<HalfInt(newValue.upperBound)
+            }
+    }
+    @inlinable internal func withUnsafeBytes<Result>(_ apply: (Swift::UnsafeRawBufferPointer) throws -> Result) rethrows -> Result {
+            return try storage.withUnsafeBytes(in: range, apply: apply)
+        }
+    @inlinable internal mutating func withUnsafeMutableBytes<Result>(_ apply: (Swift::UnsafeMutableRawBufferPointer) throws -> Result) rethrows -> Result {
+            ensureUniqueReference()
+            return try storage.withUnsafeMutableBytes(in: range, apply: apply)
+        }
+    @inlinable internal mutating func append(contentsOf buffer: Swift::UnsafeRawBufferPointer) {
+            assert(endIndex + buffer.count < HalfInt.max)
+            ensureUniqueReference()
+            storage.replaceBytes(in: NSRange(location: range.upperBound, length: storage.length - (range.upperBound - storage._offset)), with: buffer.baseAddress, length: buffer.count)
+            slice = slice.lowerBound..<HalfInt(Int(slice.upperBound) + buffer.count)
+        }
+    @inlinable internal subscript(index: Foundation::Data.Foundation::Index) -> Swift::UInt8 {
+      get {
+                assert(index < HalfInt.max)
+                precondition(startIndex <= index, "index \(index) is out of bounds of \(startIndex)..<\(endIndex)")
+                precondition(index < endIndex, "index \(index) is out of bounds of \(startIndex)..<\(endIndex)")
+                return storage.get(index)
+            }
+      set(newValue) {
+                assert(index < HalfInt.max)
+                precondition(startIndex <= index, "index \(index) is out of bounds of \(startIndex)..<\(endIndex)")
+                precondition(index < endIndex, "index \(index) is out of bounds of \(startIndex)..<\(endIndex)")
+                ensureUniqueReference()
+                storage.set(index, to: newValue)
+            }
+    }
+    @inlinable internal func bridgedReference() -> Foundation::NSData {
+            return storage.bridgedReference(self.range)
+        }
+    @inlinable internal mutating func resetBytes(in range: Swift::Range<Foundation::Data.Foundation::Index>) {
+            assert(range.lowerBound < HalfInt.max)
+            assert(range.upperBound < HalfInt.max)
+            precondition(range.lowerBound <= endIndex, "index \(range.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            ensureUniqueReference()
+            storage.resetBytes(in: range)
+            if slice.upperBound < range.upperBound {
+                slice = slice.lowerBound..<HalfInt(range.upperBound)
+            }
+        }
+    @inlinable internal mutating func replaceSubrange(_ subrange: Swift::Range<Foundation::Data.Foundation::Index>, with bytes: Swift::UnsafeRawPointer?, count cnt: Swift::Int) {
+            precondition(startIndex <= subrange.lowerBound, "index \(subrange.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(subrange.lowerBound <= endIndex, "index \(subrange.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(startIndex <= subrange.upperBound, "index \(subrange.upperBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(subrange.upperBound <= endIndex, "index \(subrange.upperBound) is out of bounds of \(startIndex)..<\(endIndex)")
+
+            let nsRange = NSRange(location: subrange.lowerBound, length: subrange.upperBound - subrange.lowerBound)
+            ensureUniqueReference()
+            let upper = range.upperBound
+            storage.replaceBytes(in: nsRange, with: bytes, length: cnt)
+            let resultingUpper = upper - nsRange.length + cnt
+            slice = slice.lowerBound..<HalfInt(resultingUpper)
+        }
+    @inlinable internal func copyBytes(to pointer: Swift::UnsafeMutableRawPointer, from range: Swift::Range<Swift::Int>) {
+            precondition(startIndex <= range.lowerBound, "index \(range.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(range.lowerBound <= endIndex, "index \(range.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(startIndex <= range.upperBound, "index \(range.upperBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(range.upperBound <= endIndex, "index \(range.upperBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            storage.copyBytes(to: pointer, from: range)
+        }
+  }
+  @usableFromInline
+  @_fixed_layout final internal class RangeReference {
+    @usableFromInline
+    final internal var range: Swift::Range<Swift::Int>
+    @inlinable @inline(__always) final internal var lowerBound: Swift::Int {
+      get {
+            return range.lowerBound
+        }
+    }
+    @inlinable @inline(__always) final internal var upperBound: Swift::Int {
+      get {
+            return range.upperBound
+        }
+    }
+    @inlinable @inline(__always) final internal var count: Swift::Int {
+      get {
+            return range.upperBound - range.lowerBound
+        }
+    }
+    @inlinable @inline(__always) internal init(_ range: Swift::Range<Swift::Int>) {
+            self.range = range
+        }
+    @objc @usableFromInline
+    deinit
+  }
+  @usableFromInline
+  @frozen internal struct LargeSlice {
+    @usableFromInline
+    internal var slice: Foundation::Data.Foundation::RangeReference
+    @usableFromInline
+    internal var storage: Foundation::__DataStorage
+    @inlinable internal init(_ buffer: Swift::UnsafeRawBufferPointer) {
+            self.init(__DataStorage(bytes: buffer.baseAddress, length: buffer.count), count: buffer.count)
+        }
+    @inlinable internal init(capacity: Swift::Int) {
+            self.init(__DataStorage(capacity: capacity), count: 0)
+        }
+    @inlinable internal init(count: Swift::Int) {
+            self.init(__DataStorage(length: count), count: count)
+        }
+    @inlinable internal init(_ inline: Foundation::Data.Foundation::InlineData) {
+            let storage = inline.withUnsafeBytes { return __DataStorage(bytes: $0.baseAddress, length: $0.count) }
+            self.init(storage, count: inline.count)
+        }
+    @inlinable internal init(_ slice: Foundation::Data.Foundation::InlineSlice) {
+            self.storage = slice.storage
+            self.slice = RangeReference(slice.range)
+        }
+    @inlinable internal init(_ storage: Foundation::__DataStorage, count: Swift::Int) {
+            self.storage = storage
+            self.slice = RangeReference(0..<count)
+        }
+    @inlinable internal mutating func ensureUniqueReference() {
+            if !isKnownUniquelyReferenced(&storage) {
+                storage = storage.mutableCopy(range)
+            }
+            if !isKnownUniquelyReferenced(&slice) {
+                slice = RangeReference(range)
+            }
+        }
+    @inlinable internal var startIndex: Swift::Int {
+      get {
+            return slice.range.lowerBound
+        }
+    }
+    @inlinable internal var endIndex: Swift::Int {
+      get {
+          return slice.range.upperBound
+        }
+    }
+    @inlinable internal var capacity: Swift::Int {
+      get {
+            return storage.capacity
+        }
+    }
+    @inlinable internal mutating func reserveCapacity(_ minimumCapacity: Swift::Int) {
+            ensureUniqueReference()
+             
+            storage.ensureUniqueBufferReference(growingTo: Swift.max(minimumCapacity, count))
+        }
+    @inlinable internal var count: Swift::Int {
+      get {
+                return slice.count
+            }
+      set(newValue) {
+                ensureUniqueReference()
+                storage.length = newValue
+                slice.range = slice.range.lowerBound..<(slice.range.lowerBound + newValue)
+            }
+    }
+    @inlinable internal var range: Swift::Range<Swift::Int> {
+      get {
+            return slice.range
+        }
+    }
+    @inlinable internal func withUnsafeBytes<Result>(_ apply: (Swift::UnsafeRawBufferPointer) throws -> Result) rethrows -> Result {
+            return try storage.withUnsafeBytes(in: range, apply: apply)
+        }
+    @inlinable internal mutating func withUnsafeMutableBytes<Result>(_ apply: (Swift::UnsafeMutableRawBufferPointer) throws -> Result) rethrows -> Result {
+            ensureUniqueReference()
+            return try storage.withUnsafeMutableBytes(in: range, apply: apply)
+        }
+    @inlinable internal mutating func append(contentsOf buffer: Swift::UnsafeRawBufferPointer) {
+            ensureUniqueReference()
+            storage.replaceBytes(in: NSRange(location: range.upperBound, length: storage.length - (range.upperBound - storage._offset)), with: buffer.baseAddress, length: buffer.count)
+            slice.range = slice.range.lowerBound..<slice.range.upperBound + buffer.count
+        }
+    @inlinable internal subscript(index: Foundation::Data.Foundation::Index) -> Swift::UInt8 {
+      get {
+                precondition(startIndex <= index, "index \(index) is out of bounds of \(startIndex)..<\(endIndex)")
+                precondition(index < endIndex, "index \(index) is out of bounds of \(startIndex)..<\(endIndex)")
+                return storage.get(index)
+            }
+      set(newValue) {
+                precondition(startIndex <= index, "index \(index) is out of bounds of \(startIndex)..<\(endIndex)")
+                precondition(index < endIndex, "index \(index) is out of bounds of \(startIndex)..<\(endIndex)")
+                ensureUniqueReference()
+                storage.set(index, to: newValue)
+            }
+    }
+    @inlinable internal func bridgedReference() -> Foundation::NSData {
+            return storage.bridgedReference(self.range)
+        }
+    @inlinable internal mutating func resetBytes(in range: Swift::Range<Swift::Int>) {
+            precondition(range.lowerBound <= endIndex, "index \(range.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            ensureUniqueReference()
+            storage.resetBytes(in: range)
+            if slice.range.upperBound < range.upperBound {
+                slice.range = slice.range.lowerBound..<range.upperBound
+            }
+        }
+    @inlinable internal mutating func replaceSubrange(_ subrange: Swift::Range<Foundation::Data.Foundation::Index>, with bytes: Swift::UnsafeRawPointer?, count cnt: Swift::Int) {
+            precondition(startIndex <= subrange.lowerBound, "index \(subrange.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(subrange.lowerBound <= endIndex, "index \(subrange.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(startIndex <= subrange.upperBound, "index \(subrange.upperBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(subrange.upperBound <= endIndex, "index \(subrange.upperBound) is out of bounds of \(startIndex)..<\(endIndex)")
+
+            let nsRange = NSRange(location: subrange.lowerBound, length: subrange.upperBound - subrange.lowerBound)
+            ensureUniqueReference()
+            let upper = range.upperBound
+            storage.replaceBytes(in: nsRange, with: bytes, length: cnt)
+            let resultingUpper = upper - nsRange.length + cnt
+            slice.range = slice.range.lowerBound..<resultingUpper
+        }
+    @inlinable internal func copyBytes(to pointer: Swift::UnsafeMutableRawPointer, from range: Swift::Range<Swift::Int>) {
+            precondition(startIndex <= range.lowerBound, "index \(range.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(range.lowerBound <= endIndex, "index \(range.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(startIndex <= range.upperBound, "index \(range.upperBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            precondition(range.upperBound <= endIndex, "index \(range.upperBound) is out of bounds of \(startIndex)..<\(endIndex)")
+            storage.copyBytes(to: pointer, from: range)
+        }
+  }
+  @usableFromInline
+  @frozen internal enum _Representation {
+    case empty
+    case inline(Foundation::Data.Foundation::InlineData)
+    case slice(Foundation::Data.Foundation::InlineSlice)
+    case large(Foundation::Data.Foundation::LargeSlice)
+    @inlinable internal init(_ buffer: Swift::UnsafeRawBufferPointer) {
+            if buffer.isEmpty {
+                self = .empty
+            } else if InlineData.canStore(count: buffer.count) {
+                self = .inline(InlineData(buffer))
+            } else if InlineSlice.canStore(count: buffer.count) {
+                self = .slice(InlineSlice(buffer))
+            } else {
+                self = .large(LargeSlice(buffer))
+            }
+        }
+    @inlinable internal init(_ buffer: Swift::UnsafeRawBufferPointer, owner: Swift::AnyObject) {
+            if buffer.isEmpty {
+                self = .empty
+            } else if InlineData.canStore(count: buffer.count) {
+                self = .inline(InlineData(buffer))
+            } else {
+                let count = buffer.count
+                let storage = __DataStorage(bytes: UnsafeMutableRawPointer(mutating: buffer.baseAddress), length: count, copy: false, deallocator: { _, _ in
+                    _fixLifetime(owner)
+                }, offset: 0)
+                if InlineSlice.canStore(count: count) {
+                    self = .slice(InlineSlice(storage, count: count))
+                } else {
+                    self = .large(LargeSlice(storage, count: count))
+                }
+            }
+        }
+    @inlinable internal init(capacity: Swift::Int) {
+            if capacity == 0 {
+                self = .empty
+            } else if InlineData.canStore(count: capacity) {
+                self = .inline(InlineData())
+            } else if InlineSlice.canStore(count: capacity) {
+                self = .slice(InlineSlice(capacity: capacity))
+            } else {
+                self = .large(LargeSlice(capacity: capacity))
+            }
+        }
+    @inlinable internal init(count: Swift::Int) {
+            if count == 0 {
+                self = .empty
+            } else if InlineData.canStore(count: count) {
+                self = .inline(InlineData(count: count))
+            } else if InlineSlice.canStore(count: count) {
+                self = .slice(InlineSlice(count: count))
+            } else {
+                self = .large(LargeSlice(count: count))
+            }
+        }
+    @inlinable internal init(_ storage: Foundation::__DataStorage, count: Swift::Int) {
+            if count == 0 {
+                self = .empty
+            } else if InlineData.canStore(count: count) {
+                self = .inline(storage.withUnsafeBytes(in: 0..<count) { InlineData($0) })
+            } else if InlineSlice.canStore(count: count) {
+                self = .slice(InlineSlice(storage, count: count))
+            } else {
+                self = .large(LargeSlice(storage, count: count))
+            }
+        }
+    @usableFromInline
+    internal mutating func reserveCapacity(_ minimumCapacity: Swift::Int)
+    @inlinable internal var count: Swift::Int {
+      get {
+                switch self {
+                case .empty: return 0
+                case .inline(let inline): return inline.count
+                case .slice(let slice): return slice.count
+                case .large(let slice): return slice.count
+                }
+            }
+      set(newValue) {
+                 
+                 
+                @inline(__always)
+                func apply(_ representation: inout _Representation, _ newValue: Int) -> _Representation? {
+                    switch representation {
+                    case .empty:
+                        if newValue == 0 {
+                            return nil
+                        } else if InlineData.canStore(count: newValue) {
+                            return .inline(InlineData())
+                        } else if InlineSlice.canStore(count: newValue) {
+                            return .slice(InlineSlice(count: newValue))
+                        } else {
+                            return .large(LargeSlice(count: newValue))
+                        }
+                    case .inline(var inline):
+                        if newValue == 0 {
+                            return .empty
+                        } else if InlineData.canStore(count: newValue) {
+                            guard inline.count != newValue else { return nil }
+                            inline.count = newValue
+                            return .inline(inline)
+                        } else if InlineSlice.canStore(count: newValue) {
+                            var slice = InlineSlice(inline)
+                            slice.count = newValue
+                            return .slice(slice)
+                        } else {
+                            var slice = LargeSlice(inline)
+                            slice.count = newValue
+                            return .large(slice)
+                        }
+                    case .slice(var slice):
+                        if newValue == 0 && slice.startIndex == 0 {
+                            return .empty
+                        } else if slice.startIndex == 0 && InlineData.canStore(count: newValue) {
+                            return .inline(InlineData(slice, count: newValue))
+                        } else if InlineSlice.canStore(count: newValue + slice.startIndex) {
+                            guard slice.count != newValue else { return nil }
+                            representation = .empty  
+                            slice.count = newValue
+                            return .slice(slice)
+                        } else {
+                            var newSlice = LargeSlice(slice)
+                            newSlice.count = newValue
+                            return .large(newSlice)
+                        }
+                    case .large(var slice):
+                        if newValue == 0 && slice.startIndex == 0 {
+                            return .empty
+                        } else if slice.startIndex == 0 && InlineData.canStore(count: newValue) {
+                            return .inline(InlineData(slice, count: newValue))
+                        } else {
+                            guard slice.count != newValue else { return nil}
+                            representation = .empty  
+                            slice.count = newValue
+                            return .large(slice)
+                        }
+                    }
+                }
+
+                if let rep = apply(&self, newValue) {
+                    self = rep
+                }
+            }
+    }
+    @inlinable internal func withUnsafeBytes<Result>(_ apply: (Swift::UnsafeRawBufferPointer) throws -> Result) rethrows -> Result {
+            switch self {
+            case .empty:
+                let empty = InlineData()
+                return try empty.withUnsafeBytes(apply)
+            case .inline(let inline):
+                return try inline.withUnsafeBytes(apply)
+            case .slice(let slice):
+                return try slice.withUnsafeBytes(apply)
+            case .large(let slice):
+                return try slice.withUnsafeBytes(apply)
+            }
+        }
+    @inlinable internal mutating func withUnsafeMutableBytes<Result>(_ apply: (Swift::UnsafeMutableRawBufferPointer) throws -> Result) rethrows -> Result {
+            switch self {
+            case .empty:
+                var empty = InlineData()
+                return try empty.withUnsafeMutableBytes(apply)
+            case .inline(var inline):
+                defer { self = .inline(inline) }
+                return try inline.withUnsafeMutableBytes(apply)
+            case .slice(var slice):
+                self = .empty
+                defer { self = .slice(slice) }
+                return try slice.withUnsafeMutableBytes(apply)
+            case .large(var slice):
+                self = .empty
+                defer { self = .large(slice) }
+                return try slice.withUnsafeMutableBytes(apply)
+            }
+        }
+    @inlinable internal func withInteriorPointerReference<T>(_ work: (Foundation::NSData) throws -> T) rethrows -> T {
+            switch self {
+            case .empty:
+                return try work(NSData())
+            case .inline(let inline):
+                return try inline.withUnsafeBytes {
+                    return try work(NSData(bytesNoCopy: UnsafeMutableRawPointer(mutating: $0.baseAddress ?? UnsafeRawPointer(bitPattern: 0xBAD0)!), length: $0.count, freeWhenDone: false))
+                }
+            case .slice(let slice):
+                return try slice.storage.withInteriorPointerReference(slice.range, work)
+            case .large(let slice):
+                return try slice.storage.withInteriorPointerReference(slice.range, work)
+            }
+        }
+    @usableFromInline
+    internal func enumerateBytes(_ block: (_ buffer: Swift::UnsafeBufferPointer<Swift::UInt8>, _ byteIndex: Foundation::Data.Foundation::Index, _ stop: inout Swift::Bool) -> Swift::Void)
+    @inlinable internal mutating func append(contentsOf buffer: Swift::UnsafeRawBufferPointer) {
+            switch self {
+            case .empty:
+                self = _Representation(buffer)
+            case .inline(var inline):
+                if InlineData.canStore(count: inline.count + buffer.count) {
+                    inline.append(contentsOf: buffer)
+                    self = .inline(inline)
+                } else if InlineSlice.canStore(count: inline.count + buffer.count) {
+                    var newSlice = InlineSlice(inline)
+                    newSlice.append(contentsOf: buffer)
+                    self = .slice(newSlice)
+                } else {
+                    var newSlice = LargeSlice(inline)
+                    newSlice.append(contentsOf: buffer)
+                    self = .large(newSlice)
+                }
+            case .slice(var slice):
+                if InlineSlice.canStore(count: slice.range.upperBound + buffer.count) {
+                    self = .empty
+                    defer { self = .slice(slice) }
+                    slice.append(contentsOf: buffer)
+                } else {
+                    self = .empty
+                    var newSlice = LargeSlice(slice)
+                    newSlice.append(contentsOf: buffer)
+                    self = .large(newSlice)
+                }
+            case .large(var slice):
+                self = .empty
+                defer { self = .large(slice) }
+                slice.append(contentsOf: buffer)
+            }
+        }
+    @inlinable internal mutating func resetBytes(in range: Swift::Range<Foundation::Data.Foundation::Index>) {
+            switch self {
+            case .empty:
+                if range.upperBound == 0 {
+                    self = .empty
+                } else if InlineData.canStore(count: range.upperBound) {
+                    precondition(range.lowerBound <= endIndex, "index \(range.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+                    self = .inline(InlineData(count: range.upperBound))
+                } else if InlineSlice.canStore(count: range.upperBound) {
+                    precondition(range.lowerBound <= endIndex, "index \(range.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+                    self = .slice(InlineSlice(count: range.upperBound))
+                } else {
+                    precondition(range.lowerBound <= endIndex, "index \(range.lowerBound) is out of bounds of \(startIndex)..<\(endIndex)")
+                    self = .large(LargeSlice(count: range.upperBound))
+                }
+            case .inline(var inline):
+                if inline.count < range.upperBound {
+                    if InlineSlice.canStore(count: range.upperBound) {
+                        var slice = InlineSlice(inline)
+                        slice.resetBytes(in: range)
+                        self = .slice(slice)
+                    } else {
+                        var slice = LargeSlice(inline)
+                        slice.resetBytes(in: range)
+                        self = .large(slice)
+                    }
+                } else {
+                    inline.resetBytes(in: range)
+                    self = .inline(inline)
+                }
+            case .slice(var slice):
+                if InlineSlice.canStore(count: range.upperBound) {
+                    self = .empty
+                    slice.resetBytes(in: range)
+                    self = .slice(slice)
+                } else {
+                    self = .empty
+                    var newSlice = LargeSlice(slice)
+                    newSlice.resetBytes(in: range)
+                    self = .large(newSlice)
+                }
+            case .large(var slice):
+                self = .empty
+                slice.resetBytes(in: range)
+                self = .large(slice)
+            }
+        }
+    @usableFromInline
+    internal mutating func replaceSubrange(_ subrange: Swift::Range<Foundation::Data.Foundation::Index>, with bytes: Swift::UnsafeRawPointer?, count cnt: Swift::Int)
+    @inlinable internal subscript(index: Foundation::Data.Foundation::Index) -> Swift::UInt8 {
+      get {
+                switch self {
+                case .empty: preconditionFailure("index \(index) out of range of 0")
+                case .inline(let inline): return inline[index]
+                case .slice(let slice): return slice[index]
+                case .large(let slice): return slice[index]
+                }
+            }
+      set(newValue) {
+                switch self {
+                case .empty: preconditionFailure("index \(index) out of range of 0")
+                case .inline(var inline):
+                    inline[index] = newValue
+                    self = .inline(inline)
+                case .slice(var slice):
+                    self = .empty
+                    slice[index] = newValue
+                    self = .slice(slice)
+                case .large(var slice):
+                    self = .empty
+                    slice[index] = newValue
+                    self = .large(slice)
+                }
+            }
+    }
+    @inlinable internal subscript(bounds: Swift::Range<Foundation::Data.Foundation::Index>) -> Foundation::Data {
+      get {
+                switch self {
+                case .empty:
+                    precondition(bounds.lowerBound == 0 && (bounds.upperBound - bounds.lowerBound) == 0, "Range \(bounds) out of bounds 0..<0")
+                    return Data()
+                case .inline(let inline):
+                    precondition(bounds.upperBound <= inline.count, "Range \(bounds) out of bounds 0..<\(inline.count)")
+                    if bounds.lowerBound == 0 {
+                        var newInline = inline
+                        newInline.count = bounds.upperBound
+                        return Data(representation: .inline(newInline))
+                    } else {
+                        return Data(representation: .slice(InlineSlice(inline, range: bounds)))
+                    }
+                case .slice(let slice):
+                    precondition(slice.startIndex <= bounds.lowerBound, "Range \(bounds) out of bounds \(slice.range)")
+                    precondition(bounds.lowerBound <= slice.endIndex, "Range \(bounds) out of bounds \(slice.range)")
+                    precondition(slice.startIndex <= bounds.upperBound, "Range \(bounds) out of bounds \(slice.range)")
+                    precondition(bounds.upperBound <= slice.endIndex, "Range \(bounds) out of bounds \(slice.range)")
+                    if bounds.lowerBound == 0 && bounds.upperBound == 0 {
+                        return Data()
+                    } else if bounds.lowerBound == 0 && InlineData.canStore(count: bounds.count) {
+                        return Data(representation: .inline(InlineData(slice, count: bounds.count)))
+                    } else {
+                        var newSlice = slice
+                        newSlice.range = bounds
+                        return Data(representation: .slice(newSlice))
+                    }
+                case .large(let slice):
+                    precondition(slice.startIndex <= bounds.lowerBound, "Range \(bounds) out of bounds \(slice.range)")
+                    precondition(bounds.lowerBound <= slice.endIndex, "Range \(bounds) out of bounds \(slice.range)")
+                    precondition(slice.startIndex <= bounds.upperBound, "Range \(bounds) out of bounds \(slice.range)")
+                    precondition(bounds.upperBound <= slice.endIndex, "Range \(bounds) out of bounds \(slice.range)")
+                    if bounds.lowerBound == 0 && bounds.upperBound == 0 {
+                        return Data()
+                    } else if bounds.lowerBound == 0 && InlineData.canStore(count: bounds.upperBound) {
+                        return Data(representation: .inline(InlineData(slice, count: bounds.upperBound)))
+                    } else if InlineSlice.canStore(count: bounds.lowerBound) && InlineSlice.canStore(count: bounds.upperBound) {
+                        return Data(representation: .slice(InlineSlice(slice, range: bounds)))
+                    } else {
+                        var newSlice = slice
+                        newSlice.slice = RangeReference(bounds)
+                        return Data(representation: .large(newSlice))
+                    }
+                }
+            }
+    }
+    @inlinable internal var startIndex: Swift::Int {
+      get {
+            switch self {
+            case .empty: return 0
+            case .inline: return 0
+            case .slice(let slice): return slice.startIndex
+            case .large(let slice): return slice.startIndex
+            }
+        }
+    }
+    @inlinable internal var endIndex: Swift::Int {
+      get {
+            switch self {
+            case .empty: return 0
+            case .inline(let inline): return inline.count
+            case .slice(let slice): return slice.endIndex
+            case .large(let slice): return slice.endIndex
+            }
+        }
+    }
+    @inlinable internal func bridgedReference() -> Foundation::NSData {
+            switch self {
+            case .empty: return NSData()
+            case .inline(let inline):
+                return inline.withUnsafeBytes {
+                    return NSData(bytes: $0.baseAddress, length: $0.count)
+                }
+            case .slice(let slice):
+                return slice.bridgedReference()
+            case .large(let slice):
+                return slice.bridgedReference()
+            }
+        }
+    @inlinable internal func copyBytes(to pointer: Swift::UnsafeMutableRawPointer, from range: Swift::Range<Swift::Int>) {
+            switch self {
+            case .empty:
+                precondition(range.lowerBound == 0 && range.upperBound == 0, "Range \(range) out of bounds 0..<0")
+                return
+            case .inline(let inline):
+                inline.copyBytes(to: pointer, from: range)
+            case .slice(let slice):
+                slice.copyBytes(to: pointer, from: range)
+            case .large(let slice):
+                slice.copyBytes(to: pointer, from: range)
+            }
+        }
+  }
+  @usableFromInline
+  internal var _representation: Foundation::Data.Foundation::_Representation
+  public enum Deallocator {
+    case virtualMemory
+    case unmap
+    case free
+    case none
+    case custom((Swift::UnsafeMutableRawPointer, Swift::Int) -> Swift::Void)
+    @usableFromInline
+    internal var _deallocator: (Swift::UnsafeMutableRawPointer, Swift::Int) -> Swift::Void {
+      get
+    }
+  }
+  @inlinable public init(bytes: Swift::UnsafeRawPointer, count: Swift::Int) {
+        _representation = _Representation(UnsafeRawBufferPointer(start: bytes, count: count))
+    }
+  @inlinable public init<SourceType>(buffer: Swift::UnsafeBufferPointer<SourceType>) {
+        _representation = _Representation(UnsafeRawBufferPointer(buffer))
+    }
+  @inlinable public init<SourceType>(buffer: Swift::UnsafeMutableBufferPointer<SourceType>) {
+        _representation = _Representation(UnsafeRawBufferPointer(buffer))
+    }
+  @inlinable public init(repeating repeatedValue: Swift::UInt8, count: Swift::Int) {
+        self.init(count: count)
+        withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) -> Void in
+            memset(buffer.baseAddress, Int32(repeatedValue), buffer.count)
+        }
+    }
+  @inlinable public init(capacity: Swift::Int) {
+        _representation = _Representation(capacity: capacity)
+    }
+  @inlinable public init(count: Swift::Int) {
+        _representation = _Representation(count: count)
+    }
+  @inlinable public init() {
+        _representation = .empty
+    }
+  @inlinable public init(bytesNoCopy bytes: Swift::UnsafeMutableRawPointer, count: Swift::Int, deallocator: Foundation::Data.Foundation::Deallocator) {
+        let whichDeallocator = deallocator._deallocator
+        if count == 0 {
+            deallocator._deallocator(bytes, count)
+            _representation = .empty
+        } else {
+            _representation = _Representation(__DataStorage(bytes: bytes, length: count, copy: false, deallocator: whichDeallocator, offset: 0), count: count)
+        }
+    }
+  @inlinable public init(contentsOf url: __shared Foundation::URL, options: Foundation::Data.Foundation::ReadingOptions = []) throws {
+        let d = try NSData(contentsOf: url, options: ReadingOptions(rawValue: options.rawValue))
+        self.init(referencing: d)
+    }
+  @inlinable public init?(base64Encoded base64String: __shared Swift::String, options: Foundation::Data.Foundation::Base64DecodingOptions = []) {
+        if let d = NSData(base64Encoded: base64String, options: Base64DecodingOptions(rawValue: options.rawValue)) {
+            self.init(referencing: d)
+        } else {
+            return nil
+        }
+    }
+  @inlinable public init?(base64Encoded base64Data: __shared Foundation::Data, options: Foundation::Data.Foundation::Base64DecodingOptions = []) {
+        if let d = NSData(base64Encoded: base64Data, options: Base64DecodingOptions(rawValue: options.rawValue)) {
+            self.init(referencing: d)
+        } else {
+            return nil
+        }
+    }
+  public init(referencing reference: __shared Foundation::NSData)
+  public init<S>(_ elements: S) where S : Swift::Sequence, S.Element == Swift::UInt8
+  @available(swift 4.2)
+  @available(swift, deprecated: 5, message: "use `init(_:)` instead")
+  public init<S>(bytes elements: S) where S : Swift::Sequence, S.Element == Swift::UInt8
+  @available(swift, obsoleted: 4.2)
+  public init(bytes: Swift::Array<Swift::UInt8>)
+  @available(swift, obsoleted: 4.2)
+  public init(bytes: Swift::ArraySlice<Swift::UInt8>)
+  @inlinable internal init(representation: Foundation::Data.Foundation::_Representation) {
+        _representation = representation
+    }
+  @inlinable public mutating func reserveCapacity(_ minimumCapacity: Swift::Int) {
+        _representation.reserveCapacity(minimumCapacity)
+    }
+  @inlinable public var count: Swift::Int {
+    get {
+            return _representation.count
+        }
+    set(newValue) {
+            precondition(newValue >= 0, "count must not be negative")
+            _representation.count = newValue
+        }
+  }
+  @inlinable public var regions: Swift::CollectionOfOne<Foundation::Data> {
+    get {
+        return CollectionOfOne(self)
+    }
+  }
+  @available(swift, deprecated: 5, message: "use `withUnsafeBytes<R>(_: (UnsafeRawBufferPointer) throws -> R) rethrows -> R` instead")
+  public func withUnsafeBytes<ResultType, ContentType>(_ body: (Swift::UnsafePointer<ContentType>) throws -> ResultType) rethrows -> ResultType
+  @inlinable public func withUnsafeBytes<ResultType>(_ body: (Swift::UnsafeRawBufferPointer) throws -> ResultType) rethrows -> ResultType {
+        return try _representation.withUnsafeBytes(body)
+    }
+  @available(swift, deprecated: 5, message: "use `withUnsafeMutableBytes<R>(_: (UnsafeMutableRawBufferPointer) throws -> R) rethrows -> R` instead")
+  public mutating func withUnsafeMutableBytes<ResultType, ContentType>(_ body: (Swift::UnsafeMutablePointer<ContentType>) throws -> ResultType) rethrows -> ResultType
+  @inlinable public mutating func withUnsafeMutableBytes<ResultType>(_ body: (Swift::UnsafeMutableRawBufferPointer) throws -> ResultType) rethrows -> ResultType {
+        return try _representation.withUnsafeMutableBytes(body)
+    }
+  @inlinable public func copyBytes(to pointer: Swift::UnsafeMutablePointer<Swift::UInt8>, count: Swift::Int) {
+        precondition(count >= 0, "count of bytes to copy must not be negative")
+        if count == 0 { return }
+        _copyBytesHelper(to: UnsafeMutableRawPointer(pointer), from: startIndex..<(startIndex + count))
+    }
+  @inlinable internal func _copyBytesHelper(to pointer: Swift::UnsafeMutableRawPointer, from range: Swift::Range<Swift::Int>) {
+        if range.isEmpty { return }
+        _representation.copyBytes(to: pointer, from: range)
+    }
+  @inlinable public func copyBytes(to pointer: Swift::UnsafeMutablePointer<Swift::UInt8>, from range: Swift::Range<Foundation::Data.Foundation::Index>) {
+        _copyBytesHelper(to: pointer, from: range)
+    }
+  @inlinable public func copyBytes<DestinationType>(to buffer: Swift::UnsafeMutableBufferPointer<DestinationType>, from range: Swift::Range<Foundation::Data.Foundation::Index>? = nil) -> Swift::Int {
+        let cnt = count
+        guard cnt > 0 else { return 0 }
+        
+        let copyRange : Range<Index>
+        if let r = range {
+            guard !r.isEmpty else { return 0 }
+            copyRange = r.lowerBound..<(r.lowerBound + Swift.min(buffer.count * MemoryLayout<DestinationType>.stride, r.upperBound - r.lowerBound))
+        } else {
+            copyRange = 0..<Swift.min(buffer.count * MemoryLayout<DestinationType>.stride, cnt)
+        }
+        
+        guard !copyRange.isEmpty else { return 0 }
+        
+        _copyBytesHelper(to: buffer.baseAddress!, from: copyRange)
+        return copyRange.upperBound - copyRange.lowerBound
+    }
+  public func write(to url: Foundation::URL, options: Foundation::Data.Foundation::WritingOptions = []) throws
+  public func range(of dataToFind: Foundation::Data, options: Foundation::Data.Foundation::SearchOptions = [], in range: Swift::Range<Foundation::Data.Foundation::Index>? = nil) -> Swift::Range<Foundation::Data.Foundation::Index>?
+  @available(swift, deprecated: 5, message: "use `regions` or `for-in` instead")
+  public func enumerateBytes(_ block: (_ buffer: Swift::UnsafeBufferPointer<Swift::UInt8>, _ byteIndex: Foundation::Data.Foundation::Index, _ stop: inout Swift::Bool) -> Swift::Void)
+  @inlinable internal mutating func _append<SourceType>(_ buffer: Swift::UnsafeBufferPointer<SourceType>) {
+        if buffer.isEmpty { return }
+        _representation.append(contentsOf: UnsafeRawBufferPointer(buffer))
+    }
+  @inlinable public mutating func append(_ bytes: Swift::UnsafePointer<Swift::UInt8>, count: Swift::Int) {
+        if count == 0 { return }
+        _append(UnsafeBufferPointer(start: bytes, count: count))
+    }
+  public mutating func append(_ other: Foundation::Data)
+  @inlinable public mutating func append<SourceType>(_ buffer: Swift::UnsafeBufferPointer<SourceType>) {
+        _append(buffer)
+    }
+  @inlinable public mutating func append(contentsOf bytes: [Swift::UInt8]) {
+        bytes.withUnsafeBufferPointer { (buffer: UnsafeBufferPointer<UInt8>) -> Void in
+            _append(buffer)
+        }
+    }
+  public mutating func append<S>(contentsOf elements: S) where S : Swift::Sequence, S.Element == Swift::UInt8
+  @inlinable public mutating func resetBytes(in range: Swift::Range<Foundation::Data.Foundation::Index>) {
+         
+        precondition(range.lowerBound >= 0, "Ranges must not be negative bounds")
+        precondition(range.upperBound >= 0, "Ranges must not be negative bounds")
+        _representation.resetBytes(in: range)
+    }
+  @inlinable public mutating func replaceSubrange(_ subrange: Swift::Range<Foundation::Data.Foundation::Index>, with data: Foundation::Data) {
+        data.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) in
+            _representation.replaceSubrange(subrange, with: buffer.baseAddress, count: buffer.count)
+        }
+    }
+  @inlinable public mutating func replaceSubrange<SourceType>(_ subrange: Swift::Range<Foundation::Data.Foundation::Index>, with buffer: Swift::UnsafeBufferPointer<SourceType>) {
+        guard !buffer.isEmpty  else { return }
+        replaceSubrange(subrange, with: buffer.baseAddress!, count: buffer.count * MemoryLayout<SourceType>.stride)
+    }
+  public mutating func replaceSubrange<ByteCollection>(_ subrange: Swift::Range<Foundation::Data.Foundation::Index>, with newElements: ByteCollection) where ByteCollection : Swift::Collection, ByteCollection.Element == Swift::UInt8
+  @inlinable public mutating func replaceSubrange(_ subrange: Swift::Range<Foundation::Data.Foundation::Index>, with bytes: Swift::UnsafeRawPointer, count cnt: Swift::Int) {
+        _representation.replaceSubrange(subrange, with: bytes, count: cnt)
+    }
+  public func subdata(in range: Swift::Range<Foundation::Data.Foundation::Index>) -> Foundation::Data
+  @inlinable public func base64EncodedString(options: Foundation::Data.Foundation::Base64EncodingOptions = []) -> Swift::String {
+        return _representation.withInteriorPointerReference {
+            return $0.base64EncodedString(options: options)
+        }
+    }
+  @inlinable public func base64EncodedData(options: Foundation::Data.Foundation::Base64EncodingOptions = []) -> Foundation::Data {
+        return _representation.withInteriorPointerReference {
+            return $0.base64EncodedData(options: options)
+        }
+    }
+  @inline(never) public func hash(into hasher: inout Swift::Hasher)
+  public func advanced(by amount: Swift::Int) -> Foundation::Data
+  @inlinable public subscript(index: Foundation::Data.Foundation::Index) -> Swift::UInt8 {
+    get {
+            return _representation[index]
+        }
+    set(newValue) {
+            _representation[index] = newValue
+        }
+  }
+  @inlinable public subscript(bounds: Swift::Range<Foundation::Data.Foundation::Index>) -> Foundation::Data {
+    get {
+            return _representation[bounds]
+        }
+    set {
+            replaceSubrange(bounds, with: newValue)
+        }
+  }
+  @inlinable public subscript<R>(rangeExpression: R) -> Foundation::Data where R : Swift::RangeExpression, R.Bound : Swift::FixedWidthInteger {
+    get {
+            let lower = R.Bound(startIndex)
+            let upper = R.Bound(endIndex)
+            let range = rangeExpression.relative(to: lower..<upper)
+            let start = Int(range.lowerBound)
+            let end = Int(range.upperBound)
+            let r: Range<Int> = start..<end
+            return _representation[r]
+        }
+    set {
+            let lower = R.Bound(startIndex)
+            let upper = R.Bound(endIndex)
+            let range = rangeExpression.relative(to: lower..<upper)
+            let start = Int(range.lowerBound)
+            let end = Int(range.upperBound)
+            let r: Range<Int> = start..<end
+            replaceSubrange(r, with: newValue)
+        }
+  }
+  @inlinable public var startIndex: Foundation::Data.Foundation::Index {
+    get {
+            return _representation.startIndex
+        }
+  }
+  @inlinable public var endIndex: Foundation::Data.Foundation::Index {
+    get {
+            return _representation.endIndex
+        }
+  }
+  @inlinable public func index(before i: Foundation::Data.Foundation::Index) -> Foundation::Data.Foundation::Index {
+        return i - 1
+    }
+  @inlinable public func index(after i: Foundation::Data.Foundation::Index) -> Foundation::Data.Foundation::Index {
+        return i + 1
+    }
+  @inlinable public var indices: Swift::Range<Swift::Int> {
+    get {
+            return startIndex..<endIndex
+        }
+  }
+  @inlinable public func _copyContents(initializing buffer: Swift::UnsafeMutableBufferPointer<Swift::UInt8>) -> (Foundation::Data.Foundation::Iterator, Swift::UnsafeMutableBufferPointer<Swift::UInt8>.Swift::Index) {
+        guard !isEmpty else { return (makeIterator(), buffer.startIndex) }
+        let cnt = Swift.min(count, buffer.count)
+        
+        withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
+            _ = memcpy(UnsafeMutableRawPointer(buffer.baseAddress), bytes.baseAddress, cnt)
+        }
+        
+        return (Iterator(self, at: startIndex + cnt), buffer.index(buffer.startIndex, offsetBy: cnt))
+    }
+  @inlinable public func makeIterator() -> Foundation::Data.Foundation::Iterator {
+        return Iterator(self, at: startIndex)
+    }
+  public struct Iterator : Swift::IteratorProtocol {
+    @usableFromInline
+    internal typealias Buffer = (Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8)
+    @usableFromInline
+    internal let _data: Foundation::Data
+    @usableFromInline
+    internal var _buffer: Foundation::Data.Foundation::Iterator.Foundation::Buffer
+    @usableFromInline
+    internal var _idx: Foundation::Data.Foundation::Index
+    @usableFromInline
+    internal let _endIdx: Foundation::Data.Foundation::Index
+    @usableFromInline
+    internal init(_ data: Foundation::Data, at loc: Foundation::Data.Foundation::Index)
+    public mutating func next() -> Swift::UInt8?
+    public typealias Element = Swift::UInt8
+  }
+  @available(*, unavailable, renamed: "count")
+  public var length: Swift::Int {
+    get
+    set
+  }
+  @available(*, unavailable, message: "use withUnsafeBytes instead")
+  public var bytes: Swift::UnsafeRawPointer {
+    get
+  }
+  @available(*, unavailable, message: "use withUnsafeMutableBytes instead")
+  public var mutableBytes: Swift::UnsafeMutableRawPointer {
+    get
+  }
+  @inlinable public static func == (d1: Foundation::Data, d2: Foundation::Data) -> Swift::Bool {
+        let length1 = d1.count
+        if length1 != d2.count {
+            return false
+        }
+        if length1 > 0 {
+            return d1.withUnsafeBytes { (b1: UnsafeRawBufferPointer) in
+                return d2.withUnsafeBytes { (b2: UnsafeRawBufferPointer) in
+                    return memcmp(b1.baseAddress!, b2.baseAddress!, b2.count) == 0
+                }
+            }
+        }
+        return true
+    }
+  public typealias Element = Swift::UInt8
+  public typealias Regions = Swift::CollectionOfOne<Foundation::Data>
+  public typealias SubSequence = Foundation::Data
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::Data : Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible, Swift::CustomReflectable {
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension Foundation::Data {
+  @available(*, unavailable, renamed: "copyBytes(to:count:)")
+  public func getBytes<UnsafeMutablePointerVoid>(_ buffer: UnsafeMutablePointerVoid, length: Swift::Int) where UnsafeMutablePointerVoid : Swift::_Pointer
+  @available(*, unavailable, renamed: "copyBytes(to:from:)")
+  public func getBytes<UnsafeMutablePointerVoid>(_ buffer: UnsafeMutablePointerVoid, range: Foundation::NSRange) where UnsafeMutablePointerVoid : Swift::_Pointer
+}
+extension Foundation::Data : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSData
+  public static func _forceBridgeFromObjectiveC(_ input: Foundation::NSData, result: inout Foundation::Data?)
+  public static func _conditionallyBridgeFromObjectiveC(_ input: Foundation::NSData, result: inout Foundation::Data?) -> Swift::Bool
+  public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSData?) -> Foundation::Data
+  public typealias _ObjectiveCType = Foundation::NSData
+}
+extension Foundation::NSData : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Foundation::Data : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+public protocol DataProtocol : Swift::RandomAccessCollection where Self.Element == Swift::UInt8, Self.SubSequence : Foundation::DataProtocol {
+  associatedtype Regions : Swift::BidirectionalCollection where Self.Regions.Element : Foundation::ContiguousBytes, Self.Regions.Element : Foundation::DataProtocol, Self.Regions.Element.SubSequence : Foundation::ContiguousBytes
+  var regions: Self.Regions { get }
+  func firstRange<D, R>(of: D, in: R) -> Swift::Range<Self.Index>? where D : Foundation::DataProtocol, R : Swift::RangeExpression, Self.Index == R.Bound
+  func lastRange<D, R>(of: D, in: R) -> Swift::Range<Self.Index>? where D : Foundation::DataProtocol, R : Swift::RangeExpression, Self.Index == R.Bound
+  @discardableResult
+  func copyBytes(to: Swift::UnsafeMutableRawBufferPointer, count: Swift::Int) -> Swift::Int
+  @discardableResult
+  func copyBytes<DestinationType>(to: Swift::UnsafeMutableBufferPointer<DestinationType>, count: Swift::Int) -> Swift::Int
+  @discardableResult
+  func copyBytes<R>(to: Swift::UnsafeMutableRawBufferPointer, from: R) -> Swift::Int where R : Swift::RangeExpression, Self.Index == R.Bound
+  @discardableResult
+  func copyBytes<DestinationType, R>(to: Swift::UnsafeMutableBufferPointer<DestinationType>, from: R) -> Swift::Int where R : Swift::RangeExpression, Self.Index == R.Bound
+}
+public protocol MutableDataProtocol : Foundation::DataProtocol, Swift::MutableCollection, Swift::RangeReplaceableCollection {
+  mutating func resetBytes<R>(in range: R) where R : Swift::RangeExpression, Self.Index == R.Bound
+}
+extension Foundation::DataProtocol {
+  public func firstRange<D>(of data: D) -> Swift::Range<Self.Index>? where D : Foundation::DataProtocol
+  public func lastRange<D>(of data: D) -> Swift::Range<Self.Index>? where D : Foundation::DataProtocol
+  @discardableResult
+  public func copyBytes(to ptr: Swift::UnsafeMutableRawBufferPointer) -> Swift::Int
+  @discardableResult
+  public func copyBytes<DestinationType>(to ptr: Swift::UnsafeMutableBufferPointer<DestinationType>) -> Swift::Int
+  @discardableResult
+  public func copyBytes(to ptr: Swift::UnsafeMutableRawBufferPointer, count: Swift::Int) -> Swift::Int
+  @discardableResult
+  public func copyBytes<DestinationType>(to ptr: Swift::UnsafeMutableBufferPointer<DestinationType>, count: Swift::Int) -> Swift::Int
+  @discardableResult
+  public func copyBytes<R>(to ptr: Swift::UnsafeMutableRawBufferPointer, from range: R) -> Swift::Int where R : Swift::RangeExpression, Self.Index == R.Bound
+  @discardableResult
+  public func copyBytes<DestinationType, R>(to ptr: Swift::UnsafeMutableBufferPointer<DestinationType>, from range: R) -> Swift::Int where R : Swift::RangeExpression, Self.Index == R.Bound
+  public func firstRange<D, R>(of data: D, in range: R) -> Swift::Range<Self.Index>? where D : Foundation::DataProtocol, R : Swift::RangeExpression, Self.Index == R.Bound
+  public func lastRange<D, R>(of data: D, in range: R) -> Swift::Range<Self.Index>? where D : Foundation::DataProtocol, R : Swift::RangeExpression, Self.Index == R.Bound
+}
+extension Foundation::DataProtocol where Self : Foundation::ContiguousBytes {
+  public func copyBytes<DestinationType, R>(to ptr: Swift::UnsafeMutableBufferPointer<DestinationType>, from range: R) where R : Swift::RangeExpression, Self.Index == R.Bound
+}
+extension Foundation::MutableDataProtocol {
+  public mutating func resetBytes<R>(in range: R) where R : Swift::RangeExpression, Self.Index == R.Bound
+}
+extension Swift::Slice : Foundation::DataProtocol where Base : Foundation::DataProtocol {
+  public typealias Regions = [Base.Regions.Element.SubSequence]
+  public var regions: [Base.Regions.Element.SubSequence] {
+    get
+  }
+}
+public struct Date : Foundation::ReferenceConvertible, Swift::Comparable, Swift::Equatable {
+  public typealias ReferenceType = Foundation::NSDate
+  public static let timeIntervalBetween1970AndReferenceDate: Swift::Double
+  public static var timeIntervalSinceReferenceDate: Foundation::TimeInterval {
+    get
+  }
+  public init()
+  public init(timeIntervalSinceNow: Foundation::TimeInterval)
+  public init(timeIntervalSince1970: Foundation::TimeInterval)
+  public init(timeInterval: Foundation::TimeInterval, since date: Foundation::Date)
+  public init(timeIntervalSinceReferenceDate ti: Foundation::TimeInterval)
+  public var timeIntervalSinceReferenceDate: Foundation::TimeInterval {
+    get
+  }
+  public func timeIntervalSince(_ date: Foundation::Date) -> Foundation::TimeInterval
+  public var timeIntervalSinceNow: Foundation::TimeInterval {
+    get
+  }
+  public var timeIntervalSince1970: Foundation::TimeInterval {
+    get
+  }
+  public func addingTimeInterval(_ timeInterval: Foundation::TimeInterval) -> Foundation::Date
+  public mutating func addTimeInterval(_ timeInterval: Foundation::TimeInterval)
+  public static let distantFuture: Foundation::Date
+  public static let distantPast: Foundation::Date
+  public func hash(into hasher: inout Swift::Hasher)
+  public func compare(_ other: Foundation::Date) -> Foundation::ComparisonResult
+  public static func == (lhs: Foundation::Date, rhs: Foundation::Date) -> Swift::Bool
+  public static func < (lhs: Foundation::Date, rhs: Foundation::Date) -> Swift::Bool
+  public static func > (lhs: Foundation::Date, rhs: Foundation::Date) -> Swift::Bool
+  public static func + (lhs: Foundation::Date, rhs: Foundation::TimeInterval) -> Foundation::Date
+  public static func - (lhs: Foundation::Date, rhs: Foundation::TimeInterval) -> Foundation::Date
+  public static func += (lhs: inout Foundation::Date, rhs: Foundation::TimeInterval)
+  public static func -= (lhs: inout Foundation::Date, rhs: Foundation::TimeInterval)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::Date : Swift::CustomDebugStringConvertible, Swift::CustomStringConvertible, Swift::CustomReflectable {
+  public var description: Swift::String {
+    get
+  }
+  public func description(with locale: Foundation::Locale?) -> Swift::String
+  public var debugDescription: Swift::String {
+    get
+  }
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension Foundation::Date : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSDate
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSDate, result: inout Foundation::Date?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSDate, result: inout Foundation::Date?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSDate?) -> Foundation::Date
+  public typealias _ObjectiveCType = Foundation::NSDate
+}
+extension Foundation::NSDate : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Foundation::Date : Swift::_CustomPlaygroundQuickLookable {
+  @available(*, deprecated, message: "Date.customPlaygroundQuickLook will be removed in a future Swift version")
+  public var customPlaygroundQuickLook: Swift::PlaygroundQuickLook {
+    get
+  }
+}
+extension Foundation::Date : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+extension Dispatch::DispatchData : Foundation::DataProtocol {
+  public struct Region : Foundation::DataProtocol, Foundation::ContiguousBytes {
+    public var regions: Swift::CollectionOfOne<Dispatch::DispatchData.Foundation::Region> {
+      get
+    }
+    public subscript(position: Dispatch::DispatchData.Dispatch::Index) -> Swift::UInt8 {
+      get
+    }
+    public var startIndex: Dispatch::DispatchData.Dispatch::Index {
+      get
+    }
+    public var endIndex: Dispatch::DispatchData.Dispatch::Index {
+      get
+    }
+    public func withUnsafeBytes<ResultType>(_ body: (Swift::UnsafeRawBufferPointer) throws -> ResultType) rethrows -> ResultType
+    public typealias Element = Swift::UInt8
+    public typealias Index = Dispatch::DispatchData.Dispatch::Index
+    public typealias Indices = Swift::Range<Dispatch::DispatchData.Dispatch::Index>
+    public typealias Iterator = Swift::IndexingIterator<Dispatch::DispatchData.Foundation::Region>
+    public typealias Regions = Swift::CollectionOfOne<Dispatch::DispatchData.Foundation::Region>
+    public typealias SubSequence = Swift::Slice<Dispatch::DispatchData.Foundation::Region>
+  }
+  public var regions: [Dispatch::DispatchData.Foundation::Region] {
+    get
+  }
+  public typealias Regions = [Dispatch::DispatchData.Foundation::Region]
+}
+public struct Locale : Swift::Hashable, Swift::Equatable, Foundation::ReferenceConvertible {
+  public typealias ReferenceType = Foundation::NSLocale
+  public typealias LanguageDirection = Foundation::NSLocale.Foundation::LanguageDirection
+  public static var autoupdatingCurrent: Foundation::Locale {
+    get
+  }
+  public static var current: Foundation::Locale {
+    get
+  }
+  @available(*, unavailable, message: "Consider using the user's locale or nil instead, depending on use case")
+  public static var system: Foundation::Locale {
+    get
+  }
+  public init(identifier: Swift::String)
+  public func localizedString(forIdentifier identifier: Swift::String) -> Swift::String?
+  public func localizedString(forLanguageCode languageCode: Swift::String) -> Swift::String?
+  public func localizedString(forRegionCode regionCode: Swift::String) -> Swift::String?
+  public func localizedString(forScriptCode scriptCode: Swift::String) -> Swift::String?
+  public func localizedString(forVariantCode variantCode: Swift::String) -> Swift::String?
+  public func localizedString(forCurrencyCode currencyCode: Swift::String) -> Swift::String?
+  public func localizedString(forCollationIdentifier collationIdentifier: Swift::String) -> Swift::String?
+  public func localizedString(forCollatorIdentifier collatorIdentifier: Swift::String) -> Swift::String?
+  public var identifier: Swift::String {
+    get
+  }
+  public var languageCode: Swift::String? {
+    get
+  }
+  public var regionCode: Swift::String? {
+    get
+  }
+  public var scriptCode: Swift::String? {
+    get
+  }
+  public var variantCode: Swift::String? {
+    get
+  }
+  public var collationIdentifier: Swift::String? {
+    get
+  }
+  public var usesMetricSystem: Swift::Bool {
+    get
+  }
+  public var decimalSeparator: Swift::String? {
+    get
+  }
+  public var groupingSeparator: Swift::String? {
+    get
+  }
+  public var currencySymbol: Swift::String? {
+    get
+  }
+  public var currencyCode: Swift::String? {
+    get
+  }
+  public var collatorIdentifier: Swift::String? {
+    get
+  }
+  public var quotationBeginDelimiter: Swift::String? {
+    get
+  }
+  public var quotationEndDelimiter: Swift::String? {
+    get
+  }
+  public var alternateQuotationBeginDelimiter: Swift::String? {
+    get
+  }
+  public var alternateQuotationEndDelimiter: Swift::String? {
+    get
+  }
+  public static var availableIdentifiers: [Swift::String] {
+    get
+  }
+  public static var isoLanguageCodes: [Swift::String] {
+    get
+  }
+  public static var isoRegionCodes: [Swift::String] {
+    get
+  }
+  public static var isoCurrencyCodes: [Swift::String] {
+    get
+  }
+  public static var commonISOCurrencyCodes: [Swift::String] {
+    get
+  }
+  public static var preferredLanguages: [Swift::String] {
+    get
+  }
+  public static func components(fromIdentifier string: Swift::String) -> [Swift::String : Swift::String]
+  public static func identifier(fromComponents components: [Swift::String : Swift::String]) -> Swift::String
+  public static func canonicalIdentifier(from string: Swift::String) -> Swift::String
+  public static func canonicalLanguageIdentifier(from string: Swift::String) -> Swift::String
+  public static func identifier(fromWindowsLocaleCode code: Swift::Int) -> Swift::String?
+  public static func windowsLocaleCode(fromIdentifier identifier: Swift::String) -> Swift::Int?
+  public static func characterDirection(forLanguage isoLangCode: Swift::String) -> Foundation::Locale.Foundation::LanguageDirection
+  public static func lineDirection(forLanguage isoLangCode: Swift::String) -> Foundation::Locale.Foundation::LanguageDirection
+  @available(*, unavailable, renamed: "init(identifier:)")
+  public init(localeIdentifier: Swift::String)
+  @available(*, unavailable, renamed: "identifier")
+  public var localeIdentifier: Swift::String {
+    get
+  }
+  @available(*, unavailable, renamed: "localizedString(forIdentifier:)")
+  public func localizedString(forLocaleIdentifier localeIdentifier: Swift::String) -> Swift::String
+  @available(*, unavailable, renamed: "availableIdentifiers")
+  public static var availableLocaleIdentifiers: [Swift::String] {
+    get
+  }
+  @available(*, unavailable, renamed: "components(fromIdentifier:)")
+  public static func components(fromLocaleIdentifier string: Swift::String) -> [Swift::String : Swift::String]
+  @available(*, unavailable, renamed: "identifier(fromComponents:)")
+  public static func localeIdentifier(fromComponents dict: [Swift::String : Swift::String]) -> Swift::String
+  @available(*, unavailable, renamed: "canonicalIdentifier(from:)")
+  public static func canonicalLocaleIdentifier(from string: Swift::String) -> Swift::String
+  @available(*, unavailable, renamed: "identifier(fromWindowsLocaleCode:)")
+  public static func localeIdentifier(fromWindowsLocaleCode lcid: Swift::UInt32) -> Swift::String?
+  @available(*, unavailable, renamed: "windowsLocaleCode(fromIdentifier:)")
+  public static func windowsLocaleCode(fromLocaleIdentifier localeIdentifier: Swift::String) -> Swift::UInt32
+  @available(*, unavailable, message: "use regionCode instead")
+  public var countryCode: Swift::String {
+    get
+  }
+  @available(*, unavailable, message: "use localizedString(forRegionCode:) instead")
+  public func localizedString(forCountryCode countryCode: Swift::String) -> Swift::String
+  @available(*, unavailable, renamed: "isoRegionCodes")
+  public static var isoCountryCodes: [Swift::String] {
+    get
+  }
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: Foundation::Locale, rhs: Foundation::Locale) -> Swift::Bool
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::Locale : Swift::CustomDebugStringConvertible, Swift::CustomStringConvertible, Swift::CustomReflectable {
+  public var customMirror: Swift::Mirror {
+    get
+  }
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+}
+extension Foundation::Locale : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSLocale
+  public static func _forceBridgeFromObjectiveC(_ input: Foundation::NSLocale, result: inout Foundation::Locale?)
+  public static func _conditionallyBridgeFromObjectiveC(_ input: Foundation::NSLocale, result: inout Foundation::Locale?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSLocale?) -> Foundation::Locale
+  public typealias _ObjectiveCType = Foundation::NSLocale
+}
+extension Foundation::NSLocale : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Foundation::Locale : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+extension Foundation::NSData : Foundation::DataProtocol {
+  @nonobjc public var startIndex: Swift::Int {
+    get
+  }
+  @nonobjc public var endIndex: Swift::Int {
+    get
+  }
+  @nonobjc public func lastRange<D, R>(of data: D, in r: R) -> Swift::Range<Swift::Int>? where D : Foundation::DataProtocol, R : Swift::RangeExpression, R.Bound == Swift::Int
+  @nonobjc public func firstRange<D, R>(of data: D, in r: R) -> Swift::Range<Swift::Int>? where D : Foundation::DataProtocol, R : Swift::RangeExpression, R.Bound == Swift::Int
+  @nonobjc public var regions: [Foundation::Data] {
+    get
+  }
+  @nonobjc public subscript(position: Swift::Int) -> Swift::UInt8 {
+    get
+  }
+  public typealias Element = Swift::UInt8
+  public typealias Index = Swift::Int
+  public typealias Indices = Swift::Range<Swift::Int>
+  public typealias Iterator = Swift::IndexingIterator<Foundation::NSData>
+  public typealias Regions = [Foundation::Data]
+  public typealias SubSequence = Swift::Slice<Foundation::NSData>
+}
+public typealias NSErrorPointer = Swift::AutoreleasingUnsafeMutablePointer<Foundation::NSError?>?
+public typealias ErrorPointer = Foundation::NSErrorPointer
+public func _convertNSErrorToError(_ error: Foundation::NSError?) -> any Swift::Error
+public func _convertErrorToNSError(_ error: any Swift::Error) -> Foundation::NSError
+public protocol LocalizedError : Swift::Error {
+  var errorDescription: Swift::String? { get }
+  var failureReason: Swift::String? { get }
+  var recoverySuggestion: Swift::String? { get }
+  var helpAnchor: Swift::String? { get }
+}
+extension Foundation::LocalizedError {
+  public var errorDescription: Swift::String? {
+    get
+  }
+  public var failureReason: Swift::String? {
+    get
+  }
+  public var recoverySuggestion: Swift::String? {
+    get
+  }
+  public var helpAnchor: Swift::String? {
+    get
+  }
+}
+public protocol RecoverableError : Swift::Error {
+  var recoveryOptions: [Swift::String] { get }
+  func attemptRecovery(optionIndex recoveryOptionIndex: Swift::Int, resultHandler handler: @escaping (_ recovered: Swift::Bool) -> Swift::Void)
+  func attemptRecovery(optionIndex recoveryOptionIndex: Swift::Int) -> Swift::Bool
+}
+extension Foundation::RecoverableError {
+  public func attemptRecovery(optionIndex recoveryOptionIndex: Swift::Int, resultHandler handler: @escaping (_ recovered: Swift::Bool) -> Swift::Void)
+}
+public protocol CustomNSError : Swift::Error {
+  static var errorDomain: Swift::String { get }
+  var errorCode: Swift::Int { get }
+  var errorUserInfo: [Swift::String : Any] { get }
+}
+extension Foundation::CustomNSError {
+  public static var errorDomain: Swift::String {
+    get
+  }
+  public var errorCode: Swift::Int {
+    get
+  }
+  public var errorUserInfo: [Swift::String : Any] {
+    get
+  }
+}
+extension Foundation::CustomNSError where Self : Swift::RawRepresentable, Self.RawValue : Swift::FixedWidthInteger {
+  public var errorCode: Swift::Int {
+    get
+  }
+}
+extension Swift::Error where Self : Foundation::CustomNSError {
+  public var _domain: Swift::String {
+    get
+  }
+  public var _code: Swift::Int {
+    get
+  }
+}
+extension Swift::Error where Self : Foundation::CustomNSError, Self : Swift::RawRepresentable, Self.RawValue : Swift::FixedWidthInteger {
+  public var _code: Swift::Int {
+    get
+  }
+}
+extension Swift::Error {
+  public var localizedDescription: Swift::String {
+    get
+  }
+}
+public func _getErrorDefaultUserInfo<T>(_ error: T) -> Swift::AnyObject? where T : Swift::Error
+extension Foundation::NSError : Swift::Error {
+  @nonobjc public var _domain: Swift::String {
+    get
+  }
+  @nonobjc public var _code: Swift::Int {
+    get
+  }
+  @nonobjc public var _userInfo: Swift::AnyObject? {
+    get
+  }
+  @nonobjc public func _getEmbeddedNSError() -> Swift::AnyObject?
+}
+extension CoreFoundation::CFError : Swift::Error {
+  public var _domain: Swift::String {
+    get
+  }
+  public var _code: Swift::Int {
+    get
+  }
+  public var _userInfo: Swift::AnyObject? {
+    get
+  }
+  public func _getEmbeddedNSError() -> Swift::AnyObject?
+}
+public protocol _ObjectiveCBridgeableError : Swift::Error {
+  init?(_bridgedNSError: __shared Foundation::NSError)
+}
+public func _bridgeNSErrorToError<T>(_ error: Foundation::NSError, out: Swift::UnsafeMutablePointer<T>) -> Swift::Bool where T : Foundation::_ObjectiveCBridgeableError
+public protocol _BridgedNSError : Foundation::_ObjectiveCBridgeableError, Swift::Hashable, Swift::RawRepresentable where Self.RawValue : Swift::FixedWidthInteger {
+  static var _nsErrorDomain: Swift::String { get }
+}
+extension Foundation::_BridgedNSError {
+  public var _domain: Swift::String {
+    get
+  }
+}
+extension Foundation::_BridgedNSError {
+  public var _code: Swift::Int {
+    get
+  }
+  public init?(_bridgedNSError: __shared Foundation::NSError)
+  public func hash(into hasher: inout Swift::Hasher)
+}
+public protocol _BridgedStoredNSError : Foundation::CustomNSError, Foundation::_ObjectiveCBridgeableError, Swift::Hashable {
+  associatedtype Code : Foundation::_ErrorCodeProtocol, Swift::RawRepresentable where Self.Code.RawValue : Swift::FixedWidthInteger
+  var _nsError: Foundation::NSError { get }
+  init(_nsError error: Foundation::NSError)
+}
+extension Foundation::_BridgedStoredNSError {
+  public var code: Self.Code {
+    get
+  }
+  public init(_ code: Self.Code, userInfo: [Swift::String : Any] = [:])
+  public var userInfo: [Swift::String : Any] {
+    get
+  }
+}
+extension Foundation::_BridgedStoredNSError {
+  public init?(_bridgedNSError error: Foundation::NSError)
+}
+extension Foundation::_BridgedStoredNSError {
+  public var errorCode: Swift::Int {
+    get
+  }
+  public var errorUserInfo: [Swift::String : Any] {
+    get
+  }
+}
+extension Foundation::_BridgedStoredNSError {
+  public func hash(into hasher: inout Swift::Hasher)
+  @_alwaysEmitIntoClient public var hashValue: Swift::Int {
+    get {
+    return _nsError.hashValue
+  }
+  }
+}
+public protocol _ErrorCodeProtocol : Swift::Equatable {
+  associatedtype _ErrorType : Foundation::_BridgedStoredNSError where Self == Self._ErrorType.Code
+}
+extension Foundation::_ErrorCodeProtocol {
+  public static func ~= (match: Self, error: any Swift::Error) -> Swift::Bool
+}
+extension Foundation::_BridgedStoredNSError {
+  public func _getEmbeddedNSError() -> Swift::AnyObject?
+  public static func == (lhs: Self, rhs: Self) -> Swift::Bool
+}
+extension Swift::_SwiftNewtypeWrapper where Self.RawValue == any Swift::Error {
+  @inlinable public func _bridgeToObjectiveC() -> Foundation::NSError {
+    return rawValue as NSError
+  }
+  @inlinable public static func _forceBridgeFromObjectiveC(_ source: Foundation::NSError, result: inout Self?) {
+    result = Self(rawValue: source)
+  }
+  @inlinable public static func _conditionallyBridgeFromObjectiveC(_ source: Foundation::NSError, result: inout Self?) -> Swift::Bool {
+    result = Self(rawValue: source)
+    return result != nil
+  }
+  @inlinable @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSError?) -> Self {
+    return Self(rawValue: _convertNSErrorToError(source))!
+  }
+}
+@available(*, unavailable, renamed: "CocoaError")
+public typealias NSCocoaError = Foundation::CocoaError
+public struct CocoaError : Foundation::_BridgedStoredNSError {
+  public let _nsError: Foundation::NSError
+  public init(_nsError error: Foundation::NSError)
+  public static var errorDomain: Swift::String {
+    get
+  }
+  public var hashValue: Swift::Int {
+    get
+  }
+  public struct Code : Swift::RawRepresentable, Swift::Hashable, Foundation::_ErrorCodeProtocol {
+    public typealias _ErrorType = Foundation::CocoaError
+    public let rawValue: Swift::Int
+    public init(rawValue: Swift::Int)
+    public typealias RawValue = Swift::Int
+  }
+}
+extension Foundation::CocoaError {
+  public var filePath: Swift::String? {
+    get
+  }
+  public var stringEncoding: Swift::String.Foundation::Encoding? {
+    get
+  }
+  public var underlying: (any Swift::Error)? {
+    get
+  }
+  public var url: Foundation::URL? {
+    get
+  }
+}
+extension Foundation::CocoaError {
+  public static func error(_ code: Foundation::CocoaError.Foundation::Code, userInfo: [Swift::AnyHashable : Any]? = nil, url: Foundation::URL? = nil) -> any Swift::Error
+}
+extension Foundation::CocoaError.Foundation::Code {
+  public static var fileNoSuchFile: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileLocking: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadUnknown: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadNoPermission: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadInvalidFileName: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadCorruptFile: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadNoSuchFile: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadInapplicableStringEncoding: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadUnsupportedScheme: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var fileReadTooLarge: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var fileReadUnknownStringEncoding: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileWriteUnknown: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileWriteNoPermission: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileWriteInvalidFileName: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.7, iOS 5.0, *)
+  public static var fileWriteFileExists: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileWriteInapplicableStringEncoding: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileWriteUnsupportedScheme: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileWriteOutOfSpace: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  public static var fileWriteVolumeReadOnly: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, *)
+  @available(iOS, unavailable)
+  public static var fileManagerUnmountUnknown: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, *)
+  @available(iOS, unavailable)
+  public static var fileManagerUnmountBusy: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var keyValueValidation: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var formatting: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var userCancelled: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.8, iOS 6.0, *)
+  public static var featureUnsupported: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var executableNotLoadable: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var executableArchitectureMismatch: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var executableRuntimeMismatch: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var executableLoad: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var executableLink: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  public static var propertyListReadCorrupt: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  public static var propertyListReadUnknownVersion: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  public static var propertyListReadStream: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  public static var propertyListWriteStream: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var propertyListWriteInvalid: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.8, iOS 6.0, *)
+  public static var xpcConnectionInterrupted: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.8, iOS 6.0, *)
+  public static var xpcConnectionInvalid: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.8, iOS 6.0, *)
+  public static var xpcConnectionReplyInvalid: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.9, iOS 7.0, *)
+  public static var ubiquitousFileUnavailable: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.9, iOS 7.0, *)
+  public static var ubiquitousFileNotUploadedDueToQuota: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.9, iOS 7.0, *)
+  public static var ubiquitousFileUbiquityServerNotAvailable: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var userActivityHandoffFailed: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var userActivityConnectionUnavailable: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var userActivityRemoteApplicationTimedOut: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var userActivityHandoffUserInfoTooLarge: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public static var coderReadCorrupt: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public static var coderValueNotFound: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var coderInvalidValue: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+}
+extension Foundation::CocoaError.Foundation::Code {
+  @available(*, deprecated, renamed: "fileNoSuchFile")
+  public static var fileNoSuchFileError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileLocking")
+  public static var fileLockingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadUnknown")
+  public static var fileReadUnknownError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadNoPermission")
+  public static var fileReadNoPermissionError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadInvalidFileName")
+  public static var fileReadInvalidFileNameError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadCorruptFile")
+  public static var fileReadCorruptFileError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadNoSuchFile")
+  public static var fileReadNoSuchFileError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadInapplicableStringEncoding")
+  public static var fileReadInapplicableStringEncodingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadUnsupportedScheme")
+  public static var fileReadUnsupportedSchemeError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "fileReadTooLarge")
+  public static var fileReadTooLargeError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "fileReadUnknownStringEncoding")
+  public static var fileReadUnknownStringEncodingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileWriteUnknown")
+  public static var fileWriteUnknownError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileWriteNoPermission")
+  public static var fileWriteNoPermissionError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileWriteInvalidFileName")
+  public static var fileWriteInvalidFileNameError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.7, iOS 5.0, *)
+  @available(*, deprecated, renamed: "fileWriteFileExists")
+  public static var fileWriteFileExistsError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileWriteInapplicableStringEncoding")
+  public static var fileWriteInapplicableStringEncodingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileWriteUnsupportedScheme")
+  public static var fileWriteUnsupportedSchemeError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileWriteOutOfSpace")
+  public static var fileWriteOutOfSpaceError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  @available(*, deprecated, renamed: "fileWriteVolumeReadOnly")
+  public static var fileWriteVolumeReadOnlyError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, *)
+  @available(iOS, unavailable)
+  @available(*, deprecated, renamed: "fileManagerUnmountUnknown")
+  public static var fileManagerUnmountUnknownError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, *)
+  @available(iOS, unavailable)
+  @available(*, deprecated, renamed: "fileManagerUnmountBusy")
+  public static var fileManagerUnmountBusyError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "keyValueValidation")
+  public static var keyValueValidationError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "formatting")
+  public static var formattingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "userCancelled")
+  public static var userCancelledError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.8, iOS 6.0, *)
+  @available(*, deprecated, renamed: "featureUnsupported")
+  public static var featureUnsupportedError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "executableNotLoadable")
+  public static var executableNotLoadableError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "executableArchitectureMismatch")
+  public static var executableArchitectureMismatchError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "executableRuntimeMismatch")
+  public static var executableRuntimeMismatchError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "executableLoad")
+  public static var executableLoadError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "executableLink")
+  public static var executableLinkError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  @available(*, deprecated, renamed: "propertyListReadCorrupt")
+  public static var propertyListReadCorruptError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  @available(*, deprecated, renamed: "propertyListReadUnknownVersion")
+  public static var propertyListReadUnknownVersionError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  @available(*, deprecated, renamed: "propertyListReadStream")
+  public static var propertyListReadStreamError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  @available(*, deprecated, renamed: "propertyListWriteStream")
+  public static var propertyListWriteStreamError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  @available(*, deprecated, renamed: "propertyListWriteInvalid")
+  public static var propertyListWriteInvalidError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.9, iOS 7.0, *)
+  @available(*, deprecated, renamed: "ubiquitousFileUnavailable")
+  public static var ubiquitousFileUnavailableError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.9, iOS 7.0, *)
+  @available(*, deprecated, renamed: "ubiquitousFileNotUploadedDueToQuota")
+  public static var ubiquitousFileNotUploadedDueToQuotaError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  @available(*, deprecated, renamed: "userActivityHandoffFailed")
+  public static var userActivityHandoffFailedError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  @available(*, deprecated, renamed: "userActivityConnectionUnavailable")
+  public static var userActivityConnectionUnavailableError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  @available(*, deprecated, renamed: "userActivityRemoteApplicationTimedOut")
+  public static var userActivityRemoteApplicationTimedOutError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  @available(*, deprecated, renamed: "userActivityHandoffUserInfoTooLarge")
+  public static var userActivityHandoffUserInfoTooLargeError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  @available(*, deprecated, renamed: "coderReadCorrupt")
+  public static var coderReadCorruptError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  @available(*, deprecated, renamed: "coderValueNotFound")
+  public static var coderValueNotFoundError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+}
+extension Foundation::CocoaError {
+  public static var fileNoSuchFile: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileLocking: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadUnknown: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadNoPermission: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadInvalidFileName: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadCorruptFile: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadNoSuchFile: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadInapplicableStringEncoding: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileReadUnsupportedScheme: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var fileReadTooLarge: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var fileReadUnknownStringEncoding: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileWriteUnknown: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileWriteNoPermission: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileWriteInvalidFileName: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.7, iOS 5.0, *)
+  public static var fileWriteFileExists: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileWriteInapplicableStringEncoding: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileWriteUnsupportedScheme: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var fileWriteOutOfSpace: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  public static var fileWriteVolumeReadOnly: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, *)
+  @available(iOS, unavailable)
+  public static var fileManagerUnmountUnknown: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, *)
+  @available(iOS, unavailable)
+  public static var fileManagerUnmountBusy: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var keyValueValidation: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var formatting: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var userCancelled: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.8, iOS 6.0, *)
+  public static var featureUnsupported: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var executableNotLoadable: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var executableArchitectureMismatch: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var executableRuntimeMismatch: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var executableLoad: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var executableLink: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  public static var propertyListReadCorrupt: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  public static var propertyListReadUnknownVersion: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  public static var propertyListReadStream: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  public static var propertyListWriteStream: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var propertyListWriteInvalid: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.8, iOS 6.0, *)
+  public static var xpcConnectionInterrupted: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.8, iOS 6.0, *)
+  public static var xpcConnectionInvalid: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.8, iOS 6.0, *)
+  public static var xpcConnectionReplyInvalid: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.9, iOS 7.0, *)
+  public static var ubiquitousFileUnavailable: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.9, iOS 7.0, *)
+  public static var ubiquitousFileNotUploadedDueToQuota: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.9, iOS 7.0, *)
+  public static var ubiquitousFileUbiquityServerNotAvailable: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var userActivityHandoffFailed: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var userActivityConnectionUnavailable: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var userActivityRemoteApplicationTimedOut: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var userActivityHandoffUserInfoTooLarge: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public static var coderReadCorrupt: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public static var coderValueNotFound: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  public static var coderInvalidValue: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+}
+extension Foundation::CocoaError {
+  @available(*, deprecated, renamed: "fileNoSuchFile")
+  public static var fileNoSuchFileError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileLocking")
+  public static var fileLockingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadUnknown")
+  public static var fileReadUnknownError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadNoPermission")
+  public static var fileReadNoPermissionError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadInvalidFileName")
+  public static var fileReadInvalidFileNameError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadCorruptFile")
+  public static var fileReadCorruptFileError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadNoSuchFile")
+  public static var fileReadNoSuchFileError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadInapplicableStringEncoding")
+  public static var fileReadInapplicableStringEncodingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileReadUnsupportedScheme")
+  public static var fileReadUnsupportedSchemeError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "fileReadTooLarge")
+  public static var fileReadTooLargeError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "fileReadUnknownStringEncoding")
+  public static var fileReadUnknownStringEncodingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileWriteUnknown")
+  public static var fileWriteUnknownError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileWriteNoPermission")
+  public static var fileWriteNoPermissionError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileWriteInvalidFileName")
+  public static var fileWriteInvalidFileNameError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.7, iOS 5.0, *)
+  @available(*, deprecated, renamed: "fileWriteFileExists")
+  public static var fileWriteFileExistsError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileWriteInapplicableStringEncoding")
+  public static var fileWriteInapplicableStringEncodingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileWriteUnsupportedScheme")
+  public static var fileWriteUnsupportedSchemeError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "fileWriteOutOfSpace")
+  public static var fileWriteOutOfSpaceError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  @available(*, deprecated, renamed: "fileWriteVolumeReadOnly")
+  public static var fileWriteVolumeReadOnlyError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, *)
+  @available(iOS, unavailable)
+  @available(*, deprecated, renamed: "fileManagerUnmountUnknown")
+  public static var fileManagerUnmountUnknownError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, *)
+  @available(iOS, unavailable)
+  @available(*, deprecated, renamed: "fileManagerUnmountBusy")
+  public static var fileManagerUnmountBusyError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "keyValueValidation")
+  public static var keyValueValidationError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "formatting")
+  public static var formattingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, deprecated, renamed: "userCancelled")
+  public static var userCancelledError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.8, iOS 6.0, *)
+  @available(*, deprecated, renamed: "featureUnsupported")
+  public static var featureUnsupportedError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "executableNotLoadable")
+  public static var executableNotLoadableError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "executableArchitectureMismatch")
+  public static var executableArchitectureMismatchError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "executableRuntimeMismatch")
+  public static var executableRuntimeMismatchError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "executableLoad")
+  public static var executableLoadError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  @available(*, deprecated, renamed: "executableLink")
+  public static var executableLinkError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  @available(*, deprecated, renamed: "propertyListReadCorrupt")
+  public static var propertyListReadCorruptError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  @available(*, deprecated, renamed: "propertyListReadUnknownVersion")
+  public static var propertyListReadUnknownVersionError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  @available(*, deprecated, renamed: "propertyListReadStream")
+  public static var propertyListReadStreamError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  @available(*, deprecated, renamed: "propertyListWriteStream")
+  public static var propertyListWriteStreamError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  @available(*, deprecated, renamed: "propertyListWriteInvalid")
+  public static var propertyListWriteInvalidError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.9, iOS 7.0, *)
+  @available(*, deprecated, renamed: "ubiquitousFileUnavailable")
+  public static var ubiquitousFileUnavailableError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.9, iOS 7.0, *)
+  @available(*, deprecated, renamed: "ubiquitousFileNotUploadedDueToQuota")
+  public static var ubiquitousFileNotUploadedDueToQuotaError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  @available(*, deprecated, renamed: "userActivityHandoffFailed")
+  public static var userActivityHandoffFailedError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  @available(*, deprecated, renamed: "userActivityConnectionUnavailable")
+  public static var userActivityConnectionUnavailableError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  @available(*, deprecated, renamed: "userActivityRemoteApplicationTimedOut")
+  public static var userActivityRemoteApplicationTimedOutError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  @available(*, deprecated, renamed: "userActivityHandoffUserInfoTooLarge")
+  public static var userActivityHandoffUserInfoTooLargeError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  @available(*, deprecated, renamed: "coderReadCorrupt")
+  public static var coderReadCorruptError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  @available(*, deprecated, renamed: "coderValueNotFound")
+  public static var coderValueNotFoundError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+}
+extension Foundation::CocoaError {
+  @available(macOS 10.11, iOS 9.0, *)
+  public var isCoderError: Swift::Bool {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public var isExecutableError: Swift::Bool {
+    get
+  }
+  public var isFileError: Swift::Bool {
+    get
+  }
+  public var isFormattingError: Swift::Bool {
+    get
+  }
+  @available(macOS 10.6, iOS 4.0, *)
+  public var isPropertyListError: Swift::Bool {
+    get
+  }
+  @available(macOS 10.9, iOS 7.0, *)
+  public var isUbiquitousFileError: Swift::Bool {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public var isUserActivityError: Swift::Bool {
+    get
+  }
+  public var isValidationError: Swift::Bool {
+    get
+  }
+  @available(macOS 10.8, iOS 6.0, *)
+  public var isXPCConnectionError: Swift::Bool {
+    get
+  }
+}
+extension Foundation::CocoaError.Foundation::Code {
+  @available(*, unavailable, renamed: "fileNoSuchFile")
+  public static var FileNoSuchFileError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileLocking")
+  public static var FileLockingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileReadUnknown")
+  public static var FileReadUnknownError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileReadNoPermission")
+  public static var FileReadNoPermissionError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileReadInvalidFileName")
+  public static var FileReadInvalidFileNameError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileReadCorruptFile")
+  public static var FileReadCorruptFileError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileReadNoSuchFile")
+  public static var FileReadNoSuchFileError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileReadInapplicableStringEncoding")
+  public static var FileReadInapplicableStringEncodingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileReadUnsupportedScheme")
+  public static var FileReadUnsupportedSchemeError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileReadTooLarge")
+  public static var FileReadTooLargeError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileReadUnknownStringEncoding")
+  public static var FileReadUnknownStringEncodingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileWriteUnknown")
+  public static var FileWriteUnknownError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileWriteNoPermission")
+  public static var FileWriteNoPermissionError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileWriteInvalidFileName")
+  public static var FileWriteInvalidFileNameError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileWriteFileExists")
+  public static var FileWriteFileExistsError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileWriteInapplicableStringEncoding")
+  public static var FileWriteInapplicableStringEncodingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileWriteUnsupportedScheme")
+  public static var FileWriteUnsupportedSchemeError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileWriteOutOfSpace")
+  public static var FileWriteOutOfSpaceError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileWriteVolumeReadOnly")
+  public static var FileWriteVolumeReadOnlyError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileManagerUnmountUnknown")
+  public static var FileManagerUnmountUnknownError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileManagerUnmountBusy")
+  public static var FileManagerUnmountBusyError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "keyValueValidation")
+  public static var KeyValueValidationError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "formatting")
+  public static var FormattingError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "userCancelled")
+  public static var UserCancelledError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "featureUnsupported")
+  public static var FeatureUnsupportedError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "executableNotLoadable")
+  public static var ExecutableNotLoadableError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "executableArchitectureMismatch")
+  public static var ExecutableArchitectureMismatchError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "executableRuntimeMismatch")
+  public static var ExecutableRuntimeMismatchError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "executableLoad")
+  public static var ExecutableLoadError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "executableLink")
+  public static var ExecutableLinkError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "propertyListReadCorrupt")
+  public static var PropertyListReadCorruptError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "propertyListReadUnknownVersion")
+  public static var PropertyListReadUnknownVersionError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "propertyListReadStream")
+  public static var PropertyListReadStreamError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "propertyListWriteStream")
+  public static var PropertyListWriteStreamError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "propertyListWriteInvalid")
+  public static var PropertyListWriteInvalidError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "xpcConnectionInterrupted")
+  public static var XPCConnectionInterrupted: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "xpcConnectionInvalid")
+  public static var XPCConnectionInvalid: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "xpcConnectionReplyInvalid")
+  public static var XPCConnectionReplyInvalid: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "ubiquitousFileUnavailable")
+  public static var UbiquitousFileUnavailableError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "ubiquitousFileNotUploadedDueToQuota")
+  public static var UbiquitousFileNotUploadedDueToQuotaError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "ubiquitousFileUbiquityServerNotAvailable")
+  public static var UbiquitousFileUbiquityServerNotAvailable: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "userActivityHandoffFailed")
+  public static var UserActivityHandoffFailedError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "userActivityConnectionUnavailable")
+  public static var UserActivityConnectionUnavailableError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "userActivityRemoteApplicationTimedOut")
+  public static var UserActivityRemoteApplicationTimedOutError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "userActivityHandoffUserInfoTooLarge")
+  public static var UserActivityHandoffUserInfoTooLargeError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "coderReadCorrupt")
+  public static var CoderReadCorruptError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "coderValueNotFound")
+  public static var CoderValueNotFoundError: Foundation::CocoaError.Foundation::Code {
+    get
+  }
+}
+public struct URLError : Foundation::_BridgedStoredNSError {
+  public let _nsError: Foundation::NSError
+  public init(_nsError error: Foundation::NSError)
+  public static var errorDomain: Swift::String {
+    get
+  }
+  public var hashValue: Swift::Int {
+    get
+  }
+  public struct Code : Swift::RawRepresentable, Swift::Hashable, Foundation::_ErrorCodeProtocol {
+    public typealias _ErrorType = Foundation::URLError
+    public let rawValue: Swift::Int
+    public init(rawValue: Swift::Int)
+    public typealias RawValue = Swift::Int
+  }
+}
+extension Foundation::URLError.Foundation::Code {
+  public static var unknown: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cancelled: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var badURL: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var timedOut: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var unsupportedURL: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotFindHost: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotConnectToHost: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var networkConnectionLost: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var dnsLookupFailed: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var httpTooManyRedirects: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var resourceUnavailable: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var notConnectedToInternet: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var redirectToNonExistentLocation: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var badServerResponse: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var userCancelledAuthentication: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var userAuthenticationRequired: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var zeroByteResource: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotDecodeRawData: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotDecodeContentData: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotParseResponse: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public static var appTransportSecurityRequiresSecureConnection: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var fileDoesNotExist: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var fileIsDirectory: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var noPermissionsToReadFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var dataLengthExceedsMaximum: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var secureConnectionFailed: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var serverCertificateHasBadDate: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var serverCertificateUntrusted: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var serverCertificateHasUnknownRoot: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var serverCertificateNotYetValid: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var clientCertificateRejected: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var clientCertificateRequired: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotLoadFromNetwork: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotCreateFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotOpenFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotCloseFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotWriteToFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotRemoveFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotMoveFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var downloadDecodingFailedMidStream: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var downloadDecodingFailedToComplete: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.7, iOS 3.0, *)
+  public static var internationalRoamingOff: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.7, iOS 3.0, *)
+  public static var callIsActive: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.7, iOS 3.0, *)
+  public static var dataNotAllowed: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.7, iOS 3.0, *)
+  public static var requestBodyStreamExhausted: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var backgroundSessionRequiresSharedContainer: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var backgroundSessionInUseByAnotherProcess: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var backgroundSessionWasDisconnected: Foundation::URLError.Foundation::Code {
+    get
+  }
+}
+extension Foundation::URLError {
+  @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+  public enum BackgroundTaskCancelledReason : Swift::Int {
+    case userForceQuitApplication
+    case backgroundUpdatesDisabled
+    case insufficientSystemResources
+    public init?(rawValue: Swift::Int)
+    @available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)
+    public typealias RawValue = Swift::Int
+    public var rawValue: Swift::Int {
+      get
+    }
+  }
+}
+extension Foundation::URLError {
+  @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+  public enum NetworkUnavailableReason : Swift::Int {
+    case cellular
+    case expensive
+    case constrained
+    public init?(rawValue: Swift::Int)
+    @available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)
+    public typealias RawValue = Swift::Int
+    public var rawValue: Swift::Int {
+      get
+    }
+  }
+}
+extension Foundation::URLError {
+  public var failingURL: Foundation::URL? {
+    get
+  }
+  public var failureURLString: Swift::String? {
+    get
+  }
+  public var failureURLPeerTrust: Security::SecTrust? {
+    get
+  }
+  @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+  public var backgroundTaskCancelledReason: Foundation::URLError.Foundation::BackgroundTaskCancelledReason? {
+    get
+  }
+  @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+  public var networkUnavailableReason: Foundation::URLError.Foundation::NetworkUnavailableReason? {
+    get
+  }
+  @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+  public var downloadTaskResumeData: Foundation::Data? {
+    get
+  }
+}
+extension Foundation::URLError {
+  public static var unknown: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cancelled: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var badURL: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var timedOut: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var unsupportedURL: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotFindHost: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotConnectToHost: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var networkConnectionLost: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var dnsLookupFailed: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var httpTooManyRedirects: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var resourceUnavailable: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var notConnectedToInternet: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var redirectToNonExistentLocation: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var badServerResponse: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var userCancelledAuthentication: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var userAuthenticationRequired: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var zeroByteResource: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotDecodeRawData: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotDecodeContentData: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotParseResponse: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.11, iOS 9.0, *)
+  public static var appTransportSecurityRequiresSecureConnection: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var fileDoesNotExist: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var fileIsDirectory: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var noPermissionsToReadFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.5, iOS 2.0, *)
+  public static var dataLengthExceedsMaximum: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var secureConnectionFailed: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var serverCertificateHasBadDate: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var serverCertificateUntrusted: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var serverCertificateHasUnknownRoot: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var serverCertificateNotYetValid: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var clientCertificateRejected: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var clientCertificateRequired: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotLoadFromNetwork: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotCreateFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotOpenFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotCloseFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotWriteToFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotRemoveFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var cannotMoveFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var downloadDecodingFailedMidStream: Foundation::URLError.Foundation::Code {
+    get
+  }
+  public static var downloadDecodingFailedToComplete: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.7, iOS 3.0, *)
+  public static var internationalRoamingOff: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.7, iOS 3.0, *)
+  public static var callIsActive: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.7, iOS 3.0, *)
+  public static var dataNotAllowed: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.7, iOS 3.0, *)
+  public static var requestBodyStreamExhausted: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var backgroundSessionRequiresSharedContainer: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var backgroundSessionInUseByAnotherProcess: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(macOS 10.10, iOS 8.0, *)
+  public static var backgroundSessionWasDisconnected: Foundation::URLError.Foundation::Code {
+    get
+  }
+}
+extension Foundation::URLError {
+  @available(*, unavailable, renamed: "unknown")
+  public static var Unknown: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "cancelled")
+  public static var Cancelled: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "badURL")
+  public static var BadURL: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "timedOut")
+  public static var TimedOut: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "unsupportedURL")
+  public static var UnsupportedURL: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "cannotFindHost")
+  public static var CannotFindHost: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "cannotConnectToHost")
+  public static var CannotConnectToHost: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "networkConnectionLost")
+  public static var NetworkConnectionLost: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "dnsLookupFailed")
+  public static var DNSLookupFailed: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "httpTooManyRedirects")
+  public static var HTTPTooManyRedirects: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "resourceUnavailable")
+  public static var ResourceUnavailable: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "notConnectedToInternet")
+  public static var NotConnectedToInternet: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "redirectToNonExistentLocation")
+  public static var RedirectToNonExistentLocation: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "badServerResponse")
+  public static var BadServerResponse: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "userCancelledAuthentication")
+  public static var UserCancelledAuthentication: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "userAuthenticationRequired")
+  public static var UserAuthenticationRequired: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "zeroByteResource")
+  public static var ZeroByteResource: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "cannotDecodeRawData")
+  public static var CannotDecodeRawData: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "cannotDecodeContentData")
+  public static var CannotDecodeContentData: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "cannotParseResponse")
+  public static var CannotParseResponse: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "appTransportSecurityRequiresSecureConnection")
+  public static var AppTransportSecurityRequiresSecureConnection: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileDoesNotExist")
+  public static var FileDoesNotExist: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "fileIsDirectory")
+  public static var FileIsDirectory: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "noPermissionsToReadFile")
+  public static var NoPermissionsToReadFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "dataLengthExceedsMaximum")
+  public static var DataLengthExceedsMaximum: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "secureConnectionFailed")
+  public static var SecureConnectionFailed: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "serverCertificateHasBadDate")
+  public static var ServerCertificateHasBadDate: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "serverCertificateUntrusted")
+  public static var ServerCertificateUntrusted: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "serverCertificateHasUnknownRoot")
+  public static var ServerCertificateHasUnknownRoot: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "serverCertificateNotYetValid")
+  public static var ServerCertificateNotYetValid: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "clientCertificateRejected")
+  public static var ClientCertificateRejected: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "clientCertificateRequired")
+  public static var ClientCertificateRequired: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "cannotLoadFromNetwork")
+  public static var CannotLoadFromNetwork: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "cannotCreateFile")
+  public static var CannotCreateFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "cannotOpenFile")
+  public static var CannotOpenFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "cannotCloseFile")
+  public static var CannotCloseFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "cannotWriteToFile")
+  public static var CannotWriteToFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "cannotRemoveFile")
+  public static var CannotRemoveFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "cannotMoveFile")
+  public static var CannotMoveFile: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "downloadDecodingFailedMidStream")
+  public static var DownloadDecodingFailedMidStream: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "downloadDecodingFailedToComplete")
+  public static var DownloadDecodingFailedToComplete: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "internationalRoamingOff")
+  public static var InternationalRoamingOff: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "callIsActive")
+  public static var CallIsActive: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "dataNotAllowed")
+  public static var DataNotAllowed: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "requestBodyStreamExhausted")
+  public static var RequestBodyStreamExhausted: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "backgroundSessionRequiresSharedContainer")
+  public static var BackgroundSessionRequiresSharedContainer: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "backgroundSessionInUseByAnotherProcess")
+  public static var BackgroundSessionInUseByAnotherProcess: Foundation::URLError.Foundation::Code {
+    get
+  }
+  @available(*, unavailable, renamed: "backgroundSessionWasDisconnected")
+  public static var BackgroundSessionWasDisconnected: Foundation::URLError.Foundation::Code {
+    get
+  }
+}
+public struct ErrorUserInfoKey : Swift::RawRepresentable, Swift::_SwiftNewtypeWrapper, Swift::Equatable, Swift::Hashable, Swift::_ObjectiveCBridgeable {
+  public typealias _ObjectiveCType = Foundation::NSString
+  public init(rawValue: Swift::String)
+  public var rawValue: Swift::String
+  public typealias RawValue = Swift::String
+}
+extension Foundation::ErrorUserInfoKey {
+  @available(*, deprecated, renamed: "NSUnderlyingErrorKey")
+  public static let underlyingErrorKey: Foundation::ErrorUserInfoKey
+  @available(*, deprecated, renamed: "NSLocalizedDescriptionKey")
+  public static let localizedDescriptionKey: Foundation::ErrorUserInfoKey
+  @available(*, deprecated, renamed: "NSLocalizedFailureReasonErrorKey")
+  public static let localizedFailureReasonErrorKey: Foundation::ErrorUserInfoKey
+  @available(*, deprecated, renamed: "NSLocalizedRecoverySuggestionErrorKey")
+  public static let localizedRecoverySuggestionErrorKey: Foundation::ErrorUserInfoKey
+  @available(*, deprecated, renamed: "NSLocalizedRecoveryOptionsErrorKey")
+  public static let localizedRecoveryOptionsErrorKey: Foundation::ErrorUserInfoKey
+  @available(*, deprecated, renamed: "NSRecoveryAttempterErrorKey")
+  public static let recoveryAttempterErrorKey: Foundation::ErrorUserInfoKey
+  @available(*, deprecated, renamed: "NSHelpAnchorErrorKey")
+  public static let helpAnchorErrorKey: Foundation::ErrorUserInfoKey
+  @available(*, deprecated, renamed: "NSStringEncodingErrorKey")
+  public static let stringEncodingErrorKey: Foundation::ErrorUserInfoKey
+  @available(*, deprecated, renamed: "NSURLErrorKey")
+  public static let NSURLErrorKey: Foundation::ErrorUserInfoKey
+  @available(*, deprecated, renamed: "NSFilePathErrorKey")
+  public static let filePathErrorKey: Foundation::ErrorUserInfoKey
+}
+extension Foundation::_NSRange : Swift::Hashable {
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: Foundation::NSRange, rhs: Foundation::NSRange) -> Swift::Bool
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::_NSRange : Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible {
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+}
+extension Foundation::_NSRange {
+  public init?(_ string: __shared Swift::String)
+}
+extension Foundation::_NSRange {
+  public var lowerBound: Swift::Int {
+    get
+  }
+  public var upperBound: Swift::Int {
+    get
+  }
+  public func contains(_ index: Swift::Int) -> Swift::Bool
+  public mutating func formUnion(_ other: Foundation::NSRange)
+  public func union(_ other: Foundation::NSRange) -> Foundation::NSRange
+  public func intersection(_ other: Foundation::NSRange) -> Foundation::NSRange?
+}
+extension Foundation::_NSRange {
+  public init<R>(_ region: R) where R : Swift::RangeExpression, R.Bound : Swift::FixedWidthInteger
+  public init<R, S>(_ region: R, in target: S) where R : Swift::RangeExpression, S : Swift::StringProtocol, R.Bound == Swift::String.Swift::Index
+  @available(swift, deprecated: 4, renamed: "Range.init(_:)")
+  public func toRange() -> Swift::Range<Swift::Int>?
+}
+extension Swift::Range where Bound : Swift::BinaryInteger {
+  public init?(_ range: Foundation::NSRange)
+}
+extension Swift::Range where Bound == Swift::Int {
+  public init?(_ range: Foundation::NSRange)
+}
+extension Swift::Range where Bound == Swift::String.Swift::Index {
+  public init?(_ range: Foundation::NSRange, in string: __shared Swift::String)
+  @available(macOS 10.15, iOS 13, tvOS 13, watchOS 6, *)
+  public init?<S>(_ range: Foundation::NSRange, in string: __shared S) where S : Swift::StringProtocol
+}
+extension Foundation::_NSRange : Swift::CustomReflectable {
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension Foundation::_NSRange : Swift::_CustomPlaygroundQuickLookable {
+  @available(*, deprecated, message: "NSRange.customPlaygroundQuickLook will be removed in a future Swift version")
+  public var customPlaygroundQuickLook: Swift::PlaygroundQuickLook {
+    get
+  }
+}
+extension Foundation::_NSRange : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+public var kCFStringEncodingASCII: CoreFoundation::CFStringEncoding {
+  get
+}
+extension Swift::String {
+  public struct Encoding : Swift::RawRepresentable {
+    public var rawValue: Swift::UInt
+    public init(rawValue: Swift::UInt)
+    public static let ascii: Swift::String.Foundation::Encoding
+    public static let nextstep: Swift::String.Foundation::Encoding
+    public static let japaneseEUC: Swift::String.Foundation::Encoding
+    public static let utf8: Swift::String.Foundation::Encoding
+    public static let isoLatin1: Swift::String.Foundation::Encoding
+    public static let symbol: Swift::String.Foundation::Encoding
+    public static let nonLossyASCII: Swift::String.Foundation::Encoding
+    public static let shiftJIS: Swift::String.Foundation::Encoding
+    public static let isoLatin2: Swift::String.Foundation::Encoding
+    public static let unicode: Swift::String.Foundation::Encoding
+    public static let windowsCP1251: Swift::String.Foundation::Encoding
+    public static let windowsCP1252: Swift::String.Foundation::Encoding
+    public static let windowsCP1253: Swift::String.Foundation::Encoding
+    public static let windowsCP1254: Swift::String.Foundation::Encoding
+    public static let windowsCP1250: Swift::String.Foundation::Encoding
+    public static let iso2022JP: Swift::String.Foundation::Encoding
+    public static let macOSRoman: Swift::String.Foundation::Encoding
+    public static let utf16: Swift::String.Foundation::Encoding
+    public static let utf16BigEndian: Swift::String.Foundation::Encoding
+    public static let utf16LittleEndian: Swift::String.Foundation::Encoding
+    public static let utf32: Swift::String.Foundation::Encoding
+    public static let utf32BigEndian: Swift::String.Foundation::Encoding
+    public static let utf32LittleEndian: Swift::String.Foundation::Encoding
+    public typealias RawValue = Swift::UInt
+  }
+  public typealias EncodingConversionOptions = Foundation::NSString.Foundation::EncodingConversionOptions
+  public typealias EnumerationOptions = Foundation::NSString.Foundation::EnumerationOptions
+  public typealias CompareOptions = Foundation::NSString.Foundation::CompareOptions
+}
+extension Swift::String.Foundation::Encoding : Swift::Hashable {
+  public var hashValue: Swift::Int {
+    get
+  }
+  @_alwaysEmitIntoClient public func hash(into hasher: inout Swift::Hasher) {
+         
+         
+         
+         
+         
+         
+         
+         
+         
+        hasher.combine(rawValue)
+    }
+  public static func == (lhs: Swift::String.Foundation::Encoding, rhs: Swift::String.Foundation::Encoding) -> Swift::Bool
+}
+extension Swift::String.Foundation::Encoding : Swift::CustomStringConvertible {
+  public var description: Swift::String {
+    get
+  }
+}
+@available(*, unavailable, renamed: "String.Encoding")
+public typealias NSStringEncoding = Swift::UInt
+@available(*, unavailable, renamed: "String.Encoding.ascii")
+public var NSASCIIStringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.nextstep")
+public var NSNEXTSTEPStringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.japaneseEUC")
+public var NSJapaneseEUCStringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.utf8")
+public var NSUTF8StringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.isoLatin1")
+public var NSISOLatin1StringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.symbol")
+public var NSSymbolStringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.nonLossyASCII")
+public var NSNonLossyASCIIStringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.shiftJIS")
+public var NSShiftJISStringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.isoLatin2")
+public var NSISOLatin2StringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.unicode")
+public var NSUnicodeStringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.windowsCP1251")
+public var NSWindowsCP1251StringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.windowsCP1252")
+public var NSWindowsCP1252StringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.windowsCP1253")
+public var NSWindowsCP1253StringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.windowsCP1254")
+public var NSWindowsCP1254StringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.windowsCP1250")
+public var NSWindowsCP1250StringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.iso2022JP")
+public var NSISO2022JPStringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.macOSRoman")
+public var NSMacOSRomanStringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.utf16")
+public var NSUTF16StringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.utf16BigEndian")
+public var NSUTF16BigEndianStringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.utf16LittleEndian")
+public var NSUTF16LittleEndianStringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.utf32")
+public var NSUTF32StringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.utf32BigEndian")
+public var NSUTF32BigEndianStringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+@available(*, unavailable, renamed: "String.Encoding.utf32LittleEndian")
+public var NSUTF32LittleEndianStringEncoding: Swift::String.Foundation::Encoding {
+  get
+}
+public struct Notification : Foundation::ReferenceConvertible, Swift::Equatable, Swift::Hashable {
+  public typealias ReferenceType = Foundation::NSNotification
+  public var name: Foundation::Notification.Foundation::Name
+  public var object: Any?
+  public var userInfo: [Swift::AnyHashable : Any]?
+  public init(name: Foundation::Notification.Foundation::Name, object: Any? = nil, userInfo: [Swift::AnyHashable : Any]? = nil)
+  public func hash(into hasher: inout Swift::Hasher)
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public typealias Name = Foundation::NSNotification.Foundation::Name
+  public static func == (lhs: Foundation::Notification, rhs: Foundation::Notification) -> Swift::Bool
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::Notification : Swift::CustomReflectable {
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension Foundation::Notification : Swift::_ObjectiveCBridgeable {
+  public static func _getObjectiveCType() -> any Any.Type
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSNotification
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSNotification, result: inout Foundation::Notification?)
+  public static func _conditionallyBridgeFromObjectiveC(_ x: Foundation::NSNotification, result: inout Foundation::Notification?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSNotification?) -> Foundation::Notification
+  public typealias _ObjectiveCType = Foundation::NSNotification
+}
+extension Foundation::NSNotification : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Swift::UnsafeRawBufferPointer : Foundation::DataProtocol {
+  public var regions: Swift::CollectionOfOne<Swift::UnsafeRawBufferPointer> {
+    get
+  }
+  public typealias Regions = Swift::CollectionOfOne<Swift::UnsafeRawBufferPointer>
+}
+extension Swift::UnsafeBufferPointer : Foundation::DataProtocol where Element == Swift::UInt8 {
+  public var regions: Swift::CollectionOfOne<Swift::UnsafeBufferPointer<Swift::UInt8>> {
+    get
+  }
+  public typealias Regions = Swift::CollectionOfOne<Swift::UnsafeBufferPointer<Swift::UInt8>>
+}
+public protocol ReferenceConvertible : Swift::CustomDebugStringConvertible, Swift::CustomStringConvertible, Swift::Hashable, Swift::_ObjectiveCBridgeable {
+  associatedtype ReferenceType : ObjectiveC::NSObject, Foundation::NSCopying
 }
 public struct URL : Swift::Hashable, Swift::Equatable, Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible {
   public typealias ReferenceType = Foundation::NSURL
@@ -140,3 +3952,160 @@ extension Foundation::URL : Swift::_ObjectiveCBridgeable {
   @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSURL?) -> Foundation::URL
   public typealias _ObjectiveCType = Foundation::NSURL
 }
+@available(*, deprecated, message: "Please use the struct type URLRequest")
+public typealias MutableURLRequest = Foundation::NSMutableURLRequest
+public struct URLRequest : Foundation::ReferenceConvertible, Swift::Equatable, Swift::Hashable {
+  public typealias ReferenceType = Foundation::NSURLRequest
+  public typealias CachePolicy = Foundation::NSURLRequest.Foundation::CachePolicy
+  public typealias NetworkServiceType = Foundation::NSURLRequest.Foundation::NetworkServiceType
+  public init(url: Foundation::URL, cachePolicy: Foundation::URLRequest.Foundation::CachePolicy = .useProtocolCachePolicy, timeoutInterval: Foundation::TimeInterval = 60.0)
+  public var url: Foundation::URL? {
+    get
+    set
+  }
+  public var cachePolicy: Foundation::URLRequest.Foundation::CachePolicy {
+    get
+    set
+  }
+  public var timeoutInterval: Foundation::TimeInterval {
+    get
+    set
+  }
+  public var mainDocumentURL: Foundation::URL? {
+    get
+    set
+  }
+  @available(macOS 10.7, iOS 4.0, *)
+  public var networkServiceType: Foundation::URLRequest.Foundation::NetworkServiceType {
+    get
+    set
+  }
+  @available(macOS 10.8, iOS 6.0, *)
+  public var allowsCellularAccess: Swift::Bool {
+    get
+    set
+  }
+  @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+  public var allowsExpensiveNetworkAccess: Swift::Bool {
+    get
+    set
+  }
+  @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+  public var allowsConstrainedNetworkAccess: Swift::Bool {
+    get
+    set
+  }
+  public var httpMethod: Swift::String? {
+    get
+    set
+  }
+  public var allHTTPHeaderFields: [Swift::String : Swift::String]? {
+    get
+    set
+  }
+  public func value(forHTTPHeaderField field: Swift::String) -> Swift::String?
+  public mutating func setValue(_ value: Swift::String?, forHTTPHeaderField field: Swift::String)
+  public mutating func addValue(_ value: Swift::String, forHTTPHeaderField field: Swift::String)
+  public var httpBody: Foundation::Data? {
+    get
+    set
+  }
+  public var httpBodyStream: Foundation::InputStream? {
+    get
+    set
+  }
+  public var httpShouldHandleCookies: Swift::Bool {
+    get
+    set
+  }
+  @available(macOS 10.7, iOS 4.0, *)
+  public var httpShouldUsePipelining: Swift::Bool {
+    get
+    set
+  }
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: Foundation::URLRequest, rhs: Foundation::URLRequest) -> Swift::Bool
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::URLRequest : Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible, Swift::CustomReflectable {
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension Foundation::URLRequest : Swift::_ObjectiveCBridgeable {
+  public static func _getObjectiveCType() -> any Any.Type
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSURLRequest
+  public static func _forceBridgeFromObjectiveC(_ input: Foundation::NSURLRequest, result: inout Foundation::URLRequest?)
+  public static func _conditionallyBridgeFromObjectiveC(_ input: Foundation::NSURLRequest, result: inout Foundation::URLRequest?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSURLRequest?) -> Foundation::URLRequest
+  public typealias _ObjectiveCType = Foundation::NSURLRequest
+}
+extension Foundation::NSURLRequest : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+@available(macOS 10.8, iOS 6.0, *)
+public struct UUID : Foundation::ReferenceConvertible, Swift::Hashable, Swift::Equatable, Swift::CustomStringConvertible {
+  public typealias ReferenceType = Foundation::NSUUID
+  public var uuid: (Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8, Swift::UInt8) {
+    get
+  }
+  public init()
+  public init?(uuidString string: __shared Swift::String)
+  public init(uuid: _c_uuid_uuid::uuid_t)
+  public var uuidString: Swift::String {
+    get
+  }
+  public func hash(into hasher: inout Swift::Hasher)
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public static func == (lhs: Foundation::UUID, rhs: Foundation::UUID) -> Swift::Bool
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::UUID : Swift::CustomReflectable {
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension Foundation::UUID : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSUUID
+  public static func _forceBridgeFromObjectiveC(_ x: Foundation::NSUUID, result: inout Foundation::UUID?)
+  public static func _conditionallyBridgeFromObjectiveC(_ input: Foundation::NSUUID, result: inout Foundation::UUID?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSUUID?) -> Foundation::UUID
+  @available(macOS 10.8, iOS 6.0, *)
+  public typealias _ObjectiveCType = Foundation::NSUUID
+}
+extension Foundation::NSUUID : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Foundation::UUID : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+extension Foundation::Data.Foundation::InlineData : Swift::Sendable {}
+extension Foundation::Data.Foundation::InlineData : Swift::BitwiseCopyable {}
+@available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+extension Foundation::URLError.Foundation::BackgroundTaskCancelledReason : Swift::Equatable {}
+@available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+extension Foundation::URLError.Foundation::BackgroundTaskCancelledReason : Swift::Hashable {}
+@available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+extension Foundation::URLError.Foundation::BackgroundTaskCancelledReason : Swift::RawRepresentable {}
+@available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+extension Foundation::URLError.Foundation::NetworkUnavailableReason : Swift::Equatable {}
+@available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+extension Foundation::URLError.Foundation::NetworkUnavailableReason : Swift::Hashable {}
+@available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+extension Foundation::URLError.Foundation::NetworkUnavailableReason : Swift::RawRepresentable {}

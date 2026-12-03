@@ -70,7 +70,7 @@ OVERLAY_LINKS = {
     "Dispatch": ["-lobjc", "-lswiftObjectiveC"],
     "os": ["-lobjc", "-lswiftObjectiveC"],
     "Foundation": ["-lobjc", "-framework", "Foundation", "-lswiftObjectiveC",
-                   "-lswiftCoreFoundation"],
+                   "-lswiftCoreFoundation", "-lswiftDispatch"],
     "UIKit": ["-lobjc", "-framework", "Foundation", "-framework", "UIKit",
               "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],
 }

@@ -1,19 +1,464 @@
 # Swift import rules for Foundation (written for cerise).
-# SwiftBridge makes the importer present these classes as Swift's own
-# value types, through the Foundation overlay's _ObjectiveCBridgeable
-# conformances (swift/overlays/Foundation/Bridging.swift).
+#
+# Classes, protocols and types take the Swift names they have on iOS
+# (Thread for NSThread, URLSession.ResponseDisposition for
+# NSURLSessionResponseDisposition, ...), from Apple's Foundation reference
+# documentation. SwiftBridge makes the importer present a class as one of the
+# Foundation overlay's value types (swift/overlays/Foundation), through its
+# _ObjectiveCBridgeable conformance.
 ---
 Name: Foundation
 Classes:
-- Name: NSString
-  SwiftBridge: Swift.String
 - Name: NSArray
   SwiftBridge: Swift.Array
-- Name: NSDictionary
-  SwiftBridge: Swift.Dictionary
-- Name: NSSet
-  SwiftBridge: Swift.Set
+- Name: NSBlockOperation
+  SwiftName: BlockOperation
 - Name: NSBundle
   SwiftName: Bundle
+- Name: NSByteCountFormatter
+  SwiftName: ByteCountFormatter
+- Name: NSCachedURLResponse
+  SwiftName: CachedURLResponse
+- Name: NSData
+  SwiftBridge: Foundation.Data
+  Methods:
+  - Selector: 'enumerateByteRangesUsingBlock:'
+    MethodKind: Instance
+    SwiftName: enumerateBytes(_:)
+  - Selector: 'rangeOfData:options:range:'
+    MethodKind: Instance
+    SwiftName: range(of:options:in:)
+  - Selector: 'initWithBase64EncodedString:options:'
+    MethodKind: Instance
+    SwiftName: init(base64Encoded:options:)
+  - Selector: 'initWithBase64EncodedData:options:'
+    MethodKind: Instance
+    SwiftName: init(base64Encoded:options:)
+- Name: NSCharacterSet
+  Properties:
+  - Name: controlCharacterSet
+    PropertyKind: Class
+    SwiftName: controlCharacters
+  - Name: whitespaceCharacterSet
+    PropertyKind: Class
+    SwiftName: whitespaces
+  - Name: whitespaceAndNewlineCharacterSet
+    PropertyKind: Class
+    SwiftName: whitespacesAndNewlines
+  - Name: decimalDigitCharacterSet
+    PropertyKind: Class
+    SwiftName: decimalDigits
+  - Name: letterCharacterSet
+    PropertyKind: Class
+    SwiftName: letters
+  - Name: lowercaseLetterCharacterSet
+    PropertyKind: Class
+    SwiftName: lowercaseLetters
+  - Name: uppercaseLetterCharacterSet
+    PropertyKind: Class
+    SwiftName: uppercaseLetters
+  - Name: nonBaseCharacterSet
+    PropertyKind: Class
+    SwiftName: nonBaseCharacters
+  - Name: alphanumericCharacterSet
+    PropertyKind: Class
+    SwiftName: alphanumerics
+  - Name: decomposableCharacterSet
+    PropertyKind: Class
+    SwiftName: decomposables
+  - Name: illegalCharacterSet
+    PropertyKind: Class
+    SwiftName: illegalCharacters
+  - Name: punctuationCharacterSet
+    PropertyKind: Class
+    SwiftName: punctuationCharacters
+  - Name: capitalizedLetterCharacterSet
+    PropertyKind: Class
+    SwiftName: capitalizedLetters
+  - Name: symbolCharacterSet
+    PropertyKind: Class
+    SwiftName: symbols
+  - Name: newlineCharacterSet
+    PropertyKind: Class
+    SwiftName: newlines
+  - Name: URLUserAllowedCharacterSet
+    PropertyKind: Class
+    SwiftName: urlUserAllowed
+  - Name: URLPasswordAllowedCharacterSet
+    PropertyKind: Class
+    SwiftName: urlPasswordAllowed
+  - Name: URLHostAllowedCharacterSet
+    PropertyKind: Class
+    SwiftName: urlHostAllowed
+  - Name: URLPathAllowedCharacterSet
+    PropertyKind: Class
+    SwiftName: urlPathAllowed
+  - Name: URLQueryAllowedCharacterSet
+    PropertyKind: Class
+    SwiftName: urlQueryAllowed
+  - Name: URLFragmentAllowedCharacterSet
+    PropertyKind: Class
+    SwiftName: urlFragmentAllowed
+- Name: NSDate
+  SwiftBridge: Foundation.Date
+  Methods:
+  - Selector: 'descriptionWithLocale:'
+    MethodKind: Instance
+    SwiftName: description(with:)
+- Name: NSDateFormatter
+  SwiftName: DateFormatter
+- Name: NSDictionary
+  SwiftBridge: Swift.Dictionary
+- Name: NSDirectoryEnumerator
+  SwiftName: FileManager.DirectoryEnumerator
+- Name: NSError
+  Methods:
+  - Selector: 'setUserInfoValueProviderForDomain:provider:'
+    MethodKind: Class
+    SwiftName: setUserInfoValueProvider(forDomain:provider:)
+  - Selector: 'userInfoValueProviderForDomain:'
+    MethodKind: Class
+    SwiftName: userInfoValueProvider(forDomain:)
+- Name: NSFileHandle
+  SwiftName: FileHandle
+- Name: NSFileManager
+  SwiftName: FileManager
+- Name: NSFormatter
+  SwiftName: Formatter
+- Name: NSHTTPCookie
+  SwiftName: HTTPCookie
+- Name: NSHTTPCookieStorage
+  SwiftName: HTTPCookieStorage
+- Name: NSHTTPURLResponse
+  SwiftName: HTTPURLResponse
+- Name: NSISO8601DateFormatter
+  SwiftName: ISO8601DateFormatter
+- Name: NSInputStream
+  SwiftName: InputStream
+- Name: NSJSONSerialization
+  SwiftName: JSONSerialization
+- Name: NSLocale
+  SwiftBridge: Foundation.Locale
+- Name: NSNotification
+  SwiftBridge: Foundation.Notification
+- Name: NSNotificationCenter
+  SwiftName: NotificationCenter
+  Methods:
+  - Selector: 'postNotificationName:object:'
+    MethodKind: Instance
+    SwiftName: post(name:object:)
+  - Selector: 'postNotificationName:object:userInfo:'
+    MethodKind: Instance
+    SwiftName: post(name:object:userInfo:)
+  - Selector: 'addObserverForName:object:queue:usingBlock:'
+    MethodKind: Instance
+    SwiftName: addObserver(forName:object:queue:using:)
+- Name: NSNumber
+  Properties:
+  - Name: charValue
+    PropertyKind: Instance
+    SwiftName: int8Value
+  - Name: unsignedCharValue
+    PropertyKind: Instance
+    SwiftName: uint8Value
+  - Name: shortValue
+    PropertyKind: Instance
+    SwiftName: int16Value
+  - Name: unsignedShortValue
+    PropertyKind: Instance
+    SwiftName: uint16Value
+  - Name: intValue
+    PropertyKind: Instance
+    SwiftName: int32Value
+  - Name: unsignedIntValue
+    PropertyKind: Instance
+    SwiftName: uint32Value
+  - Name: longLongValue
+    PropertyKind: Instance
+    SwiftName: int64Value
+  - Name: unsignedLongLongValue
+    PropertyKind: Instance
+    SwiftName: uint64Value
+  - Name: integerValue
+    PropertyKind: Instance
+    SwiftName: intValue
+  - Name: unsignedIntegerValue
+    PropertyKind: Instance
+    SwiftName: uintValue
+- Name: NSNumberFormatter
+  SwiftName: NumberFormatter
+- Name: NSOperation
+  SwiftName: Operation
+- Name: NSOperationQueue
+  SwiftName: OperationQueue
+- Name: NSOutputStream
+  SwiftName: OutputStream
+- Name: NSProcessInfo
+  SwiftName: ProcessInfo
+- Name: NSProgress
+  SwiftName: Progress
+- Name: NSPropertyListSerialization
+  SwiftName: PropertyListSerialization
+- Name: NSRunLoop
+  SwiftName: RunLoop
+- Name: NSScanner
+  SwiftName: Scanner
+  Methods:
+  - Selector: 'scanInt:'
+    MethodKind: Instance
+    SwiftName: scanInt32(_:)
+  - Selector: 'scanInteger:'
+    MethodKind: Instance
+    SwiftName: scanInt(_:)
+  - Selector: 'scanLongLong:'
+    MethodKind: Instance
+    SwiftName: scanInt64(_:)
+  - Selector: 'scanUnsignedLongLong:'
+    MethodKind: Instance
+    SwiftName: scanUnsignedLongLong(_:)
+  - Selector: 'scanHexInt:'
+    MethodKind: Instance
+    SwiftName: scanHexInt32(_:)
+  - Selector: 'scanHexLongLong:'
+    MethodKind: Instance
+    SwiftName: scanHexInt64(_:)
+- Name: NSSet
+  SwiftBridge: Swift.Set
+- Name: NSStream
+  SwiftName: Stream
+- Name: NSString
+  SwiftBridge: Swift.String
+  Methods:
+  - Selector: 'localizedNameOfStringEncoding:'
+    MethodKind: Class
+    SwiftName: localizedName(of:)
+- Name: NSThread
+  SwiftName: Thread
+- Name: NSTimer
+  SwiftName: Timer
 - Name: NSURL
   SwiftBridge: Foundation.URL
+- Name: NSURLAuthenticationChallenge
+  SwiftName: URLAuthenticationChallenge
+- Name: NSURLCache
+  SwiftName: URLCache
+- Name: NSURLCredential
+  SwiftName: URLCredential
+- Name: NSURLProtectionSpace
+  SwiftName: URLProtectionSpace
+- Name: NSURLProtocol
+  SwiftName: URLProtocol
+- Name: NSURLRequest
+  SwiftBridge: Foundation.URLRequest
+- Name: NSURLResponse
+  SwiftName: URLResponse
+- Name: NSURLSession
+  SwiftName: URLSession
+- Name: NSURLSessionConfiguration
+  SwiftName: URLSessionConfiguration
+- Name: NSURLSessionDataTask
+  SwiftName: URLSessionDataTask
+- Name: NSURLSessionDownloadTask
+  SwiftName: URLSessionDownloadTask
+- Name: NSURLSessionStreamTask
+  SwiftName: URLSessionStreamTask
+- Name: NSURLSessionTask
+  SwiftName: URLSessionTask
+- Name: NSURLSessionTaskMetrics
+  SwiftName: URLSessionTaskMetrics
+- Name: NSURLSessionUploadTask
+  SwiftName: URLSessionUploadTask
+- Name: NSURLSessionWebSocketTask
+  SwiftName: URLSessionWebSocketTask
+- Name: NSUUID
+  SwiftBridge: Foundation.UUID
+- Name: NSUndoManager
+  SwiftName: UndoManager
+- Name: NSUserDefaults
+  SwiftName: UserDefaults
+Protocols:
+- Name: NSFileManagerDelegate
+  SwiftName: FileManagerDelegate
+- Name: NSProgressReporting
+  SwiftName: ProgressReporting
+- Name: NSStreamDelegate
+  SwiftName: StreamDelegate
+- Name: NSURLAuthenticationChallengeSender
+  SwiftName: URLAuthenticationChallengeSender
+- Name: NSURLProtocolClient
+  SwiftName: URLProtocolClient
+- Name: NSURLSessionDataDelegate
+  SwiftName: URLSessionDataDelegate
+- Name: NSURLSessionDelegate
+  SwiftName: URLSessionDelegate
+- Name: NSURLSessionDownloadDelegate
+  SwiftName: URLSessionDownloadDelegate
+- Name: NSURLSessionStreamDelegate
+  SwiftName: URLSessionStreamDelegate
+- Name: NSURLSessionTaskDelegate
+  SwiftName: URLSessionTaskDelegate
+- Name: NSURLSessionWebSocketDelegate
+  SwiftName: URLSessionWebSocketDelegate
+Tags:
+- Name: NSActivityOptions
+  SwiftName: ProcessInfo.ActivityOptions
+- Name: NSAttributedStringEnumerationOptions
+  SwiftName: NSAttributedString.EnumerationOptions
+- Name: NSByteCountFormatterCountStyle
+  SwiftName: ByteCountFormatter.CountStyle
+- Name: NSByteCountFormatterUnits
+  SwiftName: ByteCountFormatter.Units
+- Name: NSCalculationError
+  SwiftName: NSDecimalNumber.CalculationError
+- Name: NSCalendarOptions
+  SwiftName: NSCalendar.Options
+- Name: NSCalendarUnit
+  SwiftName: NSCalendar.Unit
+- Name: NSComparisonResult
+  SwiftName: ComparisonResult
+- Name: NSDataBase64DecodingOptions
+  SwiftName: NSData.Base64DecodingOptions
+- Name: NSDataBase64EncodingOptions
+  SwiftName: NSData.Base64EncodingOptions
+- Name: NSDataReadingOptions
+  SwiftName: NSData.ReadingOptions
+- Name: NSDataSearchOptions
+  SwiftName: NSData.SearchOptions
+- Name: NSDataWritingOptions
+  SwiftName: NSData.WritingOptions
+- Name: NSDateFormatterBehavior
+  SwiftName: DateFormatter.Behavior
+- Name: NSDateFormatterStyle
+  SwiftName: DateFormatter.Style
+- Name: NSDecodingFailurePolicy
+  SwiftName: NSCoder.DecodingFailurePolicy
+- Name: NSDirectoryEnumerationOptions
+  SwiftName: FileManager.DirectoryEnumerationOptions
+- Name: NSFileManagerItemReplacementOptions
+  SwiftName: FileManager.ItemReplacementOptions
+- Name: NSFormattingContext
+  SwiftName: Formatter.Context
+- Name: NSFormattingUnitStyle
+  SwiftName: Formatter.UnitStyle
+- Name: NSHTTPCookieAcceptPolicy
+  SwiftName: HTTPCookie.AcceptPolicy
+- Name: NSISO8601DateFormatOptions
+  SwiftName: ISO8601DateFormatter.Options
+- Name: NSLocaleLanguageDirection
+  SwiftName: NSLocale.LanguageDirection
+- Name: NSJSONReadingOptions
+  SwiftName: JSONSerialization.ReadingOptions
+- Name: NSJSONWritingOptions
+  SwiftName: JSONSerialization.WritingOptions
+- Name: NSMatchingFlags
+  SwiftName: NSRegularExpression.MatchingFlags
+- Name: NSMatchingOptions
+  SwiftName: NSRegularExpression.MatchingOptions
+- Name: NSNumberFormatterRoundingMode
+  SwiftName: NumberFormatter.RoundingMode
+- Name: NSNumberFormatterStyle
+  SwiftName: NumberFormatter.Style
+- Name: NSOperationQueuePriority
+  SwiftName: Operation.QueuePriority
+- Name: NSPointerFunctionsOptions
+  SwiftName: NSPointerFunctions.Options
+- Name: NSProcessInfoThermalState
+  SwiftName: ProcessInfo.ThermalState
+- Name: NSPropertyListFormat
+  SwiftName: PropertyListSerialization.PropertyListFormat
+- Name: NSPropertyListMutabilityOptions
+  SwiftName: PropertyListSerialization.MutabilityOptions
+- Name: NSQualityOfService
+  SwiftName: QualityOfService
+- Name: NSRegularExpressionOptions
+  SwiftName: NSRegularExpression.Options
+- Name: NSRoundingMode
+  SwiftName: NSDecimalNumber.RoundingMode
+- Name: NSSearchPathDirectory
+  SwiftName: FileManager.SearchPathDirectory
+- Name: NSSearchPathDomainMask
+  SwiftName: FileManager.SearchPathDomainMask
+- Name: NSStreamEvent
+  SwiftName: Stream.Event
+- Name: NSStreamStatus
+  SwiftName: Stream.Status
+- Name: NSStringCompareOptions
+  SwiftName: NSString.CompareOptions
+- Name: NSStringEncodingConversionOptions
+  SwiftName: NSString.EncodingConversionOptions
+- Name: NSStringEnumerationOptions
+  SwiftName: NSString.EnumerationOptions
+- Name: NSTextCheckingType
+  SwiftName: NSTextCheckingResult.CheckingType
+- Name: NSTimeZoneNameStyle
+  SwiftName: NSTimeZone.NameStyle
+- Name: NSURLCacheStoragePolicy
+  SwiftName: URLCache.StoragePolicy
+- Name: NSURLCredentialPersistence
+  SwiftName: URLCredential.Persistence
+- Name: NSURLRequestAttribution
+  SwiftName: NSURLRequest.Attribution
+- Name: NSURLRequestCachePolicy
+  SwiftName: NSURLRequest.CachePolicy
+- Name: NSURLRequestNetworkServiceType
+  SwiftName: NSURLRequest.NetworkServiceType
+- Name: NSURLSessionAuthChallengeDisposition
+  SwiftName: URLSession.AuthChallengeDisposition
+- Name: NSURLSessionDelayedRequestDisposition
+  SwiftName: URLSession.DelayedRequestDisposition
+- Name: NSURLSessionMultipathServiceType
+  SwiftName: URLSessionConfiguration.MultipathServiceType
+- Name: NSURLSessionResponseDisposition
+  SwiftName: URLSession.ResponseDisposition
+- Name: NSURLSessionTaskState
+  SwiftName: URLSessionTask.State
+- Name: NSURLSessionWebSocketCloseCode
+  SwiftName: URLSessionWebSocketTask.CloseCode
+- Name: NSVolumeEnumerationOptions
+  SwiftName: FileManager.VolumeEnumerationOptions
+Enumerators:
+- Name: NSDateFormatterNoStyle
+  SwiftName: none
+- Name: NSDateFormatterShortStyle
+  SwiftName: short
+- Name: NSDateFormatterMediumStyle
+  SwiftName: medium
+- Name: NSDateFormatterLongStyle
+  SwiftName: long
+- Name: NSDateFormatterFullStyle
+  SwiftName: full
+Typedefs:
+- Name: NSAttributedStringKey
+  SwiftName: NSAttributedString.Key
+- Name: NSCalendarIdentifier
+  SwiftName: NSCalendar.Identifier
+- Name: NSFileAttributeKey
+  SwiftName: FileAttributeKey
+- Name: NSFileAttributeType
+  SwiftName: FileAttributeType
+- Name: NSFileProtectionType
+  SwiftName: FileProtectionType
+- Name: NSHTTPCookiePropertyKey
+  SwiftName: HTTPCookiePropertyKey
+- Name: NSHTTPCookieStringPolicy
+  SwiftName: HTTPCookieStringPolicy
+- Name: NSLocaleKey
+  SwiftName: NSLocale.Key
+- Name: NSNotificationName
+  SwiftName: NSNotification.Name
+- Name: NSProgressFileOperationKind
+  SwiftName: Progress.FileOperationKind
+- Name: NSProgressKind
+  SwiftName: ProgressKind
+- Name: NSProgressUserInfoKey
+  SwiftName: ProgressUserInfoKey
+- Name: NSRunLoopMode
+  SwiftName: RunLoop.Mode
+- Name: NSStreamPropertyKey
+  SwiftName: Stream.PropertyKey
+- Name: NSTimeInterval
+  SwiftName: TimeInterval
+- Name: NSStringTransform
+  SwiftName: StringTransform
+- Name: NSURLResourceKey
+  SwiftName: URLResourceKey

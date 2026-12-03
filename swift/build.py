@@ -85,6 +85,7 @@ LINK_ONLY_OVERLAYS = [
 OVERLAY_FLAGS = {
     "Dispatch": ["-I", str(ROOT / "swift/overlays/Dispatch/shims")],
     "os": ["-I", str(ROOT / "swift/overlays/os/shims")],
+    "Foundation": ["-I", str(ROOT / "swift/overlays/Foundation/shims")],
 }
 
 # Overlays whose OS library exports __swift_FORCE_LOAD_$_<library>, which

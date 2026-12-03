@@ -130,6 +130,7 @@ NS_ASSUME_NONNULL_END
 #endif
 
 #define NSFoundationVersionNumber_iOS_9_0 1240.1
+#define NSFoundationVersionNumber_iOS_9_x_Max 1299
 
 #if !defined(MIN)
 #define MIN(A, B) ({ __typeof__(A) __a = (A); __typeof__(B) __b = (B); __a < __b ? __a : __b; })

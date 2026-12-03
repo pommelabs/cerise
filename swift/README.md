@@ -46,6 +46,15 @@ in, so people who build apps never need to run it.
   C headers' Swift names come from the Swift project's `Dispatch.apinotes`
   and `os.apinotes`, installed next to the module maps in `usr/include`.
 
+  `Foundation` adds the 5.2.5 overlay's value types (`Data`, `Date`,
+  `Locale`, `URLRequest`, `Notification`, `UUID`), `NSError`'s Swift side
+  (`CocoaError`, `URLError`, ...), `NSRange` and `String.Encoding`. Its shims
+  in `swift/overlays/Foundation/shims` are cerise's: the 5.2.5 overlay called
+  private Foundation functions that cerise's Foundation doesn't have, so the
+  shims do the same work with public API. `Locale`'s `calendar` and
+  `exemplarCharacterSet`, `POSIXError` and `MachError` wait for `Calendar`,
+  `CharacterSet` and a `Darwin` overlay.
+
   `CoreGraphics` is client-only: everything in it is inlined into the app, so
   it has no `.tbd` and apps don't link a library for it, as with Xcode.
 
@@ -141,13 +150,14 @@ cerise implements as host code (`runtime/cerise-runtime/src/libsystem/`).
 
 - The overlays cover what conformance apps use so far: `ObjCBool`,
   `Selector`, `NSObject`'s `Equatable` and `Hashable` conformances,
-  String/Array/Dictionary/Set bridging, `CGFloat`, and
-  `UIApplicationMain`/`@main`.
+  String/Array/Dictionary/Set/AnyHashable bridging, Foundation's value types
+  listed above, `CGFloat`, and `UIApplicationMain`/`@main`. Not yet:
+  `Calendar`, `TimeZone`, `CharacterSet`, `IndexPath`, `URLComponents`,
+  `JSONEncoder` and the rest of the 5.2.5 Foundation overlay.
 - SwiftUI, SwiftUICore and DeveloperToolsSupport are interfaces only: the
   system root has no libraries for them yet, so SwiftUI apps build but don't
   run in pomme.
-- No `Darwin` or `Dispatch` overlays, and no `_StringProcessing` (regex
-  literals).
+- No `Darwin` overlay, and no `_StringProcessing` (regex literals).
 - No back-deployment libraries (`libswiftCompatibility56.a` and others),
   which the Swift driver links for deployment targets before iOS 15.4. Builds
   must pass `-runtime-compatibility-version none` for now, so apps run on

@@ -31,7 +31,7 @@ UNAVAILABLE = {"system"}
 LINKER_DEFINED = {"__dso_handle"}
 
 DECL = re.compile(r"^[|`]-(FunctionDecl|VarDecl) 0x[0-9a-f]+ (?:prev 0x[0-9a-f]+ )?"
-                  r"<[^>]*> (?:col:\d+|line:\d+:\d+|\S+:\d+:\d+)(?: used)?(?: referenced)? (\w+) '[^']*'(.*)$")
+                  r"<(?:[^<>]|<[^>]*>)*> (?:col:\d+|line:\d+:\d+|\S+:\d+:\d+)(?: used)?(?: referenced)? (\w+) '[^']*'(.*)$")
 
 
 def declared(header, lang, base=inc):
