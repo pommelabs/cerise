@@ -13,11 +13,13 @@
 //! [`crate::env::Input`], given with each app's [`crate::env::Environment`].
 
 pub mod files;
+pub mod http;
 pub mod names;
 
 use std::path::PathBuf;
 
 pub use files::{Files, StdFiles};
+pub use http::{Http, StdHttp};
 use std::sync::{Arc, OnceLock, RwLock};
 
 /// Everything the runtime needs from the machine it runs on.
@@ -30,6 +32,11 @@ pub trait Host: Send + Sync {
     /// The file system.
     fn files(&self) -> &dyn Files {
         &StdFiles
+    }
+
+    /// HTTP and HTTPS for URL loading.
+    fn http(&self) -> &dyn Http {
+        &StdHttp
     }
 }
 
