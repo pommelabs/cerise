@@ -214,4 +214,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) BOOL hasActiveDrop;
 @property (nonatomic, getter=isEditing) BOOL editing API_AVAILABLE(ios(14.0));
 @end
+@interface NSIndexPath (UICollectionViewAdditions)
++ (instancetype)indexPathForItem:(NSInteger)item inSection:(NSInteger)section API_AVAILABLE(ios(6.0));
+@property (nonatomic, readonly) NSInteger item API_AVAILABLE(ios(6.0));
+@end
 NS_ASSUME_NONNULL_END
