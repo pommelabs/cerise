@@ -103,6 +103,14 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_pthread_main_np", |m| {
             ret(m, IS_MAIN.with(|i| i.get()) as u64)
         }),
+        // The main thread runs at user-interactive QoS, others at default.
+        ("_qos_class_self", |m| {
+            let main = IS_MAIN.with(|i| i.get());
+            ret(m, if main { 0x21 } else { 0x15 })
+        }),
+        // Vouchers carry QoS and activity across queues; cerise has none.
+        ("_voucher_copy", |m| ret(m, 0)),
+        ("_voucher_adopt", |m| ret(m, 0)),
         ("_pthread_equal", |m| {
             let eq = m.x(0) == m.x(1);
             ret(m, eq as u64)

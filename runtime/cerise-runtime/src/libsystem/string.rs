@@ -49,6 +49,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_memmove", memmove),
         ("_memset", memset),
+        ("_memset_s", memset_s),
         ("_bzero", bzero),
         ("___bzero", bzero),
         ("_strlen", strlen),
@@ -212,6 +213,17 @@ fn memset(m: &mut dyn Machine) -> Result<()> {
     // SAFETY: the caller passes `n` writable bytes.
     unsafe { std::ptr::write_bytes(d as *mut u8, c, n) };
     ret(m, d)
+}
+
+/// `memset_s(dest, destsz, c, n)`: like memset, but never past `destsz`.
+fn memset_s(m: &mut dyn Machine) -> Result<()> {
+    let (d, size, c, n) = (m.x(0), m.x(1) as usize, m.x(2) as u8, m.x(3) as usize);
+    if d == 0 {
+        return ret(m, 22); // EINVAL
+    }
+    // SAFETY: the caller passes `size` writable bytes.
+    unsafe { std::ptr::write_bytes(d as *mut u8, c, n.min(size)) };
+    ret(m, if n > size { 84 } else { 0 }) // EOVERFLOW
 }
 
 fn bzero(m: &mut dyn Machine) -> Result<()> {
