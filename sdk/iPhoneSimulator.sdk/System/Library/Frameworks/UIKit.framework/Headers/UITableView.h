@@ -4,9 +4,15 @@
 #import <UIKit/UIScrollView.h>
 #import <UIKit/UISwipeGestureRecognizer.h>
 #import <UIKit/UITableViewCell.h>
+#import <UIKit/UIFocus.h>
+#import <UIKit/UISwipeActionsConfiguration.h>
+#import <UIKit/UIDragInteraction.h>
+#import <UIKit/UIListContentConfiguration.h>
+#import <UIKit/UIBackgroundConfiguration.h>
+#import <UIKit/UIContextMenuInteraction.h>
 NS_ASSUME_NONNULL_BEGIN
-@class UITableView, UINib, UITableViewHeaderFooterView, UIVisualEffect;
-@protocol UITableViewDataSource;
+@class UITableView, UINib, UITableViewHeaderFooterView, UIVisualEffect, UIContextMenuConfiguration, UITargetedPreview, UIDragPreviewParameters, UIRefreshControl;
+@protocol UITableViewDataSource, UITableViewDataSourcePrefetching, UITableViewDragDelegate, UITableViewDropDelegate, UIContextMenuInteractionCommitAnimating;
 typedef NS_ENUM(NSInteger, UITableViewStyle) {
     UITableViewStylePlain = 0,
     UITableViewStyleGrouped = 1,
@@ -28,7 +34,23 @@ typedef NS_ENUM(NSInteger, UITableViewRowAnimation) {
     UITableViewRowAnimationMiddle = 6,
     UITableViewRowAnimationAutomatic = 100,
 };
+typedef NS_ENUM(NSInteger, UITableViewSeparatorInsetReference) {
+    UITableViewSeparatorInsetFromCellEdges,
+    UITableViewSeparatorInsetFromAutomaticInsets,
+} API_AVAILABLE(ios(11.0));
+typedef NS_ENUM(NSInteger, UITableViewSelfSizingInvalidation) {
+    UITableViewSelfSizingInvalidationDisabled,
+    UITableViewSelfSizingInvalidationEnabled,
+    UITableViewSelfSizingInvalidationEnabledIncludingConstraints,
+} API_AVAILABLE(ios(16.0));
 UIKIT_EXTERN const CGFloat UITableViewAutomaticDimension;
+UIKIT_EXTERN NSString *const UITableViewIndexSearch;
+UIKIT_EXTERN NSNotificationName const UITableViewSelectionDidChangeNotification;
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(9.0))
+@interface UITableViewFocusUpdateContext : UIFocusUpdateContext
+@property (nonatomic, strong, readonly, nullable) NSIndexPath *previouslyFocusedIndexPath;
+@property (nonatomic, strong, readonly, nullable) NSIndexPath *nextFocusedIndexPath;
+@end
 NS_SWIFT_UI_ACTOR
 @protocol UITableViewDelegate <NSObject, UIScrollViewDelegate>
 @optional
@@ -48,6 +70,36 @@ NS_SWIFT_UI_ACTOR
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath;
 - (void)tableView:(UITableView *)tableView didDeselectRowAtIndexPath:(NSIndexPath *)indexPath;
 - (UITableViewCellEditingStyle)tableView:(UITableView *)tableView editingStyleForRowAtIndexPath:(NSIndexPath *)indexPath;
+- (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section;
+- (void)tableView:(UITableView *)tableView willDisplayFooterView:(UIView *)view forSection:(NSInteger)section;
+- (void)tableView:(UITableView *)tableView didEndDisplayingHeaderView:(UIView *)view forSection:(NSInteger)section;
+- (void)tableView:(UITableView *)tableView didEndDisplayingFooterView:(UIView *)view forSection:(NSInteger)section;
+- (CGFloat)tableView:(UITableView *)tableView estimatedHeightForHeaderInSection:(NSInteger)section;
+- (CGFloat)tableView:(UITableView *)tableView estimatedHeightForFooterInSection:(NSInteger)section;
+- (void)tableView:(UITableView *)tableView accessoryButtonTappedForRowWithIndexPath:(NSIndexPath *)indexPath;
+- (nullable NSString *)tableView:(UITableView *)tableView titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath;
+- (nullable UISwipeActionsConfiguration *)tableView:(UITableView *)tableView leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath API_AVAILABLE(ios(11.0));
+- (nullable UISwipeActionsConfiguration *)tableView:(UITableView *)tableView trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath API_AVAILABLE(ios(11.0));
+- (BOOL)tableView:(UITableView *)tableView shouldIndentWhileEditingRowAtIndexPath:(NSIndexPath *)indexPath;
+- (void)tableView:(UITableView *)tableView willBeginEditingRowAtIndexPath:(NSIndexPath *)indexPath;
+- (void)tableView:(UITableView *)tableView didEndEditingRowAtIndexPath:(nullable NSIndexPath *)indexPath;
+- (NSIndexPath *)tableView:(UITableView *)tableView targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)sourceIndexPath toProposedIndexPath:(NSIndexPath *)proposedDestinationIndexPath;
+- (NSInteger)tableView:(UITableView *)tableView indentationLevelForRowAtIndexPath:(NSIndexPath *)indexPath;
+- (BOOL)tableView:(UITableView *)tableView canFocusRowAtIndexPath:(NSIndexPath *)indexPath;
+- (BOOL)tableView:(UITableView *)tableView shouldUpdateFocusInContext:(UITableViewFocusUpdateContext *)context;
+- (void)tableView:(UITableView *)tableView didUpdateFocusInContext:(UITableViewFocusUpdateContext *)context withAnimationCoordinator:(UIFocusAnimationCoordinator *)coordinator;
+- (nullable NSIndexPath *)indexPathForPreferredFocusedViewInTableView:(UITableView *)tableView;
+- (BOOL)tableView:(UITableView *)tableView selectionFollowsFocusForRowAtIndexPath:(NSIndexPath *)indexPath API_AVAILABLE(ios(15.0));
+- (BOOL)tableView:(UITableView *)tableView shouldSpringLoadRowAtIndexPath:(NSIndexPath *)indexPath withContext:(id)context API_AVAILABLE(ios(11.0));
+- (BOOL)tableView:(UITableView *)tableView shouldBeginMultipleSelectionInteractionAtIndexPath:(NSIndexPath *)indexPath API_AVAILABLE(ios(13.0));
+- (void)tableView:(UITableView *)tableView didBeginMultipleSelectionInteractionAtIndexPath:(NSIndexPath *)indexPath API_AVAILABLE(ios(13.0));
+- (void)tableViewDidEndMultipleSelectionInteraction:(UITableView *)tableView API_AVAILABLE(ios(13.0));
+- (nullable UIContextMenuConfiguration *)tableView:(UITableView *)tableView contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoint)point API_AVAILABLE(ios(13.0));
+- (nullable UITargetedPreview *)tableView:(UITableView *)tableView previewForHighlightingContextMenuWithConfiguration:(UIContextMenuConfiguration *)configuration API_AVAILABLE(ios(13.0));
+- (nullable UITargetedPreview *)tableView:(UITableView *)tableView previewForDismissingContextMenuWithConfiguration:(UIContextMenuConfiguration *)configuration API_AVAILABLE(ios(13.0));
+- (void)tableView:(UITableView *)tableView willPerformPreviewActionForMenuWithConfiguration:(UIContextMenuConfiguration *)configuration animator:(id<UIContextMenuInteractionCommitAnimating>)animator API_AVAILABLE(ios(13.0));
+- (void)tableView:(UITableView *)tableView willDisplayContextMenuWithConfiguration:(UIContextMenuConfiguration *)configuration animator:(nullable id)animator API_AVAILABLE(ios(14.0));
+- (void)tableView:(UITableView *)tableView willEndContextMenuInteractionWithConfiguration:(UIContextMenuConfiguration *)configuration animator:(nullable id)animator API_AVAILABLE(ios(14.0));
 @end
 NS_SWIFT_UI_ACTOR
 @protocol UITableViewDataSource <NSObject>
@@ -62,6 +114,15 @@ NS_SWIFT_UI_ACTOR
 - (BOOL)tableView:(UITableView *)tableView canMoveRowAtIndexPath:(NSIndexPath *)indexPath;
 - (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)editingStyle forRowAtIndexPath:(NSIndexPath *)indexPath;
 - (void)tableView:(UITableView *)tableView moveRowAtIndexPath:(NSIndexPath *)sourceIndexPath toIndexPath:(NSIndexPath *)destinationIndexPath;
+- (nullable NSArray<NSString *> *)sectionIndexTitlesForTableView:(UITableView *)tableView;
+- (NSInteger)tableView:(UITableView *)tableView sectionForSectionIndexTitle:(NSString *)title atIndex:(NSInteger)index;
+@end
+NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(10.0))
+@protocol UITableViewDataSourcePrefetching <NSObject>
+@required
+- (void)tableView:(UITableView *)tableView prefetchRowsAtIndexPaths:(NSArray<NSIndexPath *> *)indexPaths;
+@optional
+- (void)tableView:(UITableView *)tableView cancelPrefetchingForRowsAtIndexPaths:(NSArray<NSIndexPath *> *)indexPaths;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UITableView : UIScrollView <NSCoding>
@@ -113,6 +174,66 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (nullable __kindof UITableViewCell *)dequeueReusableCellWithIdentifier:(NSString *)identifier;
 - (__kindof UITableViewCell *)dequeueReusableCellWithIdentifier:(NSString *)identifier forIndexPath:(NSIndexPath *)indexPath;
 - (void)registerClass:(nullable Class)cellClass forCellReuseIdentifier:(NSString *)identifier;
+- (void)registerNib:(nullable UINib *)nib forCellReuseIdentifier:(NSString *)identifier;
+- (void)registerNib:(nullable UINib *)nib forHeaderFooterViewReuseIdentifier:(NSString *)identifier;
+- (void)registerClass:(nullable Class)aClass forHeaderFooterViewReuseIdentifier:(NSString *)identifier;
+- (nullable __kindof UITableViewHeaderFooterView *)dequeueReusableHeaderFooterViewWithIdentifier:(NSString *)identifier;
+- (nullable UITableViewHeaderFooterView *)headerViewForSection:(NSInteger)section;
+- (nullable UITableViewHeaderFooterView *)footerViewForSection:(NSInteger)section;
+- (CGRect)rectForHeaderInSection:(NSInteger)section;
+- (CGRect)rectForFooterInSection:(NSInteger)section;
+- (void)moveSection:(NSInteger)section toSection:(NSInteger)newSection;
+- (void)moveRowAtIndexPath:(NSIndexPath *)indexPath toIndexPath:(NSIndexPath *)newIndexPath;
+- (void)reloadSectionIndexTitles;
+- (void)reconfigureRowsAtIndexPaths:(NSArray<NSIndexPath *> *)indexPaths API_AVAILABLE(ios(15.0));
+- (void)scrollToNearestSelectedRowAtScrollPosition:(UITableViewScrollPosition)scrollPosition animated:(BOOL)animated;
+@property (nonatomic, weak, nullable) id<UITableViewDataSourcePrefetching> prefetchDataSource API_AVAILABLE(ios(10.0));
+@property (nonatomic) BOOL isPrefetchingEnabled API_AVAILABLE(ios(15.0));
+@property (nonatomic, weak, nullable) id<UITableViewDragDelegate> dragDelegate API_AVAILABLE(ios(11.0));
+@property (nonatomic, weak, nullable) id<UITableViewDropDelegate> dropDelegate API_AVAILABLE(ios(11.0));
+@property (nonatomic) BOOL dragInteractionEnabled API_AVAILABLE(ios(11.0));
+@property (nonatomic, readonly) BOOL hasActiveDrag API_AVAILABLE(ios(11.0));
+@property (nonatomic, readonly) BOOL hasActiveDrop API_AVAILABLE(ios(11.0));
+@property (nonatomic, readonly) BOOL hasUncommittedUpdates API_AVAILABLE(ios(11.0));
+@property (nonatomic) BOOL allowsSelectionDuringEditing;
+@property (nonatomic) BOOL allowsMultipleSelectionDuringEditing;
+@property (nonatomic) BOOL allowsFocus API_AVAILABLE(ios(15.0));
+@property (nonatomic) BOOL allowsFocusDuringEditing API_AVAILABLE(ios(15.0));
+@property (nonatomic, readonly, nullable) NSArray<NSIndexPath *> *indexPathsForSelectedRows;
+@property (nonatomic) NSInteger sectionIndexMinimumDisplayRowCount;
+@property (nonatomic, strong, nullable) UIColor *sectionIndexColor;
+@property (nonatomic, strong, nullable) UIColor *sectionIndexBackgroundColor;
+@property (nonatomic, strong, nullable) UIColor *sectionIndexTrackingBackgroundColor;
+@property (nonatomic, copy, nullable) UIVisualEffect *separatorEffect;
+@property (nonatomic) UITableViewSeparatorInsetReference separatorInsetReference API_AVAILABLE(ios(11.0));
+@property (nonatomic) BOOL cellLayoutMarginsFollowReadableWidth;
+@property (nonatomic) BOOL insetsContentViewsToSafeArea API_AVAILABLE(ios(11.0));
+@property (nonatomic) BOOL remembersLastFocusedIndexPath;
+@property (nonatomic) BOOL selectionFollowsFocus API_AVAILABLE(ios(14.0));
+@property (nonatomic) CGFloat sectionHeaderTopPadding API_AVAILABLE(ios(15.0));
+@property (nonatomic) CGFloat fillerRowHeight API_AVAILABLE(ios(15.0));
+@property (nonatomic) UITableViewSelfSizingInvalidation selfSizingInvalidation API_AVAILABLE(ios(16.0));
+@property (nonatomic, readonly, nullable) UIContextMenuInteraction *contextMenuInteraction API_AVAILABLE(ios(14.0));
+@end
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+@interface UITableViewHeaderFooterView : UIView
+- (instancetype)initWithReuseIdentifier:(nullable NSString *)reuseIdentifier NS_DESIGNATED_INITIALIZER;
+- (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
+@property (nonatomic, readonly) UIViewConfigurationState *configurationState API_AVAILABLE(ios(14.0));
+- (void)setNeedsUpdateConfiguration API_AVAILABLE(ios(14.0));
+- (void)updateConfigurationUsingState:(UIViewConfigurationState *)state API_AVAILABLE(ios(14.0));
+@property (nonatomic) BOOL automaticallyUpdatesContentConfiguration API_AVAILABLE(ios(14.0));
+@property (nonatomic, copy, nullable) id<UIContentConfiguration> contentConfiguration API_AVAILABLE(ios(14.0));
+- (UIListContentConfiguration *)defaultContentConfiguration API_AVAILABLE(ios(14.0));
+@property (nonatomic, copy, nullable) UIBackgroundConfiguration *backgroundConfiguration API_AVAILABLE(ios(14.0));
+@property (nonatomic) BOOL automaticallyUpdatesBackgroundConfiguration API_AVAILABLE(ios(14.0));
+@property (nullable, nonatomic, strong) UIColor *tintColor;
+@property (nullable, nonatomic, readonly, strong) UILabel *textLabel API_DEPRECATED("Use UIListContentConfiguration", ios(6.0, 100000));
+@property (nullable, nonatomic, readonly, strong) UILabel *detailTextLabel API_DEPRECATED("Use UIListContentConfiguration", ios(6.0, 100000));
+@property (nonatomic, readonly, strong) UIView *contentView;
+@property (nullable, nonatomic, strong) UIView *backgroundView;
+@property (nullable, nonatomic, readonly, copy) NSString *reuseIdentifier;
+- (void)prepareForReuse NS_REQUIRES_SUPER;
 @end
 @interface NSIndexPath (UITableView)
 + (instancetype)indexPathForRow:(NSInteger)row inSection:(NSInteger)section;
