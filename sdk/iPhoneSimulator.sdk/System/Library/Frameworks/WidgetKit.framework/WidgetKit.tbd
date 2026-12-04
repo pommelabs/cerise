@@ -1,0 +1,98 @@
+{
+ "main_library": {
+  "compatibility_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "current_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "exported_symbols": [
+   {
+    "data": {
+     "global": [
+      "_$s9WidgetKit0A6CenterC0A4InfoVN",
+      "_$s9WidgetKit0A6CenterC21currentConfigurationsSayAC0A4InfoVGyYaKFTu",
+      "_$s9WidgetKit0A6CenterCMm",
+      "_$s9WidgetKit0A6CenterCN",
+      "_$s9WidgetKit0A6FamilyON"
+     ]
+    },
+    "text": {
+     "global": [
+      "_$s9WidgetKit0A6CenterC0A4InfoV16debugDescriptionSSvg",
+      "_$s9WidgetKit0A6CenterC0A4InfoV16debugDescriptionSSvpMV",
+      "_$s9WidgetKit0A6CenterC0A4InfoV4kindSSvg",
+      "_$s9WidgetKit0A6CenterC0A4InfoV4kindSSvpMV",
+      "_$s9WidgetKit0A6CenterC0A4InfoV6familyAA0A6FamilyOvg",
+      "_$s9WidgetKit0A6CenterC0A4InfoV6familyAA0A6FamilyOvpMV",
+      "_$s9WidgetKit0A6CenterC0A4InfoVMa",
+      "_$s9WidgetKit0A6CenterC0A4InfoVMn",
+      "_$s9WidgetKit0A6CenterC0A4InfoVs28CustomDebugStringConvertibleAAMc",
+      "_$s9WidgetKit0A6CenterC15reloadTimelines6ofKindySS_tF",
+      "_$s9WidgetKit0A6CenterC18reloadAllTimelinesyyF",
+      "_$s9WidgetKit0A6CenterC21currentConfigurationsSayAC0A4InfoVGyYaKF",
+      "_$s9WidgetKit0A6CenterC24getCurrentConfigurationsyyys6ResultOySayAC0A4InfoVGs5Error_pGYbcF",
+      "_$s9WidgetKit0A6CenterC38invalidateConfigurationRecommendationsyyF",
+      "_$s9WidgetKit0A6CenterC6sharedACvgZ",
+      "_$s9WidgetKit0A6CenterC6sharedACvpZMV",
+      "_$s9WidgetKit0A6CenterCMa",
+      "_$s9WidgetKit0A6CenterCMn",
+      "_$s9WidgetKit0A6CenterCMo",
+      "_$s9WidgetKit0A6CenterCMu",
+      "_$s9WidgetKit0A6CenterCfD",
+      "_$s9WidgetKit0A6CenterCfd",
+      "_$s9WidgetKit0A6FamilyO11descriptionSSvg",
+      "_$s9WidgetKit0A6FamilyO11descriptionSSvpMV",
+      "_$s9WidgetKit0A6FamilyO11systemLargeyA2CmFWC",
+      "_$s9WidgetKit0A6FamilyO11systemSmallyA2CmFWC",
+      "_$s9WidgetKit0A6FamilyO12systemMediumyA2CmFWC",
+      "_$s9WidgetKit0A6FamilyO15accessoryCorneryA2CmFWC",
+      "_$s9WidgetKit0A6FamilyO15accessoryInlineyA2CmFWC",
+      "_$s9WidgetKit0A6FamilyO16systemExtraLargeyA2CmFWC",
+      "_$s9WidgetKit0A6FamilyO17accessoryCircularyA2CmFWC",
+      "_$s9WidgetKit0A6FamilyO20accessoryRectangularyA2CmFWC",
+      "_$s9WidgetKit0A6FamilyO8allCasesSayACGvgZ",
+      "_$s9WidgetKit0A6FamilyO8allCasesSayACGvpZMV",
+      "_$s9WidgetKit0A6FamilyO8rawValueACSgSi_tcfC",
+      "_$s9WidgetKit0A6FamilyO8rawValueSivg",
+      "_$s9WidgetKit0A6FamilyO8rawValueSivpMV",
+      "_$s9WidgetKit0A6FamilyOMa",
+      "_$s9WidgetKit0A6FamilyOMn",
+      "_$s9WidgetKit0A6FamilyOSHAAMc",
+      "_$s9WidgetKit0A6FamilyOSQAAMc",
+      "_$s9WidgetKit0A6FamilyOSYAAMc",
+      "_$s9WidgetKit0A6FamilyOs12CaseIterableAAMc",
+      "_$s9WidgetKit0A6FamilyOs23CustomStringConvertibleAAMc"
+     ]
+    }
+   }
+  ],
+  "flags": [
+   {
+    "attributes": [
+     "not_app_extension_safe"
+    ]
+   }
+  ],
+  "install_names": [
+   {
+    "name": "/System/Library/Frameworks/WidgetKit.framework/WidgetKit"
+   }
+  ],
+  "target_info": [
+   {
+    "min_deployment": "15.0",
+    "target": "arm64-ios-simulator"
+   },
+   {
+    "min_deployment": "15.0",
+    "target": "x86_64-ios-simulator"
+   }
+  ]
+ },
+ "tapi_tbd_version": 5
+}

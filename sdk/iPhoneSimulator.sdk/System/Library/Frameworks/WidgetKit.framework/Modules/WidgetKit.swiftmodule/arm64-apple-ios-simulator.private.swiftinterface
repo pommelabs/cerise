@@ -1,0 +1,49 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name WidgetKit
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+public enum WidgetFamily : Swift::Int, Swift::CustomStringConvertible, Swift::Sendable, Swift::Hashable, Swift::CaseIterable {
+  case systemSmall
+  case systemMedium
+  case systemLarge
+  case systemExtraLarge
+  case accessoryCorner
+  case accessoryCircular
+  case accessoryRectangular
+  case accessoryInline
+  public var description: Swift::String {
+    get
+  }
+  public init?(rawValue: Swift::Int)
+  public typealias AllCases = [WidgetKit::WidgetFamily]
+  public typealias RawValue = Swift::Int
+  nonisolated public static var allCases: [WidgetKit::WidgetFamily] {
+    get
+  }
+  public var rawValue: Swift::Int {
+    get
+  }
+}
+@_hasMissingDesignatedInitializers final public class WidgetCenter : @unchecked Swift::Sendable {
+  public struct WidgetInfo : Swift::Sendable, Swift::CustomDebugStringConvertible {
+    public let kind: Swift::String
+    public let family: WidgetKit::WidgetFamily
+    public var debugDescription: Swift::String {
+      get
+    }
+  }
+  public static let shared: WidgetKit::WidgetCenter
+  final public func getCurrentConfigurations(_ completion: @escaping @Sendable (Swift::Result<[WidgetKit::WidgetCenter.WidgetKit::WidgetInfo], any Swift::Error>) -> Swift::Void)
+  @available(iOS 13.0, *)
+  final public func currentConfigurations() async throws -> [WidgetKit::WidgetCenter.WidgetKit::WidgetInfo]
+  final public func reloadTimelines(ofKind kind: Swift::String)
+  final public func reloadAllTimelines()
+  final public func invalidateConfigurationRecommendations()
+  @objc deinit
+}
+extension WidgetKit::WidgetFamily : Swift::RawRepresentable {}

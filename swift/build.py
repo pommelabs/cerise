@@ -69,6 +69,8 @@ OVERLAYS = [
     # UTType. On iOS its Swift API is in this library, not in
     # UniformTypeIdentifiers.framework.
     ("UniformTypeIdentifiers", "1.0.0"),
+    # SymbolEffect and the content transitions, which UIKit's overlay uses.
+    ("Symbols", "1.0.0"),
     ("UIKit", "1.0.0"),
     # INPlayMediaIntent's Bool? and Double? properties and initializers,
     # and INIntent's key-path image accessors.
@@ -133,6 +135,13 @@ FRAMEWORKS = [
     ("CryptoKit", "1.0.0", "Foundation", "CryptoKit"),
     # SwiftUI's Quick Look modifier, a framework of its own on iOS.
     ("_QuickLook_SwiftUI", "1.0.0", "UIKit", "_QuickLook_SwiftUI"),
+    # Path monitoring and endpoints. (Versions: no Xcode reference build
+    # links these yet.)
+    ("Network", "1.0.0", "Foundation", "Network"),
+    # WidgetCenter, for apps that reload their widgets.
+    ("WidgetKit", "1.0.0", "Foundation", "WidgetKit"),
+    # Intents, entities and App Shortcuts.
+    ("AppIntents", "1.0.0", "Foundation", "AppIntents"),
 ]
 
 # The -D conditions the Swift CMake build passes when building the standard

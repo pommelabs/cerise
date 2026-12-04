@@ -201,7 +201,7 @@ FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("
               ("CoreServices", "c"), ("CoreVideo", "c"), ("CoreMedia", "c"),
               ("CoreText", "c"), ("AudioToolbox", "c"), ("Security", "c"), ("Foundation", "objective-c"),
               ("Metal", "objective-c"), ("OpenGLES", "objective-c"), ("QuartzCore", "objective-c"),
-              ("UIKit", "objective-c"), ("AVFAudio", "objective-c"), ("AVFoundation", "objective-c"),
+              ("Symbols", "objective-c"), ("UIKit", "objective-c"), ("AVFAudio", "objective-c"), ("AVFoundation", "objective-c"),
               ("CoreHaptics", "objective-c"), ("GameController", "objective-c"), ("JavaScriptCore", "c"),
               ("Photos", "objective-c"), ("QuickLook", "objective-c"), ("WebKit", "objective-c"), ("CoreSpotlight", "objective-c"),
               ("ImageIO", "c"), ("CoreImage", "objective-c"), ("SystemConfiguration", "c"),

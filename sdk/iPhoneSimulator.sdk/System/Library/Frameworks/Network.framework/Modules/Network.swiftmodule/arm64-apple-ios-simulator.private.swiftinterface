@@ -1,0 +1,146 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name Network
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Dispatch
+import Foundation
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+public struct NWInterface : Swift::Hashable, Swift::CustomDebugStringConvertible, Swift::Sendable {
+  public enum InterfaceType : Swift::Hashable, Swift::Sendable {
+    case other
+    case wifi
+    case cellular
+    case wiredEthernet
+    case loopback
+    public static func == (a: Network::NWInterface.Network::InterfaceType, b: Network::NWInterface.Network::InterfaceType) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public let type: Network::NWInterface.Network::InterfaceType
+  public let name: Swift::String
+  public let index: Swift::Int
+  public var debugDescription: Swift::String {
+    get
+  }
+  public static func == (a: Network::NWInterface, b: Network::NWInterface) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public enum NWEndpoint : Swift::Hashable, Swift::CustomDebugStringConvertible, Swift::Sendable {
+  public enum Host : Swift::Hashable, Swift::CustomDebugStringConvertible, Swift::Sendable, Swift::ExpressibleByStringLiteral {
+    case name(Swift::String, Network::NWInterface?)
+    case ipv4(Swift::String)
+    case ipv6(Swift::String)
+    public init(_ string: Swift::String)
+    public init(stringLiteral value: Swift::String)
+    public var debugDescription: Swift::String {
+      get
+    }
+    public static func == (a: Network::NWEndpoint.Network::Host, b: Network::NWEndpoint.Network::Host) -> Swift::Bool
+    public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+    public typealias StringLiteralType = Swift::String
+    public typealias UnicodeScalarLiteralType = Swift::String
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public struct Port : Swift::Hashable, Swift::CustomDebugStringConvertible, Swift::RawRepresentable, Swift::Sendable, Swift::ExpressibleByIntegerLiteral {
+    public let rawValue: Swift::UInt16
+    public init?(rawValue: Swift::UInt16)
+    public init(integerLiteral value: Swift::UInt16)
+    public init?(_ string: Swift::String)
+    public static let any: Network::NWEndpoint.Network::Port
+    public static let http: Network::NWEndpoint.Network::Port
+    public static let https: Network::NWEndpoint.Network::Port
+    public var debugDescription: Swift::String {
+      get
+    }
+    public typealias IntegerLiteralType = Swift::UInt16
+    public typealias RawValue = Swift::UInt16
+  }
+  case hostPort(host: Network::NWEndpoint.Network::Host, port: Network::NWEndpoint.Network::Port)
+  case service(name: Swift::String, type: Swift::String, domain: Swift::String, interface: Network::NWInterface?)
+  case unix(path: Swift::String)
+  case url(Foundation::URL)
+  public var interface: Network::NWInterface? {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public static func == (a: Network::NWEndpoint, b: Network::NWEndpoint) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct NWPath : Swift::Equatable, Swift::CustomDebugStringConvertible, Swift::Sendable {
+  public enum Status : Swift::Equatable, Swift::Sendable {
+    case satisfied
+    case unsatisfied
+    case requiresConnection
+    public static func == (a: Network::NWPath.Network::Status, b: Network::NWPath.Network::Status) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum UnsatisfiedReason : Swift::Equatable, Swift::Sendable {
+    case notAvailable
+    case cellularDenied
+    case wifiDenied
+    case localNetworkDenied
+    case vpnInactive
+    public static func == (a: Network::NWPath.Network::UnsatisfiedReason, b: Network::NWPath.Network::UnsatisfiedReason) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public let status: Network::NWPath.Network::Status
+  public let unsatisfiedReason: Network::NWPath.Network::UnsatisfiedReason
+  public let availableInterfaces: [Network::NWInterface]
+  public let isExpensive: Swift::Bool
+  public let isConstrained: Swift::Bool
+  public let supportsIPv4: Swift::Bool
+  public let supportsIPv6: Swift::Bool
+  public let supportsDNS: Swift::Bool
+  public let gateways: [Network::NWEndpoint]
+  public let localEndpoint: Network::NWEndpoint?
+  public let remoteEndpoint: Network::NWEndpoint?
+  public func usesInterfaceType(_ type: Network::NWInterface.Network::InterfaceType) -> Swift::Bool
+  public var debugDescription: Swift::String {
+    get
+  }
+  public static func == (a: Network::NWPath, b: Network::NWPath) -> Swift::Bool
+}
+final public class NWPathMonitor : @unchecked Swift::Sendable {
+  final public let requiredInterfaceType: Network::NWInterface.Network::InterfaceType?
+  final public let prohibitedInterfaceTypes: [Network::NWInterface.Network::InterfaceType]?
+  public init()
+  public init(requiredInterfaceType: Network::NWInterface.Network::InterfaceType)
+  public init(prohibitedInterfaceTypes: [Network::NWInterface.Network::InterfaceType])
+  final public var currentPath: Network::NWPath {
+    get
+  }
+  final public var pathUpdateHandler: (@Sendable (_ newPath: Network::NWPath) -> Swift::Void)? {
+    get
+    set
+  }
+  final public var queue: Dispatch::DispatchQueue? {
+    get
+  }
+  final public func start(queue: Dispatch::DispatchQueue)
+  final public func cancel()
+  @objc deinit
+}
+extension Network::NWPath.Network::Status : Swift::Hashable {}
+extension Network::NWPath.Network::UnsatisfiedReason : Swift::Hashable {}

@@ -18,6 +18,61 @@ public struct AttributeContainer {
   public init()
   public init(_ dictionary: [Foundation::NSAttributedString.Foundation::Key : Any])
 }
+public struct AttributedString : @unchecked Swift::Sendable, Swift::Hashable, Swift::CustomStringConvertible {
+  public init()
+  public init(_ string: Swift::String)
+  public init(_ string: Swift::String, attributes: Foundation::AttributeContainer)
+  public init(_ nsStr: Foundation::NSAttributedString)
+  public var characters: Swift::String {
+    get
+  }
+  public var description: Swift::String {
+    get
+  }
+  public static func == (lhs: Foundation::AttributedString, rhs: Foundation::AttributedString) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func + (lhs: Foundation::AttributedString, rhs: Foundation::AttributedString) -> Foundation::AttributedString
+  public static func += (lhs: inout Foundation::AttributedString, rhs: Foundation::AttributedString)
+  public struct MarkdownParsingOptions : Swift::Hashable, Swift::Sendable {
+    public enum InterpretedSyntax : Swift::Hashable, Swift::Sendable {
+      case full
+      case inlineOnly
+      case inlineOnlyPreservingWhitespace
+      public static func == (a: Foundation::AttributedString.Foundation::MarkdownParsingOptions.Foundation::InterpretedSyntax, b: Foundation::AttributedString.Foundation::MarkdownParsingOptions.Foundation::InterpretedSyntax) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    public enum FailurePolicy : Swift::Hashable, Swift::Sendable {
+      case throwError
+      case returnPartiallyParsedIfPossible
+      public static func == (a: Foundation::AttributedString.Foundation::MarkdownParsingOptions.Foundation::FailurePolicy, b: Foundation::AttributedString.Foundation::MarkdownParsingOptions.Foundation::FailurePolicy) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    public var allowsExtendedAttributes: Swift::Bool
+    public var interpretedSyntax: Foundation::AttributedString.Foundation::MarkdownParsingOptions.Foundation::InterpretedSyntax
+    public var failurePolicy: Foundation::AttributedString.Foundation::MarkdownParsingOptions.Foundation::FailurePolicy
+    public var languageCode: Swift::String?
+    public init(allowsExtendedAttributes: Swift::Bool = false, interpretedSyntax: Foundation::AttributedString.Foundation::MarkdownParsingOptions.Foundation::InterpretedSyntax = .full, failurePolicy: Foundation::AttributedString.Foundation::MarkdownParsingOptions.Foundation::FailurePolicy = .throwError, languageCode: Swift::String? = nil)
+    public static func == (a: Foundation::AttributedString.Foundation::MarkdownParsingOptions, b: Foundation::AttributedString.Foundation::MarkdownParsingOptions) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public init(markdown: Swift::String, options: Foundation::AttributedString.Foundation::MarkdownParsingOptions = MarkdownParsingOptions(), baseURL: Foundation::URL? = nil) throws
+  public init(markdown: Foundation::Data, options: Foundation::AttributedString.Foundation::MarkdownParsingOptions = MarkdownParsingOptions(), baseURL: Foundation::URL? = nil) throws
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::NSAttributedString {
+  convenience public init(_ attrStr: Foundation::AttributedString)
+}
 @usableFromInline
 internal func _cerisePlaceholder(_ function: Swift::StaticString = #function) -> Swift::Never
 extension Swift::String {
@@ -2874,6 +2929,89 @@ extension Foundation::NSLocale : Swift::_HasCustomAnyHashableRepresentation {
 extension Foundation::Locale : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
+}
+extension Swift::String {
+  public struct LocalizationValue : Swift::Hashable, Swift::Sendable, Swift::ExpressibleByStringInterpolation, Swift::CustomStringConvertible {
+    public enum _Argument : Swift::Hashable, Swift::Sendable {
+      case int(Swift::Int64)
+      case uint(Swift::UInt64)
+      case double(Swift::Double)
+      case float(Swift::Float)
+      case object(Swift::String)
+      public static func == (a: Swift::String.Foundation::LocalizationValue.Foundation::_Argument, b: Swift::String.Foundation::LocalizationValue.Foundation::_Argument) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    public init(_ value: Swift::String)
+    public init(stringLiteral value: Swift::String)
+    public init(stringInterpolation: Swift::String.Foundation::LocalizationValue.Foundation::StringInterpolation)
+    public var description: Swift::String {
+      get
+    }
+    public struct StringInterpolation : Swift::StringInterpolationProtocol, Swift::Sendable {
+      public init(literalCapacity: Swift::Int, interpolationCount: Swift::Int)
+      public mutating func appendLiteral(_ literal: Swift::String)
+      public mutating func appendInterpolation(_ value: Swift::Int)
+      public mutating func appendInterpolation(_ value: Swift::Int32)
+      public mutating func appendInterpolation(_ value: Swift::Int64)
+      public mutating func appendInterpolation(_ value: Swift::UInt)
+      public mutating func appendInterpolation(_ value: Swift::UInt64)
+      public mutating func appendInterpolation(_ value: Swift::Double)
+      public mutating func appendInterpolation(_ value: Swift::Float)
+      public mutating func appendInterpolation(_ value: Swift::String)
+      public mutating func appendInterpolation<T>(_ value: T)
+      public typealias StringLiteralType = Swift::String
+    }
+    public static func == (a: Swift::String.Foundation::LocalizationValue, b: Swift::String.Foundation::LocalizationValue) -> Swift::Bool
+    public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+    public typealias StringLiteralType = Swift::String
+    public typealias UnicodeScalarLiteralType = Swift::String
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public init(localized keyAndValue: Swift::String.Foundation::LocalizationValue, table: Swift::String? = nil, bundle: Foundation::Bundle? = nil, locale: Foundation::Locale = .current, comment: Swift::StaticString? = nil)
+  public init(localized key: Swift::StaticString, defaultValue: Swift::String.Foundation::LocalizationValue, table: Swift::String? = nil, bundle: Foundation::Bundle? = nil, locale: Foundation::Locale = .current, comment: Swift::StaticString? = nil)
+  public init(localized resource: Foundation::LocalizedStringResource)
+}
+public struct LocalizedStringResource : Swift::Hashable, @unchecked Swift::Sendable, Swift::ExpressibleByStringInterpolation, Swift::CustomStringConvertible {
+  public enum BundleDescription : Swift::Hashable, @unchecked Swift::Sendable {
+    case main
+    case forClass(Swift::AnyClass)
+    case atURL(Foundation::URL)
+    public static func == (lhs: Foundation::LocalizedStringResource.Foundation::BundleDescription, rhs: Foundation::LocalizedStringResource.Foundation::BundleDescription) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public typealias StringInterpolation = Swift::String.Foundation::LocalizationValue.Foundation::StringInterpolation
+  public var key: Swift::String
+  public var defaultValue: Swift::String.Foundation::LocalizationValue
+  public var table: Swift::String?
+  public var locale: Foundation::Locale
+  public var bundle: Foundation::LocalizedStringResource.Foundation::BundleDescription
+  public init(_ keyAndValue: Swift::String.Foundation::LocalizationValue, table: Swift::String? = nil, locale: Foundation::Locale = .current, bundle: Foundation::LocalizedStringResource.Foundation::BundleDescription = .main, comment: Swift::StaticString? = nil)
+  public init(_ key: Swift::StaticString, defaultValue: Swift::String.Foundation::LocalizationValue, table: Swift::String? = nil, locale: Foundation::Locale = .current, bundle: Foundation::LocalizedStringResource.Foundation::BundleDescription = .main, comment: Swift::StaticString? = nil)
+  public init(stringLiteral value: Swift::String)
+  public init(stringInterpolation: Foundation::LocalizedStringResource.Foundation::StringInterpolation)
+  public var description: Swift::String {
+    get
+  }
+  public static func == (lhs: Foundation::LocalizedStringResource, rhs: Foundation::LocalizedStringResource) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+  public typealias StringLiteralType = Swift::String
+  public typealias UnicodeScalarLiteralType = Swift::String
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public protocol CustomLocalizedStringResourceConvertible {
+  var localizedStringResource: Foundation::LocalizedStringResource { get }
 }
 @available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
 public struct Measurement<UnitType> : Foundation::ReferenceConvertible, Swift::Comparable, Swift::Equatable where UnitType : Foundation::Unit {

@@ -6,6 +6,7 @@
 // UIContentSizeCategory.isAccessibilityCategory, UIAccessibilityTraits and
 // UILayoutPriority's arithmetic operators).
 
+import Symbols
 import Foundation
 
 extension UIImage {
@@ -114,5 +115,14 @@ extension UITextItem {
     case .tag: return .tag(__tagIdentifier!)
     default: return .link(__link!)
     }
+  }
+}
+
+@available(iOS 26.0, *)
+extension UISymbolContentTransition {
+  /// A transition that animates a symbol change with a content transition effect.
+  public convenience init(_ contentTransition: some ContentTransitionSymbolEffect & SymbolEffect,
+                          options: SymbolEffectOptions = .default) {
+    self.init(contentTransition: contentTransition._contentTransition, options: options._options)
   }
 }

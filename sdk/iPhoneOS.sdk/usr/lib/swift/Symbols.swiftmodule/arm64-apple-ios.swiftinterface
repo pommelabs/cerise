@@ -1,0 +1,91 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -module-link-name swiftSymbols -language-mode 5 -O -library-level api -module-name Symbols
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+import Swift
+@_exported import Symbols
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
+public protocol SymbolEffect : Swift::Hashable, Swift::Sendable {
+}
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
+public protocol ContentTransitionSymbolEffect {
+  var _contentTransition: Symbols::NSSymbolContentTransition { get }
+}
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
+public struct SymbolEffectOptions : Swift::Hashable, @unchecked Swift::Sendable {
+  public let _options: Symbols::NSSymbolEffectOptions
+  public static var `default`: Symbols::SymbolEffectOptions {
+    get
+  }
+  public static var repeating: Symbols::SymbolEffectOptions {
+    get
+  }
+  public static var nonRepeating: Symbols::SymbolEffectOptions {
+    get
+  }
+  public static func `repeat`(_ count: Swift::Int) -> Symbols::SymbolEffectOptions
+  public static func speed(_ speed: Swift::Double) -> Symbols::SymbolEffectOptions
+  public var repeating: Symbols::SymbolEffectOptions {
+    get
+  }
+  public var nonRepeating: Symbols::SymbolEffectOptions {
+    get
+  }
+  public func `repeat`(_ count: Swift::Int) -> Symbols::SymbolEffectOptions
+  public func speed(_ speed: Swift::Double) -> Symbols::SymbolEffectOptions
+  public static func == (a: Symbols::SymbolEffectOptions, b: Symbols::SymbolEffectOptions) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
+public struct ReplaceSymbolEffect : Symbols::SymbolEffect, Symbols::ContentTransitionSymbolEffect, @unchecked Swift::Sendable {
+  public let _contentTransition: Symbols::NSSymbolContentTransition
+  public var downUp: Symbols::ReplaceSymbolEffect {
+    get
+  }
+  public var upUp: Symbols::ReplaceSymbolEffect {
+    get
+  }
+  public var offUp: Symbols::ReplaceSymbolEffect {
+    get
+  }
+  public var byLayer: Symbols::ReplaceSymbolEffect {
+    get
+  }
+  public var wholeSymbol: Symbols::ReplaceSymbolEffect {
+    get
+  }
+  public static func == (a: Symbols::ReplaceSymbolEffect, b: Symbols::ReplaceSymbolEffect) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
+extension Symbols::SymbolEffect where Self == Symbols::ReplaceSymbolEffect {
+  public static var replace: Symbols::ReplaceSymbolEffect {
+    get
+  }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+public struct AutomaticContentTransition : Symbols::SymbolEffect, Symbols::ContentTransitionSymbolEffect, @unchecked Swift::Sendable {
+  public let _contentTransition: Symbols::NSSymbolContentTransition
+  public init()
+  public static func == (a: Symbols::AutomaticContentTransition, b: Symbols::AutomaticContentTransition) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+extension Symbols::SymbolEffect where Self == Symbols::AutomaticContentTransition {
+  public static var automatic: Symbols::AutomaticContentTransition {
+    get
+  }
+}

@@ -66,6 +66,7 @@
 #import <UIKit/UIControl.h>
 #import <UIKit/UILabel.h>
 #import <UIKit/UIImageView.h>
+#import <UIKit/UISymbolContentTransition.h>
 #import <UIKit/UIButton.h>
 #import <UIKit/UITextInputTraits.h>
 #import <UIKit/UITextInputPasswordRules.h>

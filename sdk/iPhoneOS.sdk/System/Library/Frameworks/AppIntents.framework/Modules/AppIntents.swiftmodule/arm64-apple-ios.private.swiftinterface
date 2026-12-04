@@ -1,0 +1,456 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name AppIntents
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import CoreSpotlight
+import Foundation
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct TypeDisplayRepresentation : Swift::Sendable, Swift::ExpressibleByStringLiteral, Swift::ExpressibleByStringInterpolation {
+  public var name: Foundation::LocalizedStringResource
+  public var numericFormat: Foundation::LocalizedStringResource?
+  public init(name: Foundation::LocalizedStringResource, numericFormat: Foundation::LocalizedStringResource? = nil)
+  public init(stringLiteral value: Swift::String)
+  public init(stringInterpolation: Foundation::LocalizedStringResource.Foundation::StringInterpolation)
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias StringInterpolation = Foundation::LocalizedStringResource.Foundation::StringInterpolation
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias StringLiteralType = Swift::String
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias UnicodeScalarLiteralType = Swift::String
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct DisplayRepresentation : Swift::Sendable, Swift::ExpressibleByStringLiteral, Swift::ExpressibleByStringInterpolation {
+  public struct Image : Swift::Sendable {
+    public enum _Source : Swift::Sendable {
+      case url(Foundation::URL)
+      case systemName(Swift::String)
+      case named(Swift::String)
+      case data(Foundation::Data)
+    }
+    public let _source: AppIntents::DisplayRepresentation.AppIntents::Image.AppIntents::_Source
+    public let isTemplate: Swift::Bool?
+    public init(url: Foundation::URL, isTemplate: Swift::Bool? = nil)
+    public init(systemName: Swift::String, isTemplate: Swift::Bool? = nil)
+    public init(named name: Swift::String, isTemplate: Swift::Bool? = nil)
+    public init(data: Foundation::Data, isTemplate: Swift::Bool? = nil)
+  }
+  public var title: Foundation::LocalizedStringResource
+  public var subtitle: Foundation::LocalizedStringResource?
+  public var image: AppIntents::DisplayRepresentation.AppIntents::Image?
+  public var synonyms: [Foundation::LocalizedStringResource]
+  public init(title: Foundation::LocalizedStringResource, subtitle: Foundation::LocalizedStringResource? = nil, image: AppIntents::DisplayRepresentation.AppIntents::Image? = nil, synonyms: [Foundation::LocalizedStringResource] = [])
+  public init(stringLiteral value: Swift::String)
+  public init(stringInterpolation: Foundation::LocalizedStringResource.Foundation::StringInterpolation)
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias StringInterpolation = Foundation::LocalizedStringResource.Foundation::StringInterpolation
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias StringLiteralType = Swift::String
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias UnicodeScalarLiteralType = Swift::String
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol TypeDisplayRepresentable {
+  static var typeDisplayRepresentation: AppIntents::TypeDisplayRepresentation { get }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol DisplayRepresentable : AppIntents::TypeDisplayRepresentable {
+  var displayRepresentation: AppIntents::DisplayRepresentation { get }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct IntentDialog : Swift::Sendable, Swift::ExpressibleByStringLiteral, Swift::ExpressibleByStringInterpolation {
+  public var full: Foundation::LocalizedStringResource
+  public var supporting: Foundation::LocalizedStringResource
+  public init(_ resource: Foundation::LocalizedStringResource)
+  public init(full: Foundation::LocalizedStringResource, supporting: Foundation::LocalizedStringResource)
+  public init(stringLiteral value: Swift::String)
+  public init(stringInterpolation: Foundation::LocalizedStringResource.Foundation::StringInterpolation)
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias StringInterpolation = Foundation::LocalizedStringResource.Foundation::StringInterpolation
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias StringLiteralType = Swift::String
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias UnicodeScalarLiteralType = Swift::String
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct IntentDescription : Swift::Sendable, Swift::ExpressibleByStringLiteral, Swift::ExpressibleByStringInterpolation {
+  public var descriptionText: Foundation::LocalizedStringResource
+  public var categoryName: Foundation::LocalizedStringResource?
+  public var searchKeywords: [Foundation::LocalizedStringResource]
+  public var resultValueName: Foundation::LocalizedStringResource?
+  public init(_ descriptionText: Foundation::LocalizedStringResource, categoryName: Foundation::LocalizedStringResource? = nil, searchKeywords: [Foundation::LocalizedStringResource] = [], resultValueName: Foundation::LocalizedStringResource? = nil)
+  public init(stringLiteral value: Swift::String)
+  public init(stringInterpolation: Foundation::LocalizedStringResource.Foundation::StringInterpolation)
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias StringInterpolation = Foundation::LocalizedStringResource.Foundation::StringInterpolation
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias StringLiteralType = Swift::String
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias UnicodeScalarLiteralType = Swift::String
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol IntentResult : Swift::Sendable {
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol ReturnsValue<Value> : AppIntents::IntentResult {
+  associatedtype Value
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol ProvidesDialog : AppIntents::IntentResult {
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol OpensIntent : AppIntents::IntentResult {
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct IntentResultContainer<Value, OpensIntent, Content, Dialog> : AppIntents::IntentResult, @unchecked Swift::Sendable {
+  public let value: Value?
+  public let dialog: AppIntents::IntentDialog?
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::IntentResultContainer : AppIntents::ReturnsValue {
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::IntentResultContainer : AppIntents::ProvidesDialog where Dialog == AppIntents::IntentDialog {
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::IntentResult {
+  public static func result() -> Self where Self == AppIntents::IntentResultContainer<Swift::Never, Swift::Never, Swift::Never, Swift::Never>
+  public static func result(dialog: AppIntents::IntentDialog) -> Self where Self == AppIntents::IntentResultContainer<Swift::Never, Swift::Never, Swift::Never, AppIntents::IntentDialog>
+  public static func result<V>(value: V) -> Self where Self == AppIntents::IntentResultContainer<V, Swift::Never, Swift::Never, Swift::Never>
+  public static func result<V>(value: V, dialog: AppIntents::IntentDialog) -> Self where Self == AppIntents::IntentResultContainer<V, Swift::Never, Swift::Never, AppIntents::IntentDialog>
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol AppIntent : Swift::Sendable {
+  associatedtype PerformResult : AppIntents::IntentResult
+  associatedtype SummaryContent : AppIntents::ParameterSummary
+  init()
+  static var title: Foundation::LocalizedStringResource { get }
+  static var description: AppIntents::IntentDescription? { get }
+  static var openAppWhenRun: Swift::Bool { get }
+  static var isDiscoverable: Swift::Bool { get }
+  static var parameterSummary: Self.SummaryContent { get }
+  func perform() async throws -> Self.PerformResult
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::AppIntent {
+  public static var description: AppIntents::IntentDescription? {
+    get
+  }
+  public static var openAppWhenRun: Swift::Bool {
+    get
+  }
+  public static var isDiscoverable: Swift::Bool {
+    get
+  }
+  public static var parameterSummary: AppIntents::_EmptyParameterSummary<Self> {
+    get
+  }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol SystemIntent : AppIntents::AppIntent {
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol AudioStartingIntent : AppIntents::SystemIntent {
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol AudioPlaybackIntent : AppIntents::SystemIntent {
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol LiveActivityIntent : AppIntents::SystemIntent {
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol OpenIntent : AppIntents::SystemIntent {
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol ForegroundContinuableIntent : AppIntents::AppIntent {
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol EntityIdentifierConvertible {
+  var entityIdentifierString: Swift::String { get }
+  static func entityIdentifier(for entityIdentifierString: Swift::String) -> Self?
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension Swift::String : AppIntents::EntityIdentifierConvertible {
+  public var entityIdentifierString: Swift::String {
+    get
+  }
+  public static func entityIdentifier(for entityIdentifierString: Swift::String) -> Swift::String?
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension Swift::Int : AppIntents::EntityIdentifierConvertible {
+  public var entityIdentifierString: Swift::String {
+    get
+  }
+  public static func entityIdentifier(for entityIdentifierString: Swift::String) -> Swift::Int?
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension Foundation::UUID : AppIntents::EntityIdentifierConvertible {
+  public var entityIdentifierString: Swift::String {
+    get
+  }
+  public static func entityIdentifier(for entityIdentifierString: Swift::String) -> Foundation::UUID?
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol AppEntity : AppIntents::DisplayRepresentable, Swift::Identifiable, Swift::Sendable where Self.ID : AppIntents::EntityIdentifierConvertible {
+  associatedtype DefaultQuery : AppIntents::EntityQuery
+  static var defaultQuery: Self.DefaultQuery { get }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol TransientAppEntity : AppIntents::AppEntity {
+  init()
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol IndexedEntity : AppIntents::AppEntity {
+  var attributeSet: CoreSpotlight::CSSearchableItemAttributeSet { get }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::IndexedEntity {
+  public var attributeSet: CoreSpotlight::CSSearchableItemAttributeSet {
+    get
+  }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol EntityQuery : Swift::Sendable {
+  associatedtype Entity : AppIntents::AppEntity
+  init()
+  func entities(for identifiers: [Self.Entity.ID]) async throws -> [Self.Entity]
+  func suggestedEntities() async throws -> [Self.Entity]
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::EntityQuery {
+  public func suggestedEntities() async throws -> [Self.Entity]
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol EntityStringQuery : AppIntents::EntityQuery {
+  func entities(matching string: Swift::String) async throws -> [Self.Entity]
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol EnumerableEntityQuery : AppIntents::EntityQuery {
+  func allEntities() async throws -> [Self.Entity]
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension CoreSpotlight::CSSearchableItemAttributeSet {
+  public func associateAppEntity<Entity>(_ appEntity: Entity, priority: Swift::Int = 0) where Entity : AppIntents::AppEntity
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension CoreSpotlight::CSSearchableItem {
+  public func associateAppEntity<Entity>(_ appEntity: Entity, priority: Swift::Int = 0) where Entity : AppIntents::AppEntity
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol AppEnum : AppIntents::TypeDisplayRepresentable, Swift::CaseIterable, Swift::Hashable, Swift::RawRepresentable, Swift::Sendable where Self.RawValue : Swift::LosslessStringConvertible {
+  static var caseDisplayRepresentations: [Self : AppIntents::DisplayRepresentation] { get }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@propertyWrapper final public class IntentParameter<Value> : @unchecked Swift::Sendable {
+  final public let title: Foundation::LocalizedStringResource
+  final public let description: Foundation::LocalizedStringResource?
+  final public let requestValueDialog: AppIntents::IntentDialog?
+  public init(title: Foundation::LocalizedStringResource, description: Foundation::LocalizedStringResource? = nil, default defaultValue: Value? = nil, requestValueDialog: AppIntents::IntentDialog? = nil)
+  public init<Provider>(title: Foundation::LocalizedStringResource, description: Foundation::LocalizedStringResource? = nil, default defaultValue: Value? = nil, requestValueDialog: AppIntents::IntentDialog? = nil, optionsProvider: Provider) where Provider : AppIntents::DynamicOptionsProvider
+  public init(wrappedValue: Value, title: Foundation::LocalizedStringResource, description: Foundation::LocalizedStringResource? = nil)
+  final public var wrappedValue: Value {
+    get
+    set
+  }
+  final public var projectedValue: AppIntents::IntentParameter<Value> {
+    get
+  }
+  final public func requestDisambiguation<Element>(among options: [Element], dialog: AppIntents::IntentDialog? = nil) async throws -> Element
+  final public func requestValue(_ dialog: AppIntents::IntentDialog? = nil) async throws -> Value
+  final public func requestConfirmation<Element>(for value: Element, dialog: AppIntents::IntentDialog? = nil) async throws -> Swift::Bool
+  @objc deinit
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public typealias Parameter = AppIntents::IntentParameter
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@propertyWrapper final public class EntityProperty<Value> : @unchecked Swift::Sendable {
+  final public let title: Foundation::LocalizedStringResource?
+  public init(title: Foundation::LocalizedStringResource? = nil)
+  public init<Indexed>(title: Foundation::LocalizedStringResource? = nil, indexingKey: Swift::KeyPath<CoreSpotlight::CSSearchableItemAttributeSet, Indexed>)
+  public init(wrappedValue: Value, title: Foundation::LocalizedStringResource? = nil)
+  public init<Indexed>(wrappedValue: Value, title: Foundation::LocalizedStringResource? = nil, indexingKey: Swift::KeyPath<CoreSpotlight::CSSearchableItemAttributeSet, Indexed>)
+  final public var wrappedValue: Value {
+    get
+    set
+  }
+  final public var projectedValue: AppIntents::EntityProperty<Value> {
+    get
+  }
+  @objc deinit
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public typealias Property = AppIntents::EntityProperty
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol DynamicOptionsProvider : Swift::Sendable {
+  associatedtype Result
+  associatedtype DefaultValue = Swift::Never
+  func results() async throws -> Self.Result
+  func defaultResult() async -> Self.DefaultValue?
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::DynamicOptionsProvider {
+  public func defaultResult() async -> Self.DefaultValue?
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct IntentItem<Value> : @unchecked Swift::Sendable {
+  public var value: Value
+  public var title: Foundation::LocalizedStringResource?
+  public var subtitle: Foundation::LocalizedStringResource?
+  public var image: AppIntents::DisplayRepresentation.AppIntents::Image?
+  public init(_ value: Value, title: Foundation::LocalizedStringResource? = nil, subtitle: Foundation::LocalizedStringResource? = nil, image: AppIntents::DisplayRepresentation.AppIntents::Image? = nil)
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct IntentItemSection<Value> : @unchecked Swift::Sendable {
+  public var title: Foundation::LocalizedStringResource?
+  public var items: [AppIntents::IntentItem<Value>]
+  public init(_ title: Foundation::LocalizedStringResource? = nil, items: [AppIntents::IntentItem<Value>])
+  public init(_ title: Foundation::LocalizedStringResource? = nil, @AppIntents::IntentItemsBuilder<Value> items: () -> [AppIntents::IntentItem<Value>])
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct IntentItemCollection<Value> : @unchecked Swift::Sendable {
+  public var sections: [AppIntents::IntentItemSection<Value>]
+  public init(sections: [AppIntents::IntentItemSection<Value>])
+  public init(items: [AppIntents::IntentItem<Value>])
+  public init(@AppIntents::IntentItemSectionsBuilder<Value> sections: () -> [AppIntents::IntentItemSection<Value>])
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public typealias Item = AppIntents::IntentItem
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public typealias ItemSection = AppIntents::IntentItemSection
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public typealias ItemCollection = AppIntents::IntentItemCollection
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@_functionBuilder public enum IntentItemsBuilder<Value> {
+  public static func buildExpression(_ item: AppIntents::IntentItem<Value>) -> [AppIntents::IntentItem<Value>]
+  public static func buildBlock(_ parts: [AppIntents::IntentItem<Value>]...) -> [AppIntents::IntentItem<Value>]
+  public static func buildOptional(_ part: [AppIntents::IntentItem<Value>]?) -> [AppIntents::IntentItem<Value>]
+  public static func buildEither(first: [AppIntents::IntentItem<Value>]) -> [AppIntents::IntentItem<Value>]
+  public static func buildEither(second: [AppIntents::IntentItem<Value>]) -> [AppIntents::IntentItem<Value>]
+  public static func buildArray(_ parts: [[AppIntents::IntentItem<Value>]]) -> [AppIntents::IntentItem<Value>]
+  public static func buildLimitedAvailability(_ part: [AppIntents::IntentItem<Value>]) -> [AppIntents::IntentItem<Value>]
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@_functionBuilder public enum IntentItemSectionsBuilder<Value> {
+  public static func buildExpression(_ section: AppIntents::IntentItemSection<Value>) -> [AppIntents::IntentItemSection<Value>]
+  public static func buildBlock(_ parts: [AppIntents::IntentItemSection<Value>]...) -> [AppIntents::IntentItemSection<Value>]
+  public static func buildOptional(_ part: [AppIntents::IntentItemSection<Value>]?) -> [AppIntents::IntentItemSection<Value>]
+  public static func buildEither(first: [AppIntents::IntentItemSection<Value>]) -> [AppIntents::IntentItemSection<Value>]
+  public static func buildEither(second: [AppIntents::IntentItemSection<Value>]) -> [AppIntents::IntentItemSection<Value>]
+  public static func buildArray(_ parts: [[AppIntents::IntentItemSection<Value>]]) -> [AppIntents::IntentItemSection<Value>]
+  public static func buildLimitedAvailability(_ part: [AppIntents::IntentItemSection<Value>]) -> [AppIntents::IntentItemSection<Value>]
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol ParameterSummary : Swift::Sendable {
+  associatedtype Intent : AppIntents::AppIntent
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct _EmptyParameterSummary<Intent> : AppIntents::ParameterSummary where Intent : AppIntents::AppIntent {
+  public init()
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct ParameterSummaryString<Intent> : Swift::Sendable, Swift::ExpressibleByStringInterpolation where Intent : AppIntents::AppIntent {
+  public struct StringInterpolation : Swift::StringInterpolationProtocol, Swift::Sendable {
+    public init(literalCapacity: Swift::Int, interpolationCount: Swift::Int)
+    public mutating func appendLiteral(_ literal: Swift::String)
+    public mutating func appendInterpolation<Value>(_ parameter: Swift::KeyPath<Intent, AppIntents::IntentParameter<Value>>)
+    @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+    public typealias StringLiteralType = Swift::String
+  }
+  public let text: Swift::String
+  public init(stringLiteral value: Swift::String)
+  public init(stringInterpolation: AppIntents::ParameterSummaryString<Intent>.AppIntents::StringInterpolation)
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias StringLiteralType = Swift::String
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias UnicodeScalarLiteralType = Swift::String
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct _ParameterSummaryContent<Intent> : AppIntents::ParameterSummary where Intent : AppIntents::AppIntent {
+  public let sentence: AppIntents::ParameterSummaryString<Intent>
+  public let parameters: [Swift::PartialKeyPath<Intent>]
+  public init(_ sentence: AppIntents::ParameterSummaryString<Intent>)
+  public init(_ sentence: AppIntents::ParameterSummaryString<Intent>, @AppIntents::ParameterSummaryBuilder<Intent> table: () -> [Swift::PartialKeyPath<Intent>])
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::AppIntent {
+  public typealias Summary = AppIntents::_ParameterSummaryContent<Self>
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@_functionBuilder public enum ParameterSummaryBuilder<Intent> where Intent : AppIntents::AppIntent {
+  public static func buildExpression<Value>(_ parameter: Swift::KeyPath<Intent, AppIntents::IntentParameter<Value>>) -> [Swift::PartialKeyPath<Intent>]
+  public static func buildBlock(_ parts: [Swift::PartialKeyPath<Intent>]...) -> [Swift::PartialKeyPath<Intent>]
+  public static func buildOptional(_ part: [Swift::PartialKeyPath<Intent>]?) -> [Swift::PartialKeyPath<Intent>]
+  public static func buildEither(first: [Swift::PartialKeyPath<Intent>]) -> [Swift::PartialKeyPath<Intent>]
+  public static func buildEither(second: [Swift::PartialKeyPath<Intent>]) -> [Swift::PartialKeyPath<Intent>]
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct AppShortcutPhrase<Intent> : Swift::Sendable, Swift::ExpressibleByStringInterpolation where Intent : AppIntents::AppIntent {
+  public struct StringInterpolation : Swift::StringInterpolationProtocol, Swift::Sendable {
+    public init(literalCapacity: Swift::Int, interpolationCount: Swift::Int)
+    public mutating func appendLiteral(_ literal: Swift::String)
+    public mutating func appendInterpolation(_ token: AppIntents::AppShortcutPhraseToken)
+    public mutating func appendInterpolation<Value>(_ parameter: Swift::KeyPath<Intent, AppIntents::IntentParameter<Value>>)
+    @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+    public typealias StringLiteralType = Swift::String
+  }
+  public let text: Swift::String
+  public init(stringLiteral value: Swift::String)
+  public init(stringInterpolation: AppIntents::AppShortcutPhrase<Intent>.AppIntents::StringInterpolation)
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias StringLiteralType = Swift::String
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+  public typealias UnicodeScalarLiteralType = Swift::String
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public enum AppShortcutPhraseToken : Swift::Sendable {
+  case applicationName
+  public static func == (a: AppIntents::AppShortcutPhraseToken, b: AppIntents::AppShortcutPhraseToken) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct AppShortcut : Swift::Sendable {
+  public let shortTitle: Foundation::LocalizedStringResource
+  public let systemImageName: Swift::String
+  public let phrases: [Swift::String]
+  public init<Intent>(intent: Intent, phrases: [AppIntents::AppShortcutPhrase<Intent>], shortTitle: Foundation::LocalizedStringResource, systemImageName: Swift::String) where Intent : AppIntents::AppIntent
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@_functionBuilder public enum AppShortcutsBuilder {
+  public static func buildExpression(_ shortcut: AppIntents::AppShortcut) -> [AppIntents::AppShortcut]
+  public static func buildBlock(_ parts: [AppIntents::AppShortcut]...) -> [AppIntents::AppShortcut]
+  public static func buildOptional(_ part: [AppIntents::AppShortcut]?) -> [AppIntents::AppShortcut]
+  public static func buildEither(first: [AppIntents::AppShortcut]) -> [AppIntents::AppShortcut]
+  public static func buildEither(second: [AppIntents::AppShortcut]) -> [AppIntents::AppShortcut]
+  public static func buildLimitedAvailability(_ part: [AppIntents::AppShortcut]) -> [AppIntents::AppShortcut]
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol AppShortcutsProvider {
+  @AppIntents::AppShortcutsBuilder static var appShortcuts: [AppIntents::AppShortcut] { get }
+  static func updateAppShortcutParameters()
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::AppShortcutsProvider {
+  public static func updateAppShortcutParameters()
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::AppShortcutPhraseToken : Swift::Equatable {}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::AppShortcutPhraseToken : Swift::Hashable {}
