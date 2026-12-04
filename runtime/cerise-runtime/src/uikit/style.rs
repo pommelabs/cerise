@@ -86,15 +86,30 @@ pub fn new_color(c: Color) -> Id {
     obj
 }
 
-/// The face a font draws with: its weight at its optical size. Italics
-/// and other designs draw upright in the default design.
+/// The face a font draws with: its weight at its optical size, italic or
+/// monospaced. The rounded and serif designs draw in the default design.
 pub fn face_of(f: &FontData) -> Face {
-    if f.traits & TRAIT_BOLD != 0 {
-        Face::system(crate::text::Weight::Bold, f.size)
+    let weight = if f.traits & TRAIT_BOLD != 0 {
+        crate::text::Weight::Bold
     } else {
-        Face::for_weight(f.weight, f.size)
+        crate::text::Weight::for_value(f.weight)
+    };
+    if f.design == Design::Monospaced {
+        Face::mono(weight)
+    } else if f.traits & TRAIT_ITALIC != 0 {
+        Face::italic(weight)
+    } else {
+        Face::system(weight, f.size)
     }
 }
+
+/// Menlo's faces, by PostScript name: the monospaced font stands in.
+const MENLO: [(&str, f64, u32); 4] = [
+    ("Menlo-Regular", WEIGHT_REGULAR, 0),
+    ("Menlo-Bold", WEIGHT_BOLD, TRAIT_BOLD),
+    ("Menlo-Italic", WEIGHT_REGULAR, TRAIT_ITALIC),
+    ("Menlo-BoldItalic", WEIGHT_BOLD, TRAIT_BOLD | TRAIT_ITALIC),
+];
 
 /// Font face and size of a `UIFont`.
 pub fn font_value(obj: Id) -> Option<(Face, f64)> {
@@ -188,10 +203,22 @@ fn font_with_name(m: &mut dyn Machine) -> Result<()> {
     // Only the system font ships so far; iOS returns nil for unknown names.
     let name = foundation::string_value(m.x(2)).unwrap_or_default();
     let size = m.d(0);
+    let menlo = |weight, traits| {
+        objc::autorelease(new_font_with(FontData {
+            size,
+            weight,
+            traits: traits | TRAIT_MONOSPACE,
+            design: Design::Monospaced,
+        }))
+    };
     let font = match name.as_str() {
         "Inter" | "Inter-Regular" => objc::autorelease(new_font(size, WEIGHT_REGULAR)),
         "Inter-Bold" => objc::autorelease(new_font(size, WEIGHT_BOLD)),
-        _ => 0,
+        "Menlo" => menlo(WEIGHT_REGULAR, 0),
+        n => MENLO
+            .iter()
+            .find(|(m, _, _)| *m == n)
+            .map_or(0, |&(_, w, t)| menlo(w, t)),
     };
     ret(m, font)
 }
@@ -611,6 +638,17 @@ fn text_style(name: &str) -> (f64, f64) {
 const SYSTEM_FAMILY: &str = ".AppleSystemUIFont";
 
 fn face_name(f: &FontData) -> String {
+    if f.design == Design::Monospaced {
+        let bold = f.traits & TRAIT_BOLD != 0 || f.weight >= 0.35;
+        let italic = f.traits & TRAIT_ITALIC != 0;
+        return match (bold, italic) {
+            (false, false) => "Menlo-Regular",
+            (true, false) => "Menlo-Bold",
+            (false, true) => "Menlo-Italic",
+            (true, true) => "Menlo-BoldItalic",
+        }
+        .to_owned();
+    }
     let weight = match f.weight {
         w if w <= -0.7 => "Ultralight",
         w if w <= -0.5 => "Thin",
@@ -776,7 +814,7 @@ pub(crate) fn setup_font(font: Class) {
             ret_new_font(m, f)
         }),
         ("familyNames", |m| {
-            let names = [foundation::string("Inter")];
+            let names = [foundation::string("Inter"), foundation::string("Menlo")];
             ret(m, crate::foundation::collections::array(&names))
         }),
         ("fontNamesForFamilyName:", |m| {
@@ -786,6 +824,10 @@ pub(crate) fn setup_font(font: Class) {
                     foundation::string("Inter-Regular"),
                     foundation::string("Inter-Bold"),
                 ],
+                "Menlo" => MENLO
+                    .iter()
+                    .map(|(n, _, _)| foundation::string(n))
+                    .collect(),
                 _ => Vec::new(),
             };
             ret(m, crate::foundation::collections::array(&names))
@@ -800,7 +842,14 @@ pub(crate) fn setup_font(font: Class) {
     for (sel, f) in [
         (
             "familyName",
-            (|m: &mut dyn Machine| ret(m, foundation::string(SYSTEM_FAMILY))) as HostFn,
+            (|m: &mut dyn Machine| {
+                let family = if this_font(m).design == Design::Monospaced {
+                    "Menlo"
+                } else {
+                    SYSTEM_FAMILY
+                };
+                ret(m, foundation::string(family))
+            }) as HostFn,
         ),
         ("fontName", |m| {
             let f = this_font(m);

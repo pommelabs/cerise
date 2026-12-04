@@ -106,7 +106,10 @@ made from Xcode's template. Swift apps also need the Swift runtime, libc++,
 the Swift overlays and (for SwiftUI) the SwiftUI framework as arm64 code;
 see [swift/README.md](swift/README.md) for building them.
 The system font is a stand-in, [Inter](https://github.com/rsms/inter) (SIL
-Open Font License), because Apple's fonts cannot be used.
+Open Font License), because Apple's fonts cannot be used. Menlo and the
+monospaced system font draw with
+[DejaVu Sans Mono](https://dejavu-fonts.github.io) (Bitstream Vera
+license), which Menlo is derived from.
 
 ```sh
 cd runtime && cargo test

@@ -651,6 +651,42 @@ fn draws_content(obj: Id) -> bool {
     own.is_some() && own != base
 }
 
+/// Asks a text field where its text goes (`textRectForBounds:`, which
+/// subclasses override to pad the text) for drawing it, in its bounds.
+fn store_text_rect(m: &mut dyn Machine, obj: Id, origin: Point, size: Size) -> Result<()> {
+    objc::send_f(
+        m,
+        obj,
+        "textRectForBounds:",
+        &[],
+        &[origin.x, origin.y, size.width, size.height],
+    )?;
+    let r = [m.d(0), m.d(1), m.d(2), m.d(3)];
+    for (k, v) in ["_textX", "_textY", "_textW", "_textH"].iter().zip(r) {
+        foundation::props::set_raw(obj, k, v.to_bits());
+    }
+    foundation::props::set_raw(obj, "_textSet", 1);
+    Ok(())
+}
+
+/// Where a text field's text goes on the screen, for a field whose bounds
+/// origin is at `rect`'s origin: what `textRectForBounds:` last returned,
+/// or the whole field.
+fn text_rect(obj: Id, rect: Rect) -> Rect {
+    use foundation::props;
+    if props::get(obj, "_textSet") == 0 {
+        return rect;
+    }
+    let origin = view(obj, |v| v.bounds_origin);
+    let r = Rect::new(
+        props::get_f64(obj, "_textX"),
+        props::get_f64(obj, "_textY"),
+        props::get_f64(obj, "_textW"),
+        props::get_f64(obj, "_textH"),
+    );
+    r.offset(rect.x - origin.x, rect.y - origin.y)
+}
+
 /// Calls `drawRect:` on the views under `obj` whose content is out of
 /// date, as Core Animation displays layers before a frame is committed.
 pub(crate) fn display(m: &mut dyn Machine, obj: Id) -> Result<()> {
@@ -671,6 +707,9 @@ pub(crate) fn display(m: &mut dyn Machine, obj: Id) -> Result<()> {
         width: frame.width,
         height: frame.height,
     };
+    if objc::is_kind_of(obj, "UITextField") {
+        store_text_rect(m, obj, origin, size)?;
+    }
     let stale = needed || drawn != Some(size);
     if stale && size.width > 0.0 && size.height > 0.0 && draws_content(obj) {
         view(obj, |v| v.needs_display = false);
@@ -919,7 +958,7 @@ fn text_field_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
         alignment,
         lines: 1,
     };
-    text_ops(&s, rect, alpha, clip, ops);
+    text_ops(&s, text_rect(obj, rect), alpha, clip, ops);
 }
 
 fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
@@ -981,6 +1020,11 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
         return;
     }
     let rect = frame.offset(origin.x, origin.y);
+    let layer = foundation::props::get(obj, "_layer");
+    let transform = crate::quartzcore::layer::screen_transform(layer, rect);
+    if let Some(matrix) = transform {
+        ops.push(DrawOp::PushTransform { matrix });
+    }
     crate::quartzcore::layer::draw_view_background(obj, rect, background, alpha, clip, ops);
     let clip = if clips {
         match clip {
@@ -1028,6 +1072,9 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     }
     if round.is_some() {
         ops.push(DrawOp::PopClip);
+    }
+    if transform.is_some() {
+        ops.push(DrawOp::PopTransform);
     }
 }
 
@@ -1585,8 +1632,8 @@ pub fn view_transform(obj: Id) -> [f64; 6] {
 }
 
 /// Properties UIKit keeps on every view and view controller that the
-/// runtime stores but doesn't act on yet: the view transform (kept, not
-/// drawn), hover styles, opacity hints and status bar appearance.
+/// runtime stores but doesn't act on yet: hover styles, opacity hints and
+/// status bar appearance.
 pub(crate) fn setup_extras() {
     use crate::foundation::props;
     use objc::add_method as im;

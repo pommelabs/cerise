@@ -479,6 +479,18 @@ fn string_functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_CFStringGetSystemEncoding", |m| ret(m, 0)),
         ("_CFStringGetFastestEncoding", |m| ret(m, 0x0800_0100)),
+        // Returns a CFRange in x0 and x1; kCFNotFound (-1) when absent.
+        ("_CFStringFind", |m| {
+            let (a, b, opts) = (m.x(0), m.x(1), m.x(2));
+            let a: Vec<u16> = string_value(a).unwrap_or_default().encode_utf16().collect();
+            let b: Vec<u16> = string_value(b).unwrap_or_default().encode_utf16().collect();
+            let (location, length) = match string_find(&a, &b, opts) {
+                Some(i) => (i as i64, b.len() as i64),
+                None => (-1, 0),
+            };
+            m.set_x(1, length as u64);
+            ret(m, location as u64)
+        }),
         ("_CFStringCompare", |m| {
             let (a, b, opts) = (m.x(0), m.x(1), m.x(2));
             let a = string_value(a).unwrap_or_default();
@@ -837,4 +849,57 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
 
 pub(crate) fn setup() {
     locale_setup();
+}
+
+/// Where `needle` occurs in `hay` (UTF-16), with `CFStringCompareFlags`:
+/// case-insensitive (1, ASCII), backwards (4) and anchored (8).
+fn string_find(hay: &[u16], needle: &[u16], opts: u64) -> Option<usize> {
+    if needle.is_empty() || needle.len() > hay.len() {
+        return None;
+    }
+    let fold = |c: u16| {
+        if opts & 1 != 0 && (b'A' as u16..=b'Z' as u16).contains(&c) {
+            c + 32
+        } else {
+            c
+        }
+    };
+    let at = |i: usize| {
+        hay[i..i + needle.len()]
+            .iter()
+            .zip(needle)
+            .all(|(&x, &y)| fold(x) == fold(y))
+    };
+    let last = hay.len() - needle.len();
+    match (opts & 4 != 0, opts & 8 != 0) {
+        (false, true) => at(0).then_some(0),
+        (true, true) => at(last).then_some(last),
+        (false, false) => (0..=last).find(|&i| at(i)),
+        (true, false) => (0..=last).rev().find(|&i| at(i)),
+    }
+}
+
+#[cfg(test)]
+mod find_tests {
+    use super::string_find;
+
+    fn u(s: &str) -> Vec<u16> {
+        s.encode_utf16().collect()
+    }
+
+    #[test]
+    fn finds_with_flags() {
+        assert_eq!(
+            string_find(&u("Menlo-Bold"), &u("bold"), 1 | 4 | 8),
+            Some(6)
+        );
+        assert_eq!(string_find(&u("Menlo-Bold"), &u("bold"), 4 | 8), None);
+        assert_eq!(
+            string_find(&u("Menlo-BoldItalic"), &u("bold"), 1 | 4 | 8),
+            None
+        );
+        assert_eq!(string_find(&u("abcabc"), &u("bc"), 0), Some(1));
+        assert_eq!(string_find(&u("abcabc"), &u("bc"), 4), Some(4));
+        assert_eq!(string_find(&u("abc"), &u("ab"), 8), Some(0));
+    }
 }
