@@ -243,7 +243,43 @@ pub fn tracking(face: Face, size: f64) -> f64 {
 /// The horizontal advance of glyph `id` of `face` at `size`, tracking
 /// included.
 pub fn advance(face: Face, size: f64, id: u16) -> f64 {
-    font(face).metrics_indexed(id, size as f32).advance_width as f64 + tracking(face, size)
+    let own = if is_digit(face, id) {
+        digit_width(face) * size
+    } else {
+        font(face).metrics_indexed(id, size as f32).advance_width as f64
+    };
+    own + tracking(face, size)
+}
+
+/// The system font's digits are tabular: every digit has one width, in
+/// ems before tracking, for regular, medium, semibold and bold at the
+/// text and display optical sizes. Fitted to widths measured on iOS 27.2
+/// (medium and regular display interpolated); italics use the text
+/// widths, within half a percent of iOS.
+const DIGIT_WIDTH: [[f64; 4]; 2] = [
+    [0.6080, 0.6170, 0.6260, 0.6356],
+    [0.5990, 0.6080, 0.6170, 0.6262],
+];
+
+fn digit_width(face: Face) -> f64 {
+    DIGIT_WIDTH[(face.display && !face.italic) as usize][face.weight.index()]
+}
+
+/// Whether glyph `id` is one of `face`'s digits 0 to 9 (not the
+/// monospaced font's, which are already as wide as the rest).
+fn is_digit(face: Face, id: u16) -> bool {
+    if face.mono {
+        return false;
+    }
+    static DIGITS: OnceLock<Vec<[u16; 10]>> = OnceLock::new();
+    let digits = DIGITS.get_or_init(|| {
+        Face::all()
+            .map(|f| {
+                std::array::from_fn(|i| font(f).lookup_glyph_index(char::from(b'0' + i as u8)))
+            })
+            .collect()
+    });
+    digits[face.index()].contains(&id)
 }
 
 /// Vertical metrics of a face at a size, in points.
@@ -413,5 +449,27 @@ mod tests {
         }
         let m = line_metrics(Face::REGULAR, 17.0);
         assert!((m.line_height - 20.287).abs() < 0.01);
+    }
+
+    #[test]
+    fn digits_are_tabular_like_ios() {
+        // Widths of "0123456789" measured on iOS 27.2.
+        for (face, size, ios) in [
+            (Face::system(Weight::Regular, 17.0), 17.0, 98.580),
+            (Face::system(Weight::Regular, 14.0), 14.0, 83.234),
+            (Face::system(Weight::Semibold, 12.0), 12.0, 76.104),
+            (Face::system(Weight::Bold, 17.0), 17.0, 106.345),
+            (Face::system(Weight::Bold, 30.0), 30.0, 188.789),
+            (Face::italic(Weight::Regular), 16.0, 94.039),
+        ] {
+            let got = shape_line(face, size, "0123456789").width;
+            assert!(
+                (got - ios).abs() / ios < 0.006,
+                "{face:?} {size}: {got} vs {ios}"
+            );
+        }
+        // Menlo's stand-in has Menlo's advance: 1233/2048 em.
+        let mono = shape_line(Face::mono(Weight::Regular), 14.0, "Hello, world").width;
+        assert!((mono - 101.1445).abs() < 0.01, "{mono}");
     }
 }
