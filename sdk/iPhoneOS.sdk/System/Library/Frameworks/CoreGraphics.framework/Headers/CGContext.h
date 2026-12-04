@@ -134,6 +134,8 @@ CG_EXTERN void CGContextSetGrayStrokeColor(CGContextRef _Nullable c, CGFloat gra
 CG_EXTERN void CGContextSetRGBFillColor(CGContextRef _Nullable c, CGFloat red, CGFloat green, CGFloat blue, CGFloat alpha);
 CG_EXTERN void CGContextSetRGBStrokeColor(CGContextRef _Nullable c, CGFloat red, CGFloat green, CGFloat blue, CGFloat alpha);
 CG_EXTERN void CGContextSetRenderingIntent(CGContextRef _Nullable c, CGColorRenderingIntent intent);
+CG_EXTERN void CGContextBeginPage(CGContextRef _Nullable c, const CGRect * _Nullable mediaBox);
+CG_EXTERN void CGContextEndPage(CGContextRef _Nullable c);
 CG_EXTERN void CGContextSetFillPattern(CGContextRef _Nullable c, CGPatternRef _Nullable pattern, const CGFloat * _Nullable components);
 CG_EXTERN void CGContextSetStrokePattern(CGContextRef _Nullable c, CGPatternRef _Nullable pattern, const CGFloat * _Nullable components);
 CG_EXTERN void CGContextSetPatternPhase(CGContextRef _Nullable c, CGSize phase);

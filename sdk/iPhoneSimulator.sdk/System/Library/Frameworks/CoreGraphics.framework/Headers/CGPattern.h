@@ -14,9 +14,9 @@ typedef CF_ENUM(int32_t, CGPatternTiling) {
     kCGPatternTilingConstantSpacingMinimalDistortion,
     kCGPatternTilingConstantSpacing,
 };
-struct CGContext;
+typedef struct CF_BRIDGED_TYPE(id) CGContext *CGContextRef;
 /* Draws one cell of the pattern into the context. */
-typedef void (*CGPatternDrawPatternCallback)(void * _Nullable info, struct CGContext * context);
+typedef void (*CGPatternDrawPatternCallback)(void * _Nullable info, CGContextRef context);
 typedef void (*CGPatternReleaseInfoCallback)(void * _Nullable info);
 struct CGPatternCallbacks {
     unsigned int version;

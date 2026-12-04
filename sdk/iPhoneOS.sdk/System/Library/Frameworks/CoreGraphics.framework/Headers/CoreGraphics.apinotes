@@ -804,6 +804,10 @@ Functions:
   Availability: nonswift
 - Name: CGPathRelease
   Availability: nonswift
+- Name: CGContextBeginPage
+  SwiftName: CGContext.beginPage(self:mediaBox:)
+- Name: CGContextEndPage
+  SwiftName: CGContext.endPage(self:)
 - Name: CGContextSetFillPattern
   SwiftName: CGContext.setFillPattern(self:_:colorComponents:)
 - Name: CGContextSetStrokePattern

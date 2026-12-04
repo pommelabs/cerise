@@ -453,6 +453,12 @@ module Darwin [system] [extern_c] {
   export *
 }
 
+module Compression [system] [extern_c] {
+  header "compression.h"
+  link "compression"
+  export *
+}
+
 module SQLite3 [system] [extern_c] {
   header "sqlite3.h"
   link "sqlite3"

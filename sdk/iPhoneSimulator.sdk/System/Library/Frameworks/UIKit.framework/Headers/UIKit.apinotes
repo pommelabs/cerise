@@ -585,6 +585,16 @@ Globals:
   SwiftName: UIApplication.willEnterForegroundNotification
 - Name: UIApplicationDidFinishLaunchingNotification
   SwiftName: UIApplication.didFinishLaunchingNotification
+- Name: UIScreenDidConnectNotification
+  SwiftName: UIScreen.didConnectNotification
+- Name: UIScreenDidDisconnectNotification
+  SwiftName: UIScreen.didDisconnectNotification
+- Name: UIScreenModeDidChangeNotification
+  SwiftName: UIScreen.modeDidChangeNotification
+- Name: UIScreenBrightnessDidChangeNotification
+  SwiftName: UIScreen.brightnessDidChangeNotification
+- Name: UIScreenCapturedDidChangeNotification
+  SwiftName: UIScreen.capturedDidChangeNotification
 - Name: UIApplicationDidBecomeActiveNotification
   SwiftName: UIApplication.didBecomeActiveNotification
 - Name: UIApplicationWillResignActiveNotification

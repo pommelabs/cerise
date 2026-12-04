@@ -1082,7 +1082,12 @@ extension Preview {
 
 /// Makes a preview of the view the closure returns, which Xcode shows next
 /// to the source. banane expands it with its own macro plugin.
-@available(iOS 17.0, *)
+///
+/// Available from iOS 13, not 17: apps that support earlier iOS versions
+/// write previews too (SwiftDraw has `@available(iOS 15.0, *) #Preview { ... }`),
+/// and the expansion is a declaration marked available from iOS 17. A macro
+/// has no symbol, so this changes nothing in what apps link.
+@available(iOS 13.0, *)
 @freestanding(declaration)
 public macro Preview(
   _ name: String? = nil, body: @escaping @MainActor () -> any View
