@@ -13,11 +13,12 @@ import Foundation
 public protocol SymbolEffect: Hashable, Sendable {}
 
 /// An effect that animates a change from one symbol to another.
+///
+/// A marker protocol, as in Apple's SDK, where `x is any
+/// ContentTransitionSymbolEffect` doesn't compile: conforming to it adds
+/// no witness table, so an app has none to import.
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
-public protocol ContentTransitionSymbolEffect {
-  /// The Objective-C transition this effect stands for.
-  var _contentTransition: NSSymbolContentTransition { get }
-}
+@_marker public protocol ContentTransitionSymbolEffect {}
 
 /// Options for a symbol effect, such as how often it repeats.
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
@@ -51,6 +52,11 @@ public struct ReplaceSymbolEffect: SymbolEffect, ContentTransitionSymbolEffect, 
     _contentTransition = transition
   }
 
+  /// The default Replace effect.
+  public init() {
+    _contentTransition = NSSymbolReplaceContentTransition.__transition()
+  }
+
   private var _replace: NSSymbolReplaceContentTransition {
     _contentTransition as! NSSymbolReplaceContentTransition
   }
@@ -64,8 +70,10 @@ public struct ReplaceSymbolEffect: SymbolEffect, ContentTransitionSymbolEffect, 
 
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
 extension SymbolEffect where Self == ReplaceSymbolEffect {
-  /// The Replace effect.
-  public static var replace: ReplaceSymbolEffect { ReplaceSymbolEffect(.__transition()) }
+  /// The Replace effect. Inlined into apps, which call `init()`: Symbols
+  /// exports no getter for it.
+  @_alwaysEmitIntoClient
+  public static var replace: ReplaceSymbolEffect { ReplaceSymbolEffect() }
 }
 
 /// Picks the best transition between two symbols.
@@ -81,5 +89,6 @@ public struct AutomaticContentTransition: SymbolEffect, ContentTransitionSymbolE
 @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
 extension SymbolEffect where Self == AutomaticContentTransition {
   /// The automatic content transition.
+  @_alwaysEmitIntoClient
   public static var automatic: AutomaticContentTransition { AutomaticContentTransition() }
 }

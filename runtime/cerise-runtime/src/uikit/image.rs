@@ -643,6 +643,8 @@ pub(crate) fn setup() {
         ("images", |m| ret(m, 0)),
         ("duration", |m| ret_f(m, 0.0)),
         ("isSymbolImage", |m| ret(m, 0)),
+        // Images here are never made from a Core Image image.
+        ("CIImage", |m| ret(m, 0)),
     ] {
         im(image, sel, f);
     }

@@ -133,6 +133,14 @@ extension UISymbolContentTransition {
   /// A transition that animates a symbol change with a content transition effect.
   public convenience init(_ contentTransition: any SymbolEffect & ContentTransitionSymbolEffect,
                           options: SymbolEffectOptions = .default) {
-    self.init(contentTransition: contentTransition._contentTransition, options: options._options)
+    // ContentTransitionSymbolEffect is a marker protocol, so the transition
+    // comes from the concrete effect.
+    let transition: NSSymbolContentTransition
+    switch contentTransition as any SymbolEffect {
+    case let effect as ReplaceSymbolEffect: transition = effect._contentTransition
+    case let effect as AutomaticContentTransition: transition = effect._contentTransition
+    default: transition = NSSymbolReplaceContentTransition.__transition()
+    }
+    self.init(contentTransition: transition, options: options._options)
   }
 }
