@@ -6,6 +6,7 @@
 #import <UIKit/UIColor.h>
 #import <UIKit/UIGeometry.h>
 #import <UIKit/UIFont.h>
+@class UIGraphicsImageRendererFormat;
 @class UITraitCollection, UIImageAsset, UIImageConfiguration, UIImageSymbolConfiguration;
 NS_ASSUME_NONNULL_BEGIN
 typedef NS_ENUM(NSInteger, UIImageOrientation) {
@@ -81,6 +82,8 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 @property (nonatomic, readonly) UIImageOrientation imageOrientation;
 @property (nonatomic, readonly) CGFloat scale;
 @property (nonatomic, readonly, getter=isSymbolImage) BOOL symbolImage;
+@property (nonatomic, readonly) BOOL isHighDynamicRange API_AVAILABLE(ios(17.0));
+@property (nonatomic, readonly) UIGraphicsImageRendererFormat *imageRendererFormat API_AVAILABLE(ios(10.0));
 + (nullable UIImage *)animatedImageNamed:(NSString *)name duration:(NSTimeInterval)duration;
 + (nullable UIImage *)animatedImageWithImages:(NSArray<UIImage *> *)images duration:(NSTimeInterval)duration;
 @property (nullable, nonatomic, readonly) NSArray<UIImage *> *images;
@@ -150,8 +153,8 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 + (instancetype)configurationWithFont:(UIFont *)font scale:(UIImageSymbolScale)scale;
 + (instancetype)configurationWithHierarchicalColor:(UIColor *)hierarchicalColor;
 + (instancetype)configurationWithPaletteColors:(NSArray<UIColor *> *)paletteColors;
-+ (instancetype)configurationPreferringMulticolor;
-+ (instancetype)configurationPreferringMonochrome;
++ (instancetype)configurationPreferringMulticolor NS_SWIFT_NAME(preferringMulticolor());
++ (instancetype)configurationPreferringMonochrome NS_SWIFT_NAME(preferringMonochrome());
 - (instancetype)configurationWithoutTextStyle;
 - (instancetype)configurationWithoutScale;
 - (instancetype)configurationWithoutWeight;

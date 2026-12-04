@@ -8,6 +8,13 @@ CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 __BEGIN_DECLS
 typedef struct CF_BRIDGED_TYPE(id) CGImageDestination *CGImageDestinationRef;
+/* Asks for an image encoded as standard range, ISO HDR, or SDR with an
+   ISO gain map. */
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEncodeRequest;
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEncodeToSDR;
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEncodeToISOHDR;
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEncodeToISOGainmap;
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationRequestedFileSize;
 IMAGEIO_EXTERN const CFStringRef kCGImageDestinationLossyCompressionQuality;
 IMAGEIO_EXTERN const CFStringRef kCGImageDestinationBackgroundColor;
 IMAGEIO_EXTERN const CFStringRef kCGImageDestinationImageMaxPixelSize;

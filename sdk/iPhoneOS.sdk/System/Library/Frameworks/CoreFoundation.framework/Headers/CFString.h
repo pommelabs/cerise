@@ -110,6 +110,13 @@ CF_EXPORT void CFStringDelete(CFMutableStringRef theString, CFRange range);
 CF_EXPORT void CFStringReplace(CFMutableStringRef theString, CFRange range, CFStringRef replacement);
 CF_EXPORT void CFStringReplaceAll(CFMutableStringRef theString, CFStringRef replacement);
 CF_EXPORT void CFShow(CFTypeRef obj);
+/* Applies an ICU transform (such as "Any-Latin; Latin-ASCII") or one of
+   the kCFStringTransform names to the string, in place. */
+CF_EXPORT const CFStringRef kCFStringTransformToLatin;
+CF_EXPORT const CFStringRef kCFStringTransformStripCombiningMarks;
+CF_EXPORT const CFStringRef kCFStringTransformStripDiacritics;
+CF_EXPORT const CFStringRef kCFStringTransformToXMLHex;
+CF_EXPORT Boolean CFStringTransform(CFMutableStringRef string, CFRange * _Nullable range, CFStringRef transform, Boolean reverse);
 CF_EXPORT void CFShowStr(CFStringRef str);
 CF_ASSUME_NONNULL_END
 CF_IMPLICIT_BRIDGING_DISABLED

@@ -926,6 +926,17 @@ pub(crate) fn setup() {
         "initWithCoder:",
         view_init_with_coder,
     );
+    // Storyboards archive a view's layout guides (its safe area) and Auto
+    // Layout constraints. Neither takes part in layout here, so each decodes
+    // to a bare object.
+    for name in ["UILayoutGuide", "NSLayoutConstraint"] {
+        let cls = objc::class_named(name)
+            .unwrap_or_else(|| objc::define_class(name, Some(nsobject), true));
+        im(cls, "initWithCoder:", |m| {
+            let obj = m.x(0);
+            ret(m, obj)
+        });
+    }
     if let Some(color) = objc::class_named("UIColor") {
         im(color, "initWithCoder:", color_init_with_coder);
     }

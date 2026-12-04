@@ -440,6 +440,31 @@ extension UIKit::UIColor {
 extension UIKit::UIImage {
   convenience public init(resource: DeveloperToolsSupport::ImageResource)
 }
+@available(iOS 17.0, *)
+@_Concurrency::MainActor public struct UISymbolEffectCompletionContext {
+  @_Concurrency::MainActor public var isFinished: Swift::Bool {
+    get
+  }
+  @_Concurrency::MainActor weak public var sender: Swift::AnyObject? {
+    get
+  }
+  @_Concurrency::MainActor public var effect: any Symbols::SymbolEffect {
+    get
+  }
+}
+@available(iOS 17.0, *)
+public typealias UISymbolEffectCompletion = @_Concurrency::MainActor (UIKit::UISymbolEffectCompletionContext) -> Swift::Void
+@available(iOS 17.0, *)
+extension UIKit::UIImageView {
+  @_Concurrency::MainActor @preconcurrency public func addSymbolEffect(_ effect: some IndefiniteSymbolEffect & SymbolEffect, options: Symbols::SymbolEffectOptions = .default, animated: Swift::Bool = true, completion: UIKit::UISymbolEffectCompletion? = nil)
+  @_Concurrency::MainActor @preconcurrency public func addSymbolEffect(_ effect: some DiscreteSymbolEffect & SymbolEffect, options: Symbols::SymbolEffectOptions = .default, animated: Swift::Bool = true, completion: UIKit::UISymbolEffectCompletion? = nil)
+  @_Concurrency::MainActor @preconcurrency public func addSymbolEffect(_ effect: some DiscreteSymbolEffect & IndefiniteSymbolEffect & SymbolEffect, options: Symbols::SymbolEffectOptions = .default, animated: Swift::Bool = true, completion: UIKit::UISymbolEffectCompletion? = nil)
+  @_Concurrency::MainActor @preconcurrency public func removeSymbolEffect(ofType effect: some IndefiniteSymbolEffect & SymbolEffect, options: Symbols::SymbolEffectOptions = .default, animated: Swift::Bool = true, completion: UIKit::UISymbolEffectCompletion? = nil)
+  @_Concurrency::MainActor @preconcurrency public func removeSymbolEffect(ofType effect: some DiscreteSymbolEffect & SymbolEffect, options: Symbols::SymbolEffectOptions = .default, animated: Swift::Bool = true, completion: UIKit::UISymbolEffectCompletion? = nil)
+  @_Concurrency::MainActor @preconcurrency public func removeSymbolEffect(ofType effect: some DiscreteSymbolEffect & IndefiniteSymbolEffect & SymbolEffect, options: Symbols::SymbolEffectOptions = .default, animated: Swift::Bool = true, completion: UIKit::UISymbolEffectCompletion? = nil)
+  @_Concurrency::MainActor @preconcurrency public func removeAllSymbolEffects(options: Symbols::SymbolEffectOptions = .default, animated: Swift::Bool = true)
+  @_Concurrency::MainActor @preconcurrency public func setSymbolImage(_ image: UIKit::UIImage, contentTransition: some ContentTransitionSymbolEffect & SymbolEffect, options: Symbols::SymbolEffectOptions = .default, completion: UIKit::UISymbolEffectCompletion? = nil)
+}
 @available(iOS 18.0, *)
 extension UIKit::UIViewController.UIKit::Transition.UIKit::ZoomOptions {
   @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public var alignmentRectProvider: ((UIKit::UIViewController.UIKit::Transition.UIKit::ZoomOptions.UIKit::AlignmentRectContext) -> CoreFoundation::CGRect?)? {
@@ -471,3 +496,5 @@ extension UIKit::UIApplicationDelegate {
       CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(self))
   }
 }
+@available(iOS 17.0, *)
+extension UIKit::UISymbolEffectCompletionContext : Swift::Sendable {}

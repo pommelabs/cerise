@@ -5,6 +5,16 @@
 NS_ASSUME_NONNULL_BEGIN
 CORE_IMAGE_EXPORT NSString * const kCIAttributeFilterName;
 CORE_IMAGE_EXPORT NSString * const kCIAttributeFilterDisplayName;
+/* Keys and values that describe a filter's inputs (its attributes). */
+CORE_IMAGE_EXPORT NSString * const kCIAttributeClass;
+CORE_IMAGE_EXPORT NSString * const kCIAttributeType;
+CORE_IMAGE_EXPORT NSString * const kCIAttributeDisplayName;
+CORE_IMAGE_EXPORT NSString * const kCIAttributeDefault;
+CORE_IMAGE_EXPORT NSString * const kCIAttributeIdentity;
+CORE_IMAGE_EXPORT NSString * const kCIAttributeMin;
+CORE_IMAGE_EXPORT NSString * const kCIAttributeMax;
+CORE_IMAGE_EXPORT NSString * const kCIAttributeTypeScalar;
+CORE_IMAGE_EXPORT NSString * const kCIAttributeTypeImage;
 CORE_IMAGE_EXPORT NSString * const kCIOutputImageKey;
 CORE_IMAGE_EXPORT NSString * const kCIInputImageKey;
 CORE_IMAGE_EXPORT NSString * const kCIInputBackgroundImageKey;

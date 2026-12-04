@@ -150,6 +150,9 @@ FRAMEWORKS = [
     ("CryptoKit", "1.0.0", "Foundation", "CryptoKit"),
     # SwiftUI's Quick Look modifier, a framework of its own on iOS.
     ("_QuickLook_SwiftUI", "1.0.0", "UIKit", "_QuickLook_SwiftUI"),
+    # Live Text image analysis. (Version: no Xcode reference build links it
+    # yet.)
+    ("VisionKit", "1.0.0", "UIKit", "VisionKit"),
     # Path monitoring and endpoints. (Versions: no Xcode reference build
     # links these yet.)
     ("Network", "1.0.0", "Foundation", "Network"),

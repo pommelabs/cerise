@@ -11,6 +11,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)rejectProtectionSpaceAndContinueWithChallenge:(NSURLAuthenticationChallenge *)challenge;
 @end
 @interface NSURLAuthenticationChallenge : NSObject <NSSecureCoding>
+- (instancetype)initWithAuthenticationChallenge:(NSURLAuthenticationChallenge *)challenge sender:(id<NSURLAuthenticationChallengeSender>)sender;
 - (instancetype)initWithProtectionSpace:(NSURLProtectionSpace *)space proposedCredential:(nullable NSURLCredential *)credential previousFailureCount:(NSInteger)previousFailureCount failureResponse:(nullable NSURLResponse *)response error:(nullable NSError *)error sender:(id<NSURLAuthenticationChallengeSender>)sender;
 @property (readonly, copy) NSURLProtectionSpace *protectionSpace;
 @property (nullable, readonly, copy) NSURLCredential *proposedCredential;

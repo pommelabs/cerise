@@ -22,5 +22,9 @@
 #define CG_PRINTF_FORMAT_ARG(i)
 #define CF_IMPLICIT_BRIDGING_ENABLED_IF_AVAILABLE CF_IMPLICIT_BRIDGING_ENABLED
 #define CG_NULLABLE _Nullable
+/* Lower-case spellings that code written against Core Graphics uses too
+   (SDWebImage, for example). */
+#define cg_nullable _Nullable
+#define cg_nonnull _Nonnull
 /* CGFloat is defined in <CoreFoundation/CFCGTypes.h>. */
 #endif

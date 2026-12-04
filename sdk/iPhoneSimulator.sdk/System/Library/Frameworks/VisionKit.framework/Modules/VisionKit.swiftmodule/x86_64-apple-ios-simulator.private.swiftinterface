@@ -1,0 +1,99 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name VisionKit
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import CoreGraphics
+import Foundation
+import ImageIO
+import Swift
+import UIKit
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@available(iOS 16.0, *)
+final public class ImageAnalyzer : @unchecked Swift::Sendable {
+  public struct AnalysisTypes : Swift::OptionSet, Swift::Sendable {
+    public let rawValue: Swift::UInt
+    public init(rawValue: Swift::UInt)
+    public static let text: VisionKit::ImageAnalyzer.VisionKit::AnalysisTypes
+    public static let machineReadableCode: VisionKit::ImageAnalyzer.VisionKit::AnalysisTypes
+    public static let visualLookUp: VisionKit::ImageAnalyzer.VisionKit::AnalysisTypes
+    @available(iOS 16.0, *)
+    public typealias ArrayLiteralElement = VisionKit::ImageAnalyzer.VisionKit::AnalysisTypes
+    @available(iOS 16.0, *)
+    public typealias Element = VisionKit::ImageAnalyzer.VisionKit::AnalysisTypes
+    @available(iOS 16.0, *)
+    public typealias RawValue = Swift::UInt
+  }
+  public struct Configuration : Swift::Sendable {
+    public let analysisTypes: VisionKit::ImageAnalyzer.VisionKit::AnalysisTypes
+    public var locales: [Swift::String]
+    public init(_ types: VisionKit::ImageAnalyzer.VisionKit::AnalysisTypes)
+  }
+  final public class var isSupported: Swift::Bool {
+    get
+  }
+  final public class var supportedTextRecognitionLanguages: [Swift::String] {
+    get
+  }
+  public init()
+  final public func analyze(_ image: UIKit::UIImage, configuration: VisionKit::ImageAnalyzer.VisionKit::Configuration) async throws -> VisionKit::ImageAnalysis
+  final public func analyze(_ image: UIKit::UIImage, orientation: UIKit::UIImage.UIKit::Orientation, configuration: VisionKit::ImageAnalyzer.VisionKit::Configuration) async throws -> VisionKit::ImageAnalysis
+  final public func analyze(_ cgImage: CoreGraphics::CGImage, orientation: ImageIO::CGImagePropertyOrientation, configuration: VisionKit::ImageAnalyzer.VisionKit::Configuration) async throws -> VisionKit::ImageAnalysis
+  final public func analyze(imageAt url: Foundation::URL, orientation: ImageIO::CGImagePropertyOrientation, configuration: VisionKit::ImageAnalyzer.VisionKit::Configuration) async throws -> VisionKit::ImageAnalysis
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers @available(iOS 16.0, *)
+final public class ImageAnalysis : @unchecked Swift::Sendable {
+  final public var transcript: Swift::String {
+    get
+  }
+  final public func hasResults(for analysisTypes: VisionKit::ImageAnalyzer.VisionKit::AnalysisTypes) -> Swift::Bool
+  @objc deinit
+}
+@_inheritsConvenienceInitializers @available(iOS 16.0, *)
+@_Concurrency::MainActor @objc final public class ImageAnalysisInteraction : ObjectiveC::NSObject, UIKit::UIInteraction {
+  public struct InteractionTypes : Swift::OptionSet, Swift::Sendable {
+    public var rawValue: Swift::UInt
+    public init(rawValue: Swift::UInt)
+    public static let automatic: VisionKit::ImageAnalysisInteraction.VisionKit::InteractionTypes
+    public static let automaticTextOnly: VisionKit::ImageAnalysisInteraction.VisionKit::InteractionTypes
+    public static let textSelection: VisionKit::ImageAnalysisInteraction.VisionKit::InteractionTypes
+    public static let dataDetectors: VisionKit::ImageAnalysisInteraction.VisionKit::InteractionTypes
+    public static let imageSubject: VisionKit::ImageAnalysisInteraction.VisionKit::InteractionTypes
+    public static let visualLookUp: VisionKit::ImageAnalysisInteraction.VisionKit::InteractionTypes
+    @available(iOS 16.0, *)
+    public typealias ArrayLiteralElement = VisionKit::ImageAnalysisInteraction.VisionKit::InteractionTypes
+    @available(iOS 16.0, *)
+    public typealias Element = VisionKit::ImageAnalysisInteraction.VisionKit::InteractionTypes
+    @available(iOS 16.0, *)
+    public typealias RawValue = Swift::UInt
+  }
+  @_Concurrency::MainActor @objc override dynamic public init()
+  @_Concurrency::MainActor final public var analysis: VisionKit::ImageAnalysis?
+  @_Concurrency::MainActor final public var preferredInteractionTypes: VisionKit::ImageAnalysisInteraction.VisionKit::InteractionTypes
+  @_Concurrency::MainActor final public var activeInteractionTypes: VisionKit::ImageAnalysisInteraction.VisionKit::InteractionTypes {
+    get
+  }
+  @_Concurrency::MainActor final public var selectedText: Swift::String {
+    get
+  }
+  @_Concurrency::MainActor final public var text: Swift::String {
+    get
+  }
+  @_Concurrency::MainActor final public var hasActiveTextSelection: Swift::Bool {
+    get
+  }
+  @_Concurrency::MainActor final public func resetTextSelection()
+  @_Concurrency::MainActor final public func analysisHasText(at point: CoreFoundation::CGPoint) -> Swift::Bool
+  @_Concurrency::MainActor final public func hasInteractiveItem(at point: CoreFoundation::CGPoint) -> Swift::Bool
+  @_Concurrency::MainActor final public func setContentsRectNeedsUpdate()
+  @_Concurrency::MainActor @preconcurrency @objc weak final public var view: UIKit::UIView? {
+    get
+  }
+  @_Concurrency::MainActor @preconcurrency @objc final public func willMove(to view: UIKit::UIView?)
+  @_Concurrency::MainActor @preconcurrency @objc final public func didMove(to view: UIKit::UIView?)
+  @objc deinit
+}
+@available(iOS 16.0, *)
+extension VisionKit::ImageAnalysisInteraction : Swift::Sendable {}

@@ -81,6 +81,13 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
   `UIControl.State` and `UIBarButtonItem.Style`, attribute keys such as
   `NSAttributedString.Key.font`, and `CGRect` members such as `width` and
   `union`)
+- what conformance's `rn-primitives-nativewind` (Expo SDK 58, with
+  expo-image and react-native-svg) adds: Photos' image requests, Symbols'
+  effects (`.bounce`, `.pulse` and the rest) and `UIImageView`'s symbol
+  effect methods, VisionKit's image analysis types, Core Graphics' Swift
+  names for `CGImage`, `CGFont`, `CGDataProvider`, `CGColorSpace` and
+  bitmap contexts, `CTFontManagerError`'s codes, and the Foundation Swift
+  names for base64 options and background URL sessions
 - UniformTypeIdentifiers for Objective-C (`UTType`, its common types such
   as `UTTypeMovie`, and the document picker's `initForOpeningContentTypes:`),
   which VLC uses; Swift code keeps the overlay's `UTType` value type
@@ -113,7 +120,12 @@ It implements what `pommelabs/conformance` apps need so far: today, a
 scene-based Objective-C app with a window, view controller, views, labels,
 and colours and images from its asset catalog (`Assets.car`, read with
 banane's `assets-car` crate), in Objective-C or Swift, and a SwiftUI app
-made from Xcode's template. Swift apps also need the Swift runtime, libc++,
+made from Xcode's template. It also runs conformance's
+`rn-primitives-nativewind`, an Expo Router app on React Native's new
+architecture, to its first screen: react-native-screens' native stack runs
+on cerise's `UINavigationController` and child view controllers. Auto
+Layout constraints, bar appearances and bar button items are stored but not
+laid out or drawn, and animations jump to their end state. Swift apps also need the Swift runtime, libc++,
 the Swift overlays and (for SwiftUI) the SwiftUI framework as arm64 code;
 see [swift/README.md](swift/README.md) for building them.
 The system font is a stand-in, [Inter](https://github.com/rsms/inter) (SIL

@@ -30,6 +30,10 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) UIEdgeInsets overscanCompensationInsets;
 @property (nullable, nonatomic, readonly, strong) UIScreen *mirroredScreen;
 @property (nonatomic, readonly, getter=isCaptured) BOOL captured;
+/* How far above standard white (1.0) the screen can show and is showing
+   high dynamic range content. */
+@property (nonatomic, readonly) CGFloat currentEDRHeadroom API_AVAILABLE(ios(16.0));
+@property (nonatomic, readonly) CGFloat potentialEDRHeadroom API_AVAILABLE(ios(16.0));
 @property (nonatomic) CGFloat brightness;
 @property (nonatomic) BOOL wantsSoftwareDimming;
 @property (readonly) id <UICoordinateSpace> coordinateSpace;

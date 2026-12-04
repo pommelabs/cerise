@@ -111,7 +111,12 @@ fn read_file(m: &mut dyn Machine, path: Option<String>, err: u64) -> Result<Opti
     }
 }
 
-fn write_file(m: &mut dyn Machine, path: Option<String>, bytes: &[u8], err: u64) -> Result<bool> {
+pub(crate) fn write_file(
+    m: &mut dyn Machine,
+    path: Option<String>,
+    bytes: &[u8],
+    err: u64,
+) -> Result<bool> {
     let ok = path.is_some_and(|p| crate::host::files().write(p.as_ref(), bytes).is_ok());
     if !ok && err != 0 {
         let e = super::error::error(m, super::error::COCOA_DOMAIN, 512, None)?;

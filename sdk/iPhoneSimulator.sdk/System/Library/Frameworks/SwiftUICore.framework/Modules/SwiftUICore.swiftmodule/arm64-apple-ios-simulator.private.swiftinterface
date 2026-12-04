@@ -93,6 +93,18 @@ public struct Color : Swift::Hashable, Swift::Sendable {
   @_disfavoredOverload public init(_ color: UIKit::UIColor)
   @available(iOS 15.0, *)
   @_alwaysEmitIntoClient public init(uiColor: UIKit::UIColor) { self.init(uiColor) }
+  public enum RGBColorSpace : Swift::Hashable, Swift::Sendable {
+    case sRGB
+    case sRGBLinear
+    case displayP3
+    public static func == (a: SwiftUICore::Color.SwiftUICore::RGBColorSpace, b: SwiftUICore::Color.SwiftUICore::RGBColorSpace) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public init(_ colorSpace: SwiftUICore::Color.SwiftUICore::RGBColorSpace = .sRGB, red: Swift::Double, green: Swift::Double, blue: Swift::Double, opacity: Swift::Double = 1)
+  public init(_ colorSpace: SwiftUICore::Color.SwiftUICore::RGBColorSpace = .sRGB, white: Swift::Double, opacity: Swift::Double = 1)
   public func opacity(_ opacity: Swift::Double) -> SwiftUICore::Color
   public static var black: SwiftUICore::Color {
     get
@@ -164,6 +176,27 @@ public struct Color : Swift::Hashable, Swift::Sendable {
 }
 @available(iOS 13.0, *)
 @_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+@frozen public struct Angle : Swift::Hashable, Swift::Comparable, Swift::Sendable {
+  public var radians: Swift::Double
+  @inlinable public var degrees: Swift::Double {
+    get { radians * (180.0 / .pi) }
+    set { radians = newValue * (.pi / 180.0) }
+  }
+  @inlinable public init() { self.init(radians: 0) }
+  @inlinable public init(radians: Swift::Double) { self.radians = radians }
+  @inlinable public init(degrees: Swift::Double) { self.init(radians: degrees * (.pi / 180.0)) }
+  @inlinable public static func radians(_ radians: Swift::Double) -> SwiftUICore::Angle { Angle(radians: radians) }
+  @inlinable public static func degrees(_ degrees: Swift::Double) -> SwiftUICore::Angle { Angle(degrees: degrees) }
+  public static let zero: SwiftUICore::Angle
+  @inlinable public static func < (lhs: SwiftUICore::Angle, rhs: SwiftUICore::Angle) -> Swift::Bool { lhs.radians < rhs.radians }
+  public static func == (a: SwiftUICore::Angle, b: SwiftUICore::Angle) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
 public struct UnitPoint : Swift::Hashable, Swift::Sendable {
   public var x: CoreFoundation::CGFloat
   public var y: CoreFoundation::CGFloat
@@ -206,3 +239,6 @@ public struct ForEach<Data, ID, Content> where Data : Swift::RandomAccessCollect
 extension SwiftUICore::Color {
   @_spi(Cerise) public func _uiColor(tint: UIKit::UIColor) -> UIKit::UIColor
 }
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+extension SwiftUICore::Angle : Swift::BitwiseCopyable {}

@@ -221,3 +221,55 @@ pub(crate) fn setup() {
         im(cls, sel, func);
     }
 }
+
+/// iOS 26's scroll edge effects: a scroll view's four `UIScrollEdgeEffect`s
+/// and their shared styles. They are stored only; edges draw no effect.
+pub(crate) fn setup_edge_effects() {
+    use objc::{add_class_method as cm, add_method as im};
+    let nsobject = objc::class_named("NSObject");
+    let style = objc::class_named("UIScrollEdgeEffectStyle")
+        .unwrap_or_else(|| objc::define_class("UIScrollEdgeEffectStyle", nsobject, false));
+    for name in ["automaticStyle", "softStyle", "hardStyle"] {
+        cm(style, name, |m| {
+            let (cls, sel) = (m.x(0), m.x(1));
+            let key = format!("_{}", objc::sel_name(sel));
+            let mut s = props::get(cls, &key);
+            if s == 0 {
+                s = objc::send(m, cls, "new", &[])?;
+                // Lives for the whole run, like UIKit's shared styles.
+                props::set_raw(cls, &key, s);
+            }
+            ret(m, s)
+        });
+    }
+    let effect = objc::class_named("UIScrollEdgeEffect")
+        .unwrap_or_else(|| objc::define_class("UIScrollEdgeEffect", nsobject, false));
+    props::objects(effect, &["style"]);
+    props::scalars(effect, &[("isHidden", 0)]);
+    im(effect, "setHidden:", |m| {
+        props::set_raw(m.x(0), "isHidden", bool_arg(m, 2) as u64);
+        Ok(())
+    });
+    let Some(scroll) = objc::class_named("UIScrollView") else {
+        return;
+    };
+    for name in [
+        "topEdgeEffect",
+        "leftEdgeEffect",
+        "bottomEdgeEffect",
+        "rightEdgeEffect",
+    ] {
+        im(scroll, name, |m| {
+            let (obj, sel) = (m.x(0), m.x(1));
+            let key = format!("_{}", objc::sel_name(sel));
+            let mut e = props::get(obj, &key);
+            if e == 0 {
+                let cls = objc::class_named("UIScrollEdgeEffect").unwrap_or(0);
+                e = objc::send(m, cls, "new", &[])?;
+                props::set_object(m, obj, &key, e)?;
+                objc::release(m, e)?;
+            }
+            ret(m, e)
+        });
+    }
+}

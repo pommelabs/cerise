@@ -2,6 +2,8 @@
 #import <Foundation/NSObject.h>
 @class NSDictionary<KeyType, ObjectType>, NSString, NSURL, NSURLRequest;
 NS_ASSUME_NONNULL_BEGIN
+/* expectedContentLength when the length is not known. */
+#define NSURLResponseUnknownLength ((long long)-1)
 NS_SWIFT_SENDABLE
 @interface NSURLResponse : NSObject <NSSecureCoding, NSCopying>
 - (instancetype)initWithURL:(NSURL *)URL MIMEType:(nullable NSString *)MIMEType expectedContentLength:(NSInteger)length textEncodingName:(nullable NSString *)name NS_DESIGNATED_INITIALIZER;

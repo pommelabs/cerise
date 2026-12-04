@@ -12,6 +12,8 @@
 #include <CoreGraphics/CGImage.h>
 #include <CoreGraphics/CGGradient.h>
 #include <CoreGraphics/CGFont.h>
+#include <CoreGraphics/CGPDFPage.h>
+#include <CoreGraphics/CGPDFDocument.h>
 #include <CoreGraphics/CGContext.h>
 #include <CoreGraphics/CGBitmapContext.h>
 #endif

@@ -23,10 +23,10 @@ typedef NS_OPTIONS(NSUInteger, NSDataSearchOptions) {
     NSDataSearchAnchored = 2,
 };
 typedef NS_OPTIONS(NSUInteger, NSDataBase64EncodingOptions) {
-    NSDataBase64Encoding64CharacterLineLength = 1,
-    NSDataBase64Encoding76CharacterLineLength = 2,
-    NSDataBase64EncodingEndLineWithCarriageReturn = 16,
-    NSDataBase64EncodingEndLineWithLineFeed = 32,
+    NSDataBase64Encoding64CharacterLineLength NS_SWIFT_NAME(lineLength64Characters) = 1,
+    NSDataBase64Encoding76CharacterLineLength NS_SWIFT_NAME(lineLength76Characters) = 2,
+    NSDataBase64EncodingEndLineWithCarriageReturn NS_SWIFT_NAME(endLineWithCarriageReturn) = 16,
+    NSDataBase64EncodingEndLineWithLineFeed NS_SWIFT_NAME(endLineWithLineFeed) = 32,
 };
 typedef NS_OPTIONS(NSUInteger, NSDataBase64DecodingOptions) {
     NSDataBase64DecodingIgnoreUnknownCharacters = 1,

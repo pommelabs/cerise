@@ -30,6 +30,7 @@ exports:
                        _AVMediaTypeMetadata, _AVMediaTypeMuxed, _AVMediaTypeSubtitle,
                        _AVMediaTypeText, _AVMediaTypeTimecode, _AVMediaTypeVideo,
                        _AVURLAssetPreferPreciseDurationAndTimingKey ]
-    objc-classes:    [ AVAsset, AVCaptureDevice, AVCaptureDeviceDiscoverySession, AVCaptureInput,
-                       AVCaptureOutput, AVCaptureSession, AVCaptureVideoPreviewLayer, AVURLAsset ]
+    objc-classes:    [ AVAsset, AVAudioMix, AVCaptureDevice, AVCaptureDeviceDiscoverySession,
+                       AVCaptureInput, AVCaptureOutput, AVCaptureSession,
+                       AVCaptureVideoPreviewLayer, AVMutableAudioMix, AVURLAsset ]
 ...

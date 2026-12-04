@@ -112,7 +112,7 @@ in, so people who build apps never need to run it.
   `UIColor(resource:)`, which needs DeveloperToolsSupport) sit behind it, so
   they reach the interface but not `swift/build-runtime.py`'s libraries.
 - **Swift-only frameworks** (`Combine`, `DeveloperToolsSupport`,
-  `SwiftUICore`, `SwiftUI`, `CryptoKit`, `_QuickLook_SwiftUI`, `Network`, `AppIntents`, `WidgetKit`) are written here, in `swift/frameworks/<Module>/`, from Apple's
+  `SwiftUICore`, `SwiftUI`, `CryptoKit`, `_QuickLook_SwiftUI`, `Network`, `AppIntents`, `WidgetKit`, `VisionKit`) are written here, in `swift/frameworks/<Module>/`, from Apple's
   public documentation. They go in `System/Library/Frameworks/<Module>.framework`
   like Apple's, with a `.tbd` and `Modules/<Module>.swiftmodule`. A Swift
   module in a framework autolinks `-framework <Module>`, so these have no
@@ -130,7 +130,9 @@ in, so people who build apps never need to run it.
   modules use, `ObservableObject` and `@Published`; Foundation re-exports it
   in the interface, as on iOS. `CryptoKit` has the SHA-2 and insecure (MD5,
   SHA-1) digests over CommonCrypto. `_QuickLook_SwiftUI` has the
-  `quickLookPreview` modifiers.
+  `quickLookPreview` modifiers. `VisionKit` has the image analysis API
+  expo-image uses (`ImageAnalyzer`, `ImageAnalysisInteraction`); analysis
+  is never supported, so `ImageAnalyzer.isSupported` is false.
 
   SwiftUI covers Xcode's app template so far (conformance's
   `apps/hello-swiftui`). Its `#Preview` macro is
@@ -185,7 +187,7 @@ laid out like the device's root file system:
 | `usr/lib/swift/libswiftCore.dylib` | The Swift runtime and standard library (`Runtimes/Core` at the pinned tag) |
 | `usr/lib/swift/libswift_Concurrency.dylib` | The concurrency runtime (`Runtimes/Core/Concurrency`), on libdispatch's executors. Xcode's app template (default main-actor isolation) links it. It calls a few private libSystem functions (`dispatch_async_swift_job`, vouchers, `os_unfair_recursive_lock`), which cerise implements as host code and dyld binds |
 | `usr/lib/swift/libswift{ObjectiveC,Foundation,UIKit}.dylib` | The overlays in `swift/overlays/`, with their bodies |
-| `System/Library/Frameworks/{SwiftUI,DeveloperToolsSupport,Network,WidgetKit,AppIntents}.framework` | The Swift-only frameworks in `swift/frameworks/`, with their bodies. SwiftUI's library holds SwiftUICore too |
+| `System/Library/Frameworks/{SwiftUI,DeveloperToolsSupport,Network,WidgetKit,AppIntents,Combine,CryptoKit,VisionKit}.framework` | The Swift-only frameworks in `swift/frameworks/`, with their bodies. SwiftUI's library holds SwiftUICore too |
 | `usr/lib/libc++.1.dylib`, `usr/lib/libc++abi.dylib` | libc++ and libc++abi from LLVM (`llvmorg-21.1.8`) |
 
 ```sh
@@ -217,8 +219,8 @@ cerise implements as host code (`runtime/cerise-runtime/src/libsystem/`).
   are Apple's), `Color`, `Button` with the `.borderedProminent` style,
   padding, frames, backgrounds, `@State` and re-rendering. It evaluates the
   whole view tree again on every update and shows it as UIKit views. Other
-  views and modifiers stop the app with a message. Combine, CryptoKit and
-  `_QuickLook_SwiftUI` are interfaces only.
+  views and modifiers stop the app with a message. `_QuickLook_SwiftUI` is
+  an interface only.
 - No back-deployment libraries (`libswiftCompatibility56.a` and others),
   which the Swift driver links for deployment targets before iOS 15.4. Builds
   must pass `-runtime-compatibility-version none` for now, so apps run on

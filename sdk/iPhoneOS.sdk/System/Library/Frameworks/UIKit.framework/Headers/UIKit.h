@@ -3,6 +3,9 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <QuartzCore/QuartzCore.h>
 #import <CoreImage/CoreImage.h>
+/* UIKit text sits on Core Text, and Swift code that imports only UIKit calls
+   Core Text functions (expo-font registers fonts this way). */
+#import <CoreText/CoreText.h>
 #import <UIKit/UIKitDefines.h>
 #import <UIKit/UIGeometry.h>
 #import <UIKit/UIInterface.h>
