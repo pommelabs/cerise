@@ -157,6 +157,12 @@ LIBOBJC_EXTRA |= {"__objc_autoreleasePoolPush", "__objc_autoreleasePoolPop"}
 # clangs name the object, Xcode 27.2's clang names the struct behind it.
 FOUNDATION_EXTRA = {"___NSArray0__", "___NSDictionary0__", "___NSArray0__struct",
                     "___NSDictionary0__struct"}
+# Auto Layout's constraint class and the function behind
+# NSDictionaryOfVariableBindings, declared in UIKit's NSLayoutConstraint.h,
+# which Xcode 27.2's linker binds to Foundation (a probe linked against the
+# iOS 27.2 simulator SDK), and which iOS's UIKit doesn't export.
+FOUNDATION_EXTRA |= {"__NSDictionaryOfVariableBindings"}
+FOUNDATION_CLASSES = {"NSLayoutConstraint"}
 
 c = symbols(["_darwin.h"], declared("_darwin.h", "c"), "c")
 c |= symbols(["dispatch/dispatch.h"], declared("dispatch/dispatch.h", "c") - declared("_darwin.h", "c"), "c")
@@ -172,6 +178,10 @@ cf = symbols(["CoreFoundation/CoreFoundation.h"], cf_names, "c")
 # reference directly.
 cf |= {"___kCFBooleanTrue", "___kCFBooleanFalse"}
 c |= LIBSYSTEM_EXTRA
+# What libSystem exports, frameworks don't: their headers include libc's
+# (SCNetworkReachability.h includes <sys/socket.h>), and an app's imports
+# bind to the first library that exports a name.
+cf -= c
 lib = os.path.join(sdk, "usr", "lib")
 print(f"libSystem: +{update(os.path.join(lib, 'libSystem.B.tbd'), c)}")
 # The Objective-C classes behind os_log_t and the dispatch object types
@@ -223,14 +233,18 @@ for name, lang in FRAMEWORKS:
     if not os.path.exists(os.path.join(fw, umbrella)):
         continue
     names = declared(umbrella, "objective-c", fw)
-    syms = symbols([f"{name}/{name}.h"], names - below, "objective-c")
+    syms = symbols([f"{name}/{name}.h"], names - below, "objective-c") - c
     if name == "Foundation":
         syms |= FOUNDATION_EXTRA
+    else:
+        syms -= FOUNDATION_EXTRA
     if name == "CoreGraphics":
         syms |= COREGRAPHICS_EXTRA
     below |= names
     tbd = os.path.join(fw, f"{name}.framework", f"{name}.tbd")
     line = f"{name}: +{update(tbd, syms)} symbols"
     if lang == "objective-c":
-        line += f", +{update(tbd, objc_classes([os.path.join(fw, name + '.framework', 'Headers')]), 'objc-classes')} classes"
+        classes = objc_classes([os.path.join(fw, name + '.framework', 'Headers')])
+        classes = classes | FOUNDATION_CLASSES if name == "Foundation" else classes - FOUNDATION_CLASSES
+        line += f", +{update(tbd, classes, 'objc-classes')} classes"
     print(line)

@@ -6,54 +6,66 @@
 
 import Foundation
 
+// Its members call UIKit's C functions and constants, emitted into the
+// client: on iOS they are those functions under Swift names, so UIKit exports
+// no Swift symbols for them.
 public enum UIAccessibility {
   public typealias Notification = UIAccessibilityNotifications
 
   /// Posts a notification to assistive apps.
-  public static func post(notification: Notification, argument: Any?) {
+  @_alwaysEmitIntoClient public static func post(notification: Notification, argument: Any?) {
     UIAccessibilityPostNotification(notification, argument)
   }
 
   /// Converts a rectangle in a view's coordinates to screen coordinates.
-  public static func convertToScreenCoordinates(_ rect: CGRect, in view: UIView) -> CGRect {
+  @_alwaysEmitIntoClient public static func convertToScreenCoordinates(_ rect: CGRect, in view: UIView) -> CGRect {
     return UIAccessibilityConvertFrameToScreenCoordinates(rect, view)
   }
 
-  public static var isVoiceOverRunning: Bool { UIAccessibilityIsVoiceOverRunning() }
-  public static var isMonoAudioEnabled: Bool { UIAccessibilityIsMonoAudioEnabled() }
-  public static var isClosedCaptioningEnabled: Bool { UIAccessibilityIsClosedCaptioningEnabled() }
-  public static var isInvertColorsEnabled: Bool { UIAccessibilityIsInvertColorsEnabled() }
-  public static var isGuidedAccessEnabled: Bool { UIAccessibilityIsGuidedAccessEnabled() }
-  public static var isBoldTextEnabled: Bool { UIAccessibilityIsBoldTextEnabled() }
-  public static var buttonShapesEnabled: Bool { UIAccessibilityButtonShapesEnabled() }
-  public static var isGrayscaleEnabled: Bool { UIAccessibilityIsGrayscaleEnabled() }
-  public static var isReduceTransparencyEnabled: Bool { UIAccessibilityIsReduceTransparencyEnabled() }
-  public static var isReduceMotionEnabled: Bool { UIAccessibilityIsReduceMotionEnabled() }
-  public static var prefersCrossFadeTransitions: Bool { UIAccessibilityPrefersCrossFadeTransitions() }
-  public static var isVideoAutoplayEnabled: Bool { UIAccessibilityIsVideoAutoplayEnabled() }
-  public static var isDarkerSystemColorsEnabled: Bool { UIAccessibilityDarkerSystemColorsEnabled() }
-  public static var isSwitchControlRunning: Bool { UIAccessibilityIsSwitchControlRunning() }
-  public static var isSpeakSelectionEnabled: Bool { UIAccessibilityIsSpeakSelectionEnabled() }
-  public static var isSpeakScreenEnabled: Bool { UIAccessibilityIsSpeakScreenEnabled() }
-  public static var isShakeToUndoEnabled: Bool { UIAccessibilityIsShakeToUndoEnabled() }
-  public static var isOnOffSwitchLabelsEnabled: Bool { UIAccessibilityIsOnOffSwitchLabelsEnabled() }
+  @_alwaysEmitIntoClient public static var isVoiceOverRunning: Bool { UIAccessibilityIsVoiceOverRunning() }
+  @_alwaysEmitIntoClient public static var isMonoAudioEnabled: Bool { UIAccessibilityIsMonoAudioEnabled() }
+  @_alwaysEmitIntoClient public static var isClosedCaptioningEnabled: Bool { UIAccessibilityIsClosedCaptioningEnabled() }
+  @_alwaysEmitIntoClient public static var isInvertColorsEnabled: Bool { UIAccessibilityIsInvertColorsEnabled() }
+  @_alwaysEmitIntoClient public static var isGuidedAccessEnabled: Bool { UIAccessibilityIsGuidedAccessEnabled() }
+  @_alwaysEmitIntoClient public static var isBoldTextEnabled: Bool { UIAccessibilityIsBoldTextEnabled() }
+  @_alwaysEmitIntoClient public static var buttonShapesEnabled: Bool { UIAccessibilityButtonShapesEnabled() }
+  @_alwaysEmitIntoClient public static var isGrayscaleEnabled: Bool { UIAccessibilityIsGrayscaleEnabled() }
+  @_alwaysEmitIntoClient public static var isReduceTransparencyEnabled: Bool { UIAccessibilityIsReduceTransparencyEnabled() }
+  @_alwaysEmitIntoClient public static var isReduceMotionEnabled: Bool { UIAccessibilityIsReduceMotionEnabled() }
+  @_alwaysEmitIntoClient public static var prefersCrossFadeTransitions: Bool { UIAccessibilityPrefersCrossFadeTransitions() }
+  @_alwaysEmitIntoClient public static var isVideoAutoplayEnabled: Bool { UIAccessibilityIsVideoAutoplayEnabled() }
+  @_alwaysEmitIntoClient public static var isDarkerSystemColorsEnabled: Bool { UIAccessibilityDarkerSystemColorsEnabled() }
+  @_alwaysEmitIntoClient public static var isSwitchControlRunning: Bool { UIAccessibilityIsSwitchControlRunning() }
+  @_alwaysEmitIntoClient public static var isSpeakSelectionEnabled: Bool { UIAccessibilityIsSpeakSelectionEnabled() }
+  @_alwaysEmitIntoClient public static var isSpeakScreenEnabled: Bool { UIAccessibilityIsSpeakScreenEnabled() }
+  @_alwaysEmitIntoClient public static var isShakeToUndoEnabled: Bool { UIAccessibilityIsShakeToUndoEnabled() }
+  @_alwaysEmitIntoClient public static var isOnOffSwitchLabelsEnabled: Bool { UIAccessibilityIsOnOffSwitchLabelsEnabled() }
 
-  public static let voiceOverStatusDidChangeNotification =
+  @_alwaysEmitIntoClient public static var voiceOverStatusDidChangeNotification: NSNotification.Name {
     NSNotification.Name.UIAccessibilityVoiceOverStatusDidChange
-  public static let invertColorsStatusDidChangeNotification =
+  }
+  @_alwaysEmitIntoClient public static var invertColorsStatusDidChangeNotification: NSNotification.Name {
     NSNotification.Name.UIAccessibilityInvertColorsStatusDidChange
-  public static let boldTextStatusDidChangeNotification =
+  }
+  @_alwaysEmitIntoClient public static var boldTextStatusDidChangeNotification: NSNotification.Name {
     NSNotification.Name.UIAccessibilityBoldTextStatusDidChange
-  public static let grayscaleStatusDidChangeNotification =
+  }
+  @_alwaysEmitIntoClient public static var grayscaleStatusDidChangeNotification: NSNotification.Name {
     NSNotification.Name.UIAccessibilityGrayscaleStatusDidChange
-  public static let reduceTransparencyStatusDidChangeNotification =
+  }
+  @_alwaysEmitIntoClient public static var reduceTransparencyStatusDidChangeNotification: NSNotification.Name {
     NSNotification.Name.UIAccessibilityReduceTransparencyStatusDidChange
-  public static let reduceMotionStatusDidChangeNotification =
+  }
+  @_alwaysEmitIntoClient public static var reduceMotionStatusDidChangeNotification: NSNotification.Name {
     NSNotification.Name.UIAccessibilityReduceMotionStatusDidChange
-  public static let prefersCrossFadeTransitionsStatusDidChange =
+  }
+  @_alwaysEmitIntoClient public static var prefersCrossFadeTransitionsStatusDidChange: NSNotification.Name {
     NSNotification.Name.UIAccessibilityPrefersCrossFadeTransitionsStatusDidChange
-  public static let darkerSystemColorsStatusDidChangeNotification =
+  }
+  @_alwaysEmitIntoClient public static var darkerSystemColorsStatusDidChangeNotification: NSNotification.Name {
     NSNotification.Name.UIAccessibilityDarkerSystemColorsStatusDidChange
-  public static let announcementDidFinishNotification =
+  }
+  @_alwaysEmitIntoClient public static var announcementDidFinishNotification: NSNotification.Name {
     NSNotification.Name.UIAccessibilityAnnouncementDidFinish
+  }
 }

@@ -131,7 +131,7 @@ final public class NWPathMonitor : @unchecked Swift::Sendable {
   final public var currentPath: Network::NWPath {
     get
   }
-  final public var pathUpdateHandler: (@Sendable (_ newPath: Network::NWPath) -> Swift::Void)? {
+  @preconcurrency final public var pathUpdateHandler: (@Sendable (_ newPath: Network::NWPath) -> Swift::Void)? {
     get
     set
   }

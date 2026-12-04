@@ -5471,7 +5471,11 @@ extension Foundation::NSEnumerator : Swift::Sequence {
 }
 public func NSLocalizedString(_ key: Swift::String, tableName: Swift::String? = nil, bundle: Foundation::Bundle = Bundle.main, value: Swift::String = "", comment: Swift::String) -> Swift::String
 extension Foundation::NSLocking {
-  public func withLock<R>(_ body: () throws -> R) rethrows -> R
+  @_alwaysEmitIntoClient public func withLock<R>(_ body: () throws -> R) rethrows -> R {
+    self.lock()
+    defer { self.unlock() }
+    return try body()
+  }
 }
 extension Swift::Int8 : Swift::_ObjectiveCBridgeable {
   @available(swift, deprecated: 4, renamed: "init(truncating:)")

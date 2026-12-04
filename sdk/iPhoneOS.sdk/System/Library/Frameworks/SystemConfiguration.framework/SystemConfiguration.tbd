@@ -12,11 +12,7 @@ exports:
                        _SCNetworkReachabilityCreateWithName, _SCNetworkReachabilityGetFlags,
                        _SCNetworkReachabilityGetTypeID, _SCNetworkReachabilityScheduleWithRunLoop,
                        _SCNetworkReachabilitySetCallback, _SCNetworkReachabilitySetDispatchQueue,
-                       _SCNetworkReachabilityUnscheduleFromRunLoop, _accept, _bind, _connect,
-                       _getpeername, _getsockname, _getsockopt, _kCNNetworkInfoKeyBSSID,
-                       _kCNNetworkInfoKeySSID, _kCNNetworkInfoKeySSIDData, _listen, _pfctlinput,
-                       _preadv, _pwritev, _readv, _recv, _recvfrom, _recvmsg, _send, _sendfile,
-                       _sendmsg, _sendto, _setsockopt, _shutdown, _sockatmark, _socket,
-                       _socketpair, _writev ]
+                       _SCNetworkReachabilityUnscheduleFromRunLoop, _kCNNetworkInfoKeyBSSID,
+                       _kCNNetworkInfoKeySSID, _kCNNetworkInfoKeySSIDData ]
     objc-classes:    [  ]
 ...

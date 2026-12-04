@@ -168,10 +168,8 @@ exports:
                        _NSUserActivityTypeBrowsingWeb, _NSUserDefaultsDidChangeNotification,
                        _NSUserDefaultsSizeLimitExceededNotification, _NSUserName,
                        _NSWillBecomeMultiThreadedNotification, _NSXMLParserErrorDomain,
-                       ___NSArray0__, ___NSArray0__struct, ___NSDictionary0__,
-                       ___NSDictionary0__struct, _uuid_clear, _uuid_compare, _uuid_copy,
-                       _uuid_generate, _uuid_generate_random, _uuid_generate_time, _uuid_is_null,
-                       _uuid_parse, _uuid_unparse, _uuid_unparse_lower, _uuid_unparse_upper ]
+                       __NSDictionaryOfVariableBindings, ___NSArray0__, ___NSArray0__struct,
+                       ___NSDictionary0__, ___NSDictionary0__struct ]
     objc-classes:    [ NSArray, NSAssertionHandler, NSAttributedString, NSAutoreleasePool,
                        NSBlockOperation, NSBundle, NSByteCountFormatter, NSCache,
                        NSCachedURLResponse, NSCalendar, NSCharacterSet, NSCoder, NSCondition,
@@ -184,8 +182,8 @@ exports:
                        NSHTTPCookieStorage, NSHTTPURLResponse, NSHashTable,
                        NSISO8601DateFormatter, NSIndexPath, NSIndexSet, NSInputStream,
                        NSInvocation, NSItemProvider, NSJSONSerialization, NSKeyedArchiver,
-                       NSKeyedUnarchiver, NSLocale, NSLock, NSMapTable, NSMeasurement,
-                       NSMeasurementFormatter, NSMethodSignature, NSMutableArray,
+                       NSKeyedUnarchiver, NSLayoutConstraint, NSLocale, NSLock, NSMapTable,
+                       NSMeasurement, NSMeasurementFormatter, NSMethodSignature, NSMutableArray,
                        NSMutableAttributedString, NSMutableCharacterSet, NSMutableData,
                        NSMutableDictionary, NSMutableIndexSet, NSMutableOrderedSet, NSMutableSet,
                        NSMutableString, NSMutableURLRequest, NSNetService, NSNetServiceBrowser,

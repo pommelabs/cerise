@@ -45,14 +45,14 @@ public struct WidgetInfo : Swift::Sendable, Swift::CustomDebugStringConvertible,
     get
   }
 }
-@_hasMissingDesignatedInitializers final public class WidgetCenter : @unchecked Swift::Sendable {
+@_hasMissingDesignatedInitializers public class WidgetCenter : @unchecked Swift::Sendable {
   public static let shared: WidgetKit::WidgetCenter
-  final public func getCurrentConfigurations(_ completion: @escaping @Sendable (Swift::Result<[WidgetKit::WidgetInfo], any Swift::Error>) -> Swift::Void)
+  @preconcurrency public func getCurrentConfigurations(_ completion: @escaping @Sendable (Swift::Result<[WidgetKit::WidgetInfo], any Swift::Error>) -> Swift::Void)
   @available(iOS 13.0, *)
-  final public func currentConfigurations() async throws -> [WidgetKit::WidgetInfo]
-  final public func reloadTimelines(ofKind kind: Swift::String)
-  final public func reloadAllTimelines()
-  final public func invalidateConfigurationRecommendations()
+  public func currentConfigurations() async throws -> [WidgetKit::WidgetInfo]
+  public func reloadTimelines(ofKind kind: Swift::String)
+  public func reloadAllTimelines()
+  public func invalidateConfigurationRecommendations()
   @objc deinit
 }
 extension WidgetKit::WidgetFamily : Swift::RawRepresentable {}
