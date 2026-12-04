@@ -49,14 +49,14 @@ public struct WidgetInfo: Sendable, CustomDebugStringConvertible, Hashable, Iden
 }
 
 /// An object that holds the timelines of an app's widgets and reloads them.
-public final class WidgetCenter: @unchecked Sendable {
+public class WidgetCenter: @unchecked Sendable {
   /// The shared widget center.
   public static let shared = WidgetCenter()
 
   private init() {}
 
   /// Gets the widgets that the user has configured.
-  public func getCurrentConfigurations(
+  @preconcurrency public func getCurrentConfigurations(
     _ completion: @escaping @Sendable (Result<[WidgetInfo], any Error>) -> Void
   ) {
     completion(.success([]))

@@ -186,7 +186,9 @@ public final class NWPathMonitor: @unchecked Sendable {
   }
 
   /// Called on the monitor's queue with each new path.
-  public var pathUpdateHandler: (@Sendable (_ newPath: NWPath) -> Void)? {
+  // @preconcurrency, as Apple declares it: the symbol keeps the mangling the
+  // property had before Sendable.
+  @preconcurrency public var pathUpdateHandler: (@Sendable (_ newPath: NWPath) -> Void)? {
     get { lock.withLock { _handler } }
     set { lock.withLock { _handler = newValue } }
   }

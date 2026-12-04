@@ -22,7 +22,9 @@ public func NSLocalizedString(
 
 // From Apple's public documentation of NSLocking.withLock(_:).
 extension NSLocking {
-  /// Runs the closure while holding the lock.
+  /// Runs the closure while holding the lock. Emitted into the client: iOS's
+  /// Foundation exports no symbol for it.
+  @_alwaysEmitIntoClient
   public func withLock<R>(_ body: () throws -> R) rethrows -> R {
     self.lock()
     defer { self.unlock() }

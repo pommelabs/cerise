@@ -1,5 +1,7 @@
 // Swift-only UIKit API: the conveniences UIKit's overlay adds to imported
-// types.
+// types. Those that only call UIKit's own API are emitted into the client,
+// since iOS's UIKit exports no symbols for them (checked against the iOS 27.2
+// simulator: an app that references them fails to launch).
 //
 // Written for cerise from Apple's public documentation (UIImage.pngData(),
 // UIImage.jpegData(compressionQuality:), CGRect.inset(by:),
@@ -11,11 +13,13 @@ import Foundation
 
 extension UIImage {
   /// The image as PNG data.
+  @_alwaysEmitIntoClient
   public func pngData() -> Data? {
     return UIImagePNGRepresentation(self)
   }
 
   /// The image as JPEG data at the given quality, from 0.0 to 1.0.
+  @_alwaysEmitIntoClient
   public func jpegData(compressionQuality: CGFloat) -> Data? {
     return UIImageJPEGRepresentation(self, compressionQuality)
   }
@@ -23,6 +27,7 @@ extension UIImage {
 
 extension CGRect {
   /// The rectangle with the insets applied.
+  @_alwaysEmitIntoClient
   public func inset(by insets: UIEdgeInsets) -> CGRect {
     return UIEdgeInsetsInsetRect(self, insets)
   }
@@ -54,10 +59,12 @@ extension UIContentSizeCategory {
 extension UIAccessibilityTraits: OptionSet {}
 
 extension UILayoutPriority {
+  @_alwaysEmitIntoClient
   public static func + (lhs: UILayoutPriority, rhs: Float) -> UILayoutPriority {
     return UILayoutPriority(rawValue: lhs.rawValue + rhs)
   }
 
+  @_alwaysEmitIntoClient
   public static func - (lhs: UILayoutPriority, rhs: Float) -> UILayoutPriority {
     return UILayoutPriority(rawValue: lhs.rawValue - rhs)
   }
@@ -66,6 +73,7 @@ extension UILayoutPriority {
 // From Apple's public documentation of UIButton.init(configuration:primaryAction:),
 // UISlider.TrackConfiguration and UITabBarController.Sidebar.Delegate.
 extension UIButton {
+  @_alwaysEmitIntoClient
   public convenience init(configuration: UIButton.Configuration) {
     self.init(configuration: configuration, primaryAction: nil)
   }
@@ -73,6 +81,7 @@ extension UIButton {
 
 @available(iOS 26.0, *)
 extension UISlider.TrackConfiguration {
+  @_alwaysEmitIntoClient
   public convenience init(
     allowsTickValuesOnly: Bool = true,
     neutralValue: Float = 0,
@@ -90,6 +99,7 @@ extension UISlider.TrackConfiguration {
 
 @available(iOS 26.0, *)
 extension UISlider.TrackConfiguration.Tick {
+  @_alwaysEmitIntoClient
   public convenience init(position: Float) {
     self.init(position: position, title: nil, image: nil)
   }
