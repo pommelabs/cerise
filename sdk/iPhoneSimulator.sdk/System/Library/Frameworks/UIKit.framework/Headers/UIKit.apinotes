@@ -40,6 +40,15 @@ Classes:
   - Name: childViewControllers
     PropertyKind: Instance
     SwiftName: children
+  - Name: parentViewController
+    PropertyKind: Instance
+    SwiftName: parent
+  - Name: movingToParentViewController
+    PropertyKind: Instance
+    SwiftName: isMovingToParent
+  - Name: movingFromParentViewController
+    PropertyKind: Instance
+    SwiftName: isMovingFromParent
   Methods:
   - Selector: 'addChildViewController:'
     MethodKind: Instance
@@ -178,6 +187,93 @@ Classes:
   - Selector: 'updateVisibleMenuWithBlock:'
     MethodKind: Instance
     SwiftName: updateVisibleMenu(_:)
+- Name: UIControl
+  Methods:
+  - Selector: 'beginTrackingWithTouch:withEvent:'
+    MethodKind: Instance
+    SwiftName: beginTracking(_:with:)
+  - Selector: 'continueTrackingWithTouch:withEvent:'
+    MethodKind: Instance
+    SwiftName: continueTracking(_:with:)
+  - Selector: 'endTrackingWithTouch:withEvent:'
+    MethodKind: Instance
+    SwiftName: endTracking(_:with:)
+  - Selector: 'cancelTrackingWithEvent:'
+    MethodKind: Instance
+    SwiftName: cancelTracking(with:)
+  - Selector: 'addTarget:action:forControlEvents:'
+    MethodKind: Instance
+    SwiftName: addTarget(_:action:for:)
+  - Selector: 'removeTarget:action:forControlEvents:'
+    MethodKind: Instance
+    SwiftName: removeTarget(_:action:for:)
+  - Selector: 'addAction:forControlEvents:'
+    MethodKind: Instance
+    SwiftName: addAction(_:for:)
+  - Selector: 'removeAction:forControlEvents:'
+    MethodKind: Instance
+    SwiftName: removeAction(_:for:)
+  - Selector: 'removeActionForIdentifier:forControlEvents:'
+    MethodKind: Instance
+    SwiftName: removeAction(identifiedBy:for:)
+  - Selector: 'sendAction:to:forEvent:'
+    MethodKind: Instance
+    SwiftName: sendAction(_:to:for:)
+  - Selector: 'sendActionsForControlEvents:'
+    MethodKind: Instance
+    SwiftName: sendActions(for:)
+- Name: UIDropProposal
+  Methods:
+  - Selector: 'initWithDropOperation:'
+    MethodKind: Instance
+    SwiftName: init(operation:)
+- Name: UICollectionViewDropProposal
+  Methods:
+  - Selector: 'initWithDropOperation:intent:'
+    MethodKind: Instance
+    SwiftName: init(operation:intent:)
+- Name: NSString
+  Methods:
+  - Selector: 'sizeWithAttributes:'
+    MethodKind: Instance
+    SwiftName: size(withAttributes:)
+  - Selector: 'drawAtPoint:withAttributes:'
+    MethodKind: Instance
+    SwiftName: draw(at:withAttributes:)
+  - Selector: 'drawInRect:withAttributes:'
+    MethodKind: Instance
+    SwiftName: draw(in:withAttributes:)
+  - Selector: 'drawWithRect:options:attributes:context:'
+    MethodKind: Instance
+    SwiftName: draw(with:options:attributes:context:)
+  - Selector: 'boundingRectWithSize:options:attributes:context:'
+    MethodKind: Instance
+    SwiftName: boundingRect(with:options:attributes:context:)
+- Name: UITextItem
+  Properties:
+  - Name: contentType
+    PropertyKind: Instance
+    SwiftName: __contentType
+  - Name: link
+    PropertyKind: Instance
+    SwiftName: __link
+  - Name: textAttachment
+    PropertyKind: Instance
+    SwiftName: __textAttachment
+  - Name: tagIdentifier
+    PropertyKind: Instance
+    SwiftName: __tagIdentifier
+- Name: UIViewLayoutRegion
+  Methods:
+  - Selector: 'marginsLayoutRegionWithCornerAdaptation:'
+    MethodKind: Class
+    SwiftName: margins(cornerAdaptation:)
+  - Selector: 'safeAreaLayoutRegionWithCornerAdaptation:'
+    MethodKind: Class
+    SwiftName: safeArea(cornerAdaptation:)
+  - Selector: readableContentLayoutRegion
+    MethodKind: Class
+    SwiftName: readableContent()
 Tags:
 - Name: NSLayoutRelation
   SwiftName: NSLayoutConstraint.Relation
@@ -431,6 +527,8 @@ Tags:
   SwiftName: UITabBarController.Sidebar.Layout
 - Name: UITabBarControllerSidebarPlacement
   SwiftName: UITabBarController.Sidebar.Placement
+- Name: UITextItemContentType
+  SwiftName: UITextItem.__ContentType
 Typedefs:
 - Name: NSTextEffectStyle
   SwiftName: NSAttributedString.TextEffectStyle
@@ -721,6 +819,11 @@ Enumerators:
 - Name: UIControlStateNormal
   SwiftName: normal
 Protocols:
+- Name: UIFocusEnvironment
+  Properties:
+  - Name: parentFocusEnvironment
+    PropertyKind: Instance
+    SwiftName: parentFocusEnvironment
 - Name: UISearchControllerDelegate
   Methods:
   - Selector: 'willPresentSearchController:'
@@ -759,3 +862,5 @@ Protocols:
   - Selector: 'appearanceWhenContainedInInstancesOfClasses:'
     MethodKind: Class
     SwiftName: appearance(whenContainedInInstancesOf:)
+- Name: UITabBarControllerSidebarAnimating
+  SwiftName: UITabBarController.Sidebar.Animating

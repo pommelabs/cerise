@@ -102,6 +102,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)addChildViewController:(UIViewController *)childController;
 - (void)removeFromParentViewController;
 - (void)transitionFromViewController:(UIViewController *)fromViewController toViewController:(UIViewController *)toViewController duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options animations:(void (^ _Nullable)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion;
+@property (nonatomic, readonly) BOOL shouldAutomaticallyForwardAppearanceMethods;
 - (void)beginAppearanceTransition:(BOOL)isAppearing animated:(BOOL)animated;
 - (void)endAppearanceTransition;
 @property (nonatomic, readonly, nullable) UIViewController *childViewControllerForStatusBarStyle;

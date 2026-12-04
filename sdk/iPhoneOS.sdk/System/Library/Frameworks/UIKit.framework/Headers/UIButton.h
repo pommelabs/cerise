@@ -36,6 +36,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) UIButtonType buttonType;
 @property (nonatomic) UIButtonRole role;
 @property (nonatomic, strong, nullable) UIMenu *menu;
+@property (nonatomic) UIContextMenuConfigurationElementOrder preferredMenuElementOrder API_AVAILABLE(ios(16.0));
 @property (nonatomic) BOOL changesSelectionAsPrimaryAction;
 @property (null_resettable, nonatomic, strong) UIColor *tintColor;
 - (void)setTitle:(nullable NSString *)title forState:(UIControlState)state;

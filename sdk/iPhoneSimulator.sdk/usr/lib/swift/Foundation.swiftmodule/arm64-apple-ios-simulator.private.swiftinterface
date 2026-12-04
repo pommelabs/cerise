@@ -73,6 +73,299 @@ extension Swift::CVarArg where Self : Swift::_ObjectiveCBridgeable {
 }
 extension Swift::String : Swift::CVarArg {
 }
+public struct Calendar : Swift::Hashable, Swift::Equatable, Foundation::ReferenceConvertible {
+  public typealias ReferenceType = Foundation::NSCalendar
+  public enum Identifier {
+    case gregorian
+    case buddhist
+    case chinese
+    case coptic
+    case ethiopicAmeteMihret
+    case ethiopicAmeteAlem
+    case hebrew
+    case iso8601
+    case indian
+    case islamic
+    case islamicCivil
+    case japanese
+    case persian
+    case republicOfChina
+    @available(macOS 10.10, iOS 8.0, *)
+    case islamicTabular
+    @available(macOS 10.10, iOS 8.0, *)
+    case islamicUmmAlQura
+    public static func == (a: Foundation::Calendar.Foundation::Identifier, b: Foundation::Calendar.Foundation::Identifier) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum Component {
+    case era
+    case year
+    case month
+    case day
+    case hour
+    case minute
+    case second
+    case weekday
+    case weekdayOrdinal
+    case quarter
+    case weekOfMonth
+    case weekOfYear
+    case yearForWeekOfYear
+    case nanosecond
+    case calendar
+    case timeZone
+    public static func == (a: Foundation::Calendar.Foundation::Component, b: Foundation::Calendar.Foundation::Component) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public static var current: Foundation::Calendar {
+    get
+  }
+  public static var autoupdatingCurrent: Foundation::Calendar {
+    get
+  }
+  public init(identifier: __shared Foundation::Calendar.Foundation::Identifier)
+  public var identifier: Foundation::Calendar.Foundation::Identifier {
+    get
+  }
+  public var locale: Foundation::Locale? {
+    get
+    set
+  }
+  public var timeZone: Foundation::TimeZone {
+    get
+    set
+  }
+  public var firstWeekday: Swift::Int {
+    get
+    set
+  }
+  public var minimumDaysInFirstWeek: Swift::Int {
+    get
+    set
+  }
+  public var eraSymbols: [Swift::String] {
+    get
+  }
+  public var longEraSymbols: [Swift::String] {
+    get
+  }
+  public var monthSymbols: [Swift::String] {
+    get
+  }
+  public var shortMonthSymbols: [Swift::String] {
+    get
+  }
+  public var veryShortMonthSymbols: [Swift::String] {
+    get
+  }
+  public var standaloneMonthSymbols: [Swift::String] {
+    get
+  }
+  public var shortStandaloneMonthSymbols: [Swift::String] {
+    get
+  }
+  public var veryShortStandaloneMonthSymbols: [Swift::String] {
+    get
+  }
+  public var weekdaySymbols: [Swift::String] {
+    get
+  }
+  public var shortWeekdaySymbols: [Swift::String] {
+    get
+  }
+  public var veryShortWeekdaySymbols: [Swift::String] {
+    get
+  }
+  public var standaloneWeekdaySymbols: [Swift::String] {
+    get
+  }
+  public var shortStandaloneWeekdaySymbols: [Swift::String] {
+    get
+  }
+  public var veryShortStandaloneWeekdaySymbols: [Swift::String] {
+    get
+  }
+  public var quarterSymbols: [Swift::String] {
+    get
+  }
+  public var shortQuarterSymbols: [Swift::String] {
+    get
+  }
+  public var standaloneQuarterSymbols: [Swift::String] {
+    get
+  }
+  public var shortStandaloneQuarterSymbols: [Swift::String] {
+    get
+  }
+  public var amSymbol: Swift::String {
+    get
+  }
+  public var pmSymbol: Swift::String {
+    get
+  }
+  public func minimumRange(of component: Foundation::Calendar.Foundation::Component) -> Swift::Range<Swift::Int>?
+  public func maximumRange(of component: Foundation::Calendar.Foundation::Component) -> Swift::Range<Swift::Int>?
+  @available(*, unavailable, message: "use range(of:in:for:) instead")
+  public func range(of smaller: Foundation::NSCalendar.Foundation::Unit, in larger: Foundation::NSCalendar.Foundation::Unit, for date: Foundation::Date) -> Foundation::NSRange
+  public func range(of smaller: Foundation::Calendar.Foundation::Component, in larger: Foundation::Calendar.Foundation::Component, for date: Foundation::Date) -> Swift::Range<Swift::Int>?
+  @available(*, unavailable, message: "use range(of:in:for:) instead")
+  public func range(of unit: Foundation::NSCalendar.Foundation::Unit, start datep: Swift::AutoreleasingUnsafeMutablePointer<Foundation::NSDate?>?, interval tip: Swift::UnsafeMutablePointer<Foundation::TimeInterval>?, for date: Foundation::Date) -> Swift::Bool
+  public func dateInterval(of component: Foundation::Calendar.Foundation::Component, start: inout Foundation::Date, interval: inout Foundation::TimeInterval, for date: Foundation::Date) -> Swift::Bool
+  @available(macOS 10.12, iOS 10.0, tvOS 10.0, watchOS 3.0, *)
+  public func dateInterval(of component: Foundation::Calendar.Foundation::Component, for date: Foundation::Date) -> Foundation::DateInterval?
+  public func ordinality(of smaller: Foundation::Calendar.Foundation::Component, in larger: Foundation::Calendar.Foundation::Component, for date: Foundation::Date) -> Swift::Int?
+  @available(*, unavailable, message: "use dateComponents(_:from:) instead")
+  public func getEra(_ eraValuePointer: Swift::UnsafeMutablePointer<Swift::Int>?, year yearValuePointer: Swift::UnsafeMutablePointer<Swift::Int>?, month monthValuePointer: Swift::UnsafeMutablePointer<Swift::Int>?, day dayValuePointer: Swift::UnsafeMutablePointer<Swift::Int>?, from date: Foundation::Date)
+  @available(*, unavailable, message: "use dateComponents(_:from:) instead")
+  public func getEra(_ eraValuePointer: Swift::UnsafeMutablePointer<Swift::Int>?, yearForWeekOfYear yearValuePointer: Swift::UnsafeMutablePointer<Swift::Int>?, weekOfYear weekValuePointer: Swift::UnsafeMutablePointer<Swift::Int>?, weekday weekdayValuePointer: Swift::UnsafeMutablePointer<Swift::Int>?, from date: Foundation::Date)
+  @available(*, unavailable, message: "use dateComponents(_:from:) instead")
+  public func getHour(_ hourValuePointer: Swift::UnsafeMutablePointer<Swift::Int>?, minute minuteValuePointer: Swift::UnsafeMutablePointer<Swift::Int>?, second secondValuePointer: Swift::UnsafeMutablePointer<Swift::Int>?, nanosecond nanosecondValuePointer: Swift::UnsafeMutablePointer<Swift::Int>?, from date: Foundation::Date)
+  @available(*, unavailable, message: "use date(byAdding:to:wrappingComponents:) instead")
+  public func date(byAdding unit: Foundation::NSCalendar.Foundation::Unit, value: Swift::Int, to date: Foundation::Date, options: Foundation::NSCalendar.Foundation::Options = []) -> Foundation::Date?
+  public func date(byAdding components: Foundation::DateComponents, to date: Foundation::Date, wrappingComponents: Swift::Bool = false) -> Foundation::Date?
+  @available(*, unavailable, message: "use date(byAdding:to:wrappingComponents:) instead")
+  public func date(byAdding comps: Foundation::DateComponents, to date: Foundation::Date, options opts: Foundation::NSCalendar.Foundation::Options = []) -> Foundation::Date?
+  @available(iOS 8.0, *)
+  public func date(byAdding component: Foundation::Calendar.Foundation::Component, value: Swift::Int, to date: Foundation::Date, wrappingComponents: Swift::Bool = false) -> Foundation::Date?
+  public func date(from components: Foundation::DateComponents) -> Foundation::Date?
+  @available(*, unavailable, renamed: "dateComponents(_:from:)")
+  public func components(_ unitFlags: Foundation::NSCalendar.Foundation::Unit, from date: Foundation::Date) -> Foundation::DateComponents
+  public func dateComponents(_ components: Swift::Set<Foundation::Calendar.Foundation::Component>, from date: Foundation::Date) -> Foundation::DateComponents
+  @available(*, unavailable, renamed: "dateComponents(in:from:)")
+  public func components(in timezone: Foundation::TimeZone, from date: Foundation::Date) -> Foundation::DateComponents
+  @available(iOS 8.0, *)
+  public func dateComponents(in timeZone: Foundation::TimeZone, from date: Foundation::Date) -> Foundation::DateComponents
+  @available(*, unavailable, renamed: "dateComponents(_:from:to:)")
+  public func components(_ unitFlags: Foundation::NSCalendar.Foundation::Unit, from startingDate: Foundation::Date, to resultDate: Foundation::Date, options opts: Foundation::NSCalendar.Foundation::Options = []) -> Foundation::DateComponents
+  public func dateComponents(_ components: Swift::Set<Foundation::Calendar.Foundation::Component>, from start: Foundation::Date, to end: Foundation::Date) -> Foundation::DateComponents
+  @available(*, unavailable, renamed: "dateComponents(_:from:to:)")
+  public func components(_ unitFlags: Foundation::NSCalendar.Foundation::Unit, from startingDateComp: Foundation::DateComponents, to resultDateComp: Foundation::DateComponents, options: Foundation::NSCalendar.Foundation::Options = []) -> Foundation::DateComponents
+  @available(iOS 8.0, *)
+  public func dateComponents(_ components: Swift::Set<Foundation::Calendar.Foundation::Component>, from start: Foundation::DateComponents, to end: Foundation::DateComponents) -> Foundation::DateComponents
+  @available(iOS 8.0, *)
+  public func component(_ component: Foundation::Calendar.Foundation::Component, from date: Foundation::Date) -> Swift::Int
+  @available(*, unavailable, message: "Use date(from:) instead")
+  public func date(era: Swift::Int, year: Swift::Int, month: Swift::Int, day: Swift::Int, hour: Swift::Int, minute: Swift::Int, second: Swift::Int, nanosecond: Swift::Int) -> Foundation::Date?
+  @available(*, unavailable, message: "Use date(from:) instead")
+  public func date(era: Swift::Int, yearForWeekOfYear: Swift::Int, weekOfYear: Swift::Int, weekday: Swift::Int, hour: Swift::Int, minute: Swift::Int, second: Swift::Int, nanosecond: Swift::Int) -> Foundation::Date?
+  @available(iOS 8.0, *)
+  public func startOfDay(for date: Foundation::Date) -> Foundation::Date
+  @available(*, unavailable, renamed: "compare(_:to:toGranularity:)")
+  public func compare(_ date1: Foundation::Date, to date2: Foundation::Date, toUnitGranularity unit: Foundation::NSCalendar.Foundation::Unit) -> Foundation::ComparisonResult
+  @available(iOS 8.0, *)
+  public func compare(_ date1: Foundation::Date, to date2: Foundation::Date, toGranularity component: Foundation::Calendar.Foundation::Component) -> Foundation::ComparisonResult
+  @available(*, unavailable, renamed: "isDate(_:equalTo:toGranularity:)")
+  public func isDate(_ date1: Foundation::Date, equalTo date2: Foundation::Date, toUnitGranularity unit: Foundation::NSCalendar.Foundation::Unit) -> Swift::Bool
+  @available(iOS 8.0, *)
+  public func isDate(_ date1: Foundation::Date, equalTo date2: Foundation::Date, toGranularity component: Foundation::Calendar.Foundation::Component) -> Swift::Bool
+  @available(iOS 8.0, *)
+  public func isDate(_ date1: Foundation::Date, inSameDayAs date2: Foundation::Date) -> Swift::Bool
+  @available(iOS 8.0, *)
+  public func isDateInToday(_ date: Foundation::Date) -> Swift::Bool
+  @available(iOS 8.0, *)
+  public func isDateInYesterday(_ date: Foundation::Date) -> Swift::Bool
+  @available(iOS 8.0, *)
+  public func isDateInTomorrow(_ date: Foundation::Date) -> Swift::Bool
+  @available(iOS 8.0, *)
+  public func isDateInWeekend(_ date: Foundation::Date) -> Swift::Bool
+  @available(*, unavailable, message: "use dateIntervalOfWeekend(containing:start:interval:) instead")
+  public func range(ofWeekendStart datep: Swift::AutoreleasingUnsafeMutablePointer<Foundation::NSDate?>?, interval tip: Swift::UnsafeMutablePointer<Foundation::TimeInterval>?, containing date: Foundation::Date) -> Swift::Bool
+  @available(iOS 8.0, *)
+  public func dateIntervalOfWeekend(containing date: Foundation::Date, start: inout Foundation::Date, interval: inout Foundation::TimeInterval) -> Swift::Bool
+  @available(macOS 10.12, iOS 10.0, tvOS 10.0, watchOS 3.0, *)
+  public func dateIntervalOfWeekend(containing date: Foundation::Date) -> Foundation::DateInterval?
+  @available(*, unavailable, message: "use nextWeekend(startingAfter:start:interval:direction:) instead")
+  public func nextWeekendStart(_ datep: Swift::AutoreleasingUnsafeMutablePointer<Foundation::NSDate?>?, interval tip: Swift::UnsafeMutablePointer<Foundation::TimeInterval>?, options: Foundation::NSCalendar.Foundation::Options = [], after date: Foundation::Date) -> Swift::Bool
+  @available(iOS 8.0, *)
+  public func nextWeekend(startingAfter date: Foundation::Date, start: inout Foundation::Date, interval: inout Foundation::TimeInterval, direction: Foundation::Calendar.Foundation::SearchDirection = .forward) -> Swift::Bool
+  @available(macOS 10.12, iOS 10.0, tvOS 10.0, watchOS 3.0, *)
+  public func nextWeekend(startingAfter date: Foundation::Date, direction: Foundation::Calendar.Foundation::SearchDirection = .forward) -> Foundation::DateInterval?
+  public enum SearchDirection {
+    case forward
+    case backward
+    public static func == (a: Foundation::Calendar.Foundation::SearchDirection, b: Foundation::Calendar.Foundation::SearchDirection) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum RepeatedTimePolicy {
+    case first
+    case last
+    public static func == (a: Foundation::Calendar.Foundation::RepeatedTimePolicy, b: Foundation::Calendar.Foundation::RepeatedTimePolicy) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum MatchingPolicy {
+    case nextTime
+    case nextTimePreservingSmallerComponents
+    case previousTimePreservingSmallerComponents
+    case strict
+    public static func == (a: Foundation::Calendar.Foundation::MatchingPolicy, b: Foundation::Calendar.Foundation::MatchingPolicy) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  @available(*, unavailable, message: "use nextWeekend(startingAfter:matching:matchingPolicy:repeatedTimePolicy:direction:using:) instead")
+  public func enumerateDates(startingAfter start: Foundation::Date, matching comps: Foundation::DateComponents, options opts: Foundation::NSCalendar.Foundation::Options = [], using block: (Foundation::Date?, Swift::Bool, Swift::UnsafeMutablePointer<ObjectiveC::ObjCBool>) -> Swift::Void)
+  @available(iOS 8.0, *)
+  public func enumerateDates(startingAfter start: Foundation::Date, matching components: Foundation::DateComponents, matchingPolicy: Foundation::Calendar.Foundation::MatchingPolicy, repeatedTimePolicy: Foundation::Calendar.Foundation::RepeatedTimePolicy = .first, direction: Foundation::Calendar.Foundation::SearchDirection = .forward, using block: (_ result: Foundation::Date?, _ exactMatch: Swift::Bool, _ stop: inout Swift::Bool) -> Swift::Void)
+  @available(*, unavailable, message: "use nextDate(after:matching:matchingPolicy:repeatedTimePolicy:direction:) instead")
+  public func nextDate(after date: Foundation::Date, matching comps: Foundation::DateComponents, options: Foundation::NSCalendar.Foundation::Options = []) -> Foundation::Date?
+  @available(iOS 8.0, *)
+  public func nextDate(after date: Foundation::Date, matching components: Foundation::DateComponents, matchingPolicy: Foundation::Calendar.Foundation::MatchingPolicy, repeatedTimePolicy: Foundation::Calendar.Foundation::RepeatedTimePolicy = .first, direction: Foundation::Calendar.Foundation::SearchDirection = .forward) -> Foundation::Date?
+  @available(*, unavailable, message: "use nextDate(after:matching:matchingPolicy:repeatedTimePolicy:direction:) instead")
+  public func nextDate(after date: Foundation::Date, matchingHour hourValue: Swift::Int, minute minuteValue: Swift::Int, second secondValue: Swift::Int, options: Foundation::NSCalendar.Foundation::Options = []) -> Foundation::Date?
+  @available(*, unavailable, renamed: "date(bySetting:value:of:)")
+  public func date(bySettingUnit unit: Foundation::NSCalendar.Foundation::Unit, value v: Swift::Int, of date: Foundation::Date, options opts: Foundation::NSCalendar.Foundation::Options = []) -> Foundation::Date?
+  @available(iOS 8.0, *)
+  public func date(bySetting component: Foundation::Calendar.Foundation::Component, value: Swift::Int, of date: Foundation::Date) -> Foundation::Date?
+  @available(*, unavailable, message: "use date(bySettingHour:minute:second:of:matchingPolicy:repeatedTimePolicy:direction:) instead")
+  public func date(bySettingHour h: Swift::Int, minute m: Swift::Int, second s: Swift::Int, of date: Foundation::Date, options opts: Foundation::NSCalendar.Foundation::Options = []) -> Foundation::Date?
+  @available(iOS 8.0, *)
+  public func date(bySettingHour hour: Swift::Int, minute: Swift::Int, second: Swift::Int, of date: Foundation::Date, matchingPolicy: Foundation::Calendar.Foundation::MatchingPolicy = .nextTime, repeatedTimePolicy: Foundation::Calendar.Foundation::RepeatedTimePolicy = .first, direction: Foundation::Calendar.Foundation::SearchDirection = .forward) -> Foundation::Date?
+  @available(iOS 8.0, *)
+  public func date(_ date: Foundation::Date, matchesComponents components: Foundation::DateComponents) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: Foundation::Calendar, rhs: Foundation::Calendar) -> Swift::Bool
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::Calendar : Swift::CustomDebugStringConvertible, Swift::CustomStringConvertible, Swift::CustomReflectable {
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension Foundation::Calendar : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSCalendar
+  public static func _forceBridgeFromObjectiveC(_ input: Foundation::NSCalendar, result: inout Foundation::Calendar?)
+  public static func _conditionallyBridgeFromObjectiveC(_ input: Foundation::NSCalendar, result: inout Foundation::Calendar?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSCalendar?) -> Foundation::Calendar
+  public typealias _ObjectiveCType = Foundation::NSCalendar
+}
+extension Foundation::NSCalendar : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Foundation::Calendar : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
 public struct CharacterSet : Foundation::ReferenceConvertible, Swift::Equatable, Swift::Hashable, Swift::SetAlgebra {
   public typealias ReferenceType = Foundation::NSCharacterSet
   public typealias Element = Swift::Unicode.Swift::Scalar
@@ -1740,6 +2033,178 @@ extension Foundation::Date : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
 }
+public struct DateComponents : Foundation::ReferenceConvertible, Swift::Hashable, Swift::Equatable {
+  public typealias ReferenceType = Foundation::NSDateComponents
+  public init(calendar: Foundation::Calendar? = nil, timeZone: Foundation::TimeZone? = nil, era: Swift::Int? = nil, year: Swift::Int? = nil, month: Swift::Int? = nil, day: Swift::Int? = nil, hour: Swift::Int? = nil, minute: Swift::Int? = nil, second: Swift::Int? = nil, nanosecond: Swift::Int? = nil, weekday: Swift::Int? = nil, weekdayOrdinal: Swift::Int? = nil, quarter: Swift::Int? = nil, weekOfMonth: Swift::Int? = nil, weekOfYear: Swift::Int? = nil, yearForWeekOfYear: Swift::Int? = nil)
+  public var calendar: Foundation::Calendar? {
+    get
+    set
+  }
+  public var timeZone: Foundation::TimeZone? {
+    get
+    set
+  }
+  public var era: Swift::Int? {
+    get
+    set
+  }
+  public var year: Swift::Int? {
+    get
+    set
+  }
+  public var month: Swift::Int? {
+    get
+    set
+  }
+  public var day: Swift::Int? {
+    get
+    set
+  }
+  public var hour: Swift::Int? {
+    get
+    set
+  }
+  public var minute: Swift::Int? {
+    get
+    set
+  }
+  public var second: Swift::Int? {
+    get
+    set
+  }
+  public var nanosecond: Swift::Int? {
+    get
+    set
+  }
+  public var weekday: Swift::Int? {
+    get
+    set
+  }
+  public var weekdayOrdinal: Swift::Int? {
+    get
+    set
+  }
+  public var quarter: Swift::Int? {
+    get
+    set
+  }
+  public var weekOfMonth: Swift::Int? {
+    get
+    set
+  }
+  public var weekOfYear: Swift::Int? {
+    get
+    set
+  }
+  public var yearForWeekOfYear: Swift::Int? {
+    get
+    set
+  }
+  public var isLeapMonth: Swift::Bool? {
+    get
+    set
+  }
+  public var date: Foundation::Date? {
+    get
+  }
+  @available(macOS 10.9, iOS 8.0, *)
+  public mutating func setValue(_ value: Swift::Int?, for component: Foundation::Calendar.Foundation::Component)
+  @available(macOS 10.9, iOS 8.0, *)
+  public func value(for component: Foundation::Calendar.Foundation::Component) -> Swift::Int?
+  @available(macOS 10.9, iOS 8.0, *)
+  public var isValidDate: Swift::Bool {
+    get
+  }
+  @available(macOS 10.9, iOS 8.0, *)
+  public func isValidDate(in calendar: Foundation::Calendar) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: Foundation::DateComponents, rhs: Foundation::DateComponents) -> Swift::Bool
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::DateComponents : Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible, Swift::CustomReflectable {
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+extension Foundation::DateComponents : Swift::_ObjectiveCBridgeable {
+  public static func _getObjectiveCType() -> any Any.Type
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSDateComponents
+  public static func _forceBridgeFromObjectiveC(_ dateComponents: Foundation::NSDateComponents, result: inout Foundation::DateComponents?)
+  public static func _conditionallyBridgeFromObjectiveC(_ dateComponents: Foundation::NSDateComponents, result: inout Foundation::DateComponents?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSDateComponents?) -> Foundation::DateComponents
+  public typealias _ObjectiveCType = Foundation::NSDateComponents
+}
+extension Foundation::NSDateComponents : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Foundation::DateComponents : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+public struct DateInterval : Foundation::ReferenceConvertible, Swift::Comparable, Swift::Hashable, Swift::Codable {
+  public typealias ReferenceType = Foundation::NSDateInterval
+  public var start: Foundation::Date
+  public var end: Foundation::Date {
+    get
+    set
+  }
+  public var duration: Foundation::TimeInterval {
+    get
+    set
+  }
+  public init()
+  public init(start: Foundation::Date, end: Foundation::Date)
+  public init(start: Foundation::Date, duration: Foundation::TimeInterval)
+  public func compare(_ dateInterval: Foundation::DateInterval) -> Foundation::ComparisonResult
+  public func intersects(_ dateInterval: Foundation::DateInterval) -> Swift::Bool
+  public func intersection(with dateInterval: Foundation::DateInterval) -> Foundation::DateInterval?
+  public func contains(_ date: Foundation::Date) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  @available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+  public static func == (lhs: Foundation::DateInterval, rhs: Foundation::DateInterval) -> Swift::Bool
+  @available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+  public static func < (lhs: Foundation::DateInterval, rhs: Foundation::DateInterval) -> Swift::Bool
+  public func encode(to encoder: any Swift::Encoder) throws
+  public var hashValue: Swift::Int {
+    get
+  }
+  public init(from decoder: any Swift::Decoder) throws
+}
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+extension Foundation::DateInterval : Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible, Swift::CustomReflectable {
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+extension Foundation::DateInterval : Swift::_ObjectiveCBridgeable {
+  public static func _getObjectiveCType() -> any Any.Type
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSDateInterval
+  public static func _forceBridgeFromObjectiveC(_ dateInterval: Foundation::NSDateInterval, result: inout Foundation::DateInterval?)
+  public static func _conditionallyBridgeFromObjectiveC(_ dateInterval: Foundation::NSDateInterval, result: inout Foundation::DateInterval?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSDateInterval?) -> Foundation::DateInterval
+  @available(macOS 10.12, iOS 10.0, tvOS 10.0, watchOS 3.0, *)
+  public typealias _ObjectiveCType = Foundation::NSDateInterval
+}
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+extension Foundation::NSDateInterval : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
 extension Foundation::Decimal {
   public typealias RoundingMode = Foundation::NSDecimalNumber.Foundation::RoundingMode
   public typealias CalculationError = Foundation::NSDecimalNumber.Foundation::CalculationError
@@ -2407,6 +2872,71 @@ extension Foundation::NSLocale : Swift::_HasCustomAnyHashableRepresentation {
   @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
 }
 extension Foundation::Locale : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+public struct Measurement<UnitType> : Foundation::ReferenceConvertible, Swift::Comparable, Swift::Equatable where UnitType : Foundation::Unit {
+  public typealias ReferenceType = Foundation::NSMeasurement
+  public let unit: UnitType
+  public var value: Swift::Double
+  public init(value: Swift::Double, unit: UnitType)
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+extension Foundation::Measurement : Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible, Swift::CustomReflectable {
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public var customMirror: Swift::Mirror {
+    get
+  }
+}
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+extension Foundation::Measurement where UnitType : Foundation::Dimension {
+  public func converted(to otherUnit: UnitType) -> Foundation::Measurement<UnitType>
+  public mutating func convert(to otherUnit: UnitType)
+  public static func + (lhs: Foundation::Measurement<UnitType>, rhs: Foundation::Measurement<UnitType>) -> Foundation::Measurement<UnitType>
+  public static func - (lhs: Foundation::Measurement<UnitType>, rhs: Foundation::Measurement<UnitType>) -> Foundation::Measurement<UnitType>
+}
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+extension Foundation::Measurement {
+  public static func + (lhs: Foundation::Measurement<UnitType>, rhs: Foundation::Measurement<UnitType>) -> Foundation::Measurement<UnitType>
+  public static func - (lhs: Foundation::Measurement<UnitType>, rhs: Foundation::Measurement<UnitType>) -> Foundation::Measurement<UnitType>
+  public static func * (lhs: Foundation::Measurement<UnitType>, rhs: Swift::Double) -> Foundation::Measurement<UnitType>
+  public static func * (lhs: Swift::Double, rhs: Foundation::Measurement<UnitType>) -> Foundation::Measurement<UnitType>
+  public static func / (lhs: Foundation::Measurement<UnitType>, rhs: Swift::Double) -> Foundation::Measurement<UnitType>
+  public static func / (lhs: Swift::Double, rhs: Foundation::Measurement<UnitType>) -> Foundation::Measurement<UnitType>
+  public static func == <LeftHandSideType, RightHandSideType>(lhs: Foundation::Measurement<LeftHandSideType>, rhs: Foundation::Measurement<RightHandSideType>) -> Swift::Bool where LeftHandSideType : Foundation::Unit, RightHandSideType : Foundation::Unit
+  public static func < <LeftHandSideType, RightHandSideType>(lhs: Foundation::Measurement<LeftHandSideType>, rhs: Foundation::Measurement<RightHandSideType>) -> Swift::Bool where LeftHandSideType : Foundation::Unit, RightHandSideType : Foundation::Unit
+}
+@usableFromInline
+internal typealias MeasurementBridgeType = Swift::_ObjectiveCBridgeable
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+extension Foundation::Measurement : Foundation::MeasurementBridgeType {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSMeasurement
+  public static func _forceBridgeFromObjectiveC(_ source: Foundation::NSMeasurement, result: inout Foundation::Measurement<UnitType>?)
+  public static func _conditionallyBridgeFromObjectiveC(_ source: Foundation::NSMeasurement, result: inout Foundation::Measurement<UnitType>?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSMeasurement?) -> Foundation::Measurement<UnitType>
+  @available(macOS 10.12, iOS 10.0, tvOS 10.0, watchOS 3.0, *)
+  public typealias _ObjectiveCType = Foundation::NSMeasurement
+}
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+extension Foundation::NSMeasurement : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+extension Foundation::MeasurementFormatter {
+  public func string<UnitType>(from measurement: Foundation::Measurement<UnitType>) -> Swift::String where UnitType : Foundation::Unit
+}
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+extension Foundation::Measurement : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
 }
@@ -5559,6 +6089,82 @@ extension Foundation::URLComponents : @unchecked Swift::Sendable {
 }
 extension Foundation::URLQueryItem : @unchecked Swift::Sendable {
 }
+public struct TimeZone : Swift::Hashable, Swift::Equatable, Foundation::ReferenceConvertible {
+  public typealias ReferenceType = Foundation::NSTimeZone
+  public static var current: Foundation::TimeZone {
+    get
+  }
+  public static var autoupdatingCurrent: Foundation::TimeZone {
+    get
+  }
+  public init?(identifier: __shared Swift::String)
+  @available(*, unavailable, renamed: "init(secondsFromGMT:)")
+  public init(forSecondsFromGMT seconds: Swift::Int)
+  public init?(secondsFromGMT seconds: Swift::Int)
+  public init?(abbreviation: __shared Swift::String)
+  @available(*, unavailable, renamed: "identifier")
+  public var name: Swift::String {
+    get
+  }
+  public var identifier: Swift::String {
+    get
+  }
+  @available(*, unavailable, message: "use the identifier instead")
+  public var data: Foundation::Data {
+    get
+  }
+  public func secondsFromGMT(for date: Foundation::Date = Date()) -> Swift::Int
+  public func abbreviation(for date: Foundation::Date = Date()) -> Swift::String?
+  public func isDaylightSavingTime(for date: Foundation::Date = Date()) -> Swift::Bool
+  public func daylightSavingTimeOffset(for date: Foundation::Date = Date()) -> Foundation::TimeInterval
+  public func nextDaylightSavingTimeTransition(after date: Foundation::Date) -> Foundation::Date?
+  public static var knownTimeZoneIdentifiers: [Swift::String] {
+    get
+  }
+  public static var abbreviationDictionary: [Swift::String : Swift::String] {
+    get
+    set
+  }
+  public static var timeZoneDataVersion: Swift::String {
+    get
+  }
+  public var nextDaylightSavingTimeTransition: Foundation::Date? {
+    get
+  }
+  @available(*, unavailable, renamed: "localizedName(for:locale:)")
+  public func localizedName(_ style: Foundation::NSTimeZone.Foundation::NameStyle, locale: Foundation::Locale?) -> Swift::String?
+  public func localizedName(for style: Foundation::NSTimeZone.Foundation::NameStyle, locale: Foundation::Locale?) -> Swift::String?
+  public func hash(into hasher: inout Swift::Hasher)
+  public static func == (lhs: Foundation::TimeZone, rhs: Foundation::TimeZone) -> Swift::Bool
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension Foundation::TimeZone : Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible, Swift::CustomReflectable {
+  public var customMirror: Swift::Mirror {
+    get
+  }
+  public var description: Swift::String {
+    get
+  }
+  public var debugDescription: Swift::String {
+    get
+  }
+}
+extension Foundation::TimeZone : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Foundation::NSTimeZone
+  public static func _forceBridgeFromObjectiveC(_ input: Foundation::NSTimeZone, result: inout Foundation::TimeZone?)
+  public static func _conditionallyBridgeFromObjectiveC(_ input: Foundation::NSTimeZone, result: inout Foundation::TimeZone?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Foundation::NSTimeZone?) -> Foundation::TimeZone
+  public typealias _ObjectiveCType = Foundation::NSTimeZone
+}
+extension Foundation::NSTimeZone : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+extension Foundation::TimeZone : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
 public struct URL : Swift::Hashable, Swift::Equatable, Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible {
   public typealias ReferenceType = Foundation::NSURL
   @usableFromInline
@@ -5828,6 +6434,27 @@ public struct URLResourceValues {
     get
   }
   public var isAliasFile: Swift::Bool? {
+    get
+  }
+  public var volumeIdentifier: (any Foundation::NSCopying & Foundation::NSSecureCoding & ObjectiveC::NSObjectProtocol)? {
+    get
+  }
+  public var isUbiquitousItem: Swift::Bool? {
+    get
+  }
+  public var ubiquitousItemHasUnresolvedConflicts: Swift::Bool? {
+    get
+  }
+  public var ubiquitousItemIsDownloading: Swift::Bool? {
+    get
+  }
+  public var ubiquitousItemIsUploaded: Swift::Bool? {
+    get
+  }
+  public var ubiquitousItemIsUploading: Swift::Bool? {
+    get
+  }
+  public var ubiquitousItemDownloadingStatus: Foundation::URLUbiquitousItemDownloadingStatus? {
     get
   }
 }
@@ -6162,6 +6789,16 @@ extension Foundation::UUID : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
 }
+extension Foundation::Calendar.Foundation::Identifier : Swift::Equatable {}
+extension Foundation::Calendar.Foundation::Identifier : Swift::Hashable {}
+extension Foundation::Calendar.Foundation::Component : Swift::Equatable {}
+extension Foundation::Calendar.Foundation::Component : Swift::Hashable {}
+extension Foundation::Calendar.Foundation::SearchDirection : Swift::Equatable {}
+extension Foundation::Calendar.Foundation::SearchDirection : Swift::Hashable {}
+extension Foundation::Calendar.Foundation::RepeatedTimePolicy : Swift::Equatable {}
+extension Foundation::Calendar.Foundation::RepeatedTimePolicy : Swift::Hashable {}
+extension Foundation::Calendar.Foundation::MatchingPolicy : Swift::Equatable {}
+extension Foundation::Calendar.Foundation::MatchingPolicy : Swift::Hashable {}
 extension Foundation::Data.Foundation::InlineData : Swift::Sendable {}
 extension Foundation::Data.Foundation::InlineData : Swift::BitwiseCopyable {}
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)

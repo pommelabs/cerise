@@ -4,7 +4,7 @@
 #import <UIKit/UIKitDefines.h>
 #import <UIKit/NSText.h>
 NS_ASSUME_NONNULL_BEGIN
-@class NSTextAttachment;
+@class NSTextAttachment, NSAttributedString;
 UIKIT_EXTERN NSAttributedStringKey const NSFontAttributeName;
 UIKIT_EXTERN NSAttributedStringKey const NSParagraphStyleAttributeName;
 UIKIT_EXTERN NSAttributedStringKey const NSForegroundColorAttributeName;

@@ -335,7 +335,7 @@ exports:
                        UITableViewController, UITableViewFocusUpdateContext,
                        UITableViewHeaderFooterView, UITapGestureRecognizer, UITargetedPreview,
                        UITextField, UITextInputMode, UITextInputPasswordRules,
-                       UITextInputStringTokenizer, UITextPosition, UITextRange,
+                       UITextInputStringTokenizer, UITextItem, UITextPosition, UITextRange,
                        UITextSelectionRect, UITextView, UIToolTipConfiguration,
                        UIToolTipInteraction, UIToolbar, UIToolbarAppearance, UITouch,
                        UITraitAccessibilityContrast, UITraitActiveAppearance, UITraitCollection,

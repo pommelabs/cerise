@@ -28,6 +28,8 @@ typedef NSString *NSUserActivityPersistentIdentifier;
 @property (getter=isEligibleForPublicIndexing) BOOL eligibleForPublicIndexing;
 @property (getter=isEligibleForPrediction) BOOL eligibleForPrediction;
 @property (copy, nullable) NSUserActivityPersistentIdentifier persistentIdentifier;
++ (void)deleteSavedUserActivitiesWithPersistentIdentifiers:(NSArray<NSUserActivityPersistentIdentifier> *)persistentIdentifiers completionHandler:(void (^)(void))handler;
++ (void)deleteAllSavedUserActivitiesWithCompletionHandler:(void (^)(void))handler;
 @end
 FOUNDATION_EXPORT NSString * const NSUserActivityTypeBrowsingWeb;
 @protocol NSUserActivityDelegate <NSObject>

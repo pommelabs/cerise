@@ -3,6 +3,7 @@
 #import <UIKit/UIView.h>
 #import <UIKit/UIMenu.h>
 #import <UIKit/UIAction.h>
+#import <UIKit/UIContextMenuInteraction.h>
 NS_ASSUME_NONNULL_BEGIN
 @class UIContextMenuInteraction, UIToolTipInteraction;
 typedef NS_OPTIONS(NSUInteger, UIControlEvents) {
@@ -80,9 +81,17 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)sendAction:(SEL)action to:(nullable id)target forEvent:(nullable UIEvent *)event;
 - (void)sendAction:(UIAction *)action;
 - (void)sendActionsForControlEvents:(UIControlEvents)controlEvents;
+- (void)performPrimaryAction __attribute__((availability(ios,introduced=17.4)));
 @property (nonatomic, readonly, strong, nullable) UIContextMenuInteraction *contextMenuInteraction;
 @property (nonatomic, readwrite, assign, getter=isContextMenuInteractionEnabled) BOOL contextMenuInteractionEnabled;
 @property (nonatomic, readwrite, assign) BOOL showsMenuAsPrimaryAction;
 @property (nonatomic, copy, nullable) NSString *toolTip;
+@end
+@interface UIControl (UIControlContextMenuInteraction) <UIContextMenuInteractionDelegate>
+- (nullable UIContextMenuConfiguration *)contextMenuInteraction:(UIContextMenuInteraction *)interaction configurationForMenuAtLocation:(CGPoint)location;
+- (nullable UITargetedPreview *)contextMenuInteraction:(UIContextMenuInteraction *)interaction previewForHighlightingMenuWithConfiguration:(UIContextMenuConfiguration *)configuration;
+- (nullable UITargetedPreview *)contextMenuInteraction:(UIContextMenuInteraction *)interaction previewForDismissingMenuWithConfiguration:(UIContextMenuConfiguration *)configuration;
+- (void)contextMenuInteraction:(UIContextMenuInteraction *)interaction willDisplayMenuForConfiguration:(UIContextMenuConfiguration *)configuration animator:(nullable id<UIContextMenuInteractionAnimating>)animator;
+- (void)contextMenuInteraction:(UIContextMenuInteraction *)interaction willEndForConfiguration:(UIContextMenuConfiguration *)configuration animator:(nullable id<UIContextMenuInteractionAnimating>)animator;
 @end
 NS_ASSUME_NONNULL_END

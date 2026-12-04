@@ -95,6 +95,34 @@ NS_INLINE BOOL __NSLocaleIsAutoupdating(NSObject *locale) {
     return locale == (NSObject *)[NSLocale autoupdatingCurrentLocale];
 }
 
+NS_INLINE NSObject *__NSTimeZoneAutoupdating(void) {
+    return [NSTimeZone localTimeZone];
+}
+
+NS_INLINE NSObject *__NSTimeZoneCurrent(void) {
+    return [NSTimeZone systemTimeZone];
+}
+
+NS_INLINE BOOL __NSTimeZoneIsAutoupdating(NSObject *timeZone) {
+    return timeZone == (NSObject *)[NSTimeZone localTimeZone];
+}
+
+NS_INLINE NSObject *__NSCalendarAutoupdating(void) {
+    return [NSCalendar autoupdatingCurrentCalendar];
+}
+
+NS_INLINE NSObject *__NSCalendarCurrent(void) {
+    return [NSCalendar currentCalendar];
+}
+
+NS_INLINE NSObject * _Nullable __NSCalendarCreate(NSCalendarIdentifier identifier) {
+    return [[NSCalendar alloc] initWithCalendarIdentifier:identifier];
+}
+
+NS_INLINE BOOL __NSCalendarIsAutoupdating(NSObject *calendar) {
+    return calendar == (NSObject *)[NSCalendar autoupdatingCurrentCalendar];
+}
+
 NS_ASSUME_NONNULL_END
 
 // From NSDictionaryShims.h: fills C arrays with a dictionary's values and keys.

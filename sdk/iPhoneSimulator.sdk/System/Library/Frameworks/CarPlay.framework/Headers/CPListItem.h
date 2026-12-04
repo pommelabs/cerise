@@ -31,7 +31,7 @@ API_AVAILABLE(ios(12.0))
 @property (nullable, nonatomic, readonly, copy) NSString *detailText;
 @property (nullable, nonatomic, readonly, strong) UIImage *image;
 @property (nullable, nonatomic, readonly, strong) UIImage *accessoryImage API_AVAILABLE(ios(14.0));
-@property (nonatomic, readonly, assign) CPListItemAccessoryType accessoryType API_AVAILABLE(ios(14.0));
+@property (nonatomic, assign) CPListItemAccessoryType accessoryType API_AVAILABLE(ios(14.0));
 @property (nonatomic, assign, getter=isExplicitContent) BOOL explicitContent API_AVAILABLE(ios(14.0));
 @property (nonatomic, assign) CGFloat playbackProgress API_AVAILABLE(ios(14.0));
 @property (nonatomic, assign, getter=isPlaying) BOOL playing API_AVAILABLE(ios(14.0));

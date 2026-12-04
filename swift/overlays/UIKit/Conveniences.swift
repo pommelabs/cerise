@@ -98,3 +98,21 @@ extension UISlider.TrackConfiguration.Tick {
 extension UITabBarController.Sidebar {
   public typealias Delegate = UITabBarControllerSidebarDelegate
 }
+
+@available(iOS 17.0, *)
+extension UITextItem {
+  /// What a text item is: a link, an attachment or a tag.
+  public enum Content {
+    case link(URL)
+    case textAttachment(NSTextAttachment)
+    case tag(String)
+  }
+
+  public var content: Content {
+    switch __contentType {
+    case .textAttachment: return .textAttachment(__textAttachment!)
+    case .tag: return .tag(__tagIdentifier!)
+    default: return .link(__link!)
+    }
+  }
+}

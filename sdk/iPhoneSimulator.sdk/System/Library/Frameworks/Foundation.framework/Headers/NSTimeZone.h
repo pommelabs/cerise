@@ -20,6 +20,7 @@ typedef NS_ENUM(NSInteger, NSTimeZoneNameStyle) {
 - (BOOL)isDaylightSavingTimeForDate:(NSDate *)aDate;
 - (NSTimeInterval)daylightSavingTimeOffsetForDate:(NSDate *)aDate;
 - (nullable NSDate *)nextDaylightSavingTimeTransitionAfterDate:(NSDate *)aDate;
+@property (nullable, readonly, copy) NSDate *nextDaylightSavingTimeTransition;
 @end
 @interface NSTimeZone (NSExtendedTimeZone)
 @property (class, readonly, copy) NSTimeZone *systemTimeZone;
@@ -27,6 +28,7 @@ typedef NS_ENUM(NSInteger, NSTimeZoneNameStyle) {
 @property (class, copy) NSTimeZone *defaultTimeZone;
 @property (class, readonly, copy) NSTimeZone *localTimeZone;
 @property (class, readonly, copy) NSArray<NSString *> *knownTimeZoneNames;
+@property (class, readonly, copy) NSString *timeZoneDataVersion;
 @property (class, copy) NSDictionary<NSString *, NSString *> *abbreviationDictionary;
 @property (readonly) NSInteger secondsFromGMT;
 @property (nullable, readonly, copy) NSString *abbreviation;

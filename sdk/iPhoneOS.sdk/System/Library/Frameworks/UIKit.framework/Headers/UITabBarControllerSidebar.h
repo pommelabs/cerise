@@ -32,6 +32,13 @@ UIKIT_EXTERN API_AVAILABLE(ios(18.0)) NS_SWIFT_UI_ACTOR
 + (instancetype)new NS_UNAVAILABLE;
 @end
 NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(18.0))
+@protocol UITabBarControllerSidebarAnimating <NSObject>
+- (void)addAnimations:(void (^)(void))animations;
+- (void)addCompletion:(void (^)(void))completion;
+@end
+NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(18.0))
 @protocol UITabBarControllerSidebarDelegate <NSObject>
+@optional
+- (void)tabBarController:(UITabBarController *)tabBarController sidebarVisibilityWillChange:(UITabBarControllerSidebar *)sidebar animator:(id<UITabBarControllerSidebarAnimating>)animator;
 @end
 NS_ASSUME_NONNULL_END

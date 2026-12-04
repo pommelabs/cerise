@@ -19,6 +19,7 @@
       "_$s5UIKit21UICornerConfigurationVN",
       "_$s5UIKit31UIConfigurationColorTransformerVN",
       "_$s5UIKit40UIConfigurationTextAttributesTransformerVN",
+      "_$sSo10UITextItemC5UIKitE7ContentON",
       "__swift_FORCE_LOAD_$_swiftUIKit"
      ]
     },
@@ -183,6 +184,13 @@
       "_$s5UIKit40UIConfigurationTextAttributesTransformerVMa",
       "_$s5UIKit40UIConfigurationTextAttributesTransformerVMn",
       "_$s5UIKit40UIConfigurationTextAttributesTransformerVyAC10Foundation18AttributeContainerVAFccfC",
+      "_$sSo10UITextItemC5UIKitE7ContentO14textAttachmentyAESo06NSTextF0CcAEmFWC",
+      "_$sSo10UITextItemC5UIKitE7ContentO3tagyAESScAEmFWC",
+      "_$sSo10UITextItemC5UIKitE7ContentO4linkyAE10Foundation3URLVcAEmFWC",
+      "_$sSo10UITextItemC5UIKitE7ContentOMa",
+      "_$sSo10UITextItemC5UIKitE7ContentOMn",
+      "_$sSo10UITextItemC5UIKitE7contentAbCE7ContentOvg",
+      "_$sSo10UITextItemC5UIKitE7contentAbCE7ContentOvpMV",
       "_$sSo12UISliderTickC5UIKitE8positionABSf_tcfC",
       "_$sSo12UISliderTickC5UIKitE8positionABSf_tcfc",
       "_$sSo16UILayoutPrioritya5UIKitE1poiyA2B_SftFZ",
