@@ -1,0 +1,5 @@
+framework module StoreKit [system] {
+  umbrella header "StoreKit.h"
+  export *
+  module * { export * }
+}

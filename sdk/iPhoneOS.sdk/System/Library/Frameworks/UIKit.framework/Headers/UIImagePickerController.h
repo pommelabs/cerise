@@ -1,0 +1,85 @@
+/* cerise: UIImagePickerController, the system's photo library and camera
+   picker, with its delegate and the keys of the info dictionary it returns.
+   Written from Apple's public UIKit documentation. */
+#import <UIKit/UINavigationController.h>
+#import <UIKit/UIImage.h>
+NS_ASSUME_NONNULL_BEGIN
+typedef NS_ENUM(NSInteger, UIImagePickerControllerSourceType) {
+    UIImagePickerControllerSourceTypePhotoLibrary API_DEPRECATED("Use PHPickerViewController", ios(2, 100000)),
+    UIImagePickerControllerSourceTypeCamera,
+    UIImagePickerControllerSourceTypeSavedPhotosAlbum API_DEPRECATED("Use PHPickerViewController", ios(2, 100000)),
+};
+typedef NS_ENUM(NSInteger, UIImagePickerControllerQualityType) {
+    UIImagePickerControllerQualityTypeHigh = 0,
+    UIImagePickerControllerQualityTypeMedium = 1,
+    UIImagePickerControllerQualityTypeLow = 2,
+    UIImagePickerControllerQualityType640x480 = 3,
+    UIImagePickerControllerQualityTypeIFrame1280x720 = 4,
+    UIImagePickerControllerQualityTypeIFrame960x540 = 5,
+};
+typedef NS_ENUM(NSInteger, UIImagePickerControllerCameraCaptureMode) {
+    UIImagePickerControllerCameraCaptureModePhoto,
+    UIImagePickerControllerCameraCaptureModeVideo,
+};
+typedef NS_ENUM(NSInteger, UIImagePickerControllerCameraDevice) {
+    UIImagePickerControllerCameraDeviceRear,
+    UIImagePickerControllerCameraDeviceFront,
+};
+typedef NS_ENUM(NSInteger, UIImagePickerControllerCameraFlashMode) {
+    UIImagePickerControllerCameraFlashModeOff = -1,
+    UIImagePickerControllerCameraFlashModeAuto = 0,
+    UIImagePickerControllerCameraFlashModeOn = 1,
+};
+typedef NS_ENUM(NSInteger, UIImagePickerControllerImageURLExportPreset) {
+    UIImagePickerControllerImageURLExportPresetCompatible = 0,
+    UIImagePickerControllerImageURLExportPresetCurrent,
+} API_AVAILABLE(ios(11.0));
+
+typedef NSString *UIImagePickerControllerInfoKey NS_TYPED_ENUM;
+UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerMediaType;
+UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerOriginalImage;
+UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerEditedImage;
+UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerCropRect;
+UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerMediaURL;
+UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerReferenceURL API_DEPRECATED("Use UIImagePickerControllerPHAsset", ios(4.1, 11.0));
+UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerMediaMetadata;
+UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerLivePhoto API_AVAILABLE(ios(9.1));
+UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerPHAsset API_DEPRECATED("Use PHPickerViewController", ios(11.0, 100000));
+UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerImageURL API_AVAILABLE(ios(11.0));
+
+@protocol UIImagePickerControllerDelegate;
+
+UIKIT_EXTERN API_AVAILABLE(ios(2.0))
+@interface UIImagePickerController : UINavigationController <NSCoding>
++ (BOOL)isSourceTypeAvailable:(UIImagePickerControllerSourceType)sourceType;
++ (nullable NSArray<NSString *> *)availableMediaTypesForSourceType:(UIImagePickerControllerSourceType)sourceType;
++ (BOOL)isCameraDeviceAvailable:(UIImagePickerControllerCameraDevice)cameraDevice;
++ (BOOL)isFlashAvailableForCameraDevice:(UIImagePickerControllerCameraDevice)cameraDevice;
+@property (nullable, nonatomic, weak) id<UINavigationControllerDelegate, UIImagePickerControllerDelegate> delegate;
+@property (nonatomic) UIImagePickerControllerSourceType sourceType;
+@property (nonatomic, copy) NSArray<NSString *> *mediaTypes;
+@property (nonatomic) BOOL allowsEditing;
+@property (nonatomic) UIImagePickerControllerQualityType videoQuality;
+@property (nonatomic) NSTimeInterval videoMaximumDuration;
+@property (nonatomic) BOOL showsCameraControls;
+@property (nullable, nonatomic, strong) __kindof UIView *cameraOverlayView;
+@property (nonatomic) CGAffineTransform cameraViewTransform;
+@property (nonatomic) UIImagePickerControllerCameraCaptureMode cameraCaptureMode;
+@property (nonatomic) UIImagePickerControllerCameraDevice cameraDevice;
+@property (nonatomic) UIImagePickerControllerCameraFlashMode cameraFlashMode;
+@property (nonatomic) UIImagePickerControllerImageURLExportPreset imageExportPreset API_AVAILABLE(ios(11.0));
+- (void)takePicture;
+- (BOOL)startVideoCapture;
+- (void)stopVideoCapture;
+@end
+
+@protocol UIImagePickerControllerDelegate <NSObject>
+@optional
+- (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary<UIImagePickerControllerInfoKey, id> *)info;
+- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker;
+@end
+
+UIKIT_EXTERN void UIImageWriteToSavedPhotosAlbum(UIImage *image, id _Nullable completionTarget, SEL _Nullable completionSelector, void *_Nullable contextInfo);
+UIKIT_EXTERN BOOL UIVideoAtPathIsCompatibleWithSavedPhotosAlbum(NSString *videoPath);
+UIKIT_EXTERN void UISaveVideoAtPathToSavedPhotosAlbum(NSString *videoPath, id _Nullable completionTarget, SEL _Nullable completionSelector, void *_Nullable contextInfo);
+NS_ASSUME_NONNULL_END

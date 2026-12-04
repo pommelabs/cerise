@@ -1,6 +1,7 @@
 /* cerise: UIColor. */
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>
+#import <CoreImage/CoreImage.h>
 #import <UIKit/UIKitDefines.h>
 @class UIImage, UITraitCollection;
 NS_ASSUME_NONNULL_BEGIN
@@ -89,6 +90,13 @@ UIKIT_EXTERN API_AVAILABLE(ios(2.0)) NS_SWIFT_SENDABLE
 + (UIColor *)colorWithDynamicProvider:(UIColor * (^)(UITraitCollection *traitCollection))dynamicProvider;
 - (UIColor *)initWithDynamicProvider:(UIColor * (^)(UITraitCollection *traitCollection))dynamicProvider;
 - (UIColor *)resolvedColorWithTraitCollection:(UITraitCollection *)traitCollection;
+@end
+/* Core Image colours made from UIKit colours (CIColor's init(color:) in
+   Apple's documentation). UIKit declares it, since Core Image can't see
+   UIColor. */
+API_AVAILABLE(ios(5.0))
+@interface CIColor (UIKitAdditions)
+- (instancetype)initWithColor:(UIColor *)color;
 @end
 @interface UIColor (UIColorNamedColors)
 + (nullable UIColor *)colorNamed:(NSString *)name;

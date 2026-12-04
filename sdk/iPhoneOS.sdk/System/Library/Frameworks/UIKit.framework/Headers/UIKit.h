@@ -2,6 +2,7 @@
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <QuartzCore/QuartzCore.h>
+#import <CoreImage/CoreImage.h>
 #import <UIKit/UIKitDefines.h>
 #import <UIKit/UIGeometry.h>
 #import <UIKit/UIInterface.h>
@@ -103,6 +104,7 @@
 #import <UIKit/UIPresentationController.h>
 #import <UIKit/UIAlertController.h>
 #import <UIKit/UINavigationController.h>
+#import <UIKit/UIImagePickerController.h>
 #import <UIKit/UISplitViewController.h>
 #import <UIKit/UIArrangementViewController.h>
 #import <UIKit/UISceneDefinitions.h>
