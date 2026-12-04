@@ -192,6 +192,12 @@ Classes:
   - Selector: 'URLsForDirectory:inDomains:'
     MethodKind: Instance
     SwiftName: urls(for:in:)
+  - Selector: 'getRelationship:ofDirectoryAtURL:toItemAtURL:error:'
+    MethodKind: Instance
+    SwiftName: getRelationship(_:ofDirectoryAt:toItemAt:)
+  - Selector: 'getRelationship:ofDirectory:inDomain:toItemAtURL:error:'
+    MethodKind: Instance
+    SwiftName: getRelationship(_:of:in:toItemAt:)
 - Name: NSFormatter
   SwiftName: Formatter
 - Name: NSHTTPCookie
@@ -633,6 +639,18 @@ Classes:
   - Selector: 'measurementBySubtractingMeasurement:'
     MethodKind: Instance
     SwiftName: subtracting(_:)
+- Name: NSRelativeDateTimeFormatter
+  SwiftName: RelativeDateTimeFormatter
+  Methods:
+  - Selector: 'localizedStringFromDateComponents:'
+    MethodKind: Instance
+    SwiftName: localizedString(from:)
+  - Selector: 'localizedStringFromTimeInterval:'
+    MethodKind: Instance
+    SwiftName: localizedString(fromTimeInterval:)
+  - Selector: 'localizedStringForDate:relativeToDate:'
+    MethodKind: Instance
+    SwiftName: localizedString(for:relativeTo:)
 Protocols:
 - Name: NSFileManagerDelegate
   SwiftName: FileManagerDelegate
@@ -804,6 +822,12 @@ Tags:
   SwiftName: XMLParser.ExternalEntityResolvingPolicy
 - Name: NSXMLParserError
   SwiftName: XMLParser.ErrorCode
+- Name: NSRelativeDateTimeFormatterStyle
+  SwiftName: RelativeDateTimeFormatter.DateTimeStyle
+- Name: NSRelativeDateTimeFormatterUnitsStyle
+  SwiftName: RelativeDateTimeFormatter.UnitsStyle
+- Name: NSURLRelationship
+  SwiftName: FileManager.URLRelationship
 Enumerators:
 - Name: NSRoundPlain
   SwiftName: plain

@@ -7,4 +7,9 @@ API_AVAILABLE(ios(8))
 @property (nonatomic, copy, readonly) NSString *localIdentifier;
 @end
 
+/// A read-only stand-in for an object that a change request creates.
+API_AVAILABLE(ios(8))
+@interface PHObjectPlaceholder : PHObject
+@end
+
 NS_ASSUME_NONNULL_END

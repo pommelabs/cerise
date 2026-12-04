@@ -212,6 +212,10 @@ FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("
               ("MediaPlayer", "objective-c"), ("CarPlay", "objective-c"), ("Contacts", "objective-c"),
               ("PassKit", "objective-c"), ("PhotosUI", "objective-c"), ("Intents", "objective-c"),
               ("AVKit", "objective-c")]
+# Declared in CGGeometry.h but called through same-named macros there, so
+# the header scan never sees a reference; code built against Apple's
+# headers (and Swift, which can't see the macros) calls the functions.
+COREGRAPHICS_EXTRA = {"_CGPointEqualToPoint", "_CGSizeEqualToSize"}
 below = (declared("CoreFoundation.framework/Headers/CoreFoundation.h", "objective-c", fw)
          | declared("dispatch/dispatch.h", "objective-c") | objc_names)
 for name, lang in FRAMEWORKS:
@@ -222,6 +226,8 @@ for name, lang in FRAMEWORKS:
     syms = symbols([f"{name}/{name}.h"], names - below, "objective-c")
     if name == "Foundation":
         syms |= FOUNDATION_EXTRA
+    if name == "CoreGraphics":
+        syms |= COREGRAPHICS_EXTRA
     below |= names
     tbd = os.path.join(fw, f"{name}.framework", f"{name}.tbd")
     line = f"{name}: +{update(tbd, syms)} symbols"
