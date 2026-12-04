@@ -85,7 +85,15 @@ public protocol DynamicProperty {
 }
 @available(iOS 13.0, *)
 @_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
-public struct Color : Swift::Hashable, Swift::Sendable {
+@frozen public struct Color : Swift::Hashable, Swift::Sendable {
+  @_hasMissingDesignatedInitializers @usableFromInline
+  final internal class _Box : @unchecked Swift::Sendable {
+    @objc @usableFromInline
+    deinit
+  }
+  internal var _box: SwiftUICore::Color.SwiftUICore::_Box
+  public static func == (a: SwiftUICore::Color, b: SwiftUICore::Color) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
   @available(iOS 17.0, *)
   public init(_ resource: DeveloperToolsSupport::ColorResource)
   public init(_ name: Swift::String, bundle: Foundation::Bundle? = nil)
@@ -168,8 +176,6 @@ public struct Color : Swift::Hashable, Swift::Sendable {
   public static var accentColor: SwiftUICore::Color {
     get
   }
-  public static func == (a: SwiftUICore::Color, b: SwiftUICore::Color) -> Swift::Bool
-  public func hash(into hasher: inout Swift::Hasher)
   public var hashValue: Swift::Int {
     get
   }
@@ -220,7 +226,13 @@ public struct UnitPoint : Swift::Hashable, Swift::Sendable {
 }
 @available(iOS 13.0, *)
 @_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
-public struct AnyView {
+@frozen public struct AnyView {
+  @_hasMissingDesignatedInitializers @usableFromInline
+  final internal class _Box {
+    @objc @usableFromInline
+    deinit
+  }
+  internal var _box: SwiftUICore::AnyView.SwiftUICore::_Box
   @_spi(Cerise) public var _storage: Any {
     @_spi(Cerise) get
   }

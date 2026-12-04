@@ -293,7 +293,7 @@ extension Swift::Never : SwiftUICore::View {
 }
 @available(iOS 13.0, *)
 @frozen @_Concurrency::MainActor @preconcurrency public struct EmptyView : SwiftUICore::View {
-  nonisolated public init()
+  @inlinable nonisolated public init() {}
   public typealias Body = Swift::Never
   @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
     get
@@ -343,7 +343,7 @@ extension SwiftUICore::ViewBuilder {
 @available(iOS 13.0, *)
 public enum Edge : Swift::Int8, Swift::CaseIterable, Swift::Hashable, Swift::Sendable {
   case top, leading, bottom, trailing
-  public struct Set : Swift::OptionSet, Swift::Sendable {
+  @frozen public struct Set : Swift::OptionSet, Swift::Sendable {
     public typealias Element = SwiftUI::Edge.SwiftUI::Set
     public let rawValue: Swift::Int8
     public init(rawValue: Swift::Int8)
@@ -488,7 +488,15 @@ extension Swift::Double : SwiftUICore::_FormatSpecifiable {
   }
 }
 @available(iOS 13.0, *)
-public struct Font : Swift::Hashable, Swift::Sendable {
+@frozen public struct Font : Swift::Hashable, Swift::Sendable {
+  @_hasMissingDesignatedInitializers @usableFromInline
+  final internal class _Box : Swift::Sendable {
+    @objc @usableFromInline
+    deinit
+  }
+  internal var _box: SwiftUI::Font.SwiftUI::_Box
+  public static func == (a: SwiftUI::Font, b: SwiftUI::Font) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
   public static let largeTitle: SwiftUI::Font
   public static let title: SwiftUI::Font
   public static let headline: SwiftUI::Font
@@ -527,21 +535,31 @@ public struct Font : Swift::Hashable, Swift::Sendable {
       get
     }
   }
-  public static func == (a: SwiftUI::Font, b: SwiftUI::Font) -> Swift::Bool
-  public func hash(into hasher: inout Swift::Hasher)
   public var hashValue: Swift::Int {
     get
   }
 }
 @available(iOS 13.0, *)
-public struct Text : Swift::Equatable, Swift::Sendable {
+@frozen public struct Text : Swift::Equatable, @unchecked Swift::Sendable {
+  @usableFromInline
+  @frozen internal enum _Storage {
+    case verbatim(Swift::String)
+    case anyTextStorage(SwiftUI::Text.SwiftUI::_StorageBox)
+  }
+  @_hasMissingDesignatedInitializers @usableFromInline
+  final internal class _StorageBox {
+    @objc @usableFromInline
+    deinit
+  }
+  internal var _storage: SwiftUI::Text.SwiftUI::_Storage
+  internal var _modifiers: [Any] = []
+  public static func == (a: SwiftUI::Text, b: SwiftUI::Text) -> Swift::Bool
   public init(_ key: SwiftUI::LocalizedStringKey, tableName: Swift::String? = nil, bundle: Foundation::Bundle? = nil, comment: Swift::StaticString? = nil)
   public init(verbatim content: Swift::String)
   @_disfavoredOverload public init<S>(_ content: S) where S : Swift::StringProtocol
   public func font(_ font: SwiftUI::Font?) -> SwiftUI::Text
   @available(iOS 17.0, *)
   public func foregroundStyle<S>(_ style: S) -> SwiftUI::Text where S : SwiftUICore::ShapeStyle
-  public static func == (a: SwiftUI::Text, b: SwiftUI::Text) -> Swift::Bool
 }
 @available(iOS 13.0, *)
 extension SwiftUI::Text : SwiftUICore::View {
@@ -551,7 +569,14 @@ extension SwiftUI::Text : SwiftUICore::View {
   }
 }
 @available(iOS 13.0, *)
-public struct Image : Swift::Equatable, Swift::Sendable {
+@frozen public struct Image : Swift::Equatable, Swift::Sendable {
+  @_hasMissingDesignatedInitializers @usableFromInline
+  final internal class _Box : @unchecked Swift::Sendable {
+    @objc @usableFromInline
+    deinit
+  }
+  internal var _box: SwiftUI::Image.SwiftUI::_Box
+  public static func == (a: SwiftUI::Image, b: SwiftUI::Image) -> Swift::Bool
   public init(uiImage: UIKit::UIImage)
   public init(systemName: Swift::String)
   public init(_ name: Swift::String, bundle: Foundation::Bundle? = nil)
@@ -565,7 +590,6 @@ public struct Image : Swift::Equatable, Swift::Sendable {
       get
     }
   }
-  public static func == (a: SwiftUI::Image, b: SwiftUI::Image) -> Swift::Bool
 }
 @available(iOS 13.0, *)
 extension SwiftUI::Image : SwiftUICore::View {
@@ -1218,6 +1242,8 @@ extension SwiftUI::TextAlignment : Swift::BitwiseCopyable {}
 extension SwiftUI::FillStyle : Swift::BitwiseCopyable {}
 @available(iOS 13.0, *)
 extension SwiftUI::Edge : Swift::RawRepresentable {}
+@available(iOS 13.0, *)
+extension SwiftUI::Edge.SwiftUI::Set : Swift::BitwiseCopyable {}
 @available(iOS 13.0, *)
 extension SwiftUI::HorizontalAlignment : Swift::BitwiseCopyable {}
 @available(iOS 13.0, *)
