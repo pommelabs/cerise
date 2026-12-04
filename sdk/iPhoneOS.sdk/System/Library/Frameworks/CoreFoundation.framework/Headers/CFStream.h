@@ -58,6 +58,24 @@ CF_EXPORT const CFStreamPropertyKey kCFStreamPropertySocketNativeHandle;
 CF_EXPORT const CFStreamPropertyKey kCFStreamPropertySocketRemoteHostName;
 CF_EXPORT const CFStreamPropertyKey kCFStreamPropertySocketRemotePortNumber;
 CF_EXPORT const CFStringRef kCFStreamPropertyShouldCloseNativeSocket;
+// SOCKS proxy and SSL security level properties of socket streams, which
+// CoreFoundation declares and exports (swift-corelibs-foundation's CFStream.h).
+CF_EXPORT const int kCFStreamErrorDomainSOCKS;
+CF_EXPORT const CFStringRef kCFStreamPropertySOCKSProxy;
+CF_EXPORT const CFStringRef kCFStreamPropertySOCKSProxyHost;
+CF_EXPORT const CFStringRef kCFStreamPropertySOCKSProxyPort;
+CF_EXPORT const CFStringRef kCFStreamPropertySOCKSVersion;
+CF_EXPORT const CFStringRef kCFStreamSocketSOCKSVersion4;
+CF_EXPORT const CFStringRef kCFStreamSocketSOCKSVersion5;
+CF_EXPORT const CFStringRef kCFStreamPropertySOCKSUser;
+CF_EXPORT const CFStringRef kCFStreamPropertySOCKSPassword;
+CF_EXPORT const int kCFStreamErrorDomainSSL;
+CF_EXPORT const CFStringRef kCFStreamPropertySocketSecurityLevel;
+CF_EXPORT const CFStringRef kCFStreamSocketSecurityLevelNone;
+CF_EXPORT const CFStringRef kCFStreamSocketSecurityLevelSSLv2;
+CF_EXPORT const CFStringRef kCFStreamSocketSecurityLevelSSLv3;
+CF_EXPORT const CFStringRef kCFStreamSocketSecurityLevelTLSv1;
+CF_EXPORT const CFStringRef kCFStreamSocketSecurityLevelNegotiatedSSL;
 CF_EXPORT CFTypeID CFReadStreamGetTypeID(void);
 CF_EXPORT CFTypeID CFWriteStreamGetTypeID(void);
 CF_EXPORT CFReadStreamRef CFReadStreamCreateWithBytesNoCopy(CFAllocatorRef _Nullable alloc, const UInt8 *bytes, CFIndex length, CFAllocatorRef _Nullable bytesDeallocator);
