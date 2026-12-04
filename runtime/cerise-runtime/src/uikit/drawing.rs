@@ -40,7 +40,7 @@ fn begin_image_context(m: &mut dyn Machine, size: Size, scale: f64) -> Result<()
 
 /// A vector image of what `ctx` has drawn so far, autoreleased.
 fn snapshot(ctx: Id, size: Size, scale: f64) -> Id {
-    let ops = cgx::with(ctx, |d| d.ops.clone()).unwrap_or_default();
+    let ops = cgx::recorded_ops(ctx);
     objc::autorelease(super::image::new_vector_image(size, scale, ops))
 }
 

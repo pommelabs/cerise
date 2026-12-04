@@ -500,8 +500,22 @@ fn convert_offset(obj: Id, other: Id, to: bool) -> (f64, f64) {
     }
 }
 
+/// The view a `UICoordinateSpace` argument names: a view itself, or 0 (the
+/// window, whose space is the screen's) for a screen's coordinate space.
+fn coordinate_space_view(space: Id) -> Id {
+    if space != 0 && objc::is_kind_of(space, "UIView") {
+        space
+    } else {
+        0
+    }
+}
+
 fn view_convert_point(m: &mut dyn Machine, to: bool) -> Result<()> {
-    let (obj, other, p) = (m.x(0), m.x(2), super::point_arg(m, 0));
+    let (obj, other, p) = (
+        m.x(0),
+        coordinate_space_view(m.x(2)),
+        super::point_arg(m, 0),
+    );
     let (dx, dy) = convert_offset(obj, other, to);
     super::ret_point(
         m,
@@ -513,7 +527,7 @@ fn view_convert_point(m: &mut dyn Machine, to: bool) -> Result<()> {
 }
 
 fn view_convert_rect(m: &mut dyn Machine, to: bool) -> Result<()> {
-    let (obj, other, r) = (m.x(0), m.x(2), super::rect_arg(m, 0));
+    let (obj, other, r) = (m.x(0), coordinate_space_view(m.x(2)), super::rect_arg(m, 0));
     let (dx, dy) = convert_offset(obj, other, to);
     super::ret_rect(m, r.offset(dx, dy))
 }
@@ -863,7 +877,52 @@ fn truncate(face: text::Face, size: f64, s: &str, width: f64) -> text::Line {
 /// Text drawing for a label whose bounds are at `rect` on screen. UILabel
 /// centres its text vertically.
 fn label_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
-    let s = label_style(obj);
+    text_ops(&label_style(obj), rect, alpha, clip, ops);
+}
+
+/// What a `UITextField` shows: its text, or its placeholder in a light
+/// grey while it has none, on one line centred vertically. Its text and
+/// editing rects (React Native's padding) aren't applied yet.
+fn text_field_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
+    let string_of = |name: &str| {
+        let v = foundation::props::get(obj, name);
+        foundation::string_value(v).filter(|t| !t.is_empty())
+    };
+    let attributed = |name: &str| {
+        let v = foundation::props::get(obj, name);
+        foundation::attributed::data(v)
+            .map(|d| String::from_utf16_lossy(&d.text))
+            .filter(|t| !t.is_empty())
+    };
+    let (text, placeholder) = match string_of("text").or_else(|| attributed("attributedText")) {
+        Some(t) => (t, false),
+        None => match string_of("placeholder").or_else(|| attributed("attributedPlaceholder")) {
+            Some(t) => (t, true),
+            None => return,
+        },
+    };
+    let (face, size) = style::font_value(foundation::props::get(obj, "font"))
+        .unwrap_or((text::Face::REGULAR, style::DEFAULT_FONT_SIZE));
+    let color = if placeholder {
+        // UIKit's placeholder grey (systemGray3-like, 30% label colour).
+        Color::rgba(0.235, 0.235, 0.263, 0.3)
+    } else {
+        style::color_value(foundation::props::get(obj, "textColor"))
+            .unwrap_or(Color::rgba(0.0, 0.0, 0.0, 1.0))
+    };
+    let alignment = foundation::props::get(obj, "textAlignment") as i64;
+    let s = LabelStyle {
+        text,
+        face,
+        size,
+        color,
+        alignment,
+        lines: 1,
+    };
+    text_ops(&s, rect, alpha, clip, ops);
+}
+
+fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
     if s.text.is_empty() {
         return;
     }
@@ -931,6 +990,18 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     } else {
         clip
     };
+    // Rounded corners clip the content and subviews too.
+    let round = if clips {
+        crate::quartzcore::layer::rounded_clip(foundation::props::get(obj, "_layer"), rect)
+    } else {
+        None
+    };
+    if let Some(path) = &round {
+        ops.push(DrawOp::PushClip {
+            path: path.clone(),
+            even_odd: false,
+        });
+    }
     if let Some(content) = view(obj, |v| v.content.as_ref().map(|c| c.1.clone())) {
         let p = crate::graphics::Placement::translate(rect.x, rect.y);
         ops.extend(content.iter().map(|op| op.placed(&p, alpha, clip)));
@@ -941,6 +1012,12 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if is_label {
         label_ops(obj, rect, alpha, clip, ops);
     }
+    if objc::is_kind_of(obj, "UITextField") {
+        text_field_ops(obj, rect, alpha, clip, ops);
+    }
+    if objc::is_kind_of(obj, "UISwitch") {
+        super::controls::switch_ops(obj, rect, alpha, clip, ops);
+    }
     let inner = Point {
         x: rect.x - bounds_origin.x,
         y: rect.y - bounds_origin.y,
@@ -948,6 +1025,9 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     crate::quartzcore::layer::draw_view_sublayers(obj, inner, alpha, clip, ops);
     for sub in subviews {
         draw(sub, inner, alpha, clip, ops);
+    }
+    if round.is_some() {
+        ops.push(DrawOp::PopClip);
     }
 }
 
@@ -1408,6 +1488,19 @@ pub(crate) fn setup() {
         ("convertPoint:toView:", |m| view_convert_point(m, true)),
         ("convertRect:fromView:", |m| view_convert_rect(m, false)),
         ("convertRect:toView:", |m| view_convert_rect(m, true)),
+        // UICoordinateSpace.
+        ("convertPoint:fromCoordinateSpace:", |m| {
+            view_convert_point(m, false)
+        }),
+        ("convertPoint:toCoordinateSpace:", |m| {
+            view_convert_point(m, true)
+        }),
+        ("convertRect:fromCoordinateSpace:", |m| {
+            view_convert_rect(m, false)
+        }),
+        ("convertRect:toCoordinateSpace:", |m| {
+            view_convert_rect(m, true)
+        }),
         // UIViewNoIntrinsicMetric in both dimensions.
         ("intrinsicContentSize", |m| {
             super::ret_size(

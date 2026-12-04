@@ -231,4 +231,11 @@ pub(crate) fn setup() {
             im(c, "traitCollection", |m| ret(m, default_collection()));
         }
     }
+    // Kept, but the trait collection stays the device's (light) for now:
+    // React Native sets it for `Appearance.setColorScheme`.
+    for name in ["UIView", "UIViewController"] {
+        if let Some(c) = objc::class_named(name) {
+            props::scalars(c, &[("overrideUserInterfaceStyle", 0)]);
+        }
+    }
 }

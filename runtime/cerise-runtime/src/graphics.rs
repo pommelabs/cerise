@@ -250,6 +250,18 @@ pub enum DrawOp {
         alpha: f64,
         clip: Option<Rect>,
     },
+    /// Clips the ops up to the matching [`DrawOp::PopClip`] to the inside
+    /// of `path` (antialiased), as well as to their own `clip`
+    /// rectangles: rounded corners of views and layers that mask to their
+    /// bounds, and Core Graphics path clips. Clips nest.
+    PushClip {
+        path: Vec<PathEl>,
+        /// The even-odd rule, rather than non-zero winding.
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        even_odd: bool,
+    },
+    /// Ends the innermost [`DrawOp::PushClip`].
+    PopClip,
 }
 
 /// A view in the automation snapshot. Frames are in screen coordinates.
@@ -326,6 +338,19 @@ pub fn clip_intersection(a: Option<Rect>, b: Option<Rect>) -> Option<Rect> {
     }
 }
 
+impl PathEl {
+    /// This element placed by `p`.
+    pub fn placed(&self, p: &Placement) -> PathEl {
+        match *self {
+            PathEl::MoveTo(a) => PathEl::MoveTo(p.point(a)),
+            PathEl::LineTo(a) => PathEl::LineTo(p.point(a)),
+            PathEl::QuadTo(a, b) => PathEl::QuadTo(p.point(a), p.point(b)),
+            PathEl::CubicTo(a, b, c) => PathEl::CubicTo(p.point(a), p.point(b), p.point(c)),
+            PathEl::Close => PathEl::Close,
+        }
+    }
+}
+
 impl DrawOp {
     /// This op placed by `p`, with `alpha` applied and clipped to `clip`
     /// (in the placed space). Text sizes scale with the vertical scale.
@@ -366,18 +391,7 @@ impl DrawOp {
                 stroke,
                 clip,
             } => DrawOp::Path {
-                path: path
-                    .iter()
-                    .map(|el| match *el {
-                        PathEl::MoveTo(a) => PathEl::MoveTo(p.point(a)),
-                        PathEl::LineTo(a) => PathEl::LineTo(p.point(a)),
-                        PathEl::QuadTo(a, b) => PathEl::QuadTo(p.point(a), p.point(b)),
-                        PathEl::CubicTo(a, b, c) => {
-                            PathEl::CubicTo(p.point(a), p.point(b), p.point(c))
-                        }
-                        PathEl::Close => PathEl::Close,
-                    })
-                    .collect(),
+                path: path.iter().map(|el| el.placed(p)).collect(),
                 color: color.with_alpha_scaled(alpha),
                 stroke: stroke.map(|s| Stroke {
                     width: s.width * ((p.sx.abs() + p.sy.abs()) / 2.0),
@@ -395,6 +409,11 @@ impl DrawOp {
                 alpha: a * alpha,
                 clip: own(clip),
             },
+            DrawOp::PushClip { path, even_odd } => DrawOp::PushClip {
+                path: path.iter().map(|el| el.placed(p)).collect(),
+                even_odd: *even_odd,
+            },
+            DrawOp::PopClip => DrawOp::PopClip,
         }
     }
 }

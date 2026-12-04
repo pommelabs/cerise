@@ -200,3 +200,41 @@ pub(crate) fn setup() {
         im(spinner, sel, f);
     }
 }
+
+/// Draws a `UISwitch`: a pill-shaped track, `onTintColor` (system green by
+/// default) when on and light grey when off, and a white thumb at the
+/// matching end.
+pub(crate) fn switch_ops(
+    obj: Id,
+    rect: crate::graphics::Rect,
+    alpha: f64,
+    clip: Option<crate::graphics::Rect>,
+    ops: &mut Vec<crate::graphics::DrawOp>,
+) {
+    use crate::graphics::{rounded_rect, Color, DrawOp, Rect};
+    let on = props::get(obj, "isOn") & 0xff != 0;
+    let r = Rect::new(rect.x, rect.y, SWITCH_SIZE.width, SWITCH_SIZE.height);
+    let track = if on {
+        super::style::color_value(props::get(obj, "onTintColor"))
+            .unwrap_or(Color::rgba(0.204, 0.780, 0.349, 1.0))
+    } else {
+        Color::rgba(0.471, 0.471, 0.502, 0.16)
+    };
+    let h = r.height / 2.0;
+    ops.push(DrawOp::Path {
+        path: rounded_rect(r, [h; 4]),
+        color: track.with_alpha_scaled(alpha),
+        stroke: None,
+        clip,
+    });
+    let d = r.height - 4.0;
+    let x = if on { r.max_x() - 2.0 - d } else { r.x + 2.0 };
+    let thumb = super::style::color_value(props::get(obj, "thumbTintColor"))
+        .unwrap_or(Color::rgba(1.0, 1.0, 1.0, 1.0));
+    ops.push(DrawOp::Path {
+        path: rounded_rect(Rect::new(x, r.y + 2.0, d, d), [d / 2.0; 4]),
+        color: thumb.with_alpha_scaled(alpha),
+        stroke: None,
+        clip,
+    });
+}

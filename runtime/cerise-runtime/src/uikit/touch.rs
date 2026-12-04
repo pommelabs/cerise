@@ -230,7 +230,31 @@ fn window_send_event(m: &mut dyn Machine) -> Result<()> {
             _ => "touchesCancelled:withEvent:",
         };
         let set = foundation::set(&[t]);
+        send_to_recognizers(m, v, sel, set, event)?;
         objc::send(m, v, sel, &[set, event])?;
+    }
+    Ok(())
+}
+
+/// Sends a touch to the gesture recognizers of `view` and its superviews
+/// that track touches themselves (subclasses that override `touches...`,
+/// such as React Native's `RCTSurfaceTouchHandler`), before the view gets
+/// it, as on iOS. Tap recognizers are run by [`recognize_taps`].
+fn send_to_recognizers(m: &mut dyn Machine, view: Id, sel: &str, set: Id, event: Id) -> Result<()> {
+    let mut cur = view;
+    while cur != 0 {
+        for r in super::gestures::recognizers(cur) {
+            if objc::is_kind_of(r, "UITapGestureRecognizer") || props::get(r, "isEnabled") == 0 {
+                continue;
+            }
+            // Only subclasses from the app: UIKit's own recognizers in
+            // cerise don't follow touches.
+            if objc::class_name(objc::isa(r)).starts_with("UI") {
+                continue;
+            }
+            objc::send(m, r, sel, &[set, event])?;
+        }
+        cur = view::view(cur, |v| v.superview);
     }
     Ok(())
 }
