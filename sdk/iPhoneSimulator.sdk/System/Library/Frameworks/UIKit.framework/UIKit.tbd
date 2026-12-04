@@ -298,7 +298,7 @@ exports:
                        UIGraphicsImageRenderer, UIGraphicsImageRendererContext,
                        UIGraphicsImageRendererFormat, UIGraphicsRenderer,
                        UIGraphicsRendererContext, UIGraphicsRendererFormat,
-                       UIHoverGestureRecognizer, UIImage, UIImageConfiguration,
+                       UIHoverGestureRecognizer, UIImage, UIImageAsset, UIImageConfiguration,
                        UIImageSymbolConfiguration, UIImageView, UIImpactFeedbackGenerator, UIKey,
                        UIKeyCommand, UILabel, UILargeContentViewerInteraction, UILayoutGuide,
                        UIListContentConfiguration, UIListContentImageProperties,

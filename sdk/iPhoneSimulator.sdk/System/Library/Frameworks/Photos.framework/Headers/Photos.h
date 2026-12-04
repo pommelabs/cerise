@@ -10,3 +10,4 @@
 #import <Photos/PHAssetResourceManager.h>
 #import <Photos/PHImageManager.h>
 #import <Photos/PHPhotoLibrary.h>
+#import <Photos/PHChangeRequest.h>
