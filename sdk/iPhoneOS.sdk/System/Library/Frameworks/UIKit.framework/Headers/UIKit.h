@@ -2,6 +2,7 @@
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <QuartzCore/QuartzCore.h>
+#import <CoreImage/CoreImage.h>
 #import <UIKit/UIKitDefines.h>
 #import <UIKit/UIGeometry.h>
 #import <UIKit/UIInterface.h>

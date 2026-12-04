@@ -1,6 +1,7 @@
 /* cerise: UIImage. */
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>
+#import <CoreImage/CoreImage.h>
 #import <UIKit/UIKitDefines.h>
 #import <UIKit/UIColor.h>
 #import <UIKit/UIGeometry.h>
@@ -68,9 +69,15 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 - (nullable instancetype)initWithData:(NSData *)data scale:(CGFloat)scale;
 - (instancetype)initWithCGImage:(CGImageRef)cgImage;
 - (instancetype)initWithCGImage:(CGImageRef)cgImage scale:(CGFloat)scale orientation:(UIImageOrientation)orientation;
++ (UIImage *)imageWithCIImage:(CIImage *)ciImage API_AVAILABLE(ios(5.0));
++ (UIImage *)imageWithCIImage:(CIImage *)ciImage scale:(CGFloat)scale orientation:(UIImageOrientation)orientation API_AVAILABLE(ios(6.0));
+- (instancetype)initWithCIImage:(CIImage *)ciImage API_AVAILABLE(ios(5.0));
+- (instancetype)initWithCIImage:(CIImage *)ciImage scale:(CGFloat)scale orientation:(UIImageOrientation)orientation API_AVAILABLE(ios(6.0));
 @property (nonatomic, readonly) CGSize size;
 @property (nullable, nonatomic, readonly) CGImageRef CGImage;
 - (nullable CGImageRef)CGImage NS_RETURNS_INNER_POINTER CF_RETURNS_NOT_RETAINED;
+/* The Core Image image behind this image; nil unless it was made from one. */
+@property (nullable, nonatomic, readonly) CIImage *CIImage API_AVAILABLE(ios(5.0));
 @property (nonatomic, readonly) UIImageOrientation imageOrientation;
 @property (nonatomic, readonly) CGFloat scale;
 @property (nonatomic, readonly, getter=isSymbolImage) BOOL symbolImage;
