@@ -75,6 +75,8 @@ OVERLAYS = [
     # INPlayMediaIntent's Bool? and Double? properties and initializers,
     # and INIntent's key-path image accessors.
     ("Intents", "1.0.0"),
+    # WKWebView's Result-based and async methods (iOS 14).
+    ("WebKit", "1.0.0"),
 ]
 
 # Overlays cerise has no interface for yet: (library, current version; not
@@ -156,7 +158,9 @@ FRAMEWORKS = [
     ("VisionKit", "1.0.0", "UIKit", "VisionKit"),
     # Path monitoring and endpoints. (Versions: no Xcode reference build
     # links these yet.)
-    ("Network", "1.0.0", "Foundation", "Network"),
+    # It extends WKWebsiteDataStore, which on iOS WebKit's overlay does, so
+    # it comes after the WebKit overlay.
+    ("Network", "1.0.0", "WebKit", "Network"),
     # Intents, entities and App Shortcuts.
     ("AppIntents", "1.0.0", "Foundation", "AppIntents"),
     # WidgetCenter, and what widget extensions declare. It extends SwiftUI

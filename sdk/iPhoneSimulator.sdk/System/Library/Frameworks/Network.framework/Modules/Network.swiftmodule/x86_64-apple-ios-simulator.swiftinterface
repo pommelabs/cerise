@@ -6,6 +6,7 @@ import Dispatch
 import Foundation
 import ObjectiveC
 import Swift
+import WebKit
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
@@ -187,6 +188,13 @@ public struct ProxyConfiguration : @unchecked Swift::Sendable {
 extension Foundation::URLSessionConfiguration {
   @available(iOS 17.0, *)
   public var proxyConfigurations: [Network::ProxyConfiguration] {
+    get
+    set
+  }
+}
+extension WebKit::WKWebsiteDataStore {
+  @available(iOS 17.0, *)
+  @_Concurrency::MainActor @preconcurrency public var proxyConfigurations: [Network::ProxyConfiguration] {
     get
     set
   }

@@ -1,10 +1,10 @@
 // cerise: the os module. `import os` (Swift or clang) makes every
-// non-explicit submodule visible; `import os.log` names one.
+// non-explicit submodule visible; `import os.log` names one. The headers
+// that Dispatch includes (availability.h, base.h, object.h and
+// trace_base.h) are modules of their own, in ../module.modulemap, as on
+// iOS: if they were in os, importing Foundation would import os, and its
+// Swift overlay's Logger would clash with apps' own Logger types.
 module os [system] [extern_c] {
-  header "availability.h"
-  header "base.h"
-  header "object.h"
-  header "trace_base.h"
   module lock {
     header "lock.h"
     export *

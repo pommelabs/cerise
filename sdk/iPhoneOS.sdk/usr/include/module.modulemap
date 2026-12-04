@@ -473,4 +473,20 @@ module SQLite3 [system] [extern_c] {
 extern module ObjectiveC "objc/module.modulemap"
 extern module Dispatch "dispatch/module.modulemap"
 extern module os "os/module.modulemap"
+module os_availability [system] [extern_c] {
+  header "os/availability.h"
+  export *
+}
+module os_base [system] [extern_c] {
+  header "os/base.h"
+  export *
+}
+module os_object [system] [extern_c] {
+  header "os/object.h"
+  export *
+}
+module os_trace_base [system] [extern_c] {
+  header "os/trace_base.h"
+  export *
+}
 extern module CommonCrypto "CommonCrypto/module.modulemap"

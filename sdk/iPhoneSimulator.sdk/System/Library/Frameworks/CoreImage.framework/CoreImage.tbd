@@ -12,11 +12,13 @@ exports:
                        _kCICategoryBuiltIn, _kCIContextCacheIntermediates,
                        _kCIContextOutputColorSpace, _kCIContextUseSoftwareRenderer,
                        _kCIContextWorkingColorSpace, _kCIImageApplyOrientationProperty,
-                       _kCIImageColorSpace, _kCIInputAngleKey, _kCIInputBackgroundImageKey,
-                       _kCIInputBrightnessKey, _kCIInputCenterKey, _kCIInputColorKey,
-                       _kCIInputContrastKey, _kCIInputExtentKey, _kCIInputImageKey,
-                       _kCIInputIntensityKey, _kCIInputRadiusKey, _kCIInputSaturationKey,
-                       _kCIInputScaleKey, _kCIInputTransformKey, _kCIOutputImageKey ]
+                       _kCIImageColorSpace, _kCIInputAmountKey, _kCIInputAngleKey,
+                       _kCIInputBackgroundImageKey, _kCIInputBrightnessKey, _kCIInputCenterKey,
+                       _kCIInputColorKey, _kCIInputContrastKey, _kCIInputEVKey,
+                       _kCIInputExtentKey, _kCIInputImageKey, _kCIInputIntensityKey,
+                       _kCIInputRadiusKey, _kCIInputSaturationKey, _kCIInputScaleKey,
+                       _kCIInputSharpnessKey, _kCIInputTransformKey, _kCIInputWidthKey,
+                       _kCIOutputImageKey ]
     objc-classes:    [ CIColor, CIColorKernel, CIContext, CIFilter, CIImage, CIKernel, CISampler,
                        CIVector ]
 ...

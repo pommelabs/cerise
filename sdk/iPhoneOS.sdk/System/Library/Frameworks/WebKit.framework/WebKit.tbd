@@ -5,8 +5,21 @@ install-name:    '/System/Library/Frameworks/WebKit.framework/WebKit'
 current-version: 27.2
 exports:
   - targets:         [ arm64-ios ]
-    symbols:         [  ]
-    objc-classes:    [ WKFrameInfo, WKNavigation, WKNavigationAction, WKNavigationResponse,
-                       WKPreferences, WKScriptMessage, WKUserContentController, WKUserScript,
-                       WKWebView, WKWebViewConfiguration ]
+    symbols:         [ _WKErrorDomain, _WKWebsiteDataTypeCookies, _WKWebsiteDataTypeDiskCache,
+                       _WKWebsiteDataTypeFetchCache, _WKWebsiteDataTypeFileSystem,
+                       _WKWebsiteDataTypeHashSalt, _WKWebsiteDataTypeIndexedDBDatabases,
+                       _WKWebsiteDataTypeLocalStorage, _WKWebsiteDataTypeMediaKeys,
+                       _WKWebsiteDataTypeMemoryCache,
+                       _WKWebsiteDataTypeOfflineWebApplicationCache,
+                       _WKWebsiteDataTypeSearchFieldRecentSearches,
+                       _WKWebsiteDataTypeServiceWorkerRegistrations,
+                       _WKWebsiteDataTypeSessionStorage, _WKWebsiteDataTypeWebSQLDatabases ]
+    objc-classes:    [ WKBackForwardList, WKBackForwardListItem, WKContentRuleList,
+                       WKContentRuleListStore, WKContentWorld, WKContextMenuElementInfo,
+                       WKDownload, WKFindConfiguration, WKFindResult, WKFrameInfo,
+                       WKHTTPCookieStore, WKNavigation, WKNavigationAction, WKNavigationResponse,
+                       WKPDFConfiguration, WKPreferences, WKScriptMessage, WKSecurityOrigin,
+                       WKSnapshotConfiguration, WKUserContentController, WKUserScript, WKWebView,
+                       WKWebViewConfiguration, WKWebpagePreferences, WKWebsiteDataRecord,
+                       WKWebsiteDataStore, WKWindowFeatures ]
 ...

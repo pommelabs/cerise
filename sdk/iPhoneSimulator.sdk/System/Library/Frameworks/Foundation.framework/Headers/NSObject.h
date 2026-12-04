@@ -78,4 +78,14 @@ NS_INLINE id _Nullable CFBridgingRelease(CFTypeRef CF_CONSUMED _Nullable X) {
     return [(id)CFMakeCollectable(X) autorelease];
 }
 #endif
+@protocol NSDiscardableContent
+@required
+- (BOOL)beginContentAccess NS_SWIFT_NAME(beginContentAccess());
+- (void)endContentAccess NS_SWIFT_NAME(endContentAccess());
+- (void)discardContentIfPossible NS_SWIFT_NAME(discardContentIfPossible());
+- (BOOL)isContentDiscarded NS_SWIFT_NAME(isContentDiscarded());
+@end
+@interface NSObject (NSDiscardableContentProxy)
+@property (readonly, retain) id autoContentAccessingProxy;
+@end
 NS_ASSUME_NONNULL_END

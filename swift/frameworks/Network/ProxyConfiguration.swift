@@ -8,6 +8,7 @@
 
 import Foundation
 import ObjectiveC
+import WebKit
 
 /// Options for a protocol in a connection's protocol stack.
 public class NWProtocolOptions: @unchecked Sendable {
@@ -121,6 +122,25 @@ extension URLSessionConfiguration {
     }
     set {
       objc_setAssociatedObject(self, &_proxyConfigurationsKey, _ProxyConfigurationsBox(newValue),
+                               .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+  }
+}
+
+// On iOS, WebKit's overlay adds this; cerise's Network adds it, after the
+// WebKit overlay, so that WebKit's overlay doesn't depend on Network.
+private nonisolated(unsafe) var _dataStoreProxyConfigurationsKey: UInt8 = 0
+
+extension WKWebsiteDataStore {
+  /// The proxies that web views using this data store load through.
+  @available(iOS 17.0, *)
+  public var proxyConfigurations: [ProxyConfiguration] {
+    get {
+      let box = objc_getAssociatedObject(self, &_dataStoreProxyConfigurationsKey) as? _ProxyConfigurationsBox
+      return box?.value as? [ProxyConfiguration] ?? []
+    }
+    set {
+      objc_setAssociatedObject(self, &_dataStoreProxyConfigurationsKey, _ProxyConfigurationsBox(newValue),
                                .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
   }

@@ -6981,6 +6981,15 @@ extension Foundation::URLRequest : Swift::_ObjectiveCBridgeable {
 extension Foundation::NSURLRequest : Swift::_HasCustomAnyHashableRepresentation {
   @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
 }
+@available(iOS 15.0, *)
+extension Foundation::URLSession {
+  public func data(for request: Foundation::URLRequest, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
+  public func data(from url: Foundation::URL, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
+  public func upload(for request: Foundation::URLRequest, from bodyData: Foundation::Data, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
+  public func upload(for request: Foundation::URLRequest, fromFile fileURL: Foundation::URL, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
+  public func download(for request: Foundation::URLRequest, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::URL, Foundation::URLResponse)
+  public func download(from url: Foundation::URL, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::URL, Foundation::URLResponse)
+}
 @available(macOS 10.8, iOS 6.0, *)
 public struct UUID : Foundation::ReferenceConvertible, Swift::Hashable, Swift::Equatable, Swift::CustomStringConvertible {
   public typealias ReferenceType = Foundation::NSUUID

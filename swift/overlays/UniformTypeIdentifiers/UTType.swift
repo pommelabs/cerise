@@ -7,6 +7,9 @@
 // Expo's prebuilt ExpoFileSystem (built with Xcode) imports. Bodies are
 // cerise's own: a table of the system's common types. See swift/README.md.
 
+@_exported import UniformTypeIdentifiers // Clang module, which re-exports Foundation
+import Foundation
+
 /// A class of tags, such as filename extensions or MIME types, that
 /// identify a type.
 public struct UTTagClass: RawRepresentable, Hashable, Sendable, Codable,

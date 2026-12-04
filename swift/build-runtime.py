@@ -90,7 +90,8 @@ OVERLAY_LINKS = {
     "UIKit": ["-lobjc", "-framework", "Foundation", "-framework", "UIKit",
               "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftSymbols"],
     "Intents": ["-lobjc", "-framework", "Foundation", "-framework", "Intents",
-                "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],
+                "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],    "WebKit": ["-lobjc", "-framework", "Foundation", "-framework", "WebKit", "-framework", "UIKit",
+               "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftUIKit"],
 }
 
 # Swift-only frameworks with a library in the system root, in dependency
@@ -106,7 +107,8 @@ RUNTIME_FRAMEWORKS = [
     ("CryptoKit", ["CryptoKit"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
     ("Network", ["Network"],
-     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftDispatch"]),
+     ["-lobjc", "-framework", "Foundation", "-framework", "WebKit", "-lswiftFoundation",
+      "-lswiftObjectiveC", "-lswiftDispatch", "-lswiftWebKit"]),
     ("AppIntents", ["AppIntents"],
      ["-lobjc", "-framework", "Foundation", "-framework", "CoreSpotlight", "-lswiftFoundation",
       "-lswiftObjectiveC"]),

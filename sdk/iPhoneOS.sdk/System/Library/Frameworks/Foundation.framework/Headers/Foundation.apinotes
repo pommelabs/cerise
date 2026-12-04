@@ -806,6 +806,10 @@ Tags:
   SwiftName: URLSessionTask.State
 - Name: NSURLSessionWebSocketCloseCode
   SwiftName: URLSessionWebSocketTask.CloseCode
+- Name: NSURLSessionTaskMetricsResourceFetchType
+  SwiftName: URLSessionTaskMetrics.ResourceFetchType
+- Name: NSURLSessionTaskMetricsDomainResolutionProtocol
+  SwiftName: URLSessionTaskMetrics.DomainResolutionProtocol
 - Name: NSVolumeEnumerationOptions
   SwiftName: FileManager.VolumeEnumerationOptions
 - Name: NSFileCoordinatorReadingOptions

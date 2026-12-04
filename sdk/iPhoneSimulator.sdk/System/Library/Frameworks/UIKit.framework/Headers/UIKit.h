@@ -166,6 +166,9 @@
 #import <UIKit/UIButtonConfiguration.h>
 #import <UIKit/UIDataSourceTranslating.h>
 #import <UIKit/UIDragInteraction.h>
+#import <UIKit/UIDragDropInteraction.h>
+#import <UIKit/UIPrinting.h>
+#import <UIKit/UIFindInteraction.h>
 #import <UIKit/UINib.h>
 #import <UIKit/UICollectionViewLayout.h>
 #import <UIKit/UICollectionViewCell.h>
