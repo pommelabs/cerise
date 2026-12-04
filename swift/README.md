@@ -112,7 +112,7 @@ in, so people who build apps never need to run it.
   `UIColor(resource:)`, which needs DeveloperToolsSupport) sit behind it, so
   they reach the interface but not `swift/build-runtime.py`'s libraries.
 - **Swift-only frameworks** (`Combine`, `DeveloperToolsSupport`,
-  `SwiftUICore`, `SwiftUI`, `CryptoKit`, `_QuickLook_SwiftUI`) are written here, in `swift/frameworks/<Module>/`, from Apple's
+  `SwiftUICore`, `SwiftUI`, `CryptoKit`, `_QuickLook_SwiftUI`, `Network`, `WidgetKit`, `AppIntents`) are written here, in `swift/frameworks/<Module>/`, from Apple's
   public documentation. They go in `System/Library/Frameworks/<Module>.framework`
   like Apple's, with a `.tbd` and `Modules/<Module>.swiftmodule`. A Swift
   module in a framework autolinks `-framework <Module>`, so these have no
@@ -185,7 +185,7 @@ laid out like the device's root file system:
 | `usr/lib/swift/libswiftCore.dylib` | The Swift runtime and standard library (`Runtimes/Core` at the pinned tag) |
 | `usr/lib/swift/libswift_Concurrency.dylib` | The concurrency runtime (`Runtimes/Core/Concurrency`), on libdispatch's executors. Xcode's app template (default main-actor isolation) links it. It calls a few private libSystem functions (`dispatch_async_swift_job`, vouchers, `os_unfair_recursive_lock`), which cerise implements as host code and dyld binds |
 | `usr/lib/swift/libswift{ObjectiveC,Foundation,UIKit}.dylib` | The overlays in `swift/overlays/`, with their bodies |
-| `System/Library/Frameworks/{SwiftUI,DeveloperToolsSupport}.framework` | The Swift-only frameworks in `swift/frameworks/`, with their bodies. SwiftUI's library holds SwiftUICore too |
+| `System/Library/Frameworks/{SwiftUI,DeveloperToolsSupport,Network,WidgetKit,AppIntents}.framework` | The Swift-only frameworks in `swift/frameworks/`, with their bodies. SwiftUI's library holds SwiftUICore too |
 | `usr/lib/libc++.1.dylib`, `usr/lib/libc++abi.dylib` | libc++ and libc++abi from LLVM (`llvmorg-21.1.8`) |
 
 ```sh

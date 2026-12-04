@@ -5,6 +5,7 @@
 import DeveloperToolsSupport
 import Foundation
 import Swift
+import Symbols
 @_exported import UIKit
 import UniformTypeIdentifiers
 import _Concurrency
@@ -206,6 +207,10 @@ extension UIKit::UITextItem {
   @_Concurrency::MainActor @preconcurrency public var content: UIKit::UITextItem.UIKit::Content {
     get
   }
+}
+@available(iOS 26.0, *)
+extension UIKit::UISymbolContentTransition {
+  @_Concurrency::MainActor @preconcurrency convenience public init(_ contentTransition: some ContentTransitionSymbolEffect & SymbolEffect, options: Symbols::SymbolEffectOptions = .default)
 }
 @available(iOS 26.0, *)
 public struct UICornerRadius : Swift::Hashable, Swift::CustomStringConvertible, Swift::ExpressibleByFloatLiteral, Swift::ExpressibleByIntegerLiteral {

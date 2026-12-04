@@ -7,6 +7,7 @@
 #import <UIKit/UIConfigurationState.h>
 #import <UIKit/UIBackgroundConfiguration.h>
 #import <UIKit/UIButton.h>
+#import <UIKit/UISymbolContentTransition.h>
 NS_ASSUME_NONNULL_BEGIN
 @class UIColor, UIImage, UIImageSymbolConfiguration;
 
@@ -69,6 +70,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(15.0))
 @property (nonatomic, strong, nullable) UIColor *baseForegroundColor;
 @property (nonatomic, strong, nullable) UIColor *baseBackgroundColor;
 @property (nonatomic, strong, nullable) UIImage *image;
+@property (nonatomic, copy, nullable) UISymbolContentTransition *symbolContentTransition API_AVAILABLE(ios(26.0));
 @property (nonatomic, copy, nullable) UIConfigurationColorTransformer imageColorTransformer;
 @property (nonatomic, copy, nullable) UIImageSymbolConfiguration *preferredSymbolConfigurationForImage;
 @property (nonatomic) BOOL showsActivityIndicator;

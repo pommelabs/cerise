@@ -41,4 +41,18 @@ typedef NS_OPTIONS(NSUInteger, NSAttributedStringEnumerationOptions) {
 - (void)beginEditing;
 - (void)endEditing;
 @end
+typedef NS_OPTIONS(NSUInteger, NSInlinePresentationIntent) {
+    NSInlinePresentationIntentEmphasized = 1 << 0,
+    NSInlinePresentationIntentStronglyEmphasized = 1 << 1,
+    NSInlinePresentationIntentCode = 1 << 2,
+    NSInlinePresentationIntentStrikethrough = 1 << 5,
+    NSInlinePresentationIntentSoftBreak = 1 << 6,
+    NSInlinePresentationIntentLineBreak = 1 << 7,
+    NSInlinePresentationIntentInlineHTML = 1 << 8,
+    NSInlinePresentationIntentBlockHTML = 1 << 9,
+} NS_SWIFT_NAME(InlinePresentationIntent);
+FOUNDATION_EXPORT NSAttributedStringKey const NSInlinePresentationIntentAttributeName NS_SWIFT_NAME(inlinePresentationIntent);
+FOUNDATION_EXPORT NSAttributedStringKey const NSAlternateDescriptionAttributeName NS_SWIFT_NAME(alternateDescription);
+FOUNDATION_EXPORT NSAttributedStringKey const NSImageURLAttributeName NS_SWIFT_NAME(imageURL);
+FOUNDATION_EXPORT NSAttributedStringKey const NSLanguageIdentifierAttributeName NS_SWIFT_NAME(languageIdentifier);
 NS_ASSUME_NONNULL_END

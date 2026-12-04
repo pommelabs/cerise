@@ -85,8 +85,10 @@ OVERLAY_LINKS = {
                    "-lswiftCoreFoundation", "-lswiftDispatch"],
     "CoreMedia": ["-framework", "CoreMedia", "-lswiftCoreFoundation"],
     "UniformTypeIdentifiers": [],
+    "Symbols": ["-lobjc", "-framework", "Foundation", "-framework", "Symbols",
+                "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],
     "UIKit": ["-lobjc", "-framework", "Foundation", "-framework", "UIKit",
-              "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],
+              "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftSymbols"],
     "Intents": ["-lobjc", "-framework", "Foundation", "-framework", "Intents",
                 "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],
 }
@@ -97,6 +99,13 @@ OVERLAY_LINKS = {
 # SwiftUICore, and apps link SwiftUI's install name for both (see
 # FRAMEWORKS in build.py).
 RUNTIME_FRAMEWORKS = [
+    ("Network", ["Network"],
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftDispatch"]),
+    ("WidgetKit", ["WidgetKit"],
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
+    ("AppIntents", ["AppIntents"],
+     ["-lobjc", "-framework", "Foundation", "-framework", "CoreSpotlight", "-lswiftFoundation",
+      "-lswiftObjectiveC"]),
     ("DeveloperToolsSupport", ["DeveloperToolsSupport"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
     ("SwiftUI", ["SwiftUICore", "SwiftUI"],
