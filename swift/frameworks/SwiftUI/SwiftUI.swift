@@ -336,6 +336,10 @@ internal func _formatSpecifier<T>(_ type: T.Type) -> String {
 @available(iOS 13.0, *)
 public struct Font: Hashable, Sendable {
   internal let style: Int
+  /// For `system(size:weight:design:)`: the point size, weight and design.
+  internal var size: CGFloat? = nil
+  internal var weight: Weight? = nil
+  internal var design: Design? = nil
 
   public static let largeTitle = Font(style: 0)
   public static let title = Font(style: 1)
@@ -345,6 +349,36 @@ public struct Font: Hashable, Sendable {
   public static let callout = Font(style: 7)
   public static let footnote = Font(style: 8)
   public static let caption = Font(style: 9)
+
+  /// A system font of a fixed size.
+  public static func system(size: CGFloat, weight: Weight? = nil, design: Design? = nil) -> Font {
+    Font(style: -1, size: size, weight: weight, design: design)
+  }
+
+  /// A weight to use for fonts.
+  @frozen
+  public struct Weight: Hashable, Sendable {
+    public var value: CGFloat
+    @inlinable internal init(value: CGFloat) { self.value = value }
+
+    public static let ultraLight = Weight(value: -0.8)
+    public static let thin = Weight(value: -0.6)
+    public static let light = Weight(value: -0.4)
+    public static let regular = Weight(value: 0)
+    public static let medium = Weight(value: 0.23)
+    public static let semibold = Weight(value: 0.3)
+    public static let bold = Weight(value: 0.4)
+    public static let heavy = Weight(value: 0.56)
+    public static let black = Weight(value: 0.62)
+  }
+
+  /// A design to use for fonts.
+  public enum Design: Hashable, Sendable {
+    case `default`
+    case serif
+    case rounded
+    case monospaced
+  }
 }
 
 /// A view that shows read-only text.
@@ -393,9 +427,11 @@ public struct Text: Equatable, Sendable {
 internal struct _TextStyle: Equatable, Sendable {
   var font: Font?
   var foreground: (any _ResolvableStyle)?
+  var italic = false
+  var bold = false
 
   static func == (a: _TextStyle, b: _TextStyle) -> Bool {
-    a.font == b.font && (a.foreground == nil) == (b.foreground == nil)
+    a.font == b.font && (a.foreground == nil) == (b.foreground == nil) && a.italic == b.italic && a.bold == b.bold
   }
 }
 
@@ -467,8 +503,14 @@ public struct Image: Equatable, Sendable {
   internal enum Source: Equatable, @unchecked Sendable {
     case named(String, Bundle?)
     case system(String)
+    case uiImage(UIImage)
   }
   internal let source: Source
+  /// Whether the image fills the space it is offered (`resizable()`).
+  internal var _resizable = false
+
+  /// An image made from a UIKit image.
+  public init(uiImage: UIImage) { self.source = .uiImage(uiImage) }
 
   public init(systemName: String) { self.source = .system(systemName) }
 

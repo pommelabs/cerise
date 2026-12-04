@@ -12,6 +12,245 @@ import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
 @available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency public struct HStack<Content> : SwiftUICore::View where Content : SwiftUICore::View {
+  @_Concurrency::MainActor @preconcurrency public init(alignment: SwiftUI::VerticalAlignment = .center, spacing: CoreFoundation::CGFloat? = nil, @SwiftUICore::ViewBuilder content: () -> Content)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency public struct ZStack<Content> : SwiftUICore::View where Content : SwiftUICore::View {
+  @_Concurrency::MainActor @preconcurrency public init(alignment: SwiftUI::Alignment = .center, @SwiftUICore::ViewBuilder content: () -> Content)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+@frozen public struct EdgeInsets : Swift::Equatable, Swift::Sendable {
+  public var top: CoreFoundation::CGFloat
+  public var leading: CoreFoundation::CGFloat
+  public var bottom: CoreFoundation::CGFloat
+  public var trailing: CoreFoundation::CGFloat
+  @inlinable public init(top: CoreFoundation::CGFloat, leading: CoreFoundation::CGFloat, bottom: CoreFoundation::CGFloat, trailing: CoreFoundation::CGFloat) {
+    self.top = top
+    self.leading = leading
+    self.bottom = bottom
+    self.trailing = trailing
+  }
+  @inlinable public init() { self.init(top: 0, leading: 0, bottom: 0, trailing: 0) }
+  public static func == (a: SwiftUI::EdgeInsets, b: SwiftUI::EdgeInsets) -> Swift::Bool
+}
+@available(iOS 13.0, *)
+@frozen public enum ContentMode : Swift::Hashable, Swift::CaseIterable, Swift::Sendable {
+  case fit
+  case fill
+  public static func == (a: SwiftUI::ContentMode, b: SwiftUI::ContentMode) -> Swift::Bool
+  @available(iOS 13.0, *)
+  public typealias AllCases = [SwiftUI::ContentMode]
+  nonisolated public static var allCases: [SwiftUI::ContentMode] {
+    get
+  }
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 13.0, *)
+@frozen public enum TextAlignment : Swift::Hashable, Swift::CaseIterable, Swift::Sendable {
+  case leading
+  case center
+  case trailing
+  public static func == (a: SwiftUI::TextAlignment, b: SwiftUI::TextAlignment) -> Swift::Bool
+  @available(iOS 13.0, *)
+  public typealias AllCases = [SwiftUI::TextAlignment]
+  nonisolated public static var allCases: [SwiftUI::TextAlignment] {
+    get
+  }
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 13.0, *)
+public struct Path : Swift::Equatable, @unchecked Swift::Sendable {
+  public init()
+  public init(_ rect: CoreFoundation::CGRect)
+  public init(roundedRect rect: CoreFoundation::CGRect, cornerRadius: CoreFoundation::CGFloat)
+  public var cgPath: CoreGraphics::CGPath {
+    get
+  }
+  public static func == (a: SwiftUI::Path, b: SwiftUI::Path) -> Swift::Bool
+}
+@available(iOS 13.0, *)
+public protocol Shape : Swift::Sendable, SwiftUICore::View {
+  func path(in rect: CoreFoundation::CGRect) -> SwiftUI::Path
+}
+@available(iOS 13.0, *)
+@frozen @_Concurrency::MainActor @preconcurrency public struct Rectangle : SwiftUI::Shape {
+  @_Concurrency::MainActor @preconcurrency public init()
+  @_Concurrency::MainActor @preconcurrency public func path(in rect: CoreFoundation::CGRect) -> SwiftUI::Path
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 14.0, *)
+@frozen @_Concurrency::MainActor @preconcurrency public struct ContainerRelativeShape : SwiftUI::Shape {
+  @inlinable @_Concurrency::MainActor @preconcurrency public init() {}
+  @_Concurrency::MainActor @preconcurrency public func path(in rect: CoreFoundation::CGRect) -> SwiftUI::Path
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 17.0, *)
+extension SwiftUI::Shape where Self == SwiftUI::ContainerRelativeShape {
+  @_alwaysEmitIntoClient public static var containerRelative: SwiftUI::ContainerRelativeShape {
+    get { ContainerRelativeShape() }
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Shape where Self == SwiftUI::Rectangle {
+  @_alwaysEmitIntoClient public static var rect: SwiftUI::Rectangle {
+    get { Rectangle() }
+  }
+}
+@available(iOS 13.0, *)
+@frozen public struct FillStyle : Swift::Equatable, Swift::Sendable {
+  public var isEOFilled: Swift::Bool
+  public var isAntialiased: Swift::Bool
+  @inlinable public init(eoFill: Swift::Bool = false, antialiased: Swift::Bool = true) {
+    self.isEOFilled = eoFill
+    self.isAntialiased = antialiased
+  }
+  public static func == (a: SwiftUI::FillStyle, b: SwiftUI::FillStyle) -> Swift::Bool
+}
+@available(iOS 15.0, *)
+public struct Material : SwiftUICore::ShapeStyle {
+  public static var ultraThin: SwiftUI::Material {
+    get
+  }
+  public static var thin: SwiftUI::Material {
+    get
+  }
+  public static var regular: SwiftUI::Material {
+    get
+  }
+  public static var thick: SwiftUI::Material {
+    get
+  }
+  public static var ultraThick: SwiftUI::Material {
+    get
+  }
+}
+@available(iOS 15.0, *)
+extension SwiftUICore::ShapeStyle where Self == SwiftUI::Material {
+  @_alwaysEmitIntoClient public static var ultraThinMaterial: SwiftUI::Material {
+    get { .ultraThin }
+  }
+  @_alwaysEmitIntoClient public static var thinMaterial: SwiftUI::Material {
+    get { .thin }
+  }
+  @_alwaysEmitIntoClient public static var regularMaterial: SwiftUI::Material {
+    get { .regular }
+  }
+  @_alwaysEmitIntoClient public static var thickMaterial: SwiftUI::Material {
+    get { .thick }
+  }
+  @_alwaysEmitIntoClient public static var ultraThickMaterial: SwiftUI::Material {
+    get { .ultraThick }
+  }
+}
+@available(iOS 17.0, *)
+public struct ContainerBackgroundPlacement : Swift::Hashable, Swift::Sendable {
+  @_spi(Cerise) public init(_id: Swift::Int)
+  public static func == (a: SwiftUI::ContainerBackgroundPlacement, b: SwiftUI::ContainerBackgroundPlacement) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 13.0, *)
+@propertyWrapper public struct Environment<Value> : SwiftUICore::DynamicProperty {
+  public init(_ keyPath: Swift::KeyPath<SwiftUI::EnvironmentValues, Value>)
+  public var wrappedValue: Value {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::View {
+  nonisolated public func opacity(_ opacity: Swift::Double) -> some SwiftUICore::View
+  
+  nonisolated public func clipShape<S>(_ shape: S, style: SwiftUI::FillStyle = FillStyle()) -> some SwiftUICore::View where S : SwiftUI::Shape
+  
+  nonisolated public func aspectRatio(_ aspectRatio: CoreFoundation::CGFloat? = nil, contentMode: SwiftUI::ContentMode) -> some SwiftUICore::View
+  
+  nonisolated public func multilineTextAlignment(_ alignment: SwiftUI::TextAlignment) -> some SwiftUICore::View
+  
+  @available(iOS 16.0, *)
+  nonisolated public func bold(_ isActive: Swift::Bool = true) -> some SwiftUICore::View
+  
+  @available(iOS 17.0, *)
+  nonisolated public func containerBackground<V>(for placement: SwiftUI::ContainerBackgroundPlacement, alignment: SwiftUI::Alignment = .center, @SwiftUICore::ViewBuilder content: () -> V) -> some SwiftUICore::View where V : SwiftUICore::View
+  
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Text {
+  public func italic() -> SwiftUI::Text
+  public func bold() -> SwiftUI::Text
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Image {
+  public enum ResizingMode : Swift::Hashable, Swift::Sendable {
+    case tile
+    case stretch
+    public static func == (a: SwiftUI::Image.SwiftUI::ResizingMode, b: SwiftUI::Image.SwiftUI::ResizingMode) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public func resizable(capInsets: SwiftUI::EdgeInsets = EdgeInsets(), resizingMode: SwiftUI::Image.SwiftUI::ResizingMode = .stretch) -> SwiftUI::Image
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::ShapeStyle where Self == SwiftUICore::Color {
+  @_alwaysEmitIntoClient public static var black: SwiftUICore::Color {
+    get { .black }
+  }
+  @_alwaysEmitIntoClient public static var white: SwiftUICore::Color {
+    get { .white }
+  }
+  @_alwaysEmitIntoClient public static var gray: SwiftUICore::Color {
+    get { .gray }
+  }
+  @_alwaysEmitIntoClient public static var red: SwiftUICore::Color {
+    get { .red }
+  }
+  @_alwaysEmitIntoClient public static var green: SwiftUICore::Color {
+    get { .green }
+  }
+  @_alwaysEmitIntoClient public static var blue: SwiftUICore::Color {
+    get { .blue }
+  }
+  @_alwaysEmitIntoClient public static var orange: SwiftUICore::Color {
+    get { .orange }
+  }
+  @_alwaysEmitIntoClient public static var yellow: SwiftUICore::Color {
+    get { .yellow }
+  }
+  @_alwaysEmitIntoClient public static var pink: SwiftUICore::Color {
+    get { .pink }
+  }
+  @_alwaysEmitIntoClient public static var purple: SwiftUICore::Color {
+    get { .purple }
+  }
+  @_alwaysEmitIntoClient public static var clear: SwiftUICore::Color {
+    get { .clear }
+  }
+}
+@available(iOS 13.0, *)
 extension SwiftUICore::View {
   nonisolated public static func _makeView(view: SwiftUICore::_GraphValue<Self>, inputs: SwiftUICore::_ViewInputs) -> SwiftUICore::_ViewOutputs
   nonisolated public static func _makeViewList(view: SwiftUICore::_GraphValue<Self>, inputs: SwiftUICore::_ViewListInputs) -> SwiftUICore::_ViewListOutputs
@@ -225,6 +464,36 @@ public struct Font : Swift::Hashable, Swift::Sendable {
   public static let callout: SwiftUI::Font
   public static let footnote: SwiftUI::Font
   public static let caption: SwiftUI::Font
+  public static func system(size: CoreFoundation::CGFloat, weight: SwiftUI::Font.SwiftUI::Weight? = nil, design: SwiftUI::Font.SwiftUI::Design? = nil) -> SwiftUI::Font
+  @frozen public struct Weight : Swift::Hashable, Swift::Sendable {
+    public var value: CoreFoundation::CGFloat
+    @inlinable internal init(value: CoreFoundation::CGFloat) { self.value = value }
+    public static let ultraLight: SwiftUI::Font.SwiftUI::Weight
+    public static let thin: SwiftUI::Font.SwiftUI::Weight
+    public static let light: SwiftUI::Font.SwiftUI::Weight
+    public static let regular: SwiftUI::Font.SwiftUI::Weight
+    public static let medium: SwiftUI::Font.SwiftUI::Weight
+    public static let semibold: SwiftUI::Font.SwiftUI::Weight
+    public static let bold: SwiftUI::Font.SwiftUI::Weight
+    public static let heavy: SwiftUI::Font.SwiftUI::Weight
+    public static let black: SwiftUI::Font.SwiftUI::Weight
+    public static func == (a: SwiftUI::Font.SwiftUI::Weight, b: SwiftUI::Font.SwiftUI::Weight) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum Design : Swift::Hashable, Swift::Sendable {
+    case `default`
+    case serif
+    case rounded
+    case monospaced
+    public static func == (a: SwiftUI::Font.SwiftUI::Design, b: SwiftUI::Font.SwiftUI::Design) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
   public static func == (a: SwiftUI::Font, b: SwiftUI::Font) -> Swift::Bool
   public func hash(into hasher: inout Swift::Hasher)
   public var hashValue: Swift::Int {
@@ -250,6 +519,7 @@ extension SwiftUI::Text : SwiftUICore::View {
 }
 @available(iOS 13.0, *)
 public struct Image : Swift::Equatable, Swift::Sendable {
+  public init(uiImage: UIKit::UIImage)
   public init(systemName: Swift::String)
   public init(_ name: Swift::String, bundle: Foundation::Bundle? = nil)
   @available(iOS 17.0, *)
@@ -838,12 +1108,55 @@ extension SwiftUI::UIViewRepresentable {
     get
   }
 }
+@available(iOS 14.0, *)
+@_Concurrency::MainActor @preconcurrency public protocol Widget {
+  associatedtype Body : SwiftUI::WidgetConfiguration
+  @_Concurrency::MainActor @preconcurrency init()
+  @_Concurrency::MainActor @preconcurrency var body: Self.Body { get }
+}
+@available(iOS 14.0, *)
+@_Concurrency::MainActor @preconcurrency public protocol WidgetBundle {
+  associatedtype Body : SwiftUI::Widget
+  @_Concurrency::MainActor @preconcurrency init()
+  @SwiftUI::WidgetBundleBuilder @_Concurrency::MainActor @preconcurrency var body: Self.Body { get }
+}
+@available(iOS 14.0, *)
+@_Concurrency::MainActor @preconcurrency public protocol WidgetConfiguration {
+  associatedtype Body : SwiftUI::WidgetConfiguration
+  @_Concurrency::MainActor @preconcurrency var body: Self.Body { get }
+}
+@available(iOS 14.0, *)
+extension Swift::Never : SwiftUI::WidgetConfiguration {
+}
+@available(iOS 14.0, *)
+@_functionBuilder public struct WidgetBundleBuilder {
+  public static func buildBlock() -> some SwiftUI::Widget
+  
+  public static func buildBlock<Content>(_ content: Content) -> some SwiftUI::Widget where Content : SwiftUI::Widget
+  
+  public static func buildBlock<C0, C1>(_ c0: C0, _ c1: C1) -> some SwiftUI::Widget where C0 : SwiftUI::Widget, C1 : SwiftUI::Widget
+  
+  public static func buildBlock<C0, C1, C2>(_ c0: C0, _ c1: C1, _ c2: C2) -> some SwiftUI::Widget where C0 : SwiftUI::Widget, C1 : SwiftUI::Widget, C2 : SwiftUI::Widget
+  
+  public static func buildBlock<C0, C1, C2, C3>(_ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3) -> some SwiftUI::Widget where C0 : SwiftUI::Widget, C1 : SwiftUI::Widget, C2 : SwiftUI::Widget, C3 : SwiftUI::Widget
+  
+  public static func buildBlock<C0, C1, C2, C3, C4>(_ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4) -> some SwiftUI::Widget where C0 : SwiftUI::Widget, C1 : SwiftUI::Widget, C2 : SwiftUI::Widget, C3 : SwiftUI::Widget, C4 : SwiftUI::Widget
+  
+}
 @available(iOS 13.0, *)
 extension SwiftUI::EmptyView : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::TupleView : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::VStack : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::HStack : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::ZStack : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::Rectangle : Swift::BitwiseCopyable {}
+@available(iOS 14.0, *)
+extension SwiftUI::ContainerRelativeShape : Swift::BitwiseCopyable {}
 @available(iOS 13.0, *)
 extension SwiftUI::Button : Swift::Sendable {}
 @available(iOS 13.0, *)
@@ -861,7 +1174,17 @@ extension SwiftUI::_AppearanceActionModifier : Swift::Sendable {}
 @available(iOS 14.0, *)
 extension SwiftUI::WindowGroup : Swift::Sendable {}
 @available(iOS 13.0, *)
+extension SwiftUI::EdgeInsets : Swift::BitwiseCopyable {}
+@available(iOS 13.0, *)
+extension SwiftUI::ContentMode : Swift::BitwiseCopyable {}
+@available(iOS 13.0, *)
+extension SwiftUI::TextAlignment : Swift::BitwiseCopyable {}
+@available(iOS 13.0, *)
+extension SwiftUI::FillStyle : Swift::BitwiseCopyable {}
+@available(iOS 13.0, *)
 extension SwiftUI::Edge : Swift::RawRepresentable {}
+@available(iOS 13.0, *)
+extension SwiftUI::Font.SwiftUI::Weight : Swift::BitwiseCopyable {}
 @available(iOS 13.0, *)
 extension SwiftUI::_ViewModifier_Content : Swift::Sendable {}
 @available(iOS 13.0, *)

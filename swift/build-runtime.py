@@ -101,8 +101,6 @@ OVERLAY_LINKS = {
 RUNTIME_FRAMEWORKS = [
     ("Network", ["Network"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftDispatch"]),
-    ("WidgetKit", ["WidgetKit"],
-     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
     ("AppIntents", ["AppIntents"],
      ["-lobjc", "-framework", "Foundation", "-framework", "CoreSpotlight", "-lswiftFoundation",
       "-lswiftObjectiveC"]),
@@ -113,6 +111,10 @@ RUNTIME_FRAMEWORKS = [
       "-framework", "DeveloperToolsSupport",
       "-framework", "QuartzCore", "-lswiftFoundation", "-lswiftUIKit", "-lswiftCoreGraphics",
       "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftDispatch", "-lswiftDarwin"]),
+    # After SwiftUI and AppIntents, which it extends and uses.
+    ("WidgetKit", ["WidgetKit"],
+     ["-lobjc", "-framework", "Foundation", "-framework", "UIKit", "-framework", "SwiftUI",
+      "-framework", "AppIntents", "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftUIKit"]),
 ]
 
 run = sdk_build.run
@@ -348,9 +350,16 @@ class Build:
                  # The frameworks built before this one, rather than their
                  # SDK stubs, which have no SPI.
                  "-F", str(self.out / "System/Library/Frameworks"),
+                 # @_originallyDefinedIn(module: "SwiftUI", iOS 18.0) makes
+                 # the compiler hide SwiftUICore's symbols from clients that
+                 # target an earlier iOS ($ld$hide$os<version>$...), when on
+                 # Apple's systems they were in SwiftUI. Here they are in
+                 # SwiftUI's library on every version, so a framework that
+                 # links it for an earlier version (WidgetKit) must see them,
+                 # as build.py's stubs already let apps do.
+                 "-Wl,-unexported_symbol,$ld$hide$*",
                  "-o", str(fw / framework), *objs,
                  "-lswiftCore", *links, self.builtins])
-
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
