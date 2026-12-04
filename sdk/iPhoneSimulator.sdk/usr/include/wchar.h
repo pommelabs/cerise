@@ -9,10 +9,7 @@
 #include <stddef.h>
 #include <stdarg.h>
 #include <sys/_types/_mbstate_t.h>
-#ifndef _CERISE_FILE_T
-#define _CERISE_FILE_T
-typedef struct __sFILE FILE;
-#endif
+#include <sys/_types/_FILE.h>
 struct tm;
 
 #ifndef _CERISE_WINT_T
