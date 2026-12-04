@@ -1,0 +1,13 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+install-name:    '/System/Library/Frameworks/GameKit.framework/GameKit'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    symbols:         [ _GKErrorDomain, _GKPlayerAuthenticationDidChangeNotificationName,
+                       _GKPlayerDidChangeNotificationName ]
+    objc-classes:    [ GKAccessPoint, GKAchievement, GKAchievementDescription, GKBasePlayer,
+                       GKGameCenterViewController, GKLeaderboard, GKLeaderboardEntry,
+                       GKLocalPlayer, GKPlayer, GKScore ]
+...

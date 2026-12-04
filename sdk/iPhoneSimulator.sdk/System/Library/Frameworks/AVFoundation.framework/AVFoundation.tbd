@@ -5,7 +5,19 @@ install-name:    '/System/Library/Frameworks/AVFoundation.framework/AVFoundation
 current-version: 27.2
 exports:
   - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
-    symbols:         [ _AVCaptureSessionDidStartRunningNotification,
+    symbols:         [ _AVCaptureDeviceSubjectAreaDidChangeNotification,
+                       _AVCaptureDeviceTypeBuiltInDualCamera,
+                       _AVCaptureDeviceTypeBuiltInDualWideCamera,
+                       _AVCaptureDeviceTypeBuiltInLiDARDepthCamera,
+                       _AVCaptureDeviceTypeBuiltInMicrophone,
+                       _AVCaptureDeviceTypeBuiltInTelephotoCamera,
+                       _AVCaptureDeviceTypeBuiltInTripleCamera,
+                       _AVCaptureDeviceTypeBuiltInTrueDepthCamera,
+                       _AVCaptureDeviceTypeBuiltInUltraWideCamera,
+                       _AVCaptureDeviceTypeBuiltInWideAngleCamera,
+                       _AVCaptureDeviceWasConnectedNotification,
+                       _AVCaptureDeviceWasDisconnectedNotification,
+                       _AVCaptureSessionDidStartRunningNotification,
                        _AVCaptureSessionDidStopRunningNotification,
                        _AVCaptureSessionInterruptionEndedNotification,
                        _AVCaptureSessionPreset1280x720, _AVCaptureSessionPreset1920x1080,
@@ -14,7 +26,10 @@ exports:
                        _AVCaptureSessionPresetPhoto, _AVCaptureSessionRuntimeErrorNotification,
                        _AVCaptureSessionWasInterruptedNotification, _AVLayerVideoGravityResize,
                        _AVLayerVideoGravityResizeAspect, _AVLayerVideoGravityResizeAspectFill,
+                       _AVMediaTypeAudio, _AVMediaTypeClosedCaption, _AVMediaTypeDepthData,
+                       _AVMediaTypeMetadata, _AVMediaTypeMuxed, _AVMediaTypeSubtitle,
+                       _AVMediaTypeText, _AVMediaTypeTimecode, _AVMediaTypeVideo,
                        _AVURLAssetPreferPreciseDurationAndTimingKey ]
-    objc-classes:    [ AVAsset, AVCaptureInput, AVCaptureOutput, AVCaptureSession,
-                       AVCaptureVideoPreviewLayer, AVURLAsset ]
+    objc-classes:    [ AVAsset, AVCaptureDevice, AVCaptureDeviceDiscoverySession, AVCaptureInput,
+                       AVCaptureOutput, AVCaptureSession, AVCaptureVideoPreviewLayer, AVURLAsset ]
 ...
