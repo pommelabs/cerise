@@ -221,7 +221,7 @@ FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("
               ("WatchConnectivity", "objective-c"), ("AuthenticationServices", "objective-c"),
               ("MediaPlayer", "objective-c"), ("CarPlay", "objective-c"), ("Contacts", "objective-c"),
               ("PassKit", "objective-c"), ("PhotosUI", "objective-c"), ("Intents", "objective-c"),
-              ("AVKit", "objective-c")]
+              ("AVKit", "objective-c"), ("GameKit", "objective-c"), ("StoreKit", "objective-c")]
 # Declared in CGGeometry.h but called through same-named macros there, so
 # the header scan never sees a reference; code built against Apple's
 # headers (and Swift, which can't see the macros) calls the functions.

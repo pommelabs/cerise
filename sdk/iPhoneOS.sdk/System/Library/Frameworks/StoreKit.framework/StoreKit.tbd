@@ -9,6 +9,6 @@ exports:
                        _SKReceiptPropertyIsVolumePurchase ]
     objc-classes:    [ SKMutablePayment, SKPayment, SKPaymentQueue, SKPaymentTransaction,
                        SKProduct, SKProductDiscount, SKProductSubscriptionPeriod,
-                       SKProductsRequest, SKProductsResponse, SKReceiptRefreshRequest,
-                       SKRequest, SKStoreReviewController, SKStorefront ]
+                       SKProductsRequest, SKProductsResponse, SKReceiptRefreshRequest, SKRequest,
+                       SKStoreReviewController, SKStorefront ]
 ...
