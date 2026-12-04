@@ -52,7 +52,7 @@ typedef NS_OPTIONS(NSUInteger, UIViewAutoresizing) {
     UIViewAutoresizingFlexibleBottomMargin = 32,
 };
 typedef NS_OPTIONS(NSUInteger, UIViewAnimationOptions) {
-    UIViewAnimationOptionCurveEaseInOut = 0,
+    UIViewAnimationOptionCurveEaseInOut NS_SWIFT_NAME(curveEaseInOut) = 0 << 16,
     UIViewAnimationOptionPreferredFramesPerSecondDefault = 0,
     UIViewAnimationOptionTransitionNone = 0,
     UIViewAnimationOptionLayoutSubviews = 1,

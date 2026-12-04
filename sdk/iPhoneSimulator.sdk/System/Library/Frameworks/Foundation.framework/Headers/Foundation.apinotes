@@ -125,6 +125,10 @@ Classes:
   SwiftName: FileHandle
 - Name: NSFileManager
   SwiftName: FileManager
+  Methods:
+  - Selector: 'URLsForDirectory:inDomains:'
+    MethodKind: Instance
+    SwiftName: urls(for:in:)
 - Name: NSFormatter
   SwiftName: Formatter
 - Name: NSHTTPCookie
@@ -382,6 +386,16 @@ Classes:
   SwiftName: Thread
 - Name: NSTimer
   SwiftName: Timer
+  Methods:
+  - Selector: 'scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:'
+    MethodKind: Class
+    SwiftName: scheduledTimer(timeInterval:target:selector:userInfo:repeats:)
+  - Selector: 'scheduledTimerWithTimeInterval:invocation:repeats:'
+    MethodKind: Class
+    SwiftName: scheduledTimer(timeInterval:invocation:repeats:)
+  - Selector: 'timerWithTimeInterval:target:selector:userInfo:repeats:'
+    MethodKind: Class
+    SwiftName: init(timeInterval:target:selector:userInfo:repeats:)
 - Name: NSURL
   SwiftBridge: Foundation.URL
 - Name: NSURLAuthenticationChallenge
@@ -430,6 +444,25 @@ Classes:
   SwiftName: UndoManager
 - Name: NSUserDefaults
   SwiftName: UserDefaults
+  Methods:
+  - Selector: 'setObject:forKey:'
+    MethodKind: Instance
+    SwiftName: set(_:forKey:)
+  - Selector: 'setInteger:forKey:'
+    MethodKind: Instance
+    SwiftName: set(_:forKey:)
+  - Selector: 'setFloat:forKey:'
+    MethodKind: Instance
+    SwiftName: set(_:forKey:)
+  - Selector: 'setDouble:forKey:'
+    MethodKind: Instance
+    SwiftName: set(_:forKey:)
+  - Selector: 'setBool:forKey:'
+    MethodKind: Instance
+    SwiftName: set(_:forKey:)
+  - Selector: 'setURL:forKey:'
+    MethodKind: Instance
+    SwiftName: set(_:forKey:)
 Protocols:
 - Name: NSFileManagerDelegate
   SwiftName: FileManagerDelegate
@@ -460,6 +493,8 @@ Globals:
   SwiftName: RunLoop.Mode.common
 - Name: NSDefaultRunLoopMode
   SwiftName: RunLoop.Mode.default
+- Name: NSUserDefaultsDidChangeNotification
+  SwiftName: UserDefaults.didChangeNotification
 Tags:
 - Name: NSActivityOptions
   SwiftName: ProcessInfo.ActivityOptions
@@ -624,6 +659,26 @@ Enumerators:
   SwiftName: long
 - Name: NSDateFormatterFullStyle
   SwiftName: full
+- Name: NSNumberFormatterNoStyle
+  SwiftName: none
+- Name: NSNumberFormatterDecimalStyle
+  SwiftName: decimal
+- Name: NSNumberFormatterCurrencyStyle
+  SwiftName: currency
+- Name: NSNumberFormatterPercentStyle
+  SwiftName: percent
+- Name: NSNumberFormatterScientificStyle
+  SwiftName: scientific
+- Name: NSNumberFormatterSpellOutStyle
+  SwiftName: spellOut
+- Name: NSNumberFormatterOrdinalStyle
+  SwiftName: ordinal
+- Name: NSNumberFormatterCurrencyISOCodeStyle
+  SwiftName: currencyISOCode
+- Name: NSNumberFormatterCurrencyPluralStyle
+  SwiftName: currencyPlural
+- Name: NSNumberFormatterCurrencyAccountingStyle
+  SwiftName: currencyAccounting
 Typedefs:
 - Name: NSDecimal
   SwiftName: Decimal

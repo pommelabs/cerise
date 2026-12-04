@@ -4796,6 +4796,7 @@ extension Foundation::NSEnumerator : Swift::Sequence {
   public typealias Element = Any
   public typealias Iterator = Foundation::NSFastEnumerationIterator
 }
+public func NSLocalizedString(_ key: Swift::String, tableName: Swift::String? = nil, bundle: Foundation::Bundle = Bundle.main, value: Swift::String = "", comment: Swift::String) -> Swift::String
 extension Swift::Int8 : Swift::_ObjectiveCBridgeable {
   @available(swift, deprecated: 4, renamed: "init(truncating:)")
   public init(_ number: __shared Foundation::NSNumber)

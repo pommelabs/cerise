@@ -17,6 +17,65 @@ Classes:
 - Name: UICornerRadius
   SwiftName: __UICornerRadius
   SwiftBridge: UIKit.UICornerRadius
+- Name: UIViewController
+  Properties:
+  - Name: presentedViewController
+    PropertyKind: Instance
+    SwiftName: presentedViewController
+  - Name: presentingViewController
+    PropertyKind: Instance
+    SwiftName: presentingViewController
+  - Name: childViewControllerForStatusBarStyle
+    PropertyKind: Instance
+    SwiftName: childForStatusBarStyle
+  - Name: childViewControllerForStatusBarHidden
+    PropertyKind: Instance
+    SwiftName: childForStatusBarHidden
+  - Name: childViewControllerForHomeIndicatorAutoHidden
+    PropertyKind: Instance
+    SwiftName: childForHomeIndicatorAutoHidden
+  - Name: childViewControllerForScreenEdgesDeferringSystemGestures
+    PropertyKind: Instance
+    SwiftName: childForScreenEdgesDeferringSystemGestures
+  - Name: childViewControllers
+    PropertyKind: Instance
+    SwiftName: children
+  Methods:
+  - Selector: 'addChildViewController:'
+    MethodKind: Instance
+    SwiftName: addChild(_:)
+  - Selector: removeFromParentViewController
+    MethodKind: Instance
+    SwiftName: removeFromParent()
+  - Selector: 'willMoveToParentViewController:'
+    MethodKind: Instance
+    SwiftName: willMove(toParent:)
+  - Selector: 'didMoveToParentViewController:'
+    MethodKind: Instance
+    SwiftName: didMove(toParent:)
+- Name: UIView
+  Methods:
+  - Selector: 'bringSubviewToFront:'
+    MethodKind: Instance
+    SwiftName: bringSubviewToFront(_:)
+  - Selector: 'sendSubviewToBack:'
+    MethodKind: Instance
+    SwiftName: sendSubviewToBack(_:)
+- Name: UINavigationController
+  Methods:
+  - Selector: 'popToViewController:animated:'
+    MethodKind: Instance
+    SwiftName: popToViewController(_:animated:)
+- Name: UIImpactFeedbackGenerator
+  Methods:
+  - Selector: 'impactOccurredWithIntensity:'
+    MethodKind: Instance
+    SwiftName: impactOccurred(intensity:)
+- Name: UITraitCollection
+  Methods:
+  - Selector: 'hasDifferentColorAppearanceComparedToTraitCollection:'
+    MethodKind: Instance
+    SwiftName: hasDifferentColorAppearance(comparedTo:)
 Tags:
 - Name: NSLayoutRelation
   SwiftName: NSLayoutConstraint.Relation
@@ -418,6 +477,144 @@ Globals:
   SwiftName: characterEncoding
 - Name: NSTextEffectLetterpressStyle
   SwiftName: letterpressStyle
+- Name: UITableViewAutomaticDimension
+  SwiftName: UITableView.automaticDimension
+- Name: UIKeyboardWillShowNotification
+  SwiftName: UIResponder.keyboardWillShowNotification
+- Name: UIKeyboardDidShowNotification
+  SwiftName: UIResponder.keyboardDidShowNotification
+- Name: UIKeyboardWillHideNotification
+  SwiftName: UIResponder.keyboardWillHideNotification
+- Name: UIKeyboardDidHideNotification
+  SwiftName: UIResponder.keyboardDidHideNotification
+- Name: UIKeyboardFrameBeginUserInfoKey
+  SwiftName: UIResponder.keyboardFrameBeginUserInfoKey
+- Name: UIKeyboardFrameEndUserInfoKey
+  SwiftName: UIResponder.keyboardFrameEndUserInfoKey
+- Name: UIKeyboardAnimationDurationUserInfoKey
+  SwiftName: UIResponder.keyboardAnimationDurationUserInfoKey
+- Name: UIKeyboardAnimationCurveUserInfoKey
+  SwiftName: UIResponder.keyboardAnimationCurveUserInfoKey
+- Name: UIKeyboardIsLocalUserInfoKey
+  SwiftName: UIResponder.keyboardIsLocalUserInfoKey
+- Name: UIKeyboardWillChangeFrameNotification
+  SwiftName: UIResponder.keyboardWillChangeFrameNotification
+- Name: UIKeyboardDidChangeFrameNotification
+  SwiftName: UIResponder.keyboardDidChangeFrameNotification
+- Name: UIKeyInputUpArrow
+  SwiftName: UIKeyCommand.inputUpArrow
+- Name: UIKeyInputDownArrow
+  SwiftName: UIKeyCommand.inputDownArrow
+- Name: UIKeyInputLeftArrow
+  SwiftName: UIKeyCommand.inputLeftArrow
+- Name: UIKeyInputRightArrow
+  SwiftName: UIKeyCommand.inputRightArrow
+- Name: UIKeyInputEscape
+  SwiftName: UIKeyCommand.inputEscape
+- Name: UIKeyInputPageUp
+  SwiftName: UIKeyCommand.inputPageUp
+- Name: UIKeyInputPageDown
+  SwiftName: UIKeyCommand.inputPageDown
+- Name: UIKeyInputHome
+  SwiftName: UIKeyCommand.inputHome
+- Name: UIKeyInputEnd
+  SwiftName: UIKeyCommand.inputEnd
+- Name: UIKeyInputF1
+  SwiftName: UIKeyCommand.f1
+- Name: UIKeyInputDelete
+  SwiftName: UIKeyCommand.inputDelete
+- Name: UIApplicationOpenSettingsURLString
+  SwiftName: UIApplication.openSettingsURLString
+- Name: UIViewNoIntrinsicMetric
+  SwiftName: UIView.noIntrinsicMetric
+- Name: UILayoutFittingCompressedSize
+  SwiftName: UIView.layoutFittingCompressedSize
+- Name: UILayoutFittingExpandedSize
+  SwiftName: UIView.layoutFittingExpandedSize
+- Name: UIFontDescriptorTraitsAttribute
+  SwiftName: traits
+- Name: UIFontWeightTrait
+  SwiftName: weight
+- Name: UIFontWidthTrait
+  SwiftName: width
+- Name: UIFontSlantTrait
+  SwiftName: slant
+- Name: UIFontSymbolicTrait
+  SwiftName: symbolic
+- Name: UIAccessibilityTraitNone
+  SwiftName: none
+- Name: UIAccessibilityTraitButton
+  SwiftName: button
+- Name: UIAccessibilityTraitLink
+  SwiftName: link
+- Name: UIAccessibilityTraitHeader
+  SwiftName: header
+- Name: UIAccessibilityTraitSearchField
+  SwiftName: searchField
+- Name: UIAccessibilityTraitImage
+  SwiftName: image
+- Name: UIAccessibilityTraitSelected
+  SwiftName: selected
+- Name: UIAccessibilityTraitPlaysSound
+  SwiftName: playsSound
+- Name: UIAccessibilityTraitKeyboardKey
+  SwiftName: keyboardKey
+- Name: UIAccessibilityTraitStaticText
+  SwiftName: staticText
+- Name: UIAccessibilityTraitSummaryElement
+  SwiftName: summaryElement
+- Name: UIAccessibilityTraitNotEnabled
+  SwiftName: notEnabled
+- Name: UIAccessibilityTraitUpdatesFrequently
+  SwiftName: updatesFrequently
+- Name: UIAccessibilityTraitStartsMediaSession
+  SwiftName: startsMediaSession
+- Name: UIAccessibilityTraitAdjustable
+  SwiftName: adjustable
+- Name: UIAccessibilityTraitAllowsDirectInteraction
+  SwiftName: allowsDirectInteraction
+- Name: UIAccessibilityTraitCausesPageTurn
+  SwiftName: causesPageTurn
+- Name: UIAccessibilityTraitTabBar
+  SwiftName: tabBar
+- Name: UIAccessibilityTraitToggleButton
+  SwiftName: toggleButton
+- Name: UIAccessibilityTraitSupportsZoom
+  SwiftName: supportsZoom
 Enumerators:
 - Name: UIControlStateNormal
   SwiftName: normal
+Protocols:
+- Name: UISearchControllerDelegate
+  Methods:
+  - Selector: 'willPresentSearchController:'
+    MethodKind: Instance
+    SwiftName: willPresentSearchController(_:)
+  - Selector: 'didPresentSearchController:'
+    MethodKind: Instance
+    SwiftName: didPresentSearchController(_:)
+  - Selector: 'willDismissSearchController:'
+    MethodKind: Instance
+    SwiftName: willDismissSearchController(_:)
+  - Selector: 'didDismissSearchController:'
+    MethodKind: Instance
+    SwiftName: didDismissSearchController(_:)
+  - Selector: 'presentSearchController:'
+    MethodKind: Instance
+    SwiftName: presentSearchController(_:)
+- Name: UISearchResultsUpdating
+  Methods:
+  - Selector: 'updateSearchResultsForSearchController:'
+    MethodKind: Instance
+    SwiftName: updateSearchResults(for:)
+- Name: UIViewControllerAnimatedTransitioning
+  Methods:
+  - Selector: 'transitionDuration:'
+    MethodKind: Instance
+    SwiftName: transitionDuration(using:)
+  - Selector: 'animateTransition:'
+    MethodKind: Instance
+    SwiftName: animateTransition(using:)
+  - Selector: 'animationEnded:'
+    MethodKind: Instance
+    SwiftName: animationEnded(_:)

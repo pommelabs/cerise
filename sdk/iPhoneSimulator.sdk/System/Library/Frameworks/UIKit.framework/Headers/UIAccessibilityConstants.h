@@ -2,7 +2,7 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKitDefines.h>
 NS_ASSUME_NONNULL_BEGIN
-typedef unsigned long long UIAccessibilityTraits;
+typedef uint64_t UIAccessibilityTraits NS_TYPED_ENUM;
 UIKIT_EXTERN UIAccessibilityTraits UIAccessibilityTraitNone;
 UIKIT_EXTERN UIAccessibilityTraits UIAccessibilityTraitButton;
 UIKIT_EXTERN UIAccessibilityTraits UIAccessibilityTraitLink;

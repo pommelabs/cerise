@@ -102,6 +102,7 @@
 #import <UIKit/UIAlertController.h>
 #import <UIKit/UINavigationController.h>
 #import <UIKit/UISplitViewController.h>
+#import <UIKit/UIArrangementViewController.h>
 #import <UIKit/UISceneDefinitions.h>
 #import <UIKit/UISceneOptions.h>
 #import <UIKit/UIOpenURLContext.h>

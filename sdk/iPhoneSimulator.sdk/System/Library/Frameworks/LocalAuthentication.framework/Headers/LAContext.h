@@ -10,11 +10,11 @@ typedef NS_ENUM(NSInteger, LAPolicy) {
     LAPolicyDeviceOwnerAuthenticationWithBiometricsOrCompanion API_AVAILABLE(ios(18.0)) = 4,
 } API_AVAILABLE(ios(8.0));
 typedef NS_ENUM(NSInteger, LABiometryType) {
-    LABiometryTypeNone = 0,
-    LABiometryNone API_DEPRECATED_WITH_REPLACEMENT("LABiometryTypeNone", ios(11.0, 11.2)) = LABiometryTypeNone,
-    LABiometryTypeTouchID = 1,
-    LABiometryTypeFaceID = 2,
-    LABiometryTypeOpticID API_AVAILABLE(ios(17.0)) = 4,
+    LABiometryTypeNone NS_SWIFT_NAME(none) = 0,
+    LABiometryNone NS_SWIFT_NAME(LABiometryNone) API_DEPRECATED_WITH_REPLACEMENT("LABiometryTypeNone", ios(11.0, 11.2)) = LABiometryTypeNone,
+    LABiometryTypeTouchID NS_SWIFT_NAME(touchID) = 1,
+    LABiometryTypeFaceID NS_SWIFT_NAME(faceID) = 2,
+    LABiometryTypeOpticID API_AVAILABLE(ios(17.0)) NS_SWIFT_NAME(opticID) = 4,
 } API_AVAILABLE(ios(11.0));
 typedef NS_ENUM(NSInteger, LACredentialType) {
     LACredentialTypeApplicationPassword = 0,

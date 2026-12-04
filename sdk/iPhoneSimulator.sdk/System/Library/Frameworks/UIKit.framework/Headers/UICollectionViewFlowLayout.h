@@ -3,8 +3,8 @@
 #import <UIKit/UICollectionView.h>
 #import <UIKit/UIGeometry.h>
 NS_ASSUME_NONNULL_BEGIN
-UIKIT_EXTERN NSString *const UICollectionElementKindSectionHeader;
-UIKIT_EXTERN NSString *const UICollectionElementKindSectionFooter;
+UIKIT_EXTERN NSString *const UICollectionElementKindSectionHeader NS_SWIFT_NAME(UICollectionView.elementKindSectionHeader);
+UIKIT_EXTERN NSString *const UICollectionElementKindSectionFooter NS_SWIFT_NAME(UICollectionView.elementKindSectionFooter);
 UIKIT_EXTERN const CGSize UICollectionViewFlowLayoutAutomaticSize;
 typedef NS_ENUM(NSInteger, UICollectionViewFlowLayoutSectionInsetReference) {
     UICollectionViewFlowLayoutSectionInsetFromContentInset,

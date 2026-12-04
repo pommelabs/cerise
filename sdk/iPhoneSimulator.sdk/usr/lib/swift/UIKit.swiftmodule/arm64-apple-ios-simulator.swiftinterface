@@ -10,6 +10,30 @@ import UniformTypeIdentifiers
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
+extension UIKit::UIImage {
+  public func pngData() -> Foundation::Data?
+  public func jpegData(compressionQuality: CoreFoundation::CGFloat) -> Foundation::Data?
+}
+extension CoreFoundation::CGRect {
+  public func inset(by insets: UIKit::UIEdgeInsets) -> CoreFoundation::CGRect
+}
+extension UIKit::UIContentSizeCategory {
+  public var isAccessibilityCategory: Swift::Bool {
+    get
+  }
+  public static func < (lhs: UIKit::UIContentSizeCategory, rhs: UIKit::UIContentSizeCategory) -> Swift::Bool
+  public static func <= (lhs: UIKit::UIContentSizeCategory, rhs: UIKit::UIContentSizeCategory) -> Swift::Bool
+  public static func > (lhs: UIKit::UIContentSizeCategory, rhs: UIKit::UIContentSizeCategory) -> Swift::Bool
+  public static func >= (lhs: UIKit::UIContentSizeCategory, rhs: UIKit::UIContentSizeCategory) -> Swift::Bool
+}
+extension UIKit::UIAccessibilityTraits : Swift::OptionSet {
+  public typealias ArrayLiteralElement = UIKit::UIAccessibilityTraits
+  public typealias Element = UIKit::UIAccessibilityTraits
+}
+extension UIKit::UILayoutPriority {
+  public static func + (lhs: UIKit::UILayoutPriority, rhs: Swift::Float) -> UIKit::UILayoutPriority
+  public static func - (lhs: UIKit::UILayoutPriority, rhs: Swift::Float) -> UIKit::UILayoutPriority
+}
 @available(iOS 26.0, *)
 public struct UICornerRadius : Swift::Hashable, Swift::CustomStringConvertible, Swift::ExpressibleByFloatLiteral, Swift::ExpressibleByIntegerLiteral {
   public static func fixed(_ radius: Swift::Double) -> UIKit::UICornerRadius
