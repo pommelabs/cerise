@@ -8,7 +8,13 @@
 // On iOS, CGFloat has lived in libswiftCoreFoundation since iOS 14, moved there
 // from the CoreGraphics overlay, so its symbols keep CoreGraphics in their
 // mangled names (`$s12CoreGraphics7CGFloatV...`), which is what
-// @_originallyDefinedIn says. An Xcode 27.2 build of conformance's
+// @_originallyDefinedIn says. The conformances are declared on the struct
+// itself, not on extensions: the compiler mangles a conformance with the
+// original module only when it is declared there, and conformances that
+// shipped before the move keep `...CGFloatVSLAAMc` (CoreGraphics), which is
+// what apps built against the CoreGraphics overlay bind to. Declared on an
+// extension they would be `...CGFloatVSL0A10FoundationMc`, which iOS doesn't
+// export, and dyld stops the app at launch. An Xcode 27.2 build of conformance's
 // hello-swiftui imports SwiftUI functions that take `CoreGraphics.CGFloat?`.
 // The CoreGraphics overlay re-declares the name, because the Clang importer
 // looks for CGFloat there when it imports the C typedef.
@@ -22,7 +28,9 @@
 @frozen
 @_originallyDefinedIn(module: "CoreGraphics", iOS 14.0)
 @available(iOS 8.0, *)
-public struct CGFloat: Sendable {
+public struct CGFloat: Sendable, SignedNumeric, BinaryFloatingPoint, CustomReflectable,
+    CustomStringConvertible, Hashable, Strideable, _CVarArgPassedAsDouble,
+    _CVarArgAligned, Codable {
 #if arch(i386) || arch(arm) || arch(wasm32)
     /// The native type used to store the CGFloat, which is Float on
     /// 32-bit architectures and Double on 64-bit architectures.
@@ -161,7 +169,7 @@ public struct CGFloat: Sendable {
     public var native: NativeType
 }
 
-extension CGFloat : SignedNumeric {
+extension CGFloat {
     // FIXME(integers): implement
     public init?<T : BinaryInteger>(exactly source: T) {
       fatalError()
@@ -174,7 +182,7 @@ extension CGFloat : SignedNumeric {
 
 }
 
-extension CGFloat : BinaryFloatingPoint {
+extension CGFloat {
     
     public typealias RawSignificand = UInt
     public typealias Exponent = Int
@@ -459,21 +467,21 @@ extension CGFloat {
     }
 }
 
-extension CGFloat : CustomReflectable {
+extension CGFloat {
     /// Returns a mirror that reflects `self`.
     public var customMirror: Mirror {
         return Mirror(reflecting: native)
     }
 }
 
-extension CGFloat : CustomStringConvertible {
+extension CGFloat {
     /// A textual representation of `self`.
     public var description: String {
         return native.description
     }
 }
 
-extension CGFloat : Hashable {
+extension CGFloat {
     /// The hash value.
     ///
     /// **Axiom:** `x == y` implies `x.hashValue == y.hashValue`
@@ -625,7 +633,7 @@ extension CGFloat {
 // Strideable Conformance
 //===----------------------------------------------------------------------===//
 
-extension CGFloat : Strideable {
+extension CGFloat {
     /// Returns a stride `x` such that `self.advanced(by: x)` approximates
     /// `other`.
     ///
@@ -645,7 +653,7 @@ extension CGFloat : Strideable {
     }
 }
 
-extension CGFloat : _CVarArgPassedAsDouble, _CVarArgAligned {
+extension CGFloat {
     /// Transform `self` into a series of machine words that can be
     /// appropriately interpreted by C varargs
     @_transparent
@@ -661,7 +669,7 @@ extension CGFloat : _CVarArgPassedAsDouble, _CVarArgAligned {
     }
 }
 
-extension CGFloat : Codable {
+extension CGFloat {
     @_transparent
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
