@@ -9,6 +9,7 @@
 #import <GameController/GCInputNames.h>
 #import <GameController/GCControllerElements.h>
 #import <GameController/GCColor.h>
+#import <GameController/GCGamepads.h>
 #import <GameController/GCController.h>
 #import <GameController/GCKeyboard.h>
 #import <GameController/GCHaptics.h>

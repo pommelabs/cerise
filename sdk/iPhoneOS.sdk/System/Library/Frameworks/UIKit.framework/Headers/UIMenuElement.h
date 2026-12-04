@@ -1,6 +1,7 @@
 /* cerise: UIMenuElement. */
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKitDefines.h>
+#import <UIKit/UIAccessibility.h>
 NS_ASSUME_NONNULL_BEGIN
 @class UIImage;
 typedef NS_ENUM(NSInteger, UIMenuElementState) {
@@ -15,12 +16,18 @@ typedef NS_OPTIONS(NSUInteger, UIMenuElementAttributes) {
     UIMenuElementAttributesKeepsMenuPresented = 8,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
-@interface UIMenuElement : NSObject <NSCopying, NSSecureCoding>
+@interface UIMenuElement : NSObject <NSCopying, NSSecureCoding, UIAccessibilityIdentification>
 @property (nonatomic, readonly) NSString *title;
 @property (nonatomic, nullable, copy) NSString *subtitle;
 @property (nonatomic, nullable, readonly) UIImage *image;
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
+@end
+/* From Apple's public documentation of UIDeferredMenuElement. */
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(14.0))
+@interface UIDeferredMenuElement : UIMenuElement
++ (instancetype)elementWithProvider:(void (^)(void (^completion)(NSArray<UIMenuElement *> *elements)))elementProvider NS_SWIFT_NAME(init(_:));
++ (instancetype)elementWithUncachedProvider:(void (^)(void (^completion)(NSArray<UIMenuElement *> *elements)))elementProvider NS_SWIFT_NAME(uncached(_:)) API_AVAILABLE(ios(15.0));
 @end
 NS_ASSUME_NONNULL_END

@@ -24,5 +24,7 @@ exports:
                        _GCInputXboxPaddleTwo, _GCKeyboardDidConnectNotification,
                        _GCKeyboardDidDisconnectNotification ]
     objc-classes:    [ GCColor, GCController, GCControllerAxisInput, GCControllerButtonInput,
-                       GCControllerElement, GCDeviceLight, GCHaptics, GCKeyboard ]
+                       GCControllerDirectionPad, GCControllerElement, GCDeviceLight,
+                       GCExtendedGamepad, GCHaptics, GCKeyboard, GCMicroGamepad,
+                       GCPhysicalInputProfile ]
 ...

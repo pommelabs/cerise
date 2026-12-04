@@ -76,6 +76,108 @@ Classes:
   - Selector: 'hasDifferentColorAppearanceComparedToTraitCollection:'
     MethodKind: Instance
     SwiftName: hasDifferentColorAppearance(comparedTo:)
+- Name: UIImageSymbolConfiguration
+  SwiftName: UIImage.SymbolConfiguration
+- Name: UIImageConfiguration
+  SwiftName: UIImage.Configuration
+- Name: UIButtonConfiguration
+  SwiftName: UIButton.Configuration
+  Methods:
+  - Selector: plainButtonConfiguration
+    MethodKind: Class
+    SwiftName: plain()
+  - Selector: tintedButtonConfiguration
+    MethodKind: Class
+    SwiftName: tinted()
+  - Selector: grayButtonConfiguration
+    MethodKind: Class
+    SwiftName: gray()
+  - Selector: filledButtonConfiguration
+    MethodKind: Class
+    SwiftName: filled()
+  - Selector: borderlessButtonConfiguration
+    MethodKind: Class
+    SwiftName: borderless()
+  - Selector: borderedButtonConfiguration
+    MethodKind: Class
+    SwiftName: bordered()
+  - Selector: borderedTintedButtonConfiguration
+    MethodKind: Class
+    SwiftName: borderedTinted()
+  - Selector: borderedProminentButtonConfiguration
+    MethodKind: Class
+    SwiftName: borderedProminent()
+  - Selector: glassButtonConfiguration
+    MethodKind: Class
+    SwiftName: glass()
+  - Selector: clearGlassButtonConfiguration
+    MethodKind: Class
+    SwiftName: clearGlass()
+  - Selector: prominentGlassButtonConfiguration
+    MethodKind: Class
+    SwiftName: prominentGlass()
+  - Selector: prominentClearGlassButtonConfiguration
+    MethodKind: Class
+    SwiftName: prominentClearGlass()
+  - Selector: 'updatedConfigurationForButton:'
+    MethodKind: Instance
+    SwiftName: updated(for:)
+  Properties:
+  - Name: imageColorTransformer
+    PropertyKind: Instance
+    SwiftName: __imageColorTransformer
+  - Name: activityIndicatorColorTransformer
+    PropertyKind: Instance
+    SwiftName: __activityIndicatorColorTransformer
+  - Name: titleTextAttributesTransformer
+    PropertyKind: Instance
+    SwiftName: __titleTextAttributesTransformer
+  - Name: subtitleTextAttributesTransformer
+    PropertyKind: Instance
+    SwiftName: __subtitleTextAttributesTransformer
+  - Name: indicatorColorTransformer
+    PropertyKind: Instance
+    SwiftName: __indicatorColorTransformer
+- Name: UIBackgroundConfiguration
+  Properties:
+  - Name: backgroundColorTransformer
+    PropertyKind: Instance
+    SwiftName: __backgroundColorTransformer
+  - Name: strokeColorTransformer
+    PropertyKind: Instance
+    SwiftName: __strokeColorTransformer
+- Name: UIListContentTextProperties
+  Properties:
+  - Name: colorTransformer
+    PropertyKind: Instance
+    SwiftName: __colorTransformer
+- Name: UIListContentImageProperties
+  Properties:
+  - Name: tintColorTransformer
+    PropertyKind: Instance
+    SwiftName: __tintColorTransformer
+- Name: UISliderTrackConfiguration
+  SwiftName: UISlider.TrackConfiguration
+  Methods:
+  - Selector: 'configurationWithNumberOfTicks:'
+    MethodKind: Class
+    SwiftName: init(numberOfTicks:)
+  - Selector: 'configurationWithTicks:'
+    MethodKind: Class
+    SwiftName: init(ticks:)
+- Name: UISliderTick
+  SwiftName: UISlider.TrackConfiguration.Tick
+  Methods:
+  - Selector: 'tickWithPosition:title:image:'
+    MethodKind: Class
+    SwiftName: init(position:title:image:)
+- Name: UITabBarControllerSidebar
+  SwiftName: UITabBarController.Sidebar
+- Name: UIContextMenuInteraction
+  Methods:
+  - Selector: 'updateVisibleMenuWithBlock:'
+    MethodKind: Instance
+    SwiftName: updateVisibleMenu(_:)
 Tags:
 - Name: NSLayoutRelation
   SwiftName: NSLayoutConstraint.Relation
@@ -315,6 +417,20 @@ Tags:
   SwiftName: UIWebView.PaginationMode
 - Name: UIWebPaginationBreakingMode
   SwiftName: UIWebView.PaginationBreakingMode
+- Name: UIButtonConfigurationSize
+  SwiftName: UIButton.Configuration.Size
+- Name: UIButtonConfigurationTitleAlignment
+  SwiftName: UIButton.Configuration.TitleAlignment
+- Name: UIButtonConfigurationCornerStyle
+  SwiftName: UIButton.Configuration.CornerStyle
+- Name: UIButtonConfigurationMacIdiomStyle
+  SwiftName: UIButton.Configuration.MacIdiomStyle
+- Name: UIButtonConfigurationIndicator
+  SwiftName: UIButton.Configuration.Indicator
+- Name: UITabBarControllerSidebarLayout
+  SwiftName: UITabBarController.Sidebar.Layout
+- Name: UITabBarControllerSidebarPlacement
+  SwiftName: UITabBarController.Sidebar.Placement
 Typedefs:
 - Name: NSTextEffectStyle
   SwiftName: NSAttributedString.TextEffectStyle
@@ -352,6 +468,12 @@ Typedefs:
   SwiftName: UIActivityViewController.CompletionWithItemsHandler
 - Name: UIActivityViewControllerCompletionHandler
   SwiftName: UIActivityViewController.CompletionHandler
+- Name: UIButtonConfigurationUpdateHandler
+  SwiftName: UIButton.ConfigurationUpdateHandler
+- Name: UIConfigurationColorTransformer
+  SwiftName: __UIConfigurationColorTransformerBlock
+- Name: UIConfigurationTextAttributesTransformer
+  SwiftName: __UIConfigurationTextAttributesTransformerBlock
 Globals:
 - Name: UIApplicationDidEnterBackgroundNotification
   SwiftName: UIApplication.didEnterBackgroundNotification
@@ -581,6 +703,20 @@ Globals:
   SwiftName: toggleButton
 - Name: UIAccessibilityTraitSupportsZoom
   SwiftName: supportsZoom
+- Name: UIAccessibilityScreenChangedNotification
+  SwiftName: screenChanged
+- Name: UIAccessibilityLayoutChangedNotification
+  SwiftName: layoutChanged
+- Name: UIAccessibilityAnnouncementNotification
+  SwiftName: announcement
+- Name: UIAccessibilityPageScrolledNotification
+  SwiftName: pageScrolled
+- Name: UIConfigurationColorTransformerGrayscale
+  SwiftName: __UIConfigurationColorTransformerGrayscale
+- Name: UIConfigurationColorTransformerPreferredTint
+  SwiftName: __UIConfigurationColorTransformerPreferredTint
+- Name: UIConfigurationColorTransformerMonochromeTint
+  SwiftName: __UIConfigurationColorTransformerMonochromeTint
 Enumerators:
 - Name: UIControlStateNormal
   SwiftName: normal
@@ -618,3 +754,8 @@ Protocols:
   - Selector: 'animationEnded:'
     MethodKind: Instance
     SwiftName: animationEnded(_:)
+- Name: UIAppearance
+  Methods:
+  - Selector: 'appearanceWhenContainedInInstancesOfClasses:'
+    MethodKind: Class
+    SwiftName: appearance(whenContainedInInstancesOf:)

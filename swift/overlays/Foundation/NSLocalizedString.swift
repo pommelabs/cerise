@@ -14,3 +14,18 @@ public func NSLocalizedString(
 ) -> String {
   return bundle.localizedString(forKey: key, value: value, table: tableName)
 }
+
+// Foundation makes the Darwin module's Swift API (such as tgmath's Float
+// overloads of round, pow and log) visible to code that imports it, as on
+// iOS.
+@_exported import Darwin
+
+// From Apple's public documentation of NSLocking.withLock(_:).
+extension NSLocking {
+  /// Runs the closure while holding the lock.
+  public func withLock<R>(_ body: () throws -> R) rethrows -> R {
+    self.lock()
+    defer { self.unlock() }
+    return try body()
+  }
+}
