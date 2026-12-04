@@ -9,7 +9,7 @@ import _StringProcessing
 import _SwiftConcurrencyShims
 @available(iOS 8.0, *)
 @_originallyDefinedIn(module: "CoreGraphics", iOS 14.0)
-@frozen public struct CGFloat : Swift::Sendable {
+@frozen public struct CGFloat : Swift::Sendable, Swift::SignedNumeric, Swift::BinaryFloatingPoint, Swift::CustomReflectable, Swift::CustomStringConvertible, Swift::Hashable, Swift::Strideable, Swift::_CVarArgPassedAsDouble, Swift::_CVarArgAligned, Swift::Codable {
   public typealias NativeType = Swift::Double
   @_transparent public init() {
         self.native = 0.0
@@ -54,20 +54,26 @@ import _SwiftConcurrencyShims
         self.native = NativeType(value)
     }
   public var native: CoreFoundation::CGFloat.CoreFoundation::NativeType
+  @available(iOS 8.0, *)
+  public typealias FloatLiteralType = CoreFoundation::CGFloat.CoreFoundation::NativeType
+  @available(iOS 8.0, *)
+  public typealias IntegerLiteralType = Swift::Int
+  @available(iOS 8.0, *)
+  public typealias Magnitude = CoreFoundation::CGFloat
+  @available(iOS 8.0, *)
+  public typealias RawExponent = Swift::UInt
+  @available(iOS 8.0, *)
+  public typealias Stride = CoreFoundation::CGFloat
 }
-extension CoreFoundation::CGFloat : Swift::SignedNumeric {
+extension CoreFoundation::CGFloat {
   public init?<T>(exactly source: T) where T : Swift::BinaryInteger
   @_transparent public var magnitude: CoreFoundation::CGFloat {
     @_transparent get {
         return CGFloat(Swift.abs(native))
     }
   }
-  @available(iOS 8.0, *)
-  public typealias IntegerLiteralType = Swift::Int
-  @available(iOS 8.0, *)
-  public typealias Magnitude = CoreFoundation::CGFloat
 }
-extension CoreFoundation::CGFloat : Swift::BinaryFloatingPoint {
+extension CoreFoundation::CGFloat {
   public typealias RawSignificand = Swift::UInt
   public typealias Exponent = Swift::Int
   @_transparent public static var exponentBitCount: Swift::Int {
@@ -279,10 +285,6 @@ extension CoreFoundation::CGFloat : Swift::BinaryFloatingPoint {
   @_transparent public init(integerLiteral value: Swift::Int) {
         native = NativeType(value)
     }
-  @available(iOS 8.0, *)
-  public typealias FloatLiteralType = CoreFoundation::CGFloat.CoreFoundation::NativeType
-  @available(iOS 8.0, *)
-  public typealias RawExponent = Swift::UInt
 }
 extension CoreFoundation::CGFloat {
   @available(*, unavailable, renamed: "leastNormalMagnitude")
@@ -296,17 +298,17 @@ extension CoreFoundation::CGFloat {
   @available(*, unavailable, message: "Please use the `abs(_:)` free function")
   public static func abs(_ x: CoreFoundation::CGFloat) -> CoreFoundation::CGFloat
 }
-extension CoreFoundation::CGFloat : Swift::CustomReflectable {
+extension CoreFoundation::CGFloat {
   public var customMirror: Swift::Mirror {
     get
   }
 }
-extension CoreFoundation::CGFloat : Swift::CustomStringConvertible {
+extension CoreFoundation::CGFloat {
   public var description: Swift::String {
     get
   }
 }
-extension CoreFoundation::CGFloat : Swift::Hashable {
+extension CoreFoundation::CGFloat {
   @_transparent public var hashValue: Swift::Int {
     @_transparent get {
         return native.hashValue
@@ -401,17 +403,15 @@ extension CoreFoundation::CGFloat {
         return lhs
     }
 }
-extension CoreFoundation::CGFloat : Swift::Strideable {
+extension CoreFoundation::CGFloat {
   @_transparent public func distance(to other: CoreFoundation::CGFloat) -> CoreFoundation::CGFloat {
         return CGFloat(other.native - self.native)
     }
   @_transparent public func advanced(by amount: CoreFoundation::CGFloat) -> CoreFoundation::CGFloat {
         return CGFloat(self.native + amount.native)
     }
-  @available(iOS 8.0, *)
-  public typealias Stride = CoreFoundation::CGFloat
 }
-extension CoreFoundation::CGFloat : Swift::_CVarArgPassedAsDouble, Swift::_CVarArgAligned {
+extension CoreFoundation::CGFloat {
   @_transparent public var _cVarArgEncoding: [Swift::Int] {
     @_transparent get {
         return native._cVarArgEncoding
@@ -423,7 +423,7 @@ extension CoreFoundation::CGFloat : Swift::_CVarArgPassedAsDouble, Swift::_CVarA
     }
   }
 }
-extension CoreFoundation::CGFloat : Swift::Codable {
+extension CoreFoundation::CGFloat {
   @_transparent public init(from decoder: any Swift::Decoder) throws {
         let container = try decoder.singleValueContainer()
         do {
