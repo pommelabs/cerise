@@ -46,7 +46,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(14.0))
 @property (nonatomic) UICellConfigurationDragState cellDragState;
 @property (nonatomic) UICellConfigurationDropState cellDropState;
 @end
-typedef UIColor * _Nonnull (^UIConfigurationColorTransformer)(UIColor *color) NS_SWIFT_NAME(UIConfigurationColorTransformer.Transformer);
+typedef UIColor * _Nonnull (^UIConfigurationColorTransformer)(UIColor *color);
 UIKIT_EXTERN const UIConfigurationColorTransformer UIConfigurationColorTransformerGrayscale API_AVAILABLE(ios(14.0));
 UIKIT_EXTERN const UIConfigurationColorTransformer UIConfigurationColorTransformerPreferredTint API_AVAILABLE(ios(14.0));
 UIKIT_EXTERN const UIConfigurationColorTransformer UIConfigurationColorTransformerMonochromeTint API_AVAILABLE(ios(14.0));

@@ -61,3 +61,40 @@ extension UILayoutPriority {
     return UILayoutPriority(rawValue: lhs.rawValue - rhs)
   }
 }
+
+// From Apple's public documentation of UIButton.init(configuration:primaryAction:),
+// UISlider.TrackConfiguration and UITabBarController.Sidebar.Delegate.
+extension UIButton {
+  public convenience init(configuration: UIButton.Configuration) {
+    self.init(configuration: configuration, primaryAction: nil)
+  }
+}
+
+@available(iOS 26.0, *)
+extension UISlider.TrackConfiguration {
+  public convenience init(
+    allowsTickValuesOnly: Bool = true,
+    neutralValue: Float = 0,
+    minimumEnabledValue: Float = 0,
+    maximumEnabledValue: Float = 1,
+    ticks: [UISlider.TrackConfiguration.Tick] = []
+  ) {
+    self.init(ticks: ticks)
+    self.allowsTickValuesOnly = allowsTickValuesOnly
+    self.neutralValue = neutralValue
+    self.minimumEnabledValue = minimumEnabledValue
+    self.maximumEnabledValue = maximumEnabledValue
+  }
+}
+
+@available(iOS 26.0, *)
+extension UISlider.TrackConfiguration.Tick {
+  public convenience init(position: Float) {
+    self.init(position: position, title: nil, image: nil)
+  }
+}
+
+@available(iOS 18.0, *)
+extension UITabBarController.Sidebar {
+  public typealias Delegate = UITabBarControllerSidebarDelegate
+}

@@ -3,7 +3,26 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <UIKit/UIControl.h>
 NS_ASSUME_NONNULL_BEGIN
-@class UIImageView, UIImage, UIColor;
+@class UIImageView, UIImage, UIColor, UISliderTick;
+/* From Apple's public documentation of UISliderTick and
+   UISliderTrackConfiguration (iOS 26). */
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(26.0))
+@interface UISliderTrackConfiguration : NSObject <NSCopying, NSCoding>
++ (instancetype)configurationWithNumberOfTicks:(NSInteger)ticks;
++ (instancetype)configurationWithTicks:(NSArray<UISliderTick *> *)ticks;
+@property (nonatomic) BOOL allowsTickValuesOnly;
+@property (nonatomic) float neutralValue;
+@property (nonatomic) float minimumEnabledValue;
+@property (nonatomic) float maximumEnabledValue;
+@property (nonatomic, copy, readonly) NSArray<UISliderTick *> *ticks;
+@end
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(26.0))
+@interface UISliderTick : NSObject <NSCopying, NSCoding>
++ (instancetype)tickWithPosition:(float)position title:(nullable NSString *)title image:(nullable UIImage *)image;
+@property (nonatomic, readonly) float position;
+@property (nonatomic, copy, nullable) NSString *title;
+@property (nonatomic, copy, nullable) UIImage *image;
+@end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UISlider : UIControl <NSCoding>
 @property (nonatomic) float value;
@@ -29,5 +48,6 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (CGRect)maximumValueImageRectForBounds:(CGRect)bounds;
 - (CGRect)trackRectForBounds:(CGRect)bounds;
 - (CGRect)thumbRectForBounds:(CGRect)bounds trackRect:(CGRect)rect value:(float)value;
+@property (nonatomic, copy, nullable) UISliderTrackConfiguration *trackConfiguration API_AVAILABLE(ios(26.0));
 @end
 NS_ASSUME_NONNULL_END

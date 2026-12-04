@@ -76,5 +76,6 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readwrite, copy, nullable) UINavigationBarAppearance *scrollEdgeAppearance;
 @property (nonatomic, readwrite, copy, nullable) UINavigationBarAppearance *compactScrollEdgeAppearance;
 @property (nonatomic, readwrite, copy, nullable) UIBarMinimization *navigationBarMinimization API_AVAILABLE(ios(27.0));
+@property (nonatomic, strong, nullable) UIDeferredMenuElement *additionalOverflowItems API_AVAILABLE(ios(16.0));
 @end
 NS_ASSUME_NONNULL_END

@@ -10,6 +10,153 @@ import UniformTypeIdentifiers
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
+public enum UIAccessibility {
+  public typealias Notification = UIKit::UIAccessibilityNotifications
+  public static func post(notification: UIKit::UIAccessibility.UIKit::Notification, argument: Any?)
+  public static func convertToScreenCoordinates(_ rect: CoreFoundation::CGRect, in view: UIKit::UIView) -> CoreFoundation::CGRect
+  public static var isVoiceOverRunning: Swift::Bool {
+    get
+  }
+  public static var isMonoAudioEnabled: Swift::Bool {
+    get
+  }
+  public static var isClosedCaptioningEnabled: Swift::Bool {
+    get
+  }
+  public static var isInvertColorsEnabled: Swift::Bool {
+    get
+  }
+  public static var isGuidedAccessEnabled: Swift::Bool {
+    get
+  }
+  public static var isBoldTextEnabled: Swift::Bool {
+    get
+  }
+  public static var buttonShapesEnabled: Swift::Bool {
+    get
+  }
+  public static var isGrayscaleEnabled: Swift::Bool {
+    get
+  }
+  public static var isReduceTransparencyEnabled: Swift::Bool {
+    get
+  }
+  public static var isReduceMotionEnabled: Swift::Bool {
+    get
+  }
+  public static var prefersCrossFadeTransitions: Swift::Bool {
+    get
+  }
+  public static var isVideoAutoplayEnabled: Swift::Bool {
+    get
+  }
+  public static var isDarkerSystemColorsEnabled: Swift::Bool {
+    get
+  }
+  public static var isSwitchControlRunning: Swift::Bool {
+    get
+  }
+  public static var isSpeakSelectionEnabled: Swift::Bool {
+    get
+  }
+  public static var isSpeakScreenEnabled: Swift::Bool {
+    get
+  }
+  public static var isShakeToUndoEnabled: Swift::Bool {
+    get
+  }
+  public static var isOnOffSwitchLabelsEnabled: Swift::Bool {
+    get
+  }
+  public static let voiceOverStatusDidChangeNotification: Foundation::NSNotification.Foundation::Name
+  public static let invertColorsStatusDidChangeNotification: Foundation::NSNotification.Foundation::Name
+  public static let boldTextStatusDidChangeNotification: Foundation::NSNotification.Foundation::Name
+  public static let grayscaleStatusDidChangeNotification: Foundation::NSNotification.Foundation::Name
+  public static let reduceTransparencyStatusDidChangeNotification: Foundation::NSNotification.Foundation::Name
+  public static let reduceMotionStatusDidChangeNotification: Foundation::NSNotification.Foundation::Name
+  public static let prefersCrossFadeTransitionsStatusDidChange: Foundation::NSNotification.Foundation::Name
+  public static let darkerSystemColorsStatusDidChangeNotification: Foundation::NSNotification.Foundation::Name
+  public static let announcementDidFinishNotification: Foundation::NSNotification.Foundation::Name
+}
+public struct UIConfigurationColorTransformer {
+  public let transform: (UIKit::UIColor) -> UIKit::UIColor
+  public init(_ transform: @escaping (UIKit::UIColor) -> UIKit::UIColor)
+  public func callAsFunction(_ input: UIKit::UIColor) -> UIKit::UIColor
+  public static let grayscale: UIKit::UIConfigurationColorTransformer
+  public static let preferredTint: UIKit::UIConfigurationColorTransformer
+  public static let monochromeTint: UIKit::UIConfigurationColorTransformer
+}
+public struct UIConfigurationTextAttributesTransformer {
+  public let transform: (Foundation::AttributeContainer) -> Foundation::AttributeContainer
+  public init(_ transform: @escaping (Foundation::AttributeContainer) -> Foundation::AttributeContainer)
+  public func callAsFunction(_ input: Foundation::AttributeContainer) -> Foundation::AttributeContainer
+}
+extension Foundation::AttributeContainer {
+  public var font: UIKit::UIFont? {
+    get
+    set
+  }
+  public var foregroundColor: UIKit::UIColor? {
+    get
+    set
+  }
+  public var backgroundColor: UIKit::UIColor? {
+    get
+    set
+  }
+  public var paragraphStyle: UIKit::NSParagraphStyle? {
+    get
+    set
+  }
+  public var kern: CoreFoundation::CGFloat? {
+    get
+    set
+  }
+}
+extension UIKit::UIButton.UIKit::Configuration {
+  @_Concurrency::MainActor @preconcurrency public var imageColorTransformer: UIKit::UIConfigurationColorTransformer? {
+    get
+    set
+  }
+  @_Concurrency::MainActor @preconcurrency public var activityIndicatorColorTransformer: UIKit::UIConfigurationColorTransformer? {
+    get
+    set
+  }
+  @_Concurrency::MainActor @preconcurrency public var indicatorColorTransformer: UIKit::UIConfigurationColorTransformer? {
+    get
+    set
+  }
+  @_Concurrency::MainActor @preconcurrency public var titleTextAttributesTransformer: UIKit::UIConfigurationTextAttributesTransformer? {
+    get
+    set
+  }
+  @_Concurrency::MainActor @preconcurrency public var subtitleTextAttributesTransformer: UIKit::UIConfigurationTextAttributesTransformer? {
+    get
+    set
+  }
+}
+extension UIKit::UIBackgroundConfiguration {
+  @_Concurrency::MainActor @preconcurrency public var backgroundColorTransformer: UIKit::UIConfigurationColorTransformer? {
+    get
+    set
+  }
+  @_Concurrency::MainActor @preconcurrency public var strokeColorTransformer: UIKit::UIConfigurationColorTransformer? {
+    get
+    set
+  }
+}
+extension UIKit::UIListContentTextProperties {
+  @_Concurrency::MainActor @preconcurrency public var colorTransformer: UIKit::UIConfigurationColorTransformer? {
+    get
+    set
+  }
+}
+extension UIKit::UIListContentImageProperties {
+  @_Concurrency::MainActor @preconcurrency public var tintColorTransformer: UIKit::UIConfigurationColorTransformer? {
+    get
+    set
+  }
+}
 extension UIKit::UIImage {
   public func pngData() -> Foundation::Data?
   public func jpegData(compressionQuality: CoreFoundation::CGFloat) -> Foundation::Data?
@@ -33,6 +180,21 @@ extension UIKit::UIAccessibilityTraits : Swift::OptionSet {
 extension UIKit::UILayoutPriority {
   public static func + (lhs: UIKit::UILayoutPriority, rhs: Swift::Float) -> UIKit::UILayoutPriority
   public static func - (lhs: UIKit::UILayoutPriority, rhs: Swift::Float) -> UIKit::UILayoutPriority
+}
+extension UIKit::UIButton {
+  @_Concurrency::MainActor @preconcurrency convenience public init(configuration: UIKit::UIButton.UIKit::Configuration)
+}
+@available(iOS 26.0, *)
+extension UIKit::UISlider.UIKit::TrackConfiguration {
+  @_Concurrency::MainActor @preconcurrency convenience public init(allowsTickValuesOnly: Swift::Bool = true, neutralValue: Swift::Float = 0, minimumEnabledValue: Swift::Float = 0, maximumEnabledValue: Swift::Float = 1, ticks: [UIKit::UISlider.UIKit::TrackConfiguration.UIKit::Tick] = [])
+}
+@available(iOS 26.0, *)
+extension UIKit::UISlider.UIKit::TrackConfiguration.UIKit::Tick {
+  @_Concurrency::MainActor @preconcurrency convenience public init(position: Swift::Float)
+}
+@available(iOS 18.0, *)
+extension UIKit::UITabBarController.UIKit::Sidebar {
+  public typealias Delegate = UIKit::UITabBarControllerSidebarDelegate
 }
 @available(iOS 26.0, *)
 public struct UICornerRadius : Swift::Hashable, Swift::CustomStringConvertible, Swift::ExpressibleByFloatLiteral, Swift::ExpressibleByIntegerLiteral {

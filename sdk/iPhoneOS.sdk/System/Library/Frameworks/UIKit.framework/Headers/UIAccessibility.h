@@ -83,4 +83,5 @@ UIKIT_EXTERN BOOL UIAccessibilityIsSpeakSelectionEnabled(void);
 UIKIT_EXTERN BOOL UIAccessibilityIsSpeakScreenEnabled(void);
 UIKIT_EXTERN BOOL UIAccessibilityIsShakeToUndoEnabled(void);
 UIKIT_EXTERN BOOL UIAccessibilityIsOnOffSwitchLabelsEnabled(void);
+UIKIT_EXTERN CGRect UIAccessibilityConvertFrameToScreenCoordinates(CGRect rect, UIView *view);
 NS_ASSUME_NONNULL_END

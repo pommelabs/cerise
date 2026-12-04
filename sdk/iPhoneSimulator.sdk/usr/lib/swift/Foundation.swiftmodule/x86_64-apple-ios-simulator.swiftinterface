@@ -5,7 +5,7 @@
 @_exported import Combine
 import CoreFoundation
 import CoreGraphics
-import Darwin
+@_exported import Darwin
 import Dispatch
 @_exported import Foundation
 import ObjectiveC
@@ -13,6 +13,11 @@ import Swift
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
+public struct AttributeContainer {
+  public var _attributes: [Foundation::NSAttributedString.Foundation::Key : Any]
+  public init()
+  public init(_ dictionary: [Foundation::NSAttributedString.Foundation::Key : Any])
+}
 @usableFromInline
 internal func _cerisePlaceholder(_ function: Swift::StaticString = #function) -> Swift::Never
 extension Swift::String {
@@ -4797,6 +4802,9 @@ extension Foundation::NSEnumerator : Swift::Sequence {
   public typealias Iterator = Foundation::NSFastEnumerationIterator
 }
 public func NSLocalizedString(_ key: Swift::String, tableName: Swift::String? = nil, bundle: Foundation::Bundle = Bundle.main, value: Swift::String = "", comment: Swift::String) -> Swift::String
+extension Foundation::NSLocking {
+  public func withLock<R>(_ body: () throws -> R) rethrows -> R
+}
 extension Swift::Int8 : Swift::_ObjectiveCBridgeable {
   @available(swift, deprecated: 4, renamed: "init(truncating:)")
   public init(_ number: __shared Foundation::NSNumber)
