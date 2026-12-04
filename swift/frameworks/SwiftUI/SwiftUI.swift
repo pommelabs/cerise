@@ -248,30 +248,22 @@ public struct VStack<Content: View>: View {
 @available(iOS 13.0, *)
 @frozen
 public struct LocalizedStringKey: Equatable, ExpressibleByStringInterpolation {
-  @usableFromInline internal var key: String
-  @usableFromInline internal var hasFormatting: Bool = false
-  @usableFromInline internal var _arguments = _Arguments()
+  internal var key: String
+  internal var hasFormatting: Bool = false
+  internal var arguments: [Any] = []
 
-  /// An interpolated key's arguments; keys are equal when their arguments
-  /// read the same.
-  @usableFromInline
-  @frozen
-  internal struct _Arguments: Equatable {
-    @usableFromInline var values: [Any] = []
-    @usableFromInline init() {}
-    @usableFromInline static func == (a: _Arguments, b: _Arguments) -> Bool {
-      a.values.map { "\($0)" } == b.values.map { "\($0)" }
-    }
+  /// Keys are equal when their arguments read the same.
+  public static func == (a: LocalizedStringKey, b: LocalizedStringKey) -> Bool {
+    a.key == b.key && a.hasFormatting == b.hasFormatting
+      && a.arguments.map { "\($0)" } == b.arguments.map { "\($0)" }
   }
-
-  internal var arguments: [Any] { _arguments.values }
 
   public init(_ value: String) { self.key = value }
   public init(stringLiteral value: String) { self.key = value }
   public init(stringInterpolation: StringInterpolation) {
     self.key = stringInterpolation.key
     self.hasFormatting = !stringInterpolation.arguments.isEmpty
-    self._arguments.values = stringInterpolation.arguments
+    self.arguments = stringInterpolation.arguments
   }
 
   /// Builds a key and its arguments from an interpolated string literal.
