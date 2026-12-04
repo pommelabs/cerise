@@ -412,7 +412,11 @@ public struct Alignment : Swift::Equatable {
   }
 }
 @available(iOS 13.0, *)
-public struct LocalizedStringKey : Swift::Equatable, Swift::ExpressibleByStringInterpolation {
+@frozen public struct LocalizedStringKey : Swift::Equatable, Swift::ExpressibleByStringInterpolation {
+  internal var key: Swift::String
+  internal var hasFormatting: Swift::Bool = false
+  internal var arguments: [Any] = []
+  public static func == (a: SwiftUI::LocalizedStringKey, b: SwiftUI::LocalizedStringKey) -> Swift::Bool
   public init(_ value: Swift::String)
   public init(stringLiteral value: Swift::String)
   public init(stringInterpolation: SwiftUI::LocalizedStringKey.SwiftUI::StringInterpolation)
@@ -427,7 +431,6 @@ public struct LocalizedStringKey : Swift::Equatable, Swift::ExpressibleByStringI
     @available(iOS 13.0, *)
     public typealias StringLiteralType = Swift::String
   }
-  public static func == (a: SwiftUI::LocalizedStringKey, b: SwiftUI::LocalizedStringKey) -> Swift::Bool
   @available(iOS 13.0, *)
   public typealias ExtendedGraphemeClusterLiteralType = Swift::String
   @available(iOS 13.0, *)

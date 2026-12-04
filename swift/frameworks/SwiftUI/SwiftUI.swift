@@ -239,27 +239,31 @@ public struct VStack<Content: View>: View {
 // MARK: - Text
 
 /// A key for looking up a localized string, made from a string literal.
+///
+/// Frozen, with this layout (a String, a Bool, then one word for the
+/// arguments): an Xcode 27.2 build of VLC's MediaLibraryWidget passes a key to
+/// WidgetKit's configurationDisplayName(_:) by value in x0-x3 (the key's
+/// string, a flag, an arguments array). A resilient key is passed
+/// indirectly, which Apple's WidgetKit reads as a bad string.
 @available(iOS 13.0, *)
+@frozen
 public struct LocalizedStringKey: Equatable, ExpressibleByStringInterpolation {
   internal var key: String
-  internal var _arguments = _Arguments()
+  internal var hasFormatting: Bool = false
+  internal var arguments: [Any] = []
 
-  /// An interpolated key's arguments; keys are equal when their arguments
-  /// read the same.
-  internal struct _Arguments: Equatable {
-    var values: [Any] = []
-    static func == (a: _Arguments, b: _Arguments) -> Bool {
-      a.values.map { "\($0)" } == b.values.map { "\($0)" }
-    }
+  /// Keys are equal when their arguments read the same.
+  public static func == (a: LocalizedStringKey, b: LocalizedStringKey) -> Bool {
+    a.key == b.key && a.hasFormatting == b.hasFormatting
+      && a.arguments.map { "\($0)" } == b.arguments.map { "\($0)" }
   }
-
-  internal var arguments: [Any] { _arguments.values }
 
   public init(_ value: String) { self.key = value }
   public init(stringLiteral value: String) { self.key = value }
   public init(stringInterpolation: StringInterpolation) {
     self.key = stringInterpolation.key
-    self._arguments.values = stringInterpolation.arguments
+    self.hasFormatting = !stringInterpolation.arguments.isEmpty
+    self.arguments = stringInterpolation.arguments
   }
 
   /// Builds a key and its arguments from an interpolated string literal.
