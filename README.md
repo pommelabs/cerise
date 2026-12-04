@@ -84,6 +84,15 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
 - UniformTypeIdentifiers for Objective-C (`UTType`, its common types such
   as `UTTypeMovie`, and the document picker's `initForOpeningContentTypes:`),
   which VLC uses; Swift code keeps the overlay's `UTType` value type
+- what Godot's official iOS plugins and a Sign in with Apple plugin
+  (conformance's `hello-godot-plugins`) compile and link against: GameKit
+  (the local player, leaderboards and scores, achievements, the Game Center
+  view controller and access point), Objective-C StoreKit (product requests,
+  payments, the payment queue and transactions, receipt refresh, the review
+  prompt), Sign in with Apple in AuthenticationServices (the authorization
+  controller, Apple ID provider, request and credential, and the button),
+  AVFoundation's capture devices, discovery session and media types,
+  `UIImagePickerController`, and `NSNumberFormatter`'s formatter behaviour
 
 The surface grows as apps in `pommelabs/conformance` hit gaps.
 

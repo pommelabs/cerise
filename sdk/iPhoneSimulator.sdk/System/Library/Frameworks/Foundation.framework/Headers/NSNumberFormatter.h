@@ -23,7 +23,14 @@ typedef NS_ENUM(NSUInteger, NSNumberFormatterRoundingMode) {
     NSNumberFormatterRoundHalfDown = 5,
     NSNumberFormatterRoundHalfUp = 6,
 };
+typedef NS_ENUM(NSUInteger, NSNumberFormatterBehavior) {
+    NSNumberFormatterBehaviorDefault = 0,
+    NSNumberFormatterBehavior10_4 = 1040,
+};
 @interface NSNumberFormatter : NSFormatter
+@property NSNumberFormatterBehavior formatterBehavior;
++ (NSNumberFormatterBehavior)defaultFormatterBehavior;
++ (void)setDefaultFormatterBehavior:(NSNumberFormatterBehavior)behavior;
 @property NSFormattingContext formattingContext;
 - (nullable NSString *)stringFromNumber:(NSNumber *)number;
 - (nullable NSNumber *)numberFromString:(NSString *)string;

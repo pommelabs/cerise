@@ -6,6 +6,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_OPTIONS(NSUInteger, UNAuthorizationOptions) {
+  UNAuthorizationOptionNone = 0,
   UNAuthorizationOptionBadge = (1 << 0),
   UNAuthorizationOptionSound = (1 << 1),
   UNAuthorizationOptionAlert = (1 << 2),
