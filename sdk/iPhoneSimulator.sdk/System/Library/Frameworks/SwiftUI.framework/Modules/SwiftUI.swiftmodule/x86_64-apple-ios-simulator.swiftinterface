@@ -411,7 +411,22 @@ public struct Alignment : Swift::Equatable {
   }
 }
 @available(iOS 13.0, *)
-public struct LocalizedStringKey : Swift::Equatable, Swift::ExpressibleByStringInterpolation {
+@frozen public struct LocalizedStringKey : Swift::Equatable, Swift::ExpressibleByStringInterpolation {
+  @usableFromInline
+  internal var key: Swift::String
+  @usableFromInline
+  internal var hasFormatting: Swift::Bool = false
+  @usableFromInline
+  internal var _arguments: SwiftUI::LocalizedStringKey.SwiftUI::_Arguments = _Arguments()
+  @usableFromInline
+  @frozen internal struct _Arguments : Swift::Equatable {
+    @usableFromInline
+    internal var values: [Any] = []
+    @usableFromInline
+    internal init()
+    @usableFromInline
+    internal static func == (a: SwiftUI::LocalizedStringKey.SwiftUI::_Arguments, b: SwiftUI::LocalizedStringKey.SwiftUI::_Arguments) -> Swift::Bool
+  }
   public init(_ value: Swift::String)
   public init(stringLiteral value: Swift::String)
   public init(stringInterpolation: SwiftUI::LocalizedStringKey.SwiftUI::StringInterpolation)
