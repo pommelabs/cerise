@@ -1,13 +1,17 @@
 // Uses what Godot's iOS plugins and similar game plugins call: Game Center
 // (GameKit), in-app purchases (StoreKit), Sign in with Apple
 // (AuthenticationServices), camera and photo library permissions
-// (AVFoundation, Photos) and the image picker (UIKit).
+// (AVFoundation, Photos) and the image picker (UIKit); and what a game
+// engine's renderer and input use (Metal, MetalFX, GameController).
 #import <UIKit/UIKit.h>
 #import <GameKit/GameKit.h>
 #import <StoreKit/StoreKit.h>
 #import <AuthenticationServices/AuthenticationServices.h>
 #import <AVFoundation/AVFoundation.h>
 #import <Photos/Photos.h>
+#import <Metal/Metal.h>
+#import <MetalFX/MetalFX.h>
+#import <GameController/GameController.h>
 
 @interface GameServices : NSObject <GKGameCenterControllerDelegate, SKProductsRequestDelegate,
                                     SKPaymentTransactionObserver, ASAuthorizationControllerDelegate,
@@ -111,4 +115,24 @@
 
 GameServices *HelloGameServices(void) {
   return [[GameServices alloc] init];
+}
+
+// What a game engine's renderer and input code (Godot 4.6's, for one) use:
+// render pass attachments, vertex descriptors, MetalFX upscaling and the
+// Xbox controller profile.
+BOOL GameRendererSetUp(void) {
+  id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+  MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+  pass.depthAttachment.clearDepth = 1.0;
+  pass.stencilAttachment.clearStencil = 0;
+  MTLVertexDescriptor *vertices = [MTLVertexDescriptor vertexDescriptor];
+  [vertices reset];
+  MTLFXSpatialScalerDescriptor *spatial = [[MTLFXSpatialScalerDescriptor alloc] init];
+  spatial.inputWidth = 640;
+  spatial.outputWidth = 1280;
+  MTLFXTemporalScalerDescriptor *temporal = [[MTLFXTemporalScalerDescriptor alloc] init];
+  temporal.autoExposureEnabled = YES;
+  BOOL xbox = [GCController.controllers.firstObject.extendedGamepad isKindOfClass:[GCXboxGamepad class]];
+  return device && [MTLFXSpatialScalerDescriptor supportsDevice:device] &&
+         [MTLFXTemporalScalerDescriptor supportsDevice:device] && !xbox;
 }

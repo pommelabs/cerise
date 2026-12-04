@@ -32,7 +32,8 @@ build() { # sdk triple label
     -framework UserNotifications -framework CoreMedia -framework CoreVideo \
     -framework CoreMotion -framework Security -framework JavaScriptCore \
     -framework UniformTypeIdentifiers -framework CoreImage -framework GameKit -framework StoreKit \
-    -framework AuthenticationServices -framework AVFoundation -framework Photos
+    -framework AuthenticationServices -framework AVFoundation -framework Photos \
+    -framework Metal -framework MetalFX -framework GameController
   echo "ok: $3"
 }
 

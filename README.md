@@ -60,7 +60,10 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
   `CAMetalLayer` and `CAEAGLLayer`, CommonCrypto digests, extended
   attributes, `getifaddrs` and the Mach clock, and SwiftUI's
   `UIViewControllerRepresentable`, `UIApplicationDelegateAdaptor` and
-  `ignoresSafeArea`. Swift overlays cerise has no interface for yet
+  `ignoresSafeArea`. Godot 4.6 (which conformance's `hello-godot-plugins`
+  pins, for Godot's official iOS plugins) adds Metal's render pass
+  attachments and vertex descriptors, MetalFX's upscaler descriptors,
+  `GCXboxGamepad`, and SwiftUI's `scenePhase` and `onChange(of:perform:)`. Swift overlays cerise has no interface for yet
   (Metal, simd, ...) have stubs that export only their
   force-load symbol
 - the Swift overlays for Dispatch (`DispatchQueue` and the rest) and os

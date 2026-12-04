@@ -8,6 +8,8 @@
 // enum cases or initializers that build doesn't import is @frozen here, with
 // inlinable initializers. Bodies are cerise's own (Graph.swift, Layout.swift).
 
+import os
+
 // MARK: - Stacks
 
 /// A view that arranges its children in a horizontal line.
@@ -211,6 +213,25 @@ public struct Environment<Value>: DynamicProperty {
   }
 
   public var wrappedValue: Value { (values ?? EnvironmentValues())[keyPath: keyPath] }
+
+  /// Where an environment property's value comes from: a key path into the
+  /// environment, or a value already read. Godot's prebuilt engine refers
+  /// to this type.
+  @usableFromInline
+  internal enum Content {
+    case keyPath(KeyPath<EnvironmentValues, Value>)
+    case value(Value)
+  }
+}
+
+/// Logs SwiftUI writes to.
+@available(iOS 14.0, *)
+@usableFromInline
+internal enum Log {
+  /// The log for misuse of the API found at run time, such as reading the
+  /// environment outside a view's body.
+  @usableFromInline
+  static var runtimeIssuesLog: OSLog { OSLog(subsystem: "SwiftUI", category: "runtime issues") }
 }
 
 // MARK: - Modifiers

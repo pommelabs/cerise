@@ -210,7 +210,7 @@ print(f"CoreFoundation: +{update(os.path.join(fw, 'CoreFoundation.framework', 'C
 FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("IOSurface", "c"),
               ("CoreServices", "c"), ("CoreVideo", "c"), ("CoreMedia", "c"),
               ("CoreText", "c"), ("AudioToolbox", "c"), ("Security", "c"), ("Foundation", "objective-c"),
-              ("Metal", "objective-c"), ("OpenGLES", "objective-c"), ("QuartzCore", "objective-c"),
+              ("Metal", "objective-c"), ("MetalFX", "objective-c"), ("OpenGLES", "objective-c"), ("QuartzCore", "objective-c"),
               ("Symbols", "objective-c"), ("UIKit", "objective-c"), ("AVFAudio", "objective-c"), ("AVFoundation", "objective-c"),
               ("CoreHaptics", "objective-c"), ("GameController", "objective-c"), ("JavaScriptCore", "c"),
               ("Photos", "objective-c"), ("QuickLook", "objective-c"), ("WebKit", "objective-c"), ("CoreSpotlight", "objective-c"),

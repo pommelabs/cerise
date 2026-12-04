@@ -1,0 +1,5 @@
+framework module MetalFX [system] {
+  umbrella header "MetalFX.h"
+  export *
+  module * { export * }
+}

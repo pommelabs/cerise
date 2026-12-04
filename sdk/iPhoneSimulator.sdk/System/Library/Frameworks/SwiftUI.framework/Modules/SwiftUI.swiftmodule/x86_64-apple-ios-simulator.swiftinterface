@@ -11,6 +11,7 @@ import Swift
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
+import os
 @available(iOS 13.0, *)
 @_Concurrency::MainActor @preconcurrency public struct HStack<Content> : SwiftUICore::View where Content : SwiftUICore::View {
   @_Concurrency::MainActor @preconcurrency public init(alignment: SwiftUI::VerticalAlignment = .center, spacing: CoreFoundation::CGFloat? = nil, @SwiftUICore::ViewBuilder content: () -> Content)
@@ -175,6 +176,19 @@ public struct ContainerBackgroundPlacement : Swift::Hashable, Swift::Sendable {
 @propertyWrapper public struct Environment<Value> : SwiftUICore::DynamicProperty {
   public init(_ keyPath: Swift::KeyPath<SwiftUI::EnvironmentValues, Value>)
   public var wrappedValue: Value {
+    get
+  }
+  @usableFromInline
+  internal enum Content {
+    case keyPath(Swift::KeyPath<SwiftUI::EnvironmentValues, Value>)
+    case value(Value)
+  }
+}
+@available(iOS 14.0, *)
+@usableFromInline
+internal enum Log {
+  @usableFromInline
+  internal static var runtimeIssuesLog: os::OSLog {
     get
   }
 }
@@ -960,6 +974,44 @@ extension Swift::Optional : SwiftUICore::View where Wrapped : SwiftUICore::View 
 public struct EnvironmentValues {
   public init()
 }
+@available(iOS 14.0, *)
+public enum ScenePhase : Swift::Comparable, Swift::Hashable, Swift::Sendable {
+  case background
+  case inactive
+  case active
+  public static func < (a: SwiftUI::ScenePhase, b: SwiftUI::ScenePhase) -> Swift::Bool
+  public static func == (a: SwiftUI::ScenePhase, b: SwiftUI::ScenePhase) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 14.0, *)
+extension SwiftUI::EnvironmentValues {
+  public var scenePhase: SwiftUI::ScenePhase {
+    get
+    set
+  }
+}
+@available(iOS 14.0, *)
+@frozen @_Concurrency::MainActor @preconcurrency public struct _ValueActionModifier<Value> : SwiftUI::ViewModifier where Value : Swift::Equatable {
+  @_Concurrency::MainActor @preconcurrency public var value: Value
+  @_Concurrency::MainActor @preconcurrency public var action: (Value) -> Swift::Void
+  @inlinable @_Concurrency::MainActor @preconcurrency public init(value: Value, action: @escaping (Value) -> Swift::Void) {
+    self.value = value
+    self.action = action
+  }
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public func body(content: SwiftUI::_ValueActionModifier<Value>.SwiftUI::Content) -> Swift::Never
+}
+@available(iOS 14.0, *)
+extension SwiftUICore::View {
+  @available(iOS, introduced: 14.0, deprecated: 17.0)
+  @inlinable nonisolated public func onChange<V>(of value: V, perform action: @escaping (_ newValue: V) -> Swift::Void) -> some SwiftUICore::View where V : Swift::Equatable {
+    modifier(_ValueActionModifier(value: value, action: action))
+  }
+  
+}
 @available(iOS 13.0, *)
 @frozen @_Concurrency::MainActor @preconcurrency public struct _EnvironmentKeyWritingModifier<Value> : SwiftUI::ViewModifier {
   @_Concurrency::MainActor @preconcurrency public var keyPath: Swift::WritableKeyPath<SwiftUI::EnvironmentValues, Value>
@@ -1198,6 +1250,8 @@ extension SwiftUI::UIApplicationDelegateAdaptor : Swift::Sendable {}
 extension SwiftUI::_FixedSizeLayout : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::_FixedSizeLayout : Swift::BitwiseCopyable {}
+@available(iOS 14.0, *)
+extension SwiftUI::_ValueActionModifier : Swift::Sendable {}
 @available(iOS 16.0, *)
 extension SwiftUI::_GeometryActionModifier : Swift::Sendable {}
 @available(iOS 13.0, *)

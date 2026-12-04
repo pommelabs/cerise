@@ -55,8 +55,24 @@ MTL_EXPORT API_AVAILABLE(ios(10.0))
 @property (readwrite, nonatomic) NSUInteger size;
 @end
 MTL_EXPORT API_AVAILABLE(ios(8.0))
+@interface MTLRenderPassAttachmentDescriptor : NSObject <NSCopying>
+@property (nonatomic) NSUInteger level;
+@property (nonatomic) NSUInteger slice;
+@property (nonatomic) NSUInteger depthPlane;
+@end
+MTL_EXPORT API_AVAILABLE(ios(8.0))
+@interface MTLRenderPassDepthAttachmentDescriptor : MTLRenderPassAttachmentDescriptor
+@property (nonatomic) double clearDepth;
+@end
+MTL_EXPORT API_AVAILABLE(ios(8.0))
+@interface MTLRenderPassStencilAttachmentDescriptor : MTLRenderPassAttachmentDescriptor
+@property (nonatomic) uint32_t clearStencil;
+@end
+MTL_EXPORT API_AVAILABLE(ios(8.0))
 @interface MTLRenderPassDescriptor : NSObject <NSCopying>
 + (MTLRenderPassDescriptor *)renderPassDescriptor;
+@property (copy, nonatomic, null_resettable) MTLRenderPassDepthAttachmentDescriptor *depthAttachment;
+@property (copy, nonatomic, null_resettable) MTLRenderPassStencilAttachmentDescriptor *stencilAttachment;
 @property (nonatomic) NSUInteger renderTargetWidth;
 @property (nonatomic) NSUInteger renderTargetHeight;
 @property (nonatomic) NSUInteger renderTargetArrayLength;
@@ -112,5 +128,10 @@ MTL_EXPORT API_AVAILABLE(ios(8.0))
 @property (readwrite, nonatomic) NSUInteger mipmapLevelCount;
 @property (readwrite, nonatomic) NSUInteger sampleCount;
 @property (readwrite, nonatomic) NSUInteger arrayLength;
+@end
+MTL_EXPORT API_AVAILABLE(ios(8.0))
+@interface MTLVertexDescriptor : NSObject <NSCopying>
++ (MTLVertexDescriptor *)vertexDescriptor;
+- (void)reset;
 @end
 NS_ASSUME_NONNULL_END

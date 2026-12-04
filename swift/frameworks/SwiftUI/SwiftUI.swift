@@ -1176,7 +1176,60 @@ public struct _AppearanceActionModifier: ViewModifier {
 @available(iOS 13.0, *)
 public struct EnvironmentValues {
   internal var objects: [ObjectIdentifier: AnyObject] = [:]
+  internal var _scenePhase: ScenePhase = .active
   public init() {}
+}
+
+/// The operational state of a scene: in the foreground and interactive,
+/// in the foreground but not taking events, or in the background.
+@available(iOS 14.0, *)
+public enum ScenePhase: Comparable, Hashable, Sendable {
+  /// The scene isn't visible.
+  case background
+  /// The scene is visible but doesn't receive events.
+  case inactive
+  /// The scene is in the foreground and interactive.
+  case active
+}
+
+@available(iOS 14.0, *)
+extension EnvironmentValues {
+  /// The phase of the scene that contains the view. cerise runs one scene,
+  /// which is active while the app runs.
+  public var scenePhase: ScenePhase {
+    get { _scenePhase }
+    set { _scenePhase = newValue }
+  }
+}
+
+/// A modifier that runs an action when a value changes.
+@available(iOS 14.0, *)
+@frozen
+public struct _ValueActionModifier<Value: Equatable>: ViewModifier {
+  public var value: Value
+  public var action: (Value) -> Void
+
+  @inlinable
+  public init(value: Value, action: @escaping (Value) -> Void) {
+    self.value = value
+    self.action = action
+  }
+
+  public typealias Body = Never
+  public func body(content: Content) -> Never { _unimplemented() }
+}
+
+@available(iOS 14.0, *)
+extension View {
+  /// Adds an action to perform when the given value changes, which receives
+  /// the new value.
+  @available(iOS, introduced: 14.0, deprecated: 17.0)
+  @inlinable
+  nonisolated public func onChange<V: Equatable>(
+    of value: V, perform action: @escaping (_ newValue: V) -> Void
+  ) -> some View {
+    modifier(_ValueActionModifier(value: value, action: action))
+  }
 }
 
 /// A modifier that writes a value into the environment.

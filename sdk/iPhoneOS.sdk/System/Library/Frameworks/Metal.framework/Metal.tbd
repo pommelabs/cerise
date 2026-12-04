@@ -23,7 +23,10 @@ exports:
                        MTLCaptureManager, MTLCommandBufferDescriptor, MTLCompileOptions,
                        MTLComputePipelineDescriptor, MTLCounterSampleBufferDescriptor,
                        MTLDepthStencilDescriptor, MTLFunctionConstantValues, MTLHeapDescriptor,
-                       MTLRenderPassDescriptor, MTLRenderPipelineDescriptor,
-                       MTLResidencySetDescriptor, MTLSamplerDescriptor, MTLSharedEventListener,
-                       MTLStageInputOutputDescriptor, MTLStencilDescriptor, MTLTextureDescriptor ]
+                       MTLRenderPassAttachmentDescriptor, MTLRenderPassDepthAttachmentDescriptor,
+                       MTLRenderPassDescriptor, MTLRenderPassStencilAttachmentDescriptor,
+                       MTLRenderPipelineDescriptor, MTLResidencySetDescriptor,
+                       MTLSamplerDescriptor, MTLSharedEventListener,
+                       MTLStageInputOutputDescriptor, MTLStencilDescriptor, MTLTextureDescriptor,
+                       MTLVertexDescriptor ]
 ...

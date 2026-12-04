@@ -26,5 +26,5 @@ exports:
     objc-classes:    [ GCColor, GCController, GCControllerAxisInput, GCControllerButtonInput,
                        GCControllerDirectionPad, GCControllerElement, GCDeviceLight,
                        GCExtendedGamepad, GCHaptics, GCKeyboard, GCMicroGamepad,
-                       GCPhysicalInputProfile ]
+                       GCPhysicalInputProfile, GCXboxGamepad ]
 ...

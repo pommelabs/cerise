@@ -57,4 +57,14 @@ API_AVAILABLE(ios(7.0))
 @property (nonatomic, readonly, nullable) GCControllerButtonInput *leftThumbstickButton API_AVAILABLE(ios(12.1));
 @property (nonatomic, readonly, nullable) GCControllerButtonInput *rightThumbstickButton API_AVAILABLE(ios(12.1));
 @end
+/* An Xbox wireless controller's extended gamepad profile, with its paddle
+   buttons and share button. */
+API_AVAILABLE(ios(14.0))
+@interface GCXboxGamepad : GCExtendedGamepad
+@property (nonatomic, readonly, nullable) GCControllerButtonInput *paddleButton1;
+@property (nonatomic, readonly, nullable) GCControllerButtonInput *paddleButton2;
+@property (nonatomic, readonly, nullable) GCControllerButtonInput *paddleButton3;
+@property (nonatomic, readonly, nullable) GCControllerButtonInput *paddleButton4;
+@property (nonatomic, readonly, nullable) GCControllerButtonInput *buttonShare API_AVAILABLE(ios(15.0));
+@end
 NS_ASSUME_NONNULL_END
