@@ -4,11 +4,18 @@
 NS_ASSUME_NONNULL_BEGIN
 @class UIGraphicsImageRendererContext;
 typedef void (^UIGraphicsImageDrawingActions)(UIGraphicsImageRendererContext *rendererContext);
+typedef NS_ENUM(NSInteger, UIGraphicsImageRendererFormatRange) {
+    UIGraphicsImageRendererFormatRangeUnspecified = -1,
+    UIGraphicsImageRendererFormatRangeAutomatic = 0,
+    UIGraphicsImageRendererFormatRangeExtended,
+    UIGraphicsImageRendererFormatRangeStandard,
+} API_AVAILABLE(ios(12.0));
 UIKIT_EXTERN
 @interface UIGraphicsImageRendererFormat : UIGraphicsRendererFormat
 @property (nonatomic) CGFloat scale;
 @property (nonatomic) BOOL opaque;
 @property (nonatomic) BOOL prefersExtendedRange;
+@property (nonatomic) UIGraphicsImageRendererFormatRange preferredRange API_AVAILABLE(ios(12.0));
 + (instancetype)formatForTraitCollection:(UITraitCollection *)traitCollection;
 @end
 UIKIT_EXTERN

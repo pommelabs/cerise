@@ -27,5 +27,27 @@ struct host_basic_info {
 } __attribute__((packed, aligned(4)));
 typedef struct host_basic_info host_basic_info_data_t;
 typedef struct host_basic_info *host_basic_info_t;
+/* HOST_VM_INFO: page counts, in pages of vm_page_size bytes. Field names
+   from the vm_statistics page of the Mach kernel interface documentation. */
+struct vm_statistics {
+    natural_t free_count;
+    natural_t active_count;
+    natural_t inactive_count;
+    natural_t wire_count;
+    natural_t zero_fill_count;
+    natural_t reactivations;
+    natural_t pageins;
+    natural_t pageouts;
+    natural_t faults;
+    natural_t cow_faults;
+    natural_t lookups;
+    natural_t hits;
+    natural_t purgeable_count;
+    natural_t purges;
+    natural_t speculative_count;
+};
+typedef struct vm_statistics *vm_statistics_t;
+typedef struct vm_statistics vm_statistics_data_t;
+#define HOST_VM_INFO_COUNT ((mach_msg_type_number_t)(sizeof(vm_statistics_data_t) / sizeof(integer_t)))
 #define HOST_BASIC_INFO_COUNT ((mach_msg_type_number_t)(sizeof(host_basic_info_data_t) / sizeof(integer_t)))
 #endif

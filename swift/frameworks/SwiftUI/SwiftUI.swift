@@ -1302,7 +1302,7 @@ public struct UIHostingControllerSizingOptions: OptionSet, Sendable {
   public static let preferredContentSize = UIHostingControllerSizingOptions(rawValue: 1 << 0)
   /// The controller's view tracks its content's ideal size in its
   /// intrinsic content size.
-  @available(iOS 16.4, *)
+  @available(iOS 16.0, *)
   public static var intrinsicContentSize: UIHostingControllerSizingOptions {
     UIHostingControllerSizingOptions(rawValue: 1 << 1)
   }

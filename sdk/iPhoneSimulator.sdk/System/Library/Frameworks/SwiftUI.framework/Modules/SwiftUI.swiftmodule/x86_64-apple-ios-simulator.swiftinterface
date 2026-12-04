@@ -12,6 +12,35 @@ import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
 @available(iOS 13.0, *)
+extension SwiftUICore::View {
+  nonisolated public func blur(radius: CoreFoundation::CGFloat, opaque: Swift::Bool = false) -> some SwiftUICore::View
+  
+  nonisolated public func grayscale(_ amount: Swift::Double) -> some SwiftUICore::View
+  
+  nonisolated public func shadow(color: SwiftUICore::Color = Color(.sRGBLinear, white: 0, opacity: 0.33), radius: CoreFoundation::CGFloat, x: CoreFoundation::CGFloat = 0, y: CoreFoundation::CGFloat = 0) -> some SwiftUICore::View
+  
+  nonisolated public func saturation(_ amount: Swift::Double) -> some SwiftUICore::View
+  
+  nonisolated public func contrast(_ amount: Swift::Double) -> some SwiftUICore::View
+  
+  nonisolated public func hueRotation(_ angle: SwiftUICore::Angle) -> some SwiftUICore::View
+  
+}
+@available(iOS 13.0, *)
+@propertyWrapper public struct ObservedObject<ObjectType> : SwiftUICore::DynamicProperty where ObjectType : Combine::ObservableObject {
+  @dynamicMemberLookup public struct Wrapper {
+    public subscript<Subject>(dynamicMember keyPath: Swift::ReferenceWritableKeyPath<ObjectType, Subject>) -> SwiftUI::Binding<Subject> {
+      get
+    }
+  }
+  public var wrappedValue: ObjectType
+  public init(initialValue: ObjectType)
+  public init(wrappedValue: ObjectType)
+  public var projectedValue: SwiftUI::ObservedObject<ObjectType>.SwiftUI::Wrapper {
+    get
+  }
+}
+@available(iOS 13.0, *)
 @_Concurrency::MainActor @preconcurrency public struct HStack<Content> : SwiftUICore::View where Content : SwiftUICore::View {
   @_Concurrency::MainActor @preconcurrency public init(alignment: SwiftUI::VerticalAlignment = .center, spacing: CoreFoundation::CGFloat? = nil, @SwiftUICore::ViewBuilder content: () -> Content)
   public typealias Body = Swift::Never
@@ -1023,7 +1052,7 @@ public struct UIHostingControllerSizingOptions : Swift::OptionSet, Swift::Sendab
   public let rawValue: Swift::Int
   public init(rawValue: Swift::Int)
   public static let preferredContentSize: SwiftUI::UIHostingControllerSizingOptions
-  @available(iOS 16.4, *)
+  @available(iOS 16.0, *)
   public static var intrinsicContentSize: SwiftUI::UIHostingControllerSizingOptions {
     get
   }
