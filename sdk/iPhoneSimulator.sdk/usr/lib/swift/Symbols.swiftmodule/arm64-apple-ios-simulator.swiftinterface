@@ -12,8 +12,7 @@ import _SwiftConcurrencyShims
 public protocol SymbolEffect : Swift::Hashable, Swift::Sendable {
 }
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
-public protocol ContentTransitionSymbolEffect {
-  var _contentTransition: Symbols::NSSymbolContentTransition { get }
+@_marker public protocol ContentTransitionSymbolEffect {
 }
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
 public struct SymbolEffectOptions : Swift::Hashable, @unchecked Swift::Sendable {
@@ -46,6 +45,7 @@ public struct SymbolEffectOptions : Swift::Hashable, @unchecked Swift::Sendable 
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
 public struct ReplaceSymbolEffect : Symbols::SymbolEffect, Symbols::ContentTransitionSymbolEffect, @unchecked Swift::Sendable {
   public let _contentTransition: Symbols::NSSymbolContentTransition
+  public init()
   public var downUp: Symbols::ReplaceSymbolEffect {
     get
   }
@@ -69,8 +69,8 @@ public struct ReplaceSymbolEffect : Symbols::SymbolEffect, Symbols::ContentTrans
 }
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
 extension Symbols::SymbolEffect where Self == Symbols::ReplaceSymbolEffect {
-  public static var replace: Symbols::ReplaceSymbolEffect {
-    get
+  @_alwaysEmitIntoClient public static var replace: Symbols::ReplaceSymbolEffect {
+    get { ReplaceSymbolEffect() }
   }
 }
 @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
@@ -85,7 +85,7 @@ public struct AutomaticContentTransition : Symbols::SymbolEffect, Symbols::Conte
 }
 @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
 extension Symbols::SymbolEffect where Self == Symbols::AutomaticContentTransition {
-  public static var automatic: Symbols::AutomaticContentTransition {
-    get
+  @_alwaysEmitIntoClient public static var automatic: Symbols::AutomaticContentTransition {
+    get { AutomaticContentTransition() }
   }
 }
