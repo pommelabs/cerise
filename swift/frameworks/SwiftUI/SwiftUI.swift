@@ -67,6 +67,7 @@ extension Never: View {
 
 /// A view that shows nothing.
 @available(iOS 13.0, *)
+@frozen
 public struct EmptyView: View {
   nonisolated public init() {}
   public typealias Body = Never
@@ -177,7 +178,10 @@ public enum Edge: Int8, CaseIterable, Hashable, Sendable {
 }
 
 /// How views line up horizontally.
+///
+/// Frozen. One word: an Xcode 27.2 build of VLC's widget gets a HorizontalAlignment back in x0 and passes it in one register (VStack.init(alignment:spacing:content:)).
 @available(iOS 13.0, *)
+@frozen
 public struct HorizontalAlignment: Equatable {
   internal let key: Int
   public static let leading = HorizontalAlignment(key: 0)
@@ -186,7 +190,10 @@ public struct HorizontalAlignment: Equatable {
 }
 
 /// How views line up vertically.
+///
+/// Frozen. One word, like HorizontalAlignment.
 @available(iOS 13.0, *)
+@frozen
 public struct VerticalAlignment: Equatable {
   internal let key: Int
   public static let top = VerticalAlignment(key: 0)
@@ -195,7 +202,10 @@ public struct VerticalAlignment: Equatable {
 }
 
 /// How views line up in both directions.
+///
+/// Frozen. Two words, horizontal then vertical: an Xcode 27.2 build of VLC's widget passes an Alignment in two registers (x0,x1 to ZStack.init(alignment:content:), x1,x2 to containerBackground(for:alignment:content:)).
 @available(iOS 13.0, *)
+@frozen
 public struct Alignment: Equatable {
   public var horizontal: HorizontalAlignment
   public var vertical: VerticalAlignment

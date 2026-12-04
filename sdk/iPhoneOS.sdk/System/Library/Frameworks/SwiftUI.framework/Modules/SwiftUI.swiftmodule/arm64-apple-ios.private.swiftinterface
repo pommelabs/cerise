@@ -293,7 +293,7 @@ extension Swift::Never : SwiftUICore::View {
   }
 }
 @available(iOS 13.0, *)
-@_Concurrency::MainActor @preconcurrency public struct EmptyView : SwiftUICore::View {
+@frozen @_Concurrency::MainActor @preconcurrency public struct EmptyView : SwiftUICore::View {
   nonisolated public init()
   public typealias Body = Swift::Never
   @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
@@ -374,21 +374,23 @@ public enum Edge : Swift::Int8, Swift::CaseIterable, Swift::Hashable, Swift::Sen
   }
 }
 @available(iOS 13.0, *)
-public struct HorizontalAlignment : Swift::Equatable {
+@frozen public struct HorizontalAlignment : Swift::Equatable {
+  internal let key: Swift::Int
   public static let leading: SwiftUI::HorizontalAlignment
   public static let center: SwiftUI::HorizontalAlignment
   public static let trailing: SwiftUI::HorizontalAlignment
   public static func == (a: SwiftUI::HorizontalAlignment, b: SwiftUI::HorizontalAlignment) -> Swift::Bool
 }
 @available(iOS 13.0, *)
-public struct VerticalAlignment : Swift::Equatable {
+@frozen public struct VerticalAlignment : Swift::Equatable {
+  internal let key: Swift::Int
   public static let top: SwiftUI::VerticalAlignment
   public static let center: SwiftUI::VerticalAlignment
   public static let bottom: SwiftUI::VerticalAlignment
   public static func == (a: SwiftUI::VerticalAlignment, b: SwiftUI::VerticalAlignment) -> Swift::Bool
 }
 @available(iOS 13.0, *)
-public struct Alignment : Swift::Equatable {
+@frozen public struct Alignment : Swift::Equatable {
   public var horizontal: SwiftUI::HorizontalAlignment
   public var vertical: SwiftUI::VerticalAlignment
   public init(horizontal: SwiftUI::HorizontalAlignment, vertical: SwiftUI::VerticalAlignment)
@@ -1178,6 +1180,8 @@ extension Swift::Never : SwiftUI::WidgetConfiguration {
 @available(iOS 13.0, *)
 extension SwiftUI::EmptyView : Swift::Sendable {}
 @available(iOS 13.0, *)
+extension SwiftUI::EmptyView : Swift::BitwiseCopyable {}
+@available(iOS 13.0, *)
 extension SwiftUI::TupleView : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::VStack : Swift::Sendable {}
@@ -1215,6 +1219,18 @@ extension SwiftUI::TextAlignment : Swift::BitwiseCopyable {}
 extension SwiftUI::FillStyle : Swift::BitwiseCopyable {}
 @available(iOS 13.0, *)
 extension SwiftUI::Edge : Swift::RawRepresentable {}
+@available(iOS 13.0, *)
+extension SwiftUI::HorizontalAlignment : Swift::BitwiseCopyable {}
+@available(iOS 13.0, *)
+extension SwiftUI::HorizontalAlignment : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::VerticalAlignment : Swift::BitwiseCopyable {}
+@available(iOS 13.0, *)
+extension SwiftUI::VerticalAlignment : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::Alignment : Swift::BitwiseCopyable {}
+@available(iOS 13.0, *)
+extension SwiftUI::Alignment : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::Font.SwiftUI::Weight : Swift::BitwiseCopyable {}
 @available(iOS 13.0, *)
