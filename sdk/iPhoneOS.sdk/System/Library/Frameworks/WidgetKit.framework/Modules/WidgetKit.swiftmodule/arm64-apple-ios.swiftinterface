@@ -29,18 +29,27 @@ public enum WidgetFamily : Swift::Int, Swift::CustomStringConvertible, Swift::Se
     get
   }
 }
-@_hasMissingDesignatedInitializers final public class WidgetCenter : @unchecked Swift::Sendable {
-  public struct WidgetInfo : Swift::Sendable, Swift::CustomDebugStringConvertible {
-    public let kind: Swift::String
-    public let family: WidgetKit::WidgetFamily
-    public var debugDescription: Swift::String {
-      get
-    }
+public struct WidgetInfo : Swift::Sendable, Swift::CustomDebugStringConvertible, Swift::Hashable, Swift::Identifiable {
+  public let kind: Swift::String
+  public let family: WidgetKit::WidgetFamily
+  public var id: WidgetKit::WidgetInfo {
+    get
   }
+  public var debugDescription: Swift::String {
+    get
+  }
+  public static func == (a: WidgetKit::WidgetInfo, b: WidgetKit::WidgetInfo) -> Swift::Bool
+  public typealias ID = WidgetKit::WidgetInfo
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@_hasMissingDesignatedInitializers final public class WidgetCenter : @unchecked Swift::Sendable {
   public static let shared: WidgetKit::WidgetCenter
-  final public func getCurrentConfigurations(_ completion: @escaping @Sendable (Swift::Result<[WidgetKit::WidgetCenter.WidgetKit::WidgetInfo], any Swift::Error>) -> Swift::Void)
+  final public func getCurrentConfigurations(_ completion: @escaping @Sendable (Swift::Result<[WidgetKit::WidgetInfo], any Swift::Error>) -> Swift::Void)
   @available(iOS 13.0, *)
-  final public func currentConfigurations() async throws -> [WidgetKit::WidgetCenter.WidgetKit::WidgetInfo]
+  final public func currentConfigurations() async throws -> [WidgetKit::WidgetInfo]
   final public func reloadTimelines(ofKind kind: Swift::String)
   final public func reloadAllTimelines()
   final public func invalidateConfigurationRecommendations()

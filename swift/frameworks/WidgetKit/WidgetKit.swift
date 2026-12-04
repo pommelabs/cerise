@@ -34,18 +34,22 @@ public enum WidgetFamily: Int, CustomStringConvertible, Sendable, Hashable, Case
   }
 }
 
+/// A widget that the user has configured. A top-level type, as Apple's
+/// documentation lists it, so it is `WidgetKit.WidgetInfo` in symbols.
+/// (`configuration`, the widget's INIntent, isn't here yet.)
+public struct WidgetInfo: Sendable, CustomDebugStringConvertible, Hashable, Identifiable {
+  /// The widget's kind, as its configuration names it.
+  public let kind: String
+  /// The widget's size.
+  public let family: WidgetFamily
+
+  public var id: WidgetInfo { self }
+
+  public var debugDescription: String { "\(kind) \(family)" }
+}
+
 /// An object that holds the timelines of an app's widgets and reloads them.
 public final class WidgetCenter: @unchecked Sendable {
-  /// A widget that the user has configured.
-  public struct WidgetInfo: Sendable, CustomDebugStringConvertible {
-    /// The widget's kind, as its configuration names it.
-    public let kind: String
-    /// The widget's size.
-    public let family: WidgetFamily
-
-    public var debugDescription: String { "\(kind) \(family)" }
-  }
-
   /// The shared widget center.
   public static let shared = WidgetCenter()
 
