@@ -8,7 +8,7 @@
 //!
 //! The traits grow one area at a time as the runtime's direct calls move
 //! behind them: [`Environment`] and [`Files`] first, then network, threads
-//! and memory, audio and the GPU. An app's display and input belong to the
+//! and memory, a web engine, audio and the GPU. An app's display and input belong to the
 //! app, not the host, so they are [`crate::env::Display`] and
 //! [`crate::env::Input`], given with each app's [`crate::env::Environment`].
 
@@ -18,6 +18,7 @@ pub mod http;
 pub mod names;
 pub mod net;
 pub mod platform;
+pub mod web;
 
 use std::path::PathBuf;
 
@@ -26,6 +27,7 @@ pub use http::{Http, StdHttp};
 pub use net::{Network, StdNetwork};
 pub use platform::{Platform, StdPlatform};
 use std::sync::{Arc, OnceLock, RwLock};
+pub use web::{NoWeb, Web};
 
 /// Everything the runtime needs from the machine it runs on.
 pub trait Host: Send + Sync {
@@ -52,6 +54,11 @@ pub trait Host: Send + Sync {
     /// The clock and the runtime's helper threads.
     fn platform(&self) -> &dyn Platform {
         &StdPlatform
+    }
+
+    /// A web engine for `WKWebView`. The default has none.
+    fn web(&self) -> &dyn Web {
+        &NoWeb
     }
 }
 

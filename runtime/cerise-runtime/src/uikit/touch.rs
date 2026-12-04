@@ -114,6 +114,11 @@ fn in_view(p: Point, view: Id) -> Point {
     }
 }
 
+/// Where touch `t` is, in `view`'s bounds coordinates.
+pub(crate) fn location_in(t: Id, view: Id) -> Point {
+    in_view(touch(t, |d| d.point), view)
+}
+
 // ---- Delivery ----------------------------------------------------------------
 
 /// Sends the front end's touches into the app. Runs on the main thread

@@ -115,11 +115,6 @@ const CLASSES: &[(&str, &str)] = &[
     ("PHPhotoLibrary", "NSObject"),
     // UserNotifications
     ("UNUserNotificationCenter", "NSObject"),
-    // WebKit
-    ("WKUserContentController", "NSObject"),
-    ("WKUserScript", "NSObject"),
-    ("WKWebView", "UIView"),
-    ("WKWebViewConfiguration", "NSObject"),
     // QuickLook
     ("QLPreviewController", "UIViewController"),
     // QuartzCore
