@@ -21,6 +21,8 @@ pub struct ImageData {
     /// For an image drawn by a renderer: its size in points and the ops
     /// that draw it there.
     pub vector: Option<(Size, Arc<Vec<DrawOp>>)>,
+    /// `capInsets` of a resizable image: top, left, bottom, right.
+    pub cap_insets: [f64; 4],
 }
 
 impl Payload for ImageData {
@@ -236,6 +238,34 @@ fn image_size_imp(m: &mut dyn Machine) -> Result<()> {
 fn image_scale(m: &mut dyn Machine) -> Result<()> {
     let s = objc::try_payload(m.x(0), |d: &mut ImageData| d.scale).unwrap_or(1.0);
     ret_f(m, s)
+}
+
+/// The cap insets of a resizable image (top, left, bottom, right), zero
+/// for others.
+pub fn cap_insets(obj: Id) -> [f64; 4] {
+    objc::try_payload(obj, |d: &mut ImageData| d.cap_insets).unwrap_or_default()
+}
+
+/// `resizableImageWithCapInsets:`: a copy of the image that records its
+/// cap insets (a `UIEdgeInsets`, in `d0`-`d3`).
+fn resizable(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let caps = [m.d(0), m.d(1), m.d(2), m.d(3)];
+    let parts = objc::try_payload(obj, |d: &mut ImageData| {
+        (d.bitmap.clone(), d.scale, d.name.clone(), d.vector.clone())
+    });
+    let Some((bitmap, scale, name, vector)) = parts else {
+        return retain_autorelease_self(m);
+    };
+    let copy = objc::create_instance(image_class());
+    objc::payload(copy, |d: &mut ImageData| {
+        d.bitmap = bitmap;
+        d.scale = scale;
+        d.name = name;
+        d.vector = vector;
+        d.cap_insets = caps;
+    });
+    ret(m, objc::autorelease(copy))
 }
 
 fn retain_autorelease_self(m: &mut dyn Machine) -> Result<()> {
@@ -592,11 +622,8 @@ pub(crate) fn setup() {
         ("imageWithRenderingMode:", retain_autorelease_self),
         ("imageWithTintColor:", retain_autorelease_self),
         ("imageWithTintColor:renderingMode:", retain_autorelease_self),
-        ("resizableImageWithCapInsets:", retain_autorelease_self),
-        (
-            "resizableImageWithCapInsets:resizingMode:",
-            retain_autorelease_self,
-        ),
+        ("resizableImageWithCapInsets:", resizable),
+        ("resizableImageWithCapInsets:resizingMode:", resizable),
         ("imageWithAlignmentRectInsets:", retain_autorelease_self),
         (
             "imageFlippedForRightToLeftLayoutDirection",
@@ -604,7 +631,10 @@ pub(crate) fn setup() {
         ),
         ("imageWithConfiguration:", retain_autorelease_self),
         ("renderingMode", |m| ret(m, 0)),
-        ("capInsets", |m| super::ret_rect(m, Rect::default())),
+        ("capInsets", |m| {
+            let [t, l, b, r] = cap_insets(m.x(0));
+            super::ret_rect(m, Rect::new(t, l, b, r))
+        }),
         ("alignmentRectInsets", |m| {
             super::ret_rect(m, Rect::default())
         }),

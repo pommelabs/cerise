@@ -6,7 +6,9 @@
 use cerise_abi::{HostFn, Machine, Result};
 
 pub mod animation;
+pub mod gradient;
 pub mod layer;
+pub mod transform;
 
 use crate::foundation::runloop;
 use crate::objc::{self, Class, Id, Payload, Sel};
@@ -21,7 +23,9 @@ fn current_media_time(m: &mut dyn Machine) -> Result<()> {
 }
 
 pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
-    vec![("_CACurrentMediaTime", current_media_time)]
+    let mut v: Vec<(&'static str, HostFn)> = vec![("_CACurrentMediaTime", current_media_time)];
+    v.extend(transform::functions());
+    v
 }
 
 #[derive(Default)]

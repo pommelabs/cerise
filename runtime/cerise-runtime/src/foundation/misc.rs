@@ -568,6 +568,69 @@ fn setup_date_formatter(nsobject: Class) {
     im(cls, "stringFromDate:", |m| ret(m, string("")));
 }
 
+/// NSNumberFormatter for plain numbers, whatever its style: `numberFromString:`
+/// parses a decimal number (surrounding white space allowed) and
+/// `stringFromNumber:` writes one without grouping, as in the "en_US_POSIX"
+/// locale. React Native's `textTransform: capitalize` asks it whether each
+/// word starts with a digit.
+fn setup_number_formatter(nsobject: Class) {
+    use super::value::{number, number_value, Number};
+    use objc::{add_method as im, define_class};
+    let formatter = objc::class_named("NSFormatter")
+        .unwrap_or_else(|| define_class("NSFormatter", Some(nsobject), true));
+    let cls = define_class("NSNumberFormatter", Some(formatter), true);
+    props::objects(cls, &["locale"]);
+    props::copies(
+        cls,
+        &[
+            "positiveFormat",
+            "negativeFormat",
+            "decimalSeparator",
+            "groupingSeparator",
+        ],
+    );
+    props::scalars(
+        cls,
+        &[
+            ("numberStyle", 0),
+            ("minimumFractionDigits", 0),
+            ("maximumFractionDigits", 0),
+            ("minimumIntegerDigits", 0),
+            ("usesGroupingSeparator", 0),
+            ("isLenient", 0),
+            ("formatterBehavior", 0),
+            ("roundingMode", 0),
+        ],
+    );
+    im(cls, "setLenient:", |m| {
+        let (obj, v) = (m.x(0), m.x(2) & 0xff);
+        props::set_raw(obj, "isLenient", v);
+        Ok(())
+    });
+    im(cls, "numberFromString:", |m| {
+        let text = string_value(m.x(2)).unwrap_or_default();
+        let t = text.trim();
+        let plain = !t.is_empty()
+            && t.chars()
+                .all(|c| c.is_ascii_digit() || matches!(c, '.' | '-' | '+' | 'e' | 'E'))
+            && t.chars().any(|c| c.is_ascii_digit());
+        let n = match (plain, t.parse::<i64>(), t.parse::<f64>()) {
+            (true, Ok(i), _) => number(Number::int(i)),
+            (true, _, Ok(d)) => number(Number::double(d)),
+            _ => 0,
+        };
+        ret(m, n)
+    });
+    im(cls, "stringFromNumber:", |m| {
+        let s = match number_value(m.x(2)) {
+            Some(n) if n.is_float() => format!("{}", n.as_f64()),
+            Some(n) => format!("{}", n.as_f64() as i64),
+            None => return ret(m, 0),
+        };
+        ret(m, string(&s))
+    });
+}
+
 /// NSTimeZone as fixed offsets from GMT. The device's own zone is GMT,
 /// so named zones other than GMT and UTC aren't known yet.
 fn setup_time_zone(nsobject: Class) {
@@ -629,6 +692,7 @@ fn setup_time_zone(nsobject: Class) {
 pub(crate) fn setup(nsobject: Class) {
     setup_time_zone(nsobject);
     setup_date_formatter(nsobject);
+    setup_number_formatter(nsobject);
     setup_cache(nsobject);
     setup_uuid(nsobject);
     setup_file_manager(nsobject);

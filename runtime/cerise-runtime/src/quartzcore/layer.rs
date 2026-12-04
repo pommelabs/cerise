@@ -18,6 +18,8 @@ use crate::graphics::{rounded_rect, Color, DrawOp, Point, Rect, Size, Stroke};
 use crate::objc::{self, Class, Id};
 use crate::uikit::{self, style, view};
 
+use super::gradient;
+
 /// `kCALayerMinXMinYCorner | ... | kCALayerMaxXMaxYCorner`.
 const ALL_CORNERS: u64 = 15;
 
@@ -234,6 +236,11 @@ fn draw_box(
             clip,
         });
     }
+    // A CGImage (in cerise, a UIImage), such as the borders React Native
+    // draws itself, stretched by `contentsCenter`.
+    if contents != 0 && objc::is_kind_of(contents, "UIImage") {
+        draw_contents_image(layer, contents, rect, alpha, clip, ops);
+    }
     let width = f(layer, "borderWidth");
     let border = props::get(layer, "borderColor");
     // The default border colour is opaque black.
@@ -302,8 +309,29 @@ fn draw_layer(layer: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: &mu
     let g = geometry(layer);
     let rect = frame_of(g).offset(origin.x, origin.y);
     let background = props::get(layer, "backgroundColor");
+    let shape_mask = mask_clip(layer, rect);
+    if let Some(op) = &shape_mask {
+        ops.push(op.clone());
+    }
     draw_box(layer, rect, cg(background), alpha, clip, ops);
-    let clip = if props::get(layer, "masksToBounds") != 0 {
+    let masks = props::get(layer, "masksToBounds") != 0;
+    let round = if masks {
+        rounded_clip(layer, rect)
+    } else {
+        None
+    };
+    if let Some(path) = &round {
+        ops.push(DrawOp::PushClip {
+            path: path.clone(),
+            even_odd: false,
+        });
+    }
+    if objc::is_kind_of(layer, "CAGradientLayer") {
+        if let Some(op) = gradient::draw(layer, rect, alpha, clip) {
+            ops.push(op);
+        }
+    }
+    let clip = if masks {
         Some(clip.map_or(rect, |c| c.intersection(&rect).unwrap_or_default()))
     } else {
         clip
@@ -312,8 +340,149 @@ fn draw_layer(layer: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: &mu
         x: rect.x - g.bounds.x,
         y: rect.y - g.bounds.y,
     };
-    for sub in sublayers(layer) {
-        draw_layer(sub, inner, alpha, clip, ops);
+    // A replicator draws its sublayers `instanceCount` times, each copy
+    // moved by `instanceTransform` from the last; only its translation is
+    // applied.
+    let copies = if objc::is_kind_of(layer, "CAReplicatorLayer") {
+        props::get(layer, "instanceCount") as i64
+    } else {
+        1
+    };
+    let step = stored_transform(layer, "_instanceTransform");
+    for k in 0..copies.max(0) {
+        let at = Point {
+            x: inner.x + step[12] * k as f64,
+            y: inner.y + step[13] * k as f64,
+        };
+        for sub in sublayers(layer) {
+            draw_layer(sub, at, alpha, clip, ops);
+        }
+    }
+    if round.is_some() {
+        ops.push(DrawOp::PopClip);
+    }
+    if shape_mask.is_some() {
+        ops.push(DrawOp::PopClip);
+    }
+}
+
+/// The clip for a layer whose `mask` is a `CAShapeLayer`: the shape's path,
+/// placed in the masked layer's bounds at `rect` on the screen. Other masks
+/// aren't drawn yet.
+fn mask_clip(layer: Id, rect: Rect) -> Option<DrawOp> {
+    let mask = props::get(layer, "mask");
+    if mask == 0 || !objc::is_kind_of(mask, "CAShapeLayer") {
+        return None;
+    }
+    let path = props::get(mask, "path");
+    if path == 0 {
+        return None;
+    }
+    let g = geometry(layer);
+    let at = frame_of(geometry(mask));
+    let p = crate::graphics::Placement::translate(
+        rect.x - g.bounds.x + at.x,
+        rect.y - g.bounds.y + at.y,
+    );
+    let els = crate::coregraphics::path::data(path).els;
+    let even_odd =
+        foundation::string_value(props::get(mask, "fillRule")).as_deref() == Some("even-odd");
+    Some(DrawOp::PushClip {
+        path: els.iter().map(|el| el.placed(&p)).collect(),
+        even_odd,
+    })
+}
+
+/// The outline that a layer with rounded corners clips its contents to
+/// when it masks to its bounds (or its view clips to bounds), in screen
+/// points: `None` without rounded corners, where the rectangle clip is
+/// enough.
+pub(crate) fn rounded_clip(layer: Id, rect: Rect) -> Option<Vec<crate::graphics::PathEl>> {
+    if layer == 0 {
+        return None;
+    }
+    let r = radii(layer);
+    r.iter().any(|&x| x > 0.0).then(|| rounded_rect(rect, r))
+}
+
+/// `contentsCenter`, in the unit coordinates of the contents image; the
+/// whole image (so it all stretches) by default.
+fn contents_center(layer: Id) -> Rect {
+    if props::get(layer, "_ccSet") == 0 {
+        return Rect::new(0.0, 0.0, 1.0, 1.0);
+    }
+    Rect::new(
+        f(layer, "_ccX"),
+        f(layer, "_ccY"),
+        f(layer, "_ccW"),
+        f(layer, "_ccH"),
+    )
+}
+
+/// Draws a contents image into `rect` as a nine-part image: the parts
+/// outside `contentsCenter` keep their size in points (at the image's own
+/// scale) and the centre stretches, as with `kCAGravityResize`.
+fn draw_contents_image(
+    layer: Id,
+    image: Id,
+    rect: Rect,
+    alpha: f64,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+) {
+    let size = uikit::image::image_size(image);
+    if size.width <= 0.0 || size.height <= 0.0 || rect.width <= 0.0 || rect.height <= 0.0 {
+        return;
+    }
+    let source = uikit::image::image_ops(image, Rect::new(0.0, 0.0, size.width, size.height));
+    let c = contents_center(layer);
+    // Column and row edges, in the image and on the screen.
+    let edges = |len: f64, start: f64, span: f64, out_start: f64, out_len: f64| {
+        let (a, b) = (
+            (start * len).clamp(0.0, len),
+            ((start + span) * len).clamp(0.0, len),
+        );
+        // The fixed parts shrink together when the destination is too small.
+        let fixed = a + (len - b);
+        let k = if fixed > out_len && fixed > 0.0 {
+            out_len / fixed
+        } else {
+            1.0
+        };
+        (
+            [0.0, a, b, len],
+            [
+                out_start,
+                out_start + a * k,
+                out_start + out_len - (len - b) * k,
+                out_start + out_len,
+            ],
+        )
+    };
+    let (sx, dx) = edges(size.width, c.x, c.width, rect.x, rect.width);
+    let (sy, dy) = edges(size.height, c.y, c.height, rect.y, rect.height);
+    for j in 0..3 {
+        for i in 0..3 {
+            let (sw, sh) = (sx[i + 1] - sx[i], sy[j + 1] - sy[j]);
+            let cell = Rect::new(dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j]);
+            if cell.width <= 0.0 || cell.height <= 0.0 {
+                continue;
+            }
+            // A zero-size source part (a one-pixel centre at the edge)
+            // stretches the line next to it.
+            let (scale_x, scale_y) = (
+                if sw > 0.0 { cell.width / sw } else { 1.0 },
+                if sh > 0.0 { cell.height / sh } else { 1.0 },
+            );
+            let p = crate::graphics::Placement {
+                sx: scale_x,
+                sy: scale_y,
+                dx: cell.x - sx[i] * scale_x,
+                dy: cell.y - sy[j] * scale_y,
+            };
+            let cell_clip = crate::graphics::clip_intersection(Some(cell), clip);
+            ops.extend(source.iter().map(|op| op.placed(&p, alpha, cell_clip)));
+        }
     }
 }
 
@@ -418,15 +587,29 @@ fn identity3d() -> [f64; 16] {
     std::array::from_fn(|i| if i % 5 == 0 { 1.0 } else { 0.0 })
 }
 
-fn transform(m: &mut dyn Machine) -> Result<()> {
-    let obj = m.x(0);
-    let p = props::get(obj, "_transform");
-    let t = if p == 0 {
+/// The transform stored under `key`, or the identity.
+fn stored_transform(obj: Id, key: &str) -> [f64; 16] {
+    let p = props::get(obj, key);
+    if p == 0 {
         identity3d()
     } else {
-        // SAFETY: `_transform` is a 128-byte buffer this module made.
+        // SAFETY: `key` holds a 128-byte buffer this module made.
         std::array::from_fn(|i| unsafe { crate::mem::read(p + 8 * i as u64) })
-    };
+    }
+}
+
+fn store_transform(obj: Id, key: &str, src: u64) {
+    let mut p = props::get(obj, key);
+    if p == 0 {
+        p = crate::mem::leak(128);
+        props::set_raw(obj, key, p);
+    }
+    // SAFETY: the caller passes a CATransform3D by reference; `p` holds 128 bytes.
+    unsafe { std::ptr::copy_nonoverlapping(src as *const u8, p as *mut u8, 128) };
+}
+
+fn transform(m: &mut dyn Machine) -> Result<()> {
+    let t = stored_transform(m.x(0), "_transform");
     ret_transform(m, &t)
 }
 
@@ -615,9 +798,22 @@ pub(crate) fn setup(nsobject: Class) {
         }),
         ("setContentsRect:", |_| Ok(())),
         ("contentsCenter", |m| {
-            uikit::ret_rect(m, Rect::new(0.0, 0.0, 1.0, 1.0))
+            let r = contents_center(m.x(0));
+            uikit::ret_rect(m, r)
         }),
-        ("setContentsCenter:", |_| Ok(())),
+        ("setContentsCenter:", |m| {
+            let (obj, r) = (m.x(0), uikit::rect_arg(m, 0));
+            for (k, v) in [
+                ("_ccX", r.x),
+                ("_ccY", r.y),
+                ("_ccW", r.width),
+                ("_ccH", r.height),
+            ] {
+                set_f(obj, k, v);
+            }
+            props::set_raw(obj, "_ccSet", 1);
+            Ok(())
+        }),
         ("transform", transform),
         ("setTransform:", set_transform),
         ("sublayerTransform", |m| ret_transform(m, &identity3d())),
@@ -767,10 +963,22 @@ pub(crate) fn setup(nsobject: Class) {
     let gradient = define_class("CAGradientLayer", Some(layer), true);
     props::objects(gradient, &["colors", "locations"]);
     props::copies(gradient, &["type"]);
+    gradient::setup(gradient);
     let text = define_class("CATextLayer", Some(layer), true);
     props::objects(text, &["string", "font", "foregroundColor"]);
     props::doubles(text, &[("fontSize", 36.0)]);
-    define_class("CAReplicatorLayer", Some(layer), true);
+    let replicator = define_class("CAReplicatorLayer", Some(layer), true);
+    props::scalars(replicator, &[("instanceCount", 1)]);
+    props::doubles(replicator, &[("instanceDelay", 0.0)]);
+    props::objects(replicator, &["instanceColor"]);
+    im(replicator, "instanceTransform", |m| {
+        let t = stored_transform(m.x(0), "_instanceTransform");
+        ret_transform(m, &t)
+    });
+    im(replicator, "setInstanceTransform:", |m| {
+        store_transform(m.x(0), "_instanceTransform", m.x(2));
+        Ok(())
+    });
     define_class("CATransformLayer", Some(layer), true);
     define_class("CAEmitterLayer", Some(layer), true);
 }

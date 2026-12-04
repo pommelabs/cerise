@@ -26,6 +26,8 @@ struct GState {
     alpha: f64,
     /// In output space.
     clip: Option<Rect>,
+    /// How many [`DrawOp::PushClip`]s this state's path clips have pushed.
+    path_clips: u32,
 }
 
 impl Default for GState {
@@ -37,6 +39,7 @@ impl Default for GState {
             line_width: 1.0,
             alpha: 1.0,
             clip: None,
+            path_clips: 0,
         }
     }
 }
@@ -285,9 +288,14 @@ pub fn translate(ctx: Id, x: f64, y: f64) {
     });
 }
 
-/// Takes the ops recorded so far.
+/// Takes the ops recorded so far, with the path clips still open closed.
 pub fn take_ops(ctx: Id) -> Vec<DrawOp> {
-    with(ctx, |d| std::mem::take(&mut d.ops)).unwrap_or_default()
+    with(ctx, |d| {
+        let mut ops = std::mem::take(&mut d.ops);
+        ops.extend((0..d.gs.path_clips).map(|_| DrawOp::PopClip));
+        ops
+    })
+    .unwrap_or_default()
 }
 
 /// The current UIKit context, or 0.
@@ -425,6 +433,9 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_CGContextRestoreGState", |m| {
             edit(m, |d| {
                 if let Some(g) = d.stack.pop() {
+                    for _ in g.path_clips..d.gs.path_clips {
+                        d.ops.push(DrawOp::PopClip);
+                    }
                     d.gs = g;
                 }
             })
@@ -780,8 +791,8 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         // Clips to the current path's bounds: the recording keeps
         // rectangular clips only.
-        ("_CGContextClip", clip_to_path),
-        ("_CGContextEOClip", clip_to_path),
+        ("_CGContextClip", |m| clip_to_path(m, false)),
+        ("_CGContextEOClip", |m| clip_to_path(m, true)),
         ("_CGContextGetClipBoundingBox", |m| {
             let r = with(m.x(0), |d| {
                 let c =
@@ -803,14 +814,34 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     ]
 }
 
-fn clip_to_path(m: &mut dyn Machine) -> Result<()> {
+/// `CGContextClip` and `CGContextEOClip`. Recorded drawing is clipped to
+/// the path itself, until the graphics state is restored; a bitmap context
+/// clips to the path's bounds.
+fn clip_to_path(m: &mut dyn Machine, even_odd: bool) -> Result<()> {
     edit(m, |d| {
         let p = std::mem::take(&mut d.path);
         if !p.els.is_empty() {
             let b = p.bounds(false);
             d.gs.clip = clip_intersection(d.gs.clip, Some(b));
+            if d.bitmap.is_none() {
+                d.ops.push(DrawOp::PushClip {
+                    path: p.els,
+                    even_odd,
+                });
+                d.gs.path_clips += 1;
+            }
         }
     })
+}
+
+/// The ops recorded so far, with the path clips still open closed.
+pub fn recorded_ops(ctx: Id) -> Vec<DrawOp> {
+    with(ctx, |d| {
+        let mut ops = d.ops.clone();
+        ops.extend((0..d.gs.path_clips).map(|_| DrawOp::PopClip));
+        ops
+    })
+    .unwrap_or_default()
 }
 
 /// Draws a `UIImage` (which also stands in for `CGImage`) filling a
