@@ -153,10 +153,11 @@ FRAMEWORKS = [
     # Path monitoring and endpoints. (Versions: no Xcode reference build
     # links these yet.)
     ("Network", "1.0.0", "Foundation", "Network"),
-    # WidgetCenter, for apps that reload their widgets.
-    ("WidgetKit", "1.0.0", "Foundation", "WidgetKit"),
     # Intents, entities and App Shortcuts.
     ("AppIntents", "1.0.0", "Foundation", "AppIntents"),
+    # WidgetCenter, and what widget extensions declare. It extends SwiftUI
+    # and uses AppIntents, so it comes after both.
+    ("WidgetKit", "1.0.0", "UIKit", "WidgetKit"),
 ]
 
 # The -D conditions the Swift CMake build passes when building the standard

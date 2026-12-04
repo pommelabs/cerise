@@ -1,8 +1,9 @@
 // WidgetKit: the app side of widgets, WidgetCenter.
 //
 // Written for cerise from Apple's public documentation
-// (developer.apple.com/documentation/widgetkit). Only WidgetCenter and the
-// types it returns are here; widget extensions themselves aren't supported.
+// (developer.apple.com/documentation/widgetkit). WidgetCenter and the
+// types it returns are here; what widget extensions declare (timelines,
+// App Intent configurations) is in Timelines.swift, so that they compile.
 // Bodies are cerise's own: an app on cerise has no widgets, so
 // configurations come back empty and reloads do nothing. See
 // swift/README.md.

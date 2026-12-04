@@ -2,11 +2,141 @@
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
 // swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name WidgetKit
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import AppIntents
 import Foundation
 import Swift
+import SwiftUI
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
+@available(iOS 14.0, *)
+public protocol TimelineEntry {
+  var date: Foundation::Date { get }
+  var relevance: WidgetKit::TimelineEntryRelevance? { get }
+}
+@available(iOS 14.0, *)
+extension WidgetKit::TimelineEntry {
+  public var relevance: WidgetKit::TimelineEntryRelevance? {
+    get
+  }
+}
+@available(iOS 14.0, *)
+public struct TimelineEntryRelevance : Swift::Codable, Swift::Hashable, Swift::Sendable {
+  public var score: Swift::Float
+  public var duration: Foundation::TimeInterval
+  public init(score: Swift::Float, duration: Foundation::TimeInterval = 0)
+  public static func == (a: WidgetKit::TimelineEntryRelevance, b: WidgetKit::TimelineEntryRelevance) -> Swift::Bool
+  public func encode(to encoder: any Swift::Encoder) throws
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+  public init(from decoder: any Swift::Decoder) throws
+}
+@available(iOS 14.0, *)
+public struct TimelineReloadPolicy : Swift::Equatable, Swift::Sendable {
+  public static let atEnd: WidgetKit::TimelineReloadPolicy
+  public static let never: WidgetKit::TimelineReloadPolicy
+  public static func after(_ date: Foundation::Date) -> WidgetKit::TimelineReloadPolicy
+  public static func == (a: WidgetKit::TimelineReloadPolicy, b: WidgetKit::TimelineReloadPolicy) -> Swift::Bool
+}
+@available(iOS 14.0, *)
+public struct Timeline<EntryType> where EntryType : WidgetKit::TimelineEntry {
+  public let entries: [EntryType]
+  public let policy: WidgetKit::TimelineReloadPolicy
+  public init(entries: [EntryType], policy: WidgetKit::TimelineReloadPolicy)
+}
+@available(iOS 14.0, *)
+public struct TimelineProviderContext : @unchecked Swift::Sendable {
+  public let family: WidgetKit::WidgetFamily
+  public let isPreview: Swift::Bool
+  public let displaySize: CoreFoundation::CGSize
+}
+@available(iOS 17.0, *)
+public struct AppIntentRecommendation<Intent> where Intent : AppIntents::WidgetConfigurationIntent {
+  public init(intent: Intent, description: Foundation::LocalizedStringResource)
+}
+@available(iOS 18.0, *)
+public struct WidgetRelevanceAttribute<Configuration> {
+}
+@available(iOS 18.0, *)
+public struct WidgetRelevance<Configuration> {
+  public init(_ attributes: [WidgetKit::WidgetRelevanceAttribute<Configuration>])
+}
+@available(iOS 17.0, *)
+public protocol AppIntentTimelineProvider {
+  associatedtype Entry : WidgetKit::TimelineEntry
+  associatedtype Intent : AppIntents::WidgetConfigurationIntent
+  typealias Context = WidgetKit::TimelineProviderContext
+  func placeholder(in context: Self.Context) -> Self.Entry
+  func snapshot(for configuration: Self.Intent, in context: Self.Context) async -> Self.Entry
+  func timeline(for configuration: Self.Intent, in context: Self.Context) async -> WidgetKit::Timeline<Self.Entry>
+  func recommendations() -> [WidgetKit::AppIntentRecommendation<Self.Intent>]
+  @available(iOS 18.0, *)
+  func relevance() async -> WidgetKit::WidgetRelevance<Self.Intent>
+}
+@available(iOS 17.0, *)
+extension WidgetKit::AppIntentTimelineProvider {
+  public func recommendations() -> [WidgetKit::AppIntentRecommendation<Self.Intent>]
+  @available(iOS 18.0, *)
+  public func relevance() async -> WidgetKit::WidgetRelevance<Self.Intent>
+}
+@available(iOS 17.0, *)
+@_Concurrency::MainActor @preconcurrency public struct AppIntentConfiguration<Intent, Content> : SwiftUI::WidgetConfiguration where Intent : AppIntents::WidgetConfigurationIntent, Content : SwiftUICore::View {
+  @_Concurrency::MainActor @preconcurrency public init<Provider>(kind: Swift::String, intent: Intent.Type = Intent.self, provider: Provider, @SwiftUICore::ViewBuilder content: @escaping (Provider.Entry) -> Content) where Intent == Provider.Intent, Provider : WidgetKit::AppIntentTimelineProvider
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+  @available(iOS 17.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 14.0, *)
+extension SwiftUI::WidgetConfiguration {
+  @_Concurrency::MainActor @preconcurrency public func configurationDisplayName(_ displayName: SwiftUI::LocalizedStringKey) -> some SwiftUI::WidgetConfiguration
+  
+  @_Concurrency::MainActor @preconcurrency public func description(_ description: SwiftUI::LocalizedStringKey) -> some SwiftUI::WidgetConfiguration
+  
+  @_Concurrency::MainActor @preconcurrency public func supportedFamilies(_ families: [WidgetKit::WidgetFamily]) -> some SwiftUI::WidgetConfiguration
+  
+}
+@available(iOS 14.0, *)
+extension SwiftUI::WidgetBundle {
+  @_Concurrency::MainActor public static func main()
+}
+@available(iOS 14.0, *)
+extension SwiftUI::EnvironmentValues {
+  public var widgetFamily: WidgetKit::WidgetFamily {
+    get
+  }
+}
+@available(iOS 17.0, *)
+extension SwiftUI::ContainerBackgroundPlacement {
+  public static var widget: SwiftUI::ContainerBackgroundPlacement {
+    get
+  }
+}
+@available(iOS 14.0, *)
+extension SwiftUICore::View {
+  nonisolated public func widgetURL(_ url: Foundation::URL?) -> some SwiftUICore::View
+  
+}
+@available(iOS 18.0, *)
+public struct WidgetAccentedRenderingMode : Swift::Hashable, Swift::Sendable {
+  public static let accented: WidgetKit::WidgetAccentedRenderingMode
+  public static let desaturated: WidgetKit::WidgetAccentedRenderingMode
+  public static let accentedDesaturated: WidgetKit::WidgetAccentedRenderingMode
+  public static let fullColor: WidgetKit::WidgetAccentedRenderingMode
+  public static func == (a: WidgetKit::WidgetAccentedRenderingMode, b: WidgetKit::WidgetAccentedRenderingMode) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 18.0, *)
+extension SwiftUI::Image {
+  public func widgetAccentedRenderingMode(_ renderingMode: WidgetKit::WidgetAccentedRenderingMode?) -> some SwiftUICore::View
+  
+}
 public enum WidgetFamily : Swift::Int, Swift::CustomStringConvertible, Swift::Sendable, Swift::Hashable, Swift::CaseIterable {
   case systemSmall
   case systemMedium
@@ -55,4 +185,6 @@ public struct WidgetInfo : Swift::Sendable, Swift::CustomDebugStringConvertible,
   public func invalidateConfigurationRecommendations()
   @objc deinit
 }
+@available(iOS 17.0, *)
+extension WidgetKit::AppIntentConfiguration : Swift::Sendable {}
 extension WidgetKit::WidgetFamily : Swift::RawRepresentable {}

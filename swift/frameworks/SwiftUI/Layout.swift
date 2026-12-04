@@ -59,11 +59,13 @@ final class _TextNode: _Node {
   let string: String
   let font: UIFont
   let color: UIColor
+  let alignment: TextAlignment
 
-  init(string: String, font: UIFont, color: UIColor) {
+  init(string: String, font: UIFont, color: UIColor, alignment: TextAlignment = .center) {
     self.string = string
     self.font = font
     self.color = color
+    self.alignment = alignment
   }
 
   private func makeLabel() -> UILabel {
@@ -72,7 +74,11 @@ final class _TextNode: _Node {
     label.font = font
     label.textColor = color
     label.numberOfLines = 0
-    label.textAlignment = .center
+    label.textAlignment = switch alignment {
+    case .leading: .natural
+    case .center: .center
+    case .trailing: .right
+    }
     return label
   }
 
@@ -99,13 +105,24 @@ final class _TextNode: _Node {
 @available(iOS 13.0, *)
 final class _ImageNode: _Node {
   let image: UIImage?
+  /// Whether the image fills what it is offered (`resizable()`), rather
+  /// than keeping its own size.
+  let resizable: Bool
 
-  init(image: UIImage?) { self.image = image }
+  init(image: UIImage?, resizable: Bool = false) {
+    self.image = image
+    self.resizable = resizable
+  }
 
-  override func size(_ p: _Proposal) -> CGSize { image?.size ?? .zero }
+  override func size(_ p: _Proposal) -> CGSize {
+    let own = image?.size ?? .zero
+    guard resizable else { return own }
+    return CGSize(width: p.width ?? own.width, height: p.height ?? own.height)
+  }
 
   override func render(into host: _RenderTarget) {
     let view = UIImageView(image: image)
+    view.contentMode = .scaleToFill
     view.frame = frame
     host.view.addSubview(view)
   }
@@ -449,6 +466,173 @@ final class _OverlayNode: _Node {
     child.render(into: host)
     overlay.render(into: host)
   }
+}
+
+/// A ZStack: its children overlaid, each aligned in the stack's frame,
+/// which is as large as the largest child.
+@available(iOS 13.0, *)
+final class _ZStackNode: _Node {
+  let alignment: Alignment
+  let items: [_Node]
+
+  init(alignment: Alignment, children: [_Node]) {
+    self.alignment = alignment
+    self.items = children
+  }
+
+  override var children: [_Node] { items }
+
+  override func size(_ p: _Proposal) -> CGSize {
+    let sizes = items.map { $0.size(p) }
+    return CGSize(width: sizes.map(\.width).max() ?? 0, height: sizes.map(\.height).max() ?? 0)
+  }
+
+  override func place(_ rect: CGRect) {
+    frame = rect
+    for item in items {
+      let s = item.size(_Proposal(width: rect.width, height: rect.height))
+      item.place(_align(s, in: rect, alignment))
+    }
+  }
+
+  override func render(into host: _RenderTarget) {
+    for item in items { item.render(into: host) }
+  }
+}
+
+/// A view drawn behind another, in the other's frame.
+@available(iOS 13.0, *)
+final class _UnderlayNode: _Node {
+  let child: _Node
+  let underlay: _Node
+  let alignment: Alignment
+
+  init(child: _Node, underlay: _Node, alignment: Alignment) {
+    self.child = child
+    self.underlay = underlay
+    self.alignment = alignment
+  }
+
+  override var children: [_Node] { [underlay, child] }
+  override func size(_ p: _Proposal) -> CGSize { child.size(p) }
+  override func place(_ rect: CGRect) {
+    frame = rect
+    child.place(rect)
+    let s = underlay.size(_Proposal(width: rect.width, height: rect.height))
+    underlay.place(_align(s, in: rect, alignment))
+  }
+
+  override func render(into host: _RenderTarget) {
+    underlay.render(into: host)
+    child.render(into: host)
+  }
+}
+
+/// A shape: it fills what it is offered with a color.
+@available(iOS 13.0, *)
+final class _ShapeNode: _Node {
+  let path: (CGRect) -> CGPath
+  let color: UIColor
+
+  init(path: @escaping (CGRect) -> CGPath, color: UIColor) {
+    self.path = path
+    self.color = color
+  }
+
+  override func size(_ p: _Proposal) -> CGSize {
+    CGSize(width: p.width ?? 10, height: p.height ?? 10)
+  }
+
+  override func render(into host: _RenderTarget) {
+    let view = UIView(frame: frame)
+    let layer = CAShapeLayer()
+    layer.path = path(CGRect(origin: .zero, size: frame.size))
+    layer.fillColor = color.cgColor
+    view.layer.addSublayer(layer)
+    host.view.addSubview(view)
+  }
+}
+
+/// A view drawn with an opacity, a clipping shape or both.
+@available(iOS 13.0, *)
+final class _LayerNode: _Node {
+  let alpha: CGFloat
+  let clip: ((CGRect) -> CGPath)?
+  let child: _Node
+
+  init(alpha: CGFloat, clip: ((CGRect) -> CGPath)?, child: _Node) {
+    self.alpha = alpha
+    self.clip = clip
+    self.child = child
+  }
+
+  override var children: [_Node] { [child] }
+  override func size(_ p: _Proposal) -> CGSize { child.size(p) }
+  override func place(_ rect: CGRect) {
+    frame = rect
+    child.place(rect)
+  }
+
+  override func render(into host: _RenderTarget) {
+    // The child's views go in a container that covers the host view, so
+    // their frames stay in the host's coordinates.
+    let container = UIView(frame: host.view.bounds)
+    container.alpha = alpha
+    if let clip {
+      let mask = CAShapeLayer()
+      let local = frame.offsetBy(dx: -host.view.bounds.minX, dy: -host.view.bounds.minY)
+      let shape = CGPathCreateMutable()
+      var move = CGAffineTransform(a: 1, b: 0, c: 0, d: 1, tx: local.minX, ty: local.minY)
+      CGPathAddPath(shape, &move, clip(CGRect(origin: .zero, size: frame.size)))
+      mask.path = shape
+      container.layer.mask = mask
+    }
+    host.view.addSubview(container)
+    var inner = host
+    inner.view = container
+    child.render(into: inner)
+  }
+}
+
+/// A view kept at an aspect ratio: its own, or the one given.
+@available(iOS 13.0, *)
+final class _AspectRatioNode: _Node {
+  let ratio: CGFloat?
+  let fill: Bool
+  let child: _Node
+
+  init(ratio: CGFloat?, fill: Bool, child: _Node) {
+    self.ratio = ratio
+    self.fill = fill
+    self.child = child
+  }
+
+  override var children: [_Node] { [child] }
+
+  private func fitted(_ p: _Proposal) -> _Proposal {
+    let ideal = child.size(.unspecified)
+    let r = ratio ?? (ideal.height > 0 ? ideal.width / ideal.height : 1)
+    guard r > 0 else { return p }
+    switch (p.width, p.height) {
+    case let (w?, h?):
+      let byWidth = CGSize(width: w, height: w / r)
+      let byHeight = CGSize(width: h * r, height: h)
+      let useWidth = fill ? byWidth.height >= h : byWidth.height <= h
+      let s = useWidth ? byWidth : byHeight
+      return _Proposal(width: s.width, height: s.height)
+    case let (w?, nil): return _Proposal(width: w, height: w / r)
+    case let (nil, h?): return _Proposal(width: h * r, height: h)
+    case (nil, nil): return _Proposal(width: ideal.width, height: ideal.width / r)
+    }
+  }
+
+  override func size(_ p: _Proposal) -> CGSize { child.size(fitted(p)) }
+  override func place(_ rect: CGRect) {
+    frame = rect
+    let s = child.size(fitted(_Proposal(width: rect.width, height: rect.height)))
+    child.place(_align(s, in: rect, .center))
+  }
+  override func render(into host: _RenderTarget) { child.render(into: host) }
 }
 
 // MARK: - Buttons

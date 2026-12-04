@@ -10,6 +10,7 @@
 // position in the tree.
 
 import UIKit
+@_spi(Reflection) import Swift
 @_spi(Cerise) import SwiftUICore
 @_spi(Cerise) import DeveloperToolsSupport
 
@@ -22,6 +23,8 @@ struct _Environment {
   var foreground: (any _ResolvableStyle)? = nil
   var imageScale: Image.Scale = .medium
   var prominentButtons = false
+  var bold = false
+  var textAlignment: TextAlignment = .leading
   var values = EnvironmentValues()
 
   /// The app's accent color: its asset catalog's AccentColor, as Xcode
@@ -36,6 +39,17 @@ struct _Environment {
   }
 
   var uiFont: UIFont { (font ?? .body)._uiFont }
+
+  /// The font for text, with `bold` and `italic` applied.
+  func uiFont(bold: Bool, italic: Bool) -> UIFont {
+    let base = uiFont
+    var traits = base.fontDescriptor.symbolicTraits
+    if bold || self.bold { traits.insert(.traitBold) }
+    if italic { traits.insert(.traitItalic) }
+    guard traits != base.fontDescriptor.symbolicTraits,
+          let d = base.fontDescriptor.withSymbolicTraits(traits) else { return base }
+    return UIFont(descriptor: d, size: base.pointSize)
+  }
 }
 
 /// A shape style cerise can turn into a UIKit color.
@@ -74,6 +88,20 @@ extension Font {
   /// The text style's size and weight at the default Dynamic Type size,
   /// from Apple's Human Interface Guidelines.
   var _uiFont: UIFont {
+    if let size {
+      let w = UIFont.Weight(rawValue: weight?.value ?? 0)
+      let font = UIFont.systemFont(ofSize: size, weight: w)
+      let design: UIFontDescriptor.SystemDesign? = switch design {
+      case .serif: .serif
+      case .rounded: .rounded
+      case .monospaced: .monospaced
+      default: nil
+      }
+      if let design, let d = font.fontDescriptor.withDesign(design) {
+        return UIFont(descriptor: d, size: size)
+      }
+      return font
+    }
     let (size, weight): (CGFloat, UIFont.Weight) = switch style {
     case 0: (34, .regular)
     case 1: (28, .regular)
@@ -134,6 +162,7 @@ func _buildNodes<V: View>(_ view: V, _ ctx: _BuildContext) -> [_Node] {
   }
   var v = view
   ctx.host.attachState(to: &v, path: ctx.path)
+  _injectEnvironment(into: &v, ctx.env.values)
   let body = v.body
   return _buildNodes(body, ctx.child("\(type(of: body))"))
 }
@@ -196,6 +225,33 @@ extension State: _HostedProperty {
     }
     state.pointee._box.host = host
     return state.pointee._box
+  }
+}
+
+/// A property that reads the environment (`Environment`).
+@available(iOS 13.0, *)
+protocol _EnvironmentReading {
+  static func _read(_ pointer: UnsafeMutableRawPointer, _ values: EnvironmentValues)
+}
+
+@available(iOS 13.0, *)
+extension Environment: _EnvironmentReading {
+  static func _read(_ pointer: UnsafeMutableRawPointer, _ values: EnvironmentValues) {
+    pointer.assumingMemoryBound(to: Environment<Value>.self).pointee.values = values
+  }
+}
+
+/// Gives `view`'s `@Environment` properties the environment it is built in.
+@available(iOS 13.0, *)
+func _injectEnvironment<V>(into view: inout V, _ values: EnvironmentValues) {
+  withUnsafeMutableBytes(of: &view) { bytes in
+    guard let base = bytes.baseAddress else { return }
+    _ = _forEachField(of: V.self, options: [.ignoreUnknown]) { _, offset, type, _ in
+      if let reading = type as? any _EnvironmentReading.Type {
+        reading._read(base + offset, values)
+      }
+      return true
+    }
   }
 }
 
@@ -264,12 +320,54 @@ extension VStack: _PrimitiveView {
 }
 
 @available(iOS 13.0, *)
+extension HStack: _PrimitiveView {
+  func _nodes(_ ctx: _BuildContext) -> [_Node] {
+    [_StackNode(axis: .horizontal, alignment: alignment.key, spacing: spacing,
+                children: _buildNodes(content, ctx))]
+  }
+}
+
+@available(iOS 13.0, *)
+extension ZStack: _PrimitiveView {
+  func _nodes(_ ctx: _BuildContext) -> [_Node] {
+    [_ZStackNode(alignment: alignment, children: _buildNodes(content, ctx))]
+  }
+}
+
+/// A shape fills the space it is offered with the foreground style.
+@available(iOS 13.0, *)
+@MainActor
+func _shapeNodes<S: Shape>(_ shape: S, _ ctx: _BuildContext) -> [_Node] {
+  [_ShapeNode(path: { shape.path(in: $0).cgPath }, color: ctx.env.foregroundColor)]
+}
+
+@available(iOS 13.0, *)
+extension Rectangle: _PrimitiveView {
+  func _nodes(_ ctx: _BuildContext) -> [_Node] { _shapeNodes(self, ctx) }
+}
+
+@available(iOS 14.0, *)
+extension ContainerRelativeShape: _PrimitiveView {
+  func _nodes(_ ctx: _BuildContext) -> [_Node] { _shapeNodes(self, ctx) }
+}
+
+@available(iOS 15.0, *)
+extension Material: _ResolvableStyle {
+  func _resolve(_ env: _Environment) -> UIColor {
+    // cerise doesn't blur; a material is a translucent light gray, more
+    // opaque the thicker it is.
+    UIColor(white: 0.97, alpha: 0.35 + 0.15 * CGFloat(_thickness))
+  }
+}
+
+@available(iOS 13.0, *)
 extension Text: _PrimitiveView {
   func _nodes(_ ctx: _BuildContext) -> [_Node] {
     var env = ctx.env
     if let font { env.font = font }
     let color = foreground?._resolve(env) ?? env.foregroundColor
-    return [_TextNode(string: _string, font: env.uiFont, color: color)]
+    let font = env.uiFont(bold: style.bold, italic: style.italic)
+    return [_TextNode(string: _string, font: font, color: color, alignment: env.textAlignment)]
   }
 }
 
@@ -278,7 +376,9 @@ extension Image: _PrimitiveView {
   func _nodes(_ ctx: _BuildContext) -> [_Node] {
     switch source {
     case .named(let name, let bundle):
-      return [_ImageNode(image: UIImage(named: name, in: bundle, compatibleWith: nil))]
+      return [_ImageNode(image: UIImage(named: name, in: bundle, compatibleWith: nil), resizable: _resizable)]
+    case .uiImage(let image):
+      return [_ImageNode(image: image, resizable: _resizable)]
     case .system(let name):
       // SF Symbols are Apple's, so cerise draws a stand-in the size of a
       // symbol in the current font: a circle in the foreground color.
@@ -391,6 +491,60 @@ struct _CeriseEnvironmentModifier: ViewModifier, _PrimitiveModifier {
     var c = ctx
     change(&c.env)
     return content(c)
+  }
+}
+
+/// `opacity(_:)`.
+@available(iOS 13.0, *)
+struct _CeriseOpacity: ViewModifier, _PrimitiveModifier {
+  var opacity: Double
+  typealias Body = Never
+  func body(content: Content) -> Never { _unimplemented() }
+
+  func _apply(_ ctx: _BuildContext, content: (_BuildContext) -> [_Node]) -> [_Node] {
+    [_LayerNode(alpha: CGFloat(opacity), clip: nil, child: _single(content(ctx)))]
+  }
+}
+
+/// `clipShape(_:style:)`.
+@available(iOS 13.0, *)
+struct _CeriseClip: ViewModifier, _PrimitiveModifier {
+  var path: (CGRect) -> Path
+  typealias Body = Never
+  func body(content: Content) -> Never { _unimplemented() }
+
+  func _apply(_ ctx: _BuildContext, content: (_BuildContext) -> [_Node]) -> [_Node] {
+    let path = self.path
+    return [_LayerNode(alpha: 1, clip: { path($0).cgPath }, child: _single(content(ctx)))]
+  }
+}
+
+/// `aspectRatio(_:contentMode:)`.
+@available(iOS 13.0, *)
+struct _CeriseAspectRatio: ViewModifier, _PrimitiveModifier {
+  var ratio: CGFloat?
+  var mode: ContentMode
+  typealias Body = Never
+  func body(content: Content) -> Never { _unimplemented() }
+
+  func _apply(_ ctx: _BuildContext, content: (_BuildContext) -> [_Node]) -> [_Node] {
+    [_AspectRatioNode(ratio: ratio, fill: mode == .fill, child: _single(content(ctx)))]
+  }
+}
+
+/// `containerBackground(for:alignment:content:)`: outside a widget, the
+/// background is drawn behind the view, the view's size.
+@available(iOS 13.0, *)
+struct _CeriseContainerBackground<Background: View>: ViewModifier, _PrimitiveModifier {
+  var background: Background
+  var alignment: Alignment
+  typealias Body = Never
+  func body(content: Content) -> Never { _unimplemented() }
+
+  func _apply(_ ctx: _BuildContext, content: (_BuildContext) -> [_Node]) -> [_Node] {
+    let base = _single(content(ctx))
+    let behind = _buildNode(background, ctx.child("background"))
+    return [_UnderlayNode(child: base, underlay: behind, alignment: alignment)]
   }
 }
 
