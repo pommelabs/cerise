@@ -82,7 +82,7 @@ OVERLAY_LINKS = {
     "Dispatch": ["-lobjc", "-lswiftObjectiveC"],
     "os": ["-lobjc", "-lswiftObjectiveC"],
     "Foundation": ["-lobjc", "-framework", "Foundation", "-lswiftObjectiveC",
-                   "-lswiftCoreFoundation", "-lswiftDispatch"],
+                   "-lswiftCoreFoundation", "-lswiftDispatch", "-framework", "Combine"],
     "CoreMedia": ["-framework", "CoreMedia", "-lswiftCoreFoundation"],
     "UniformTypeIdentifiers": [],
     "Symbols": ["-lobjc", "-framework", "Foundation", "-framework", "Symbols",
@@ -99,9 +99,10 @@ OVERLAY_LINKS = {
 # SwiftUICore, and apps link SwiftUI's install name for both (see
 # FRAMEWORKS in build.py).
 RUNTIME_FRAMEWORKS = [
-    # Expo's modules use @Published, ObservableObject and MD5 digests.
-    ("Combine", ["Combine"],
-     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftDispatch"]),
+    # Expo's modules use @Published, ObservableObject and MD5 digests. Built
+    # before the Foundation overlay, which uses it (NotificationCenter's
+    # publisher, RunLoop as a scheduler), as on iOS.
+    ("Combine", ["Combine"], ["-lobjc", "-lswiftObjectiveC", "-lswiftDispatch", "-lswiftDarwin"]),
     ("CryptoKit", ["CryptoKit"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
     ("Network", ["Network"],
@@ -296,6 +297,8 @@ class Build:
         swift = self.out / "usr/lib/swift"
         swift.mkdir(parents=True, exist_ok=True)
         for module in OVERLAYS:
+            if module == "Foundation":
+                self.framework(*RUNTIME_FRAMEWORKS[0])
             step(f"{module} overlay")
             files = sorted((ROOT / "swift/overlays" / module).glob("*.swift"))
             extra = ["-Xfrontend", "-disable-objc-attr-requires-foundation-module"] \
@@ -317,57 +320,63 @@ class Build:
             name = f"libswift{module}.dylib"
             run([self.clang(), f"--target={TRIPLE}", "-isysroot", str(self.sdk), "-dynamiclib",
                  *self.link_flags.split(), "-install_name", f"/usr/lib/swift/{name}",
-                 "-L", str(self.sdk / "usr/lib/swift"), "-o", str(swift / name), str(obj),
+                 "-L", str(self.sdk / "usr/lib/swift"),
+                 "-F", str(self.out / "System/Library/Frameworks"),
+                 "-o", str(swift / name), str(obj),
                  "-lswiftCore", *OVERLAY_LINKS[module],
                  # `if #available` calls __isPlatformVersionAtLeast.
                  self.builtins])
 
     def frameworks(self):
+        # Combine is built with the overlays, before Foundation's.
+        for framework, modules, links in RUNTIME_FRAMEWORKS[1:]:
+            self.framework(framework, modules, links)
+
+    def framework(self, framework, modules, links):
         rd = sdk_build.resource_dir(self.tc, self.dir)
         b = self.dir / "frameworks"
         mods = b / "modules"
         mods.mkdir(parents=True, exist_ok=True)
-        for framework, modules, links in RUNTIME_FRAMEWORKS:
-            objs = []
-            for module in modules:
-                step(f"{module} framework")
-                files = sorted((ROOT / "swift/frameworks" / module).glob("*.swift"))
-                obj = b / f"{module}.o"
-                run([str(self.tc / "bin/swiftc"), "-target", TRIPLE, "-sdk", str(self.sdk),
-                     "-resource-dir", str(rd), "-module-cache-path", str(b / "module-cache"),
-                     # This folder's modules (with their bodies) come before
-                     # the SDK's interfaces.
-                     "-I", str(mods),
-                     "-module-name", module, "-swift-version", "5", "-O", "-wmo",
-                     "-parse-as-library", "-enable-library-evolution",
-                     "-runtime-compatibility-version", "none",
-                     "-disable-autolinking-runtime-compatibility-dynamic-replacements",
-                     "-Xfrontend", "-disable-autolinking-runtime-compatibility-concurrency",
-                     # The modules of one library don't link each other.
-                     *[a for m in modules if m != module
-                       for a in ("-Xfrontend", "-disable-autolink-framework", "-Xfrontend", m)],
-                     "-emit-module", "-emit-module-path", str(mods / f"{module}.swiftmodule"),
-                     "-c", "-o", str(obj), *map(str, files)])
-                objs.append(str(obj))
-            fw = self.out / "System/Library/Frameworks" / f"{framework}.framework"
-            fw.mkdir(parents=True, exist_ok=True)
-            install = f"/System/Library/Frameworks/{framework}.framework/{framework}"
-            run([self.clang(), f"--target={TRIPLE}", "-isysroot", str(self.sdk), "-dynamiclib",
-                 *self.link_flags.split(), "-install_name", install,
-                 "-L", str(self.sdk / "usr/lib/swift"),
-                 # The frameworks built before this one, rather than their
-                 # SDK stubs, which have no SPI.
-                 "-F", str(self.out / "System/Library/Frameworks"),
-                 # @_originallyDefinedIn(module: "SwiftUI", iOS 18.0) makes
-                 # the compiler hide SwiftUICore's symbols from clients that
-                 # target an earlier iOS ($ld$hide$os<version>$...), when on
-                 # Apple's systems they were in SwiftUI. Here they are in
-                 # SwiftUI's library on every version, so a framework that
-                 # links it for an earlier version (WidgetKit) must see them,
-                 # as build.py's stubs already let apps do.
-                 "-Wl,-unexported_symbol,$ld$hide$*",
-                 "-o", str(fw / framework), *objs,
-                 "-lswiftCore", *links, self.builtins])
+        objs = []
+        for module in modules:
+            step(f"{module} framework")
+            files = sorted((ROOT / "swift/frameworks" / module).glob("*.swift"))
+            obj = b / f"{module}.o"
+            run([str(self.tc / "bin/swiftc"), "-target", TRIPLE, "-sdk", str(self.sdk),
+                 "-resource-dir", str(rd), "-module-cache-path", str(b / "module-cache"),
+                 # This folder's modules (with their bodies) come before
+                 # the SDK's interfaces.
+                 "-I", str(mods),
+                 "-module-name", module, "-swift-version", "5", "-O", "-wmo",
+                 "-parse-as-library", "-enable-library-evolution",
+                 "-runtime-compatibility-version", "none",
+                 "-disable-autolinking-runtime-compatibility-dynamic-replacements",
+                 "-Xfrontend", "-disable-autolinking-runtime-compatibility-concurrency",
+                 # The modules of one library don't link each other.
+                 *[a for m in modules if m != module
+                   for a in ("-Xfrontend", "-disable-autolink-framework", "-Xfrontend", m)],
+                 "-emit-module", "-emit-module-path", str(mods / f"{module}.swiftmodule"),
+                 "-c", "-o", str(obj), *map(str, files)])
+            objs.append(str(obj))
+        fw = self.out / "System/Library/Frameworks" / f"{framework}.framework"
+        fw.mkdir(parents=True, exist_ok=True)
+        install = f"/System/Library/Frameworks/{framework}.framework/{framework}"
+        run([self.clang(), f"--target={TRIPLE}", "-isysroot", str(self.sdk), "-dynamiclib",
+             *self.link_flags.split(), "-install_name", install,
+             "-L", str(self.sdk / "usr/lib/swift"),
+             # The frameworks built before this one, rather than their
+             # SDK stubs, which have no SPI.
+             "-F", str(self.out / "System/Library/Frameworks"),
+             # @_originallyDefinedIn(module: "SwiftUI", iOS 18.0) makes
+             # the compiler hide SwiftUICore's symbols from clients that
+             # target an earlier iOS ($ld$hide$os<version>$...), when on
+             # Apple's systems they were in SwiftUI. Here they are in
+             # SwiftUI's library on every version, so a framework that
+             # links it for an earlier version (WidgetKit) must see them,
+             # as build.py's stubs already let apps do.
+             "-Wl,-unexported_symbol,$ld$hide$*",
+             "-o", str(fw / framework), *objs,
+             "-lswiftCore", *links, self.builtins])
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])

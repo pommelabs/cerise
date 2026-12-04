@@ -73,8 +73,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)endIgnoringInteractionEvents API_DEPRECATED("", ios(2.0, 13.0));
 @property (nonatomic, readonly, getter=isIgnoringInteractionEvents) BOOL ignoringInteractionEvents API_DEPRECATED("", ios(2.0, 13.0));
 @property (nonatomic, getter=isIdleTimerDisabled) BOOL idleTimerDisabled;
-- (BOOL)openURL:(NSURL *)url API_DEPRECATED("", ios(2.0, 10.0));
-- (BOOL)canOpenURL:(NSURL *)url;
+- (BOOL)openURL:(NSURL *)url NS_SWIFT_NAME(openURL(_:)) API_DEPRECATED("", ios(2.0, 10.0));
+- (BOOL)canOpenURL:(NSURL *)url NS_SWIFT_NAME(canOpenURL(_:));
 - (void)openURL:(NSURL *)url options:(NSDictionary<UIApplicationOpenExternalURLOptionsKey, id> *)options completionHandler:(void (^ _Nullable)(BOOL success))completionHandler;
 - (void)sendEvent:(UIEvent *)event;
 @property (nullable, nonatomic, readonly) UIWindow *keyWindow API_DEPRECATED("", ios(2.0, 13.0));

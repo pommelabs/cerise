@@ -6208,6 +6208,27 @@ extension Swift::UnsafeBufferPointer : Foundation::DataProtocol where Element ==
   }
   public typealias Regions = Swift::CollectionOfOne<Swift::UnsafeBufferPointer<Swift::UInt8>>
 }
+extension Foundation::JSONEncoder : Combine::TopLevelEncoder {
+  public typealias Output = Foundation::Data
+}
+extension Foundation::JSONDecoder : Combine::TopLevelDecoder {
+  public typealias Input = Foundation::Data
+}
+extension Foundation::NotificationCenter {
+  public struct Publisher : Combine::Publisher {
+    public typealias Output = Foundation::Notification
+    public typealias Failure = Swift::Never
+    public let center: Foundation::NotificationCenter
+    public let name: Foundation::Notification.Foundation::Name
+    public let object: Swift::AnyObject?
+    public init(center: Foundation::NotificationCenter, name: Foundation::Notification.Foundation::Name, object: Swift::AnyObject? = nil)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, S.Failure == Swift::Never, S.Input == Foundation::Notification
+  }
+  public func publisher(for name: Foundation::Notification.Foundation::Name, object: Swift::AnyObject? = nil) -> Foundation::NotificationCenter.Foundation::Publisher
+}
+extension Foundation::NotificationCenter.Foundation::Publisher : Swift::Equatable {
+  public static func == (lhs: Foundation::NotificationCenter.Foundation::Publisher, rhs: Foundation::NotificationCenter.Foundation::Publisher) -> Swift::Bool
+}
 public protocol ReferenceConvertible : Swift::CustomDebugStringConvertible, Swift::CustomStringConvertible, Swift::Hashable, Swift::_ObjectiveCBridgeable {
   associatedtype ReferenceType : ObjectiveC::NSObject, Foundation::NSCopying
 }

@@ -57,5 +57,4 @@ extension DecodingError {
 }
 
 // cerise: the TopLevelEncoder and TopLevelDecoder conformances of
-// JSONEncoder and JSONDecoder are left out: cerise's Combine doesn't have
-// those protocols yet.
+// JSONEncoder and JSONDecoder are in Publishers.swift.

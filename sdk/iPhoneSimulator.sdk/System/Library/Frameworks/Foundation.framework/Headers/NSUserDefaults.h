@@ -29,7 +29,7 @@ FOUNDATION_EXPORT NSString * const NSRegistrationDomain;
 - (void)setDouble:(double)value forKey:(NSString *)defaultName;
 - (void)setBool:(BOOL)value forKey:(NSString *)defaultName;
 - (void)setURL:(nullable NSURL *)url forKey:(NSString *)defaultName;
-- (void)registerDefaults:(NSDictionary<NSString *, id> *)registrationDictionary;
+- (void)registerDefaults:(NSDictionary<NSString *, id> *)registrationDictionary NS_SWIFT_NAME(register(defaults:));
 - (void)addSuiteNamed:(NSString *)suiteName;
 - (void)removeSuiteNamed:(NSString *)suiteName;
 - (NSDictionary<NSString *, id> *)dictionaryRepresentation;

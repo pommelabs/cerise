@@ -97,6 +97,10 @@ public struct Selector: ExpressibleByStringLiteral {
   }
 }
 
+// Selectors are immutable, registered names, so Swift 6 code can keep them
+// in static properties.
+extension Selector: @unchecked Sendable {}
+
 extension Selector: Equatable, Hashable {
   // Note: The implementations for `==` and `hash(into:)` are synthesized by
   // the compiler. The generated implementations use the value of `ptr` to
