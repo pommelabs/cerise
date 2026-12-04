@@ -113,6 +113,21 @@ OVERLAY_FLAGS = {
     "UIKit": ["-user-module-version", "9126.2"],
 }
 
+# Swift API that iOS exports from a framework rather than from the
+# overlay's libswift<Module>.dylib: (overlay, framework, prefixes of the
+# mangled names, or None for all of them). The symbols move from the
+# overlay's .tbd to the framework's, so apps bind them where Apple's builds
+# do (seen in what VLC built with Xcode 27.2 imports). On iOS the Swift API
+# of Symbols is in Symbols.framework, and there is no libswiftSymbols.dylib.
+# pomme finds them in the overlay's library (guest_parts in its loader).
+SWIFT_IN_FRAMEWORK = [
+    ("Symbols", "Symbols", None),
+    ("UIKit", "UIKit", [
+        "$sSo25UISymbolContentTransitionC5UIKitE_7options",
+        "$sSo6UIViewC5UIKitE19cornerConfiguration",
+    ]),
+]
+
 # Overlays whose OS library exports __swift_FORCE_LOAD_$_<library>, which
 # apps built with Xcode (and Godot's prebuilt engine) reference.
 FORCE_LOAD = {"Dispatch", "os"}
@@ -524,6 +539,61 @@ def merge_tbds(paths, targets, current_version, extra_text=(), objc_classes=()):
     return json.dumps(base, indent=1, sort_keys=True) + "\n"
 
 
+def add_to_tbd(tbd, names, key):
+    """Adds names to a YAML .tbd's first export list `key` (symbols,
+    weak-symbols), as scripts/export-c-symbols.py's update() does."""
+    text = tbd.read_text()
+    exports = text.index("exports:")
+    m = re.compile(r"(\n    " + key + r":\s+\[)(.*?)(\])", re.S).search(text, exports)
+    if not m:
+        sym = re.compile(r"\n    symbols:\s+\[.*?\]", re.S).search(text, exports)
+        pad = " " * (17 - len(key) - 1)
+        tbd.write_text(text[:sym.end()] + f"\n    {key}:{pad}[ ]" + text[sym.end():])
+        return add_to_tbd(tbd, names, key)
+    old = {n.strip().strip("'") for n in m.group(2).replace("\n", " ").split(",") if n.strip()}
+    lines, cur = [], ""
+    for n in sorted(old | set(names)):
+        n = f"'{n}'" if "$" in n else n
+        if cur and len(cur) + len(n) + 2 > 76:
+            lines.append(cur.rstrip())
+            cur = ""
+        cur += n + ", "
+    lines.append(cur.rstrip().rstrip(","))
+    body = " " + ("\n" + " " * 23).join(lines) + " "
+    tbd.write_text(text[:m.start(2)] + body + text[m.end(2):])
+
+
+def move_to_frameworks(swift_dir, frameworks):
+    """Moves SWIFT_IN_FRAMEWORK's symbols from the overlays' .tbd files to
+    the frameworks' (which scripts/export-c-symbols.py writes). Symbols are
+    only added, so one dropped from the list stays until removed by hand."""
+    for overlay, framework, prefixes in SWIFT_IN_FRAMEWORK:
+        path = swift_dir / f"libswift{overlay}.tbd"
+        d = json.loads(path.read_text())
+        moved = {"symbols": set(), "weak-symbols": set()}
+        for group in d["main_library"]["exported_symbols"]:
+            for kind in group.values():
+                for k, names in kind.items():
+                    if k == "objc_class":
+                        continue
+                    keep = []
+                    for n in names:
+                        if n.startswith("__swift_FORCE_LOAD_$_") or (
+                                prefixes is not None
+                                and not any(n[1:].startswith(p) for p in prefixes)):
+                            keep.append(n)
+                        else:
+                            moved["weak-symbols" if k == "weak" else "symbols"].add(n)
+                    kind[k] = keep
+        if prefixes is not None and not moved["symbols"]:
+            raise SystemExit(f"SWIFT_IN_FRAMEWORK: nothing in {overlay} matches {prefixes}")
+        path.write_text(json.dumps(d, indent=1, sort_keys=True) + "\n")
+        tbd = frameworks / f"{framework}.framework/{framework}.tbd"
+        for key, names in moved.items():
+            if names:
+                add_to_tbd(tbd, names, key)
+
+
 def runtime_symbols(src, macro_set, dirs):
     sys.path.insert(0, str(ROOT / "swift/tools"))
     import runtime_syms
@@ -586,6 +656,7 @@ def main():
                 data["global"] = sorted(set(data["global"]) | {f"__swift_FORCE_LOAD_$_{lib}"})
                 text = json.dumps(d, indent=1, sort_keys=True) + "\n"
             (dest / f"lib{lib}.tbd").write_text(text)
+        move_to_frameworks(dest, ROOT / "sdk" / sdk_name / "System/Library/Frameworks")
         template = json.loads((dest / "libswiftUIKit.tbd").read_text())
         for lib, cur in LINK_ONLY_OVERLAYS:
             d = json.loads(json.dumps(template))

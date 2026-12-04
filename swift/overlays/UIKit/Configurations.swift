@@ -41,76 +41,113 @@ public struct UIConfigurationTextAttributesTransformer {
   }
 }
 
+// The accessors below are emitted into the client, like Apple's: iOS's
+// libswiftUIKit exports none of them (an app that references one fails to
+// bind on the iOS 27.2 simulator). Their bodies only use API that Foundation
+// and UIKit export: AttributeContainer's dictionary initializer, the
+// AttributedString and NSAttributedString conversions, the transformers'
+// initializers and callAsFunction, and the Objective-C properties.
+
 extension AttributeContainer {
+  /// The container's attributes as an NSAttributedString dictionary.
+  @_alwaysEmitIntoClient
+  internal var _uiKitDictionary: [NSAttributedString.Key: Any] {
+    let string = NSAttributedString(AttributedString(" ", attributes: self))
+    return string.attributes(at: 0, effectiveRange: nil)
+  }
+
+  @_alwaysEmitIntoClient
+  internal mutating func _setUIKitAttribute(_ key: NSAttributedString.Key, _ value: Any?) {
+    var attributes = _uiKitDictionary
+    attributes[key] = value
+    self = AttributeContainer(attributes)
+  }
+
+  @_alwaysEmitIntoClient
   public var font: UIFont? {
-    get { _attributes[.font] as? UIFont }
-    set { _attributes[.font] = newValue }
+    get { _uiKitDictionary[.font] as? UIFont }
+    set { _setUIKitAttribute(.font, newValue) }
   }
 
+  @_alwaysEmitIntoClient
   public var foregroundColor: UIColor? {
-    get { _attributes[.foregroundColor] as? UIColor }
-    set { _attributes[.foregroundColor] = newValue }
+    get { _uiKitDictionary[.foregroundColor] as? UIColor }
+    set { _setUIKitAttribute(.foregroundColor, newValue) }
   }
 
+  @_alwaysEmitIntoClient
   public var backgroundColor: UIColor? {
-    get { _attributes[.backgroundColor] as? UIColor }
-    set { _attributes[.backgroundColor] = newValue }
+    get { _uiKitDictionary[.backgroundColor] as? UIColor }
+    set { _setUIKitAttribute(.backgroundColor, newValue) }
   }
 
+  @_alwaysEmitIntoClient
   public var paragraphStyle: NSParagraphStyle? {
-    get { _attributes[.paragraphStyle] as? NSParagraphStyle }
-    set { _attributes[.paragraphStyle] = newValue }
+    get { _uiKitDictionary[.paragraphStyle] as? NSParagraphStyle }
+    set { _setUIKitAttribute(.paragraphStyle, newValue) }
   }
 
+  @_alwaysEmitIntoClient
   public var kern: CGFloat? {
-    get { _attributes[.kern] as? CGFloat }
-    set { _attributes[.kern] = newValue }
+    get { _uiKitDictionary[.kern] as? CGFloat }
+    set { _setUIKitAttribute(.kern, newValue) }
   }
 }
 
 extension UIConfigurationColorTransformer {
-  init(_block: @escaping __UIConfigurationColorTransformerBlock) {
-    self.transform = { _block($0) }
+  @_alwaysEmitIntoClient
+  internal init(_block: @escaping __UIConfigurationColorTransformerBlock) {
+    self.init({ (color: UIColor) -> UIColor in _block(color) })
   }
 
-  var _block: __UIConfigurationColorTransformerBlock {
-    let transform = self.transform
-    return { transform($0) }
+  @_alwaysEmitIntoClient
+  internal var _block: __UIConfigurationColorTransformerBlock {
+    let transformer = self
+    return { transformer($0) }
   }
 }
 
 extension UIConfigurationTextAttributesTransformer {
-  init(_block: @escaping __UIConfigurationTextAttributesTransformerBlock) {
-    self.transform = { AttributeContainer(_block($0._attributes)) }
+  @_alwaysEmitIntoClient
+  internal init(_block: @escaping __UIConfigurationTextAttributesTransformerBlock) {
+    self.init({ (container: AttributeContainer) -> AttributeContainer in
+      AttributeContainer(_block(container._uiKitDictionary))
+    })
   }
 
-  var _block: __UIConfigurationTextAttributesTransformerBlock {
-    let transform = self.transform
-    return { transform(AttributeContainer($0))._attributes }
+  @_alwaysEmitIntoClient
+  internal var _block: __UIConfigurationTextAttributesTransformerBlock {
+    let transformer = self
+    return { transformer(AttributeContainer($0))._uiKitDictionary }
   }
 }
 
 extension UIButton.Configuration {
+  @_alwaysEmitIntoClient
   public var imageColorTransformer: UIConfigurationColorTransformer? {
     get { __imageColorTransformer.map { .init(_block: $0) } }
     set { __imageColorTransformer = newValue?._block }
   }
 
+  @_alwaysEmitIntoClient
   public var activityIndicatorColorTransformer: UIConfigurationColorTransformer? {
     get { __activityIndicatorColorTransformer.map { .init(_block: $0) } }
     set { __activityIndicatorColorTransformer = newValue?._block }
   }
 
+  @_alwaysEmitIntoClient
   public var indicatorColorTransformer: UIConfigurationColorTransformer? {
     get { __indicatorColorTransformer.map { .init(_block: $0) } }
     set { __indicatorColorTransformer = newValue?._block }
   }
 
+  @_alwaysEmitIntoClient
   public var titleTextAttributesTransformer: UIConfigurationTextAttributesTransformer? {
     get { __titleTextAttributesTransformer.map { .init(_block: $0) } }
     set { __titleTextAttributesTransformer = newValue?._block }
   }
 
+  @_alwaysEmitIntoClient
   public var subtitleTextAttributesTransformer: UIConfigurationTextAttributesTransformer? {
     get { __subtitleTextAttributesTransformer.map { .init(_block: $0) } }
     set { __subtitleTextAttributesTransformer = newValue?._block }

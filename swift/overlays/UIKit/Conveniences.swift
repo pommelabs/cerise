@@ -131,7 +131,7 @@ extension UITextItem {
 @available(iOS 26.0, *)
 extension UISymbolContentTransition {
   /// A transition that animates a symbol change with a content transition effect.
-  public convenience init(_ contentTransition: some ContentTransitionSymbolEffect & SymbolEffect,
+  public convenience init(_ contentTransition: any SymbolEffect & ContentTransitionSymbolEffect,
                           options: SymbolEffectOptions = .default) {
     self.init(contentTransition: contentTransition._contentTransition, options: options._options)
   }
