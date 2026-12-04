@@ -513,15 +513,21 @@ fn fast_enumerate(m: &mut dyn Machine) -> Result<()> {
     // struct NSFastEnumerationState {
     //     unsigned long state; id *itemsPtr; unsigned long *mutationsPtr; unsigned long extra[5];
     // }
-    // `state` is the index of the next item.
-    let items = if objc::isa(obj) == classes().enumerator {
-        enumerator_rest(obj)
+    // `state` is the index of the next item. An enumerator keeps its own
+    // place: it hands out up to `capacity` items each call, from the start.
+    let enumerator = objc::isa(obj) == classes().enumerator;
+    let items = if enumerator {
+        enumerator_take(obj, capacity as usize)
     } else {
         items(obj)
     };
     // SAFETY: x2 points at an NSFastEnumerationState and x3 at room for x4 objects.
     unsafe {
-        let start = mem::read::<u64>(state) as usize;
+        let start = if enumerator {
+            0
+        } else {
+            (mem::read::<u64>(state) as usize).min(items.len())
+        };
         let n = items.len().saturating_sub(start).min(capacity as usize);
         for (i, &it) in items[start..start + n].iter().enumerate() {
             mem::write(buffer + 8 * i as u64, it);
@@ -532,6 +538,17 @@ fn fast_enumerate(m: &mut dyn Machine) -> Result<()> {
         mem::write(state + 16, state + 24);
         ret(m, n as u64)
     }
+}
+
+/// Up to `n` of an enumerator's remaining items, which it moves past.
+fn enumerator_take(obj: Id, n: usize) -> Vec<Id> {
+    objc::try_payload(obj, |e: &mut EnumeratorData| {
+        let end = (e.next + n).min(e.items.len());
+        let taken = e.items[e.next..end].to_vec();
+        e.next = end;
+        taken
+    })
+    .unwrap_or_default()
 }
 
 fn enumerator_rest(obj: Id) -> Vec<Id> {
@@ -1005,6 +1022,32 @@ fn array_remove_object(m: &mut dyn Machine) -> Result<()> {
     let mut removed = Vec::new();
     for it in all {
         if is_equal(m, it, x)? {
+            removed.push(it);
+        } else {
+            keep.push(it);
+        }
+    }
+    mutate(obj, |v| *v = keep);
+    for o in removed {
+        objc::release(m, o)?;
+    }
+    Ok(())
+}
+
+fn array_remove_objects_in_array(m: &mut dyn Machine) -> Result<()> {
+    let (obj, other) = (m.x(0), m.x(2));
+    let gone = items_of(other);
+    let mut keep = Vec::new();
+    let mut removed = Vec::new();
+    for it in items(obj) {
+        let mut found = false;
+        for &g in &gone {
+            if is_equal(m, it, g)? {
+                found = true;
+                break;
+            }
+        }
+        if found {
             removed.push(it);
         } else {
             keep.push(it);
@@ -1509,8 +1552,108 @@ fn set_enumerate(m: &mut dyn Machine, block: u64) -> Result<()> {
 
 // ---- Setup ------------------------------------------------------------------
 
+// ---- NSSortDescriptor -------------------------------------------------------
+
+/// Compares `a` and `b` by each descriptor in turn: the values at the
+/// descriptor's key path (the objects themselves without one), with its
+/// selector (`compare:` by default), reversed when it isn't ascending.
+fn comparator_descriptors(
+    descriptors: Vec<Id>,
+) -> impl FnMut(&mut dyn Machine, Id, Id) -> Result<i64> {
+    move |m, a, b| {
+        for &d in &descriptors {
+            let key = super::props::get(d, "key");
+            let (x, y) = if key == 0 {
+                (a, b)
+            } else {
+                let x = objc::send(m, a, "valueForKeyPath:", &[key])?;
+                let y = objc::send(m, b, "valueForKeyPath:", &[key])?;
+                (x, y)
+            };
+            let order = match (x, y) {
+                (0, 0) => 0,
+                (0, _) => -1,
+                (_, 0) => 1,
+                _ => {
+                    let sel = match super::props::get(d, "selector") {
+                        0 => objc::sel("compare:"),
+                        s => s,
+                    };
+                    comparator_selector(sel)(m, x, y)?
+                }
+            };
+            let order = if super::props::get(d, "ascending") & 0xff != 0 {
+                order
+            } else {
+                -order
+            };
+            if order != 0 {
+                return Ok(order);
+            }
+        }
+        Ok(0)
+    }
+}
+
+fn setup_sort_descriptor(nsobject: Class) {
+    use objc::{add_class_method as cm, add_method as im, define_class};
+    let cls = define_class("NSSortDescriptor", Some(nsobject), true);
+    super::props::copies(cls, &["key"]);
+    super::props::scalars(cls, &[("ascending", 1), ("selector", 0)]);
+    fn init(m: &mut dyn Machine, obj: Id, key: Id, ascending: u64, selector: u64) -> Result<()> {
+        let key = if key == 0 {
+            0
+        } else {
+            objc::send(m, key, "copy", &[])?
+        };
+        super::props::set_object(m, obj, "key", key)?;
+        objc::release(m, key)?;
+        super::props::set_raw(obj, "ascending", ascending & 0xff);
+        super::props::set_raw(obj, "selector", selector);
+        ret(m, obj)
+    }
+    im(cls, "initWithKey:ascending:", |m| {
+        let (obj, key, asc) = (m.x(0), m.x(2), m.x(3));
+        init(m, obj, key, asc, 0)
+    });
+    im(cls, "initWithKey:ascending:selector:", |m| {
+        let (obj, key, asc, sel) = (m.x(0), m.x(2), m.x(3), m.x(4));
+        init(m, obj, key, asc, sel)
+    });
+    fn make(m: &mut dyn Machine, cls: Class, key: Id, asc: u64, sel: u64) -> Result<()> {
+        let obj = objc::send(m, cls, "alloc", &[])?;
+        init(m, obj, key, asc, sel)?;
+        let obj = objc::autorelease(m.x(0));
+        ret(m, obj)
+    }
+    cm(cls, "sortDescriptorWithKey:ascending:", |m| {
+        let (cls, key, asc) = (m.x(0), m.x(2), m.x(3));
+        make(m, cls, key, asc, 0)
+    });
+    cm(cls, "sortDescriptorWithKey:ascending:selector:", |m| {
+        let (cls, key, asc, sel) = (m.x(0), m.x(2), m.x(3), m.x(4));
+        make(m, cls, key, asc, sel)
+    });
+    im(cls, "reversedSortDescriptor", |m| {
+        let d = m.x(0);
+        let (key, asc, sel) = (
+            super::props::get(d, "key"),
+            super::props::get(d, "ascending"),
+            super::props::get(d, "selector"),
+        );
+        let cls = objc::isa(d);
+        make(m, cls, key, (asc & 0xff == 0) as u64, sel)
+    });
+    im(cls, "compareObject:toObject:", |m| {
+        let (d, a, b) = (m.x(0), m.x(2), m.x(3));
+        let order = comparator_descriptors(vec![d])(m, a, b)?;
+        ret(m, order.signum() as u64)
+    });
+}
+
 pub(crate) fn setup(nsobject: Class) -> Classes {
     use objc::{add_class_method as cm, add_method as im, define_class};
+    setup_sort_descriptor(nsobject);
     let enumerator_cls = define_class("NSEnumerator", Some(nsobject), true);
     im(enumerator_cls, "nextObject", next_object);
     im(enumerator_cls, "allObjects", |m| {
@@ -1584,6 +1727,12 @@ pub(crate) fn setup(nsobject: Class) -> Classes {
             sorted_with_options_comparator,
         ),
         ("sortedArrayUsingSelector:", sorted_using_selector),
+        ("sortedArrayUsingDescriptors:", |m| {
+            let descriptors = items_of(m.x(2));
+            let mut items = this_items(m);
+            sort_by(m, &mut items, &mut comparator_descriptors(descriptors))?;
+            ret(m, array(&items))
+        }),
         ("isEqualToArray:", array_is_equal),
         ("isEqual:", array_is_equal),
         ("hash", collection_hash),
@@ -1605,6 +1754,7 @@ pub(crate) fn setup(nsobject: Class) -> Classes {
         ("removeLastObject", array_remove_last),
         ("removeObjectsInRange:", array_remove_range),
         ("removeObject:", array_remove_object),
+        ("removeObjectsInArray:", array_remove_objects_in_array),
         ("removeObjectIdenticalTo:", array_remove_identical),
         ("removeAllObjects", remove_all),
         ("replaceObjectAtIndex:withObject:", array_replace),
@@ -1621,6 +1771,10 @@ pub(crate) fn setup(nsobject: Class) -> Classes {
         ("sortUsingSelector:", |m| {
             let sel = m.x(2);
             sort_in_place(m, &mut comparator_selector(sel))
+        }),
+        ("sortUsingDescriptors:", |m| {
+            let descriptors = items_of(m.x(2));
+            sort_in_place(m, &mut comparator_descriptors(descriptors))
         }),
     ] {
         im(mutable_array, sel, f);

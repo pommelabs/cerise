@@ -12,6 +12,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     let mut v = super::methods::functions();
     v.extend(super::exceptions::functions());
     v.extend(super::weak::functions());
+    v.extend_from_slice(super::RETAIN_RELEASE_REGISTER_VARIANTS);
     v.extend(table());
     v
 }
@@ -29,6 +30,10 @@ fn table() -> Vec<(&'static str, HostFn)> {
         ("_objc_constructInstance", objc_construct_instance),
         ("_objc_destructInstance", objc_destruct_instance),
         ("_object_dispose", object_dispose),
+        ("_objc_allocateClassPair", objc_allocate_class_pair),
+        // Classes are usable as soon as they're made.
+        ("_objc_registerClassPair", |_| Ok(())),
+        ("_objc_disposeClassPair", |_| Ok(())),
         ("_object_setClass", object_set_class),
         ("_object_isClass", |m| {
             let v = m.x(0) != 0 && is_class(m.x(0));
@@ -135,6 +140,50 @@ fn find_class(m: &mut dyn Machine, name_ptr: u64) -> Result<Class> {
     if let Some(cls) = class_named(&name) {
         return Ok(cls);
     }
+    let cls = ask_class_hook(m, name_ptr)?;
+    if cls != 0 {
+        return Ok(cls);
+    }
+    // `Module.Class`: the Swift runtime's hook takes the mangled runtime
+    // name, and finds the class from its type descriptor, which also works
+    // for classes it hasn't made yet (their metadata is made at run time,
+    // when the superclass is in another module) and ones `@objc(Name)`
+    // renamed.
+    match swift_mangled_name(&name) {
+        Some(mangled) => {
+            let ptr = guest_cstr(&mangled);
+            let cls = ask_class_hook(m, ptr);
+            mem::free(ptr);
+            cls
+        }
+        None => Ok(0),
+    }
+}
+
+/// `NSClassFromString`, `objc_getClass` and `objc_lookUpClass`.
+pub(crate) fn look_up_class(m: &mut dyn Machine, name: &str) -> Result<Class> {
+    if let Some(cls) = class_named(name) {
+        return Ok(cls);
+    }
+    let ptr = guest_cstr(name);
+    let cls = find_class(m, ptr);
+    mem::free(ptr);
+    cls
+}
+
+/// `s` as a C string the caller frees.
+fn guest_cstr(s: &str) -> u64 {
+    let bytes = s.as_bytes();
+    let ptr = mem::alloc(bytes.len() + 1);
+    // SAFETY: our allocation, one byte longer than the string.
+    unsafe {
+        std::ptr::copy_nonoverlapping(bytes.as_ptr(), ptr as *mut u8, bytes.len());
+        mem::write::<u8>(ptr + bytes.len() as u64, 0);
+    }
+    ptr
+}
+
+fn ask_class_hook(m: &mut dyn Machine, name_ptr: u64) -> Result<Class> {
     let Some(hook) = class_hook() else {
         return Ok(0);
     };
@@ -320,10 +369,32 @@ fn objc_set_hook_lazy_class_namer(m: &mut dyn Machine) -> Result<()> {
     Ok(())
 }
 
+/// `Class objc_allocateClassPair(Class superclass, const char *name,
+/// size_t extraBytes)`: nil when the name is taken, as on iOS. Expo makes
+/// a view class for each of its view modules this way.
+fn objc_allocate_class_pair(m: &mut dyn Machine) -> Result<()> {
+    let (sup, name_ptr) = (m.x(0), m.x(1));
+    // SAFETY: a C string.
+    let name = unsafe { mem::cstr(name_ptr) };
+    if class_named(&name).is_some() {
+        return ret(m, 0);
+    }
+    let cls = define_class(&name, (sup != 0).then_some(sup), false);
+    ret(m, cls)
+}
+
 fn objc_realize_class_from_swift(m: &mut dyn Machine) -> Result<()> {
     // Class _objc_realizeClassFromSwift(Class cls, void *previously)
     let cls = m.x(0);
-    super::realize(cls, &[])?;
+    if is_class(cls) {
+        // Known from the image's class list already, before the Swift
+        // runtime laid out its stored properties (a class whose superclass
+        // is resilient, from another module, is laid out at run time). The
+        // Swift runtime has written the real size into the class's data.
+        super::update_instance_size_from_ro(cls);
+    } else {
+        super::realize(cls, &[])?;
+    }
     ret(m, cls)
 }
 
