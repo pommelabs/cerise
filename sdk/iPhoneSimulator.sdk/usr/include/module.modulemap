@@ -453,6 +453,17 @@ module Darwin [system] [extern_c] {
   export *
 }
 
+module SQLite3 [system] [extern_c] {
+  header "sqlite3.h"
+  link "sqlite3"
+  export *
+
+  module Ext {
+    header "sqlite3ext.h"
+    export *
+  }
+}
+
 extern module ObjectiveC "objc/module.modulemap"
 extern module Dispatch "dispatch/module.modulemap"
 extern module os "os/module.modulemap"
