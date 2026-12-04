@@ -6,6 +6,7 @@
 #import <UIKit/UIStringDrawing.h>
 #import <UIKit/UITextInput.h>
 #import <UIKit/NSParagraphStyle.h>
+#import <UIKit/UIContentSizeCategoryAdjusting.h>
 NS_ASSUME_NONNULL_BEGIN
 @class UIImage, UIImageView, UILabel, UIColor, UIButton, UITextFieldBorderView;
 @protocol UITextFieldDelegate;
@@ -25,7 +26,7 @@ typedef NS_ENUM(NSInteger, UITextFieldDidEndEditingReason) {
     UITextFieldDidEndEditingReasonCommitted = 0,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
-@interface UITextField : UIControl <UITextInput, NSCoding>
+@interface UITextField : UIControl <UITextInput, NSCoding, UIContentSizeCategoryAdjusting>
 @property (nullable, nonatomic, copy) NSString *text;
 @property (nullable, nonatomic, copy) NSAttributedString *attributedText;
 @property (nullable, nonatomic, strong) UIColor *textColor;

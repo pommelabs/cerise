@@ -10,8 +10,21 @@ exports:
                        _AVAudioSessionCategoryRecord, _AVAudioSessionCategorySoloAmbient,
                        _AVAudioSessionInterruptionNotification,
                        _AVAudioSessionInterruptionOptionKey, _AVAudioSessionInterruptionTypeKey,
-                       _AVSpeechUtteranceDefaultSpeechRate, _AVSpeechUtteranceMaximumSpeechRate,
-                       _AVSpeechUtteranceMinimumSpeechRate ]
-    objc-classes:    [ AVAudioApplication, AVAudioSession, AVSpeechSynthesisVoice,
+                       _AVAudioSessionMediaServicesWereResetNotification, _AVAudioSessionPortAVB,
+                       _AVAudioSessionPortAirPlay, _AVAudioSessionPortBluetoothA2DP,
+                       _AVAudioSessionPortBluetoothHFP, _AVAudioSessionPortBluetoothLE,
+                       _AVAudioSessionPortBuiltInMic, _AVAudioSessionPortBuiltInReceiver,
+                       _AVAudioSessionPortBuiltInSpeaker, _AVAudioSessionPortCarAudio,
+                       _AVAudioSessionPortDisplayPort, _AVAudioSessionPortFireWire,
+                       _AVAudioSessionPortHDMI, _AVAudioSessionPortHeadphones,
+                       _AVAudioSessionPortHeadsetMic, _AVAudioSessionPortLineIn,
+                       _AVAudioSessionPortLineOut, _AVAudioSessionPortPCI,
+                       _AVAudioSessionPortThunderbolt, _AVAudioSessionPortUSBAudio,
+                       _AVAudioSessionPortVirtual, _AVAudioSessionRouteChangeNotification,
+                       _AVAudioSessionRouteChangePreviousRouteKey,
+                       _AVAudioSessionRouteChangeReasonKey, _AVSpeechUtteranceDefaultSpeechRate,
+                       _AVSpeechUtteranceMaximumSpeechRate, _AVSpeechUtteranceMinimumSpeechRate ]
+    objc-classes:    [ AVAudioApplication, AVAudioSession, AVAudioSessionPortDescription,
+                       AVAudioSessionRouteDescription, AVSpeechSynthesisVoice,
                        AVSpeechSynthesizer, AVSpeechUtterance ]
 ...

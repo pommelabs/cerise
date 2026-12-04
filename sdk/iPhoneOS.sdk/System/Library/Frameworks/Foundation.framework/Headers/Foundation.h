@@ -99,4 +99,5 @@
 #import <Foundation/NSMeasurement.h>
 #import <Foundation/NSMeasurementFormatter.h>
 #import <Foundation/NSDateComponentsFormatter.h>
+#import <Foundation/NSRelativeDateTimeFormatter.h>
 #import <Foundation/NSPredicate.h>

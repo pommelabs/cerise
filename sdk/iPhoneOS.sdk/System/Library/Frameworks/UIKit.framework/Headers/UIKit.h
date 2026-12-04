@@ -27,6 +27,7 @@
 #import <UIKit/UIFont.h>
 #import <UIKit/UIFontMetrics.h>
 #import <UIKit/UIImage.h>
+#import <UIKit/UIImageAsset.h>
 #import <UIKit/UIGraphics.h>
 #import <UIKit/UIGraphicsRenderer.h>
 #import <UIKit/UIGraphicsImageRenderer.h>

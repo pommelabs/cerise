@@ -396,6 +396,10 @@ module _c_syslog [system] [extern_c] {
   header "syslog.h"
   export *
 }
+module _c_sysexits [system] [extern_c] {
+  header "sysexits.h"
+  export *
+}
 module _c_time [system] [extern_c] {
   header "time.h"
   export *

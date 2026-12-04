@@ -27,6 +27,7 @@ const CLASSES: &[(&str, &str)] = &[
     ("NSDateFormatter", "NSFormatter"),
     ("NSNumberFormatter", "NSFormatter"),
     ("NSMeasurementFormatter", "NSFormatter"),
+    ("NSRelativeDateTimeFormatter", "NSFormatter"),
     ("NSError", "NSObject"),
     ("NSFileManager", "NSObject"),
     ("NSHTTPCookie", "NSObject"),
@@ -98,9 +99,15 @@ const CLASSES: &[(&str, &str)] = &[
     // AVFoundation
     ("AVAsset", "NSObject"),
     ("AVURLAsset", "AVAsset"),
+    // AVFAudio
+    ("AVAudioSessionPortDescription", "NSObject"),
+    ("AVAudioSessionRouteDescription", "NSObject"),
     // Photos
     ("PHObject", "NSObject"),
     ("PHAsset", "PHObject"),
+    ("PHObjectPlaceholder", "PHObject"),
+    ("PHChangeRequest", "NSObject"),
+    ("PHAssetChangeRequest", "PHChangeRequest"),
     ("PHAssetResource", "NSObject"),
     ("PHAssetResourceManager", "NSObject"),
     ("PHAssetResourceRequestOptions", "NSObject"),
@@ -122,6 +129,7 @@ const CLASSES: &[(&str, &str)] = &[
     ("CAShapeLayer", "CALayer"),
     ("CADisplayLink", "NSObject"),
     // UIKit
+    ("UIImageAsset", "NSObject"),
     ("UIControl", "UIView"),
     ("UIButton", "UIControl"),
     ("UISwitch", "UIControl"),
