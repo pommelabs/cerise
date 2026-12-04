@@ -31,6 +31,18 @@ IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModelRGB;
 IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModelGray;
 IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModelCMYK;
 IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModelLab;
+/* Animated PNG, HEIF image sequence and WebP frame properties. */
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyAPNGLoopCount;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyAPNGDelayTime;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyAPNGUnclampedDelayTime;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHEICSDictionary;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHEICSLoopCount;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHEICSDelayTime;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHEICSUnclampedDelayTime;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyWebPDictionary;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyWebPLoopCount;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyWebPDelayTime;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyWebPUnclampedDelayTime;
 typedef CF_CLOSED_ENUM(uint32_t, CGImagePropertyOrientation) {
     kCGImagePropertyOrientationUp = 1,
     kCGImagePropertyOrientationUpMirrored,

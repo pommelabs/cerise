@@ -1,0 +1,166 @@
+{
+ "main_library": {
+  "compatibility_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "current_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "exported_symbols": [
+   {
+    "data": {
+     "global": [
+      "_$s9VisionKit13ImageAnalysisCMm",
+      "_$s9VisionKit13ImageAnalysisCN",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesVN",
+      "_$s9VisionKit13ImageAnalyzerC13ConfigurationVN",
+      "_$s9VisionKit13ImageAnalyzerC7analyze7imageAt11orientation13configurationAA0C8AnalysisC10Foundation3URLV_So26CGImagePropertyOrientationVAC13ConfigurationVtYaKFTu",
+      "_$s9VisionKit13ImageAnalyzerC7analyze_11orientation13configurationAA0C8AnalysisCSo10CGImageRefa_So0I19PropertyOrientationVAC13ConfigurationVtYaKFTu",
+      "_$s9VisionKit13ImageAnalyzerC7analyze_11orientation13configurationAA0C8AnalysisCSo7UIImageC_So0I11OrientationVAC13ConfigurationVtYaKFTu",
+      "_$s9VisionKit13ImageAnalyzerC7analyze_13configurationAA0C8AnalysisCSo7UIImageC_AC13ConfigurationVtYaKFTu",
+      "_$s9VisionKit13ImageAnalyzerCMm",
+      "_$s9VisionKit13ImageAnalyzerCN",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesVN",
+      "_$s9VisionKit24ImageAnalysisInteractionCN"
+     ],
+     "objc_class": [
+      "_TtC9VisionKit24ImageAnalysisInteraction"
+     ]
+    },
+    "text": {
+     "global": [
+      "_$s9VisionKit13ImageAnalysisC10hasResults3forSbAA0C8AnalyzerC0D5TypesV_tF",
+      "_$s9VisionKit13ImageAnalysisC10transcriptSSvg",
+      "_$s9VisionKit13ImageAnalysisC10transcriptSSvpMV",
+      "_$s9VisionKit13ImageAnalysisCMa",
+      "_$s9VisionKit13ImageAnalysisCMn",
+      "_$s9VisionKit13ImageAnalysisCMo",
+      "_$s9VisionKit13ImageAnalysisCMu",
+      "_$s9VisionKit13ImageAnalysisCfD",
+      "_$s9VisionKit13ImageAnalysisCfd",
+      "_$s9VisionKit13ImageAnalyzerC11isSupportedSbvgZ",
+      "_$s9VisionKit13ImageAnalyzerC11isSupportedSbvpZMV",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesV12visualLookUpAEvgZ",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesV12visualLookUpAEvpZMV",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesV19machineReadableCodeAEvgZ",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesV19machineReadableCodeAEvpZMV",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesV4textAEvgZ",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesV4textAEvpZMV",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesV8rawValueAESu_tcfC",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesV8rawValueSuvg",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesV8rawValueSuvpMV",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesVMa",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesVMn",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesVSQAAMc",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesVSYAAMc",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesVs10SetAlgebraAAMc",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesVs25ExpressibleByArrayLiteralAAMc",
+      "_$s9VisionKit13ImageAnalyzerC13AnalysisTypesVs9OptionSetAAMc",
+      "_$s9VisionKit13ImageAnalyzerC13ConfigurationV13analysisTypesAC08AnalysisG0Vvg",
+      "_$s9VisionKit13ImageAnalyzerC13ConfigurationV13analysisTypesAC08AnalysisG0VvpMV",
+      "_$s9VisionKit13ImageAnalyzerC13ConfigurationV7localesSaySSGvM",
+      "_$s9VisionKit13ImageAnalyzerC13ConfigurationV7localesSaySSGvg",
+      "_$s9VisionKit13ImageAnalyzerC13ConfigurationV7localesSaySSGvpMV",
+      "_$s9VisionKit13ImageAnalyzerC13ConfigurationV7localesSaySSGvs",
+      "_$s9VisionKit13ImageAnalyzerC13ConfigurationVMa",
+      "_$s9VisionKit13ImageAnalyzerC13ConfigurationVMn",
+      "_$s9VisionKit13ImageAnalyzerC13ConfigurationVyAeC13AnalysisTypesVcfC",
+      "_$s9VisionKit13ImageAnalyzerC33supportedTextRecognitionLanguagesSaySSGvgZ",
+      "_$s9VisionKit13ImageAnalyzerC33supportedTextRecognitionLanguagesSaySSGvpZMV",
+      "_$s9VisionKit13ImageAnalyzerC7analyze7imageAt11orientation13configurationAA0C8AnalysisC10Foundation3URLV_So26CGImagePropertyOrientationVAC13ConfigurationVtYaKF",
+      "_$s9VisionKit13ImageAnalyzerC7analyze_11orientation13configurationAA0C8AnalysisCSo10CGImageRefa_So0I19PropertyOrientationVAC13ConfigurationVtYaKF",
+      "_$s9VisionKit13ImageAnalyzerC7analyze_11orientation13configurationAA0C8AnalysisCSo7UIImageC_So0I11OrientationVAC13ConfigurationVtYaKF",
+      "_$s9VisionKit13ImageAnalyzerC7analyze_13configurationAA0C8AnalysisCSo7UIImageC_AC13ConfigurationVtYaKF",
+      "_$s9VisionKit13ImageAnalyzerCACycfC",
+      "_$s9VisionKit13ImageAnalyzerCACycfCTj",
+      "_$s9VisionKit13ImageAnalyzerCACycfCTq",
+      "_$s9VisionKit13ImageAnalyzerCACycfc",
+      "_$s9VisionKit13ImageAnalyzerCMa",
+      "_$s9VisionKit13ImageAnalyzerCMn",
+      "_$s9VisionKit13ImageAnalyzerCMo",
+      "_$s9VisionKit13ImageAnalyzerCMu",
+      "_$s9VisionKit13ImageAnalyzerCfD",
+      "_$s9VisionKit13ImageAnalyzerCfd",
+      "_$s9VisionKit24ImageAnalysisInteractionC06activeE5TypesAC0eG0Vvg",
+      "_$s9VisionKit24ImageAnalysisInteractionC06activeE5TypesAC0eG0VvpMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC09preferredE5TypesAC0eG0VvM",
+      "_$s9VisionKit24ImageAnalysisInteractionC09preferredE5TypesAC0eG0Vvg",
+      "_$s9VisionKit24ImageAnalysisInteractionC09preferredE5TypesAC0eG0VvpMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC09preferredE5TypesAC0eG0Vvs",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV12imageSubjectAEvgZ",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV12imageSubjectAEvpZMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV12visualLookUpAEvgZ",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV12visualLookUpAEvpZMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV13dataDetectorsAEvgZ",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV13dataDetectorsAEvpZMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV13textSelectionAEvgZ",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV13textSelectionAEvpZMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV17automaticTextOnlyAEvgZ",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV17automaticTextOnlyAEvpZMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV8rawValueAESu_tcfC",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV8rawValueSuvM",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV8rawValueSuvg",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV8rawValueSuvpMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV8rawValueSuvs",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV9automaticAEvgZ",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesV9automaticAEvpZMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesVMa",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesVMn",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesVSQAAMc",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesVSYAAMc",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesVs10SetAlgebraAAMc",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesVs25ExpressibleByArrayLiteralAAMc",
+      "_$s9VisionKit24ImageAnalysisInteractionC0E5TypesVs9OptionSetAAMc",
+      "_$s9VisionKit24ImageAnalysisInteractionC12selectedTextSSvg",
+      "_$s9VisionKit24ImageAnalysisInteractionC12selectedTextSSvpMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC15analysisHasText2atSbSo7CGPointV_tF",
+      "_$s9VisionKit24ImageAnalysisInteractionC18hasInteractiveItem2atSbSo7CGPointV_tF",
+      "_$s9VisionKit24ImageAnalysisInteractionC18resetTextSelectionyyF",
+      "_$s9VisionKit24ImageAnalysisInteractionC22hasActiveTextSelectionSbvg",
+      "_$s9VisionKit24ImageAnalysisInteractionC22hasActiveTextSelectionSbvpMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC26setContentsRectNeedsUpdateyyF",
+      "_$s9VisionKit24ImageAnalysisInteractionC4textSSvg",
+      "_$s9VisionKit24ImageAnalysisInteractionC4textSSvpMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC4viewSo6UIViewCSgvg",
+      "_$s9VisionKit24ImageAnalysisInteractionC4viewSo6UIViewCSgvpMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC7didMove2toySo6UIViewCSg_tF",
+      "_$s9VisionKit24ImageAnalysisInteractionC8analysisAA0cD0CSgvM",
+      "_$s9VisionKit24ImageAnalysisInteractionC8analysisAA0cD0CSgvg",
+      "_$s9VisionKit24ImageAnalysisInteractionC8analysisAA0cD0CSgvpMV",
+      "_$s9VisionKit24ImageAnalysisInteractionC8analysisAA0cD0CSgvs",
+      "_$s9VisionKit24ImageAnalysisInteractionC8willMove2toySo6UIViewCSg_tF",
+      "_$s9VisionKit24ImageAnalysisInteractionCACycfC",
+      "_$s9VisionKit24ImageAnalysisInteractionCACycfc",
+      "_$s9VisionKit24ImageAnalysisInteractionCMa",
+      "_$s9VisionKit24ImageAnalysisInteractionCMn",
+      "_$s9VisionKit24ImageAnalysisInteractionCMo",
+      "_$s9VisionKit24ImageAnalysisInteractionCfD"
+     ]
+    }
+   }
+  ],
+  "flags": [
+   {
+    "attributes": [
+     "not_app_extension_safe"
+    ]
+   }
+  ],
+  "install_names": [
+   {
+    "name": "/System/Library/Frameworks/VisionKit.framework/VisionKit"
+   }
+  ],
+  "target_info": [
+   {
+    "min_deployment": "15.0",
+    "target": "arm64-ios"
+   }
+  ]
+ },
+ "tapi_tbd_version": 5
+}

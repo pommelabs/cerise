@@ -5,7 +5,10 @@ install-name:    '/System/Library/Frameworks/CoreImage.framework/CoreImage'
 current-version: 27.2
 exports:
   - targets:         [ arm64-ios ]
-    symbols:         [ _kCIAttributeFilterDisplayName, _kCIAttributeFilterName,
+    symbols:         [ _kCIAttributeClass, _kCIAttributeDefault, _kCIAttributeDisplayName,
+                       _kCIAttributeFilterDisplayName, _kCIAttributeFilterName,
+                       _kCIAttributeIdentity, _kCIAttributeMax, _kCIAttributeMin,
+                       _kCIAttributeType, _kCIAttributeTypeImage, _kCIAttributeTypeScalar,
                        _kCICategoryBuiltIn, _kCIContextCacheIntermediates,
                        _kCIContextOutputColorSpace, _kCIContextUseSoftwareRenderer,
                        _kCIContextWorkingColorSpace, _kCIImageApplyOrientationProperty,
@@ -14,5 +17,6 @@ exports:
                        _kCIInputContrastKey, _kCIInputExtentKey, _kCIInputImageKey,
                        _kCIInputIntensityKey, _kCIInputRadiusKey, _kCIInputSaturationKey,
                        _kCIInputScaleKey, _kCIInputTransformKey, _kCIOutputImageKey ]
-    objc-classes:    [ CIColor, CIContext, CIFilter, CIImage, CIVector ]
+    objc-classes:    [ CIColor, CIColorKernel, CIContext, CIFilter, CIImage, CIKernel, CISampler,
+                       CIVector ]
 ...

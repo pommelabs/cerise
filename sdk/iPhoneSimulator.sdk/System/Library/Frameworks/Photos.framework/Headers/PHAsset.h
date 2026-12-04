@@ -18,6 +18,7 @@ API_AVAILABLE(ios(8))
 @property (nonatomic, assign, readonly, getter=isFavorite) BOOL favorite;
 @property (nonatomic, assign, readonly, getter=isHidden) BOOL hidden;
 + (PHFetchResult<PHAsset *> *)fetchAssetsWithLocalIdentifiers:(NSArray<NSString *> *)identifiers options:(nullable PHFetchOptions *)options;
++ (PHFetchResult<PHAsset *> *)fetchAssetsWithALAssetURLs:(NSArray<NSURL *> *)assetURLs options:(nullable PHFetchOptions *)options API_DEPRECATED("Use fetchAssetsWithLocalIdentifiers:options:", ios(8, 16));
 + (PHFetchResult<PHAsset *> *)fetchAssetsWithOptions:(nullable PHFetchOptions *)options;
 + (PHFetchResult<PHAsset *> *)fetchAssetsWithMediaType:(PHAssetMediaType)mediaType options:(nullable PHFetchOptions *)options;
 @end

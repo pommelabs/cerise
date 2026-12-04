@@ -207,17 +207,19 @@ print(f"CoreFoundation: +{update(os.path.join(fw, 'CoreFoundation.framework', 'C
 
 # Frameworks above CoreFoundation, in dependency order: (name, language).
 # Each exports what its umbrella declares minus everything below it.
-FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("IOSurface", "c"),
+# A framework comes after the frameworks its headers include, or their
+# symbols would be counted as its own.
+FRAMEWORKS = [("CoreGraphics", "c"), ("ImageIO", "c"), ("Accelerate", "c"), ("CFNetwork", "c"), ("IOSurface", "c"),
               ("CoreServices", "c"), ("CoreVideo", "c"), ("CoreMedia", "c"),
               ("CoreText", "c"), ("AudioToolbox", "c"), ("Security", "c"), ("Foundation", "objective-c"),
               ("Metal", "objective-c"), ("OpenGLES", "objective-c"), ("QuartzCore", "objective-c"),
-              ("Symbols", "objective-c"), ("UIKit", "objective-c"), ("AVFAudio", "objective-c"), ("AVFoundation", "objective-c"),
+              ("Symbols", "objective-c"), ("CoreImage", "objective-c"), ("UIKit", "objective-c"), ("AVFAudio", "objective-c"), ("AVFoundation", "objective-c"),
               ("CoreHaptics", "objective-c"), ("GameController", "objective-c"), ("JavaScriptCore", "c"),
               ("Photos", "objective-c"), ("QuickLook", "objective-c"), ("WebKit", "objective-c"), ("CoreSpotlight", "objective-c"),
-              ("ImageIO", "c"), ("CoreImage", "objective-c"), ("SystemConfiguration", "c"),
+              ("SystemConfiguration", "c"),
               ("SafariServices", "objective-c"), ("MessageUI", "objective-c"),
               ("LocalAuthentication", "objective-c"), ("DeviceCheck", "objective-c"),
-              ("CoreTelephony", "objective-c"), ("BackgroundTasks", "objective-c"),
+              ("CoreTelephony", "objective-c"), ("CoreLocation", "objective-c"), ("BackgroundTasks", "objective-c"),
               ("WatchConnectivity", "objective-c"), ("AuthenticationServices", "objective-c"),
               ("MediaPlayer", "objective-c"), ("CarPlay", "objective-c"), ("Contacts", "objective-c"),
               ("PassKit", "objective-c"), ("PhotosUI", "objective-c"), ("Intents", "objective-c"),
@@ -225,7 +227,9 @@ FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("
 # Declared in CGGeometry.h but called through same-named macros there, so
 # the header scan never sees a reference; code built against Apple's
 # headers (and Swift, which can't see the macros) calls the functions.
-COREGRAPHICS_EXTRA = {"_CGPointEqualToPoint", "_CGSizeEqualToSize"}
+# CGAffineTransformMake is the same: Swift calls it as
+# CGAffineTransform(_:_:_:_:_:_:).
+COREGRAPHICS_EXTRA = {"_CGPointEqualToPoint", "_CGSizeEqualToSize", "_CGAffineTransformMake"}
 below = (declared("CoreFoundation.framework/Headers/CoreFoundation.h", "objective-c", fw)
          | declared("dispatch/dispatch.h", "objective-c") | objc_names)
 for name, lang in FRAMEWORKS:

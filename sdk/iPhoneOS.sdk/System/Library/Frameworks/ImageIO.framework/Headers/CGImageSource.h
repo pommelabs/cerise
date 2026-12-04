@@ -33,6 +33,11 @@ CFStringRef __nullable CGImageSourceGetType(CGImageSourceRef isrc);
 size_t CGImageSourceGetCount(CGImageSourceRef isrc);
 CFDictionaryRef __nullable CGImageSourceCopyProperties(CGImageSourceRef isrc, CFDictionaryRef __nullable options);
 CFDictionaryRef __nullable CGImageSourceCopyPropertiesAtIndex(CGImageSourceRef isrc, size_t index, CFDictionaryRef __nullable options);
+/* Asks for an image decoded to standard or high dynamic range. */
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceDecodeRequest;
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceDecodeToHDR;
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceDecodeToSDR;
+IMAGEIO_EXTERN void CGImageSourceRemoveCacheAtIndex(CGImageSourceRef isrc, size_t index);
 CGImageRef __nullable CGImageSourceCreateImageAtIndex(CGImageSourceRef isrc, size_t index, CFDictionaryRef __nullable options);
 CGImageRef __nullable CGImageSourceCreateThumbnailAtIndex(CGImageSourceRef isrc, size_t index, CFDictionaryRef __nullable options);
 CGImageSourceRef CGImageSourceCreateIncremental(CFDictionaryRef __nullable options);

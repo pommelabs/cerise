@@ -609,6 +609,13 @@ fn localized_string(m: &mut dyn Machine) -> Result<()> {
     ret(m, string(&s))
 }
 
+/// `-setResourceValue:forKey:error:`. Apps set keys such as
+/// NSURLIsExcludedFromBackupKey, which mean nothing without iCloud backups or
+/// Spotlight, so setting one succeeds and changes nothing.
+fn set_resource_value(m: &mut dyn Machine) -> Result<()> {
+    ret_bool(m, true)
+}
+
 pub(super) fn setup(nsobject: Class) {
     use objc::{add_class_method as cm, add_method as im, define_class};
     let url_cls = define_class("NSURL", Some(nsobject), true);
@@ -656,6 +663,7 @@ pub(super) fn setup(nsobject: Class) {
         ("isEqual:", url_is_equal),
         ("hash", url_hash),
         ("copyWithZone:", super::obj_retain),
+        ("setResourceValue:forKey:error:", set_resource_value),
     ] {
         im(url_cls, sel, f);
     }

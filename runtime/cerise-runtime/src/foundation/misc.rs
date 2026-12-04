@@ -423,6 +423,27 @@ fn search_path(directory: u64) -> Option<String> {
     Some(format!("{}/{sub}", home.trim_end_matches('/')))
 }
 
+/// `NSArray<NSString *> *NSSearchPathForDirectoriesInDomains(directory,
+/// domainMask, expandTilde)`: the user-domain path, with `~` for the home
+/// folder unless `expandTilde` is set.
+pub(crate) fn ns_search_path_for_directories_in_domains(m: &mut dyn Machine) -> Result<()> {
+    let (dir, domains, expand) = (m.x(0), m.x(1), m.x(2) & 0xff != 0);
+    let mut paths = Vec::new();
+    if let (Some(p), true) = (search_path(dir), domains & 1 != 0) {
+        let p = if expand {
+            p
+        } else {
+            let home = crate::libsystem::process::env_var("HOME").unwrap_or_else(|| "/".into());
+            let home = home.trim_end_matches('/');
+            p.strip_prefix(home)
+                .map(|rest| format!("~{rest}"))
+                .unwrap_or(p.clone())
+        };
+        paths.push(string(&p));
+    }
+    ret(m, super::collections::array(&paths))
+}
+
 fn search_path_url(m: &mut dyn Machine, path: &str) -> Result<Id> {
     let s = string(path);
     let cls = objc::class_named("NSURL").unwrap_or(0);

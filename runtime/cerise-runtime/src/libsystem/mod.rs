@@ -6,6 +6,7 @@
 //! `dladdr` and `getsectiondata`, `snprintf` and `fwrite(stdout)`. Each app
 //! thread runs on its own host thread, so locks and waits are real.
 
+mod commoncrypto;
 pub mod dyld;
 mod extra;
 mod format;
@@ -74,6 +75,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     v.extend(extra::functions());
     v.extend(kqueue::functions());
     v.extend(uuid::functions());
+    v.extend(commoncrypto::functions());
     v.extend(pipe::functions());
     v.extend(socket::functions());
     v

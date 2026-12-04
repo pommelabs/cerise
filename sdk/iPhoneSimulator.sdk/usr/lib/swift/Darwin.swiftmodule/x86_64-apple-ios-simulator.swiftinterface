@@ -285,15 +285,15 @@ public var errno: Swift::Int32 {
   get
   set(val)
 }
-public var stdin: Swift::UnsafeMutablePointer<_c_wchar::FILE> {
+public var stdin: Swift::UnsafeMutablePointer<_c_sys__types__FILE::FILE> {
   get
   set
 }
-public var stdout: Swift::UnsafeMutablePointer<_c_wchar::FILE> {
+public var stdout: Swift::UnsafeMutablePointer<_c_sys__types__FILE::FILE> {
   get
   set
 }
-public var stderr: Swift::UnsafeMutablePointer<_c_wchar::FILE> {
+public var stderr: Swift::UnsafeMutablePointer<_c_sys__types__FILE::FILE> {
   get
   set
 }

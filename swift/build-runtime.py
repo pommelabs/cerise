@@ -99,16 +99,24 @@ OVERLAY_LINKS = {
 # SwiftUICore, and apps link SwiftUI's install name for both (see
 # FRAMEWORKS in build.py).
 RUNTIME_FRAMEWORKS = [
+    # Expo's modules use @Published, ObservableObject and MD5 digests.
+    ("Combine", ["Combine"],
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftDispatch"]),
+    ("CryptoKit", ["CryptoKit"],
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
     ("Network", ["Network"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftDispatch"]),
     ("AppIntents", ["AppIntents"],
      ["-lobjc", "-framework", "Foundation", "-framework", "CoreSpotlight", "-lswiftFoundation",
       "-lswiftObjectiveC"]),
+    ("VisionKit", ["VisionKit"],
+     ["-lobjc", "-framework", "Foundation", "-framework", "UIKit", "-lswiftFoundation",
+      "-lswiftObjectiveC", "-lswiftUIKit", "-lswiftCoreGraphics"]),
     ("DeveloperToolsSupport", ["DeveloperToolsSupport"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
     ("SwiftUI", ["SwiftUICore", "SwiftUI"],
      ["-lobjc", "-framework", "Foundation", "-framework", "UIKit", "-framework", "CoreGraphics",
-      "-framework", "DeveloperToolsSupport",
+      "-framework", "DeveloperToolsSupport", "-framework", "Combine",
       "-framework", "QuartzCore", "-lswiftFoundation", "-lswiftUIKit", "-lswiftCoreGraphics",
       "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftDispatch", "-lswiftDarwin"]),
     # After SwiftUI and AppIntents, which it extends and uses.

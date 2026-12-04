@@ -823,6 +823,17 @@ pub(crate) fn setup() {
         ("isStatusBarHidden", |m| ret_bool(m, false)),
         ("statusBarStyle", |m| ret(m, 0)),
         ("statusBarOrientation", |m| ret(m, 1)),
+        ("supportedInterfaceOrientationsForWindow:", |m| {
+            // The delegate's answer, else UIInterfaceOrientationMaskAllButUpsideDown.
+            let (app, window) = (m.x(0), m.x(2));
+            let sel = "application:supportedInterfaceOrientationsForWindow:";
+            let delegate = objc::send(m, app, "delegate", &[])?;
+            if delegate != 0 && objc::responds_to(delegate, objc::sel(sel)) {
+                let v = objc::send(m, delegate, sel, &[app, window])?;
+                return ret(m, v);
+            }
+            ret(m, 26)
+        }),
         // Deprecated, as UIStatusBarManager's: the top safe-area inset.
         ("statusBarFrame", |m| {
             let d = env::device();

@@ -5,5 +5,24 @@ install-name:    '/System/Library/Frameworks/Accelerate.framework/Accelerate'
 current-version: 27.2
 exports:
   - targets:         [ arm64-ios ]
-    symbols:         [ _vImageBoxConvolve_ARGB8888 ]
+    symbols:         [ _vImageBoxConvolve_ARGB8888, _vImageBuffer_Init,
+                       _vImageBuffer_InitWithCGImage, _vImageConvert_16UToF,
+                       _vImageConvert_420Yp8_Cb8_Cr8ToARGB8888,
+                       _vImageConvert_422YpCbYpCr8ToARGB8888,
+                       _vImageConvert_444AYpCbCr16ToARGB16U, _vImageConvert_444CrYpCb8ToARGB8888,
+                       _vImageConvert_ARGB16UtoPlanar16U, _vImageConvert_ARGB16UtoRGB16U,
+                       _vImageConvert_ARGB8888toPlanar8, _vImageConvert_ARGB8888toRGB888,
+                       _vImageConvert_ARGBFFFFtoRGBFFF, _vImageConvert_AnyToAny,
+                       _vImageConvert_ChunkyToPlanar8, _vImageConvert_FTo16U,
+                       _vImageConvert_Planar16UtoARGB16U, _vImageConvert_Planar8toARGB8888,
+                       _vImageConvert_Planar8toRGB888, _vImageConvert_PlanarToChunky8,
+                       _vImageConvert_YpCbCrToARGB_GenerateConversion,
+                       _vImageConverter_CreateWithCGImageFormat, _vImageConverter_Release,
+                       _vImageCreateCGImageFromBuffer,
+                       _vImageCreateMonochromeColorSpaceWithWhitePointAndTransferFunction,
+                       _vImageCreateRGBColorSpaceWithPrimariesAndTransferFunction,
+                       _vImageOverwriteChannelsWithScalar_Planar16U,
+                       _vImageOverwriteChannels_ARGB8888, _vImageScale_ARGB16U,
+                       _vImageScale_ARGB8888, _vImageScale_ARGBFFFF, _vImageScale_Planar16U,
+                       _vImageScale_Planar8, _vImageScale_PlanarF ]
 ...

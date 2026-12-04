@@ -350,6 +350,43 @@ crate::process_local! {
 }
 
 /// Makes a path object with a retain count of one.
+/// The outline of a stroke `width` wide: one closed rectangle around each
+/// straight piece of the flattened path. Joins and caps are left out, so
+/// the area is slightly smaller than the real stroke's at corners and ends.
+fn stroked(d: &PathData, width: f64) -> PathData {
+    let mut out = PathData::default();
+    let h = width / 2.0;
+    for line in d.flatten() {
+        for pair in line.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            let (dx, dy) = (b.x - a.x, b.y - a.y);
+            let len = (dx * dx + dy * dy).sqrt();
+            if len == 0.0 {
+                continue;
+            }
+            let (nx, ny) = (-dy / len * h, dx / len * h);
+            out.move_to(Point {
+                x: a.x + nx,
+                y: a.y + ny,
+            });
+            out.line_to(Point {
+                x: b.x + nx,
+                y: b.y + ny,
+            });
+            out.line_to(Point {
+                x: b.x - nx,
+                y: b.y - ny,
+            });
+            out.line_to(Point {
+                x: a.x - nx,
+                y: a.y - ny,
+            });
+            out.close();
+        }
+    }
+    out
+}
+
 pub fn new(data: PathData) -> Id {
     let obj = objc::create_instance(CLASS.with(|c| c.get()));
     objc::payload(obj, |d: &mut PathData| *d = data);
@@ -427,6 +464,11 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_CGPathCreateCopyByTransformingPath", |m| {
             let (d, t) = (data(m.x(0)), Affine::at(m.x(1)));
             ret(m, new(transformed(&d, &t)))
+        }),
+        ("_CGPathCreateCopyByStrokingPath", |m| {
+            // (path, transform, lineWidth, lineCap, lineJoin, miterLimit)
+            let (d, t, w) = (data(m.x(0)), Affine::at(m.x(1)), m.d(0));
+            ret(m, new(stroked(&transformed(&d, &t), w)))
         }),
         ("_CGPathRetain", |m| {
             let v = objc::retain(m.x(0));

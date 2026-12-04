@@ -7,11 +7,11 @@ CF_ASSUME_NONNULL_BEGIN
 CG_EXTERN_C_BEGIN
 typedef struct CF_BRIDGED_TYPE(id) CGColorSpace *CGColorSpaceRef;
 typedef CF_ENUM(int, CGColorRenderingIntent) {
-    kCGRenderingIntentDefault = 0,
-    kCGRenderingIntentAbsoluteColorimetric = 1,
-    kCGRenderingIntentRelativeColorimetric = 2,
-    kCGRenderingIntentPerceptual = 3,
-    kCGRenderingIntentSaturation = 4,
+    kCGRenderingIntentDefault CF_SWIFT_NAME(defaultIntent) = 0,
+    kCGRenderingIntentAbsoluteColorimetric CF_SWIFT_NAME(absoluteColorimetric) = 1,
+    kCGRenderingIntentRelativeColorimetric CF_SWIFT_NAME(relativeColorimetric) = 2,
+    kCGRenderingIntentPerceptual CF_SWIFT_NAME(perceptual) = 3,
+    kCGRenderingIntentSaturation CF_SWIFT_NAME(saturation) = 4,
 };
 typedef CF_ENUM(int, CGColorSpaceModel) {
     kCGColorSpaceModelUnknown = -1,
@@ -40,6 +40,14 @@ CG_EXTERN const CFStringRef kCGColorSpaceExtendedLinearITUR_2020;
 CG_EXTERN const CFStringRef kCGColorSpaceExtendedDisplayP3;
 CG_EXTERN const CFStringRef kCGColorSpaceGenericRGBLinear;
 CG_EXTERN const CFStringRef kCGColorSpaceGenericGray;
+CG_EXTERN const CFStringRef kCGColorSpaceITUR_2020;
+CG_EXTERN const CFStringRef kCGColorSpaceITUR_2020_HLG;
+CG_EXTERN const CFStringRef kCGColorSpaceITUR_2020_PQ;
+CG_EXTERN const CFStringRef kCGColorSpaceDisplayP3_HLG;
+CG_EXTERN const CFStringRef kCGColorSpaceDisplayP3_PQ;
+CG_EXTERN const CFStringRef kCGColorSpaceDisplayP3_PQ_EOTF API_DEPRECATED("Use kCGColorSpaceDisplayP3_PQ", ios(12.6, 13.4));
+CG_EXTERN const CFStringRef kCGColorSpaceITUR_2020_PQ_EOTF API_DEPRECATED("Use kCGColorSpaceITUR_2020_PQ", ios(12.6, 13.4));
+CG_EXTERN const CFStringRef kCGColorSpaceGenericRGB;
 CG_EXTERN CGColorSpaceRef _Nullable CGColorSpaceCreateDeviceGray(void);
 CG_EXTERN CGColorSpaceRef _Nullable CGColorSpaceCreateDeviceRGB(void);
 CG_EXTERN CGColorSpaceRef _Nullable CGColorSpaceCreateDeviceCMYK(void);
@@ -54,6 +62,13 @@ CG_EXTERN size_t CGColorSpaceGetNumberOfComponents(CGColorSpaceRef _Nullable spa
 CG_EXTERN CGColorSpaceModel CGColorSpaceGetModel(CGColorSpaceRef _Nullable space);
 CG_EXTERN bool CGColorSpaceIsWideGamutRGB(CGColorSpaceRef);
 CG_EXTERN bool CGColorSpaceSupportsOutput(CGColorSpaceRef space);
+CG_EXTERN CGColorSpaceRef _Nullable CGColorSpaceCreateWithICCData(CFTypeRef _Nullable data);
+CG_EXTERN CGColorSpaceRef _Nullable CGColorSpaceCreateWithICCProfile(CFDataRef _Nullable data);
+CG_EXTERN CFDataRef _Nullable CGColorSpaceCopyICCData(CGColorSpaceRef _Nullable space);
+CG_EXTERN CFDataRef _Nullable CGColorSpaceCopyICCProfile(CGColorSpaceRef _Nullable space);
+CG_EXTERN bool CGColorSpaceUsesITUR_2100TF(CGColorSpaceRef space);
+CG_EXTERN bool CGColorSpaceUsesExtendedRange(CGColorSpaceRef space);
+CG_EXTERN bool CGColorSpaceIsHDR(CGColorSpaceRef space);
 CG_EXTERN_C_END
 CF_ASSUME_NONNULL_END
 CF_IMPLICIT_BRIDGING_DISABLED

@@ -162,6 +162,38 @@ public struct Color: Hashable, Sendable {
   @_alwaysEmitIntoClient
   public init(uiColor: UIColor) { self.init(uiColor) }
 
+  /// A profile that specifies how to interpret a color value for display.
+  public enum RGBColorSpace: Hashable, Sendable {
+    /// The extended red, green, blue (sRGB) color space.
+    case sRGB
+    /// The extended sRGB color space with a linear transfer function.
+    case sRGBLinear
+    /// The Display P3 color space.
+    case displayP3
+  }
+
+  /// Creates a constant color from red, green, and blue component values.
+  public init(_ colorSpace: Color.RGBColorSpace = .sRGB, red: Double, green: Double, blue: Double, opacity: Double = 1) {
+    self.source = .uiColor(Color._uiColor(colorSpace, red, green, blue, opacity))
+  }
+
+  /// Creates a constant grayscale color.
+  public init(_ colorSpace: Color.RGBColorSpace = .sRGB, white: Double, opacity: Double = 1) {
+    self.source = .uiColor(Color._uiColor(colorSpace, white, white, white, opacity))
+  }
+
+  internal static func _uiColor(_ space: Color.RGBColorSpace, _ r: Double, _ g: Double, _ b: Double, _ a: Double) -> UIColor {
+    // Linear components are converted to sRGB's transfer function.
+    func encode(_ c: Double) -> Double {
+      guard space == .sRGBLinear else { return c }
+      return c <= 0.0031308 ? 12.92 * c : 1.055 * pow(c, 1 / 2.4) - 0.055
+    }
+    if space == .displayP3 {
+      return UIColor(displayP3Red: CGFloat(r), green: CGFloat(g), blue: CGFloat(b), alpha: CGFloat(a))
+    }
+    return UIColor(red: CGFloat(encode(r)), green: CGFloat(encode(g)), blue: CGFloat(encode(b)), alpha: CGFloat(a))
+  }
+
   public func opacity(_ opacity: Double) -> Color {
     var c = self
     c.opacityFactor *= opacity
@@ -192,6 +224,25 @@ public struct Color: Hashable, Sendable {
   @available(iOS 15.0, *)
   public static var brown: Color { Color(_value: 18) }
   public static var accentColor: Color { Color(_value: 19) }
+}
+
+/// A geometric angle whose value you access in either radians or degrees.
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+@frozen
+public struct Angle: Hashable, Comparable, Sendable {
+  public var radians: Double
+  @inlinable public var degrees: Double {
+    get { radians * (180.0 / .pi) }
+    set { radians = newValue * (.pi / 180.0) }
+  }
+  @inlinable public init() { self.init(radians: 0) }
+  @inlinable public init(radians: Double) { self.radians = radians }
+  @inlinable public init(degrees: Double) { self.init(radians: degrees * (.pi / 180.0)) }
+  @inlinable public static func radians(_ radians: Double) -> Angle { Angle(radians: radians) }
+  @inlinable public static func degrees(_ degrees: Double) -> Angle { Angle(degrees: degrees) }
+  public static let zero = Angle()
+  @inlinable public static func < (lhs: Angle, rhs: Angle) -> Bool { lhs.radians < rhs.radians }
 }
 
 /// A normalized 2D point in a view's coordinate space.

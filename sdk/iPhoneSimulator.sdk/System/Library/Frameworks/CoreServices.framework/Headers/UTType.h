@@ -16,17 +16,23 @@ extern const CFStringRef kUTTypeDescriptionKey;
 extern const CFStringRef kUTTagClassFilenameExtension;
 extern const CFStringRef kUTTagClassMIMEType;
 
-CFStringRef _Nullable UTTypeCreatePreferredIdentifierForTag(CFStringRef inTagClass, CFStringRef inTag, CFStringRef _Nullable inConformingToUTI) CF_RETURNS_RETAINED;
-CFArrayRef _Nullable UTTypeCreateAllIdentifiersForTag(CFStringRef inTagClass, CFStringRef inTag, CFStringRef _Nullable inConformingToUTI) CF_RETURNS_RETAINED;
-CFStringRef _Nullable UTTypeCopyPreferredTagWithClass(CFStringRef inUTI, CFStringRef inTagClass) CF_RETURNS_RETAINED;
-CFArrayRef _Nullable UTTypeCopyAllTagsWithClass(CFStringRef inUTI, CFStringRef inTagClass) CF_RETURNS_RETAINED;
 Boolean UTTypeEqual(CFStringRef inUTI1, CFStringRef inUTI2);
 Boolean UTTypeConformsTo(CFStringRef inUTI, CFStringRef inConformsToUTI);
-CFStringRef _Nullable UTTypeCopyDescription(CFStringRef inUTI) CF_RETURNS_RETAINED;
 Boolean UTTypeIsDeclared(CFStringRef inUTI);
 Boolean UTTypeIsDynamic(CFStringRef inUTI);
 
-__END_DECLS
 CF_IMPLICIT_BRIDGING_DISABLED
+
+/* The Create and Copy functions are outside the implicit bridging region and
+   carry no ownership attribute, so Swift imports their results as
+   Unmanaged<...>? and callers take the retained value, as Apple's API diffs
+   for MobileCoreServices list them. */
+CFStringRef _Nullable UTTypeCreatePreferredIdentifierForTag(CFStringRef inTagClass, CFStringRef inTag, CFStringRef _Nullable inConformingToUTI);
+CFArrayRef _Nullable UTTypeCreateAllIdentifiersForTag(CFStringRef inTagClass, CFStringRef inTag, CFStringRef _Nullable inConformingToUTI);
+CFStringRef _Nullable UTTypeCopyPreferredTagWithClass(CFStringRef inUTI, CFStringRef inTagClass);
+CFArrayRef _Nullable UTTypeCopyAllTagsWithClass(CFStringRef inUTI, CFStringRef inTagClass);
+CFStringRef _Nullable UTTypeCopyDescription(CFStringRef inUTI);
+
+__END_DECLS
 CF_ASSUME_NONNULL_END
 #endif
