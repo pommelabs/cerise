@@ -74,3 +74,12 @@ extension UIBarButtonItem {
     if let image = image { self.image = image }
   }
 }
+
+extension UIContextMenuConfiguration {
+  /// Makes a context menu configuration; every part is optional.
+  public convenience init(identifier: (any NSCopying)? = nil,
+                          previewProvider: UIContextMenuContentPreviewProvider? = nil,
+                          actionProvider: UIContextMenuActionProvider? = nil) {
+    self.init(__identifier: identifier, previewProvider: previewProvider, actionProvider: actionProvider)
+  }
+}

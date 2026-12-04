@@ -158,9 +158,9 @@ FRAMEWORKS = [
     ("VisionKit", "1.0.0", "UIKit", "VisionKit"),
     # Path monitoring and endpoints. (Versions: no Xcode reference build
     # links these yet.)
-    # It extends WKWebsiteDataStore, which on iOS WebKit's overlay does, so
-    # it comes after the WebKit overlay.
-    ("Network", "1.0.0", "WebKit", "Network"),
+    # WebKit's overlay re-exports it and extends WKWebsiteDataStore with its
+    # ProxyConfiguration, as on iOS, so it comes before that overlay.
+    ("Network", "1.0.0", "Intents", "Network"),
     # Intents, entities and App Shortcuts.
     ("AppIntents", "1.0.0", "Foundation", "AppIntents"),
     # WidgetCenter, and what widget extensions declare. It extends SwiftUI

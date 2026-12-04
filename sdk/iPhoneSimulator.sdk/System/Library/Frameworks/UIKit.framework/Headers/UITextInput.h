@@ -120,5 +120,5 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nullable, nonatomic, readonly, strong) NSString *primaryLanguage;
 @property (class, nonatomic, readonly) NSArray<UITextInputMode *> *activeInputModes;
 @end
-UIKIT_EXTERN NSNotificationName const UITextInputCurrentInputModeDidChangeNotification;
+UIKIT_EXTERN NSNotificationName const UITextInputCurrentInputModeDidChangeNotification NS_SWIFT_NAME(UITextInputMode.currentInputModeDidChangeNotification);
 NS_ASSUME_NONNULL_END

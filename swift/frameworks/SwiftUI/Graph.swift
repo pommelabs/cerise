@@ -26,6 +26,10 @@ struct _Environment {
   var bold = false
   var textAlignment: TextAlignment = .leading
   var values = EnvironmentValues()
+  /// The custom button style (`buttonStyle(_:)` with a ButtonStyle).
+  var buttonStyle: (any ButtonStyle)? = nil
+  /// The custom toggle style.
+  var toggleStyle: (any ToggleStyle)? = nil
 
   /// The app's accent color: its asset catalog's AccentColor, as Xcode
   /// sets it, or system blue.
@@ -142,6 +146,10 @@ struct _BuildContext {
   /// The view's position in the tree, for matching its state between
   /// updates.
   var path: String
+  /// The content of the custom view modifiers (and button and toggle
+  /// styles) being built, innermost last: `_ViewModifier_Content` and the
+  /// styles' configuration labels build the last one.
+  var contents: [(_BuildContext) -> [_Node]] = []
 
   func child(_ component: String) -> _BuildContext {
     var c = self
@@ -403,6 +411,9 @@ extension Color: _PrimitiveView {
 @available(iOS 13.0, *)
 extension Button: _PrimitiveView {
   func _nodes(_ ctx: _BuildContext) -> [_Node] {
+    if let style = ctx.env.buttonStyle {
+      return _styledButtonNodes(style, label: label, action: action, ctx)
+    }
     var env = ctx.env
     let prominent = env.prominentButtons
     if prominent {
@@ -424,8 +435,33 @@ extension ModifiedContent: _PrimitiveView where Content: View, Modifier: ViewMod
     if let m = modifier as? any _PrimitiveModifier {
       return m._apply(ctx) { _buildNodes(content, $0.child("content")) }
     }
-    _unimplemented("the modifier \(Modifier.self)")
+    // A custom modifier: its body, with its content standing for the view
+    // it modifies.
+    var m = modifier
+    ctx.host.attachState(to: &m, path: ctx.path + "/modifier")
+    _injectEnvironment(into: &m, ctx.env.values)
+    let body = m.body(content: _ViewModifier_Content<Modifier>())
+    var c = ctx.child("\(type(of: body))")
+    c.contents.append { _buildNodes(content, $0.child("content")) }
+    return _buildNodes(body, c)
   }
+}
+
+@available(iOS 13.0, *)
+extension _ViewModifier_Content: _PrimitiveView {
+  func _nodes(_ ctx: _BuildContext) -> [_Node] { _buildContent(ctx) }
+}
+
+/// The nodes of the innermost content being built (see
+/// `_BuildContext.contents`), built in the context it was made in, but
+/// with what the modifier changed in the environment.
+@available(iOS 13.0, *)
+@MainActor
+func _buildContent(_ ctx: _BuildContext) -> [_Node] {
+  guard let build = ctx.contents.last else { return [] }
+  var c = ctx
+  c.contents.removeLast()
+  return build(c)
 }
 
 // MARK: - Primitive modifiers

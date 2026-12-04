@@ -91,7 +91,8 @@ OVERLAY_LINKS = {
               "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftSymbols"],
     "Intents": ["-lobjc", "-framework", "Foundation", "-framework", "Intents",
                 "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],    "WebKit": ["-lobjc", "-framework", "Foundation", "-framework", "WebKit", "-framework", "UIKit",
-               "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftUIKit"],
+               "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftUIKit",
+               "-framework", "Network"],
 }
 
 # Swift-only frameworks with a library in the system root, in dependency
@@ -99,6 +100,10 @@ OVERLAY_LINKS = {
 # SwiftUI's library holds SwiftUICore too: on iOS, SwiftUI re-exports
 # SwiftUICore, and apps link SwiftUI's install name for both (see
 # FRAMEWORKS in build.py).
+# Frameworks built with the overlays, just before the overlay that uses them:
+# Foundation's overlay uses Combine, and WebKit's re-exports Network.
+EARLY_FRAMEWORKS = {"Foundation": ("Combine",), "WebKit": ("Network",)}
+
 RUNTIME_FRAMEWORKS = [
     # Expo's modules use @Published, ObservableObject and MD5 digests. Built
     # before the Foundation overlay, which uses it (NotificationCenter's
@@ -107,8 +112,8 @@ RUNTIME_FRAMEWORKS = [
     ("CryptoKit", ["CryptoKit"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
     ("Network", ["Network"],
-     ["-lobjc", "-framework", "Foundation", "-framework", "WebKit", "-lswiftFoundation",
-      "-lswiftObjectiveC", "-lswiftDispatch", "-lswiftWebKit"]),
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation",
+      "-lswiftObjectiveC", "-lswiftDispatch"]),
     ("AppIntents", ["AppIntents"],
      ["-lobjc", "-framework", "Foundation", "-framework", "CoreSpotlight", "-lswiftFoundation",
       "-lswiftObjectiveC"]),
@@ -299,8 +304,9 @@ class Build:
         swift = self.out / "usr/lib/swift"
         swift.mkdir(parents=True, exist_ok=True)
         for module in OVERLAYS:
-            if module == "Foundation":
-                self.framework(*RUNTIME_FRAMEWORKS[0])
+            for fw in RUNTIME_FRAMEWORKS:
+                if fw[0] in EARLY_FRAMEWORKS.get(module, ()):
+                    self.framework(*fw)
             step(f"{module} overlay")
             files = sorted((ROOT / "swift/overlays" / module).glob("*.swift"))
             extra = ["-Xfrontend", "-disable-objc-attr-requires-foundation-module"] \
@@ -330,9 +336,11 @@ class Build:
                  self.builtins])
 
     def frameworks(self):
-        # Combine is built with the overlays, before Foundation's.
-        for framework, modules, links in RUNTIME_FRAMEWORKS[1:]:
-            self.framework(framework, modules, links)
+        # Combine and Network are built with the overlays (EARLY_FRAMEWORKS).
+        early = {fw for fws in EARLY_FRAMEWORKS.values() for fw in fws}
+        for framework, modules, links in RUNTIME_FRAMEWORKS:
+            if framework not in early:
+                self.framework(framework, modules, links)
 
     def framework(self, framework, modules, links):
         rd = sdk_build.resource_dir(self.tc, self.dir)

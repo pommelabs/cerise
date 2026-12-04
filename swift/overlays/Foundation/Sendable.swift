@@ -16,3 +16,12 @@ extension IndexSet: @unchecked Sendable {}
 extension CharacterSet: @unchecked Sendable {}
 extension URLComponents: @unchecked Sendable {}
 extension URLQueryItem: @unchecked Sendable {}
+
+// Types that Apple's SDK marks Sendable: locks are made to be shared between
+// threads, and bundles and formatters are documented as thread-safe.
+extension NSLock: @unchecked Sendable {}
+extension NSRecursiveLock: @unchecked Sendable {}
+extension NSCondition: @unchecked Sendable {}
+extension NSConditionLock: @unchecked Sendable {}
+extension Bundle: @unchecked Sendable {}
+extension Formatter: @unchecked Sendable {}

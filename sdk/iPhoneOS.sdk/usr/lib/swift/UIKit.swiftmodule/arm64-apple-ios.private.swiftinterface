@@ -307,6 +307,15 @@ extension UIKit::UITextItem {
 extension UIKit::UISymbolContentTransition {
   @_Concurrency::MainActor @preconcurrency convenience public init(_ contentTransition: any Symbols::ContentTransitionSymbolEffect & Symbols::SymbolEffect, options: Symbols::SymbolEffectOptions = .default)
 }
+extension UIKit::UIEdgeInsets : Swift::Equatable {
+  public static func == (a: UIKit::UIEdgeInsets, b: UIKit::UIEdgeInsets) -> Swift::Bool
+}
+extension UIKit::NSDirectionalEdgeInsets : Swift::Equatable {
+  public static func == (a: UIKit::NSDirectionalEdgeInsets, b: UIKit::NSDirectionalEdgeInsets) -> Swift::Bool
+}
+extension UIKit::UIOffset : Swift::Equatable {
+  public static func == (a: UIKit::UIOffset, b: UIKit::UIOffset) -> Swift::Bool
+}
 @available(iOS 26.0, *)
 public struct UICornerRadius : Swift::Hashable, Swift::CustomStringConvertible, Swift::ExpressibleByFloatLiteral, Swift::ExpressibleByIntegerLiteral {
   public static func fixed(_ radius: Swift::Double) -> UIKit::UICornerRadius
@@ -431,6 +440,9 @@ extension UIKit::UIBarButtonItem {
     if let title = title { self.title = title }
     if let image = image { self.image = image }
   }
+}
+extension UIKit::UIContextMenuConfiguration {
+  @_Concurrency::MainActor @preconcurrency convenience public init(identifier: (any Foundation::NSCopying)? = nil, previewProvider: UIKit::UIContextMenuContentPreviewProvider? = nil, actionProvider: UIKit::UIContextMenuActionProvider? = nil)
 }
 @available(iOS 17.0, *)
 extension UIKit::UIColor {

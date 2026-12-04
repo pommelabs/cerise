@@ -188,6 +188,12 @@ final class _StackNode: _Node {
     // Apple's default spacing between most views on iPhone.
     self.spacing = spacing ?? 8
     self.items = children
+    super.init()
+    // Spacers grow, and dividers lie across, along the stack's axis.
+    for c in children {
+      (c as? _SpacerNode)?.axis = axis
+      (c as? _DividerNode)?.axis = axis
+    }
   }
 
   override var children: [_Node] { items }

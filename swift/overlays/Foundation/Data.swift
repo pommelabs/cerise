@@ -2806,3 +2806,9 @@ extension Data : Codable {
         }
     }
 }
+
+extension NSData.WritingOptions {
+  /// Writes to a temporary file first, then moves it into place: the same
+  /// option as `atomic`.
+  public static var atomicWrite: NSData.WritingOptions { .atomic }
+}
