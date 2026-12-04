@@ -21,9 +21,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)closeAndReturnError:(out NSError **)error;
 @end
 @interface NSFileHandle (NSFileHandleCreation)
-@property (class, readonly, strong) NSFileHandle *fileHandleWithStandardInput;
-@property (class, readonly, strong) NSFileHandle *fileHandleWithStandardOutput;
-@property (class, readonly, strong) NSFileHandle *fileHandleWithStandardError;
+@property (class, readonly, strong) NSFileHandle *fileHandleWithStandardInput NS_SWIFT_NAME(standardInput);
+@property (class, readonly, strong) NSFileHandle *fileHandleWithStandardOutput NS_SWIFT_NAME(standardOutput);
+@property (class, readonly, strong) NSFileHandle *fileHandleWithStandardError NS_SWIFT_NAME(standardError);
 @property (class, readonly, strong) NSFileHandle *fileHandleWithNullDevice;
 + (nullable instancetype)fileHandleForReadingAtPath:(NSString *)path;
 + (nullable instancetype)fileHandleForWritingAtPath:(NSString *)path;

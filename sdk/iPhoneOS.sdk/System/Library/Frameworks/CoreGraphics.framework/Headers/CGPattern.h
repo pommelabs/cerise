@@ -16,7 +16,7 @@ typedef CF_ENUM(int32_t, CGPatternTiling) {
 };
 struct CGContext;
 /* Draws one cell of the pattern into the context. */
-typedef void (*CGPatternDrawPatternCallback)(void * _Nullable info, struct CGContext * _Nullable context);
+typedef void (*CGPatternDrawPatternCallback)(void * _Nullable info, struct CGContext * context);
 typedef void (*CGPatternReleaseInfoCallback)(void * _Nullable info);
 struct CGPatternCallbacks {
     unsigned int version;

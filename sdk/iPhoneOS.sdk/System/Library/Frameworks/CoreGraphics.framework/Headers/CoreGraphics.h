@@ -16,4 +16,6 @@
 #include <CoreGraphics/CGPDFDocument.h>
 #include <CoreGraphics/CGContext.h>
 #include <CoreGraphics/CGBitmapContext.h>
+#include <CoreGraphics/CGDataConsumer.h>
+#include <CoreGraphics/CGPDFContext.h>
 #endif

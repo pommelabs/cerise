@@ -143,6 +143,106 @@ extension CoreFoundation::CGRect {
     self.init(origin: CGPoint(x: x, y: y), size: CGSize(width: width, height: height))
   }
 }
+extension CoreGraphics::CGPath {
+  @_alwaysEmitIntoClient public func copy(dashingWithPhase phase: CoreFoundation::CGFloat, lengths: [CoreFoundation::CGFloat], transform: CoreGraphics::CGAffineTransform = .identity) -> CoreGraphics::CGPath {
+    return CGPath(__byDashing: self, transform: [transform],
+     phase: phase, lengths: lengths, count: lengths.count)!
+  }
+  @_alwaysEmitIntoClient public func copy(strokingWithWidth lineWidth: CoreFoundation::CGFloat, lineCap: CoreGraphics::CGLineCap, lineJoin: CoreGraphics::CGLineJoin, miterLimit: CoreFoundation::CGFloat, transform: CoreGraphics::CGAffineTransform = .identity) -> CoreGraphics::CGPath {
+    return CGPath(__byStroking: self, transform: [transform],
+     lineWidth: lineWidth, lineCap: lineCap, lineJoin: lineJoin,
+     miterLimit: miterLimit)!
+  }
+  @_alwaysEmitIntoClient public func contains(_ point: CoreFoundation::CGPoint, using rule: CoreGraphics::CGPathFillRule = .winding, transform: CoreGraphics::CGAffineTransform = .identity) -> Swift::Bool {
+    return self.__containsPoint(transform: [transform],
+     point: point, eoFill: (rule == .evenOdd))
+  }
+  @available(iOS 16.0, *)
+  @_alwaysEmitIntoClient public func normalized(using rule: CoreGraphics::CGPathFillRule = .winding) -> CoreGraphics::CGPath {
+    __normalized(evenOddFillRule: rule == .evenOdd) ?? self
+  }
+  @available(iOS 16.0, *)
+  @_alwaysEmitIntoClient public func union(_ other: CoreGraphics::CGPath, using rule: CoreGraphics::CGPathFillRule = .winding) -> CoreGraphics::CGPath {
+    __union(other, evenOddFillRule: rule == .evenOdd) ?? CGMutablePath()
+  }
+  @available(iOS 16.0, *)
+  @_alwaysEmitIntoClient public func intersection(_ other: CoreGraphics::CGPath, using rule: CoreGraphics::CGPathFillRule = .winding) -> CoreGraphics::CGPath {
+    __intersection(other, evenOddFillRule: rule == .evenOdd) ?? CGMutablePath()
+  }
+  @available(iOS 16.0, *)
+  @_alwaysEmitIntoClient public func subtracting(_ other: CoreGraphics::CGPath, using rule: CoreGraphics::CGPathFillRule = .winding) -> CoreGraphics::CGPath {
+    __subtracting(other, evenOddFillRule: rule == .evenOdd) ?? CGMutablePath()
+  }
+  @available(iOS 16.0, *)
+  @_alwaysEmitIntoClient public func symmetricDifference(_ other: CoreGraphics::CGPath, using rule: CoreGraphics::CGPathFillRule = .winding) -> CoreGraphics::CGPath {
+    __symmetricDifference(other, evenOddFillRule: rule == .evenOdd) ?? CGMutablePath()
+  }
+  @available(iOS 16.0, *)
+  @_alwaysEmitIntoClient public func lineSubtracting(_ other: CoreGraphics::CGPath, using rule: CoreGraphics::CGPathFillRule = .winding) -> CoreGraphics::CGPath {
+    __lineSubtracting(other, evenOddFillRule: rule == .evenOdd) ?? CGMutablePath()
+  }
+  @available(iOS 16.0, *)
+  @_alwaysEmitIntoClient public func lineIntersection(_ other: CoreGraphics::CGPath, using rule: CoreGraphics::CGPathFillRule = .winding) -> CoreGraphics::CGPath {
+    __lineIntersection(other, evenOddFillRule: rule == .evenOdd) ?? CGMutablePath()
+  }
+  @available(iOS 16.0, *)
+  @_alwaysEmitIntoClient public func componentsSeparated(using rule: CoreGraphics::CGPathFillRule = .winding) -> [CoreGraphics::CGPath] {
+    (__componentsSeparated(evenOddFillRule: rule == .evenOdd) as? [CGPath]) ?? []
+  }
+  @available(iOS 16.0, *)
+  @_alwaysEmitIntoClient public func intersects(_ other: CoreGraphics::CGPath, using rule: CoreGraphics::CGPathFillRule = .winding) -> Swift::Bool {
+    __intersects(other, evenOddFillRule: rule == .evenOdd)
+  }
+}
+extension CoreGraphics::CGMutablePath {
+  @_alwaysEmitIntoClient public func addRoundedRect(in rect: CoreFoundation::CGRect, cornerWidth: CoreFoundation::CGFloat, cornerHeight: CoreFoundation::CGFloat, transform: CoreGraphics::CGAffineTransform = .identity) {
+    self.__addRoundedRect(transform: [transform], rect: rect,
+     cornerWidth: cornerWidth, cornerHeight: cornerHeight)
+  }
+  @_alwaysEmitIntoClient public func move(to point: CoreFoundation::CGPoint, transform: CoreGraphics::CGAffineTransform = .identity) {
+    self.__moveTo(transform: [transform], x: point.x, y: point.y)
+  }
+  @_alwaysEmitIntoClient public func addLine(to point: CoreFoundation::CGPoint, transform: CoreGraphics::CGAffineTransform = .identity) {
+    self.__addLineTo(transform: [transform], x: point.x, y: point.y)
+  }
+  @_alwaysEmitIntoClient public func addQuadCurve(to end: CoreFoundation::CGPoint, control: CoreFoundation::CGPoint, transform: CoreGraphics::CGAffineTransform = .identity) {
+    self.__addQuadCurve(transform: [transform], cpx: control.x, cpy: control.y,
+     endingAtX: end.x, y: end.y)
+  }
+  @_alwaysEmitIntoClient public func addCurve(to end: CoreFoundation::CGPoint, control1: CoreFoundation::CGPoint, control2: CoreFoundation::CGPoint, transform: CoreGraphics::CGAffineTransform = .identity) {
+    self.__addCurve(transform: [transform], cp1x: control1.x, cp1y: control1.y,
+     cp2x: control2.x, cp2y: control2.y, endingAtX: end.x, y: end.y)
+  }
+  @_alwaysEmitIntoClient public func addRect(_ rect: CoreFoundation::CGRect, transform: CoreGraphics::CGAffineTransform = .identity) {
+    self.__addRect(transform: [transform], rect: rect)
+  }
+  @_alwaysEmitIntoClient public func addRects(_ rects: [CoreFoundation::CGRect], transform: CoreGraphics::CGAffineTransform = .identity) {
+    self.__addRects(transform: [transform], rects: rects, count: rects.count)
+  }
+  @_alwaysEmitIntoClient public func addLines(between points: [CoreFoundation::CGPoint], transform: CoreGraphics::CGAffineTransform = .identity) {
+    self.__addLines(transform: [transform],
+     between: points, count: points.count)
+  }
+  @_alwaysEmitIntoClient public func addEllipse(in rect: CoreFoundation::CGRect, transform: CoreGraphics::CGAffineTransform = .identity) {
+    self.__addEllipse(transform: [transform], rect: rect)
+  }
+  @_alwaysEmitIntoClient public func addRelativeArc(center: CoreFoundation::CGPoint, radius: CoreFoundation::CGFloat, startAngle: CoreFoundation::CGFloat, delta: CoreFoundation::CGFloat, transform: CoreGraphics::CGAffineTransform = .identity) {
+    self.__addRelativeArc(transform: [transform], x: center.x, y: center.y,
+     radius: radius, startAngle: startAngle, delta: delta)
+  }
+  @_alwaysEmitIntoClient public func addArc(center: CoreFoundation::CGPoint, radius: CoreFoundation::CGFloat, startAngle: CoreFoundation::CGFloat, endAngle: CoreFoundation::CGFloat, clockwise: Swift::Bool, transform: CoreGraphics::CGAffineTransform = .identity) {
+    self.__addArc(transform: [transform], x: center.x, y: center.y,
+     radius: radius, startAngle: startAngle, endAngle: endAngle,
+     clockwise: clockwise)
+  }
+  @_alwaysEmitIntoClient public func addArc(tangent1End: CoreFoundation::CGPoint, tangent2End: CoreFoundation::CGPoint, radius: CoreFoundation::CGFloat, transform: CoreGraphics::CGAffineTransform = .identity) {
+    self.__addArc(transform: [transform], x1: tangent1End.x, y1: tangent1End.y,
+     x2: tangent2End.x, y2: tangent2End.y, radius: radius)
+  }
+  @_alwaysEmitIntoClient public func addPath(_ path: CoreGraphics::CGPath, transform: CoreGraphics::CGAffineTransform = .identity) {
+    self.__addPath(transform: [transform], path: path)
+  }
+}
 extension CoreFoundation::CGPoint : Swift::Equatable {
   @_transparent public static func == (lhs: CoreFoundation::CGPoint, rhs: CoreFoundation::CGPoint) -> Swift::Bool {
     lhs.x == rhs.x && lhs.y == rhs.y
@@ -165,4 +265,34 @@ extension CoreFoundation::CGRect : Swift::Equatable {
 }
 extension CoreGraphics::CGAffineTransform : Swift::Equatable {
   public static func == (lhs: CoreGraphics::CGAffineTransform, rhs: CoreGraphics::CGAffineTransform) -> Swift::Bool
+}
+extension CoreFoundation::CGPoint : Swift::Hashable {
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension CoreFoundation::CGSize : Swift::Hashable {
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension CoreFoundation::CGVector : Swift::Hashable {
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension CoreFoundation::CGRect : Swift::Hashable {
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+extension CoreGraphics::CGAffineTransform : Swift::Hashable {
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
 }
