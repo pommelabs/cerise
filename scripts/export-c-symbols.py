@@ -210,7 +210,8 @@ FRAMEWORKS = [("Accelerate", "c"), ("CFNetwork", "c"), ("CoreGraphics", "c"), ("
               ("CoreTelephony", "objective-c"), ("BackgroundTasks", "objective-c"),
               ("WatchConnectivity", "objective-c"), ("AuthenticationServices", "objective-c"),
               ("MediaPlayer", "objective-c"), ("CarPlay", "objective-c"), ("Contacts", "objective-c"),
-              ("PassKit", "objective-c"), ("PhotosUI", "objective-c"), ("Intents", "objective-c")]
+              ("PassKit", "objective-c"), ("PhotosUI", "objective-c"), ("Intents", "objective-c"),
+              ("AVKit", "objective-c")]
 below = (declared("CoreFoundation.framework/Headers/CoreFoundation.h", "objective-c", fw)
          | declared("dispatch/dispatch.h", "objective-c") | objc_names)
 for name, lang in FRAMEWORKS:

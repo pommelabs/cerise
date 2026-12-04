@@ -3,4 +3,8 @@ tbd-version:     4
 targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
 install-name:    '/System/Library/Frameworks/AVKit.framework/AVKit'
 current-version: 27.2
+exports:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    symbols:         [  ]
+    objc-classes:    [ AVRoutePickerView ]
 ...

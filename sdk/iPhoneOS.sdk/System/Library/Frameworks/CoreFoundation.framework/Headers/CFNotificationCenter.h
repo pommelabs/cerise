@@ -11,7 +11,12 @@ typedef CFStringRef CFNotificationName CF_EXTENSIBLE_STRING_ENUM;
 typedef struct CF_BRIDGED_MUTABLE_TYPE(id) __CFNotificationCenter *CFNotificationCenterRef;
 typedef void (*CFNotificationCallback)(CFNotificationCenterRef center, void * _Nullable observer, CFNotificationName _Nullable name, const void * _Nullable object, CFDictionaryRef _Nullable userInfo);
 /* Enumerator values await measurement. */
-typedef CFIndex CFNotificationSuspensionBehavior;
+typedef CF_ENUM(CFIndex, CFNotificationSuspensionBehavior) {
+    CFNotificationSuspensionBehaviorDrop = 1,
+    CFNotificationSuspensionBehaviorCoalesce = 2,
+    CFNotificationSuspensionBehaviorHold = 3,
+    CFNotificationSuspensionBehaviorDeliverImmediately = 4
+};
 CF_EXPORT CFTypeID CFNotificationCenterGetTypeID(void);
 CF_EXPORT CFNotificationCenterRef CFNotificationCenterGetLocalCenter(void);
 CF_EXPORT CFNotificationCenterRef CFNotificationCenterGetDarwinNotifyCenter(void);

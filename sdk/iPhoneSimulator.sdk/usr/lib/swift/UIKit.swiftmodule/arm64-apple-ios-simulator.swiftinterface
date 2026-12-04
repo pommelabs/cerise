@@ -196,6 +196,17 @@ extension UIKit::UISlider.UIKit::TrackConfiguration.UIKit::Tick {
 extension UIKit::UITabBarController.UIKit::Sidebar {
   public typealias Delegate = UIKit::UITabBarControllerSidebarDelegate
 }
+@available(iOS 17.0, *)
+extension UIKit::UITextItem {
+  public enum Content {
+    case link(Foundation::URL)
+    case textAttachment(UIKit::NSTextAttachment)
+    case tag(Swift::String)
+  }
+  @_Concurrency::MainActor @preconcurrency public var content: UIKit::UITextItem.UIKit::Content {
+    get
+  }
+}
 @available(iOS 26.0, *)
 public struct UICornerRadius : Swift::Hashable, Swift::CustomStringConvertible, Swift::ExpressibleByFloatLiteral, Swift::ExpressibleByIntegerLiteral {
   public static func fixed(_ radius: Swift::Double) -> UIKit::UICornerRadius

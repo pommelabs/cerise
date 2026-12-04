@@ -5,6 +5,7 @@
 #import <UIKit/UIStringDrawing.h>
 #import <UIKit/UITextInput.h>
 #import <UIKit/UIKitDefines.h>
+#import <UIKit/UIAction.h>
 #import <UIKit/UIDataDetectors.h>
 #import <UIKit/UIContentSizeCategoryAdjusting.h>
 #import <UIKit/NSTextContainer.h>
@@ -13,6 +14,26 @@
 NS_ASSUME_NONNULL_BEGIN
 @class UIFont, UIColor, UITextView, NSTextContainer, NSLayoutManager, NSTextStorage, NSTextAttachment;
 NS_SWIFT_UI_ACTOR
+typedef NS_ENUM(NSInteger, UITextItemInteraction) {
+    UITextItemInteractionInvokeDefaultAction = 0,
+    UITextItemInteractionPresentActions,
+    UITextItemInteractionPreview,
+};
+typedef NS_ENUM(NSInteger, UITextItemContentType) {
+    UITextItemContentTypeLink = 0,
+    UITextItemContentTypeTextAttachment = 1,
+    UITextItemContentTypeTag = 2,
+} API_AVAILABLE(ios(17.0));
+UIKIT_EXTERN API_AVAILABLE(ios(17.0)) NS_SWIFT_UI_ACTOR
+@interface UITextItem : NSObject
+@property (nonatomic, readonly) UITextItemContentType contentType;
+@property (nonatomic, readonly) NSRange range;
+@property (nonatomic, nullable, readonly) NSURL *link;
+@property (nonatomic, nullable, readonly) NSTextAttachment *textAttachment;
+@property (nonatomic, nullable, readonly) NSString *tagIdentifier;
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@end
 @protocol UITextViewDelegate <NSObject, UIScrollViewDelegate>
 @optional
 - (BOOL)textViewShouldBeginEditing:(UITextView *)textView;
@@ -22,6 +43,9 @@ NS_SWIFT_UI_ACTOR
 - (BOOL)textView:(UITextView *)textView shouldChangeTextInRange:(NSRange)range replacementText:(NSString *)text;
 - (void)textViewDidChange:(UITextView *)textView;
 - (void)textViewDidChangeSelection:(UITextView *)textView;
+- (BOOL)textView:(UITextView *)textView shouldInteractWithURL:(NSURL *)URL inRange:(NSRange)characterRange interaction:(UITextItemInteraction)interaction API_DEPRECATED("Use textView:primaryActionForTextItem:defaultAction: instead", ios(10.0, 17.0));
+- (BOOL)textView:(UITextView *)textView shouldInteractWithTextAttachment:(NSTextAttachment *)textAttachment inRange:(NSRange)characterRange interaction:(UITextItemInteraction)interaction API_DEPRECATED("Use textView:primaryActionForTextItem:defaultAction: instead", ios(10.0, 17.0));
+- (nullable UIAction *)textView:(UITextView *)textView primaryActionForTextItem:(UITextItem *)textItem defaultAction:(UIAction *)defaultAction __attribute__((availability(ios,introduced=17.0)));
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UITextView : UIScrollView <UITextInput, UIContentSizeCategoryAdjusting>

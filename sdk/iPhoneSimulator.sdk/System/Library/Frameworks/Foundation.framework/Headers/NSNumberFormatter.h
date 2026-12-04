@@ -63,5 +63,15 @@ typedef NS_ENUM(NSUInteger, NSNumberFormatterRoundingMode) {
 @property NSUInteger minimumSignificantDigits;
 @property NSUInteger maximumSignificantDigits;
 @property (getter=isLenient) BOOL lenient;
+@property (null_resettable, copy) NSString *positivePrefix;
+@property (null_resettable, copy) NSString *positiveSuffix;
+@property (null_resettable, copy) NSString *negativePrefix;
+@property (null_resettable, copy) NSString *negativeSuffix;
+@property (null_resettable, copy) NSString *nilSymbol;
+@property (null_resettable, copy) NSString *perMillSymbol;
+@property (null_resettable, copy) NSString *positiveInfinitySymbol;
+@property (null_resettable, copy) NSString *negativeInfinitySymbol;
+@property (null_resettable, copy) NSString *currencyGroupingSeparator;
+@property (nullable, copy) NSString *paddingCharacter;
 @end
 NS_ASSUME_NONNULL_END

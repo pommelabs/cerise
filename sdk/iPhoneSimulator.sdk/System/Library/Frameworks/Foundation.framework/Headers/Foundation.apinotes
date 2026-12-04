@@ -19,21 +19,67 @@ Classes:
   SwiftName: ByteCountFormatter
 - Name: NSCachedURLResponse
   SwiftName: CachedURLResponse
-- Name: NSData
-  SwiftBridge: Foundation.Data
+- Name: NSCalendar
+  SwiftBridge: Foundation.Calendar
   Methods:
-  - Selector: 'enumerateByteRangesUsingBlock:'
+  - Selector: 'rangeOfUnit:startDate:interval:forDate:'
     MethodKind: Instance
-    SwiftName: enumerateBytes(_:)
-  - Selector: 'rangeOfData:options:range:'
+    SwiftName: range(of:start:interval:for:)
+  - Selector: 'rangeOfWeekendStartDate:interval:containingDate:'
     MethodKind: Instance
-    SwiftName: range(of:options:in:)
-  - Selector: 'initWithBase64EncodedString:options:'
+    SwiftName: range(ofWeekendStart:interval:containing:)
+  - Selector: 'nextWeekendStartDate:interval:options:afterDate:'
     MethodKind: Instance
-    SwiftName: init(base64Encoded:options:)
-  - Selector: 'initWithBase64EncodedData:options:'
+    SwiftName: nextWeekendStart(_:interval:options:after:)
+  - Selector: 'enumerateDatesStartingAfterDate:matchingComponents:options:usingBlock:'
     MethodKind: Instance
-    SwiftName: init(base64Encoded:options:)
+    SwiftName: enumerateDates(startingAfter:matching:options:using:)
+  - Selector: 'nextDateAfterDate:matchingComponents:options:'
+    MethodKind: Instance
+    SwiftName: nextDate(after:matching:options:)
+  - Selector: 'nextDateAfterDate:matchingUnit:value:options:'
+    MethodKind: Instance
+    SwiftName: nextDate(after:matching:value:options:)
+  - Selector: 'nextDateAfterDate:matchingHour:minute:second:options:'
+    MethodKind: Instance
+    SwiftName: nextDate(after:matchingHour:minute:second:options:)
+  - Selector: 'dateBySettingUnit:value:ofDate:options:'
+    MethodKind: Instance
+    SwiftName: date(bySettingUnit:value:of:options:)
+  - Selector: 'date:matchesComponents:'
+    MethodKind: Instance
+    SwiftName: date(_:matchesComponents:)
+  - Selector: 'minimumRangeOfUnit:'
+    MethodKind: Instance
+    SwiftName: minimumRange(of:)
+  - Selector: 'maximumRangeOfUnit:'
+    MethodKind: Instance
+    SwiftName: maximumRange(of:)
+  - Selector: 'ordinalityOfUnit:inUnit:forDate:'
+    MethodKind: Instance
+    SwiftName: ordinality(of:in:for:)
+  - Selector: 'components:fromDateComponents:toDateComponents:options:'
+    MethodKind: Instance
+    SwiftName: components(_:from:to:options:)
+  - Selector: 'isDateInToday:'
+    MethodKind: Instance
+    SwiftName: isDateInToday(_:)
+  - Selector: 'isDateInYesterday:'
+    MethodKind: Instance
+    SwiftName: isDateInYesterday(_:)
+  - Selector: 'isDateInTomorrow:'
+    MethodKind: Instance
+    SwiftName: isDateInTomorrow(_:)
+  - Selector: 'isDateInWeekend:'
+    MethodKind: Instance
+    SwiftName: isDateInWeekend(_:)
+  Properties:
+  - Name: AMSymbol
+    PropertyKind: Instance
+    SwiftName: amSymbol
+  - Name: PMSymbol
+    PropertyKind: Instance
+    SwiftName: pmSymbol
 - Name: NSCharacterSet
   SwiftBridge: Foundation.CharacterSet
   Properties:
@@ -100,12 +146,29 @@ Classes:
   - Name: URLFragmentAllowedCharacterSet
     PropertyKind: Class
     SwiftName: urlFragmentAllowed
+- Name: NSData
+  SwiftBridge: Foundation.Data
+  Methods:
+  - Selector: 'enumerateByteRangesUsingBlock:'
+    MethodKind: Instance
+    SwiftName: enumerateBytes(_:)
+  - Selector: 'rangeOfData:options:range:'
+    MethodKind: Instance
+    SwiftName: range(of:options:in:)
+  - Selector: 'initWithBase64EncodedString:options:'
+    MethodKind: Instance
+    SwiftName: init(base64Encoded:options:)
+  - Selector: 'initWithBase64EncodedData:options:'
+    MethodKind: Instance
+    SwiftName: init(base64Encoded:options:)
 - Name: NSDate
   SwiftBridge: Foundation.Date
   Methods:
   - Selector: 'descriptionWithLocale:'
     MethodKind: Instance
     SwiftName: description(with:)
+- Name: NSDateComponents
+  SwiftBridge: Foundation.DateComponents
 - Name: NSDateFormatter
   SwiftName: DateFormatter
 - Name: NSDictionary
@@ -137,12 +200,12 @@ Classes:
   SwiftName: HTTPCookieStorage
 - Name: NSHTTPURLResponse
   SwiftName: HTTPURLResponse
+- Name: NSISO8601DateFormatter
+  SwiftName: ISO8601DateFormatter
 - Name: NSIndexPath
   SwiftBridge: Foundation.IndexPath
 - Name: NSIndexSet
   SwiftBridge: Foundation.IndexSet
-- Name: NSISO8601DateFormatter
-  SwiftName: ISO8601DateFormatter
 - Name: NSInputStream
   SwiftName: InputStream
 - Name: NSJSONSerialization
@@ -384,6 +447,8 @@ Classes:
     SwiftName: localizedName(of:)
 - Name: NSThread
   SwiftName: Thread
+- Name: NSTimeZone
+  SwiftBridge: Foundation.TimeZone
 - Name: NSTimer
   SwiftName: Timer
   Methods:
@@ -402,16 +467,16 @@ Classes:
   SwiftName: URLAuthenticationChallenge
 - Name: NSURLCache
   SwiftName: URLCache
-- Name: NSURLCredential
-  SwiftName: URLCredential
-- Name: NSURLProtectionSpace
-  SwiftName: URLProtectionSpace
 - Name: NSURLComponents
   SwiftBridge: Foundation.URLComponents
   Methods:
   - Selector: 'URLRelativeToURL:'
     MethodKind: Instance
     SwiftName: url(relativeTo:)
+- Name: NSURLCredential
+  SwiftName: URLCredential
+- Name: NSURLProtectionSpace
+  SwiftName: URLProtectionSpace
 - Name: NSURLProtocol
   SwiftName: URLProtocol
 - Name: NSURLQueryItem
@@ -463,6 +528,111 @@ Classes:
   - Selector: 'setURL:forKey:'
     MethodKind: Instance
     SwiftName: set(_:forKey:)
+- Name: NSDateInterval
+  SwiftBridge: Foundation.DateInterval
+  Methods:
+  - Selector: 'initWithStartDate:duration:'
+    MethodKind: Instance
+    SwiftName: init(start:duration:)
+  - Selector: 'initWithStartDate:endDate:'
+    MethodKind: Instance
+    SwiftName: init(start:end:)
+- Name: NSFileCoordinator
+  Methods:
+  - Selector: 'coordinateAccessWithIntents:queue:byAccessor:'
+    MethodKind: Instance
+    SwiftName: coordinate(with:queue:byAccessor:)
+  - Selector: 'coordinateReadingItemAtURL:options:error:byAccessor:'
+    MethodKind: Instance
+    SwiftName: coordinate(readingItemAt:options:error:byAccessor:)
+  - Selector: 'coordinateWritingItemAtURL:options:error:byAccessor:'
+    MethodKind: Instance
+    SwiftName: coordinate(writingItemAt:options:error:byAccessor:)
+  - Selector: 'coordinateReadingItemAtURL:options:writingItemAtURL:options:error:byAccessor:'
+    MethodKind: Instance
+    SwiftName: coordinate(readingItemAt:options:writingItemAt:options:error:byAccessor:)
+  - Selector: 'coordinateWritingItemAtURL:options:writingItemAtURL:options:error:byAccessor:'
+    MethodKind: Instance
+    SwiftName: coordinate(writingItemAt:options:writingItemAt:options:error:byAccessor:)
+  - Selector: 'itemAtURL:willMoveToURL:'
+    MethodKind: Instance
+    SwiftName: item(at:willMoveTo:)
+  - Selector: 'itemAtURL:didMoveToURL:'
+    MethodKind: Instance
+    SwiftName: item(at:didMoveTo:)
+- Name: NSFileAccessIntent
+  Methods:
+  - Selector: 'readingIntentWithURL:options:'
+    MethodKind: Class
+    SwiftName: readingIntent(with:options:)
+  - Selector: 'writingIntentWithURL:options:'
+    MethodKind: Class
+    SwiftName: writingIntent(with:options:)
+  Properties:
+  - Name: URL
+    PropertyKind: Instance
+    SwiftName: url
+- Name: NSUnit
+  SwiftName: Unit
+- Name: NSDimension
+  SwiftName: Dimension
+- Name: NSUnitConverter
+  SwiftName: UnitConverter
+  Methods:
+  - Selector: 'baseUnitValueFromValue:'
+    MethodKind: Instance
+    SwiftName: baseUnitValue(fromValue:)
+  - Selector: 'valueFromBaseUnitValue:'
+    MethodKind: Instance
+    SwiftName: value(fromBaseUnitValue:)
+- Name: NSUnitConverterLinear
+  SwiftName: UnitConverterLinear
+- Name: NSUnitDuration
+  SwiftName: UnitDuration
+- Name: NSUnitFrequency
+  SwiftName: UnitFrequency
+- Name: NSUnitLength
+  SwiftName: UnitLength
+- Name: NSUnitMass
+  SwiftName: UnitMass
+- Name: NSUnitTemperature
+  SwiftName: UnitTemperature
+- Name: NSMeasurementFormatter
+  SwiftName: MeasurementFormatter
+- Name: NSDateComponentsFormatter
+  SwiftName: DateComponentsFormatter
+  Methods:
+  - Selector: 'stringFromDateComponents:'
+    MethodKind: Instance
+    SwiftName: string(from:)
+  - Selector: 'stringFromTimeInterval:'
+    MethodKind: Instance
+    SwiftName: string(from:)
+  - Selector: 'stringFromDate:toDate:'
+    MethodKind: Instance
+    SwiftName: string(from:to:)
+  - Selector: 'stringForObjectValue:'
+    MethodKind: Instance
+    SwiftName: string(for:)
+- Name: NSXMLParser
+  SwiftName: XMLParser
+- Name: NSMeasurement
+  Methods:
+  - Selector: 'initWithDoubleValue:unit:'
+    MethodKind: Instance
+    SwiftName: init(doubleValue:unit:)
+  - Selector: 'canBeConvertedToUnit:'
+    MethodKind: Instance
+    SwiftName: canBeConverted(to:)
+  - Selector: 'measurementByConvertingToUnit:'
+    MethodKind: Instance
+    SwiftName: converting(to:)
+  - Selector: 'measurementByAddingMeasurement:'
+    MethodKind: Instance
+    SwiftName: adding(_:)
+  - Selector: 'measurementBySubtractingMeasurement:'
+    MethodKind: Instance
+    SwiftName: subtracting(_:)
 Protocols:
 - Name: NSFileManagerDelegate
   SwiftName: FileManagerDelegate
@@ -486,6 +656,8 @@ Protocols:
   SwiftName: URLSessionTaskDelegate
 - Name: NSURLSessionWebSocketDelegate
   SwiftName: URLSessionWebSocketDelegate
+- Name: NSXMLParserDelegate
+  SwiftName: XMLParserDelegate
 Globals:
 - Name: NSUbiquitousKeyValueStoreDidChangeExternallyNotification
   SwiftName: NSUbiquitousKeyValueStore.didChangeExternallyNotification
@@ -495,6 +667,12 @@ Globals:
   SwiftName: RunLoop.Mode.default
 - Name: NSUserDefaultsDidChangeNotification
   SwiftName: UserDefaults.didChangeNotification
+- Name: NSURLUbiquitousItemDownloadingStatusNotDownloaded
+  SwiftName: URLUbiquitousItemDownloadingStatus.notDownloaded
+- Name: NSURLUbiquitousItemDownloadingStatusDownloaded
+  SwiftName: URLUbiquitousItemDownloadingStatus.downloaded
+- Name: NSURLUbiquitousItemDownloadingStatusCurrent
+  SwiftName: URLUbiquitousItemDownloadingStatus.current
 Tags:
 - Name: NSActivityOptions
   SwiftName: ProcessInfo.ActivityOptions
@@ -612,6 +790,20 @@ Tags:
   SwiftName: URLSessionWebSocketTask.CloseCode
 - Name: NSVolumeEnumerationOptions
   SwiftName: FileManager.VolumeEnumerationOptions
+- Name: NSFileCoordinatorReadingOptions
+  SwiftName: NSFileCoordinator.ReadingOptions
+- Name: NSFileCoordinatorWritingOptions
+  SwiftName: NSFileCoordinator.WritingOptions
+- Name: NSMeasurementFormatterUnitOptions
+  SwiftName: MeasurementFormatter.UnitOptions
+- Name: NSDateComponentsFormatterUnitsStyle
+  SwiftName: DateComponentsFormatter.UnitsStyle
+- Name: NSDateComponentsFormatterZeroFormattingBehavior
+  SwiftName: DateComponentsFormatter.ZeroFormattingBehavior
+- Name: NSXMLParserExternalEntityResolvingPolicy
+  SwiftName: XMLParser.ExternalEntityResolvingPolicy
+- Name: NSXMLParserError
+  SwiftName: XMLParser.ErrorCode
 Enumerators:
 - Name: NSRoundPlain
   SwiftName: plain
@@ -679,6 +871,38 @@ Enumerators:
   SwiftName: currencyPlural
 - Name: NSNumberFormatterCurrencyAccountingStyle
   SwiftName: currencyAccounting
+- Name: NSCalendarUnitEra
+  SwiftName: era
+- Name: NSCalendarUnitYear
+  SwiftName: year
+- Name: NSCalendarUnitMonth
+  SwiftName: month
+- Name: NSCalendarUnitDay
+  SwiftName: day
+- Name: NSCalendarUnitHour
+  SwiftName: hour
+- Name: NSCalendarUnitMinute
+  SwiftName: minute
+- Name: NSCalendarUnitSecond
+  SwiftName: second
+- Name: NSCalendarUnitWeekday
+  SwiftName: weekday
+- Name: NSCalendarUnitWeekdayOrdinal
+  SwiftName: weekdayOrdinal
+- Name: NSCalendarUnitQuarter
+  SwiftName: quarter
+- Name: NSCalendarUnitWeekOfMonth
+  SwiftName: weekOfMonth
+- Name: NSCalendarUnitWeekOfYear
+  SwiftName: weekOfYear
+- Name: NSCalendarUnitYearForWeekOfYear
+  SwiftName: yearForWeekOfYear
+- Name: NSCalendarUnitNanosecond
+  SwiftName: nanosecond
+- Name: NSCalendarUnitCalendar
+  SwiftName: calendar
+- Name: NSCalendarUnitTimeZone
+  SwiftName: timeZone
 Typedefs:
 - Name: NSDecimal
   SwiftName: Decimal
@@ -716,3 +940,5 @@ Typedefs:
   SwiftName: StringTransform
 - Name: NSURLResourceKey
   SwiftName: URLResourceKey
+- Name: NSURLUbiquitousItemDownloadingStatus
+  SwiftName: URLUbiquitousItemDownloadingStatus

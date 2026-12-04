@@ -43,6 +43,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readwrite, strong, nullable) UITabAccessory *bottomAccessory API_AVAILABLE(ios(26.0));
 - (void)setBottomAccessory:(nullable UITabAccessory *)bottomAccessory animated:(BOOL)animated API_AVAILABLE(ios(26.0));
 @property (nonatomic, readwrite, copy, nullable) NSString *prominentTabIdentifier API_AVAILABLE(ios(27.0));
+@property (nonatomic, readonly, strong) UILayoutGuide *contentLayoutGuide API_AVAILABLE(ios(26.0));
 - (void)setProminentTabIdentifier:(nullable NSString *)prominentTabIdentifier animated:(BOOL)animated API_AVAILABLE(ios(27.0));
 @end
 NS_SWIFT_UI_ACTOR

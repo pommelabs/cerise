@@ -21,7 +21,13 @@ exports:
                        _kCAAnimationPaced, _kCAAnimationRotateAuto,
                        _kCAAnimationRotateAutoReverse, _kCAContentsFormatGray8Uint,
                        _kCAContentsFormatRGBA16Float, _kCAContentsFormatRGBA8Uint,
-                       _kCACornerCurveCircular, _kCACornerCurveContinuous, _kCAFillModeBackwards,
+                       _kCACornerCurveCircular, _kCACornerCurveContinuous,
+                       _kCAEmitterLayerAdditive, _kCAEmitterLayerBackToFront,
+                       _kCAEmitterLayerCircle, _kCAEmitterLayerCuboid, _kCAEmitterLayerLine,
+                       _kCAEmitterLayerOldestFirst, _kCAEmitterLayerOldestLast,
+                       _kCAEmitterLayerOutline, _kCAEmitterLayerPoint, _kCAEmitterLayerPoints,
+                       _kCAEmitterLayerRectangle, _kCAEmitterLayerSphere, _kCAEmitterLayerSurface,
+                       _kCAEmitterLayerUnordered, _kCAEmitterLayerVolume, _kCAFillModeBackwards,
                        _kCAFillModeBoth, _kCAFillModeForwards, _kCAFillModeRemoved,
                        _kCAFillRuleEvenOdd, _kCAFillRuleNonZero, _kCAFilterLinear,
                        _kCAFilterNearest, _kCAFilterTrilinear, _kCAGradientLayerAxial,
@@ -45,9 +51,9 @@ exports:
                        _kCAValueFunctionRotateY, _kCAValueFunctionRotateZ, _kCAValueFunctionScale,
                        _kCAValueFunctionTranslate ]
     objc-classes:    [ CAAnimation, CAAnimationGroup, CABasicAnimation, CADisplayLink,
-                       CAEAGLLayer, CAGradientLayer, CAKeyframeAnimation, CALayer,
-                       CAMediaTimingFunction, CAMetalLayer, CAPropertyAnimation,
-                       CAReplicatorLayer, CAScrollLayer, CAShapeLayer, CASpringAnimation,
-                       CATextLayer, CATransaction, CATransformLayer, CATransition,
-                       CAValueFunction ]
+                       CAEAGLLayer, CAEmitterCell, CAEmitterLayer, CAGradientLayer,
+                       CAKeyframeAnimation, CALayer, CAMediaTimingFunction, CAMetalLayer,
+                       CAPropertyAnimation, CAReplicatorLayer, CAScrollLayer, CAShapeLayer,
+                       CASpringAnimation, CATextLayer, CATransaction, CATransformLayer,
+                       CATransition, CAValueFunction ]
 ...

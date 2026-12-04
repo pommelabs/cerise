@@ -78,6 +78,7 @@
 #import <Foundation/NSOperation.h>
 #import <Foundation/NSStream.h>
 #import <Foundation/NSUserActivity.h>
+#import <Foundation/NSFileCoordinator.h>
 #import <Foundation/NSUndoManager.h>
 #import <Foundation/NSItemProvider.h>
 #import <Foundation/NSURLError.h>
@@ -94,4 +95,8 @@
 #import <Foundation/NSURLConnection.h>
 #import <Foundation/NSNetServices.h>
 #import <Foundation/NSXMLParser.h>
+#import <Foundation/NSUnit.h>
+#import <Foundation/NSMeasurement.h>
+#import <Foundation/NSMeasurementFormatter.h>
+#import <Foundation/NSDateComponentsFormatter.h>
 #import <Foundation/NSPredicate.h>

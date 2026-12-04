@@ -12,6 +12,8 @@
 #import <QuartzCore/CAValueFunction.h>
 #import <QuartzCore/CADisplayLink.h>
 #import <QuartzCore/CAGradientLayer.h>
+#import <QuartzCore/CAEmitterCell.h>
+#import <QuartzCore/CAEmitterLayer.h>
 #import <QuartzCore/CAReplicatorLayer.h>
 #import <QuartzCore/CAScrollLayer.h>
 #import <QuartzCore/CAShapeLayer.h>

@@ -348,4 +348,13 @@ public struct URLResourceValues {
   public var totalFileSize: Int? { _get(.totalFileSizeKey) }
   public var totalFileAllocatedSize: Int? { _get(.totalFileAllocatedSizeKey) }
   public var isAliasFile: Bool? { _get(.isAliasFileKey) }
+  public var volumeIdentifier: (NSCopying & NSSecureCoding & NSObjectProtocol)? { _get(.volumeIdentifierKey) }
+  public var isUbiquitousItem: Bool? { _get(.isUbiquitousItemKey) }
+  public var ubiquitousItemHasUnresolvedConflicts: Bool? { _get(.ubiquitousItemHasUnresolvedConflictsKey) }
+  public var ubiquitousItemIsDownloading: Bool? { _get(.ubiquitousItemIsDownloadingKey) }
+  public var ubiquitousItemIsUploaded: Bool? { _get(.ubiquitousItemIsUploadedKey) }
+  public var ubiquitousItemIsUploading: Bool? { _get(.ubiquitousItemIsUploadingKey) }
+  public var ubiquitousItemDownloadingStatus: URLUbiquitousItemDownloadingStatus? {
+    (_values[.ubiquitousItemDownloadingStatusKey] as? String).map(URLUbiquitousItemDownloadingStatus.init(rawValue:))
+  }
 }
