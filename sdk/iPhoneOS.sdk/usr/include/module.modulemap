@@ -112,26 +112,6 @@ module _c_locale [system] [extern_c] {
   header "locale.h"
   export *
 }
-module _c_mach_o_dyld [system] [extern_c] {
-  header "mach-o/dyld.h"
-  export *
-}
-module _c_mach_o_getsect [system] [extern_c] {
-  header "mach-o/getsect.h"
-  export *
-}
-module _c_mach_o_loader [system] [extern_c] {
-  header "mach-o/loader.h"
-  export *
-}
-module _c_mach_o_nlist [system] [extern_c] {
-  header "mach-o/nlist.h"
-  export *
-}
-module _c_mach_o_stab [system] [extern_c] {
-  header "mach-o/stab.h"
-  export *
-}
 module _c_mach_boolean [system] [extern_c] {
   header "mach/boolean.h"
   export *
@@ -426,6 +406,29 @@ module _c_wctype [system] [extern_c] {
 }
 module _c_xlocale [system] [extern_c] {
   header "xlocale.h"
+  export *
+}
+module MachO [system] [extern_c] {
+  module dyld {
+    header "mach-o/dyld.h"
+    export *
+  }
+  module getsect {
+    header "mach-o/getsect.h"
+    export *
+  }
+  module loader {
+    header "mach-o/loader.h"
+    export *
+  }
+  module nlist {
+    header "mach-o/nlist.h"
+    export *
+  }
+  module stab {
+    header "mach-o/stab.h"
+    export *
+  }
   export *
 }
 module libkern [system] [extern_c] {

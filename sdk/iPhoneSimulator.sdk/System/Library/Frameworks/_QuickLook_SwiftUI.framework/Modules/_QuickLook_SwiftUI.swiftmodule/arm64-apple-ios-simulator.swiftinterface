@@ -9,8 +9,8 @@ import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
 extension SwiftUICore::View {
-  @_Concurrency::MainActor @preconcurrency public func quickLookPreview(_ item: SwiftUI::Binding<Foundation::URL?>) -> some SwiftUICore::View
+  @_Concurrency::MainActor @preconcurrency public func quickLookPreview(_ item: SwiftUICore::Binding<Foundation::URL?>) -> some SwiftUICore::View
   
-  @_Concurrency::MainActor @preconcurrency public func quickLookPreview<Items>(_ selection: SwiftUI::Binding<Items.Element?>, in items: Items) -> some SwiftUICore::View where Items : Swift::RandomAccessCollection, Items.Element == Foundation::URL
+  @_Concurrency::MainActor @preconcurrency public func quickLookPreview<Items>(_ selection: SwiftUICore::Binding<Items.Element?>, in items: Items) -> some SwiftUICore::View where Items : Swift::RandomAccessCollection, Items.Element == Foundation::URL
   
 }

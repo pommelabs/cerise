@@ -1,12 +1,36 @@
 module ObjectiveC [system] [extern_c] {
-  header "objc-api.h"
-  header "objc-exception.h"
-  header "objc-sync.h"
-  header "objc.h"
-  header "runtime.h"
-  header "NSObjCRuntime.h"
-  header "NSObject.h"
-  header "Protocol.h"
+  module objc_api {
+    header "objc-api.h"
+    export *
+  }
+  module objc_exception {
+    header "objc-exception.h"
+    export *
+  }
+  module objc_sync {
+    header "objc-sync.h"
+    export *
+  }
+  module objc {
+    header "objc.h"
+    export *
+  }
+  module runtime {
+    header "runtime.h"
+    export *
+  }
+  module NSObjCRuntime {
+    header "NSObjCRuntime.h"
+    export *
+  }
+  module NSObject {
+    header "NSObject.h"
+    export *
+  }
+  module Protocol {
+    header "Protocol.h"
+    export *
+  }
   link "objc"
   export *
 }

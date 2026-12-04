@@ -253,4 +253,20 @@ extension SwiftUICore::Color {
 }
 @available(iOS 13.0, *)
 @_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+@propertyWrapper @dynamicMemberLookup public struct Binding<Value> {
+  public init(get: @escaping () -> Value, set: @escaping (Value) -> Swift::Void)
+  public static func constant(_ value: Value) -> SwiftUICore::Binding<Value>
+  public var wrappedValue: Value {
+    get
+    nonmutating set
+  }
+  public var projectedValue: SwiftUICore::Binding<Value> {
+    get
+  }
+  public subscript<Subject>(dynamicMember keyPath: Swift::WritableKeyPath<Value, Subject>) -> SwiftUICore::Binding<Subject> {
+    get
+  }
+}
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
 extension SwiftUICore::Angle : Swift::BitwiseCopyable {}

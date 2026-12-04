@@ -1,0 +1,9 @@
+// cerise: libxml2 2.13.8's public headers (MIT; see COPYING), configured
+// without iconv, ICU, zlib, LZMA, FTP and loadable modules. Swift imports
+// them as `libxml2`, with -I$SDKROOT/usr/include/libxml2 as on iOS.
+module libxml2 [system] [extern_c] {
+  umbrella "libxml"
+  link "xml2"
+  export *
+  module * { export * }
+}

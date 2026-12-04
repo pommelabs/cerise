@@ -1,0 +1,13 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+install-name:    '/System/Library/Frameworks/MetricKit.framework/MetricKit'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    symbols:         [ ]
+    objc-classes:    [ MXAppLaunchDiagnostic, MXCPUExceptionDiagnostic, MXCallStackTree,
+                       MXCrashDiagnostic, MXDiagnostic, MXDiagnosticPayload,
+                       MXDiskWriteExceptionDiagnostic, MXHangDiagnostic, MXMetaData,
+                       MXMetricManager, MXMetricPayload, MXUnitAveragePixelLuminance ]
+...
