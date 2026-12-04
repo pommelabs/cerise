@@ -478,7 +478,8 @@ pub(crate) fn ns_string_from_class(m: &mut dyn Machine) -> Result<()> {
 
 pub(crate) fn ns_class_from_string(m: &mut dyn Machine) -> Result<()> {
     let name = string_value(m.x(0)).unwrap_or_default();
-    ret(m, objc::class_named(&name).unwrap_or(0))
+    let cls = objc::api::look_up_class(m, &name)?;
+    ret(m, cls)
 }
 
 pub(crate) fn ns_string_from_selector(m: &mut dyn Machine) -> Result<()> {

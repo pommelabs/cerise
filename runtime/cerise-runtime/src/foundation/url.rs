@@ -715,10 +715,54 @@ pub(super) fn setup(nsobject: Class) {
         let b = bundle_at(m, std::path::PathBuf::from(p))?;
         ret(m, b)
     });
+    // Bundles are shared, one for each folder, as on iOS: the allocated
+    // receiver gives way to it, and nil when there's no such folder.
+    im(bundle, "initWithPath:", |m| {
+        let (obj, p) = (m.x(0), string_value(m.x(2)));
+        objc::release(m, obj)?;
+        let b = match p {
+            Some(p) => bundle_at(m, std::path::PathBuf::from(p))?,
+            None => 0,
+        };
+        ret(m, b)
+    });
+    im(bundle, "initWithURL:", |m| {
+        let (obj, u) = (m.x(0), m.x(2));
+        objc::release(m, obj)?;
+        let path = if u == 0 {
+            0
+        } else {
+            objc::send(m, u, "path", &[])?
+        };
+        let b = match string_value(path) {
+            Some(p) => bundle_at(m, std::path::PathBuf::from(p))?,
+            None => 0,
+        };
+        ret(m, b)
+    });
     cm(bundle, "bundleForClass:", |m| {
         let path = bundle_of_image(crate::libsystem::dyld::image_path_containing(m.x(2)));
         let b = bundle_at(m, path)?;
         ret(m, b)
+    });
+    // The frameworks the app embeds; the system's are host code, not bundles.
+    cm(bundle, "allFrameworks", |m| {
+        let frameworks = main_bundle_path().join("Frameworks");
+        let mut items = Vec::new();
+        if let Ok(entries) = crate::host::files().read_dir(&frameworks) {
+            for e in entries {
+                if e.name.ends_with(".framework") {
+                    let b = bundle_at(m, crate::host::names::join(&frameworks, &e.name))?;
+                    items.push(b);
+                }
+            }
+        }
+        ret(m, super::collections::array(&items))
+    });
+    cm(bundle, "allBundles", |m| {
+        main_bundle(m)?;
+        let main = m.x(0);
+        ret(m, super::collections::array(&[main]))
     });
     cm(bundle, "bundleWithIdentifier:", |m| {
         let Some(id) = string_value(m.x(2)) else {

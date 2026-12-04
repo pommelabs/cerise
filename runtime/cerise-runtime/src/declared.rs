@@ -75,6 +75,15 @@ const CLASSES: &[(&str, &str)] = &[
     ("NSUnitSpeed", "NSDimension"),
     ("NSUnitTemperature", "NSDimension"),
     ("NSUnitVolume", "NSDimension"),
+    ("NSFileHandle", "NSObject"),
+    ("NSISO8601DateFormatter", "NSFormatter"),
+    ("NSStream", "NSObject"),
+    ("NSInputStream", "NSStream"),
+    ("NSOutputStream", "NSStream"),
+    ("NSPointerArray", "NSObject"),
+    ("NSSortDescriptor", "NSObject"),
+    ("NSURLAuthenticationChallenge", "NSObject"),
+    ("NSUserActivity", "NSObject"),
     // UIKit's text classes
     ("NSParagraphStyle", "NSObject"),
     ("NSMutableParagraphStyle", "NSParagraphStyle"),
@@ -86,6 +95,26 @@ const CLASSES: &[(&str, &str)] = &[
     ("NSLayoutConstraint", "NSObject"),
     // UniformTypeIdentifiers
     ("UTType", "NSObject"),
+    // AVFoundation
+    ("AVAsset", "NSObject"),
+    ("AVURLAsset", "AVAsset"),
+    // Photos
+    ("PHObject", "NSObject"),
+    ("PHAsset", "PHObject"),
+    ("PHAssetResource", "NSObject"),
+    ("PHAssetResourceManager", "NSObject"),
+    ("PHAssetResourceRequestOptions", "NSObject"),
+    ("PHImageManager", "NSObject"),
+    ("PHPhotoLibrary", "NSObject"),
+    // UserNotifications
+    ("UNUserNotificationCenter", "NSObject"),
+    // WebKit
+    ("WKUserContentController", "NSObject"),
+    ("WKUserScript", "NSObject"),
+    ("WKWebView", "UIView"),
+    ("WKWebViewConfiguration", "NSObject"),
+    // QuickLook
+    ("QLPreviewController", "UIViewController"),
     // QuartzCore
     ("CALayer", "NSObject"),
     ("CAGradientLayer", "CALayer"),
@@ -107,6 +136,9 @@ const CLASSES: &[(&str, &str)] = &[
     ("UIToolbar", "UIView"),
     ("UIActivityViewController", "UIViewController"),
     ("UIAlertController", "UIViewController"),
+    ("UIDocumentPickerViewController", "UIViewController"),
+    ("UINavigationController", "UIViewController"),
+    ("UITabBarController", "UIViewController"),
     ("UIAlertAction", "NSObject"),
     ("UIBarItem", "NSObject"),
     ("UIBarButtonItem", "UIBarItem"),
