@@ -279,7 +279,126 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         // kCGImageAlphaLast.
         ("_CGImageGetAlphaInfo", |m| ret(m, 3)),
+        // ImageIO: an image source holds the encoded bytes; its images are
+        // UIImages, as cerise's CGImages are.
+        ("_CGImageSourceCreateWithData", |m| {
+            let bytes = foundation::data::bytes_of(m.x(0));
+            ret(m, new_image_source(bytes))
+        }),
+        ("_CGImageSourceCreateWithURL", |m| {
+            let url = m.x(0);
+            let path = objc::send(m, url, "path", &[])?;
+            let bytes = foundation::string_value(path)
+                .and_then(|p| crate::host::files().read(std::path::Path::new(&p)).ok());
+            ret(m, bytes.map(new_image_source).unwrap_or(0))
+        }),
+        ("_CGImageSourceGetCount", |m| {
+            let v = source_bitmap(m.x(0)).is_some();
+            ret(m, v as u64)
+        }),
+        // kCGImageStatusComplete, or kCGImageStatusUnknownType.
+        ("_CGImageSourceGetStatus", |m| {
+            let v: i64 = if source_bitmap(m.x(0)).is_some() {
+                0
+            } else {
+                -3
+            };
+            ret(m, v as u64)
+        }),
+        ("_CGImageSourceGetType", |m| {
+            let png = source_bytes(m.x(0)).starts_with(b"\x89PNG");
+            let v = if png {
+                foundation::static_string("public.png")
+            } else {
+                0
+            };
+            ret(m, v)
+        }),
+        ("_CGImageSourceCopyPropertiesAtIndex", |m| {
+            let Some(b) = source_bitmap(m.x(0)) else {
+                return ret(m, 0);
+            };
+            let n = |v: u64| foundation::value::number(foundation::value::Number::int(v as i64));
+            let entries = [
+                (
+                    foundation::static_string("kCGImagePropertyPixelWidth"),
+                    n(b.width as u64),
+                ),
+                (
+                    foundation::static_string("kCGImagePropertyPixelHeight"),
+                    n(b.height as u64),
+                ),
+                (
+                    foundation::static_string("kCGImagePropertyOrientation"),
+                    n(1),
+                ),
+            ];
+            let cls = objc::class_named("NSDictionary").unwrap_or(0);
+            let d = foundation::collections::new_dictionary_of(m, cls, &entries)?;
+            ret(m, d)
+        }),
+        ("_CGImageSourceCopyProperties", |m| {
+            let cls = objc::class_named("NSDictionary").unwrap_or(0);
+            let d = foundation::collections::new_dictionary_of(m, cls, &[])?;
+            ret(m, d)
+        }),
+        // The full image also stands in for a thumbnail: drawing scales it.
+        ("_CGImageSourceCreateImageAtIndex", source_image),
+        ("_CGImageSourceCreateThumbnailAtIndex", source_image),
+        ("_CGImageSourceRemoveCacheAtIndex", |_| Ok(())),
     ]
+}
+
+#[derive(Default)]
+struct ImageSourceData {
+    bytes: Arc<Vec<u8>>,
+    decoded: Option<Option<Arc<Bitmap>>>,
+}
+
+impl Payload for ImageSourceData {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+crate::process_local! {
+    static SOURCE_CLASS: crate::process::Cell<Option<Class>> = const { crate::process::Cell::new(None) };
+}
+
+/// A `CGImageSourceRef` for `bytes`, with a retain count of one.
+fn new_image_source(bytes: Vec<u8>) -> Id {
+    let cls = SOURCE_CLASS.with(|c| c.get()).unwrap_or_else(|| {
+        let cls = objc::define_class("CGImageSource", Some(foundation::nsobject()), true);
+        SOURCE_CLASS.with(|c| c.set(Some(cls)));
+        cls
+    });
+    let obj = objc::create_instance(cls);
+    objc::payload(obj, |d: &mut ImageSourceData| d.bytes = Arc::new(bytes));
+    obj
+}
+
+fn source_bytes(src: Id) -> Arc<Vec<u8>> {
+    objc::try_payload(src, |d: &mut ImageSourceData| d.bytes.clone()).unwrap_or_default()
+}
+
+/// The source's image, decoded once.
+fn source_bitmap(src: Id) -> Option<Arc<Bitmap>> {
+    objc::try_payload(src, |d: &mut ImageSourceData| {
+        if d.decoded.is_none() {
+            d.decoded = Some(decode_png(&d.bytes).map(Arc::new));
+        }
+        d.decoded.clone().flatten()
+    })
+    .flatten()
+}
+
+fn source_image(m: &mut dyn Machine) -> Result<()> {
+    let (src, index) = (m.x(0), m.x(1));
+    let img = match source_bitmap(src) {
+        Some(b) if index == 0 => new_bitmap_image(b, 1.0, None),
+        _ => 0,
+    };
+    ret(m, img)
 }
 
 fn retain_self(m: &mut dyn Machine) -> Result<()> {

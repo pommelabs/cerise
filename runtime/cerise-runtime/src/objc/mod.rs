@@ -35,7 +35,7 @@ use cerise_abi::{HostFn, Machine, Result, Trap};
 
 use crate::mem;
 
-mod api;
+pub(crate) mod api;
 pub(crate) use api::conforms_to;
 mod exceptions;
 mod methods;
@@ -192,13 +192,75 @@ pub fn is_metaclass(cls: Class) -> bool {
 pub fn class_named(name: &str) -> Option<Class> {
     with(|s| s.by_name.get(name).copied()).or_else(|| {
         let mangled = swift_mangled_name(name)?;
-        with(|s| s.by_name.get(&mangled).copied())
+        with(|s| s.by_name.get(&mangled).copied()).or_else(|| renamed_swift_class(name))
     })
+}
+
+/// A Swift class whose Objective-C name `@objc(Name)` changed, found by its
+/// Swift name (`Module.Class`) as the Swift runtime finds it: from the
+/// class's type descriptor rather than its Objective-C name. Expo's
+/// templates declare `@objc(SceneDelegate) class SceneDelegate` and name
+/// `$(PRODUCT_MODULE_NAME).SceneDelegate` in the scene manifest.
+fn renamed_swift_class(name: &str) -> Option<Class> {
+    let classes: Vec<Class> = with(|s| {
+        s.by_name
+            .iter()
+            .filter(|(n, _)| !n.starts_with("_Tt") && name.ends_with(n.as_str()))
+            .map(|(_, &c)| c)
+            .collect()
+    });
+    classes
+        .into_iter()
+        .find(|&c| swift_qualified_name(c).as_deref() == Some(name))
+}
+
+/// `Module.Class` (or `Module.Outer.Inner`) from a Swift class's metadata,
+/// or `None` for a class that isn't Swift.
+fn swift_qualified_name(cls: Class) -> Option<String> {
+    // SAFETY: a class whose data word has the "is Swift" bit is Swift class
+    // metadata: its type descriptor follows the Objective-C fields (at 64),
+    // and descriptors are context descriptors with relative pointers to
+    // their parent (4, indirectable) and name (8).
+    unsafe {
+        let data: u64 = mem::read(cls + 32);
+        if data & 2 == 0 {
+            return None;
+        }
+        let mut desc: u64 = mem::read(cls + 64);
+        let mut parts = Vec::new();
+        for _ in 0..8 {
+            if desc == 0 {
+                return None;
+            }
+            let flags: u32 = mem::read(desc);
+            let name_off: i32 = mem::read(desc + 8);
+            let name = std::ffi::CStr::from_ptr(
+                (desc + 8).wrapping_add_signed(name_off as i64) as *const _
+            );
+            parts.push(name.to_str().ok()?.to_owned());
+            // Kind 0 is a module.
+            if flags & 0x1f == 0 {
+                parts.reverse();
+                return Some(parts.join("."));
+            }
+            let parent_off: i32 = mem::read(desc + 4);
+            if parent_off == 0 {
+                return None;
+            }
+            let target = (desc + 4).wrapping_add_signed((parent_off & !1) as i64);
+            desc = if parent_off & 1 != 0 {
+                mem::read(target)
+            } else {
+                target
+            };
+        }
+        None
+    }
 }
 
 /// `Module.Class` (or `Module.Outer.Inner`) as the Swift runtime names the
 /// class for Objective-C.
-fn swift_mangled_name(name: &str) -> Option<String> {
+pub(crate) fn swift_mangled_name(name: &str) -> Option<String> {
     let parts: Vec<&str> = name.split('.').collect();
     if parts.len() < 2 || parts.iter().any(|p| p.is_empty()) {
         return None;
@@ -703,6 +765,26 @@ fn realize(cls: Class, image_classes: &[Class]) -> Result<()> {
         s.cache.clear();
     });
     Ok(())
+}
+
+/// Takes a realized image class's instance size from its class_ro again,
+/// after the Swift runtime has laid the class out.
+pub(crate) fn update_instance_size_from_ro(cls: Class) {
+    // SAFETY: a realized image class: its data word points at its class_ro.
+    let size = unsafe {
+        let ro = mem::read::<u64>(cls + 32) & DATA_MASK;
+        if ro == 0 {
+            return;
+        }
+        mem::read::<u32>(ro + 8)
+    };
+    with(|s| {
+        if let Some(info) = s.classes.get_mut(&cls) {
+            if !info.meta && size > info.instance_size {
+                info.instance_size = size;
+            }
+        }
+    });
 }
 
 struct ImageClass {
@@ -1381,6 +1463,61 @@ pub(crate) fn objc_retain(m: &mut dyn Machine) -> Result<()> {
 pub(crate) fn objc_release(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     release(m, obj)
+}
+
+/// `objc_retain_xN` and `objc_release_xN` take the object in `xN` instead of
+/// `x0`, which saves the compiler a `mov` at each call (objc4's `objc-abi.h`,
+/// iOS 16 and later). Otherwise they're `objc_retain` and `objc_release`:
+/// retain returns the object in `x0`.
+macro_rules! register_variants {
+    ($table:ident: $($reg:literal => $retain:ident, $release:ident;)*) => {
+        $(
+            pub(crate) fn $retain(m: &mut dyn Machine) -> Result<()> {
+                let v = retain(m.x($reg));
+                ret(m, v)
+            }
+            pub(crate) fn $release(m: &mut dyn Machine) -> Result<()> {
+                let obj = m.x($reg);
+                release(m, obj)
+            }
+        )*
+        /// The register variants, by import name.
+        pub(crate) const $table: &[(&str, cerise_abi::HostFn)] = &[
+            $(
+                (concat!("_objc_retain_x", $reg), $retain),
+                (concat!("_objc_release_x", $reg), $release),
+            )*
+        ];
+    };
+}
+
+register_variants! {
+    RETAIN_RELEASE_REGISTER_VARIANTS:
+    1 => objc_retain_x1, objc_release_x1;
+    2 => objc_retain_x2, objc_release_x2;
+    3 => objc_retain_x3, objc_release_x3;
+    4 => objc_retain_x4, objc_release_x4;
+    5 => objc_retain_x5, objc_release_x5;
+    6 => objc_retain_x6, objc_release_x6;
+    7 => objc_retain_x7, objc_release_x7;
+    8 => objc_retain_x8, objc_release_x8;
+    9 => objc_retain_x9, objc_release_x9;
+    10 => objc_retain_x10, objc_release_x10;
+    11 => objc_retain_x11, objc_release_x11;
+    12 => objc_retain_x12, objc_release_x12;
+    13 => objc_retain_x13, objc_release_x13;
+    14 => objc_retain_x14, objc_release_x14;
+    15 => objc_retain_x15, objc_release_x15;
+    19 => objc_retain_x19, objc_release_x19;
+    20 => objc_retain_x20, objc_release_x20;
+    21 => objc_retain_x21, objc_release_x21;
+    22 => objc_retain_x22, objc_release_x22;
+    23 => objc_retain_x23, objc_release_x23;
+    24 => objc_retain_x24, objc_release_x24;
+    25 => objc_retain_x25, objc_release_x25;
+    26 => objc_retain_x26, objc_release_x26;
+    27 => objc_retain_x27, objc_release_x27;
+    28 => objc_retain_x28, objc_release_x28;
 }
 
 pub(crate) fn objc_autorelease(m: &mut dyn Machine) -> Result<()> {

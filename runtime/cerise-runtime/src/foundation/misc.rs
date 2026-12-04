@@ -409,7 +409,74 @@ fn bundle_subdir(m: &mut dyn Machine, sub: &str) -> Result<()> {
     ret(m, url)
 }
 
+/// Where an NSSearchPathDirectory lives in the app's data container
+/// (`HOME`), for the user domain: iOS apps have no others.
+fn search_path(directory: u64) -> Option<String> {
+    let sub = match directory {
+        9 => "Documents",                    // NSDocumentDirectory
+        5 => "Library",                      // NSLibraryDirectory
+        13 => "Library/Caches",              // NSCachesDirectory
+        14 => "Library/Application Support", // NSApplicationSupportDirectory
+        _ => return None,
+    };
+    let home = crate::libsystem::process::env_var("HOME").unwrap_or_else(|| "/".into());
+    Some(format!("{}/{sub}", home.trim_end_matches('/')))
+}
+
+fn search_path_url(m: &mut dyn Machine, path: &str) -> Result<Id> {
+    let s = string(path);
+    let cls = objc::class_named("NSURL").unwrap_or(0);
+    objc::send(m, cls, "fileURLWithPath:isDirectory:", &[s, 1])
+}
+
+fn setup_search_paths() {
+    let Some(cls) = objc::class_named("NSFileManager") else {
+        return;
+    };
+    // -URLsForDirectory:inDomains:
+    objc::add_method(cls, "URLsForDirectory:inDomains:", |m| {
+        let (dir, domains) = (m.x(2), m.x(3));
+        let mut urls = Vec::new();
+        if let (Some(p), true) = (search_path(dir), domains & 1 != 0) {
+            urls.push(search_path_url(m, &p)?);
+        }
+        ret(m, super::collections::array(&urls))
+    });
+    // -URLForDirectory:inDomain:appropriateForURL:create:error:
+    objc::add_method(
+        cls,
+        "URLForDirectory:inDomain:appropriateForURL:create:error:",
+        |m| {
+            let (dir, create, error) = (m.x(2), m.x(5) & 0xff != 0, m.x(6));
+            let path = if dir == 99 {
+                // NSItemReplacementDirectory: a fresh folder in tmp.
+                let home = crate::libsystem::process::env_var("HOME").unwrap_or_else(|| "/".into());
+                Some(format!(
+                    "{}/tmp/{}",
+                    home.trim_end_matches('/'),
+                    format_uuid(&random_uuid())
+                ))
+            } else {
+                search_path(dir)
+            };
+            let Some(p) = path else {
+                if error != 0 {
+                    // SAFETY: an `NSError **`.
+                    unsafe { crate::mem::write::<u64>(error, 0) };
+                }
+                return ret(m, 0);
+            };
+            if create || dir == 99 {
+                let _ = crate::host::files().create_dir_all(std::path::Path::new(&p));
+            }
+            let url = search_path_url(m, &p)?;
+            ret(m, url)
+        },
+    );
+}
+
 fn setup_extras(nsobject: Class) {
+    setup_search_paths();
     if let Some(bundle) = objc::class_named("NSBundle") {
         for (sel, f) in [
             (
@@ -461,7 +528,107 @@ fn setup_extras(nsobject: Class) {
     }
 }
 
+/// NSDateFormatter keeps its settings, but doesn't format or parse yet:
+/// `dateFromString:` finds no date (as for text that doesn't match) and
+/// `stringFromDate:` gives an empty string. React Native's image loader
+/// sets one up for HTTP `Date` headers, and copes with a nil date.
+fn setup_date_formatter(nsobject: Class) {
+    use objc::{add_method as im, define_class};
+    let formatter = objc::class_named("NSFormatter")
+        .unwrap_or_else(|| define_class("NSFormatter", Some(nsobject), true));
+    let cls = define_class("NSDateFormatter", Some(formatter), true);
+    props::copies(cls, &["dateFormat", "localizedDateFormatFromTemplate"]);
+    props::objects(cls, &["locale", "timeZone", "calendar", "defaultDate"]);
+    props::scalars(
+        cls,
+        &[
+            ("dateStyle", 0),
+            ("timeStyle", 0),
+            ("isLenient", 0),
+            ("formattingContext", 0),
+            ("formatterBehavior", 0),
+        ],
+    );
+    im(cls, "setLenient:", |m| {
+        let (obj, v) = (m.x(0), m.x(2) & 0xff);
+        props::set_raw(obj, "isLenient", v);
+        Ok(())
+    });
+    im(cls, "setLocalizedDateFormatFromTemplate:", |m| {
+        let (obj, t) = (m.x(0), m.x(2));
+        let t = if t == 0 {
+            0
+        } else {
+            objc::send(m, t, "copy", &[])?
+        };
+        props::set_object(m, obj, "dateFormat", t)?;
+        objc::release(m, t)
+    });
+    im(cls, "dateFromString:", |m| ret(m, 0));
+    im(cls, "stringFromDate:", |m| ret(m, string("")));
+}
+
+/// NSTimeZone as fixed offsets from GMT. The device's own zone is GMT,
+/// so named zones other than GMT and UTC aren't known yet.
+fn setup_time_zone(nsobject: Class) {
+    use objc::{add_class_method as cm, add_method as im, define_class};
+    let cls = define_class("NSTimeZone", Some(nsobject), true);
+    props::copies(cls, &["name"]);
+    props::scalars(cls, &[("secondsFromGMT", 0)]);
+    fn make(m: &mut dyn Machine, cls: Class, seconds: i64, name: &str) -> Result<Id> {
+        let obj = objc::create_instance(cls);
+        props::set_raw(obj, "secondsFromGMT", seconds as u64);
+        props::set_object(m, obj, "name", string(name))?;
+        Ok(objc::autorelease(obj))
+    }
+    fn offset_name(seconds: i64) -> String {
+        if seconds == 0 {
+            return "GMT".into();
+        }
+        let sign = if seconds < 0 { '-' } else { '+' };
+        let s = seconds.unsigned_abs();
+        format!("GMT{sign}{:02}{:02}", s / 3600, s % 3600 / 60)
+    }
+    cm(cls, "timeZoneForSecondsFromGMT:", |m| {
+        let (cls, seconds) = (m.x(0), m.x(2) as i64);
+        let tz = make(m, cls, seconds, &offset_name(seconds))?;
+        ret(m, tz)
+    });
+    for sel in ["timeZoneWithName:", "timeZoneWithAbbreviation:"] {
+        cm(cls, sel, |m| {
+            let (cls, name) = (m.x(0), string_value(m.x(2)).unwrap_or_default());
+            if !matches!(name.as_str(), "GMT" | "UTC" | "Etc/UTC" | "Etc/GMT") {
+                return ret(m, 0);
+            }
+            let tz = make(m, cls, 0, &name)?;
+            ret(m, tz)
+        });
+    }
+    for sel in ["localTimeZone", "systemTimeZone", "defaultTimeZone"] {
+        cm(cls, sel, |m| {
+            let cls = m.x(0);
+            let tz = make(m, cls, 0, "GMT")?;
+            ret(m, tz)
+        });
+    }
+    im(cls, "secondsFromGMTForDate:", |m| {
+        let v = props::get(m.x(0), "secondsFromGMT");
+        ret(m, v)
+    });
+    im(cls, "abbreviation", |m| {
+        let s = offset_name(props::get(m.x(0), "secondsFromGMT") as i64);
+        ret(m, string(&s))
+    });
+    im(cls, "isDaylightSavingTime", |m| ret(m, 0));
+    im(cls, "copyWithZone:", |m| {
+        let v = objc::retain(m.x(0));
+        ret(m, v)
+    });
+}
+
 pub(crate) fn setup(nsobject: Class) {
+    setup_time_zone(nsobject);
+    setup_date_formatter(nsobject);
     setup_cache(nsobject);
     setup_uuid(nsobject);
     setup_file_manager(nsobject);

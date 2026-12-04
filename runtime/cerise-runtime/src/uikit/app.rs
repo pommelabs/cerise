@@ -823,6 +823,11 @@ pub(crate) fn setup() {
         ("isStatusBarHidden", |m| ret_bool(m, false)),
         ("statusBarStyle", |m| ret(m, 0)),
         ("statusBarOrientation", |m| ret(m, 1)),
+        // Deprecated, as UIStatusBarManager's: the top safe-area inset.
+        ("statusBarFrame", |m| {
+            let d = env::device();
+            super::ret_rect(m, Rect::new(0.0, 0.0, d.width, d.safe_area[0]))
+        }),
         ("setStatusBarStyle:animated:", |_| Ok(())),
         ("setStatusBarHidden:withAnimation:", |_| Ok(())),
         ("setNetworkActivityIndicatorVisible:", |_| Ok(())),

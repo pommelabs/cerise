@@ -1152,6 +1152,8 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_dispatch_get_global_queue", get_global_queue),
         ("_dispatch_queue_create", queue_create),
         ("_dispatch_queue_create_with_target", queue_create),
+        // The name newer SDKs link (same arguments).
+        ("_dispatch_queue_create_with_target$V2", queue_create),
         ("_dispatch_queue_attr_make_with_qos_class", |m| {
             let a = m.x(0);
             ret(m, a)
