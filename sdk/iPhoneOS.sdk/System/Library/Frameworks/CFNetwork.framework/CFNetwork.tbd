@@ -19,7 +19,6 @@ exports:
                        _kCFHTTPAuthenticationSchemeDigest, _kCFHTTPAuthenticationSchemeNTLM,
                        _kCFHTTPAuthenticationSchemeNegotiate, _kCFHTTPVersion1_0,
                        _kCFHTTPVersion1_1, _kCFHTTPVersion2_0, _kCFHTTPVersion3_0,
-                       _kCFStreamErrorDomainSOCKS, _kCFStreamErrorDomainSSL,
                        _kCFStreamNetworkServiceType, _kCFStreamNetworkServiceTypeAVStreaming,
                        _kCFStreamNetworkServiceTypeBackground,
                        _kCFStreamNetworkServiceTypeCallSignaling,
@@ -32,16 +31,9 @@ exports:
                        _kCFStreamPropertyConnectionIsCellular,
                        _kCFStreamPropertyConnectionIsConstrained,
                        _kCFStreamPropertyConnectionIsExpensive, _kCFStreamPropertyNoCellular,
-                       _kCFStreamPropertySOCKSPassword, _kCFStreamPropertySOCKSProxy,
-                       _kCFStreamPropertySOCKSProxyHost, _kCFStreamPropertySOCKSProxyPort,
-                       _kCFStreamPropertySOCKSUser, _kCFStreamPropertySOCKSVersion,
                        _kCFStreamPropertySSLPeerTrust, _kCFStreamPropertySSLSettings,
-                       _kCFStreamPropertySocketSecurityLevel, _kCFStreamSSLAllowsAnyRoot,
-                       _kCFStreamSSLAllowsExpiredCertificates, _kCFStreamSSLAllowsExpiredRoots,
-                       _kCFStreamSSLCertificates, _kCFStreamSSLIsServer, _kCFStreamSSLLevel,
-                       _kCFStreamSSLPeerName, _kCFStreamSSLValidatesCertificateChain,
-                       _kCFStreamSocketSOCKSVersion4, _kCFStreamSocketSOCKSVersion5,
-                       _kCFStreamSocketSecurityLevelNegotiatedSSL,
-                       _kCFStreamSocketSecurityLevelNone, _kCFStreamSocketSecurityLevelSSLv2,
-                       _kCFStreamSocketSecurityLevelSSLv3, _kCFStreamSocketSecurityLevelTLSv1 ]
+                       _kCFStreamSSLAllowsAnyRoot, _kCFStreamSSLAllowsExpiredCertificates,
+                       _kCFStreamSSLAllowsExpiredRoots, _kCFStreamSSLCertificates,
+                       _kCFStreamSSLIsServer, _kCFStreamSSLLevel, _kCFStreamSSLPeerName,
+                       _kCFStreamSSLValidatesCertificateChain ]
 ...

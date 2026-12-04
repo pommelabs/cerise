@@ -143,15 +143,22 @@ exports:
                        _kCFErrorLocalizedRecoverySuggestionKey, _kCFErrorURLKey,
                        _kCFErrorUnderlyingErrorKey, _kCFNull, _kCFNumberNaN,
                        _kCFNumberNegativeInfinity, _kCFNumberPositiveInfinity,
-                       _kCFRunLoopCommonModes, _kCFRunLoopDefaultMode,
-                       _kCFStreamPropertyAppendToFile, _kCFStreamPropertyDataWritten,
-                       _kCFStreamPropertyFileCurrentOffset,
+                       _kCFRunLoopCommonModes, _kCFRunLoopDefaultMode, _kCFStreamErrorDomainSOCKS,
+                       _kCFStreamErrorDomainSSL, _kCFStreamPropertyAppendToFile,
+                       _kCFStreamPropertyDataWritten, _kCFStreamPropertyFileCurrentOffset,
+                       _kCFStreamPropertySOCKSPassword, _kCFStreamPropertySOCKSProxy,
+                       _kCFStreamPropertySOCKSProxyHost, _kCFStreamPropertySOCKSProxyPort,
+                       _kCFStreamPropertySOCKSUser, _kCFStreamPropertySOCKSVersion,
                        _kCFStreamPropertyShouldCloseNativeSocket,
                        _kCFStreamPropertySocketNativeHandle,
                        _kCFStreamPropertySocketRemoteHostName,
-                       _kCFStreamPropertySocketRemotePortNumber, _kCFTypeArrayCallBacks,
-                       _kCFTypeDictionaryKeyCallBacks, _kCFTypeDictionaryValueCallBacks,
-                       _kCFTypeSetCallBacks ]
+                       _kCFStreamPropertySocketRemotePortNumber,
+                       _kCFStreamPropertySocketSecurityLevel, _kCFStreamSocketSOCKSVersion4,
+                       _kCFStreamSocketSOCKSVersion5, _kCFStreamSocketSecurityLevelNegotiatedSSL,
+                       _kCFStreamSocketSecurityLevelNone, _kCFStreamSocketSecurityLevelSSLv2,
+                       _kCFStreamSocketSecurityLevelSSLv3, _kCFStreamSocketSecurityLevelTLSv1,
+                       _kCFTypeArrayCallBacks, _kCFTypeDictionaryKeyCallBacks,
+                       _kCFTypeDictionaryValueCallBacks, _kCFTypeSetCallBacks ]
     objc-eh-types:   [ NSException ]
     objc-classes:    [ NSConstantArray, NSConstantDictionary, NSConstantDoubleNumber,
                        NSConstantFloatNumber, NSConstantIntegerNumber ]

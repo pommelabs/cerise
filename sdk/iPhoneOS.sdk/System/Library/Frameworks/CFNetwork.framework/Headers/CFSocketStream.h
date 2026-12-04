@@ -30,22 +30,6 @@ CFN_EXPORT const CFStringRef kCFStreamPropertyAllowExpensiveNetworkAccess;
 CFN_EXPORT const CFStringRef kCFStreamPropertyConnectionIsExpensive;
 CFN_EXPORT const CFStringRef kCFStreamPropertyAllowConstrainedNetworkAccess;
 CFN_EXPORT const CFStringRef kCFStreamPropertyConnectionIsConstrained;
-CFN_EXPORT const int kCFStreamErrorDomainSOCKS;
-CFN_EXPORT const CFStringRef kCFStreamPropertySOCKSProxy;
-CFN_EXPORT const CFStringRef kCFStreamPropertySOCKSProxyHost;
-CFN_EXPORT const CFStringRef kCFStreamPropertySOCKSProxyPort;
-CFN_EXPORT const CFStringRef kCFStreamPropertySOCKSVersion;
-CFN_EXPORT const CFStringRef kCFStreamSocketSOCKSVersion4;
-CFN_EXPORT const CFStringRef kCFStreamSocketSOCKSVersion5;
-CFN_EXPORT const CFStringRef kCFStreamPropertySOCKSUser;
-CFN_EXPORT const CFStringRef kCFStreamPropertySOCKSPassword;
-CFN_EXPORT const int kCFStreamErrorDomainSSL;
-CFN_EXPORT const CFStringRef kCFStreamPropertySocketSecurityLevel;
-CFN_EXPORT const CFStringRef kCFStreamSocketSecurityLevelNone;
-CFN_EXPORT const CFStringRef kCFStreamSocketSecurityLevelSSLv2;
-CFN_EXPORT const CFStringRef kCFStreamSocketSecurityLevelSSLv3;
-CFN_EXPORT const CFStringRef kCFStreamSocketSecurityLevelTLSv1;
-CFN_EXPORT const CFStringRef kCFStreamSocketSecurityLevelNegotiatedSSL;
 CFN_EXPORT void CFStreamCreatePairWithSocketToHost(CFAllocatorRef _Nullable alloc, CFStringRef host, UInt32 port, CFReadStreamRef _Nullable * _Nullable readStream, CFWriteStreamRef _Nullable * _Nullable writeStream);
 CF_ASSUME_NONNULL_END
 CF_EXTERN_C_END
