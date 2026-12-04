@@ -28,6 +28,9 @@ struct GState {
     clip: Option<Rect>,
     /// How many [`DrawOp::PushClip`]s this state's path clips have pushed.
     path_clips: u32,
+    /// The line dash: on and off lengths and phase, in user space.
+    dash: Option<[f64; 3]>,
+    round_cap: bool,
 }
 
 impl Default for GState {
@@ -40,6 +43,8 @@ impl Default for GState {
             alpha: 1.0,
             clip: None,
             path_clips: 0,
+            dash: None,
+            round_cap: false,
         }
     }
 }
@@ -110,11 +115,20 @@ impl ContextData {
         }
         let color = self.stroke_color();
         let clip = self.gs.clip;
-        let width = self.gs.line_width * self.length_scale();
+        let k = self.length_scale();
+        let stroke = Stroke {
+            width: self.gs.line_width * k,
+            dash: self.gs.dash.map(|[on, off, phase]| crate::graphics::Dash {
+                on: on * k,
+                off: off * k,
+                phase: phase * k,
+            }),
+            round_cap: self.gs.round_cap,
+        };
         self.ops.push(DrawOp::Path {
             path: els,
             color,
-            stroke: Some(Stroke { width }),
+            stroke: Some(stroke),
             clip,
         });
     }
@@ -533,12 +547,30 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             let a = m.d(0);
             edit(m, |d| d.gs.alpha = a.clamp(0.0, 1.0))
         }),
-        // State the recording doesn't keep: line caps and joins, dashes,
-        // antialiasing, blend modes, shadows and text modes.
-        ("_CGContextSetLineCap", |_| Ok(())),
+        // kCGLineCapRound is 1.
+        ("_CGContextSetLineCap", |m| {
+            let round = m.x(1) == 1;
+            edit(m, |d| d.gs.round_cap = round)
+        }),
+        // Dashes of one or two lengths (`lengths` repeats when it has
+        // one); longer patterns keep their first two.
+        ("_CGContextSetLineDash", |m| {
+            let (phase, lengths, count) = (m.d(0), m.x(1), m.x(2));
+            let dash = match count {
+                0 => None,
+                n if lengths != 0 => {
+                    let l = floats(lengths, n.min(2) as usize);
+                    let (on, off) = (l[0], *l.get(1).unwrap_or(&l[0]));
+                    (on + off > 0.0).then_some([on, off, phase])
+                }
+                _ => None,
+            };
+            edit(m, |d| d.gs.dash = dash)
+        }),
+        // State the recording doesn't keep: line joins, antialiasing,
+        // blend modes, shadows and text modes.
         ("_CGContextSetLineJoin", |_| Ok(())),
         ("_CGContextSetMiterLimit", |_| Ok(())),
-        ("_CGContextSetLineDash", |_| Ok(())),
         ("_CGContextSetFlatness", |_| Ok(())),
         ("_CGContextSetShouldAntialias", |_| Ok(())),
         ("_CGContextSetAllowsAntialiasing", |_| Ok(())),

@@ -118,6 +118,32 @@ pub enum PathEl {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Stroke {
     pub width: f64,
+    /// Dashes: on and off lengths in points, starting `phase` points in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dash: Option<Dash>,
+    /// Round line caps, which turn short dashes into dots.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub round_cap: bool,
+}
+
+impl Stroke {
+    /// A solid stroke `width` points wide, with butt caps.
+    pub const fn solid(width: f64) -> Stroke {
+        Stroke {
+            width,
+            dash: None,
+            round_cap: false,
+        }
+    }
+}
+
+/// A two-length dash pattern, as Core Graphics' line dash with two
+/// lengths (the only kind cerise keeps).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Dash {
+    pub on: f64,
+    pub off: f64,
+    pub phase: f64,
 }
 
 /// A rounded rectangle's outline. `radii` are the top-left, top-right,
@@ -262,6 +288,21 @@ pub enum DrawOp {
     },
     /// Ends the innermost [`DrawOp::PushClip`].
     PopClip,
+    /// Fills `path` with `color`, blurred by a Gaussian whose standard
+    /// deviation is `blur` points: a layer's shadow.
+    Shadow {
+        path: Vec<PathEl>,
+        color: Color,
+        blur: f64,
+        clip: Option<Rect>,
+    },
+    /// Draws the ops up to the matching [`DrawOp::PopTransform`] through
+    /// the affine `matrix` `[a, b, c, d, tx, ty]`, in screen points:
+    /// `(x, y) -> (a x + c y + tx, b x + d y + ty)`. The ops inside are
+    /// in screen points before the transform. Transforms nest.
+    PushTransform { matrix: [f64; 6] },
+    /// Ends the innermost [`DrawOp::PushTransform`].
+    PopTransform,
 }
 
 /// A view in the automation snapshot. Frames are in screen coordinates.
@@ -393,8 +434,17 @@ impl DrawOp {
             } => DrawOp::Path {
                 path: path.iter().map(|el| el.placed(p)).collect(),
                 color: color.with_alpha_scaled(alpha),
-                stroke: stroke.map(|s| Stroke {
-                    width: s.width * ((p.sx.abs() + p.sy.abs()) / 2.0),
+                stroke: stroke.map(|s| {
+                    let k = (p.sx.abs() + p.sy.abs()) / 2.0;
+                    Stroke {
+                        width: s.width * k,
+                        dash: s.dash.map(|d| Dash {
+                            on: d.on * k,
+                            off: d.off * k,
+                            phase: d.phase * k,
+                        }),
+                        round_cap: s.round_cap,
+                    }
                 }),
                 clip: own(clip),
             },
@@ -414,6 +464,66 @@ impl DrawOp {
                 even_odd: *even_odd,
             },
             DrawOp::PopClip => DrawOp::PopClip,
+            DrawOp::Shadow {
+                path,
+                color,
+                blur,
+                clip,
+            } => DrawOp::Shadow {
+                path: path.iter().map(|el| el.placed(p)).collect(),
+                color: color.with_alpha_scaled(alpha),
+                blur: blur * ((p.sx.abs() + p.sy.abs()) / 2.0),
+                clip: own(clip),
+            },
+            DrawOp::PushTransform {
+                matrix: [a, b, c, d, tx, ty],
+            } => {
+                // p · M · p⁻¹, with p = scale (sx, sy) then translate.
+                let (sx, sy) = (p.sx, p.sy);
+                let (ox, oy) = (p.dx, p.dy);
+                let (a2, b2, c2, d2) = (*a, b * sy / sx, c * sx / sy, *d);
+                // Translation: p(M(p⁻¹(0))).
+                let ix = -ox / sx;
+                let iy = -oy / sy;
+                let mx = a * ix + c * iy + tx;
+                let my = b * ix + d * iy + ty;
+                DrawOp::PushTransform {
+                    matrix: [a2, b2, c2, d2, mx * sx + ox, my * sy + oy],
+                }
+            }
+            DrawOp::PopTransform => DrawOp::PopTransform,
+        }
+    }
+}
+
+#[cfg(test)]
+mod transform_tests {
+    use super::*;
+
+    /// Placing a transform op conjugates it: placing a point then applying
+    /// the placed matrix matches applying the matrix then placing.
+    #[test]
+    fn placed_transforms_conjugate() {
+        let m = [0.8, 0.3, -0.3, 0.8, 5.0, -2.0];
+        let p = Placement {
+            sx: 2.0,
+            sy: 3.0,
+            dx: 10.0,
+            dy: 20.0,
+        };
+        let DrawOp::PushTransform { matrix: q } =
+            (DrawOp::PushTransform { matrix: m }).placed(&p, 1.0, None)
+        else {
+            panic!("not a transform");
+        };
+        let apply =
+            |m: [f64; 6], x: f64, y: f64| (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
+        for (x, y) in [(0.0, 0.0), (1.0, 2.0), (-4.0, 7.0)] {
+            let a = p.point(Point { x, y });
+            let (ax, ay) = apply(q, a.x, a.y);
+            let (bx, by) = apply(m, x, y);
+            let b = p.point(Point { x: bx, y: by });
+            assert!((ax - b.x).abs() < 1e-9 && (ay - b.y).abs() < 1e-9);
         }
     }
 }

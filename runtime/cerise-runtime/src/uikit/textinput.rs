@@ -105,6 +105,19 @@ pub(crate) fn setup() {
             let v = (EDITING.with(|e| *e.lock().unwrap()) == m.x(0)) as u64;
             ret(m, v)
         });
+        // Without a border style the text fills the bounds; subclasses
+        // (React Native's) inset them.
+        for sel in [
+            "textRectForBounds:",
+            "editingRectForBounds:",
+            "placeholderRectForBounds:",
+            "borderRectForBounds:",
+        ] {
+            im(field, sel, |m| {
+                let r = super::rect_arg(m, 0);
+                super::ret_rect(m, r)
+            });
+        }
         im(field, "canBecomeFirstResponder", |m| ret(m, 1));
         im(field, "becomeFirstResponder", field_begin_editing);
         im(field, "resignFirstResponder", field_end_editing);

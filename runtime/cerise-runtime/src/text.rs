@@ -58,12 +58,21 @@ impl Weight {
     }
 }
 
-/// One font file: a weight at the text or display optical size.
+/// One font file: a weight of the system font at the text or display
+/// optical size, upright or italic, or of the monospaced font.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 pub struct Face {
     pub weight: Weight,
     /// The display optical size, used from [`DISPLAY_SIZE`] points up.
+    /// Italics have only the text optical size.
     pub display: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub italic: bool,
+    /// The monospaced font standing in for Menlo and the system's
+    /// monospaced design: DejaVu Sans Mono, which Menlo derives from, in
+    /// regular and bold, and upright only.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub mono: bool,
 }
 
 /// The size from which the system font uses its display optical size.
@@ -73,10 +82,14 @@ impl Face {
     pub const REGULAR: Face = Face {
         weight: Weight::Regular,
         display: false,
+        italic: false,
+        mono: false,
     };
     pub const BOLD: Face = Face {
         weight: Weight::Bold,
         display: false,
+        italic: false,
+        mono: false,
     };
 
     /// The face the system font draws with at a weight and size.
@@ -84,7 +97,54 @@ impl Face {
         Face {
             weight,
             display: size >= DISPLAY_SIZE,
+            italic: false,
+            mono: false,
         }
+    }
+
+    /// The system font's italic at a weight.
+    pub fn italic(weight: Weight) -> Face {
+        Face {
+            weight,
+            display: false,
+            italic: true,
+            mono: false,
+        }
+    }
+
+    /// The monospaced font at a weight: bold from semibold up.
+    pub fn mono(weight: Weight) -> Face {
+        Face {
+            weight: if matches!(weight, Weight::Semibold | Weight::Bold) {
+                Weight::Bold
+            } else {
+                Weight::Regular
+            },
+            display: false,
+            italic: false,
+            mono: true,
+        }
+    }
+
+    /// Every face that ships, in [`font_data`]'s order.
+    pub fn all() -> impl Iterator<Item = Face> {
+        const W: [Weight; 4] = [
+            Weight::Regular,
+            Weight::Medium,
+            Weight::Semibold,
+            Weight::Bold,
+        ];
+        let upright = [false, true].into_iter().flat_map(|display| {
+            W.into_iter().map(move |weight| Face {
+                weight,
+                display,
+                italic: false,
+                mono: false,
+            })
+        });
+        upright
+            .chain(W.into_iter().map(Face::italic))
+            .chain([Weight::Regular, Weight::Bold].into_iter().map(Face::mono))
     }
 
     /// The face used for a `UIFontWeight` value at a size.
@@ -97,11 +157,17 @@ impl Face {
     }
 
     fn index(self) -> usize {
-        self.weight.index() + if self.display { 4 } else { 0 }
+        if self.mono {
+            12 + usize::from(self.weight == Weight::Bold)
+        } else if self.italic {
+            8 + self.weight.index()
+        } else {
+            self.weight.index() + if self.display { 4 } else { 0 }
+        }
     }
 }
 
-static FILES: [&[u8]; 8] = [
+static FILES: [&[u8]; 14] = [
     include_bytes!("../fonts/Inter-Regular.ttf"),
     include_bytes!("../fonts/Inter-Medium.ttf"),
     include_bytes!("../fonts/Inter-SemiBold.ttf"),
@@ -110,6 +176,12 @@ static FILES: [&[u8]; 8] = [
     include_bytes!("../fonts/InterDisplay-Medium.ttf"),
     include_bytes!("../fonts/InterDisplay-SemiBold.ttf"),
     include_bytes!("../fonts/InterDisplay-Bold.ttf"),
+    include_bytes!("../fonts/Inter-Italic.ttf"),
+    include_bytes!("../fonts/Inter-MediumItalic.ttf"),
+    include_bytes!("../fonts/Inter-SemiBoldItalic.ttf"),
+    include_bytes!("../fonts/Inter-BoldItalic.ttf"),
+    include_bytes!("../fonts/DejaVuSansMono.ttf"),
+    include_bytes!("../fonts/DejaVuSansMono-Bold.ttf"),
 ];
 
 /// The font file for a face, for hosts that rasterise glyphs.
@@ -148,6 +220,9 @@ const TRACKING: [(f64, [f64; 4]); 9] = [
 /// Interpolated between measured sizes within one optical size, and held
 /// at the nearest measured size beyond them.
 pub fn tracking(face: Face, size: f64) -> f64 {
+    if face.mono {
+        return 0.0;
+    }
     let w = face.weight.index();
     let rows: Vec<(f64, f64)> = TRACKING
         .iter()
@@ -184,6 +259,11 @@ pub struct LineMetrics {
 const ASCENDER: f64 = 0.9522;
 const DESCENDER: f64 = 0.2412;
 const CAP_HEIGHT: f64 = 0.7046;
+/// Menlo's ascender, descender, cap height and x-height, in ems.
+const MENLO_ASCENDER: f64 = 0.9282;
+const MENLO_DESCENDER: f64 = 0.2358;
+const MENLO_CAP_HEIGHT: f64 = 0.7290;
+const MENLO_X_HEIGHT: f64 = 0.5469;
 const X_HEIGHT: [[f64; 4]; 2] = [
     [0.5264, 0.5303, 0.5337, 0.5376],
     [0.5078, 0.5137, 0.5176, 0.5234],
@@ -191,8 +271,12 @@ const X_HEIGHT: [[f64; 4]; 2] = [
 
 /// The system font's line metrics: no leading, so the line height is the
 /// ascender plus the descender.
-pub fn line_metrics(_face: Face, size: f64) -> LineMetrics {
-    let (ascent, descent) = (ASCENDER * size, DESCENDER * size);
+pub fn line_metrics(face: Face, size: f64) -> LineMetrics {
+    let (ascent, descent) = if face.mono {
+        (MENLO_ASCENDER * size, MENLO_DESCENDER * size)
+    } else {
+        (ASCENDER * size, DESCENDER * size)
+    };
     LineMetrics {
         ascent,
         descent,
@@ -200,12 +284,20 @@ pub fn line_metrics(_face: Face, size: f64) -> LineMetrics {
     }
 }
 
-pub fn cap_height(_face: Face, size: f64) -> f64 {
-    CAP_HEIGHT * size
+pub fn cap_height(face: Face, size: f64) -> f64 {
+    if face.mono {
+        MENLO_CAP_HEIGHT * size
+    } else {
+        CAP_HEIGHT * size
+    }
 }
 
 pub fn x_height(face: Face, size: f64) -> f64 {
-    X_HEIGHT[face.display as usize][face.weight.index()] * size
+    if face.mono {
+        MENLO_X_HEIGHT * size
+    } else {
+        X_HEIGHT[face.display as usize][face.weight.index()] * size
+    }
 }
 
 /// A line of laid-out text, with glyph x positions from 0 and y = 0 on the baseline.

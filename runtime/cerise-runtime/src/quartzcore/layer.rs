@@ -210,6 +210,11 @@ fn draw_box(
 ) {
     let radii = if layer == 0 { [0.0; 4] } else { radii(layer) };
     let rounded = radii.iter().any(|&r| r > 0.0);
+    if layer != 0 {
+        if let Some(op) = shadow(layer, rect, radii, background, alpha, clip) {
+            ops.push(op);
+        }
+    }
     if let Some(c) = background.filter(|c| c.a > 0.0) {
         let color = c.with_alpha_scaled(alpha);
         if rounded {
@@ -261,10 +266,98 @@ fn draw_box(
         ops.push(DrawOp::Path {
             path: rounded_rect(inset, radii),
             color: color.with_alpha_scaled(alpha),
-            stroke: Some(Stroke { width }),
+            stroke: Some(Stroke::solid(width)),
             clip,
         });
     }
+}
+
+/// A layer's shadow, drawn at `rect` (its frame on the screen): the
+/// `shadowPath` when it has one, else its rounded rectangle when it has a
+/// background or border (Core Animation shadows the layer's drawn alpha,
+/// which for those is the rounded rectangle), moved by `shadowOffset`.
+/// The blur's standard deviation is half the `shadowRadius`.
+fn shadow(
+    layer: Id,
+    rect: Rect,
+    radii: [f64; 4],
+    background: Option<Color>,
+    alpha: f64,
+    clip: Option<Rect>,
+) -> Option<DrawOp> {
+    let opacity = f(layer, "shadowOpacity");
+    if opacity <= 0.0 {
+        return None;
+    }
+    let color = props::get(layer, "shadowColor");
+    let color = if color == 0 {
+        Color::rgba(0.0, 0.0, 0.0, 1.0)
+    } else {
+        cg(color)?
+    };
+    let color = color.with_alpha_scaled(opacity * alpha);
+    if color.a <= 0.0 {
+        return None;
+    }
+    let (dx, dy) = if props::get(layer, "_shadowSet") == 0 {
+        (0.0, -3.0)
+    } else {
+        (f(layer, "_shadowW"), f(layer, "_shadowH"))
+    };
+    let shape = props::get(layer, "shadowPath");
+    let path = if shape != 0 {
+        let b = geometry(layer).bounds;
+        let p = crate::graphics::Placement::translate(rect.x - b.x + dx, rect.y - b.y + dy);
+        crate::coregraphics::path::data(shape)
+            .els
+            .iter()
+            .map(|el| el.placed(&p))
+            .collect()
+    } else if background.is_some_and(|c| c.a > 0.0) || f(layer, "borderWidth") > 0.0 {
+        rounded_rect(rect.offset(dx, dy), radii)
+    } else {
+        return None;
+    };
+    Some(DrawOp::Shadow {
+        path,
+        color,
+        blur: f(layer, "shadowRadius").max(0.0) / 2.0,
+        clip,
+    })
+}
+
+/// The affine part of a layer's `transform` (or of its view's
+/// `transform`), about its anchor point, as a [`DrawOp::PushTransform`]
+/// matrix for a layer whose frame on the screen is `rect`; `None` for the
+/// identity.
+pub(crate) fn screen_transform(layer: Id, rect: Rect) -> Option<[f64; 6]> {
+    if layer == 0 {
+        return None;
+    }
+    let v = view_of(layer);
+    let [a, b, c, d, tx, ty] = if v != 0 && props::get(v, "_tset") != 0 {
+        view::view_transform(v)
+    } else {
+        let t = stored_transform(layer, "_transform");
+        [t[0], t[1], t[4], t[5], t[12], t[13]]
+    };
+    if [a, b, c, d, tx, ty] == [1.0, 0.0, 0.0, 1.0, 0.0, 0.0] {
+        return None;
+    }
+    let anchor = geometry(layer).anchor;
+    let (px, py) = (
+        rect.x + rect.width * anchor.x,
+        rect.y + rect.height * anchor.y,
+    );
+    // Translate the anchor to the origin, transform, translate back.
+    Some([
+        a,
+        b,
+        c,
+        d,
+        px + tx - (a * px + c * py),
+        py + ty - (b * px + d * py),
+    ])
 }
 
 /// Draws a view's background (through its layer, if it has one) into
@@ -308,6 +401,10 @@ fn draw_layer(layer: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: &mu
     }
     let g = geometry(layer);
     let rect = frame_of(g).offset(origin.x, origin.y);
+    let transform = screen_transform(layer, rect);
+    if let Some(matrix) = transform {
+        ops.push(DrawOp::PushTransform { matrix });
+    }
     let background = props::get(layer, "backgroundColor");
     let shape_mask = mask_clip(layer, rect);
     if let Some(op) = &shape_mask {
@@ -363,6 +460,9 @@ fn draw_layer(layer: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: &mu
     }
     if shape_mask.is_some() {
         ops.push(DrawOp::PopClip);
+    }
+    if transform.is_some() {
+        ops.push(DrawOp::PopTransform);
     }
 }
 

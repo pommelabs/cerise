@@ -83,18 +83,10 @@ fn faces() -> Vec<Arc<FaceInfo>> {
     FACES.with(|f| {
         let mut f = f.lock().unwrap();
         if f.is_empty() {
-            use crate::text::{Face, Weight};
-            for display in [false, true] {
-                for weight in [
-                    Weight::Regular,
-                    Weight::Medium,
-                    Weight::Semibold,
-                    Weight::Bold,
-                ] {
-                    let data = crate::text::font_data(Face { weight, display });
-                    if let Some(info) = FaceInfo::new(Cow::Borrowed(data), true) {
-                        f.push(Arc::new(info));
-                    }
+            for face in crate::text::Face::all() {
+                let data = crate::text::font_data(face);
+                if let Some(info) = FaceInfo::new(Cow::Borrowed(data), true) {
+                    f.push(Arc::new(info));
                 }
             }
         }
@@ -136,11 +128,26 @@ fn is_system_alias(family: &str) -> bool {
         )
 }
 
+/// Family names that stand for the monospaced font.
+fn is_mono_alias(family: &str) -> bool {
+    let f = family.to_ascii_lowercase();
+    f.starts_with("menlo")
+        || f.starts_with(".sf mono")
+        || f.starts_with("sf mono")
+        || f.starts_with(".applesystemuifontmonospaced")
+        || matches!(
+            f.as_str(),
+            "courier" | "courier new" | "monaco" | "monospace" | "ui-monospace"
+        )
+}
+
 /// The faces of a family, by name or system alias.
 fn family_faces(family: &str) -> Vec<usize> {
     let all = faces();
     let display = family.to_ascii_lowercase().contains("display");
-    let wanted = if is_system_alias(family) {
+    let wanted = if is_mono_alias(family) {
+        "DejaVu Sans Mono".to_owned()
+    } else if is_system_alias(family) {
         if display { "Inter Display" } else { "Inter" }.to_owned()
     } else {
         family.to_owned()
@@ -1290,7 +1297,12 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             ret_rect(m, r)
         }),
         ("_CTFontGetSymbolicTraits", |m| {
-            let v = font_of(m.x(0)).map_or(0, |f| symbolic_traits(f.face));
+            let obj = m.x(0);
+            // A UIFont (toll-free bridged on iOS) keeps its own traits.
+            let v = match crate::uikit::style::font_data(obj) {
+                Some(f) => f.traits,
+                None => font_of(obj).map_or(0, |f| symbolic_traits(f.face)),
+            };
             ret(m, v as u64)
         }),
         ("_CTFontCopyTraits", |m| {
@@ -1404,11 +1416,20 @@ mod tests {
         assert!(!is_system_alias("Roboto"));
         let all = faces();
         let text = family_faces(".AppleSystemUIFont");
-        assert_eq!(text.len(), 4);
+        // Four weights, upright and italic.
+        assert_eq!(text.len(), 8);
         assert!(text.iter().all(|&i| all[i].family == "Inter"));
+        assert_eq!(text.iter().filter(|&&i| all[i].italic).count(), 4);
         let bold = nearest(&text, 700.0, false).unwrap();
         assert_eq!(all[bold].weight, 700.0);
+        assert!(!all[bold].italic);
+        let italic = nearest(&text, 400.0, true).unwrap();
+        assert!(all[italic].italic);
         assert!(family_faces("Roboto").is_empty());
+        let mono = family_faces("Menlo");
+        assert_eq!(mono.len(), 2);
+        assert!(mono.iter().all(|&i| all[i].family == "DejaVu Sans Mono"));
+        assert_eq!(family_faces(".AppleSystemUIFontMonospaced"), mono);
     }
 
     #[test]
