@@ -5,7 +5,13 @@ install-name:    '/System/Library/Frameworks/UIKit.framework/UIKit'
 current-version: 27.2
 exports:
   - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
-    symbols:         [ _CGAffineTransformFromString, _CGPointFromString, _CGRectFromString,
+    symbols:         [ '_$sSo25UISymbolContentTransitionC5UIKitE_7optionsAB7Symbols0bC12SymbolEffect_AE0gH0p_AE0gH7OptionsVtcfC',
+                       '_$sSo25UISymbolContentTransitionC5UIKitE_7optionsAB7Symbols0bC12SymbolEffect_AE0gH0p_AE0gH7OptionsVtcfc',
+                       '_$sSo6UIViewC5UIKitE19cornerConfigurationAC08UICornerD0VvM',
+                       '_$sSo6UIViewC5UIKitE19cornerConfigurationAC08UICornerD0Vvg',
+                       '_$sSo6UIViewC5UIKitE19cornerConfigurationAC08UICornerD0VvpMV',
+                       '_$sSo6UIViewC5UIKitE19cornerConfigurationAC08UICornerD0Vvs',
+                       _CGAffineTransformFromString, _CGPointFromString, _CGRectFromString,
                        _CGSizeFromString, _CGVectorFromString, _NSAttachmentAttributeName,
                        _NSBackgroundColorAttributeName, _NSBaselineOffsetAttributeName,
                        _NSCharacterEncodingDocumentAttribute, _NSCharacterEncodingDocumentOption,

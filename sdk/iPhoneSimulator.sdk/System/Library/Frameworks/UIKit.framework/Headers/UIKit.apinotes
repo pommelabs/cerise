@@ -63,6 +63,12 @@ Classes:
     MethodKind: Instance
     SwiftName: didMove(toParent:)
 - Name: UIView
+  Properties:
+  # Swift sees UICornerConfiguration, the overlay's value type, through a
+  # Swift property (overlays/UIKit/CornerConfiguration.swift), as on iOS.
+  - Name: cornerConfiguration
+    PropertyKind: Instance
+    SwiftName: __cornerConfiguration
   Methods:
   - Selector: 'bringSubviewToFront:'
     MethodKind: Instance

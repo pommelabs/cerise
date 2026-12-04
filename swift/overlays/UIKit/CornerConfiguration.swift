@@ -176,3 +176,14 @@ extension UICornerConfiguration: _ObjectiveCBridgeable {
     UICornerConfiguration(_ref: source!)
   }
 }
+
+@available(iOS 26.0, *)
+extension UIView {
+  /// The radii of the view's corners. On iOS this Swift property, like
+  /// UISymbolContentTransition's initializer, is exported by UIKit.framework
+  /// rather than libswiftUIKit (build.py's SWIFT_IN_FRAMEWORK).
+  public var cornerConfiguration: UICornerConfiguration {
+    get { __cornerConfiguration }
+    set { __cornerConfiguration = newValue }
+  }
+}

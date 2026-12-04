@@ -133,47 +133,82 @@ public struct UIConfigurationTextAttributesTransformer {
   public func callAsFunction(_ input: Foundation::AttributeContainer) -> Foundation::AttributeContainer
 }
 extension Foundation::AttributeContainer {
-  public var font: UIKit::UIFont? {
-    get
-    set
+  @_alwaysEmitIntoClient internal var _uiKitDictionary: [Foundation::NSAttributedString.Foundation::Key : Any] {
+    get {
+    let string = NSAttributedString(AttributedString(" ", attributes: self))
+    return string.attributes(at: 0, effectiveRange: nil)
   }
-  public var foregroundColor: UIKit::UIColor? {
-    get
-    set
   }
-  public var backgroundColor: UIKit::UIColor? {
-    get
-    set
+  @_alwaysEmitIntoClient internal mutating func _setUIKitAttribute(_ key: Foundation::NSAttributedString.Foundation::Key, _ value: Any?) {
+    var attributes = _uiKitDictionary
+    attributes[key] = value
+    self = AttributeContainer(attributes)
   }
-  public var paragraphStyle: UIKit::NSParagraphStyle? {
-    get
-    set
+  @_alwaysEmitIntoClient public var font: UIKit::UIFont? {
+    get { _uiKitDictionary[.font] as? UIFont }
+    set { _setUIKitAttribute(.font, newValue) }
   }
-  public var kern: CoreFoundation::CGFloat? {
-    get
-    set
+  @_alwaysEmitIntoClient public var foregroundColor: UIKit::UIColor? {
+    get { _uiKitDictionary[.foregroundColor] as? UIColor }
+    set { _setUIKitAttribute(.foregroundColor, newValue) }
+  }
+  @_alwaysEmitIntoClient public var backgroundColor: UIKit::UIColor? {
+    get { _uiKitDictionary[.backgroundColor] as? UIColor }
+    set { _setUIKitAttribute(.backgroundColor, newValue) }
+  }
+  @_alwaysEmitIntoClient public var paragraphStyle: UIKit::NSParagraphStyle? {
+    get { _uiKitDictionary[.paragraphStyle] as? NSParagraphStyle }
+    set { _setUIKitAttribute(.paragraphStyle, newValue) }
+  }
+  @_alwaysEmitIntoClient public var kern: CoreFoundation::CGFloat? {
+    get { _uiKitDictionary[.kern] as? CGFloat }
+    set { _setUIKitAttribute(.kern, newValue) }
+  }
+}
+extension UIKit::UIConfigurationColorTransformer {
+  @_alwaysEmitIntoClient internal init(_block: @escaping UIKit::__UIConfigurationColorTransformerBlock) {
+    self.init({ (color: UIColor) -> UIColor in _block(color) })
+  }
+  @_alwaysEmitIntoClient internal var _block: UIKit::__UIConfigurationColorTransformerBlock {
+    get {
+    let transformer = self
+    return { transformer($0) }
+  }
+  }
+}
+extension UIKit::UIConfigurationTextAttributesTransformer {
+  @_alwaysEmitIntoClient internal init(_block: @escaping UIKit::__UIConfigurationTextAttributesTransformerBlock) {
+    self.init({ (container: AttributeContainer) -> AttributeContainer in
+      AttributeContainer(_block(container._uiKitDictionary))
+    })
+  }
+  @_alwaysEmitIntoClient internal var _block: UIKit::__UIConfigurationTextAttributesTransformerBlock {
+    get {
+    let transformer = self
+    return { transformer(AttributeContainer($0))._uiKitDictionary }
+  }
   }
 }
 extension UIKit::UIButton.UIKit::Configuration {
-  @_Concurrency::MainActor @preconcurrency public var imageColorTransformer: UIKit::UIConfigurationColorTransformer? {
-    get
-    set
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public var imageColorTransformer: UIKit::UIConfigurationColorTransformer? {
+    get { __imageColorTransformer.map { .init(_block: $0) } }
+    set { __imageColorTransformer = newValue?._block }
   }
-  @_Concurrency::MainActor @preconcurrency public var activityIndicatorColorTransformer: UIKit::UIConfigurationColorTransformer? {
-    get
-    set
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public var activityIndicatorColorTransformer: UIKit::UIConfigurationColorTransformer? {
+    get { __activityIndicatorColorTransformer.map { .init(_block: $0) } }
+    set { __activityIndicatorColorTransformer = newValue?._block }
   }
-  @_Concurrency::MainActor @preconcurrency public var indicatorColorTransformer: UIKit::UIConfigurationColorTransformer? {
-    get
-    set
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public var indicatorColorTransformer: UIKit::UIConfigurationColorTransformer? {
+    get { __indicatorColorTransformer.map { .init(_block: $0) } }
+    set { __indicatorColorTransformer = newValue?._block }
   }
-  @_Concurrency::MainActor @preconcurrency public var titleTextAttributesTransformer: UIKit::UIConfigurationTextAttributesTransformer? {
-    get
-    set
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public var titleTextAttributesTransformer: UIKit::UIConfigurationTextAttributesTransformer? {
+    get { __titleTextAttributesTransformer.map { .init(_block: $0) } }
+    set { __titleTextAttributesTransformer = newValue?._block }
   }
-  @_Concurrency::MainActor @preconcurrency public var subtitleTextAttributesTransformer: UIKit::UIConfigurationTextAttributesTransformer? {
-    get
-    set
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public var subtitleTextAttributesTransformer: UIKit::UIConfigurationTextAttributesTransformer? {
+    get { __subtitleTextAttributesTransformer.map { .init(_block: $0) } }
+    set { __subtitleTextAttributesTransformer = newValue?._block }
   }
 }
 extension UIKit::UIBackgroundConfiguration {
@@ -270,7 +305,7 @@ extension UIKit::UITextItem {
 }
 @available(iOS 26.0, *)
 extension UIKit::UISymbolContentTransition {
-  @_Concurrency::MainActor @preconcurrency convenience public init(_ contentTransition: some ContentTransitionSymbolEffect & SymbolEffect, options: Symbols::SymbolEffectOptions = .default)
+  @_Concurrency::MainActor @preconcurrency convenience public init(_ contentTransition: any Symbols::ContentTransitionSymbolEffect & Symbols::SymbolEffect, options: Symbols::SymbolEffectOptions = .default)
 }
 @available(iOS 26.0, *)
 public struct UICornerRadius : Swift::Hashable, Swift::CustomStringConvertible, Swift::ExpressibleByFloatLiteral, Swift::ExpressibleByIntegerLiteral {
@@ -329,6 +364,13 @@ extension UIKit::UICornerConfiguration : Swift::_ObjectiveCBridgeable {
   public static func _unconditionallyBridgeFromObjectiveC(_ source: UIKit::__UICornerConfiguration?) -> UIKit::UICornerConfiguration
   @available(iOS 26.0, *)
   public typealias _ObjectiveCType = UIKit::__UICornerConfiguration
+}
+@available(iOS 26.0, *)
+extension UIKit::UIView {
+  @_Concurrency::MainActor @preconcurrency public var cornerConfiguration: UIKit::UICornerConfiguration {
+    get
+    set
+  }
 }
 extension UIKit::UIDocumentPickerViewController {
   @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(forOpeningContentTypes contentTypes: [UniformTypeIdentifiers::UTType], asCopy: Swift::Bool) {
