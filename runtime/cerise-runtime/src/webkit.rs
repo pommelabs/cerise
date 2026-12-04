@@ -77,8 +77,8 @@ struct WebView {
     navigations: HashMap<u64, Navigation>,
     /// Completion handlers of scripts in flight (copied blocks; 0 for none).
     scripts: HashMap<u64, u64>,
-    /// `shared.frames` when the last navigation finished.
-    frames_at_finish: Option<u64>,
+    /// `shared.frames` and the time when the last navigation finished.
+    frames_at_finish: Option<(u64, std::time::Instant)>,
 }
 
 crate::process_local! {
@@ -776,7 +776,7 @@ fn deliver_one(m: &mut dyn Machine, obj: Id, w: &Arc<Mutex<WebView>>, e: WebEven
                     w.navigations.remove(&id);
                     if phase == NavigationPhase::Finished {
                         let frames = w.shared.lock().unwrap().frames;
-                        w.frames_at_finish = Some(frames);
+                        w.frames_at_finish = Some((frames, std::time::Instant::now()));
                     }
                     // Released below, after the delegate has seen it.
                     (object, committed, true)
@@ -939,8 +939,9 @@ pub(crate) fn web_view_ops(
 }
 
 /// Whether any web view is still loading, running a script, or has not
-/// drawn since its last navigation finished. Headless runs wait for this
-/// to clear before their last frame.
+/// drawn since its last navigation finished (a page that drew everything
+/// before it finished may not draw again, so that wait ends after a
+/// second). Headless runs wait for this to clear before their last frame.
 pub fn busy() -> bool {
     let views: Vec<_> = VIEWS.with(|v| v.lock().unwrap().values().cloned().collect());
     views.iter().any(|w| {
@@ -953,7 +954,9 @@ pub fn busy() -> bool {
             || !w.navigations.is_empty()
             || !w.scripts.is_empty()
             || !s.events.is_empty()
-            || w.frames_at_finish.is_some_and(|f| s.frames <= f)
+            || w.frames_at_finish.is_some_and(|(f, at)| {
+                s.frames == 0 || (s.frames <= f && at.elapsed() < std::time::Duration::from_secs(1))
+            })
     })
 }
 
