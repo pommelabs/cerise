@@ -5,12 +5,12 @@
 #define __need_size_t
 #include <stddef.h>
 #include <sys/_types.h>
+#include <sys/_types/_FILE.h>
 
 struct _xlocale;
 typedef struct _xlocale *locale_t;
 struct lconv;
 struct tm;
-struct __sFILE;
 
 #define LC_ALL_MASK 63
 #define LC_COLLATE_MASK 1

@@ -280,6 +280,10 @@ module _c_sys__types [system] [extern_c] {
   header "sys/_types.h"
   export *
 }
+module _c_sys__types__FILE [system] [extern_c] {
+  header "sys/_types/_FILE.h"
+  export *
+}
 module _c_sys__types__mach_port_t [system] [extern_c] {
   header "sys/_types/_mach_port_t.h"
   export *
