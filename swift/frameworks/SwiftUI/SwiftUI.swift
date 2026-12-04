@@ -67,8 +67,9 @@ extension Never: View {
 
 /// A view that shows nothing.
 @available(iOS 13.0, *)
+@frozen
 public struct EmptyView: View {
-  nonisolated public init() {}
+  @inlinable nonisolated public init() {}
   public typealias Body = Never
   public var body: Never { _unimplemented() }
 }
@@ -160,6 +161,10 @@ public enum Edge: Int8, CaseIterable, Hashable, Sendable {
   case top, leading, bottom, trailing
 
   /// A set of edges.
+  ///
+  /// Frozen, one byte: an Xcode 27.2 build of VLC's widget gets one back in
+  /// w0 and passes it to padding(_:_:) in w0.
+  @frozen
   public struct Set: OptionSet, Sendable {
     public typealias Element = Edge.Set
     public let rawValue: Int8
@@ -177,7 +182,10 @@ public enum Edge: Int8, CaseIterable, Hashable, Sendable {
 }
 
 /// How views line up horizontally.
+///
+/// Frozen. One word: an Xcode 27.2 build of VLC's widget gets a HorizontalAlignment back in x0 and passes it in one register (VStack.init(alignment:spacing:content:)).
 @available(iOS 13.0, *)
+@frozen
 public struct HorizontalAlignment: Equatable {
   internal let key: Int
   public static let leading = HorizontalAlignment(key: 0)
@@ -186,7 +194,10 @@ public struct HorizontalAlignment: Equatable {
 }
 
 /// How views line up vertically.
+///
+/// Frozen. One word, like HorizontalAlignment.
 @available(iOS 13.0, *)
+@frozen
 public struct VerticalAlignment: Equatable {
   internal let key: Int
   public static let top = VerticalAlignment(key: 0)
@@ -195,7 +206,10 @@ public struct VerticalAlignment: Equatable {
 }
 
 /// How views line up in both directions.
+///
+/// Frozen. Two words, horizontal then vertical: an Xcode 27.2 build of VLC's widget passes an Alignment in two registers (x0,x1 to ZStack.init(alignment:content:), x1,x2 to containerBackground(for:alignment:content:)).
 @available(iOS 13.0, *)
+@frozen
 public struct Alignment: Equatable {
   public var horizontal: HorizontalAlignment
   public var vertical: VerticalAlignment
@@ -337,13 +351,50 @@ internal func _formatSpecifier<T>(_ type: T.Type) -> String {
 }
 
 /// A font.
+///
+/// Frozen, one reference: an Xcode 27.2 build of VLC's widget gets a Font
+/// back in x0 from system(size:weight:design:), passes it to Text.font(_:)
+/// in x0 (nil as 0) and releases it with swift_release (size 8).
 @available(iOS 13.0, *)
+@frozen
 public struct Font: Hashable, Sendable {
-  internal let style: Int
+  /// What a font holds, shared between copies.
+  @usableFromInline
+  internal final class _Box: Sendable {
+    let style: Int
+    let size: CGFloat?
+    let weight: Weight?
+    let design: Design?
+    init(style: Int, size: CGFloat?, weight: Weight?, design: Design?) {
+      self.style = style
+      self.size = size
+      self.weight = weight
+      self.design = design
+    }
+  }
+
+  internal var _box: _Box
+
+  internal init(style: Int, size: CGFloat? = nil, weight: Weight? = nil, design: Design? = nil) {
+    self._box = _Box(style: style, size: size, weight: weight, design: design)
+  }
+
+  internal var style: Int { _box.style }
   /// For `system(size:weight:design:)`: the point size, weight and design.
-  internal var size: CGFloat? = nil
-  internal var weight: Weight? = nil
-  internal var design: Design? = nil
+  internal var size: CGFloat? { _box.size }
+  internal var weight: Weight? { _box.weight }
+  internal var design: Design? { _box.design }
+
+  public static func == (a: Font, b: Font) -> Bool {
+    a.style == b.style && a.size == b.size && a.weight == b.weight && a.design == b.design
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(style)
+    hasher.combine(size)
+    hasher.combine(weight)
+    hasher.combine(design)
+  }
 
   public static let largeTitle = Font(style: 0)
   public static let title = Font(style: 1)
@@ -386,26 +437,67 @@ public struct Font: Hashable, Sendable {
 }
 
 /// A view that shows read-only text.
+///
+/// Frozen, 32 bytes: an Xcode 27.2 build of VLC's widget gets a Text back in
+/// x0, x1, w2 and x3, and passes it the same way. The first 17 bytes are a
+/// two-case enum whose case 0 is a String (released with
+/// swift_bridgeObjectRelease) and case 1 a native reference (swift_release),
+/// with the case in byte 16; the last word is an array.
 @available(iOS 13.0, *)
-public struct Text: Equatable, Sendable {
-  internal var storage: String
-  internal var style = _TextStyle()
+@frozen
+public struct Text: Equatable, @unchecked Sendable {
+  @usableFromInline
+  @frozen
+  internal enum _Storage {
+    case verbatim(String)
+    case anyTextStorage(_StorageBox)
+  }
+
+  /// Text that isn't a plain string (unused by cerise's own Text).
+  @usableFromInline
+  internal final class _StorageBox {
+    let string: String
+    init(_ string: String) { self.string = string }
+  }
+
+  internal var _storage: _Storage
+  /// Text's own modifiers: cerise keeps one `_TextStyle` here.
+  internal var _modifiers: [Any] = []
+
+  internal var storage: String {
+    get {
+      switch _storage {
+      case .verbatim(let s): return s
+      case .anyTextStorage(let box): return box.string
+      }
+    }
+    set { _storage = .verbatim(newValue) }
+  }
+
+  internal var style: _TextStyle {
+    get { _modifiers.first as? _TextStyle ?? _TextStyle() }
+    set { _modifiers = [newValue] }
+  }
+
+  public static func == (a: Text, b: Text) -> Bool {
+    a.storage == b.storage && a.style == b.style
+  }
 
   public init(
     _ key: LocalizedStringKey, tableName: String? = nil, bundle: Bundle? = nil,
     comment: StaticString? = nil
   ) {
     let format = (bundle ?? Bundle.main).localizedString(forKey: key.key, value: key.key, table: tableName)
-    self.storage = _format(format, key.arguments)
+    self._storage = .verbatim(_format(format, key.arguments))
   }
 
   public init(verbatim content: String) {
-    self.storage = content
+    self._storage = .verbatim(content)
   }
 
   @_disfavoredOverload
   public init<S: StringProtocol>(_ content: S) {
-    self.storage = String(content)
+    self._storage = .verbatim(String(content))
   }
 
   public func font(_ font: Font?) -> Text {
@@ -502,26 +594,54 @@ extension Text: View {
 // MARK: - Images
 
 /// A view that shows an image.
+///
+/// Frozen, one reference: an Xcode 27.2 build of VLC's widget gets an Image
+/// back in x0 from Image(uiImage:), passes it to resizable(capInsets:
+/// resizingMode:) in x1 and releases it with swift_release (size 8).
 @available(iOS 13.0, *)
+@frozen
 public struct Image: Equatable, Sendable {
   internal enum Source: Equatable, @unchecked Sendable {
     case named(String, Bundle?)
     case system(String)
     case uiImage(UIImage)
   }
-  internal let source: Source
+
+  /// What an image holds, shared between copies.
+  @usableFromInline
+  internal final class _Box: @unchecked Sendable {
+    let source: Source
+    let resizable: Bool
+    init(source: Source, resizable: Bool) {
+      self.source = source
+      self.resizable = resizable
+    }
+  }
+
+  internal var _box: _Box
+
+  internal init(source: Source) { self._box = _Box(source: source, resizable: false) }
+
+  internal var source: Source { _box.source }
   /// Whether the image fills the space it is offered (`resizable()`).
-  internal var _resizable = false
+  internal var _resizable: Bool {
+    get { _box.resizable }
+    set { _box = _Box(source: source, resizable: newValue) }
+  }
+
+  public static func == (a: Image, b: Image) -> Bool {
+    a.source == b.source && a._resizable == b._resizable
+  }
 
   /// An image made from a UIKit image.
-  public init(uiImage: UIImage) { self.source = .uiImage(uiImage) }
+  public init(uiImage: UIImage) { self.init(source: .uiImage(uiImage)) }
 
-  public init(systemName: String) { self.source = .system(systemName) }
+  public init(systemName: String) { self.init(source: .system(systemName)) }
 
-  public init(_ name: String, bundle: Bundle? = nil) { self.source = .named(name, bundle) }
+  public init(_ name: String, bundle: Bundle? = nil) { self.init(source: .named(name, bundle)) }
 
   @available(iOS 17.0, *)
-  public init(_ resource: ImageResource) { self.source = .named(resource._name, resource._bundle) }
+  public init(_ resource: ImageResource) { self.init(source: .named(resource._name, resource._bundle)) }
 
   /// The size of an image relative to the text around it.
   public enum Scale: Hashable, Sendable {

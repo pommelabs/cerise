@@ -123,9 +123,35 @@ public protocol App {
 // on, so they must be declared here for those interfaces to compile.
 
 /// A color.
+///
+/// Frozen, one reference: an Xcode 27.2 build of VLC's widget gets a Color
+/// back in x0 and releases it with swift_release (size 8, not POD).
 @available(iOS 13.0, *)
 @_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+@frozen
 public struct Color: Hashable, Sendable {
+  /// What a color holds, shared between copies.
+  @usableFromInline
+  internal final class _Box: @unchecked Sendable {
+    let source: Source
+    let opacityFactor: Double
+    init(source: Source, opacityFactor: Double) {
+      self.source = source
+      self.opacityFactor = opacityFactor
+    }
+  }
+
+  internal var _box: _Box
+
+  public static func == (a: Color, b: Color) -> Bool {
+    a.source == b.source && a.opacityFactor == b.opacityFactor
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(source)
+    hasher.combine(opacityFactor)
+  }
+
   /// Where the color comes from.
   internal enum Source: Hashable, @unchecked Sendable {
     /// One of the standard colors (`.red`, `.primary`, ...), by number.
@@ -136,17 +162,22 @@ public struct Color: Hashable, Sendable {
     case uiColor(UIColor)
   }
 
-  internal var source: Source
-  internal var opacityFactor: Double = 1
+  internal var source: Source { _box.source }
+  internal var opacityFactor: Double {
+    get { _box.opacityFactor }
+    set { _box = _Box(source: source, opacityFactor: newValue) }
+  }
 
-  internal init(_value: Int) { self.source = .standard(_value) }
+  internal init(source: Source) { self._box = _Box(source: source, opacityFactor: 1) }
+
+  internal init(_value: Int) { self.init(source: .standard(_value)) }
 
   @available(iOS 17.0, *)
   public init(_ resource: ColorResource) {
-    self.source = .named(resource._name, resource._bundle)
+    self.init(source: .named(resource._name, resource._bundle))
   }
 
-  public init(_ name: String, bundle: Bundle? = nil) { self.source = .named(name, bundle) }
+  public init(_ name: String, bundle: Bundle? = nil) { self.init(source: .named(name, bundle)) }
 
   /// Creates a color from a UIKit color.
   ///
@@ -155,7 +186,7 @@ public struct Color: Hashable, Sendable {
   /// `UIColor.name`, as it does with Apple's SDK.
   @available(iOS 15.0, *)
   @_disfavoredOverload
-  public init(_ color: UIColor) { self.source = .uiColor(color) }
+  public init(_ color: UIColor) { self.init(source: .uiColor(color)) }
 
   /// Creates a color from a UIKit color.
   @available(iOS 15.0, *)
@@ -174,12 +205,12 @@ public struct Color: Hashable, Sendable {
 
   /// Creates a constant color from red, green, and blue component values.
   public init(_ colorSpace: Color.RGBColorSpace = .sRGB, red: Double, green: Double, blue: Double, opacity: Double = 1) {
-    self.source = .uiColor(Color._uiColor(colorSpace, red, green, blue, opacity))
+    self.init(source: .uiColor(Color._uiColor(colorSpace, red, green, blue, opacity)))
   }
 
   /// Creates a constant grayscale color.
   public init(_ colorSpace: Color.RGBColorSpace = .sRGB, white: Double, opacity: Double = 1) {
-    self.source = .uiColor(Color._uiColor(colorSpace, white, white, white, opacity))
+    self.init(source: .uiColor(Color._uiColor(colorSpace, white, white, white, opacity)))
   }
 
   internal static func _uiColor(_ space: Color.RGBColorSpace, _ r: Double, _ g: Double, _ b: Double, _ a: Double) -> UIColor {
@@ -272,21 +303,33 @@ public struct UnitPoint: Hashable, Sendable {
 }
 
 /// A type-erased view.
+///
+/// Frozen, one reference: an Xcode 27.2 build of VLC's widget gets an
+/// AnyView back in x0 and retains it with swift_retain (size 8).
 @available(iOS 13.0, *)
 @_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+@frozen
 public struct AnyView {
-  internal var storage: Any
+  /// The view, shared between copies.
+  @usableFromInline
+  internal final class _Box {
+    let view: Any
+    init(_ view: Any) { self.view = view }
+  }
+
+  internal var _box: _Box
+  internal var storage: Any { _box.view }
 
   /// For SwiftUI (cerise's own; not part of Apple's API).
   @_spi(Cerise) public var _storage: Any { storage }
 
   /// Creates an instance that type-erases a view.
-  public init<V: View>(_ view: V) { self.storage = view }
+  public init<V: View>(_ view: V) { self._box = _Box(view) }
 
   /// Creates an instance that type-erases a view, if the value is one.
   public init?(_fromValue value: Any) {
     guard let v = value as? any View else { return nil }
-    self.storage = v
+    self._box = _Box(v)
   }
 
   /// Creates an instance that type-erases a view.
