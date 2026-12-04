@@ -7,7 +7,9 @@ that read Xcode's layout, such as Swift Build:
   and the keys every app's Info.plist gets (CFBundleSupportedPlatforms,
   DTPlatformName, MinimumOSVersion, ...).
 
-SDKSettings.json is the source; run this after changing it. The key names
+SDKSettings.json is the source; run this after changing it. With a
+directory argument, writes them for the copy of sdk/ and platforms/ there
+instead (see make-sdk-version.py). The key names
 are the ones Swift Build reads (SWBCore/PlatformRegistry.swift and
 SDKRegistry.swift in github.com/swiftlang/swift-build).
 """
@@ -24,9 +26,9 @@ PLATFORMS = [
 ]
 
 
-def main():
+def main(root=ROOT):
     for dirname, name, description, supported in PLATFORMS:
-        sdk = ROOT / "sdk" / f"{dirname}.sdk"
+        sdk = root / "sdk" / f"{dirname}.sdk"
         settings = json.loads((sdk / "SDKSettings.json").read_text())
         settings["IsBaseSDK"] = "YES"
         with open(sdk / "SDKSettings.plist", "wb") as f:
@@ -64,12 +66,14 @@ def main():
                 "MinimumOSVersion": "$($(DEPLOYMENT_TARGET_SETTING_NAME))",
             },
         }
-        out = ROOT / "platforms" / f"{dirname}.platform"
+        out = root / "platforms" / f"{dirname}.platform"
         out.mkdir(parents=True, exist_ok=True)
         with open(out / "Info.plist", "wb") as f:
             plistlib.dump(info, f, sort_keys=True)
-        print(f"wrote {out.relative_to(ROOT)}/Info.plist and {sdk.relative_to(ROOT)}/SDKSettings.plist")
+        print(f"wrote {out.relative_to(root)}/Info.plist and {sdk.relative_to(root)}/SDKSettings.plist")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    main(pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT)

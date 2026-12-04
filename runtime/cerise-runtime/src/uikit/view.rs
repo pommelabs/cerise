@@ -1131,6 +1131,19 @@ fn window_init(m: &mut dyn Machine) -> Result<()> {
     ret(m, v)
 }
 
+/// A window made without a scene joins the app's implicit scene, in an app
+/// that doesn't adopt scenes. In one that does, it shows nowhere until it
+/// is given a scene.
+fn window_init_with_frame(m: &mut dyn Machine) -> Result<()> {
+    view_init_with_frame(m)?;
+    let obj = m.x(0);
+    let scene = crate::uikit::app::implicit_scene();
+    if obj != 0 && scene != 0 && window_scene(obj) == 0 {
+        set_window_scene(obj, scene);
+    }
+    Ok(())
+}
+
 fn window_init_with_scene(m: &mut dyn Machine) -> Result<()> {
     let (obj, scene) = (m.x(0), m.x(2));
     let b = style::screen_bounds();
@@ -1583,6 +1596,7 @@ pub(crate) fn setup() {
     let window_cls = define_class("UIWindow", Some(view_cls), true);
     for (sel, f) in [
         ("init", window_init as HostFn),
+        ("initWithFrame:", window_init_with_frame),
         ("initWithWindowScene:", window_init_with_scene),
         ("windowScene", window_scene_imp),
         ("setWindowScene:", window_set_scene),

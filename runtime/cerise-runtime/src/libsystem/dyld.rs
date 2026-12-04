@@ -437,3 +437,47 @@ fn tlv_bootstrap(m: &mut dyn Machine) -> Result<()> {
         ))),
     }
 }
+
+/// The SDK version the main executable was built with, packed as
+/// `major << 16 | minor << 8 | patch`: what dyld reads from the program's
+/// `LC_BUILD_VERSION` (or older `LC_VERSION_MIN_IPHONEOS`) command. None
+/// before the executable is loaded or when it names no SDK.
+pub fn program_sdk() -> Option<u32> {
+    const MH_MAGIC_64: u32 = 0xfeed_facf;
+    const MH_EXECUTE: u32 = 2;
+    const LC_VERSION_MIN_IPHONEOS: u32 = 0x25;
+    const LC_BUILD_VERSION: u32 = 0x32;
+    let headers: Vec<u64> = with(|r| r.images.iter().map(|e| e.image.header).collect());
+    let word = |b: &[u8], at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap());
+    for header in headers {
+        // SAFETY: the loader maps every image's header and load commands.
+        let h = unsafe { mem::bytes(header, 32) };
+        if word(&h, 0) != MH_MAGIC_64 || word(&h, 12) != MH_EXECUTE {
+            continue;
+        }
+        let (ncmds, size) = (word(&h, 16), word(&h, 20) as usize);
+        // SAFETY: as above.
+        let cmds = unsafe { mem::bytes(header + 32, size) };
+        let mut at = 0;
+        for _ in 0..ncmds {
+            if at + 8 > cmds.len() {
+                break;
+            }
+            let (cmd, len) = (word(&cmds, at), word(&cmds, at + 4) as usize);
+            let sdk = match cmd {
+                LC_BUILD_VERSION if at + 20 <= cmds.len() => Some(word(&cmds, at + 16)),
+                LC_VERSION_MIN_IPHONEOS if at + 16 <= cmds.len() => Some(word(&cmds, at + 12)),
+                _ => None,
+            };
+            if let Some(sdk) = sdk.filter(|&v| v != 0) {
+                return Some(sdk);
+            }
+            if len < 8 {
+                break;
+            }
+            at += len;
+        }
+        return None;
+    }
+    None
+}

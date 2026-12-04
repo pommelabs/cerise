@@ -13,6 +13,11 @@
 //! 4. `scene:willConnectToSession:options:`
 //! 5. `sceneWillEnterForeground:`, then `sceneDidBecomeActive:`
 //! 6. the run loop: layout, `viewWillAppear:`, draw, `viewDidAppear:`
+//!
+//! An app without a scene manifest, allowed for apps built before the
+//! iOS 27 SDK, gets one window scene without a delegate instead, connected
+//! before step 1. Its windows join that scene, and after step 2 the app
+//! delegate hears `applicationDidBecomeActive:` in place of steps 3 to 5.
 
 use crate::process::Cell;
 
@@ -40,6 +45,9 @@ struct AppData {
     delegate: Id,
     scenes: Vec<Id>,
     sessions: Vec<Id>,
+    /// The scene UIKit gives an app that doesn't adopt scenes, which its
+    /// windows join without naming it. One of `scenes`.
+    implicit_scene: Id,
     idle_timer_disabled: bool,
 }
 
@@ -511,6 +519,38 @@ fn class_for(name: &str) -> Result<Class> {
     })
 }
 
+/// A new application session and the options it connects with, both
+/// retained.
+fn new_session() -> (Id, Id) {
+    let session = objc::create_instance(classes().session);
+    let persistent_id = foundation::new_string("00000000-0000-4000-8000-000000000001");
+    objc::payload(session, |s: &mut SessionData| {
+        s.role = role_string(ROLE_APPLICATION);
+        s.persistent_id = persistent_id;
+    });
+    (session, objc::create_instance(classes().options))
+}
+
+/// Creates a scene of `class` for `session` and adds it to the app's
+/// connected scenes, inactive. Returns it unretained: the app keeps it.
+fn add_scene(m: &mut dyn Machine, app: Id, class: Class, session: Id, options: Id) -> Result<Id> {
+    let scene = objc::send(m, class, "alloc", &[])?;
+    let scene = objc::send(
+        m,
+        scene,
+        "initWithSession:connectionOptions:",
+        &[session, options],
+    )?;
+    objc::payload(scene, |s: &mut SceneData| {
+        s.activation = FOREGROUND_INACTIVE
+    });
+    objc::payload(app, |a: &mut AppData| {
+        a.scenes.push(scene);
+        a.sessions.push(objc::retain(session));
+    });
+    Ok(scene)
+}
+
 /// Creates the session, scene and scene delegate for a new scene and tells
 /// the delegate it connected.
 fn connect_scene(
@@ -520,20 +560,8 @@ fn connect_scene(
     info: &plist::Dictionary,
 ) -> Result<()> {
     let role = role_string(ROLE_APPLICATION);
-    let Some(entries) = manifest_entries(info, ROLE_APPLICATION) else {
-        return Err(Trap::Crash(
-            "the app does not adopt the scene life cycle (no UIApplicationSceneManifest in Info.plist), \
-             which iOS 27 requires"
-                .into(),
-        ));
-    };
-    let session = objc::create_instance(classes().session);
-    let persistent_id = foundation::new_string("00000000-0000-4000-8000-000000000001");
-    let options = objc::create_instance(classes().options);
-    objc::payload(session, |s: &mut SessionData| {
-        s.role = role;
-        s.persistent_id = persistent_id;
-    });
+    let entries = manifest_entries(info, ROLE_APPLICATION).unwrap_or_default();
+    let (session, options) = new_session();
 
     // Ask the app delegate which configuration to use.
     let mut chosen = ConfigData {
@@ -588,27 +616,14 @@ fn connect_scene(
         s.configuration = configuration
     });
 
-    let scene = objc::send(m, chosen.scene_class, "alloc", &[])?;
-    let scene = objc::send(
-        m,
-        scene,
-        "initWithSession:connectionOptions:",
-        &[session, options],
-    )?;
-    objc::payload(app, |a: &mut AppData| {
-        a.scenes.push(scene);
-        a.sessions.push(objc::retain(session));
-    });
+    let scene = add_scene(m, app, chosen.scene_class, session, options)?;
     if chosen.delegate_class != 0 {
         let d = objc::send(m, chosen.delegate_class, "alloc", &[])?;
         let d = objc::send(m, d, "init", &[])?;
         objc::send(m, scene, "setDelegate:", &[d])?;
         objc::release(m, d)?;
     }
-    let scene_delegate = objc::payload(scene, |s: &mut SceneData| {
-        s.activation = FOREGROUND_INACTIVE;
-        s.delegate
-    });
+    let scene_delegate = objc::payload(scene, |s: &mut SceneData| s.delegate);
     // A scene with a storyboard gets a window showing the storyboard's
     // initial view controller, set on its delegate before it connects.
     let storyboard_window = match entry.as_ref().and_then(|e| e.storyboard.clone()) {
@@ -630,6 +645,47 @@ fn connect_scene(
     objc::send_if_responds(m, scene_delegate, "sceneDidBecomeActive:", &[scene])?;
     objc::release(m, session)?;
     objc::release(m, options)
+}
+
+/// Connects the one window scene UIKit gives an app that doesn't adopt
+/// scenes, as iOS does for apps built before iOS 27. It has no delegate:
+/// the app's windows join it without naming it, and the app delegate hears
+/// the life-cycle events. With a main storyboard (`UIMainStoryboardFile`),
+/// the app delegate's `window` shows its initial view controller before
+/// launch begins. Returns that window retained, or 0.
+fn connect_implicit_scene(
+    m: &mut dyn Machine,
+    app: Id,
+    delegate: Id,
+    info: &plist::Dictionary,
+) -> Result<Id> {
+    let (session, options) = new_session();
+    let configuration = new_config(ConfigData {
+        role: role_string(ROLE_APPLICATION),
+        scene_class: classes().window_scene,
+        ..Default::default()
+    });
+    objc::payload(session, |s: &mut SessionData| {
+        s.configuration = configuration
+    });
+    let scene = add_scene(m, app, classes().window_scene, session, options)?;
+    objc::payload(app, |a: &mut AppData| a.implicit_scene = scene);
+    objc::release(m, session)?;
+    objc::release(m, options)?;
+    match info.get("UIMainStoryboardFile").and_then(|v| v.as_string()) {
+        Some(name) if delegate != 0 => storyboard_window(m, scene, delegate, name),
+        _ => Ok(0),
+    }
+}
+
+/// The scene windows join without naming one, in an app that doesn't
+/// adopt scenes; 0 in one that does.
+pub(crate) fn implicit_scene() -> Id {
+    let app = SHARED_APP.with(Cell::get);
+    if app == 0 {
+        return 0;
+    }
+    objc::payload(app, |a: &mut AppData| a.implicit_scene)
 }
 
 /// Makes the window for a scene whose configuration names storyboard
@@ -739,6 +795,17 @@ pub(crate) fn ui_application_main(m: &mut dyn Machine) -> Result<()> {
     let app = objc::send(m, app_class, "alloc", &[])?;
     let app = objc::send(m, app, "init", &[])?;
 
+    // Apps built with the iOS 27 SDK must adopt scenes; older ones keep the
+    // app life cycle.
+    let adopts_scenes = manifest_entries(&info, ROLE_APPLICATION).is_some();
+    if !adopts_scenes && crate::sdk::linked_on_or_after(crate::sdk::IOS_27) {
+        return Err(Trap::Crash(
+            "the app does not adopt the scene life cycle (no UIApplicationSceneManifest in Info.plist), \
+             which apps built with the iOS 27 SDK must"
+                .into(),
+        ));
+    }
+
     let delegate = match foundation::string_value(delegate_name) {
         Some(name) => {
             let cls = objc::class_named(&name).ok_or_else(|| {
@@ -751,6 +818,11 @@ pub(crate) fn ui_application_main(m: &mut dyn Machine) -> Result<()> {
         None => 0,
     };
     objc::send(m, app, "setDelegate:", &[delegate])?;
+    let main_window = if adopts_scenes {
+        0
+    } else {
+        connect_implicit_scene(m, app, delegate, &info)?
+    };
     objc::send_if_responds(
         m,
         delegate,
@@ -763,7 +835,17 @@ pub(crate) fn ui_application_main(m: &mut dyn Machine) -> Result<()> {
         "application:didFinishLaunchingWithOptions:",
         &[app, 0],
     )?;
-    connect_scene(m, app, delegate, &info)?;
+    if adopts_scenes {
+        connect_scene(m, app, delegate, &info)?;
+    } else {
+        if main_window != 0 {
+            objc::send(m, main_window, "makeKeyAndVisible", &[])?;
+            objc::release(m, main_window)?;
+        }
+        let scene = implicit_scene();
+        objc::payload(scene, |s: &mut SceneData| s.activation = FOREGROUND_ACTIVE);
+        objc::send_if_responds(m, delegate, "applicationDidBecomeActive:", &[app])?;
+    }
     objc::pool_pop(m, token)?;
 
     // The first frame is drawn as soon as launch finishes; later ones

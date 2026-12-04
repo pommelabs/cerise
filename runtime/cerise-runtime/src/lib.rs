@@ -33,6 +33,7 @@ pub mod metal;
 pub mod objc;
 pub mod process;
 pub mod quartzcore;
+pub mod sdk;
 pub mod text;
 pub mod uikit;
 pub mod webkit;

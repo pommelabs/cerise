@@ -34,7 +34,7 @@ implementations behind these interfaces.
 ## Status
 
 Just enough to build a one-screen Objective-C UIKit app that uses scenes
-(required from iOS 27):
+(required from the iOS 27 SDK; see [SDK versions](#sdk-versions)):
 
 - a small libc subset (`FILE` is a complete struct, as on iOS, so Swift
   imports it), `TargetConditionals.h`, `Availability.h`
@@ -126,6 +126,34 @@ license), which Menlo is derived from.
 cd runtime && cargo test
 ```
 
+## SDK versions
+
+cerise is one SDK at the current iOS version (`Version` in
+`SDKSettings.json`), and supports one version back as well: today 27.2 and
+26.4. There is no second copy of the headers. API carries the availability
+tag of the iOS version that introduced it (`API_AVAILABLE(ios(27.0))`,
+`@available(iOS 27, *)`), and `scripts/make-sdk-version.py 26.4 DIR`
+writes the same SDK under the older version, for banane to register next to
+the current one:
+
+```sh
+scripts/make-sdk-version.py 26.4 build/cerise-26.4
+banane sdk add build/cerise-26.4/sdk/iPhoneOS.sdk
+banane sdk add build/cerise-26.4/sdk/iPhoneSimulator.sdk
+```
+
+An app built with it sees `__IPHONE_OS_VERSION_MAX_ALLOWED` at 26.4, so it
+takes its own iOS 26 code paths, and clang stamps it with that SDK
+(`LC_BUILD_VERSION`). The runtime reads that stamp, as dyld does, and keeps
+the behaviour an app built with that SDK gets on today's iOS: an app built
+with the iOS 26 SDK may use the app life cycle without scenes, which the
+iOS 27 SDK requires (Apple's TN3187). Each such difference is one call to
+`sdk::linked_on_or_after` in `runtime/cerise-runtime/src/sdk.rs`; add one
+only when a real app needs it.
+
+When a new iOS ships, add its API with its tag, move `Version` on, and
+drop the oldest version.
+
 ## Binary compatibility
 
 Install names, symbol names, Objective-C class names and type layouts match the
@@ -141,4 +169,5 @@ files. Work only from public documentation and observed public behaviour.
 ## Testing
 
 `tests/smoke/run.sh` compiles and links a small UIKit app against the SDK. It
-needs clang and lld.
+needs clang and lld. CI also runs it against the iOS 26 SDK
+(`tests/smoke/run.sh build/cerise-26.4/sdk`).

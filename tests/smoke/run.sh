@@ -2,9 +2,12 @@
 # Compile and link a small UIKit app against each cerise SDK (device and
 # simulator), with clang modules (frameworks auto-linked, as Xcode does by
 # default) and without (frameworks named on the link line).
-# Needs clang and lld (any recent LLVM). Usage: tests/smoke/run.sh
+# Needs clang and lld (any recent LLVM). Usage: tests/smoke/run.sh [SDKS]
+# where SDKS holds the two SDKs (default: this repository's sdk/), such as
+# an older version written by scripts/make-sdk-version.py.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
+sdks=$(cd "${1:-$here/../../sdk}" && pwd)
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
@@ -12,7 +15,7 @@ ld=$(command -v ld64.lld || ls /usr/bin/ld64.lld-* /usr/lib/llvm-*/bin/ld64.lld 
 [ -n "$ld" ] || { echo "ld64.lld not found; install lld" >&2; exit 1; }
 
 build() { # sdk triple label
-  sdk="$here/../../sdk/$1"
+  sdk="$sdks/$1"
   target="-target $2 -isysroot $sdk"
   objs=""
   for f in main AppDelegate SceneDelegate ViewController Media Motion Navigation Images Games; do

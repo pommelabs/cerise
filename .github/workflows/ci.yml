@@ -12,6 +12,8 @@ jobs:
       - name: Simulator SDK is in sync with iPhoneOS.sdk
         run: scripts/make-simulator-sdk.sh && git diff --exit-code -- sdk/
       - run: tests/smoke/run.sh
+      - name: Smoke test as the iOS 26 SDK
+        run: scripts/make-sdk-version.py 26.4 build/cerise-26.4 && tests/smoke/run.sh build/cerise-26.4/sdk
 
   runtime:
     strategy:
