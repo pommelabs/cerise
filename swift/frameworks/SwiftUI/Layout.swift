@@ -581,9 +581,9 @@ final class _LayerNode: _Node {
     if let clip {
       let mask = CAShapeLayer()
       let local = frame.offsetBy(dx: -host.view.bounds.minX, dy: -host.view.bounds.minY)
-      let shape = CGPathCreateMutable()
-      var move = CGAffineTransform(a: 1, b: 0, c: 0, d: 1, tx: local.minX, ty: local.minY)
-      CGPathAddPath(shape, &move, clip(CGRect(origin: .zero, size: frame.size)))
+      let shape = CGMutablePath()
+      let move = CGAffineTransform(a: 1, b: 0, c: 0, d: 1, tx: local.minX, ty: local.minY)
+      shape.addPath(clip(CGRect(origin: .zero, size: frame.size)), transform: move)
       mask.path = shape
       container.layer.mask = mask
     }

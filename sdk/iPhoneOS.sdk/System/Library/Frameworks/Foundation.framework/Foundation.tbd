@@ -199,9 +199,10 @@ exports:
                        NSURLQueryItem, NSURLRequest, NSURLResponse, NSURLSession,
                        NSURLSessionConfiguration, NSURLSessionDataTask, NSURLSessionDownloadTask,
                        NSURLSessionStreamTask, NSURLSessionTask, NSURLSessionTaskMetrics,
-                       NSURLSessionUploadTask, NSURLSessionWebSocketMessage,
-                       NSURLSessionWebSocketTask, NSUUID, NSUbiquitousKeyValueStore,
-                       NSUndoManager, NSUnit, NSUnitConverter, NSUnitConverterLinear,
-                       NSUnitDuration, NSUnitFrequency, NSUnitLength, NSUnitMass,
-                       NSUnitTemperature, NSUserActivity, NSUserDefaults, NSValue, NSXMLParser ]
+                       NSURLSessionTaskTransactionMetrics, NSURLSessionUploadTask,
+                       NSURLSessionWebSocketMessage, NSURLSessionWebSocketTask, NSUUID,
+                       NSUbiquitousKeyValueStore, NSUndoManager, NSUnit, NSUnitConverter,
+                       NSUnitConverterLinear, NSUnitDuration, NSUnitFrequency,
+                       NSUnitInformationStorage, NSUnitLength, NSUnitMass, NSUnitTemperature,
+                       NSUserActivity, NSUserDefaults, NSValue, NSXMLParser ]
 ...

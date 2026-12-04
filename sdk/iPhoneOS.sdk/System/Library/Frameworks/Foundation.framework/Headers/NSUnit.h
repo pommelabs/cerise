@@ -32,6 +32,22 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitDuration *nanoseconds;
 @property (class, readonly, copy) NSUnitDuration *picoseconds;
 @end
+@interface NSUnitInformationStorage : NSDimension <NSSecureCoding>
+@property (class, readonly, copy) NSUnitInformationStorage *bytes;
+@property (class, readonly, copy) NSUnitInformationStorage *bits;
+@property (class, readonly, copy) NSUnitInformationStorage *nibbles;
+@property (class, readonly, copy) NSUnitInformationStorage *kilobytes;
+@property (class, readonly, copy) NSUnitInformationStorage *megabytes;
+@property (class, readonly, copy) NSUnitInformationStorage *gigabytes;
+@property (class, readonly, copy) NSUnitInformationStorage *terabytes;
+@property (class, readonly, copy) NSUnitInformationStorage *kibibytes;
+@property (class, readonly, copy) NSUnitInformationStorage *mebibytes;
+@property (class, readonly, copy) NSUnitInformationStorage *gibibytes;
+@property (class, readonly, copy) NSUnitInformationStorage *tebibytes;
+@property (class, readonly, copy) NSUnitInformationStorage *kilobits;
+@property (class, readonly, copy) NSUnitInformationStorage *megabits;
+@property (class, readonly, copy) NSUnitInformationStorage *gigabits;
+@end
 @interface NSUnitFrequency : NSDimension <NSSecureCoding>
 @property (class, readonly, copy) NSUnitFrequency *terahertz;
 @property (class, readonly, copy) NSUnitFrequency *gigahertz;

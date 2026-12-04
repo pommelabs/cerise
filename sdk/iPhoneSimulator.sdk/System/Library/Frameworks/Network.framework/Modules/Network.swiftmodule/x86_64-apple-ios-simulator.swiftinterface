@@ -4,7 +4,9 @@
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
 import Dispatch
 import Foundation
+import ObjectiveC
 import Swift
+import WebKit
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
@@ -141,6 +143,61 @@ final public class NWPathMonitor : @unchecked Swift::Sendable {
   final public func start(queue: Dispatch::DispatchQueue)
   final public func cancel()
   @objc deinit
+}
+@_hasMissingDesignatedInitializers public class NWProtocolOptions : @unchecked Swift::Sendable {
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers public class NWProtocol : @unchecked Swift::Sendable {
+  @objc deinit
+}
+@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers final public class NWProtocolTLS : Network::NWProtocol {
+  @_inheritsConvenienceInitializers final public class Options : Network::NWProtocolOptions {
+    public init()
+    @objc deinit
+  }
+  @objc deinit
+}
+@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers final public class NWProtocolTCP : Network::NWProtocol {
+  @_inheritsConvenienceInitializers final public class Options : Network::NWProtocolOptions {
+    public init()
+    final public var noDelay: Swift::Bool
+    final public var connectionTimeout: Swift::Int
+    final public var enableKeepalive: Swift::Bool
+    @objc deinit
+  }
+  @objc deinit
+}
+@available(iOS 17.0, *)
+public struct ProxyConfiguration : @unchecked Swift::Sendable {
+  public struct RelayHop : @unchecked Swift::Sendable {
+    public var http3RelayEndpoint: Network::NWEndpoint?
+    public var http2RelayEndpoint: Network::NWEndpoint?
+    public var tlsOptions: Network::NWProtocolTLS.Network::Options
+    public var additionalHTTPHeaderFields: [Swift::String : Swift::String]
+    public init(http3RelayEndpoint: Network::NWEndpoint? = nil, http2RelayEndpoint: Network::NWEndpoint? = nil, tlsOptions: Network::NWProtocolTLS.Network::Options = .init(), additionalHTTPHeaderFields: [Swift::String : Swift::String] = [:])
+  }
+  public var allowFailover: Swift::Bool
+  public var matchDomains: [Swift::String]
+  public var excludedDomains: [Swift::String]
+  public init(relayHops: [Network::ProxyConfiguration.Network::RelayHop])
+  public init(obliviousHTTPRelay: Network::ProxyConfiguration.Network::RelayHop, relayResourcePath: Swift::String, gatewayKeyConfig: Foundation::Data, matchDomains: [Swift::String] = [])
+  public init(httpCONNECTProxy: Network::NWEndpoint, tlsOptions: Network::NWProtocolTLS.Network::Options? = nil)
+  public init(socksv5Proxy: Network::NWEndpoint)
+  public mutating func applyCredential(username: Swift::String, password: Swift::String)
+}
+extension Foundation::URLSessionConfiguration {
+  @available(iOS 17.0, *)
+  public var proxyConfigurations: [Network::ProxyConfiguration] {
+    get
+    set
+  }
+}
+extension WebKit::WKWebsiteDataStore {
+  @available(iOS 17.0, *)
+  @_Concurrency::MainActor @preconcurrency public var proxyConfigurations: [Network::ProxyConfiguration] {
+    get
+    set
+  }
 }
 extension Network::NWPath.Network::Status : Swift::Hashable {}
 extension Network::NWPath.Network::UnsatisfiedReason : Swift::Hashable {}

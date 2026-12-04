@@ -176,7 +176,7 @@ public struct DispatchQoS : Swift::Equatable {
   }
 }
 extension Dispatch::DispatchGroup {
-  @preconcurrency public func notify(qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], queue: Dispatch::DispatchQueue, execute work: @escaping @Sendable @convention(block) () -> Swift::Void)
+  @preconcurrency public func notify(qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], queue: Dispatch::DispatchQueue, execute work: @escaping @convention(block) () -> Swift::Void)
   @available(macOS 10.10, iOS 8.0, *)
   public func notify(queue: Dispatch::DispatchQueue, work: Dispatch::DispatchWorkItem)
   public func wait()

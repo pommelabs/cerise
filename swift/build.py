@@ -75,6 +75,8 @@ OVERLAYS = [
     # INPlayMediaIntent's Bool? and Double? properties and initializers,
     # and INIntent's key-path image accessors.
     ("Intents", "1.0.0"),
+    # WKWebView's Result-based and async methods (iOS 14).
+    ("WebKit", "1.0.0"),
 ]
 
 # Overlays cerise has no interface for yet: (library, current version; not
@@ -138,9 +140,10 @@ FORCE_LOAD = {"Dispatch", "os"}
 # the framework that apps link for it). They go in
 # System/Library/Frameworks/<Module>.framework, like Apple's.
 FRAMEWORKS = [
-    # Foundation re-exports it, as on iOS. (Version: no Xcode reference
-    # build links it yet.)
-    ("Combine", "1.0.0", "ObjectiveC", "Combine"),
+    # Foundation re-exports it and uses it, as on iOS, so it comes before
+    # Foundation; it extends DispatchQueue, so after Dispatch. (Version: no
+    # Xcode reference build links it yet.)
+    ("Combine", "1.0.0", "os", "Combine"),
     # The UIKit overlay uses its ColorResource and ImageResource.
     ("DeveloperToolsSupport", "24.20.2", "Foundation", "DeveloperToolsSupport"),
     # SwiftUI re-exports SwiftUICore, and apps link SwiftUI only.
@@ -155,7 +158,9 @@ FRAMEWORKS = [
     ("VisionKit", "1.0.0", "UIKit", "VisionKit"),
     # Path monitoring and endpoints. (Versions: no Xcode reference build
     # links these yet.)
-    ("Network", "1.0.0", "Foundation", "Network"),
+    # It extends WKWebsiteDataStore, which on iOS WebKit's overlay does, so
+    # it comes after the WebKit overlay.
+    ("Network", "1.0.0", "WebKit", "Network"),
     # Intents, entities and App Shortcuts.
     ("AppIntents", "1.0.0", "Foundation", "AppIntents"),
     # WidgetCenter, and what widget extensions declare. It extends SwiftUI

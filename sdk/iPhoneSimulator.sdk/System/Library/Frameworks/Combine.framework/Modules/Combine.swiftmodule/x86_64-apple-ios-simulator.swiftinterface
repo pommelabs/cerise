@@ -3,6 +3,7 @@
 // swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name Combine
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
 import Darwin
+import Dispatch
 import ObjectiveC
 import Swift
 import _Concurrency
@@ -205,6 +206,315 @@ extension Combine::Subscribers {
   }
 }
 public enum Publishers {
+}
+extension Dispatch::DispatchQueue : Combine::Scheduler {
+  public struct SchedulerTimeType : Swift::Strideable, Swift::Codable, Swift::Hashable {
+    public var dispatchTime: Dispatch::DispatchTime
+    public init(_ time: Dispatch::DispatchTime)
+    public func distance(to other: Dispatch::DispatchQueue.Combine::SchedulerTimeType) -> Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride
+    public func advanced(by n: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride) -> Dispatch::DispatchQueue.Combine::SchedulerTimeType
+    public init(from decoder: any Swift::Decoder) throws
+    public func encode(to encoder: any Swift::Encoder) throws
+    public static func == (a: Dispatch::DispatchQueue.Combine::SchedulerTimeType, b: Dispatch::DispatchQueue.Combine::SchedulerTimeType) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public struct Stride : Combine::SchedulerTimeIntervalConvertible, Swift::Comparable, Swift::SignedNumeric, Swift::ExpressibleByFloatLiteral, Swift::Hashable, Swift::Codable {
+      public typealias FloatLiteralType = Swift::Double
+      public typealias IntegerLiteralType = Swift::Int
+      public typealias Magnitude = Swift::Int
+      public var magnitude: Swift::Int
+      public var timeInterval: Dispatch::DispatchTimeInterval {
+        get
+      }
+      public init(_ timeInterval: Dispatch::DispatchTimeInterval)
+      public init(floatLiteral value: Swift::Double)
+      public init(integerLiteral value: Swift::Int)
+      public init?<T>(exactly source: T) where T : Swift::BinaryInteger
+      public static func < (lhs: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride, rhs: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride) -> Swift::Bool
+      public static func * (lhs: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride, rhs: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride) -> Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride
+      public static func + (lhs: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride, rhs: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride) -> Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride
+      public static func - (lhs: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride, rhs: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride) -> Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride
+      public static func -= (lhs: inout Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride, rhs: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride)
+      public static func *= (lhs: inout Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride, rhs: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride)
+      public static func += (lhs: inout Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride, rhs: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride)
+      public static func seconds(_ s: Swift::Int) -> Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride
+      public static func seconds(_ s: Swift::Double) -> Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride
+      public static func milliseconds(_ ms: Swift::Int) -> Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride
+      public static func microseconds(_ us: Swift::Int) -> Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride
+      public static func nanoseconds(_ ns: Swift::Int) -> Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride
+      public static func == (a: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride, b: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride) -> Swift::Bool
+      public func encode(to encoder: any Swift::Encoder) throws
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+      public init(from decoder: any Swift::Decoder) throws
+    }
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public struct SchedulerOptions {
+    public var qos: Dispatch::DispatchQoS
+    public var flags: Dispatch::DispatchWorkItemFlags
+    public var group: Dispatch::DispatchGroup?
+    public init(qos: Dispatch::DispatchQoS = .unspecified, flags: Dispatch::DispatchWorkItemFlags = [], group: Dispatch::DispatchGroup? = nil)
+  }
+  public var now: Dispatch::DispatchQueue.Combine::SchedulerTimeType {
+    get
+  }
+  public var minimumTolerance: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride {
+    get
+  }
+  public func schedule(options: Dispatch::DispatchQueue.Combine::SchedulerOptions?, _ action: @escaping () -> Swift::Void)
+  public func schedule(after date: Dispatch::DispatchQueue.Combine::SchedulerTimeType, tolerance: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride, options: Dispatch::DispatchQueue.Combine::SchedulerOptions?, _ action: @escaping () -> Swift::Void)
+  public func schedule(after date: Dispatch::DispatchQueue.Combine::SchedulerTimeType, interval: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride, tolerance: Dispatch::DispatchQueue.Combine::SchedulerTimeType.Combine::Stride, options: Dispatch::DispatchQueue.Combine::SchedulerOptions?, _ action: @escaping () -> Swift::Void) -> any Combine::Cancellable
+}
+public struct Deferred<DeferredPublisher> : Combine::Publisher where DeferredPublisher : Combine::Publisher {
+  public typealias Output = DeferredPublisher.Output
+  public typealias Failure = DeferredPublisher.Failure
+  public let createPublisher: () -> DeferredPublisher
+  public init(createPublisher: @escaping () -> DeferredPublisher)
+  public func receive<S>(subscriber: S) where S : Combine::Subscriber, DeferredPublisher.Failure == S.Failure, DeferredPublisher.Output == S.Input
+}
+extension Combine::Publishers {
+  public struct Sequence<Elements, Failure> : Combine::Publisher where Elements : Swift::Sequence, Failure : Swift::Error {
+    public typealias Output = Elements.Element
+    public let sequence: Elements
+    public init(sequence: Elements)
+    public func receive<S>(subscriber: S) where Failure == S.Failure, S : Combine::Subscriber, Elements.Element == S.Input
+  }
+}
+extension Swift::Sequence {
+  public var publisher: Combine::Publishers.Combine::Sequence<Self, Swift::Never> {
+    get
+  }
+}
+extension Combine::Publishers {
+  public struct Drop<Upstream> : Combine::Publisher where Upstream : Combine::Publisher {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public let count: Swift::Int
+    public init(upstream: Upstream, count: Swift::Int)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Failure == S.Failure, Upstream.Output == S.Input
+  }
+  public struct First<Upstream> : Combine::Publisher where Upstream : Combine::Publisher {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public init(upstream: Upstream)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Failure == S.Failure, Upstream.Output == S.Input
+  }
+  public struct FirstWhere<Upstream> : Combine::Publisher where Upstream : Combine::Publisher {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public let predicate: (Upstream.Output) -> Swift::Bool
+    public init(upstream: Upstream, predicate: @escaping (Upstream.Output) -> Swift::Bool)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Failure == S.Failure, Upstream.Output == S.Input
+  }
+}
+extension Combine::Publisher {
+  public func dropFirst(_ count: Swift::Int = 1) -> Combine::Publishers.Combine::Drop<Self>
+  public func first() -> Combine::Publishers.Combine::First<Self>
+  public func first(where predicate: @escaping (Self.Output) -> Swift::Bool) -> Combine::Publishers.Combine::FirstWhere<Self>
+}
+extension Combine::Publishers {
+  public struct MapError<Upstream, Failure> : Combine::Publisher where Upstream : Combine::Publisher, Failure : Swift::Error {
+    public typealias Output = Upstream.Output
+    public let upstream: Upstream
+    public let transform: (Upstream.Failure) -> Failure
+    public init(upstream: Upstream, transform: @escaping (Upstream.Failure) -> Failure)
+    public func receive<S>(subscriber: S) where Failure == S.Failure, S : Combine::Subscriber, Upstream.Output == S.Input
+  }
+  public struct ReplaceError<Upstream> : Combine::Publisher where Upstream : Combine::Publisher {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Swift::Never
+    public let output: Upstream.Output
+    public let upstream: Upstream
+    public init(upstream: Upstream, output: Upstream.Output)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Output == S.Input, S.Failure == Swift::Never
+  }
+  public struct SetFailureType<Upstream, Failure> : Combine::Publisher where Upstream : Combine::Publisher, Failure : Swift::Error, Upstream.Failure == Swift::Never {
+    public typealias Output = Upstream.Output
+    public let upstream: Upstream
+    public init(upstream: Upstream)
+    public func receive<S>(subscriber: S) where Failure == S.Failure, S : Combine::Subscriber, Upstream.Output == S.Input
+  }
+  public struct Catch<Upstream, NewPublisher> : Combine::Publisher where Upstream : Combine::Publisher, NewPublisher : Combine::Publisher, Upstream.Output == NewPublisher.Output {
+    public typealias Output = Upstream.Output
+    public typealias Failure = NewPublisher.Failure
+    public let upstream: Upstream
+    public let handler: (Upstream.Failure) -> NewPublisher
+    public init(upstream: Upstream, handler: @escaping (Upstream.Failure) -> NewPublisher)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, NewPublisher.Failure == S.Failure, NewPublisher.Output == S.Input
+  }
+  public struct TryMap<Upstream, Output> : Combine::Publisher where Upstream : Combine::Publisher {
+    public typealias Failure = Swift::Error
+    public let upstream: Upstream
+    public let transform: (Upstream.Output) throws -> Output
+    public init(upstream: Upstream, transform: @escaping (Upstream.Output) throws -> Output)
+    public func receive<S>(subscriber: S) where Output == S.Input, S : Combine::Subscriber, S.Failure == any Swift::Error
+  }
+}
+extension Combine::Publisher {
+  public func mapError<E>(_ transform: @escaping (Self.Failure) -> E) -> Combine::Publishers.Combine::MapError<Self, E> where E : Swift::Error
+  public func replaceError(with output: Self.Output) -> Combine::Publishers.Combine::ReplaceError<Self>
+  public func `catch`<P>(_ handler: @escaping (Self.Failure) -> P) -> Combine::Publishers.Combine::Catch<Self, P> where P : Combine::Publisher, Self.Output == P.Output
+  public func tryMap<T>(_ transform: @escaping (Self.Output) throws -> T) -> Combine::Publishers.Combine::TryMap<Self, T>
+}
+extension Combine::Publisher where Self.Failure == Swift::Never {
+  public func setFailureType<E>(to failureType: E.Type) -> Combine::Publishers.Combine::SetFailureType<Self, E> where E : Swift::Error
+}
+extension Combine::Publishers {
+  public struct HandleEvents<Upstream> : Combine::Publisher where Upstream : Combine::Publisher {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public var receiveSubscription: ((any Combine::Subscription) -> Swift::Void)?
+    public var receiveOutput: ((Upstream.Output) -> Swift::Void)?
+    public var receiveCompletion: ((Combine::Subscribers.Combine::Completion<Upstream.Failure>) -> Swift::Void)?
+    public var receiveCancel: (() -> Swift::Void)?
+    public var receiveRequest: ((Combine::Subscribers.Combine::Demand) -> Swift::Void)?
+    public init(upstream: Upstream, receiveSubscription: ((any Combine::Subscription) -> Swift::Void)? = nil, receiveOutput: ((Upstream.Output) -> Swift::Void)? = nil, receiveCompletion: ((Combine::Subscribers.Combine::Completion<Upstream.Failure>) -> Swift::Void)? = nil, receiveCancel: (() -> Swift::Void)? = nil, receiveRequest: ((Combine::Subscribers.Combine::Demand) -> Swift::Void)?)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Failure == S.Failure, Upstream.Output == S.Input
+  }
+}
+extension Combine::Publisher {
+  public func handleEvents(receiveSubscription: ((any Combine::Subscription) -> Swift::Void)? = nil, receiveOutput: ((Self.Output) -> Swift::Void)? = nil, receiveCompletion: ((Combine::Subscribers.Combine::Completion<Self.Failure>) -> Swift::Void)? = nil, receiveCancel: (() -> Swift::Void)? = nil, receiveRequest: ((Combine::Subscribers.Combine::Demand) -> Swift::Void)? = nil) -> Combine::Publishers.Combine::HandleEvents<Self>
+}
+extension Combine::Publishers {
+  public struct Merge<A, B> : Combine::Publisher where A : Combine::Publisher, B : Combine::Publisher, A.Failure == B.Failure, A.Output == B.Output {
+    public typealias Output = A.Output
+    public typealias Failure = A.Failure
+    public let a: A
+    public let b: B
+    public init(_ a: A, _ b: B)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, B.Failure == S.Failure, B.Output == S.Input
+  }
+  public struct Zip<A, B> : Combine::Publisher where A : Combine::Publisher, B : Combine::Publisher, A.Failure == B.Failure {
+    public typealias Output = (A.Output, B.Output)
+    public typealias Failure = A.Failure
+    public let a: A
+    public let b: B
+    public init(_ a: A, _ b: B)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, B.Failure == S.Failure, S.Input == (A.Output, B.Output)
+  }
+  public struct CombineLatest<A, B> : Combine::Publisher where A : Combine::Publisher, B : Combine::Publisher, A.Failure == B.Failure {
+    public typealias Output = (A.Output, B.Output)
+    public typealias Failure = A.Failure
+    public let a: A
+    public let b: B
+    public init(_ a: A, _ b: B)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, B.Failure == S.Failure, S.Input == (A.Output, B.Output)
+  }
+  public struct FlatMap<NewPublisher, Upstream> : Combine::Publisher where NewPublisher : Combine::Publisher, Upstream : Combine::Publisher, NewPublisher.Failure == Upstream.Failure {
+    public typealias Output = NewPublisher.Output
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public let maxPublishers: Combine::Subscribers.Combine::Demand
+    public let transform: (Upstream.Output) -> NewPublisher
+    public init(upstream: Upstream, maxPublishers: Combine::Subscribers.Combine::Demand, transform: @escaping (Upstream.Output) -> NewPublisher)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, NewPublisher.Output == S.Input, Upstream.Failure == S.Failure
+  }
+}
+extension Combine::Publisher {
+  public func merge<P>(with other: P) -> Combine::Publishers.Combine::Merge<Self, P> where P : Combine::Publisher, Self.Failure == P.Failure, Self.Output == P.Output
+  public func zip<P>(_ other: P) -> Combine::Publishers.Combine::Zip<Self, P> where P : Combine::Publisher, Self.Failure == P.Failure
+  public func combineLatest<P>(_ other: P) -> Combine::Publishers.Combine::CombineLatest<Self, P> where P : Combine::Publisher, Self.Failure == P.Failure
+  public func flatMap<T, P>(maxPublishers: Combine::Subscribers.Combine::Demand = .unlimited, _ transform: @escaping (Self.Output) -> P) -> Combine::Publishers.Combine::FlatMap<P, Self> where T == P.Output, P : Combine::Publisher, Self.Failure == P.Failure
+}
+extension Combine::Publishers {
+  final public class Share<Upstream> : Combine::Publisher, Swift::Equatable where Upstream : Combine::Publisher {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Upstream.Failure
+    final public let upstream: Upstream
+    public init(upstream: Upstream)
+    final public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Failure == S.Failure, Upstream.Output == S.Input
+    public static func == (lhs: Combine::Publishers.Combine::Share<Upstream>, rhs: Combine::Publishers.Combine::Share<Upstream>) -> Swift::Bool
+    @objc deinit
+  }
+}
+extension Combine::Publisher {
+  public func share() -> Combine::Publishers.Combine::Share<Self>
+}
+extension Combine::Publishers {
+  public struct Delay<Upstream, Context> : Combine::Publisher where Upstream : Combine::Publisher, Context : Combine::Scheduler {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public let interval: Context.SchedulerTimeType.Stride
+    public let tolerance: Context.SchedulerTimeType.Stride
+    public let scheduler: Context
+    public let options: Context.SchedulerOptions?
+    public init(upstream: Upstream, interval: Context.SchedulerTimeType.Stride, tolerance: Context.SchedulerTimeType.Stride, scheduler: Context, options: Context.SchedulerOptions? = nil)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Failure == S.Failure, Upstream.Output == S.Input
+  }
+  public struct Throttle<Upstream, Context> : Combine::Publisher where Upstream : Combine::Publisher, Context : Combine::Scheduler {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public let interval: Context.SchedulerTimeType.Stride
+    public let scheduler: Context
+    public let latest: Swift::Bool
+    public init(upstream: Upstream, interval: Context.SchedulerTimeType.Stride, scheduler: Context, latest: Swift::Bool)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Failure == S.Failure, Upstream.Output == S.Input
+  }
+  public struct Timeout<Upstream, Context> : Combine::Publisher where Upstream : Combine::Publisher, Context : Combine::Scheduler {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public let interval: Context.SchedulerTimeType.Stride
+    public let scheduler: Context
+    public let options: Context.SchedulerOptions?
+    public let customError: (() -> Upstream.Failure)?
+    public init(upstream: Upstream, interval: Context.SchedulerTimeType.Stride, scheduler: Context, options: Context.SchedulerOptions?, customError: (() -> Upstream.Failure)?)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Failure == S.Failure, Upstream.Output == S.Input
+  }
+  public struct SubscribeOn<Upstream, Context> : Combine::Publisher where Upstream : Combine::Publisher, Context : Combine::Scheduler {
+    public typealias Output = Upstream.Output
+    public typealias Failure = Upstream.Failure
+    public let upstream: Upstream
+    public let scheduler: Context
+    public let options: Context.SchedulerOptions?
+    public init(upstream: Upstream, scheduler: Context, options: Context.SchedulerOptions?)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Upstream.Failure == S.Failure, Upstream.Output == S.Input
+  }
+}
+extension Combine::Publisher {
+  public func delay<S>(for interval: S.SchedulerTimeType.Stride, tolerance: S.SchedulerTimeType.Stride? = nil, scheduler: S, options: S.SchedulerOptions? = nil) -> Combine::Publishers.Combine::Delay<Self, S> where S : Combine::Scheduler
+  public func throttle<S>(for interval: S.SchedulerTimeType.Stride, scheduler: S, latest: Swift::Bool) -> Combine::Publishers.Combine::Throttle<Self, S> where S : Combine::Scheduler
+  public func timeout<S>(_ interval: S.SchedulerTimeType.Stride, scheduler: S, options: S.SchedulerOptions? = nil, customError: (() -> Self.Failure)? = nil) -> Combine::Publishers.Combine::Timeout<Self, S> where S : Combine::Scheduler
+  public func subscribe<S>(on scheduler: S, options: S.SchedulerOptions? = nil) -> Combine::Publishers.Combine::SubscribeOn<Self, S> where S : Combine::Scheduler
+}
+public protocol TopLevelDecoder {
+  associatedtype Input
+  func decode<T>(_ type: T.Type, from: Self.Input) throws -> T where T : Swift::Decodable
+}
+public protocol TopLevelEncoder {
+  associatedtype Output
+  func encode<T>(_ value: T) throws -> Self.Output where T : Swift::Encodable
+}
+extension Combine::Publishers {
+  public struct Decode<Upstream, Output, Coder> : Combine::Publisher where Upstream : Combine::Publisher, Output : Swift::Decodable, Coder : Combine::TopLevelDecoder, Upstream.Output == Coder.Input {
+    public typealias Failure = Swift::Error
+    public let upstream: Upstream
+    public init(upstream: Upstream, decoder: Coder)
+    public func receive<S>(subscriber: S) where Output == S.Input, S : Combine::Subscriber, S.Failure == any Swift::Error
+  }
+  public struct Encode<Upstream, Coder> : Combine::Publisher where Upstream : Combine::Publisher, Coder : Combine::TopLevelEncoder, Upstream.Output : Swift::Encodable {
+    public typealias Failure = Swift::Error
+    public typealias Output = Coder.Output
+    public let upstream: Upstream
+    public init(upstream: Upstream, encoder: Coder)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, Coder.Output == S.Input, S.Failure == any Swift::Error
+  }
+}
+extension Combine::Publisher {
+  public func decode<Item, Coder>(type: Item.Type, decoder: Coder) -> Combine::Publishers.Combine::Decode<Self, Item, Coder> where Item : Swift::Decodable, Coder : Combine::TopLevelDecoder, Self.Output == Coder.Input
+}
+extension Combine::Publisher where Self.Output : Swift::Encodable {
+  public func encode<Coder>(encoder: Coder) -> Combine::Publishers.Combine::Encode<Self, Coder> where Coder : Combine::TopLevelEncoder
 }
 public protocol ObservableObject : AnyObject {
   associatedtype ObjectWillChangePublisher : Combine::Publisher = Combine::ObservableObjectPublisher where Self.ObjectWillChangePublisher.Failure == Swift::Never

@@ -1,7 +1,7 @@
 /* cerise: NSURLError. */
 #import <Foundation/NSObjCRuntime.h>
 #import <Foundation/NSError.h>
-#include <CFNetwork/CFNetworkErrors.h>
+#include <CFNetwork/CFNetwork.h>
 NS_ASSUME_NONNULL_BEGIN
 FOUNDATION_EXPORT NSErrorDomain const NSURLErrorDomain;
 FOUNDATION_EXPORT NSString * const NSURLErrorFailingURLErrorKey;

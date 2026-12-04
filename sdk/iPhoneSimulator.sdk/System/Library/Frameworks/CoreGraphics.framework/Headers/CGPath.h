@@ -2,6 +2,7 @@
 #ifndef __CERISE_CGPATH__
 #define __CERISE_CGPATH__
 #include <CoreGraphics/CGBase.h>
+#include <CoreFoundation/CFArray.h>
 #include <CoreGraphics/CGAffineTransform.h>
 CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
@@ -72,6 +73,16 @@ CG_EXTERN CGRect CGPathGetPathBoundingBox(CGPathRef _Nullable path);
 CG_EXTERN bool CGPathContainsPoint(CGPathRef _Nullable path, const CGAffineTransform * _Nullable m, CGPoint point, bool eoFill);
 CG_EXTERN void CGPathApply(CGPathRef _Nullable path, void * _Nullable info, CGPathApplierFunction _Nullable function);
 CG_EXTERN void CGPathApplyWithBlock(CGPathRef path, CGPathApplyBlock CF_NOESCAPE block);
+CG_EXTERN CGPathRef _Nullable CGPathCreateCopyByNormalizingPath(CGPathRef _Nullable path, bool evenOddFillRule) API_AVAILABLE(ios(16.0));
+CG_EXTERN CGPathRef _Nullable CGPathCreateCopyByUnioningPath(CGPathRef _Nullable path, CGPathRef _Nullable maskPath, bool evenOddFillRule) API_AVAILABLE(ios(16.0));
+CG_EXTERN CGPathRef _Nullable CGPathCreateCopyByIntersectingPath(CGPathRef _Nullable path, CGPathRef _Nullable maskPath, bool evenOddFillRule) API_AVAILABLE(ios(16.0));
+CG_EXTERN CGPathRef _Nullable CGPathCreateCopyBySubtractingPath(CGPathRef _Nullable path, CGPathRef _Nullable maskPath, bool evenOddFillRule) API_AVAILABLE(ios(16.0));
+CG_EXTERN CGPathRef _Nullable CGPathCreateCopyBySymmetricDifferenceOfPath(CGPathRef _Nullable path, CGPathRef _Nullable maskPath, bool evenOddFillRule) API_AVAILABLE(ios(16.0));
+CG_EXTERN CGPathRef _Nullable CGPathCreateCopyOfLineBySubtractingPath(CGPathRef _Nullable path, CGPathRef _Nullable maskPath, bool evenOddFillRule) API_AVAILABLE(ios(16.0));
+CG_EXTERN CGPathRef _Nullable CGPathCreateCopyOfLineByIntersectingPath(CGPathRef _Nullable path, CGPathRef _Nullable maskPath, bool evenOddFillRule) API_AVAILABLE(ios(16.0));
+CG_EXTERN CFArrayRef _Nullable CGPathCreateSeparateComponents(CGPathRef _Nullable path, bool evenOddFillRule) API_AVAILABLE(ios(16.0));
+CG_EXTERN CGPathRef _Nullable CGPathCreateCopyByFlatteningPath(CGPathRef _Nullable path, CGFloat flatteningThreshold) API_AVAILABLE(ios(16.0));
+CG_EXTERN bool CGPathIntersectsPath(CGPathRef _Nullable path1, CGPathRef _Nullable path2, bool evenOddFillRule) API_AVAILABLE(ios(16.0));
 CG_EXTERN_C_END
 CF_ASSUME_NONNULL_END
 CF_IMPLICIT_BRIDGING_DISABLED

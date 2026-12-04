@@ -39,7 +39,7 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 @property (nonatomic, readonly) UIUserInterfaceLevel userInterfaceLevel;
 @property (nonatomic, readonly) UIUserInterfaceActiveAppearance activeAppearance;
 - (BOOL)hasDifferentColorAppearanceComparedToTraitCollection:(nullable UITraitCollection *)traitCollection;
-@property (class, nonatomic, strong) UITraitCollection *currentTraitCollection;
+@property (class, nonatomic, strong) UITraitCollection *currentTraitCollection NS_SWIFT_NAME(current);
 - (void)performAsCurrentTraitCollection:(void (NS_NOESCAPE ^)(void))actions;
 @end
 @protocol UITraitEnvironment <NSObject>

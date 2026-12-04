@@ -16,7 +16,7 @@ CF_ASSUME_NONNULL_BEGIN
 typedef const struct CF_BRIDGED_TYPE(NSAttributedString) __CFAttributedString *CFAttributedStringRef;
 typedef struct CF_BRIDGED_MUTABLE_TYPE(NSMutableAttributedString) __CFAttributedString *CFMutableAttributedStringRef;
 CF_EXPORT CFTypeID CFAttributedStringGetTypeID(void);
-CF_EXPORT CFAttributedStringRef CFAttributedStringCreate(CFAllocatorRef _Nullable alloc, CFStringRef str, CFDictionaryRef _Nullable attributes) CF_RETURNS_RETAINED;
+CF_EXPORT CFAttributedStringRef _Nullable CFAttributedStringCreate(CFAllocatorRef _Nullable alloc, CFStringRef str, CFDictionaryRef _Nullable attributes) CF_RETURNS_RETAINED;
 CF_EXPORT CFAttributedStringRef CFAttributedStringCreateCopy(CFAllocatorRef _Nullable alloc, CFAttributedStringRef aStr) CF_RETURNS_RETAINED;
 CF_EXPORT CFMutableAttributedStringRef CFAttributedStringCreateMutable(CFAllocatorRef _Nullable alloc, CFIndex maxLength) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef CFAttributedStringGetString(CFAttributedStringRef aStr);

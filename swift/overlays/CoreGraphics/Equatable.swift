@@ -46,3 +46,44 @@ extension CGAffineTransform: Equatable {
       && lhs.tx == rhs.tx && lhs.ty == rhs.ty
   }
 }
+
+// Hashable, as in the iOS SDK (SwiftUI and Foundation code hashes
+// geometry).
+extension CGPoint: Hashable {
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(x)
+    hasher.combine(y)
+  }
+}
+
+extension CGSize: Hashable {
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(width)
+    hasher.combine(height)
+  }
+}
+
+extension CGVector: Hashable {
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(dx)
+    hasher.combine(dy)
+  }
+}
+
+extension CGRect: Hashable {
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(origin)
+    hasher.combine(size)
+  }
+}
+
+extension CGAffineTransform: Hashable {
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(a)
+    hasher.combine(b)
+    hasher.combine(c)
+    hasher.combine(d)
+    hasher.combine(tx)
+    hasher.combine(ty)
+  }
+}

@@ -27,6 +27,12 @@ CF_EXPORT CFStringRef _Nullable CFURLCopyScheme(CFURLRef anURL) CF_RETURNS_RETAI
 CF_EXPORT CFStringRef _Nullable CFURLCopyHostName(CFURLRef anURL) CF_RETURNS_RETAINED;
 CF_EXPORT SInt32 CFURLGetPortNumber(CFURLRef anURL);
 CF_EXPORT CFStringRef _Nullable CFURLCopyPath(CFURLRef anURL) CF_RETURNS_RETAINED;
+CF_EXPORT CFStringRef _Nullable CFURLCopyNetLocation(CFURLRef anURL) CF_RETURNS_RETAINED;
+CF_EXPORT CFStringRef _Nullable CFURLCopyResourceSpecifier(CFURLRef anURL) CF_RETURNS_RETAINED;
+CF_EXPORT CFStringRef _Nullable CFURLCopyUserName(CFURLRef anURL) CF_RETURNS_RETAINED;
+CF_EXPORT CFStringRef _Nullable CFURLCopyPassword(CFURLRef anURL) CF_RETURNS_RETAINED;
+CF_EXPORT CFStringRef _Nullable CFURLCopyQueryString(CFURLRef anURL, CFStringRef _Nullable charactersToLeaveEscaped) CF_RETURNS_RETAINED;
+CF_EXPORT CFStringRef _Nullable CFURLCopyFragment(CFURLRef anURL, CFStringRef _Nullable charactersToLeaveEscaped) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef _Nullable CFURLCopyPathExtension(CFURLRef url) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef _Nullable CFURLCopyLastPathComponent(CFURLRef url) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef _Nullable CFURLCreateStringByAddingPercentEscapes(CFAllocatorRef _Nullable allocator, CFStringRef originalString, CFStringRef _Nullable charactersToLeaveUnescaped, CFStringRef _Nullable legalURLCharactersToBeEscaped, CFStringEncoding encoding) CF_RETURNS_RETAINED;

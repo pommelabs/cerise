@@ -6,7 +6,7 @@
 #import <UIKit/UIKitDefines.h>
 NS_ASSUME_NONNULL_BEGIN
 @class UIEvent, UIScreen, NSUndoManager, UIViewController, UIWindowScene;
-typedef double UIWindowLevel NS_TYPED_EXTENSIBLE_ENUM;
+typedef double UIWindowLevel NS_TYPED_EXTENSIBLE_ENUM NS_SWIFT_NAME(UIWindow.Level);
 UIKIT_EXTERN const UIWindowLevel UIWindowLevelNormal;
 UIKIT_EXTERN const UIWindowLevel UIWindowLevelAlert;
 UIKIT_EXTERN const UIWindowLevel UIWindowLevelStatusBar;

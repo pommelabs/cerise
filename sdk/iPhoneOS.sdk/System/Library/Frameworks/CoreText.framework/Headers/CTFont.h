@@ -14,6 +14,8 @@ typedef CF_OPTIONS(uint32_t, CTFontSymbolicTraits) {
 };
 CT_EXPORT CFTypeID CTFontGetTypeID(void);
 CT_EXPORT CTFontRef CTFontCreateWithName(CFStringRef name, CGFloat size, const CGAffineTransform *_Nullable matrix) CF_RETURNS_RETAINED;
+CT_EXPORT CTFontRef CTFontCreateWithGraphicsFont(CGFontRef graphicsFont, CGFloat size, const CGAffineTransform *_Nullable matrix, CTFontDescriptorRef _Nullable attributes) CF_RETURNS_RETAINED;
+CT_EXPORT CGFontRef CTFontCopyGraphicsFont(CTFontRef font, CTFontDescriptorRef _Nullable * _Nullable attributes) CF_RETURNS_RETAINED;
 CT_EXPORT CTFontRef CTFontCreateWithFontDescriptor(CTFontDescriptorRef descriptor, CGFloat size, const CGAffineTransform *_Nullable matrix) CF_RETURNS_RETAINED;
 CT_EXPORT CTFontRef CTFontCreateForString(CTFontRef currentFont, CFStringRef string, CFRange range) CF_RETURNS_RETAINED;
 CT_EXPORT CTFontDescriptorRef CTFontCopyFontDescriptor(CTFontRef font) CF_RETURNS_RETAINED;

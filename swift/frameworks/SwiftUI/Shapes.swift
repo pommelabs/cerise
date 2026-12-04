@@ -88,18 +88,18 @@ public enum TextAlignment: Hashable, CaseIterable, Sendable {
 public struct Path: Equatable, @unchecked Sendable {
   internal var _cgPath: CGPath
 
-  public init() { _cgPath = CGPathCreateMutable() }
+  public init() { _cgPath = CGMutablePath() }
 
   public init(_ rect: CGRect) {
-    let p = CGPathCreateMutable()
-    CGPathAddRect(p, nil, rect)
+    let p = CGMutablePath()
+    p.addRect(rect)
     _cgPath = p
   }
 
   public init(roundedRect rect: CGRect, cornerRadius: CGFloat) {
-    let p = CGPathCreateMutable()
+    let p = CGMutablePath()
     let r = min(cornerRadius, rect.width / 2, rect.height / 2)
-    CGPathAddRoundedRect(p, nil, rect, r, r)
+    p.addRoundedRect(in: rect, cornerWidth: r, cornerHeight: r)
     _cgPath = p
   }
 

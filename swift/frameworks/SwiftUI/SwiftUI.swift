@@ -1026,35 +1026,6 @@ extension State where Value: ExpressibleByNilLiteral {
   public init() { self._box = _StateBox(nil) }
 }
 
-/// A two-way connection to a value stored elsewhere.
-@available(iOS 13.0, *)
-@propertyWrapper
-@dynamicMemberLookup
-public struct Binding<Value> {
-  internal var get: () -> Value
-  internal var set: (Value) -> Void
-
-  public init(get: @escaping () -> Value, set: @escaping (Value) -> Void) {
-    self.get = get
-    self.set = set
-  }
-
-  public static func constant(_ value: Value) -> Binding<Value> {
-    Binding(get: { value }, set: { _ in })
-  }
-
-  public var wrappedValue: Value {
-    get { get() }
-    nonmutating set { set(newValue) }
-  }
-
-  public var projectedValue: Binding<Value> { self }
-
-  public subscript<Subject>(dynamicMember keyPath: WritableKeyPath<Value, Subject>) -> Binding<Subject> {
-    _unimplemented()
-  }
-}
-
 @available(iOS 13.0, *)
 extension DynamicProperty {
   public mutating func update() {}
@@ -1111,7 +1082,12 @@ extension Preview {
 
 /// Makes a preview of the view the closure returns, which Xcode shows next
 /// to the source. banane expands it with its own macro plugin.
-@available(iOS 17.0, *)
+///
+/// Available from iOS 13, not 17: apps that support earlier iOS versions
+/// write previews too (SwiftDraw has `@available(iOS 15.0, *) #Preview { ... }`),
+/// and the expansion is a declaration marked available from iOS 17. A macro
+/// has no symbol, so this changes nothing in what apps link.
+@available(iOS 13.0, *)
 @freestanding(declaration)
 public macro Preview(
   _ name: String? = nil, body: @escaping @MainActor () -> any View

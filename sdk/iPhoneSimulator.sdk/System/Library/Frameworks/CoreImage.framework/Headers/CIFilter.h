@@ -29,6 +29,10 @@ CORE_IMAGE_EXPORT NSString * const kCIInputBrightnessKey;
 CORE_IMAGE_EXPORT NSString * const kCIInputContrastKey;
 CORE_IMAGE_EXPORT NSString * const kCIInputTransformKey;
 CORE_IMAGE_EXPORT NSString * const kCIInputExtentKey;
+CORE_IMAGE_EXPORT NSString * const kCIInputEVKey API_AVAILABLE(ios(7.0));
+CORE_IMAGE_EXPORT NSString * const kCIInputSharpnessKey API_AVAILABLE(ios(7.0));
+CORE_IMAGE_EXPORT NSString * const kCIInputWidthKey API_AVAILABLE(ios(7.0));
+CORE_IMAGE_EXPORT NSString * const kCIInputAmountKey API_AVAILABLE(ios(9.0));
 CORE_IMAGE_EXPORT NSString * const kCICategoryBuiltIn;
 CORE_IMAGE_EXPORT API_AVAILABLE(ios(5.0))
 @interface CIFilter : NSObject <NSSecureCoding, NSCopying>
@@ -39,7 +43,7 @@ CORE_IMAGE_EXPORT API_AVAILABLE(ios(5.0))
 @property (readonly, nonatomic) NSDictionary<NSString *, id> *attributes;
 - (void)setDefaults;
 + (nullable CIFilter *)filterWithName:(NSString *)name;
-+ (nullable CIFilter *)filterWithName:(NSString *)name withInputParameters:(nullable NSDictionary<NSString *, id> *)params API_AVAILABLE(ios(8.0));
++ (nullable CIFilter *)filterWithName:(NSString *)name withInputParameters:(nullable NSDictionary<NSString *, id> *)params NS_SWIFT_NAME(init(name:parameters:)) API_AVAILABLE(ios(8.0));
 + (NSArray<NSString *> *)filterNamesInCategory:(nullable NSString *)category;
 + (NSArray<NSString *> *)filterNamesInCategories:(nullable NSArray<NSString *> *)categories;
 @end

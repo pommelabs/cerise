@@ -47,6 +47,8 @@ extension ObjectiveC::ObjCBool : Swift::CustomStringConvertible {
   public typealias StringLiteralType = Swift::String
   public typealias UnicodeScalarLiteralType = Swift::String
 }
+extension ObjectiveC::Selector : @unchecked Swift::Sendable {
+}
 extension ObjectiveC::Selector : Swift::Equatable, Swift::Hashable {
   public static func == (a: ObjectiveC::Selector, b: ObjectiveC::Selector) -> Swift::Bool
   public func hash(into hasher: inout Swift::Hasher)

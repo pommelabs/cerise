@@ -403,3 +403,37 @@ extension Color {
     }
   }
 }
+
+/// A two-way connection to a value stored elsewhere. In SwiftUICore, as on
+/// iOS, where Swift interfaces name it `SwiftUICore.Binding`.
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+@propertyWrapper
+@dynamicMemberLookup
+public struct Binding<Value> {
+  internal var get: () -> Value
+  internal var set: (Value) -> Void
+
+  public init(get: @escaping () -> Value, set: @escaping (Value) -> Void) {
+    self.get = get
+    self.set = set
+  }
+
+  public static func constant(_ value: Value) -> Binding<Value> {
+    Binding(get: { value }, set: { _ in })
+  }
+
+  public var wrappedValue: Value {
+    get { get() }
+    nonmutating set { set(newValue) }
+  }
+
+  public var projectedValue: Binding<Value> { self }
+
+  public subscript<Subject>(dynamicMember keyPath: WritableKeyPath<Value, Subject>) -> Binding<Subject> {
+    let base = self
+    return Binding<Subject>(
+      get: { base.wrappedValue[keyPath: keyPath] },
+      set: { base.wrappedValue[keyPath: keyPath] = $0 })
+  }
+}

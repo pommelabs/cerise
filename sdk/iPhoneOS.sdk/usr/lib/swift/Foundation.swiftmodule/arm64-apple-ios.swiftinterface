@@ -6208,8 +6208,57 @@ extension Swift::UnsafeBufferPointer : Foundation::DataProtocol where Element ==
   }
   public typealias Regions = Swift::CollectionOfOne<Swift::UnsafeBufferPointer<Swift::UInt8>>
 }
+extension Foundation::JSONEncoder : Combine::TopLevelEncoder {
+  public typealias Output = Foundation::Data
+}
+extension Foundation::JSONDecoder : Combine::TopLevelDecoder {
+  public typealias Input = Foundation::Data
+}
+extension Foundation::NotificationCenter {
+  public struct Publisher : Combine::Publisher {
+    public typealias Output = Foundation::Notification
+    public typealias Failure = Swift::Never
+    public let center: Foundation::NotificationCenter
+    public let name: Foundation::Notification.Foundation::Name
+    public let object: Swift::AnyObject?
+    public init(center: Foundation::NotificationCenter, name: Foundation::Notification.Foundation::Name, object: Swift::AnyObject? = nil)
+    public func receive<S>(subscriber: S) where S : Combine::Subscriber, S.Failure == Swift::Never, S.Input == Foundation::Notification
+  }
+  public func publisher(for name: Foundation::Notification.Foundation::Name, object: Swift::AnyObject? = nil) -> Foundation::NotificationCenter.Foundation::Publisher
+}
+extension Foundation::NotificationCenter.Foundation::Publisher : Swift::Equatable {
+  public static func == (lhs: Foundation::NotificationCenter.Foundation::Publisher, rhs: Foundation::NotificationCenter.Foundation::Publisher) -> Swift::Bool
+}
 public protocol ReferenceConvertible : Swift::CustomDebugStringConvertible, Swift::CustomStringConvertible, Swift::Hashable, Swift::_ObjectiveCBridgeable {
   associatedtype ReferenceType : ObjectiveC::NSObject, Foundation::NSCopying
+}
+@available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+extension Foundation::Scanner {
+  public enum NumberRepresentation {
+    case decimal
+    case hexadecimal
+    public static func == (a: Foundation::Scanner.Foundation::NumberRepresentation, b: Foundation::Scanner.Foundation::NumberRepresentation) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public var currentIndex: Swift::String.Swift::Index {
+    get
+    set
+  }
+  public func scanInt(representation: Foundation::Scanner.Foundation::NumberRepresentation = .decimal) -> Swift::Int?
+  public func scanInt32(representation: Foundation::Scanner.Foundation::NumberRepresentation = .decimal) -> Swift::Int32?
+  public func scanInt64(representation: Foundation::Scanner.Foundation::NumberRepresentation = .decimal) -> Swift::Int64?
+  public func scanUInt64(representation: Foundation::Scanner.Foundation::NumberRepresentation = .decimal) -> Swift::UInt64?
+  public func scanFloat(representation: Foundation::Scanner.Foundation::NumberRepresentation = .decimal) -> Swift::Float?
+  public func scanDouble(representation: Foundation::Scanner.Foundation::NumberRepresentation = .decimal) -> Swift::Double?
+  public func scanDecimal() -> Foundation::Decimal?
+  public func scanString(_ searchString: Swift::String) -> Swift::String?
+  public func scanCharacters(from set: Foundation::CharacterSet) -> Swift::String?
+  public func scanUpToString(_ substring: Swift::String) -> Swift::String?
+  public func scanUpToCharacters(from set: Foundation::CharacterSet) -> Swift::String?
+  public func scanCharacter() -> Swift::Character?
 }
 extension Foundation::Data : @unchecked Swift::Sendable {
 }
@@ -6306,6 +6355,51 @@ extension Foundation::NSTimeZone : Swift::_HasCustomAnyHashableRepresentation {
 extension Foundation::TimeZone : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
+}
+@available(iOS 16.0, *)
+extension Foundation::URL {
+  public enum DirectoryHint : Swift::Sendable {
+    case isDirectory
+    case notDirectory
+    case checkFileSystem
+    case inferFromPath
+    public static func == (a: Foundation::URL.Foundation::DirectoryHint, b: Foundation::URL.Foundation::DirectoryHint) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public func path(percentEncoded: Swift::Bool = true) -> Swift::String
+  public func host(percentEncoded: Swift::Bool = true) -> Swift::String?
+  public func user(percentEncoded: Swift::Bool = true) -> Swift::String?
+  public func password(percentEncoded: Swift::Bool = true) -> Swift::String?
+  public func query(percentEncoded: Swift::Bool = true) -> Swift::String?
+  public func fragment(percentEncoded: Swift::Bool = true) -> Swift::String?
+  public init(filePath path: Swift::String, directoryHint: Foundation::URL.Foundation::DirectoryHint = .inferFromPath, relativeTo base: Foundation::URL? = nil)
+  public func appending<S>(path: S, directoryHint: Foundation::URL.Foundation::DirectoryHint = .inferFromPath) -> Foundation::URL where S : Swift::StringProtocol
+  public func appending<S>(component: S, directoryHint: Foundation::URL.Foundation::DirectoryHint = .inferFromPath) -> Foundation::URL where S : Swift::StringProtocol
+  public func appending(queryItems: [Foundation::URLQueryItem]) -> Foundation::URL
+  public mutating func append<S>(path: S, directoryHint: Foundation::URL.Foundation::DirectoryHint = .inferFromPath) where S : Swift::StringProtocol
+  public mutating func append<S>(component: S, directoryHint: Foundation::URL.Foundation::DirectoryHint = .inferFromPath) where S : Swift::StringProtocol
+  public mutating func append(queryItems: [Foundation::URLQueryItem])
+  public static var documentsDirectory: Foundation::URL {
+    get
+  }
+  public static var cachesDirectory: Foundation::URL {
+    get
+  }
+  public static var libraryDirectory: Foundation::URL {
+    get
+  }
+  public static var applicationSupportDirectory: Foundation::URL {
+    get
+  }
+  public static var temporaryDirectory: Foundation::URL {
+    get
+  }
+  public static var homeDirectory: Foundation::URL {
+    get
+  }
 }
 public struct URL : Swift::Hashable, Swift::Equatable, Swift::CustomStringConvertible, Swift::CustomDebugStringConvertible {
   public typealias ReferenceType = Foundation::NSURL
@@ -6887,6 +6981,15 @@ extension Foundation::URLRequest : Swift::_ObjectiveCBridgeable {
 extension Foundation::NSURLRequest : Swift::_HasCustomAnyHashableRepresentation {
   @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
 }
+@available(iOS 15.0, *)
+extension Foundation::URLSession {
+  public func data(for request: Foundation::URLRequest, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
+  public func data(from url: Foundation::URL, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
+  public func upload(for request: Foundation::URLRequest, from bodyData: Foundation::Data, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
+  public func upload(for request: Foundation::URLRequest, fromFile fileURL: Foundation::URL, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
+  public func download(for request: Foundation::URLRequest, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::URL, Foundation::URLResponse)
+  public func download(from url: Foundation::URL, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::URL, Foundation::URLResponse)
+}
 @available(macOS 10.8, iOS 6.0, *)
 public struct UUID : Foundation::ReferenceConvertible, Swift::Hashable, Swift::Equatable, Swift::CustomStringConvertible {
   public typealias ReferenceType = Foundation::NSUUID
@@ -6955,3 +7058,11 @@ extension Foundation::URLError.Foundation::NetworkUnavailableReason : Swift::Equ
 extension Foundation::URLError.Foundation::NetworkUnavailableReason : Swift::Hashable {}
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
 extension Foundation::URLError.Foundation::NetworkUnavailableReason : Swift::RawRepresentable {}
+@available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+extension Foundation::Scanner.Foundation::NumberRepresentation : Swift::Equatable {}
+@available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+extension Foundation::Scanner.Foundation::NumberRepresentation : Swift::Hashable {}
+@available(iOS 16.0, *)
+extension Foundation::URL.Foundation::DirectoryHint : Swift::Equatable {}
+@available(iOS 16.0, *)
+extension Foundation::URL.Foundation::DirectoryHint : Swift::Hashable {}
