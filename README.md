@@ -94,9 +94,11 @@ runs, for pomme to run iOS apps on Linux and Windows:
 
 - `cerise-abi`: how an app's arm64 code and the runtime call each other.
 - `cerise-runtime`: libSystem, libobjc, CoreFoundation, Foundation,
-  CoreGraphics and UIKit. Class objects, constant strings and method lists use the iOS arm64
+  CoreGraphics, UIKit and WebKit. Class objects, constant strings and method lists use the iOS arm64
   binary layout, so apps built by Xcode or banane can subclass and message
   them. UIKit draws into a display list that pomme renders.
+  `WKWebView` is cerise's own API over a web engine the host provides
+  (`host::web`); pomme's is WPE WebKit, built in `pommelabs/webkit`.
 
 It implements what `pommelabs/conformance` apps need so far: today, a
 scene-based Objective-C app with a window, view controller, views, labels,

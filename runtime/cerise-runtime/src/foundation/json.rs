@@ -183,6 +183,24 @@ impl Parser<'_> {
     }
 }
 
+/// Makes autoreleased objects from JSON text, fragments allowed (a bare
+/// string or number becomes an NSString or NSNumber). `None` when the text
+/// is not JSON.
+pub(crate) fn object_from_text(m: &mut dyn Machine, text: &str) -> Result<Option<Id>> {
+    let mut p = Parser {
+        s: text.as_bytes(),
+        i: 0,
+    };
+    let parsed = p.value(0).filter(|_| {
+        p.ws();
+        p.i == text.len()
+    });
+    match parsed {
+        Some(j) => build(m, &j, false).map(Some),
+        None => Ok(None),
+    }
+}
+
 /// Makes autoreleased objects from parsed JSON.
 fn build(m: &mut dyn Machine, j: &Json, mutable: bool) -> Result<Id> {
     let c = collection_classes();

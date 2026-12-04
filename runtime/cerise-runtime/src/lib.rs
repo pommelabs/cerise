@@ -1,6 +1,6 @@
 //! The runtime half of cerise: clean-room implementations of the iOS
 //! frameworks an app calls at run time (libSystem, libobjc, CoreFoundation,
-//! Foundation, CoreGraphics and UIKit), for pomme to run iOS apps with.
+//! Foundation, CoreGraphics, UIKit and WebKit), for pomme to run iOS apps with.
 //!
 //! The runtime is host code. App code reaches it through the symbols in
 //! [`exports`], which a loader binds the app's imports to, and through the
@@ -35,6 +35,7 @@ pub mod process;
 pub mod quartzcore;
 pub mod text;
 pub mod uikit;
+pub mod webkit;
 
 pub use cerise_abi::{Machine, Result, Trap};
 
@@ -51,6 +52,7 @@ pub fn setup() {
     coregraphics::path::setup(foundation::nsobject());
     coregraphics::context::setup(foundation::nsobject());
     uikit::setup();
+    webkit::setup();
     quartzcore::setup(foundation::nsobject());
     metal::setup(foundation::nsobject());
     corefoundation::setup();

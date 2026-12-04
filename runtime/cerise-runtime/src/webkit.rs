@@ -1,0 +1,1174 @@
+//! WebKit: `WKWebView` and the objects that configure it.
+//!
+//! The Objective-C API is cerise's own, written from Apple's WebKit
+//! documentation. Pages are loaded and drawn by the host's web engine
+//! ([`crate::host::web`]): each web view opens a page there, and the engine's
+//! events (frames, navigations, script results and messages) are delivered
+//! on the main queue, where they become delegate calls, completion handlers
+//! and key-value observing notifications, as on iOS. The view draws the
+//! engine's latest frame.
+
+use std::collections::{HashMap, VecDeque};
+use std::sync::{Arc, Mutex};
+
+use cerise_abi::{HostFn, Machine, Result};
+
+use crate::foundation::{self, collections, kvo, props, string, string_value};
+use crate::graphics::{Bitmap, DrawOp, Rect};
+use crate::host::web::{
+    NavigationPhase, PageOptions, WebError, WebEvent, WebEvents, WebPage, WebTouchPhase,
+};
+use crate::objc::{self, Class, Id, Payload};
+use crate::uikit::{bool_arg, rect_arg, ret, ret_bool, ret_f, view};
+
+/// `WKErrorUnknown`.
+const ERROR_UNKNOWN: i64 = 1;
+/// `WKErrorJavaScriptExceptionOccurred`.
+const ERROR_JAVASCRIPT_EXCEPTION: i64 = 4;
+const ERROR_DOMAIN: &str = "WKErrorDomain";
+
+/// `WKUserScriptInjectionTimeAtDocumentEnd`.
+const AT_DOCUMENT_END: u64 = 1;
+
+/// The user agent of a web view without a custom one, before the
+/// configuration's application name.
+const USER_AGENT: &str =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
+/// `applicationNameForUserAgent`'s default.
+const APPLICATION_NAME: &str = "Mobile/15E148";
+
+// ---- State -----------------------------------------------------------------
+
+/// What the engine's threads hand to the main thread.
+#[derive(Default)]
+struct Shared {
+    frame: Option<Arc<Bitmap>>,
+    frames: u64,
+    events: VecDeque<WebEvent>,
+    /// Whether a job to deliver `events` is queued.
+    draining: bool,
+}
+
+/// What the page last reported.
+#[derive(Default, Clone, PartialEq)]
+struct PageState {
+    url: Option<String>,
+    title: Option<String>,
+    progress: f64,
+    loading: bool,
+    can_go_back: bool,
+    can_go_forward: bool,
+    secure: bool,
+}
+
+/// A navigation in flight: its `WKNavigation` (retained) and whether it
+/// has committed.
+struct Navigation {
+    object: Id,
+    committed: bool,
+}
+
+struct WebView {
+    page: Option<Box<dyn WebPage>>,
+    shared: Arc<Mutex<Shared>>,
+    /// The size last given to the page: points and scale.
+    size: (u32, u32, f64),
+    state: PageState,
+    navigations: HashMap<u64, Navigation>,
+    /// Completion handlers of scripts in flight (copied blocks; 0 for none).
+    scripts: HashMap<u64, u64>,
+    /// `shared.frames` when the last navigation finished.
+    frames_at_finish: Option<u64>,
+}
+
+crate::process_local! {
+    static VIEWS: Mutex<HashMap<Id, Arc<Mutex<WebView>>>> = Mutex::new(HashMap::new());
+    static CLASSES: crate::process::Cell<Option<Classes>> = const { crate::process::Cell::new(None) };
+    static REPORTED_NO_ENGINE: crate::process::Cell<bool> = const { crate::process::Cell::new(false) };
+}
+
+#[derive(Clone, Copy)]
+struct Classes {
+    configuration: Class,
+    preferences: Class,
+    content: Class,
+    navigation: Class,
+    frame_info: Class,
+    message: Class,
+}
+
+fn classes() -> Classes {
+    CLASSES.with(|c| c.get()).expect("webkit::setup")
+}
+
+fn web_view(obj: Id) -> Option<Arc<Mutex<WebView>>> {
+    VIEWS.with(|v| v.lock().unwrap().get(&obj).cloned())
+}
+
+// ---- WKUserContentController -----------------------------------------------
+
+#[derive(Default)]
+struct ContentData {
+    /// `WKUserScript`s, retained.
+    scripts: Vec<Id>,
+    /// Message handlers by name, retained (as WebKit does).
+    handlers: Vec<(String, Id)>,
+    /// Web views using this controller. Unretained.
+    views: Vec<Id>,
+}
+
+impl Payload for ContentData {
+    fn references(&self) -> Vec<Id> {
+        self.scripts
+            .iter()
+            .copied()
+            .chain(self.handlers.iter().map(|h| h.1))
+            .collect()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+fn content<R>(obj: Id, f: impl FnOnce(&mut ContentData) -> R) -> R {
+    objc::payload(obj, f)
+}
+
+/// Runs `f` on the page of each web view using controller `obj`.
+fn each_page(obj: Id, f: impl Fn(&dyn WebPage)) {
+    for v in content(obj, |c| c.views.clone()) {
+        if let Some(w) = web_view(v) {
+            if let Some(p) = &w.lock().unwrap().page {
+                f(p.as_ref());
+            }
+        }
+    }
+}
+
+fn script_parts(script: Id) -> (String, bool, bool) {
+    (
+        string_value(props::get(script, "source")).unwrap_or_default(),
+        props::get(script, "injectionTime") == AT_DOCUMENT_END,
+        props::get(script, "forMainFrameOnly") != 0,
+    )
+}
+
+fn content_user_scripts(m: &mut dyn Machine) -> Result<()> {
+    let scripts = content(m.x(0), |c| c.scripts.clone());
+    ret(m, objc::autorelease(collections::array(&scripts)))
+}
+
+fn content_add_user_script(m: &mut dyn Machine) -> Result<()> {
+    let (obj, script) = (m.x(0), m.x(2));
+    if script == 0 {
+        return Ok(());
+    }
+    content(obj, |c| c.scripts.push(objc::retain(script)));
+    let (source, at_end, main_only) = script_parts(script);
+    each_page(obj, |p| p.add_user_script(&source, at_end, main_only));
+    Ok(())
+}
+
+fn content_remove_all_user_scripts(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    for s in content(obj, |c| std::mem::take(&mut c.scripts)) {
+        objc::release(m, s)?;
+    }
+    each_page(obj, |p| p.remove_all_user_scripts());
+    Ok(())
+}
+
+fn content_add_handler(m: &mut dyn Machine) -> Result<()> {
+    let (obj, handler, name) = (m.x(0), m.x(2), m.x(3));
+    let Some(name) = string_value(name) else {
+        return Ok(());
+    };
+    if handler == 0 {
+        return Ok(());
+    }
+    if content(obj, |c| c.handlers.iter().any(|h| h.0 == name)) {
+        return foundation::exception::raise(
+            m,
+            foundation::exception::INVALID_ARGUMENT,
+            &format!(
+                "Attempt to add script message handler with name '{name}' when one already exists."
+            ),
+        );
+    }
+    content(obj, |c| {
+        c.handlers.push((name.clone(), objc::retain(handler)))
+    });
+    each_page(obj, |p| p.add_message_handler(&name));
+    Ok(())
+}
+
+fn remove_handlers(m: &mut dyn Machine, obj: Id, name: Option<&str>) -> Result<()> {
+    let removed: Vec<(String, Id)> = content(obj, |c| {
+        let (gone, kept) = std::mem::take(&mut c.handlers)
+            .into_iter()
+            .partition(|h| name.is_none_or(|n| h.0 == n));
+        c.handlers = kept;
+        gone
+    });
+    for (name, handler) in removed {
+        each_page(obj, |p| p.remove_message_handler(&name));
+        objc::release(m, handler)?;
+    }
+    Ok(())
+}
+
+fn content_remove_handler(m: &mut dyn Machine) -> Result<()> {
+    let (obj, name) = (m.x(0), m.x(2));
+    match string_value(name) {
+        Some(name) => remove_handlers(m, obj, Some(&name)),
+        None => Ok(()),
+    }
+}
+
+fn content_remove_all_handlers(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    remove_handlers(m, obj, None)
+}
+
+// ---- WKWebViewConfiguration, WKPreferences, WKUserScript -----------------------
+
+fn configuration_init(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let c = classes();
+    let prefs = objc::send(m, c.preferences, "new", &[])?;
+    props::set_object(m, obj, "preferences", prefs)?;
+    objc::release(m, prefs)?;
+    let ucc = objc::send(m, c.content, "new", &[])?;
+    props::set_object(m, obj, "userContentController", ucc)?;
+    objc::release(m, ucc)?;
+    props::set_object(
+        m,
+        obj,
+        "applicationNameForUserAgent",
+        string(APPLICATION_NAME),
+    )?;
+    ret(m, obj)
+}
+
+fn copy_with_zone(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let copy = objc::create_instance(objc::isa(obj));
+    props::copy_all(obj, copy);
+    ret(m, copy)
+}
+
+fn user_script_init(m: &mut dyn Machine) -> Result<()> {
+    let (obj, source, time, main_only) = (m.x(0), m.x(2), m.x(3), bool_arg(m, 4));
+    let source = objc::send(m, source, "copy", &[])?;
+    props::set_object(m, obj, "source", source)?;
+    objc::release(m, source)?;
+    props::set_raw(obj, "injectionTime", time);
+    props::set_raw(obj, "forMainFrameOnly", main_only as u64);
+    ret(m, obj)
+}
+
+// ---- WKWebView: creation -----------------------------------------------------
+
+fn default_configuration(m: &mut dyn Machine) -> Result<Id> {
+    let config = objc::send(m, classes().configuration, "new", &[])?;
+    Ok(objc::autorelease(config))
+}
+
+fn user_agent(obj: Id, config: Id) -> String {
+    if let Some(custom) = string_value(props::get(obj, "customUserAgent")).filter(|s| !s.is_empty())
+    {
+        return custom;
+    }
+    match string_value(props::get(config, "applicationNameForUserAgent")) {
+        Some(name) if !name.is_empty() => format!("{USER_AGENT} {name}"),
+        _ => USER_AGENT.to_owned(),
+    }
+}
+
+fn data_dir() -> Option<std::path::PathBuf> {
+    let info = crate::env::info();
+    let id = info.get("CFBundleIdentifier")?.as_string()?.to_owned();
+    let container = crate::host::current().environment().data_container(&id);
+    Some(container.join("Library").join("WebKit"))
+}
+
+/// Opens `obj`'s page in the host's engine. Runs once per web view.
+fn open(m: &mut dyn Machine, obj: Id, config: Id) -> Result<()> {
+    if web_view(obj).is_some() {
+        return Ok(());
+    }
+    let config = if config != 0 {
+        config
+    } else {
+        default_configuration(m)?
+    };
+    props::set_object(m, obj, "configuration", config)?;
+    if props::get(obj, "scrollView") == 0 {
+        let scroll = objc::class_named("UIScrollView").expect("UIScrollView");
+        let scroll = objc::send(m, scroll, "new", &[])?;
+        props::set_object(m, obj, "scrollView", scroll)?;
+        objc::release(m, scroll)?;
+    }
+
+    let frame = view::view(obj, |v| v.frame);
+    let scale = crate::env::device().scale;
+    let prefs = props::get(config, "preferences");
+    let options = PageOptions {
+        width: frame.width.max(1.0) as u32,
+        height: frame.height.max(1.0) as u32,
+        scale,
+        user_agent: Some(user_agent(obj, config)),
+        transparent: false,
+        javascript_enabled: prefs == 0 || props::get(prefs, "javaScriptEnabled") != 0,
+        data_dir: data_dir(),
+    };
+
+    let shared = Arc::new(Mutex::new(Shared::default()));
+    let events = events_sink(obj, shared.clone());
+    let page = match crate::host::current().web().open(&options, events) {
+        Ok(p) => Some(p),
+        Err(why) => {
+            if !REPORTED_NO_ENGINE.with(|r| r.replace(true)) {
+                crate::env::log(&format!("cerise: WKWebView has no web engine: {why}"));
+            }
+            None
+        }
+    };
+
+    let ucc = props::get(config, "userContentController");
+    if let Some(p) = &page {
+        if ucc != 0 {
+            let (scripts, handlers) = content(ucc, |c| (c.scripts.clone(), c.handlers.clone()));
+            for s in scripts {
+                let (source, at_end, main_only) = script_parts(s);
+                p.add_user_script(&source, at_end, main_only);
+            }
+            for (name, _) in handlers {
+                p.add_message_handler(&name);
+            }
+        }
+    }
+    if ucc != 0 {
+        content(ucc, |c| c.views.push(obj));
+    }
+    let w = WebView {
+        page,
+        shared,
+        size: (options.width, options.height, scale),
+        state: PageState::default(),
+        navigations: HashMap::new(),
+        scripts: HashMap::new(),
+        frames_at_finish: None,
+    };
+    VIEWS.with(|v| v.lock().unwrap().insert(obj, Arc::new(Mutex::new(w))));
+    Ok(())
+}
+
+/// Where the engine's events for `obj` go: into `shared`, from the engine's
+/// threads, with a job on the main queue to deliver them.
+fn events_sink(obj: Id, shared: Arc<Mutex<Shared>>) -> WebEvents {
+    let process = crate::process::current();
+    let main = crate::dispatch::main_queue();
+    Arc::new(move |e| {
+        let schedule = {
+            let mut s = shared.lock().unwrap();
+            match e {
+                WebEvent::Frame(bitmap) => {
+                    s.frame = Some(bitmap);
+                    s.frames += 1;
+                    false
+                }
+                e => {
+                    s.events.push_back(e);
+                    !std::mem::replace(&mut s.draining, true)
+                }
+            }
+        };
+        if schedule {
+            // The engine's threads are not the app's; reach its main
+            // queue through the app's process.
+            crate::process::enter(process.clone());
+            let job: crate::dispatch::HostJob = Box::new(move |m| deliver(m, obj));
+            if let Err(e) = crate::dispatch::async_host(main, job) {
+                eprintln!("cerise: can't deliver web view events: {e:?}");
+            }
+        }
+    })
+}
+
+fn init_with_frame_configuration(m: &mut dyn Machine) -> Result<()> {
+    // The CGRect travels in d0-d3, so the configuration is the first
+    // integer argument after the selector.
+    let (obj, config) = (m.x(0), m.x(2));
+    let r = rect_arg(m, 0);
+    let obj = objc::send_super(
+        m,
+        obj,
+        view::view_class(),
+        "initWithFrame:",
+        &[],
+        &[r.x, r.y, r.width, r.height],
+    )?;
+    if obj != 0 {
+        open(m, obj, config)?;
+    }
+    ret(m, obj)
+}
+
+fn init_with_frame(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let r = rect_arg(m, 0);
+    let config = default_configuration(m)?;
+    let obj = objc::send_f(
+        m,
+        obj,
+        "initWithFrame:configuration:",
+        &[config],
+        &[r.x, r.y, r.width, r.height],
+    )?;
+    ret(m, obj)
+}
+
+fn init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let (obj, coder) = (m.x(0), m.x(2));
+    let obj = objc::send_super(m, obj, view::view_class(), "initWithCoder:", &[coder], &[])?;
+    if obj != 0 {
+        open(m, obj, 0)?;
+    }
+    ret(m, obj)
+}
+
+fn dealloc(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    if let Some(w) = VIEWS.with(|v| v.lock().unwrap().remove(&obj)) {
+        let (navigations, scripts) = {
+            let mut w = w.lock().unwrap();
+            w.page = None;
+            (
+                std::mem::take(&mut w.navigations),
+                std::mem::take(&mut w.scripts),
+            )
+        };
+        for n in navigations.into_values() {
+            objc::release(m, n.object)?;
+        }
+        for block in scripts.into_values().filter(|&b| b != 0) {
+            crate::blocks::release(m, block)?;
+        }
+        let config = props::get(obj, "configuration");
+        let ucc = if config != 0 {
+            props::get(config, "userContentController")
+        } else {
+            0
+        };
+        if ucc != 0 {
+            content(ucc, |c| c.views.retain(|&v| v != obj));
+        }
+    }
+    objc::send_super(m, obj, view::view_class(), "dealloc", &[], &[])?;
+    Ok(())
+}
+
+// ---- WKWebView: loading ----------------------------------------------------------
+
+/// Makes the `WKNavigation` for navigation `id`, keeps it until the
+/// navigation ends, and returns it autoreleased.
+fn track(w: &mut WebView, id: u64) -> Id {
+    let nav = objc::create_instance(classes().navigation);
+    w.navigations.insert(
+        id,
+        Navigation {
+            object: nav,
+            committed: false,
+        },
+    );
+    objc::retain(nav);
+    objc::autorelease(nav)
+}
+
+/// Starts a navigation with `f` and returns its `WKNavigation`, or nil
+/// without an engine.
+fn navigate(m: &mut dyn Machine, obj: Id, f: impl FnOnce(&dyn WebPage) -> u64) -> Result<()> {
+    open(m, obj, 0)?;
+    let Some(w) = web_view(obj) else {
+        return ret(m, 0);
+    };
+    let mut w = w.lock().unwrap();
+    let Some(page) = &w.page else {
+        return ret(m, 0);
+    };
+    let id = f(page.as_ref());
+    let nav = track(&mut w, id);
+    drop(w);
+    ret(m, nav)
+}
+
+fn request_url(m: &mut dyn Machine, request: Id) -> Result<Option<String>> {
+    let url = objc::send(m, request, "URL", &[])?;
+    Ok((url != 0).then(|| foundation::url::url_string(url)))
+}
+
+fn url_arg(obj: Id) -> Option<String> {
+    (obj != 0).then(|| foundation::url::url_string(obj))
+}
+
+fn load_request(m: &mut dyn Machine) -> Result<()> {
+    let (obj, request) = (m.x(0), m.x(2));
+    let url = request_url(m, request)?.unwrap_or_else(|| "about:blank".into());
+    navigate(m, obj, |p| p.load_url(&url))
+}
+
+fn load_file_url(m: &mut dyn Machine) -> Result<()> {
+    let url = url_arg(m.x(2)).unwrap_or_else(|| "about:blank".into());
+    let obj = m.x(0);
+    navigate(m, obj, |p| p.load_url(&url))
+}
+
+fn load_html(m: &mut dyn Machine) -> Result<()> {
+    let html = string_value(m.x(2)).unwrap_or_default();
+    let base = url_arg(m.x(3));
+    let obj = m.x(0);
+    navigate(m, obj, |p| p.load_html(&html, base.as_deref()))
+}
+
+fn load_data(m: &mut dyn Machine) -> Result<()> {
+    let data = foundation::data::bytes_of(m.x(2));
+    let mime = string_value(m.x(3)).unwrap_or_else(|| "text/html".into());
+    let encoding = string_value(m.x(4)).unwrap_or_else(|| "UTF-8".into());
+    let base = url_arg(m.x(5));
+    let obj = m.x(0);
+    navigate(m, obj, |p| {
+        p.load_data(&data, &mime, &encoding, base.as_deref())
+    })
+}
+
+fn go_back(m: &mut dyn Machine) -> Result<()> {
+    if !state(m.x(0)).can_go_back {
+        return ret(m, 0);
+    }
+    let obj = m.x(0);
+    navigate(m, obj, |p| p.go_back())
+}
+
+fn go_forward(m: &mut dyn Machine) -> Result<()> {
+    if !state(m.x(0)).can_go_forward {
+        return ret(m, 0);
+    }
+    let obj = m.x(0);
+    navigate(m, obj, |p| p.go_forward())
+}
+
+fn reload(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    navigate(m, obj, |p| p.reload())
+}
+
+fn stop_loading(m: &mut dyn Machine) -> Result<()> {
+    if let Some(w) = web_view(m.x(0)) {
+        if let Some(p) = &w.lock().unwrap().page {
+            p.stop();
+        }
+    }
+    Ok(())
+}
+
+// ---- WKWebView: state ---------------------------------------------------------------
+
+fn state(obj: Id) -> PageState {
+    web_view(obj)
+        .map(|w| w.lock().unwrap().state.clone())
+        .unwrap_or_default()
+}
+
+fn opt_string(m: &mut dyn Machine, s: Option<String>) -> Result<()> {
+    ret(m, s.map(|s| string(&s)).unwrap_or(0))
+}
+
+fn title(m: &mut dyn Machine) -> Result<()> {
+    let s = state(m.x(0));
+    // A page without a title reports an empty one once it has loaded.
+    let t = s.title.or_else(|| s.url.as_ref().map(|_| String::new()));
+    opt_string(m, t)
+}
+
+fn url(m: &mut dyn Machine) -> Result<()> {
+    let u = state(m.x(0)).url;
+    ret(m, u.map(|u| foundation::url::url(&u)).unwrap_or(0))
+}
+
+fn get_configuration(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    open(m, obj, 0)?;
+    ret(m, props::get(obj, "configuration"))
+}
+
+fn scroll_view(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    open(m, obj, 0)?;
+    ret(m, props::get(obj, "scrollView"))
+}
+
+// ---- WKWebView: scripts ---------------------------------------------------------------
+
+fn evaluate(m: &mut dyn Machine) -> Result<()> {
+    let (obj, script, handler) = (m.x(0), m.x(2), m.x(3));
+    open(m, obj, 0)?;
+    let script = string_value(script).unwrap_or_default();
+    let started = web_view(obj).and_then(|w| {
+        let mut w = w.lock().unwrap();
+        let id = w.page.as_ref()?.evaluate_script(&script, None);
+        w.scripts.insert(id, 0);
+        Some(id)
+    });
+    match started {
+        Some(id) => {
+            if handler != 0 {
+                let block = crate::blocks::copy(m, handler)?;
+                if let Some(w) = web_view(obj) {
+                    w.lock().unwrap().scripts.insert(id, block);
+                }
+            }
+            Ok(())
+        }
+        None if handler != 0 => {
+            let error = foundation::error::error(
+                m,
+                ERROR_DOMAIN,
+                ERROR_UNKNOWN,
+                Some("This web view has no web engine"),
+            )?;
+            crate::blocks::invoke(m, handler, &[0, error])
+        }
+        None => Ok(()),
+    }
+}
+
+// ---- WKWebView: touches -----------------------------------------------------------------
+
+fn forward_touches(m: &mut dyn Machine, phase: WebTouchPhase) -> Result<()> {
+    let (obj, touches) = (m.x(0), m.x(2));
+    let Some(w) = web_view(obj) else {
+        return Ok(());
+    };
+    for t in collections::items(touches) {
+        let p = crate::uikit::touch::location_in(t, obj);
+        let id = (t >> 4) as u32;
+        if let Some(page) = &w.lock().unwrap().page {
+            page.touch(phase, id, p.x, p.y);
+        }
+    }
+    Ok(())
+}
+
+// ---- Delivering the engine's events ---------------------------------------------------
+
+/// Delivers the queued events of web view `obj` on the main thread.
+fn deliver(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    loop {
+        let Some(w) = web_view(obj) else {
+            return Ok(());
+        };
+        let e = {
+            let w = w.lock().unwrap();
+            let mut s = w.shared.lock().unwrap();
+            match s.events.pop_front() {
+                Some(e) => e,
+                None => {
+                    s.draining = false;
+                    return Ok(());
+                }
+            }
+        };
+        let token = objc::pool_push();
+        let r = deliver_one(m, obj, &w, e);
+        objc::pool_pop(m, token)?;
+        r?;
+    }
+}
+
+fn delegate(obj: Id) -> Id {
+    props::get(obj, "navigationDelegate")
+}
+
+fn nserror(m: &mut dyn Machine, e: &WebError) -> Result<Id> {
+    let domain = e.domain.as_deref().unwrap_or(ERROR_DOMAIN);
+    foundation::error::error(m, domain, e.code, Some(&e.message))
+}
+
+/// The KVO keys whose values differ between `a` and `b`.
+fn changed_keys(a: &PageState, b: &PageState) -> Vec<&'static str> {
+    let mut keys = Vec::new();
+    if a.title != b.title {
+        keys.push("title");
+    }
+    if a.url != b.url {
+        keys.push("URL");
+    }
+    if a.loading != b.loading {
+        keys.push("loading");
+    }
+    if a.progress != b.progress {
+        keys.push("estimatedProgress");
+    }
+    if a.can_go_back != b.can_go_back {
+        keys.push("canGoBack");
+    }
+    if a.can_go_forward != b.can_go_forward {
+        keys.push("canGoForward");
+    }
+    if a.secure != b.secure {
+        keys.push("hasOnlySecureContent");
+    }
+    keys
+}
+
+fn deliver_one(m: &mut dyn Machine, obj: Id, w: &Arc<Mutex<WebView>>, e: WebEvent) -> Result<()> {
+    match e {
+        WebEvent::Frame(_) => Ok(()),
+        WebEvent::State {
+            url,
+            title,
+            progress,
+            loading,
+            can_go_back,
+            can_go_forward,
+            secure,
+        } => {
+            let new = PageState {
+                url,
+                title,
+                progress,
+                loading,
+                can_go_back,
+                can_go_forward,
+                secure,
+            };
+            let old = w.lock().unwrap().state.clone();
+            let keys = changed_keys(&old, &new);
+            for k in &keys {
+                kvo::will_change(m, obj, k)?;
+            }
+            w.lock().unwrap().state = new;
+            for k in keys.iter().rev() {
+                kvo::did_change(m, obj, k)?;
+            }
+            Ok(())
+        }
+        WebEvent::Navigation {
+            id,
+            phase,
+            url: _,
+            error,
+        } => {
+            let nav = {
+                let mut w = w.lock().unwrap();
+                if !w.navigations.contains_key(&id) {
+                    // A navigation the page started itself.
+                    track(&mut w, id);
+                }
+                let n = w.navigations.get_mut(&id).expect("tracked");
+                let committed = n.committed;
+                if phase == NavigationPhase::Committed {
+                    n.committed = true;
+                }
+                let object = n.object;
+                if matches!(phase, NavigationPhase::Finished | NavigationPhase::Failed) {
+                    w.navigations.remove(&id);
+                    if phase == NavigationPhase::Finished {
+                        let frames = w.shared.lock().unwrap().frames;
+                        w.frames_at_finish = Some(frames);
+                    }
+                    // Released below, after the delegate has seen it.
+                    (object, committed, true)
+                } else {
+                    (object, committed, false)
+                }
+            };
+            let (nav, committed, ended) = nav;
+            let d = delegate(obj);
+            let r = match phase {
+                NavigationPhase::Started => objc::send_if_responds(
+                    m,
+                    d,
+                    "webView:didStartProvisionalNavigation:",
+                    &[obj, nav],
+                ),
+                NavigationPhase::Redirected => objc::send_if_responds(
+                    m,
+                    d,
+                    "webView:didReceiveServerRedirectForProvisionalNavigation:",
+                    &[obj, nav],
+                ),
+                NavigationPhase::Committed => {
+                    objc::send_if_responds(m, d, "webView:didCommitNavigation:", &[obj, nav])
+                }
+                NavigationPhase::Finished => {
+                    objc::send_if_responds(m, d, "webView:didFinishNavigation:", &[obj, nav])
+                }
+                NavigationPhase::Failed => {
+                    let e = error.unwrap_or(WebError {
+                        domain: None,
+                        code: ERROR_UNKNOWN,
+                        message: "The navigation failed".into(),
+                    });
+                    let err = nserror(m, &e)?;
+                    let sel = if committed {
+                        "webView:didFailNavigation:withError:"
+                    } else {
+                        "webView:didFailProvisionalNavigation:withError:"
+                    };
+                    objc::send_if_responds(m, d, sel, &[obj, nav, err])
+                }
+            };
+            if ended {
+                objc::release(m, nav)?;
+            }
+            r.map(|_| ())
+        }
+        WebEvent::ScriptResult { id, result } => {
+            let block = w.lock().unwrap().scripts.remove(&id).unwrap_or(0);
+            if block == 0 {
+                return Ok(());
+            }
+            let (value, error) = match result {
+                Ok(Some(json)) => (
+                    foundation::json::object_from_text(m, &json)?.unwrap_or(0),
+                    0,
+                ),
+                Ok(None) => (0, 0),
+                Err(e) => {
+                    let e = WebError {
+                        domain: Some(ERROR_DOMAIN.into()),
+                        code: ERROR_JAVASCRIPT_EXCEPTION,
+                        message: e.message,
+                    };
+                    (0, nserror(m, &e)?)
+                }
+            };
+            let r = crate::blocks::invoke(m, block, &[value, error]);
+            crate::blocks::release(m, block)?;
+            r
+        }
+        WebEvent::ScriptMessage { name, body } => {
+            let config = props::get(obj, "configuration");
+            let ucc = if config != 0 {
+                props::get(config, "userContentController")
+            } else {
+                0
+            };
+            if ucc == 0 {
+                return Ok(());
+            }
+            let Some(handler) = content(ucc, |c| {
+                c.handlers.iter().find(|h| h.0 == name).map(|h| h.1)
+            }) else {
+                return Ok(());
+            };
+            let c = classes();
+            let body = foundation::json::object_from_text(m, &body)?.unwrap_or(0);
+            let frame = objc::autorelease(objc::create_instance(c.frame_info));
+            props::set_raw(frame, "mainFrame", 1);
+            props::set_raw(frame, "webView", obj);
+            let message = objc::autorelease(objc::create_instance(c.message));
+            props::set_object(m, message, "body", body)?;
+            props::set_object(m, message, "name", string(&name))?;
+            props::set_object(m, message, "frameInfo", frame)?;
+            props::set_raw(message, "webView", obj);
+            objc::send(
+                m,
+                handler,
+                "userContentController:didReceiveScriptMessage:",
+                &[ucc, message],
+            )?;
+            Ok(())
+        }
+        WebEvent::ProcessTerminated => objc::send_if_responds(
+            m,
+            delegate(obj),
+            "webViewWebContentProcessDidTerminate:",
+            &[obj],
+        )
+        .map(|_| ()),
+    }
+}
+
+// ---- Drawing ----------------------------------------------------------------------------
+
+/// Appends the page's latest frame for web view `obj`, which is at `rect`
+/// on screen, and keeps the page's size in step with the view's.
+pub(crate) fn web_view_ops(
+    obj: Id,
+    rect: Rect,
+    alpha: f64,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+) {
+    let Some(w) = web_view(obj) else {
+        return;
+    };
+    let mut w = w.lock().unwrap();
+    let scale = crate::env::device().scale;
+    let size = (
+        rect.width.max(1.0).round() as u32,
+        rect.height.max(1.0).round() as u32,
+        scale,
+    );
+    if size != w.size {
+        w.size = size;
+        if let Some(p) = &w.page {
+            p.set_size(size.0, size.1, size.2);
+        }
+    }
+    let Some(bitmap) = w.shared.lock().unwrap().frame.clone() else {
+        return;
+    };
+    ops.push(DrawOp::Image {
+        rect: Rect::new(
+            rect.x,
+            rect.y,
+            bitmap.width as f64 / scale,
+            bitmap.height as f64 / scale,
+        ),
+        bitmap,
+        alpha,
+        clip: Some(match clip {
+            Some(c) => c.intersection(&rect).unwrap_or_default(),
+            None => rect,
+        }),
+    });
+}
+
+/// Whether any web view is still loading, running a script, or has not
+/// drawn since its last navigation finished. Headless runs wait for this
+/// to clear before their last frame.
+pub fn busy() -> bool {
+    let views: Vec<_> = VIEWS.with(|v| v.lock().unwrap().values().cloned().collect());
+    views.iter().any(|w| {
+        let w = w.lock().unwrap();
+        if w.page.is_none() {
+            return false;
+        }
+        let s = w.shared.lock().unwrap();
+        w.state.loading
+            || !w.navigations.is_empty()
+            || !w.scripts.is_empty()
+            || !s.events.is_empty()
+            || w.frames_at_finish.is_some_and(|f| s.frames <= f)
+    })
+}
+
+// ---- Setup ------------------------------------------------------------------------------
+
+fn getter_alias(cls: Class, alias: &str, property: &'static str) {
+    let f: HostFn = match property {
+        "forMainFrameOnly" => |m| {
+            let v = props::get(m.x(0), "forMainFrameOnly") != 0;
+            ret_bool(m, v)
+        },
+        "mainFrame" => |m| {
+            let v = props::get(m.x(0), "mainFrame") != 0;
+            ret_bool(m, v)
+        },
+        "inspectable" => |m| {
+            let v = props::get(m.x(0), "inspectable") != 0;
+            ret_bool(m, v)
+        },
+        "javaScriptEnabled" => |m| {
+            let v = props::get(m.x(0), "javaScriptEnabled") != 0;
+            ret_bool(m, v)
+        },
+        "fraudulentWebsiteWarningEnabled" => |m| {
+            let v = props::get(m.x(0), "fraudulentWebsiteWarningEnabled") != 0;
+            ret_bool(m, v)
+        },
+        _ => unreachable!("{property}"),
+    };
+    objc::add_method(cls, alias, f);
+}
+
+pub(crate) fn setup() {
+    use objc::{add_method as im, define_class};
+    let nsobject = foundation::nsobject();
+
+    let preferences = define_class("WKPreferences", Some(nsobject), true);
+    props::doubles(preferences, &[("minimumFontSize", 0.0)]);
+    props::scalars(
+        preferences,
+        &[
+            ("javaScriptCanOpenWindowsAutomatically", 0),
+            ("javaScriptEnabled", 1),
+            ("fraudulentWebsiteWarningEnabled", 1),
+            ("tabFocusesLinks", 0),
+            ("elementFullscreenEnabled", 0),
+            ("textInteractionEnabled", 1),
+        ],
+    );
+    getter_alias(preferences, "isJavaScriptEnabled", "javaScriptEnabled");
+    getter_alias(
+        preferences,
+        "isFraudulentWebsiteWarningEnabled",
+        "fraudulentWebsiteWarningEnabled",
+    );
+    im(preferences, "copyWithZone:", copy_with_zone);
+
+    let script = define_class("WKUserScript", Some(nsobject), true);
+    props::copies(script, &["source"]);
+    props::scalars(script, &[("injectionTime", 0), ("forMainFrameOnly", 1)]);
+    getter_alias(script, "isForMainFrameOnly", "forMainFrameOnly");
+    im(
+        script,
+        "initWithSource:injectionTime:forMainFrameOnly:",
+        user_script_init,
+    );
+    im(script, "copyWithZone:", |m| {
+        let obj = objc::retain(m.x(0));
+        ret(m, obj)
+    });
+
+    let content_class = define_class("WKUserContentController", Some(nsobject), true);
+    for (sel, f) in [
+        ("userScripts", content_user_scripts as HostFn),
+        ("addUserScript:", content_add_user_script),
+        ("removeAllUserScripts", content_remove_all_user_scripts),
+        ("addScriptMessageHandler:name:", content_add_handler),
+        ("removeScriptMessageHandlerForName:", content_remove_handler),
+        (
+            "removeAllScriptMessageHandlers",
+            content_remove_all_handlers,
+        ),
+    ] {
+        im(content_class, sel, f);
+    }
+
+    let configuration = define_class("WKWebViewConfiguration", Some(nsobject), true);
+    props::objects(
+        configuration,
+        &[
+            "preferences",
+            "userContentController",
+            "websiteDataStore",
+            "processPool",
+        ],
+    );
+    props::copies(configuration, &["applicationNameForUserAgent"]);
+    props::scalars(
+        configuration,
+        &[
+            ("allowsInlineMediaPlayback", 0),
+            ("allowsPictureInPictureMediaPlayback", 1),
+            ("allowsAirPlayForMediaPlayback", 1),
+            ("mediaTypesRequiringUserActionForPlayback", u64::MAX),
+            ("suppressesIncrementalRendering", 0),
+            ("ignoresViewportScaleLimits", 0),
+            ("dataDetectorTypes", 0),
+            ("limitsNavigationsToAppBoundDomains", 0),
+            ("upgradeKnownHostsToHTTPS", 1),
+        ],
+    );
+    im(configuration, "init", configuration_init);
+    im(configuration, "copyWithZone:", copy_with_zone);
+
+    let navigation = define_class("WKNavigation", Some(nsobject), true);
+
+    let frame_info = define_class("WKFrameInfo", Some(nsobject), true);
+    props::objects(frame_info, &["request", "securityOrigin"]);
+    props::scalars(frame_info, &[("mainFrame", 1), ("webView", 0)]);
+    getter_alias(frame_info, "isMainFrame", "mainFrame");
+    im(frame_info, "copyWithZone:", copy_with_zone);
+
+    let message = define_class("WKScriptMessage", Some(nsobject), true);
+    props::objects(message, &["body", "frameInfo", "world"]);
+    props::copies(message, &["name"]);
+    props::scalars(message, &[("webView", 0)]);
+
+    let web_view_class = define_class("WKWebView", Some(view::view_class()), true);
+    props::objects(web_view_class, &["configuration", "scrollView"]);
+    props::copies(web_view_class, &["customUserAgent", "interactionState"]);
+    props::scalars(
+        web_view_class,
+        &[
+            ("navigationDelegate", 0),
+            ("UIDelegate", 0),
+            ("allowsBackForwardNavigationGestures", 0),
+            ("allowsLinkPreview", 1),
+            ("inspectable", 0),
+            ("isFindInteractionEnabled", 0),
+        ],
+    );
+    getter_alias(web_view_class, "isInspectable", "inspectable");
+    for (sel, f) in [
+        (
+            "initWithFrame:configuration:",
+            init_with_frame_configuration as HostFn,
+        ),
+        ("initWithFrame:", init_with_frame),
+        ("initWithCoder:", init_with_coder),
+        ("dealloc", dealloc),
+        ("configuration", get_configuration),
+        ("scrollView", scroll_view),
+        ("loadRequest:", load_request),
+        ("loadFileURL:allowingReadAccessToURL:", load_file_url),
+        ("loadHTMLString:baseURL:", load_html),
+        (
+            "loadData:MIMEType:characterEncodingName:baseURL:",
+            load_data,
+        ),
+        ("goBack", go_back),
+        ("goForward", go_forward),
+        ("reload", reload),
+        ("reloadFromOrigin", reload),
+        ("stopLoading", stop_loading),
+        ("evaluateJavaScript:completionHandler:", evaluate),
+        ("title", title),
+        ("URL", url),
+        ("isLoading", |m| {
+            let v = state(m.x(0)).loading;
+            ret_bool(m, v)
+        }),
+        ("loading", |m| {
+            let v = state(m.x(0)).loading;
+            ret_bool(m, v)
+        }),
+        ("estimatedProgress", |m| {
+            let v = state(m.x(0)).progress;
+            ret_f(m, v)
+        }),
+        ("canGoBack", |m| {
+            let v = state(m.x(0)).can_go_back;
+            ret_bool(m, v)
+        }),
+        ("canGoForward", |m| {
+            let v = state(m.x(0)).can_go_forward;
+            ret_bool(m, v)
+        }),
+        ("hasOnlySecureContent", |m| {
+            let v = state(m.x(0)).secure;
+            ret_bool(m, v)
+        }),
+        ("touchesBegan:withEvent:", |m| {
+            forward_touches(m, WebTouchPhase::Down)
+        }),
+        ("touchesMoved:withEvent:", |m| {
+            forward_touches(m, WebTouchPhase::Move)
+        }),
+        ("touchesEnded:withEvent:", |m| {
+            forward_touches(m, WebTouchPhase::Up)
+        }),
+        ("touchesCancelled:withEvent:", |m| {
+            forward_touches(m, WebTouchPhase::Cancel)
+        }),
+    ] {
+        im(web_view_class, sel, f);
+    }
+
+    CLASSES.with(|c| {
+        c.set(Some(Classes {
+            configuration,
+            preferences,
+            content: content_class,
+            navigation,
+            frame_info,
+            message,
+        }))
+    });
+}

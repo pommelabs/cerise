@@ -938,6 +938,7 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if is_image {
         image::image_view_ops(obj, rect, alpha, clip, ops);
     }
+    crate::webkit::web_view_ops(obj, rect, alpha, clip, ops);
     if is_label {
         label_ops(obj, rect, alpha, clip, ops);
     }
