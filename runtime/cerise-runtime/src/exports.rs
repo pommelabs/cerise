@@ -90,6 +90,10 @@ fn functions() -> Vec<(&'static str, HostFn)> {
         ("_NSStringFromSelector", foundation::ns_string_from_selector),
         ("_NSSelectorFromString", foundation::ns_selector_from_string),
         ("_NSLog", foundation::ns_log),
+        (
+            "_NSSearchPathForDirectoriesInDomains",
+            foundation::misc::ns_search_path_for_directories_in_domains,
+        ),
         // CoreGraphics
         ("_CGRectGetMinX", cg::get_min_x),
         ("_CGRectGetMinY", cg::get_min_y),

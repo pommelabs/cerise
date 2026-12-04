@@ -1,0 +1,645 @@
+//! View controller containment and `UINavigationController`.
+//!
+//! A parent keeps its children in order and sends them the appearance
+//! messages it gets. A navigation controller is a parent whose children are
+//! its stack: it shows the top controller's view, filling its own, with the
+//! navigation bar over it unless the bar is hidden. Changes to the stack take
+//! effect at once, without transitions.
+//!
+//! Behaviour follows Apple's documentation for `UIViewController`
+//! ("Implementing a container view controller") and
+//! `UINavigationController`.
+
+use cerise_abi::{HostFn, Machine, Result};
+
+use super::view::{self, vc, view};
+use super::{bool_arg, ret, ret_bool};
+use crate::foundation::{collections, props};
+use crate::objc::{self, Class, Id};
+
+/// The height of a navigation bar's content, below the status bar.
+const BAR_HEIGHT: f64 = 44.0;
+
+fn nothing(_: &mut dyn Machine) -> Result<()> {
+    Ok(())
+}
+
+fn zero(m: &mut dyn Machine) -> Result<()> {
+    ret(m, 0)
+}
+
+fn children(obj: Id) -> Vec<Id> {
+    vc(obj, |c| c.children.clone())
+}
+
+// ---- Containment -------------------------------------------------------------
+
+fn add_child(m: &mut dyn Machine, parent: Id, child: Id) -> Result<()> {
+    if child == 0 || child == parent || vc(child, |c| c.parent) == parent {
+        return Ok(());
+    }
+    if vc(child, |c| c.parent) != 0 {
+        remove_from_parent(m, child)?;
+    }
+    objc::send(m, child, "willMoveToParentViewController:", &[parent])?;
+    objc::retain(child);
+    vc(parent, |c| c.children.push(child));
+    vc(child, |c| c.parent = parent);
+    Ok(())
+}
+
+fn remove_from_parent(m: &mut dyn Machine, child: Id) -> Result<()> {
+    let parent = vc(child, |c| std::mem::replace(&mut c.parent, 0));
+    if parent == 0 {
+        return Ok(());
+    }
+    vc(parent, |c| c.children.retain(|&x| x != child));
+    objc::send(m, child, "didMoveToParentViewController:", &[0])?;
+    objc::release(m, child)
+}
+
+/// The nearest ancestor (or the controller itself) of a kind.
+fn ancestor(mut obj: Id, kind: &str) -> Id {
+    while obj != 0 {
+        if objc::is_kind_of(obj, kind) {
+            return obj;
+        }
+        obj = vc(obj, |c| c.parent);
+    }
+    0
+}
+
+fn navigation_item(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let mut item = props::get(obj, "_navigationItem");
+    if item == 0 {
+        let cls = objc::class_named("UINavigationItem").unwrap_or(0);
+        item = objc::send(m, cls, "alloc", &[])?;
+        item = objc::send(m, item, "init", &[])?;
+        props::set_object(m, obj, "_navigationItem", item)?;
+        objc::release(m, item)?;
+    }
+    ret(m, item)
+}
+
+// ---- UINavigationController --------------------------------------------------
+
+fn nav_init_with_nib(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    vc(obj, |_| ());
+    ret(m, obj)
+}
+
+fn nav_init_with_bar_class(m: &mut dyn Machine) -> Result<()> {
+    let (obj, bar_cls) = (m.x(0), m.x(2));
+    let obj = objc::send(m, obj, "initWithNibName:bundle:", &[0, 0])?;
+    if bar_cls != 0 {
+        let bar = objc::send(m, bar_cls, "alloc", &[])?;
+        let bar = objc::send_f(m, bar, "initWithFrame:", &[], &[0.0; 4])?;
+        props::set_object(m, obj, "_navigationBar", bar)?;
+        objc::release(m, bar)?;
+    }
+    ret(m, obj)
+}
+
+fn nav_init_with_root(m: &mut dyn Machine) -> Result<()> {
+    let (obj, root) = (m.x(0), m.x(2));
+    let obj = objc::send(m, obj, "initWithNibName:bundle:", &[0, 0])?;
+    set_stack(m, obj, &[root])?;
+    ret(m, obj)
+}
+
+fn bar(m: &mut dyn Machine, nav: Id) -> Result<Id> {
+    let existing = props::get(nav, "_navigationBar");
+    if existing != 0 {
+        return Ok(existing);
+    }
+    let cls = objc::class_named("UINavigationBar").unwrap_or_else(view::view_class);
+    let bar = objc::send(m, cls, "alloc", &[])?;
+    let bar = objc::send_f(m, bar, "initWithFrame:", &[], &[0.0; 4])?;
+    props::set_object(m, nav, "_navigationBar", bar)?;
+    objc::release(m, bar)?;
+    Ok(bar)
+}
+
+fn bar_hidden(nav: Id) -> bool {
+    props::get(nav, "_navigationBarHidden") != 0
+}
+
+/// Replaces the stack, then shows its top controller.
+fn set_stack(m: &mut dyn Machine, nav: Id, new: &[Id]) -> Result<()> {
+    let old = children(nav);
+    let nav_view = vc(nav, |c| c.view);
+    for &c in old.iter().filter(|c| !new.contains(c)) {
+        let v = vc(c, |d| d.view);
+        if v != 0 && nav_view != 0 && view(v, |d| d.superview) == nav_view {
+            view::remove_from_superview(m, v)?;
+        }
+        objc::send(m, c, "willMoveToParentViewController:", &[0])?;
+        remove_from_parent(m, c)?;
+    }
+    for &c in new {
+        add_child(m, nav, c)?;
+    }
+    // The stack's order is the order given.
+    vc(nav, |d| {
+        d.children.sort_by_key(|c| new.iter().position(|x| x == c))
+    });
+    for &c in new.iter().filter(|c| !old.contains(c)) {
+        objc::send(m, c, "didMoveToParentViewController:", &[nav])?;
+    }
+    show_top(m, nav)
+}
+
+fn delegate_says(m: &mut dyn Machine, nav: Id, sel: &str, top: Id) -> Result<()> {
+    let delegate = props::get(nav, "delegate");
+    if delegate != 0 && top != 0 && objc::responds_to(delegate, objc::sel(sel)) {
+        objc::send(m, delegate, sel, &[nav, top, 0])?;
+    }
+    Ok(())
+}
+
+/// Puts the top controller's view (and the bar) into the navigation
+/// controller's view, once that is loaded.
+fn show_top(m: &mut dyn Machine, nav: Id) -> Result<()> {
+    let nav_view = vc(nav, |c| c.view);
+    if nav_view == 0 {
+        return Ok(());
+    }
+    let stack = children(nav);
+    let top = stack.last().copied().unwrap_or(0);
+    delegate_says(
+        m,
+        nav,
+        "navigationController:willShowViewController:animated:",
+        top,
+    )?;
+    for &c in &stack[..stack.len().saturating_sub(1)] {
+        let v = vc(c, |d| d.view);
+        if v != 0 && view(v, |d| d.superview) == nav_view {
+            view::remove_from_superview(m, v)?;
+        }
+    }
+    if top != 0 {
+        let v = view::load_view(m, top)?;
+        view::add_subview(m, nav_view, v)?;
+    }
+    let bar = bar(m, nav)?;
+    if bar_hidden(nav) {
+        view::remove_from_superview(m, bar)?;
+    } else {
+        view::add_subview(m, nav_view, bar)?;
+    }
+    layout_stack(m, nav)?;
+    if objc::is_kind_of(view::window_of(nav_view), "UIWindow") && top != 0 {
+        view::will_appear(m, top)?;
+    }
+    delegate_says(
+        m,
+        nav,
+        "navigationController:didShowViewController:animated:",
+        top,
+    )
+}
+
+/// The top controller's view fills the navigation controller's; the bar
+/// sits below the status bar.
+fn layout_stack(m: &mut dyn Machine, nav: Id) -> Result<()> {
+    let nav_view = vc(nav, |c| c.view);
+    if nav_view == 0 {
+        return Ok(());
+    }
+    let (w, h) = view(nav_view, |v| (v.frame.width, v.frame.height));
+    if let Some(&top) = children(nav).last() {
+        let v = vc(top, |d| d.view);
+        if v != 0 {
+            objc::send_f(m, v, "setFrame:", &[], &[0.0, 0.0, w, h])?;
+        }
+    }
+    if !bar_hidden(nav) {
+        let bar = bar(m, nav)?;
+        objc::send(m, nav_view, "safeAreaInsets", &[])?;
+        let top_inset = m.d(0);
+        objc::send_f(m, bar, "setFrame:", &[], &[0.0, top_inset, w, BAR_HEIGHT])?;
+    }
+    view(nav_view, |v| v.needs_layout = true);
+    Ok(())
+}
+
+fn nav_load_view(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let b = super::style::screen_bounds();
+    let v = objc::send(m, view::view_class(), "alloc", &[])?;
+    let v = objc::send_f(m, v, "initWithFrame:", &[], &[b.x, b.y, b.width, b.height])?;
+    objc::send(m, obj, "setView:", &[v])?;
+    objc::release(m, v)?;
+    show_top(m, obj)
+}
+
+fn nav_view_will_layout(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    layout_stack(m, obj)
+}
+
+fn nav_view_controllers(m: &mut dyn Machine) -> Result<()> {
+    let a = collections::array(&children(m.x(0)));
+    ret(m, a)
+}
+
+fn nav_set_view_controllers(m: &mut dyn Machine) -> Result<()> {
+    let (obj, a) = (m.x(0), m.x(2));
+    let items = collections::items(a);
+    set_stack(m, obj, &items)
+}
+
+fn nav_push(m: &mut dyn Machine) -> Result<()> {
+    let (obj, c) = (m.x(0), m.x(2));
+    let mut stack = children(obj);
+    stack.retain(|&x| x != c);
+    stack.push(c);
+    set_stack(m, obj, &stack)
+}
+
+/// Pops down to `keep` controllers and returns the popped ones,
+/// autoreleased.
+fn pop_to(m: &mut dyn Machine, obj: Id, keep: usize) -> Result<Vec<Id>> {
+    let stack = children(obj);
+    let keep = keep.max(1).min(stack.len());
+    let popped = stack[keep..].to_vec();
+    for &c in &popped {
+        objc::autorelease(objc::retain(c));
+    }
+    set_stack(m, obj, &stack[..keep])?;
+    Ok(popped)
+}
+
+fn nav_pop(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let n = children(obj).len();
+    let popped = if n > 1 {
+        pop_to(m, obj, n - 1)?
+    } else {
+        vec![]
+    };
+    ret(m, popped.first().copied().unwrap_or(0))
+}
+
+fn nav_pop_to_root(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let popped = pop_to(m, obj, 1)?;
+    let a = collections::array(&popped);
+    ret(m, a)
+}
+
+fn nav_pop_to(m: &mut dyn Machine) -> Result<()> {
+    let (obj, target) = (m.x(0), m.x(2));
+    let Some(i) = children(obj).iter().position(|&c| c == target) else {
+        return ret(m, 0);
+    };
+    let popped = pop_to(m, obj, i + 1)?;
+    let a = collections::array(&popped);
+    ret(m, a)
+}
+
+fn nav_top(m: &mut dyn Machine) -> Result<()> {
+    let top = children(m.x(0)).last().copied().unwrap_or(0);
+    ret(m, top)
+}
+
+fn nav_bar(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let b = bar(m, obj)?;
+    ret(m, b)
+}
+
+fn nav_is_bar_hidden(m: &mut dyn Machine) -> Result<()> {
+    let h = bar_hidden(m.x(0));
+    ret_bool(m, h)
+}
+
+fn nav_set_bar_hidden(m: &mut dyn Machine) -> Result<()> {
+    let (obj, hidden) = (m.x(0), bool_arg(m, 2));
+    if hidden == bar_hidden(obj) {
+        return Ok(());
+    }
+    props::set_raw(obj, "_navigationBarHidden", hidden as u64);
+    show_top(m, obj)
+}
+
+pub(crate) fn setup() {
+    use objc::add_method as im;
+    let Some(vc_cls) = objc::class_named("UIViewController") else {
+        return;
+    };
+    let nsobject = objc::class_named("NSObject");
+
+    for (sel, f) in [
+        (
+            "addChildViewController:",
+            (|m: &mut dyn Machine| {
+                let (p, c) = (m.x(0), m.x(2));
+                add_child(m, p, c)
+            }) as HostFn,
+        ),
+        ("removeFromParentViewController", |m| {
+            let c = m.x(0);
+            remove_from_parent(m, c)
+        }),
+        ("willMoveToParentViewController:", nothing),
+        ("didMoveToParentViewController:", nothing),
+        ("childViewControllers", |m| {
+            let a = collections::array(&children(m.x(0)));
+            ret(m, a)
+        }),
+        ("parentViewController", |m| {
+            let p = vc(m.x(0), |c| c.parent);
+            ret(m, p)
+        }),
+        ("navigationController", |m| {
+            let start = vc(m.x(0), |c| c.parent);
+            ret(m, ancestor(start, "UINavigationController"))
+        }),
+        ("tabBarController", |m| {
+            let start = vc(m.x(0), |c| c.parent);
+            ret(m, ancestor(start, "UITabBarController"))
+        }),
+        ("splitViewController", |m| {
+            let start = vc(m.x(0), |c| c.parent);
+            ret(m, ancestor(start, "UISplitViewController"))
+        }),
+        ("navigationItem", navigation_item),
+        ("transitionCoordinator", zero),
+        ("isMovingToParentViewController", zero),
+        ("isMovingFromParentViewController", zero),
+        ("isBeingPresented", zero),
+        ("isBeingDismissed", zero),
+    ] {
+        im(vc_cls, sel, f);
+    }
+    props::scalars(
+        vc_cls,
+        &[
+            ("hidesBottomBarWhenPushed", 0),
+            ("isModalInPresentation", 0),
+            // UIModalPresentationAutomatic and UIModalTransitionStyleCoverVertical.
+            ("modalPresentationStyle", (-2i64) as u64),
+            ("modalTransitionStyle", 0),
+            ("definesPresentationContext", 0),
+            ("providesPresentationContextTransitionStyle", 0),
+            // UIRectEdgeAll.
+            ("edgesForExtendedLayout", 15),
+            ("extendedLayoutIncludesOpaqueBars", 0),
+            ("modalPresentationCapturesStatusBarAppearance", 0),
+            // Weak, like UIKit's.
+            ("transitioningDelegate", 0),
+        ],
+    );
+    im(vc_cls, "setModalInPresentation:", |m| {
+        props::set_raw(m.x(0), "isModalInPresentation", bool_arg(m, 2) as u64);
+        Ok(())
+    });
+    for (sel, f) in [
+        (
+            // UIInterfaceOrientationMaskAllButUpsideDown, the iPhone default.
+            "supportedInterfaceOrientations",
+            (|m: &mut dyn Machine| ret(m, 26)) as HostFn,
+        ),
+        // UIInterfaceOrientationPortrait.
+        ("preferredInterfaceOrientationForPresentation", |m| {
+            ret(m, 1)
+        }),
+        ("shouldAutorotate", |m| ret_bool(m, true)),
+        ("setNeedsUpdateOfSupportedInterfaceOrientations", nothing),
+        ("setNeedsUpdateOfPrefersPointerLocked", nothing),
+        ("childViewControllerForHomeIndicatorAutoHidden", zero),
+        (
+            "childViewControllerForScreenEdgesDeferringSystemGestures",
+            zero,
+        ),
+        ("childViewControllerForPointerLock", zero),
+        ("preferredScreenEdgesDeferringSystemGestures", zero),
+    ] {
+        im(vc_cls, sel, f);
+    }
+    for sel in [
+        "presentationController",
+        "sheetPresentationController",
+        "popoverPresentationController",
+    ] {
+        im(vc_cls, sel, zero);
+    }
+
+    let item = objc::class_named("UINavigationItem")
+        .unwrap_or_else(|| objc::define_class("UINavigationItem", nsobject, false));
+    define_item(item);
+
+    let nav = objc::define_class("UINavigationController", Some(vc_cls), true);
+    let nav_methods: [(&str, HostFn); 29] = [
+        ("initWithNibName:bundle:", nav_init_with_nib),
+        (
+            "initWithNavigationBarClass:toolbarClass:",
+            nav_init_with_bar_class,
+        ),
+        ("initWithRootViewController:", nav_init_with_root),
+        ("loadView", nav_load_view),
+        ("viewWillLayoutSubviews", nav_view_will_layout),
+        ("viewControllers", nav_view_controllers),
+        ("setViewControllers:", nav_set_view_controllers),
+        ("setViewControllers:animated:", nav_set_view_controllers),
+        ("pushViewController:animated:", nav_push),
+        ("showViewController:sender:", nav_push),
+        ("popViewControllerAnimated:", nav_pop),
+        ("popToRootViewControllerAnimated:", nav_pop_to_root),
+        ("popToViewController:animated:", nav_pop_to),
+        ("topViewController", nav_top),
+        ("visibleViewController", nav_top),
+        ("childViewControllerForStatusBarStyle", nav_top),
+        ("childViewControllerForStatusBarHidden", nav_top),
+        ("navigationBar", nav_bar),
+        ("isNavigationBarHidden", nav_is_bar_hidden),
+        ("setNavigationBarHidden:", nav_set_bar_hidden),
+        ("setNavigationBarHidden:animated:", nav_set_bar_hidden),
+        ("toolbar", zero),
+        ("isToolbarHidden", |m| ret_bool(m, true)),
+        ("setToolbarHidden:", nothing),
+        ("setToolbarHidden:animated:", nothing),
+        ("interactivePopGestureRecognizer", zero),
+        ("interactiveContentPopGestureRecognizer", zero),
+        ("barHideOnTapGestureRecognizer", zero),
+        ("barHideOnSwipeGestureRecognizer", zero),
+    ];
+    for (sel, f) in nav_methods {
+        im(nav, sel, f);
+    }
+    // Weak, like UIKit's.
+    props::scalars(
+        nav,
+        &[
+            ("delegate", 0),
+            ("hidesBarsOnSwipe", 0),
+            ("hidesBarsOnTap", 0),
+            ("hidesBarsWhenKeyboardAppears", 0),
+            ("hidesBarsWhenVerticallyCompact", 0),
+        ],
+    );
+}
+
+/// `UINavigationItem`: what a controller shows in the bar. Stored only.
+fn define_item(item: Class) {
+    use objc::add_method as im;
+    props::objects(
+        item,
+        &[
+            "titleView",
+            "leftBarButtonItem",
+            "rightBarButtonItem",
+            "backBarButtonItem",
+            "searchController",
+            "standardAppearance",
+            "scrollEdgeAppearance",
+            "compactAppearance",
+            "compactScrollEdgeAppearance",
+            "backAction",
+            "pinnedTrailingGroup",
+            "subtitleView",
+            "largeSubtitleView",
+            "documentProperties",
+            "additionalOverflowItems",
+        ],
+    );
+    props::copies(
+        item,
+        &[
+            "title",
+            "prompt",
+            "backButtonTitle",
+            "leftBarButtonItems",
+            "rightBarButtonItems",
+            "attributedTitle",
+            "largeTitle",
+            "subtitle",
+            "attributedSubtitle",
+            "largeSubtitle",
+            "largeAttributedSubtitle",
+            "centerItemGroups",
+            "leadingItemGroups",
+            "trailingItemGroups",
+            "customizationIdentifier",
+            "titleMenuProvider",
+        ],
+    );
+    props::scalars(
+        item,
+        &[
+            ("hidesBackButton", 0),
+            ("leftItemsSupplementBackButton", 0),
+            ("largeTitleDisplayMode", 0),
+            ("backButtonDisplayMode", 0),
+            ("hidesSearchBarWhenScrolling", 1),
+            ("preferredSearchBarPlacement", 0),
+            ("style", 0),
+            ("titleAlignment", 0),
+            ("verticalBarCompressionBehavior", 0),
+            ("navigationBarMinimization", 0),
+            ("searchBarPlacement", 0),
+            ("searchBarPlacementAllowsExternalIntegration", 0),
+            ("searchBarPlacementAllowsToolbarIntegration", 0),
+            // Weak, like UIKit's.
+            ("overflowPresentationSource", 0),
+            ("renameDelegate", 0),
+        ],
+    );
+    im(item, "setHidesBackButton:animated:", |m| {
+        let (obj, v) = (m.x(0), m.x(2));
+        objc::send(m, obj, "setHidesBackButton:", &[v]).map(|_| ())
+    });
+    im(item, "setLeftBarButtonItem:animated:", |m| {
+        let (obj, v) = (m.x(0), m.x(2));
+        objc::send(m, obj, "setLeftBarButtonItem:", &[v]).map(|_| ())
+    });
+    im(item, "setRightBarButtonItem:animated:", |m| {
+        let (obj, v) = (m.x(0), m.x(2));
+        objc::send(m, obj, "setRightBarButtonItem:", &[v]).map(|_| ())
+    });
+    im(item, "setLeftBarButtonItems:animated:", |m| {
+        let (obj, v) = (m.x(0), m.x(2));
+        objc::send(m, obj, "setLeftBarButtonItems:", &[v]).map(|_| ())
+    });
+    im(item, "setRightBarButtonItems:animated:", |m| {
+        let (obj, v) = (m.x(0), m.x(2));
+        objc::send(m, obj, "setRightBarButtonItems:", &[v]).map(|_| ())
+    });
+    im(item, "initWithTitle:", |m| {
+        let (obj, t) = (m.x(0), m.x(2));
+        let obj = objc::send(m, obj, "init", &[])?;
+        objc::send(m, obj, "setTitle:", &[t])?;
+        ret(m, obj)
+    });
+}
+
+// ---- Animations --------------------------------------------------------------
+
+/// Runs an animation's changes at once and reports it finished: views have
+/// no animations yet, so they show the end state on the next frame.
+fn animate(m: &mut dyn Machine, animations: u64, completion: u64) -> Result<()> {
+    if animations != 0 {
+        crate::blocks::invoke(m, animations, &[])?;
+    }
+    if completion != 0 {
+        crate::blocks::invoke(m, completion, &[1])?;
+    }
+    Ok(())
+}
+
+pub(crate) fn setup_animations() {
+    use objc::add_class_method as cm;
+    let view_cls = view::view_class();
+    for (sel, f) in [
+        (
+            "animateWithDuration:animations:",
+            (|m: &mut dyn Machine| {
+                let a = m.x(2);
+                animate(m, a, 0)
+            }) as HostFn,
+        ),
+        ("animateWithDuration:animations:completion:", |m| {
+            let (a, c) = (m.x(2), m.x(3));
+            animate(m, a, c)
+        }),
+        ("animateWithDuration:delay:options:animations:completion:", |m| {
+            let (a, c) = (m.x(3), m.x(4));
+            animate(m, a, c)
+        }),
+        (
+            "animateWithDuration:delay:usingSpringWithDamping:initialSpringVelocity:options:animations:completion:",
+            |m| {
+                let (a, c) = (m.x(3), m.x(4));
+                animate(m, a, c)
+            },
+        ),
+        ("animateKeyframesWithDuration:delay:options:animations:completion:", |m| {
+            let (a, c) = (m.x(3), m.x(4));
+            animate(m, a, c)
+        }),
+        ("addKeyframeWithRelativeStartTime:relativeDuration:animations:", |m| {
+            let a = m.x(2);
+            animate(m, a, 0)
+        }),
+        ("transitionWithView:duration:options:animations:completion:", |m| {
+            let (a, c) = (m.x(4), m.x(5));
+            animate(m, a, c)
+        }),
+        ("performWithoutAnimation:", |m| {
+            let a = m.x(2);
+            animate(m, a, 0)
+        }),
+        ("setAnimationsEnabled:", nothing),
+        ("areAnimationsEnabled", |m| ret_bool(m, true)),
+        ("inheritedAnimationDuration", |m| {
+            m.set_d(0, 0.0);
+            Ok(())
+        }),
+    ] {
+        cm(view_cls, sel, f);
+    }
+}

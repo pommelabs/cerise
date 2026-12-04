@@ -22,8 +22,18 @@ fn current_media_time(m: &mut dyn Machine) -> Result<()> {
     Ok(())
 }
 
+/// `CAFrameRateRangeMake(minimum, maximum, preferred)`. The range is three
+/// floats, passed in s0-s2 and returned in s0-s2, so the result is already
+/// in place.
+fn frame_rate_range_make(_m: &mut dyn Machine) -> Result<()> {
+    Ok(())
+}
+
 pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
-    let mut v: Vec<(&'static str, HostFn)> = vec![("_CACurrentMediaTime", current_media_time)];
+    let mut v: Vec<(&'static str, HostFn)> = vec![
+        ("_CACurrentMediaTime", current_media_time),
+        ("_CAFrameRateRangeMake", frame_rate_range_make),
+    ];
     v.extend(transform::functions());
     v
 }

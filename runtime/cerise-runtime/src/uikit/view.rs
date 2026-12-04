@@ -114,17 +114,44 @@ impl Payload for ViewData {
 #[derive(Default)]
 pub struct ViewControllerData {
     pub view: Id,
+    /// The controller itself, which its view points back to.
+    pub controller: Id,
     pub title: Id,
     pub will_appear_sent: bool,
     pub did_appear_sent: bool,
+    /// Child view controllers, retained.
+    pub children: Vec<Id>,
+    /// The parent view controller (not retained: it retains this one).
+    pub parent: Id,
 }
 
 impl Payload for ViewControllerData {
     fn references(&self) -> Vec<Id> {
-        vec![self.view, self.title]
+        let mut r = vec![self.view, self.title];
+        r.extend(&self.children);
+        r
     }
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
+    }
+}
+
+/// A controller that goes away while its view lives on (a superview still
+/// holds it) stops being the view's controller, as on iOS, so layout doesn't
+/// send `viewWillLayoutSubviews` to a freed object. The view is still alive
+/// here: the payload's references are released after it is dropped.
+impl Drop for ViewControllerData {
+    fn drop(&mut self) {
+        for &c in &self.children {
+            objc::try_payload(c, |d: &mut ViewControllerData| d.parent = 0);
+        }
+        if self.view != 0 && self.controller != 0 {
+            view(self.view, |v| {
+                if v.view_controller == self.controller {
+                    v.view_controller = 0;
+                }
+            });
+        }
     }
 }
 
@@ -145,7 +172,7 @@ pub fn view<R>(obj: Id, f: impl FnOnce(&mut ViewData) -> R) -> R {
     objc::payload(obj, f)
 }
 
-fn vc<R>(obj: Id, f: impl FnOnce(&mut ViewControllerData) -> R) -> R {
+pub(crate) fn vc<R>(obj: Id, f: impl FnOnce(&mut ViewControllerData) -> R) -> R {
     objc::payload(obj, f)
 }
 
@@ -1290,7 +1317,10 @@ pub(crate) fn load_view(m: &mut dyn Machine, obj: Id) -> Result<Id> {
 
 fn vc_set_view(m: &mut dyn Machine) -> Result<()> {
     let (obj, new) = (m.x(0), m.x(2));
-    let old = vc(obj, |c| store_strong(&mut c.view, new));
+    let old = vc(obj, |c| {
+        c.controller = obj;
+        store_strong(&mut c.view, new)
+    });
     if new != 0 {
         view(new, |v| v.view_controller = obj);
     }
@@ -1346,6 +1376,9 @@ pub(crate) fn will_appear(m: &mut dyn Machine, controller: Id) -> Result<()> {
     }) {
         objc::send(m, controller, "viewWillAppear:", &[0])?;
     }
+    for c in vc(controller, |c| c.children.clone()) {
+        will_appear(m, c)?;
+    }
     Ok(())
 }
 
@@ -1355,6 +1388,9 @@ pub(crate) fn did_appear(m: &mut dyn Machine, controller: Id) -> Result<()> {
         std::mem::replace(&mut c.did_appear_sent, true)
     }) {
         objc::send(m, controller, "viewDidAppear:", &[0])?;
+    }
+    for c in vc(controller, |c| c.children.clone()) {
+        did_appear(m, c)?;
     }
     Ok(())
 }

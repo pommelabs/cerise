@@ -296,9 +296,11 @@ fn init_or_nil(m: &mut dyn Machine, obj: Id, s: Option<String>) -> Result<()> {
 
 /// A class method that allocates and runs the matching `init` method.
 fn via_init(m: &mut dyn Machine, init: HostFn) -> Result<()> {
-    let cls = m.x(0);
+    // The init reads the selector, and `alloc` may change x1.
+    let (cls, sel) = (m.x(0), m.x(1));
     let obj = objc::send(m, cls, "alloc", &[])?;
     m.set_x(0, obj);
+    m.set_x(1, sel);
     init(m)?;
     let v = m.x(0);
     ret(m, objc::autorelease(v))
@@ -751,6 +753,22 @@ fn data_using_encoding(m: &mut dyn Machine) -> Result<()> {
         Some(b) => ret(m, data::data(&b)),
         None => ret(m, 0),
     }
+}
+
+fn write_to_file(m: &mut dyn Machine) -> Result<()> {
+    // writeToFile:atomically:encoding:error: and writeToURL:atomically:encoding:error:
+    let (s, target, enc, err, sel) = (text(m.x(0)), m.x(2), m.x(4), m.x(5), m.x(1));
+    let path = if objc::sel_name(sel).starts_with("writeToURL") {
+        super::url::file_path(target)
+    } else {
+        Some(text(target))
+    };
+    let bytes = encode(&s, enc, false);
+    let ok = match bytes {
+        Some(b) => data::write_file(m, path, &b, err)?,
+        None => data::write_file(m, None, &[], err)?,
+    };
+    ret_bool(m, ok)
 }
 
 fn c_string_using_encoding(m: &mut dyn Machine) -> Result<()> {
@@ -1361,6 +1379,8 @@ pub(crate) fn setup(nsobject: Class) {
             ret(m, data::pointer_of(d))
         }),
         ("dataUsingEncoding:", data_using_encoding),
+        ("writeToFile:atomically:encoding:error:", write_to_file),
+        ("writeToURL:atomically:encoding:error:", write_to_file),
         (
             "dataUsingEncoding:allowLossyConversion:",
             data_using_encoding,
