@@ -470,7 +470,24 @@ fn image_view_image(m: &mut dyn Machine) -> Result<()> {
 fn image_view_set_image(m: &mut dyn Machine) -> Result<()> {
     let (obj, img) = (m.x(0), m.x(2));
     let old = view::view(obj, |v| store_strong(v.image.get_or_insert(0), img));
+    if image_size(old) != image_size(img) {
+        super::autolayout::invalidate();
+    }
     objc::release(m, old)
+}
+
+/// An image view's natural size is its image's, or none without one.
+fn image_view_intrinsic_size(m: &mut dyn Machine) -> Result<()> {
+    let img = view::view(m.x(0), |v| v.image.unwrap_or(0));
+    let size = if img == 0 {
+        Size {
+            width: -1.0,
+            height: -1.0,
+        }
+    } else {
+        image_size(img)
+    };
+    ret_size(m, size)
 }
 
 fn image_view_init_with_image(m: &mut dyn Machine) -> Result<()> {
@@ -688,6 +705,7 @@ pub(crate) fn setup() {
         ("setImage:", image_view_set_image),
         ("sizeThatFits:", image_view_size_that_fits),
         ("sizeToFit", image_view_size_to_fit),
+        ("intrinsicContentSize", image_view_intrinsic_size),
     ] {
         im(image_view, sel, f);
     }
