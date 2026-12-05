@@ -216,6 +216,7 @@ const NAMED: &[&str] = &[
     "_CTRadioAccessTechnologyeHRPD",
     "_CTServiceRadioAccessTechnologyDidChangeNotification",
     "_DCErrorDomain",
+    "_LPErrorDomain",
     "_GCKeyboardDidConnectNotification",
     "_GCKeyboardDidDisconnectNotification",
     "_NSArgumentDomain",

@@ -29,6 +29,7 @@ pub mod graphics;
 pub mod host;
 mod keychain;
 pub mod libsystem;
+pub mod linkpresentation;
 pub mod mem;
 pub mod metal;
 pub mod objc;
@@ -61,6 +62,7 @@ pub fn setup() {
     metal::setup(foundation::nsobject());
     corefoundation::setup();
     coretext::setup(foundation::nsobject());
+    linkpresentation::setup();
     declared::setup();
     services::setup();
 }

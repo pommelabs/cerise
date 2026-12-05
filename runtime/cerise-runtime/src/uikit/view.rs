@@ -400,6 +400,21 @@ fn view_superview(m: &mut dyn Machine) -> Result<()> {
     ret(m, v)
 }
 
+/// Whether `obj` is `ancestor` or inside it.
+pub(crate) fn is_descendant(obj: Id, ancestor: Id) -> bool {
+    let mut v = obj;
+    while v != 0 {
+        if v == ancestor {
+            return true;
+        }
+        if !objc::is_kind_of(v, "UIView") {
+            return false;
+        }
+        v = view(v, |d| d.superview);
+    }
+    false
+}
+
 fn view_subviews(m: &mut dyn Machine) -> Result<()> {
     let subs = view(m.x(0), |v| v.subviews.clone());
     ret(m, foundation::array(&subs))
@@ -1943,6 +1958,15 @@ pub(crate) fn setup() {
         ("setCenter:", view_set_center),
         ("superview", view_superview),
         ("subviews", view_subviews),
+        ("isDescendantOfView:", |m| {
+            let v = is_descendant(m.x(0), m.x(2));
+            ret(m, v as u64)
+        }),
+        ("endEditing:", |m| {
+            let (obj, force) = (m.x(0), m.x(2) & 0xff != 0);
+            let v = super::textinput::end_editing_in(m, obj, force)?;
+            ret(m, v as u64)
+        }),
         ("window", view_window),
         ("backgroundColor", view_background),
         ("setBackgroundColor:", view_set_background),

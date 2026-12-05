@@ -615,17 +615,38 @@ fn field_begin_editing(m: &mut dyn Machine) -> Result<()> {
 /// `-[UITextField resignFirstResponder]`.
 fn field_end_editing(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
+    let v = end_field(m, obj, false)?;
+    ret(m, v as u64)
+}
+
+/// Ends editing in `obj` if it is being edited, asking its delegate first
+/// unless `force`. Whether it is no longer being edited.
+fn end_field(m: &mut dyn Machine, obj: Id, force: bool) -> Result<bool> {
     if EDITING.with(|e| *e.lock().unwrap()) != obj {
-        return ret(m, 1);
+        return Ok(true);
     }
     let delegate = props::get(obj, "delegate");
-    if let Some(v) = objc::send_if_responds(m, delegate, "textFieldShouldEndEditing:", &[obj])? {
-        if v & 0xff == 0 {
-            return ret(m, 0);
+    if !force {
+        if let Some(v) = objc::send_if_responds(m, delegate, "textFieldShouldEndEditing:", &[obj])?
+        {
+            if v & 0xff == 0 {
+                return Ok(false);
+            }
         }
     }
     EDITING.with(|e| *e.lock().unwrap() = 0);
     objc::send_if_responds(m, delegate, "textFieldDidEndEditing:", &[obj])?;
     objc::send(m, obj, "sendActionsForControlEvents:", &[EDITING_DID_END])?;
-    ret(m, 1)
+    Ok(true)
+}
+
+/// `-[UIView endEditing:]`: ends editing in the text field being edited if
+/// it is `root` or inside it, without asking its delegate when `force`.
+/// Whether nothing in `root` is being edited afterwards.
+pub(crate) fn end_editing_in(m: &mut dyn Machine, root: Id, force: bool) -> Result<bool> {
+    let current = EDITING.with(|e| *e.lock().unwrap());
+    if current == 0 || !super::view::is_descendant(current, root) {
+        return Ok(true);
+    }
+    end_field(m, current, force)
 }
