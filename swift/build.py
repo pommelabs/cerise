@@ -109,8 +109,21 @@ OVERLAY_FLAGS = {
     "Dispatch": ["-I", str(ROOT / "swift/overlays/Dispatch/shims")],
     "os": ["-I", str(ROOT / "swift/overlays/os/shims")],
     # Data.bytes and Data.mutableBytes are spans with lifetimes (iOS 26).
+    # The files in swift/overlays/Foundation/swift-foundation come from
+    # swift-foundation and are built the way Apple builds them into iOS's
+    # Foundation: FOUNDATION_FRAMEWORK, the Builtin module, package access
+    # and swift-foundation's availability macro. Like Apple's, the library
+    # only ever runs on the OS it ships with, so its own uses of newer API
+    # (Date.ISO8601FormatStyle, iOS 15, is built on iOS 26's
+    # DateComponents.ISO8601FormatStyle) aren't availability-checked; the
+    # declarations keep their availability in the interface.
     "Foundation": ["-I", str(ROOT / "swift/overlays/Foundation/shims"),
-                   "-enable-experimental-feature", "Lifetimes"],
+                   "-enable-experimental-feature", "Lifetimes",
+                   "-enable-experimental-feature", "BuiltinModule",
+                   "-D", "FOUNDATION_FRAMEWORK", "-package-name", "Foundation",
+                   "-Xfrontend", "-disable-availability-checking",
+                   "-Xfrontend", "-define-availability", "-Xfrontend",
+                   "FoundationPreview 6.2:macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26"],
     # The version `canImport(UIKit, _version:)` checks. Without one the
     # check is ignored and passes, so packages compile code for UIKit APIs
     # cerise doesn't have (expo-status-bar gates iOS 27's vertical bar API on
@@ -506,7 +519,7 @@ class Builder:
 
         for module, version in OVERLAYS:
             print(f"  {stem}: {module} overlay", flush=True)
-            files = sorted((ROOT / "swift/overlays" / module).glob("*.swift"))
+            files = sorted((ROOT / "swift/overlays" / module).rglob("*.swift"))
             extra = ["-Xfrontend", "-disable-objc-attr-requires-foundation-module"] \
                 if module == "ObjectiveC" else []
             # Declarations that need modules cerise's runtime doesn't have yet;

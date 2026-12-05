@@ -70,6 +70,10 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible, _MutableBoxi
         case weekOfMonth
         case weekOfYear
         case yearForWeekOfYear
+        // cerise: iOS 18's day of the year, which swift-foundation's ISO 8601
+        // format styles use.
+        @available(macOS 15, iOS 18, tvOS 18, watchOS 11, *)
+        case dayOfYear
         case nanosecond
         case calendar
         case timeZone
@@ -961,7 +965,8 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible, _MutableBoxi
              .yearForWeekOfYear : .yearForWeekOfYear,
              .nanosecond : .nanosecond,
              .calendar : .calendar,
-             .timeZone : .timeZone]
+             .timeZone : .timeZone,
+             .dayOfYear : .dayOfYear]
         
         var result = NSCalendar.Unit()
         for u in units {

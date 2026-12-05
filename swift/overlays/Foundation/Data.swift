@@ -42,6 +42,8 @@ internal func __NSDataIsCompact(_ data: NSData) -> Bool {
 
 @_exported import Foundation // Clang module
 @_implementationOnly import _SwiftFoundationOverlayShims
+// For Builtin.addressOfBorrow in the span accessors (swift-foundation's).
+import Builtin
 
 internal func __NSDataIsCompact(_ data: NSData) -> Bool {
     if #available(OSX 10.10, iOS 8.0, tvOS 9.0, watchOS 2.0, *) {
@@ -2678,41 +2680,49 @@ public struct Data : ReferenceConvertible, Equatable, Hashable, RandomAccessColl
         set { fatalError() }
     }
     
-    // cerise: the data's bytes as a span (iOS 26). Bytes kept in a storage
-    // object are viewed in place. Data of up to 14 bytes is kept inside the
-    // value itself, which has no fixed address to borrow from, so `bytes`
-    // views a copy of those few bytes, which is never freed.
-    @available(iOS 26.0, *)
+    // The data's bytes as spans. From swift-foundation's Data.swift
+    // (swift-6.4.3-RELEASE, Apache License 2.0 with Runtime Library
+    // Exception), where they are emitted into the client, so the library
+    // exports no symbols for them. Their representation halves are in the
+    // extension at the end of this file.
+    @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+    @_alwaysEmitIntoClient
     public var bytes: RawSpan {
         @_lifetime(borrow self)
         borrowing get {
-            let buffer: UnsafeRawBufferPointer
-            switch _representation {
-            case .empty:
-                buffer = UnsafeRawBufferPointer(start: nil, count: 0)
-            case .inline(let inline):
-                let copy = UnsafeMutableRawBufferPointer.allocate(byteCount: inline.count, alignment: 1)
-                inline.withUnsafeBytes { copy.copyMemory(from: $0) }
-                buffer = UnsafeRawBufferPointer(copy)
-            case .slice(let slice):
-                buffer = slice.withUnsafeBytes { $0 }
-            case .large(let slice):
-                buffer = slice.withUnsafeBytes { $0 }
-            }
-            let span = RawSpan(_unsafeBytes: buffer)
-            return _overrideLifetime(span, borrowing: self)
+            _representation.bytes
         }
     }
 
-    // cerise: the data's bytes as a mutable span (iOS 26), viewed in place
-    // for as long as the data is exclusively accessed.
-    @available(iOS 26.0, *)
+    @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+    @_alwaysEmitIntoClient
+    public var span: Span<UInt8> {
+        @_lifetime(borrow self)
+        borrowing get {
+            let span = unsafe bytes._unsafeView(as: UInt8.self)
+            return unsafe _overrideLifetime(span, borrowing: self)
+        }
+    }
+
+    @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+    @_alwaysEmitIntoClient
     public var mutableBytes: MutableRawSpan {
         @_lifetime(&self)
         mutating get {
-            let buffer = withUnsafeMutableBytes { $0 }
-            let span = MutableRawSpan(_unsafeBytes: buffer)
-            return _overrideLifetime(span, mutating: &self)
+            _representation.mutableBytes
+        }
+    }
+
+    @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+    @_alwaysEmitIntoClient
+    public var mutableSpan: MutableSpan<UInt8> {
+        @_lifetime(&self)
+        mutating get {
+            // We need a better way to compose this accessor in terms of the other one.
+            // See https://github.com/swiftlang/swift/issues/81218
+            var bytes = unsafe _overrideLifetime(mutableBytes, copying: ())
+            let span = unsafe bytes._unsafeMutableView(as: UInt8.self)
+            return unsafe _overrideLifetime(span, mutating: &self)
         }
     }
     
@@ -2843,4 +2853,74 @@ extension NSData.WritingOptions {
   /// Writes to a temporary file first, then moves it into place: the same
   /// option as `atomic`.
   public static var atomicWrite: NSData.WritingOptions { .atomic }
+}
+
+// The halves of Data's span accessors that read its representation. From
+// swift-foundation's Data+LegacyRepresentation.swift (swift-6.4.3-RELEASE,
+// Apache License 2.0 with Runtime Library Exception), the representation
+// iOS's Foundation uses, which is this file's.
+extension Data._Representation {
+    @_alwaysEmitIntoClient
+    @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+    var bytes: RawSpan {
+        @_lifetime(borrow self)
+        borrowing get {
+            let buffer: UnsafeRawBufferPointer
+            switch self {
+            case .empty:
+                buffer = UnsafeRawBufferPointer(start: nil, count: 0)
+            case .inline(let inline):
+                buffer = unsafe UnsafeRawBufferPointer(
+                    start: UnsafeRawPointer(Builtin.addressOfBorrow(self)),
+                    count: inline.count
+                )
+            case .large(let slice):
+                buffer = unsafe UnsafeRawBufferPointer(
+                    start: slice.storage.mutableBytes?.advanced(by: slice.startIndex), count: slice.count
+                )
+            case .slice(let slice):
+                buffer = unsafe UnsafeRawBufferPointer(
+                    start: slice.storage.mutableBytes?.advanced(by: slice.startIndex), count: slice.count
+                )
+            }
+            let span = unsafe RawSpan(_unsafeBytes: buffer)
+            return unsafe _overrideLifetime(span, borrowing: self)
+        }
+    }
+
+    @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+    @_alwaysEmitIntoClient
+    var mutableBytes: MutableRawSpan {
+        @_lifetime(&self)
+        mutating get {
+            let buffer: UnsafeMutableRawBufferPointer
+            switch self {
+            case .empty:
+                buffer = UnsafeMutableRawBufferPointer(start: nil, count: 0)
+            case .inline(let inline):
+                buffer = unsafe UnsafeMutableRawBufferPointer(
+                  start: UnsafeMutableRawPointer(Builtin.addressOfBorrow(self)),
+                  count: inline.count
+                )
+            case .large(var slice):
+                // Clear _representation during the unique check to avoid double counting the reference, and assign the mutated slice back to _representation afterwards
+                self = .empty
+                slice.ensureUniqueReference()
+                self = .large(slice)
+                buffer = unsafe UnsafeMutableRawBufferPointer(
+                  start: slice.storage.mutableBytes?.advanced(by: slice.startIndex), count: slice.count
+                )
+            case .slice(var slice):
+                // Clear _representation during the unique check to avoid double counting the reference, and assign the mutated slice back to _representation afterwards
+                self = .empty
+                slice.ensureUniqueReference()
+                self = .slice(slice)
+                buffer = unsafe UnsafeMutableRawBufferPointer(
+                  start: slice.storage.mutableBytes?.advanced(by: slice.startIndex), count: slice.count
+                )
+            }
+            let span = unsafe MutableRawSpan(_unsafeBytes: buffer)
+            return unsafe _overrideLifetime(span, mutating: &self)
+        }
+    }
 }

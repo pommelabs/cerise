@@ -929,6 +929,8 @@ Enumerators:
   SwiftName: yearForWeekOfYear
 - Name: NSCalendarUnitNanosecond
   SwiftName: nanosecond
+- Name: NSCalendarUnitDayOfYear
+  SwiftName: dayOfYear
 - Name: NSCalendarUnitCalendar
   SwiftName: calendar
 - Name: NSCalendarUnitTimeZone

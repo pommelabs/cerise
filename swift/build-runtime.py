@@ -315,7 +315,7 @@ class Build:
                 if fw[0] in EARLY_FRAMEWORKS.get(module, ()):
                     self.framework(*fw)
             step(f"{module} overlay")
-            files = sorted((ROOT / "swift/overlays" / module).glob("*.swift"))
+            files = sorted((ROOT / "swift/overlays" / module).rglob("*.swift"))
             extra = ["-Xfrontend", "-disable-objc-attr-requires-foundation-module"] \
                 if module == "ObjectiveC" else []
             extra += sdk_build.OVERLAY_FLAGS.get(module, [])

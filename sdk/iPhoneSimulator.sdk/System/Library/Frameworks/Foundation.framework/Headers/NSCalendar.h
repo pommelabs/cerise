@@ -37,6 +37,7 @@ typedef NS_OPTIONS(NSUInteger, NSCalendarUnit) {
     NSCalendarUnitWeekOfYear = 0x2000,
     NSCalendarUnitYearForWeekOfYear = 0x4000,
     NSCalendarUnitNanosecond = 0x8000,
+    NSCalendarUnitDayOfYear API_AVAILABLE(ios(18.0)) = (1UL << 16),
     NSCalendarUnitCalendar = 0x100000,
     NSCalendarUnitTimeZone = 0x200000,
     // The pre-iOS 8 names, still accepted.
@@ -165,6 +166,7 @@ NS_ENUM(NSInteger) {
 @property NSInteger weekOfMonth;
 @property NSInteger weekOfYear;
 @property NSInteger yearForWeekOfYear;
+@property NSInteger dayOfYear API_AVAILABLE(ios(18.0));
 @property (getter=isLeapMonth) BOOL leapMonth;
 @property (nullable, readonly, copy) NSDate *date;
 - (void)setValue:(NSInteger)value forComponent:(NSCalendarUnit)unit;

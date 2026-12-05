@@ -186,6 +186,15 @@ public struct DateComponents : ReferenceConvertible, Hashable, Equatable, _Mutab
         get { return _handle.map { _getter($0.yearForWeekOfYear) } }
         set { _applyMutation { $0.yearForWeekOfYear = DateComponents._setter(newValue) } }
     }
+
+    // cerise: iOS 18's day of the year, which swift-foundation's ISO 8601
+    // format styles use.
+    /// A day of the year.
+    @available(macOS 15, iOS 18, tvOS 18, watchOS 11, *)
+    public var dayOfYear: Int? {
+        get { return _handle.map { _getter($0.dayOfYear) } }
+        set { _applyMutation { $0.dayOfYear = DateComponents._setter(newValue) } }
+    }
     
     /// Set to true if these components represent a leap month.
     public var isLeapMonth: Bool? {

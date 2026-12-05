@@ -80,6 +80,16 @@ in, so people who build apps never need to run it.
   shims do the same work with public API. `Locale`'s `calendar` waits for
   `Calendar`.
 
+  Newer Foundation API comes from swift-foundation
+  (github.com/swiftlang/swift-foundation, Apache License 2.0 with Runtime
+  Library Exception) at the pinned tag, which is what Apple has built iOS's
+  Foundation from since iOS 17. The format style protocols (`FormatStyle`,
+  `ParseStrategy`, `ParseableFormatStyle`, `Date.formatted(_:)`), the ISO
+  8601 styles (`Date.ISO8601FormatStyle`, `DateComponents.ISO8601FormatStyle`)
+  and `Data`'s spans (`bytes`, `span`, `mutableBytes`, `mutableSpan`) are its
+  code, in `swift/overlays/Foundation/swift-foundation/` (see the README
+  there). Prefer taking Foundation API from there over writing it.
+
   `CoreFoundation` has `CGFloat` (below) and the 5.2.5 overlay's `_CFObject`,
   which the importer conforms every CF type to, so CF types are `Hashable`.
   `CoreMedia` is the 5.2.5 overlay's `CMTime` arithmetic and comparisons.

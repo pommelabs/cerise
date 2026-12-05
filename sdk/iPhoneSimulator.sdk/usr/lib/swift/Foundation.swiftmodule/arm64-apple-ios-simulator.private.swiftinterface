@@ -1,7 +1,8 @@
 // swift-interface-format-version: 1.0
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
-// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftFoundation -language-mode 5 -O -library-level api -enable-experimental-feature Lifetimes -module-name Foundation
+// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftFoundation -language-mode 5 -O -library-level api -enable-experimental-feature Lifetimes -enable-experimental-feature BuiltinModule -module-name Foundation -package-name Foundation
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Builtin
 @_exported import Combine
 import CoreFoundation
 import CoreGraphics
@@ -223,6 +224,8 @@ public struct Calendar : Swift::Hashable, Swift::Equatable, Foundation::Referenc
     case weekOfMonth
     case weekOfYear
     case yearForWeekOfYear
+    @available(macOS 15, iOS 18, tvOS 18, watchOS 11, *)
+    case dayOfYear
     case nanosecond
     case calendar
     case timeZone
@@ -1966,30 +1969,84 @@ final internal class __DataStorage {
     set
   }
   #if compiler(>=5.3) && $Lifetimes
-  @available(iOS 26.0, *)
-  public var bytes: Swift::RawSpan {
+  @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+  @_alwaysEmitIntoClient public var bytes: Swift::RawSpan {
     @_lifetime(borrow self)
-    borrowing get
+    borrowing get {
+            _representation.bytes
+        }
   }
   #else
-  @available(iOS 26.0, *)
-  public var bytes: Swift::RawSpan {
+  @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+  @_alwaysEmitIntoClient public var bytes: Swift::RawSpan {
     @lifetime(borrow self)
-    borrowing get
+    borrowing get {
+            _representation.bytes
+        }
+  }
+  #endif
+  #if compiler(>=5.3) && $Lifetimes
+  @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+  @_alwaysEmitIntoClient public var span: Swift::Span<Swift::UInt8> {
+    @_lifetime(borrow self)
+    borrowing get {
+            let span = bytes._unsafeView(as: UInt8.self)
+            return _overrideLifetime(span, borrowing: self)
+        }
+  }
+  #else
+  @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+  @_alwaysEmitIntoClient public var span: Swift::Span<Swift::UInt8> {
+    @lifetime(borrow self)
+    borrowing get {
+            let span = bytes._unsafeView(as: UInt8.self)
+            return _overrideLifetime(span, borrowing: self)
+        }
   }
   #endif
   #if compiler(>=5.3) && $LifetimeDependenceMutableAccessors && $InoutLifetimeDependence
   #if compiler(>=5.3) && $Lifetimes
-  @available(iOS 26.0, *)
-  public var mutableBytes: Swift::MutableRawSpan {
+  @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+  @_alwaysEmitIntoClient public var mutableBytes: Swift::MutableRawSpan {
     @_lifetime(&self)
-    mutating get
+    mutating get {
+            _representation.mutableBytes
+        }
   }
   #else
-  @available(iOS 26.0, *)
-  public var mutableBytes: Swift::MutableRawSpan {
+  @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+  @_alwaysEmitIntoClient public var mutableBytes: Swift::MutableRawSpan {
     @lifetime(&self)
-    mutating get
+    mutating get {
+            _representation.mutableBytes
+        }
+  }
+  #endif
+  #endif
+  #if compiler(>=5.3) && $LifetimeDependenceMutableAccessors && $InoutLifetimeDependence
+  #if compiler(>=5.3) && $Lifetimes
+  @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+  @_alwaysEmitIntoClient public var mutableSpan: Swift::MutableSpan<Swift::UInt8> {
+    @_lifetime(&self)
+    mutating get {
+             
+             
+            var bytes = _overrideLifetime(mutableBytes, copying: ())
+            let span = bytes._unsafeMutableView(as: UInt8.self)
+            return _overrideLifetime(span, mutating: &self)
+        }
+  }
+  #else
+  @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+  @_alwaysEmitIntoClient public var mutableSpan: Swift::MutableSpan<Swift::UInt8> {
+    @lifetime(&self)
+    mutating get {
+             
+             
+            var bytes = _overrideLifetime(mutableBytes, copying: ())
+            let span = bytes._unsafeMutableView(as: UInt8.self)
+            return _overrideLifetime(span, mutating: &self)
+        }
   }
   #endif
   #endif
@@ -2049,6 +2106,136 @@ extension Foundation::NSData.Foundation::WritingOptions {
   public static var atomicWrite: Foundation::NSData.Foundation::WritingOptions {
     get
   }
+}
+extension Foundation::Data.Foundation::_Representation {
+  #if compiler(>=5.3) && $Lifetimes
+  @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+  @_alwaysEmitIntoClient internal var bytes: Swift::RawSpan {
+    @_lifetime(borrow self)
+    borrowing get {
+            let buffer: UnsafeRawBufferPointer
+            switch self {
+            case .empty:
+                buffer = UnsafeRawBufferPointer(start: nil, count: 0)
+            case .inline(let inline):
+                buffer = UnsafeRawBufferPointer(
+                    start: UnsafeRawPointer(Builtin.addressOfBorrow(self)),
+                    count: inline.count
+                )
+            case .large(let slice):
+                buffer = UnsafeRawBufferPointer(
+                    start: slice.storage.mutableBytes?.advanced(by: slice.startIndex), count: slice.count
+                )
+            case .slice(let slice):
+                buffer = UnsafeRawBufferPointer(
+                    start: slice.storage.mutableBytes?.advanced(by: slice.startIndex), count: slice.count
+                )
+            }
+            let span = RawSpan(_unsafeBytes: buffer)
+            return _overrideLifetime(span, borrowing: self)
+        }
+  }
+  #else
+  @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+  @_alwaysEmitIntoClient internal var bytes: Swift::RawSpan {
+    @lifetime(borrow self)
+    borrowing get {
+            let buffer: UnsafeRawBufferPointer
+            switch self {
+            case .empty:
+                buffer = UnsafeRawBufferPointer(start: nil, count: 0)
+            case .inline(let inline):
+                buffer = UnsafeRawBufferPointer(
+                    start: UnsafeRawPointer(Builtin.addressOfBorrow(self)),
+                    count: inline.count
+                )
+            case .large(let slice):
+                buffer = UnsafeRawBufferPointer(
+                    start: slice.storage.mutableBytes?.advanced(by: slice.startIndex), count: slice.count
+                )
+            case .slice(let slice):
+                buffer = UnsafeRawBufferPointer(
+                    start: slice.storage.mutableBytes?.advanced(by: slice.startIndex), count: slice.count
+                )
+            }
+            let span = RawSpan(_unsafeBytes: buffer)
+            return _overrideLifetime(span, borrowing: self)
+        }
+  }
+  #endif
+  #if compiler(>=5.3) && $LifetimeDependenceMutableAccessors && $InoutLifetimeDependence
+  #if compiler(>=5.3) && $Lifetimes
+  @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+  @_alwaysEmitIntoClient internal var mutableBytes: Swift::MutableRawSpan {
+    @_lifetime(&self)
+    mutating get {
+            let buffer: UnsafeMutableRawBufferPointer
+            switch self {
+            case .empty:
+                buffer = UnsafeMutableRawBufferPointer(start: nil, count: 0)
+            case .inline(let inline):
+                buffer = UnsafeMutableRawBufferPointer(
+                  start: UnsafeMutableRawPointer(Builtin.addressOfBorrow(self)),
+                  count: inline.count
+                )
+            case .large(var slice):
+                 
+                self = .empty
+                slice.ensureUniqueReference()
+                self = .large(slice)
+                buffer = UnsafeMutableRawBufferPointer(
+                  start: slice.storage.mutableBytes?.advanced(by: slice.startIndex), count: slice.count
+                )
+            case .slice(var slice):
+                 
+                self = .empty
+                slice.ensureUniqueReference()
+                self = .slice(slice)
+                buffer = UnsafeMutableRawBufferPointer(
+                  start: slice.storage.mutableBytes?.advanced(by: slice.startIndex), count: slice.count
+                )
+            }
+            let span = MutableRawSpan(_unsafeBytes: buffer)
+            return _overrideLifetime(span, mutating: &self)
+        }
+  }
+  #else
+  @available(macOS 10.14.4, iOS 12.2, watchOS 5.2, tvOS 12.2, *)
+  @_alwaysEmitIntoClient internal var mutableBytes: Swift::MutableRawSpan {
+    @lifetime(&self)
+    mutating get {
+            let buffer: UnsafeMutableRawBufferPointer
+            switch self {
+            case .empty:
+                buffer = UnsafeMutableRawBufferPointer(start: nil, count: 0)
+            case .inline(let inline):
+                buffer = UnsafeMutableRawBufferPointer(
+                  start: UnsafeMutableRawPointer(Builtin.addressOfBorrow(self)),
+                  count: inline.count
+                )
+            case .large(var slice):
+                 
+                self = .empty
+                slice.ensureUniqueReference()
+                self = .large(slice)
+                buffer = UnsafeMutableRawBufferPointer(
+                  start: slice.storage.mutableBytes?.advanced(by: slice.startIndex), count: slice.count
+                )
+            case .slice(var slice):
+                 
+                self = .empty
+                slice.ensureUniqueReference()
+                self = .slice(slice)
+                buffer = UnsafeMutableRawBufferPointer(
+                  start: slice.storage.mutableBytes?.advanced(by: slice.startIndex), count: slice.count
+                )
+            }
+            let span = MutableRawSpan(_unsafeBytes: buffer)
+            return _overrideLifetime(span, mutating: &self)
+        }
+  }
+  #endif
+  #endif
 }
 public protocol DataProtocol : Swift::RandomAccessCollection where Self.Element == Swift::UInt8, Self.SubSequence : Foundation::DataProtocol {
   associatedtype Regions : Swift::BidirectionalCollection where Self.Regions.Element : Foundation::ContiguousBytes, Self.Regions.Element : Foundation::DataProtocol, Self.Regions.Element.SubSequence : Foundation::ContiguousBytes
@@ -2231,6 +2418,11 @@ public struct DateComponents : Foundation::ReferenceConvertible, Swift::Hashable
     set
   }
   public var yearForWeekOfYear: Swift::Int? {
+    get
+    set
+  }
+  @available(macOS 15, iOS 18, tvOS 18, watchOS 11, *)
+  public var dayOfYear: Swift::Int? {
     get
     set
   }
@@ -2544,99 +2736,6 @@ extension Foundation::FileHandle {
   public func offset() throws -> Swift::UInt64
   @discardableResult
   public func seekToEnd() throws -> Swift::UInt64
-}
-@available(iOS 15.0, *)
-public protocol FormatStyle<FormatInput, FormatOutput> : Swift::Decodable, Swift::Encodable, Swift::Hashable {
-  associatedtype FormatInput
-  associatedtype FormatOutput
-  func format(_ value: Self.FormatInput) -> Self.FormatOutput
-  func locale(_ locale: Foundation::Locale) -> Self
-}
-@available(iOS 15.0, *)
-extension Foundation::FormatStyle {
-  public func locale(_ locale: Foundation::Locale) -> Self
-}
-@available(iOS 15.0, *)
-public protocol ParseStrategy<ParseInput, ParseOutput> : Swift::Decodable, Swift::Encodable, Swift::Hashable {
-  associatedtype ParseInput
-  associatedtype ParseOutput
-  func parse(_ value: Self.ParseInput) throws -> Self.ParseOutput
-}
-@available(iOS 15.0, *)
-public protocol ParseableFormatStyle : Foundation::FormatStyle {
-  associatedtype Strategy : Foundation::ParseStrategy where Self.FormatInput == Self.Strategy.ParseOutput, Self.FormatOutput == Self.Strategy.ParseInput
-  var parseStrategy: Self.Strategy { get }
-}
-@available(iOS 15.0, *)
-extension Foundation::Date {
-  public func formatted<F>(_ format: F) -> F.FormatOutput where F : Foundation::FormatStyle, F.FormatInput == Foundation::Date
-  public init<T>(_ value: T.ParseInput, strategy: T) throws where T : Foundation::ParseStrategy, T.ParseOutput == Foundation::Date
-  public struct ISO8601FormatStyle : Foundation::ParseableFormatStyle, Foundation::ParseStrategy, Swift::Sendable {
-    public typealias FormatInput = Foundation::Date
-    public typealias FormatOutput = Swift::String
-    public typealias ParseInput = Swift::String
-    public typealias ParseOutput = Foundation::Date
-    public var includingFractionalSeconds: Swift::Bool
-    public var timeZone: Foundation::TimeZone
-    public enum TimeSeparator : Swift::String, Swift::Codable, Swift::Hashable, Swift::Sendable {
-      case colon, omitted
-      public init?(rawValue: Swift::String)
-      @available(iOS 15.0, *)
-      public typealias RawValue = Swift::String
-      public var rawValue: Swift::String {
-        get
-      }
-    }
-    public enum DateSeparator : Swift::String, Swift::Codable, Swift::Hashable, Swift::Sendable {
-      case dash, omitted
-      public init?(rawValue: Swift::String)
-      @available(iOS 15.0, *)
-      public typealias RawValue = Swift::String
-      public var rawValue: Swift::String {
-        get
-      }
-    }
-    public enum DateTimeSeparator : Swift::String, Swift::Codable, Swift::Hashable, Swift::Sendable {
-      case standard, space
-      public init?(rawValue: Swift::String)
-      @available(iOS 15.0, *)
-      public typealias RawValue = Swift::String
-      public var rawValue: Swift::String {
-        get
-      }
-    }
-    public var dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator
-    public var dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator
-    public var timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator
-    public init(dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator = .dash, dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator = .standard, timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator = .colon, timeZoneSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator = .omitted, includingFractionalSeconds: Swift::Bool = false, timeZone: Foundation::TimeZone = TimeZone(secondsFromGMT: 0)!)
-    public func format(_ value: Foundation::Date) -> Swift::String
-    public func parse(_ value: Swift::String) throws -> Foundation::Date
-    public var parseStrategy: Foundation::Date.Foundation::ISO8601FormatStyle {
-      get
-    }
-    public func time(includingFractionalSeconds: Swift::Bool) -> Foundation::Date.Foundation::ISO8601FormatStyle
-    public static func == (a: Foundation::Date.Foundation::ISO8601FormatStyle, b: Foundation::Date.Foundation::ISO8601FormatStyle) -> Swift::Bool
-    @available(iOS 15.0, *)
-    public typealias Strategy = Foundation::Date.Foundation::ISO8601FormatStyle
-    public func encode(to encoder: any Swift::Encoder) throws
-    public func hash(into hasher: inout Swift::Hasher)
-    public var hashValue: Swift::Int {
-      get
-    }
-    public init(from decoder: any Swift::Decoder) throws
-  }
-}
-@available(iOS 15.0, *)
-extension Foundation::FormatStyle where Self == Foundation::Date.Foundation::ISO8601FormatStyle {
-  public static var iso8601: Foundation::Date.Foundation::ISO8601FormatStyle {
-    get
-  }
-}
-@available(iOS 15.0, *)
-extension Foundation::ParseStrategy where Self == Foundation::Date.Foundation::ISO8601FormatStyle {
-  public static var iso8601: Foundation::Date.Foundation::ISO8601FormatStyle {
-    get
-  }
 }
 public struct IndexPath : Foundation::ReferenceConvertible, Swift::Equatable, Swift::Hashable, Swift::MutableCollection, Swift::RandomAccessCollection, Swift::Comparable, Swift::ExpressibleByArrayLiteral {
   public typealias ReferenceType = Foundation::NSIndexPath
@@ -7238,6 +7337,299 @@ extension Foundation::UUID : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
 }
+@available(macOS 12, iOS 15, tvOS 15, watchOS 8, *)
+extension Foundation::Date {
+  public static var now: Foundation::Date {
+    get
+  }
+}
+@available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+extension Foundation::TimeZone {
+  public static var gmt: Foundation::TimeZone {
+    get
+  }
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date {
+  public func formatted<F>(_ format: F) -> F.FormatOutput where F : Foundation::FormatStyle, F.FormatInput == Foundation::Date
+  public init<T>(_ value: T.ParseInput, strategy: T) throws where T : Foundation::ParseStrategy, T.ParseOutput == Foundation::Date
+  @_disfavoredOverload public init<T, Value>(_ value: Value, strategy: T) throws where T : Foundation::ParseStrategy, Value : Swift::StringProtocol, T.ParseInput == Swift::String, T.ParseOutput == Foundation::Date
+}
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension Foundation::DateComponents {
+  public func formatted<F>(_ format: F) -> F.FormatOutput where F : Foundation::FormatStyle, F.FormatInput == Foundation::DateComponents
+  public init<T>(_ value: T.ParseInput, strategy: T) throws where T : Foundation::ParseStrategy, T.ParseOutput == Foundation::DateComponents
+  @_disfavoredOverload public init<T, Value>(_ value: Value, strategy: T) throws where T : Foundation::ParseStrategy, Value : Swift::StringProtocol, T.ParseInput == Swift::String, T.ParseOutput == Foundation::DateComponents
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date {
+  public func ISO8601Format(_ style: Foundation::Date.Foundation::ISO8601FormatStyle = .init()) -> Swift::String
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date {
+  public struct ISO8601FormatStyle : Swift::Sendable {
+    public enum TimeZoneSeparator : Swift::String, Swift::Codable, Swift::Sendable {
+      case colon
+      case omitted
+      public init?(rawValue: Swift::String)
+      @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+      public typealias RawValue = Swift::String
+      public var rawValue: Swift::String {
+        get
+      }
+    }
+    public enum DateSeparator : Swift::String, Swift::Codable, Swift::Sendable {
+      case dash
+      case omitted
+      public init?(rawValue: Swift::String)
+      @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+      public typealias RawValue = Swift::String
+      public var rawValue: Swift::String {
+        get
+      }
+    }
+    public enum TimeSeparator : Swift::String, Swift::Codable, Swift::Sendable {
+      case colon
+      case omitted
+      public init?(rawValue: Swift::String)
+      @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+      public typealias RawValue = Swift::String
+      public var rawValue: Swift::String {
+        get
+      }
+    }
+    public enum DateTimeSeparator : Swift::String, Swift::Codable, Swift::Sendable {
+      case space
+      case standard
+      public init?(rawValue: Swift::String)
+      @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+      public typealias RawValue = Swift::String
+      public var rawValue: Swift::String {
+        get
+      }
+    }
+    public var timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator {
+      get
+    }
+    public var includingFractionalSeconds: Swift::Bool {
+      get
+    }
+    public var timeZoneSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeZoneSeparator {
+      get
+    }
+    public var dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator {
+      get
+    }
+    public var dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator {
+      get
+    }
+    public var timeZone: Foundation::TimeZone {
+      get
+      set
+    }
+    public init(from decoder: any Swift::Decoder) throws
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public static func == (lhs: Foundation::Date.Foundation::ISO8601FormatStyle, rhs: Foundation::Date.Foundation::ISO8601FormatStyle) -> Swift::Bool
+    @_disfavoredOverload public init(dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator = .dash, dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator = .standard, timeZone: Foundation::TimeZone = TimeZone(secondsFromGMT: 0)!)
+    public init(dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator = .dash, dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator = .standard, timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator = .colon, timeZoneSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeZoneSeparator = .omitted, includingFractionalSeconds: Swift::Bool = false, timeZone: Foundation::TimeZone = TimeZone(secondsFromGMT: 0)!)
+  }
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle {
+  public func year() -> Foundation::Date.Foundation::ISO8601FormatStyle
+  public func weekOfYear() -> Foundation::Date.Foundation::ISO8601FormatStyle
+  public func month() -> Foundation::Date.Foundation::ISO8601FormatStyle
+  public func day() -> Foundation::Date.Foundation::ISO8601FormatStyle
+  public func time(includingFractionalSeconds: Swift::Bool) -> Foundation::Date.Foundation::ISO8601FormatStyle
+  public func timeZone(separator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeZoneSeparator) -> Foundation::Date.Foundation::ISO8601FormatStyle
+  public func dateSeparator(_ separator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator) -> Foundation::Date.Foundation::ISO8601FormatStyle
+  public func dateTimeSeparator(_ separator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator) -> Foundation::Date.Foundation::ISO8601FormatStyle
+  public func timeSeparator(_ separator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator) -> Foundation::Date.Foundation::ISO8601FormatStyle
+  public func timeZoneSeparator(_ separator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeZoneSeparator) -> Foundation::Date.Foundation::ISO8601FormatStyle
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle : Foundation::FormatStyle {
+  public func format(_ value: Foundation::Date) -> Swift::String
+  @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+  public typealias FormatInput = Foundation::Date
+  @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+  public typealias FormatOutput = Swift::String
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::FormatStyle where Self == Foundation::Date.Foundation::ISO8601FormatStyle {
+  public static var iso8601: Foundation::Date.Foundation::ISO8601FormatStyle {
+    get
+  }
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::ParseableFormatStyle where Self == Foundation::Date.Foundation::ISO8601FormatStyle {
+  public static var iso8601: Foundation::Date.Foundation::ISO8601FormatStyle {
+    get
+  }
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::ParseStrategy where Self == Foundation::Date.Foundation::ISO8601FormatStyle {
+  @_disfavoredOverload public static var iso8601: Foundation::Date.Foundation::ISO8601FormatStyle {
+    get
+  }
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle : Foundation::ParseStrategy {
+  public func parse(_ value: Swift::String) throws -> Foundation::Date
+  @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+  public typealias ParseInput = Swift::String
+  @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+  public typealias ParseOutput = Foundation::Date
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle : Foundation::ParseableFormatStyle {
+  public var parseStrategy: Foundation::Date.Foundation::ISO8601FormatStyle {
+    get
+  }
+  @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+  public typealias Strategy = Foundation::Date.Foundation::ISO8601FormatStyle
+}
+@available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle : _StringProcessing::CustomConsumingRegexComponent {
+  public typealias RegexOutput = Foundation::Date
+  public func consuming(_ input: Swift::String, startingAt index: Swift::String.Swift::Index, in bounds: Swift::Range<Swift::String.Swift::Index>) throws -> (upperBound: Swift::String.Swift::Index, output: Foundation::Date)?
+}
+@available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+extension _StringProcessing::RegexComponent where Self == Foundation::Date.Foundation::ISO8601FormatStyle {
+  @_disfavoredOverload public static var iso8601: Foundation::Date.Foundation::ISO8601FormatStyle {
+    get
+  }
+  public static func iso8601WithTimeZone(includingFractionalSeconds: Swift::Bool = false, dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator = .dash, dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator = .standard, timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator = .colon, timeZoneSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeZoneSeparator = .omitted) -> Self
+  public static func iso8601(timeZone: Foundation::TimeZone, includingFractionalSeconds: Swift::Bool = false, dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator = .dash, dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator = .standard, timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator = .colon) -> Self
+  public static func iso8601Date(timeZone: Foundation::TimeZone, dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator = .dash) -> Self
+}
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension Foundation::DateComponents {
+  public struct ISO8601FormatStyle : Swift::Hashable, Swift::Sendable, Swift::Codable {
+    public var timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator {
+      get
+    }
+    public var includingFractionalSeconds: Swift::Bool {
+      get
+    }
+    public var timeZoneSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeZoneSeparator {
+      get
+    }
+    public var dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator {
+      get
+    }
+    public var dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator {
+      get
+    }
+    public init(from decoder: any Swift::Decoder) throws
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public static func == (lhs: Foundation::DateComponents.Foundation::ISO8601FormatStyle, rhs: Foundation::DateComponents.Foundation::ISO8601FormatStyle) -> Swift::Bool
+    public var timeZone: Foundation::TimeZone {
+      get
+      set
+    }
+    public init(dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator = .dash, dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator = .standard, timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator = .colon, timeZoneSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeZoneSeparator = .omitted, includingFractionalSeconds: Swift::Bool = false, timeZone: Foundation::TimeZone = TimeZone(secondsFromGMT: 0)!)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+}
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension Foundation::DateComponents.Foundation::ISO8601FormatStyle {
+  public func year() -> Foundation::DateComponents.Foundation::ISO8601FormatStyle
+  public func weekOfYear() -> Foundation::DateComponents.Foundation::ISO8601FormatStyle
+  public func month() -> Foundation::DateComponents.Foundation::ISO8601FormatStyle
+  public func day() -> Foundation::DateComponents.Foundation::ISO8601FormatStyle
+  public func time(includingFractionalSeconds: Swift::Bool) -> Foundation::DateComponents.Foundation::ISO8601FormatStyle
+  public func timeZone(separator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeZoneSeparator) -> Foundation::DateComponents.Foundation::ISO8601FormatStyle
+  public func dateSeparator(_ separator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator) -> Foundation::DateComponents.Foundation::ISO8601FormatStyle
+  public func dateTimeSeparator(_ separator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator) -> Foundation::DateComponents.Foundation::ISO8601FormatStyle
+  public func timeSeparator(_ separator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator) -> Foundation::DateComponents.Foundation::ISO8601FormatStyle
+  public func timeZoneSeparator(_ separator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeZoneSeparator) -> Foundation::DateComponents.Foundation::ISO8601FormatStyle
+}
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension Foundation::DateComponents.Foundation::ISO8601FormatStyle : Foundation::FormatStyle {
+  public func format(_ value: Foundation::DateComponents) -> Swift::String
+  @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+  public typealias FormatInput = Foundation::DateComponents
+  @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+  public typealias FormatOutput = Swift::String
+}
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension Foundation::FormatStyle where Self == Foundation::DateComponents.Foundation::ISO8601FormatStyle {
+  public static var iso8601: Foundation::DateComponents.Foundation::ISO8601FormatStyle {
+    get
+  }
+}
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension Foundation::ParseableFormatStyle where Self == Foundation::DateComponents.Foundation::ISO8601FormatStyle {
+  public static var iso8601: Foundation::DateComponents.Foundation::ISO8601FormatStyle {
+    get
+  }
+}
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension Foundation::ParseStrategy where Self == Foundation::DateComponents.Foundation::ISO8601FormatStyle {
+  @_disfavoredOverload public static var iso8601: Foundation::DateComponents.Foundation::ISO8601FormatStyle {
+    get
+  }
+}
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension Foundation::DateComponents.Foundation::ISO8601FormatStyle : Foundation::ParseStrategy {
+  public func parse(_ value: Swift::String) throws -> Foundation::DateComponents
+  @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+  public typealias ParseInput = Swift::String
+  @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+  public typealias ParseOutput = Foundation::DateComponents
+}
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension Foundation::DateComponents.Foundation::ISO8601FormatStyle : Foundation::ParseableFormatStyle {
+  public var parseStrategy: Foundation::DateComponents.Foundation::ISO8601FormatStyle {
+    get
+  }
+  @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+  public typealias Strategy = Foundation::DateComponents.Foundation::ISO8601FormatStyle
+}
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension Foundation::DateComponents.Foundation::ISO8601FormatStyle : _StringProcessing::CustomConsumingRegexComponent {
+  public typealias RegexOutput = Foundation::DateComponents
+  public func consuming(_ input: Swift::String, startingAt index: Swift::String.Swift::Index, in bounds: Swift::Range<Swift::String.Swift::Index>) throws -> (upperBound: Swift::String.Swift::Index, output: Foundation::DateComponents)?
+}
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension _StringProcessing::RegexComponent where Self == Foundation::DateComponents.Foundation::ISO8601FormatStyle {
+  @_disfavoredOverload public static var iso8601Components: Foundation::DateComponents.Foundation::ISO8601FormatStyle {
+    get
+  }
+  public static func iso8601ComponentsWithTimeZone(includingFractionalSeconds: Swift::Bool = false, dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator = .dash, dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator = .standard, timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator = .colon, timeZoneSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeZoneSeparator = .omitted) -> Self
+  public static func iso8601Components(timeZone: Foundation::TimeZone, includingFractionalSeconds: Swift::Bool = false, dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator = .dash, dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator = .standard, timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator = .colon) -> Self
+  public static func iso8601DateComponents(timeZone: Foundation::TimeZone, dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator = .dash) -> Self
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+public protocol FormatStyle<FormatInput, FormatOutput> : Swift::Decodable, Swift::Encodable, Swift::Hashable {
+  associatedtype FormatInput
+  associatedtype FormatOutput
+  func format(_ value: Self.FormatInput) -> Self.FormatOutput
+  func locale(_ locale: Foundation::Locale) -> Self
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::FormatStyle {
+  public func locale(_ locale: Foundation::Locale) -> Self
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+public protocol ParseStrategy : Swift::Decodable, Swift::Encodable, Swift::Hashable {
+  associatedtype ParseInput
+  associatedtype ParseOutput
+  func parse(_ value: Self.ParseInput) throws -> Self.ParseOutput
+}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+public protocol ParseableFormatStyle : Foundation::FormatStyle {
+  associatedtype Strategy : Foundation::ParseStrategy where Self.FormatInput == Self.Strategy.ParseOutput, Self.FormatOutput == Self.Strategy.ParseInput
+  var parseStrategy: Self.Strategy { get }
+}
 extension Foundation::Calendar.Foundation::Identifier : Swift::Equatable {}
 extension Foundation::Calendar.Foundation::Identifier : Swift::Hashable {}
 extension Foundation::Calendar.Foundation::Component : Swift::Equatable {}
@@ -7250,12 +7642,6 @@ extension Foundation::Calendar.Foundation::MatchingPolicy : Swift::Equatable {}
 extension Foundation::Calendar.Foundation::MatchingPolicy : Swift::Hashable {}
 extension Foundation::Data.Foundation::InlineData : Swift::Sendable {}
 extension Foundation::Data.Foundation::InlineData : Swift::BitwiseCopyable {}
-@available(iOS 15.0, *)
-extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator : Swift::RawRepresentable {}
-@available(iOS 15.0, *)
-extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator : Swift::RawRepresentable {}
-@available(iOS 15.0, *)
-extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator : Swift::RawRepresentable {}
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
 extension Foundation::URLError.Foundation::BackgroundTaskCancelledReason : Swift::Equatable {}
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
@@ -7276,3 +7662,27 @@ extension Foundation::Scanner.Foundation::NumberRepresentation : Swift::Hashable
 extension Foundation::URL.Foundation::DirectoryHint : Swift::Equatable {}
 @available(iOS 16.0, *)
 extension Foundation::URL.Foundation::DirectoryHint : Swift::Hashable {}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeZoneSeparator : Swift::Equatable {}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeZoneSeparator : Swift::Hashable {}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeZoneSeparator : Swift::RawRepresentable {}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator : Swift::Equatable {}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator : Swift::Hashable {}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator : Swift::RawRepresentable {}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator : Swift::Equatable {}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator : Swift::Hashable {}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator : Swift::RawRepresentable {}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator : Swift::Equatable {}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator : Swift::Hashable {}
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator : Swift::RawRepresentable {}
