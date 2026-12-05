@@ -880,6 +880,23 @@ pub(crate) fn setup(nsobject: Class) {
         &["URL", "MIMEType", "textEncodingName", "suggestedFilename"],
     );
     props::scalars(response, &[("expectedContentLength", -1i64 as u64)]);
+    im(
+        response,
+        "initWithURL:MIMEType:expectedContentLength:textEncodingName:",
+        |m| {
+            let (obj, url, mime, length, encoding) = (m.x(0), m.x(2), m.x(3), m.x(4), m.x(5));
+            props::set_object(m, obj, "URL", url)?;
+            for (key, v) in [("MIMEType", mime), ("textEncodingName", encoding)] {
+                if v != 0 {
+                    let copy = objc::send(m, v, "copy", &[])?;
+                    props::set_object(m, obj, key, copy)?;
+                    objc::release(m, copy)?;
+                }
+            }
+            props::set_raw(obj, "expectedContentLength", length);
+            ret(m, obj)
+        },
+    );
     props::objects(http_response, &["allHeaderFields"]);
     props::scalars(http_response, &[("statusCode", 200)]);
     im(

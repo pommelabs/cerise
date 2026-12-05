@@ -158,8 +158,15 @@ impl WebPage for FakePage {
         self.play_load(id, base_url.unwrap_or("about:blank"));
         id
     }
-    fn load_data(&self, _: &[u8], _: &str, _: &str, _: Option<&str>) -> u64 {
-        self.id()
+    fn load_data(&self, data: &[u8], mime: &str, encoding: &str, base_url: Option<&str>) -> u64 {
+        log(format!(
+            "data {} {mime} {encoding} {}",
+            String::from_utf8_lossy(data),
+            base_url.unwrap_or("-")
+        ));
+        let id = self.id();
+        self.play_load(id, base_url.unwrap_or("about:blank"));
+        id
     }
     fn reload(&self) -> u64 {
         self.id()
@@ -379,6 +386,61 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     )?;
     objc::send(m, failing, "loadRequest:", &[req])?;
     objc::send(m, root, "addSubview:", &[failing])?;
+
+    // A third whose page comes from the app's handler for `app:` URLs.
+    let config = objc::send(m, class("WKWebViewConfiguration"), "new", &[])?;
+    let schemes = objc::send(m, class("SchemeHandler"), "new", &[])?;
+    objc::send(
+        m,
+        config,
+        "setURLSchemeHandler:forURLScheme:",
+        &[schemes, foundation::string("app")],
+    )?;
+    let own = objc::send(m, class("WKWebView"), "alloc", &[])?;
+    let own = objc::send_f(
+        m,
+        own,
+        "initWithFrame:configuration:",
+        &[config],
+        &[0.0, 0.0, 10.0, 10.0],
+    )?;
+    let req = objc::send(
+        m,
+        class("NSURLRequest"),
+        "requestWithURL:",
+        &[foundation::url::url("app://local/home")],
+    )?;
+    let nav = objc::send(m, own, "loadRequest:", &[req])?;
+    assert_ne!(nav, 0, "a handled load returns a WKNavigation");
+    objc::send(m, root, "addSubview:", &[own])?;
+    Ok(())
+}
+
+/// `webView:startURLSchemeTask:`: answers with a small page.
+fn start_scheme_task(m: &mut dyn Machine) -> Result<()> {
+    let task = m.x(3);
+    let request = objc::send(m, task, "request", &[])?;
+    let url = objc::send(m, request, "URL", &[])?;
+    let response = objc::send(m, class("NSURLResponse"), "alloc", &[])?;
+    let response = objc::send(
+        m,
+        response,
+        "initWithURL:MIMEType:expectedContentLength:textEncodingName:",
+        &[
+            url,
+            foundation::string("text/html"),
+            u64::MAX,
+            foundation::string("utf-8"),
+        ],
+    )?;
+    objc::send(m, task, "didReceiveResponse:", &[response])?;
+    for part in ["<p>", "app</p>"] {
+        let data = foundation::data::data(part.as_bytes());
+        objc::send(m, task, "didReceiveData:", &[data])?;
+    }
+    objc::send(m, task, "didFinish", &[])?;
+    // Answers after the task finished are ignored.
+    objc::send(m, task, "didFinish", &[])?;
     Ok(())
 }
 
@@ -493,6 +555,9 @@ fn a_web_view_loads_draws_and_talks_to_the_app() {
         did_receive_message,
     );
 
+    let schemes = objc::define_class("SchemeHandler", objc::class_named("NSObject"), false);
+    objc::add_method(schemes, "webView:startURLSchemeTask:", start_scheme_task);
+
     let mut m = HostOnly::default();
     let name = foundation::string("AppDelegate");
     let result = call(&mut m, "_UIApplicationMain", &[0, 0, 0, name]);
@@ -515,6 +580,16 @@ fn a_web_view_loads_draws_and_talks_to_the_app() {
     assert!(has("message app hi"), "{log:?}");
     assert!(has("script 42 error false"), "{log:?}");
     assert!(has("didFail -1003"), "{log:?}");
+    assert!(
+        has("data <p>app</p> text/html utf-8 app://local/home"),
+        "{log:?}"
+    );
+    assert!(!log.iter().any(|l| l == "load app://local/home"), "{log:?}");
+    assert_eq!(
+        log.iter().filter(|l| l.starts_with("data ")).count(),
+        1,
+        "{log:?}"
+    );
     let commit = log.iter().position(|l| l == "didCommit").unwrap();
     let finish = log.iter().position(|l| l.starts_with("didFinish")).unwrap();
     assert!(commit < finish, "{log:?}");

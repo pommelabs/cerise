@@ -101,6 +101,7 @@ struct Classes {
     preferences: Class,
     content: Class,
     navigation: Class,
+    scheme_task: Class,
     frame_info: Class,
     message: Class,
 }
@@ -534,7 +535,142 @@ fn url_arg(obj: Id) -> Option<String> {
 fn load_request(m: &mut dyn Machine) -> Result<()> {
     let (obj, request) = (m.x(0), m.x(2));
     let url = request_url(m, request)?.unwrap_or_else(|| "about:blank".into());
+    let handler = scheme_handler(m, obj, &url)?;
+    if handler != 0 {
+        return start_scheme_task(m, obj, handler, request);
+    }
     navigate(m, obj, |p| p.load_url(&url))
+}
+
+// ---- WKWebView: custom URL schemes --------------------------------------------------
+
+/// The app's handler for `url`'s scheme, from the web view's
+/// configuration, or nil.
+fn scheme_handler(m: &mut dyn Machine, obj: Id, url: &str) -> Result<Id> {
+    let Some((scheme, _)) = url.split_once(':') else {
+        return Ok(0);
+    };
+    let scheme = scheme.to_lowercase();
+    if handles_scheme(&scheme) {
+        return Ok(0);
+    }
+    let config = objc::send(m, obj, "configuration", &[])?;
+    if config == 0 {
+        return Ok(0);
+    }
+    objc::send(
+        m,
+        config,
+        "urlSchemeHandlerForURLScheme:",
+        &[string(&scheme)],
+    )
+}
+
+/// Loads `request` through the app's `WKURLSchemeHandler`: the handler
+/// gets a `WKURLSchemeTask`, and what it answers with is loaded as the
+/// page, at the request's URL, once it finishes. Returns the navigation.
+fn start_scheme_task(m: &mut dyn Machine, obj: Id, handler: Id, request: Id) -> Result<()> {
+    let task = objc::create_instance(classes().scheme_task);
+    let copy = objc::send(m, request, "copy", &[])?;
+    props::set_object(m, task, "request", copy)?;
+    objc::release(m, copy)?;
+    // Unretained, as the task doesn't keep its web view alive.
+    props::set_raw(task, "_webView", obj);
+    let nav = objc::create_instance(classes().navigation);
+    props::set_object(m, task, "_navigation", nav)?;
+    let sel = "webView:startURLSchemeTask:";
+    if objc::responds_to(handler, objc::sel(sel)) {
+        objc::send(m, handler, sel, &[obj, task])?;
+    }
+    objc::release(m, task)?;
+    ret(m, objc::autorelease(nav))
+}
+
+/// `-[WKURLSchemeTask didFinish]`: loads the answer as the page.
+fn scheme_task_finish(m: &mut dyn Machine) -> Result<()> {
+    let task = m.x(0);
+    if props::get(task, "_done") != 0 {
+        return Ok(());
+    }
+    props::set_raw(task, "_done", 1);
+    let obj = props::get(task, "_webView");
+    let request = props::get(task, "request");
+    let url = request_url(m, request)?.unwrap_or_else(|| "about:blank".into());
+    let response = props::get(task, "_response");
+    let (mut mime, mut encoding) = ("text/html".to_string(), "UTF-8".to_string());
+    if response != 0 {
+        let t = objc::send(m, response, "MIMEType", &[])?;
+        if let Some(t) = string_value(t) {
+            mime = t;
+        }
+        let e = objc::send(m, response, "textEncodingName", &[])?;
+        if let Some(e) = string_value(e) {
+            encoding = e;
+        }
+    }
+    let data = props::get(task, "_data");
+    let bytes = if data == 0 {
+        Vec::new()
+    } else {
+        foundation::data::bytes(m, data)?
+    };
+    if obj == 0 {
+        return Ok(());
+    }
+    open(m, obj, 0)?;
+    let Some(w) = web_view(obj) else {
+        return Ok(());
+    };
+    let mut w = w.lock().unwrap();
+    let Some(page) = &w.page else {
+        return Ok(());
+    };
+    let id = page.load_data(&bytes, &mime, &encoding, Some(&url));
+    // The navigation the app got from `loadRequest:` is this one.
+    let nav = props::get(task, "_navigation");
+    objc::retain(nav);
+    w.navigations.insert(
+        id,
+        Navigation {
+            object: nav,
+            committed: false,
+        },
+    );
+    Ok(())
+}
+
+/// `-[WKURLSchemeTask didFailWithError:]`: the navigation fails as a
+/// provisional one does, with the handler's error.
+fn scheme_task_fail(m: &mut dyn Machine) -> Result<()> {
+    let (task, error) = (m.x(0), m.x(2));
+    if props::get(task, "_done") != 0 {
+        return Ok(());
+    }
+    props::set_raw(task, "_done", 1);
+    let obj = props::get(task, "_webView");
+    let d = if obj == 0 { 0 } else { delegate(obj) };
+    let sel = "webView:didFailProvisionalNavigation:withError:";
+    if d != 0 && objc::responds_to(d, objc::sel(sel)) {
+        let nav = props::get(task, "_navigation");
+        objc::send(m, d, sel, &[obj, nav, error])?;
+    }
+    Ok(())
+}
+
+/// `-[WKURLSchemeTask didReceiveData:]`: appends to the answer.
+fn scheme_task_data(m: &mut dyn Machine) -> Result<()> {
+    let (task, data) = (m.x(0), m.x(2));
+    if data == 0 {
+        return Ok(());
+    }
+    let mut all = props::get(task, "_data");
+    if all == 0 {
+        let cls = objc::class_named("NSMutableData").unwrap_or(0);
+        all = objc::send(m, cls, "data", &[])?;
+        props::set_object(m, task, "_data", all)?;
+    }
+    objc::send(m, all, "appendData:", &[data])?;
+    Ok(())
 }
 
 fn load_file_url(m: &mut dyn Machine) -> Result<()> {
@@ -756,6 +892,8 @@ fn deliver_one(m: &mut dyn Machine, obj: Id, w: &Arc<Mutex<WebView>>, e: WebEven
             can_go_forward,
             secure,
         } => {
+            // A page that never loaded has no URL, not an empty one.
+            let url = url.filter(|u| !u.is_empty());
             let new = PageState {
                 url,
                 title,
@@ -1150,6 +1288,20 @@ pub(crate) fn setup() {
 
     let navigation = define_class("WKNavigation", Some(nsobject), true);
 
+    // The `WKURLSchemeTask` a scheme handler answers.
+    let scheme_task = define_class("_CeriseURLSchemeTask", Some(nsobject), true);
+    props::objects(
+        scheme_task,
+        &["request", "_response", "_data", "_navigation"],
+    );
+    im(scheme_task, "didReceiveResponse:", |m| {
+        let (task, r) = (m.x(0), m.x(2));
+        props::set_object(m, task, "_response", r)
+    });
+    im(scheme_task, "didReceiveData:", scheme_task_data);
+    im(scheme_task, "didFinish", scheme_task_finish);
+    im(scheme_task, "didFailWithError:", scheme_task_fail);
+
     let frame_info = define_class("WKFrameInfo", Some(nsobject), true);
     props::objects(frame_info, &["request", "securityOrigin"]);
     props::scalars(frame_info, &[("mainFrame", 1), ("webView", 0)]);
@@ -1314,6 +1466,7 @@ pub(crate) fn setup() {
             preferences,
             content: content_class,
             navigation,
+            scheme_task,
             frame_info,
             message,
         }))
