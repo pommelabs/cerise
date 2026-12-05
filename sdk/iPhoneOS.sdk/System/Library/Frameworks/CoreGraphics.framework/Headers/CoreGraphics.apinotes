@@ -14,6 +14,8 @@ Functions:
   SwiftName: CGColor.init(colorSpace:components:)
 - Name: CGColorCreateCopy
   SwiftName: CGColor.copy(self:)
+- Name: CGColorCreateCopyByMatchingToColorSpace
+  SwiftName: CGColor.converted(to:intent:self:options:)
 - Name: CGColorCreateCopyWithAlpha
   SwiftName: CGColor.copy(self:alpha:)
 - Name: CGColorEqualToColor

@@ -33,9 +33,10 @@ extension WKWebView {
 
   /// Runs a script as the body of an async JavaScript function.
   public func callAsyncJavaScript(_ functionBody: String, arguments: [String: Any] = [:],
+                                  in frame: WKFrameInfo? = nil,
                                   contentWorld: WKContentWorld) async throws -> Any? {
     try await withCheckedThrowingContinuation { k in
-      __callAsyncJavaScript(functionBody, arguments: arguments, inFrame: nil, in: contentWorld) { value, error in
+      __callAsyncJavaScript(functionBody, arguments: arguments, inFrame: frame, in: contentWorld) { value, error in
         if let error { k.resume(throwing: error) } else { k.resume(returning: value) }
       }
     }

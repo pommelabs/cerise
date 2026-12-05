@@ -104,7 +104,11 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
   `NLLanguageRecognizer`, written in Swift as a small script and common-word
   heuristic rather than a trained model, Safari's `SSReadingList`, vImage's
   tent blur and matrix multiply, `CFSocket`, and Bonjour service
-  registration in CFNetwork (`CFNetService`)
+  registration in CFNetwork (`CFNetService`), and the Swift names and
+  overlays its UIKit code expects: notification names, key commands and
+  menu identifiers, reserved regions and vertical bars, table view drag and
+  drop, number and date format styles, and UserNotifications and ImageIO
+  arriving with UIKit as they do on Apple's SDK
 
 The surface grows as apps in `pommelabs/conformance` hit gaps.
 

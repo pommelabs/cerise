@@ -603,6 +603,8 @@ Classes:
   SwiftName: UnitLength
 - Name: NSUnitMass
   SwiftName: UnitMass
+- Name: NSUnitInformationStorage
+  SwiftName: UnitInformationStorage
 - Name: NSUnitTemperature
   SwiftName: UnitTemperature
 - Name: NSMeasurementFormatter
@@ -679,6 +681,12 @@ Protocols:
 - Name: NSXMLParserDelegate
   SwiftName: XMLParserDelegate
 Globals:
+- Name: NSGlobalDomain
+  SwiftName: UserDefaults.globalDomain
+- Name: NSArgumentDomain
+  SwiftName: UserDefaults.argumentDomain
+- Name: NSRegistrationDomain
+  SwiftName: UserDefaults.registrationDomain
 - Name: NSUbiquitousKeyValueStoreDidChangeExternallyNotification
   SwiftName: NSUbiquitousKeyValueStore.didChangeExternallyNotification
 - Name: NSRunLoopCommonModes
@@ -835,6 +843,14 @@ Tags:
 - Name: NSURLRelationship
   SwiftName: FileManager.URLRelationship
 Enumerators:
+- Name: NSPointerFunctionsStrongMemory
+  SwiftName: strongMemory
+- Name: NSPointerFunctionsObjectPersonality
+  SwiftName: objectPersonality
+- Name: NSMapTableStrongMemory
+  SwiftName: strongMemory
+- Name: NSHashTableStrongMemory
+  SwiftName: strongMemory
 - Name: NSRoundPlain
   SwiftName: plain
 - Name: NSRoundDown

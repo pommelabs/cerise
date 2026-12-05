@@ -95,8 +95,8 @@ NS_SWIFT_UI_ACTOR
 - (void)tableView:(UITableView *)tableView didBeginMultipleSelectionInteractionAtIndexPath:(NSIndexPath *)indexPath API_AVAILABLE(ios(13.0));
 - (void)tableViewDidEndMultipleSelectionInteraction:(UITableView *)tableView API_AVAILABLE(ios(13.0));
 - (nullable UIContextMenuConfiguration *)tableView:(UITableView *)tableView contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoint)point API_AVAILABLE(ios(13.0));
-- (nullable UITargetedPreview *)tableView:(UITableView *)tableView previewForHighlightingContextMenuWithConfiguration:(UIContextMenuConfiguration *)configuration API_AVAILABLE(ios(13.0));
-- (nullable UITargetedPreview *)tableView:(UITableView *)tableView previewForDismissingContextMenuWithConfiguration:(UIContextMenuConfiguration *)configuration API_AVAILABLE(ios(13.0));
+- (nullable UITargetedPreview *)tableView:(UITableView *)tableView previewForHighlightingContextMenuWithConfiguration:(UIContextMenuConfiguration *)configuration NS_SWIFT_NAME(tableView(_:previewForHighlightingContextMenuWithConfiguration:)) API_AVAILABLE(ios(13.0));
+- (nullable UITargetedPreview *)tableView:(UITableView *)tableView previewForDismissingContextMenuWithConfiguration:(UIContextMenuConfiguration *)configuration NS_SWIFT_NAME(tableView(_:previewForDismissingContextMenuWithConfiguration:)) API_AVAILABLE(ios(13.0));
 - (void)tableView:(UITableView *)tableView willPerformPreviewActionForMenuWithConfiguration:(UIContextMenuConfiguration *)configuration animator:(id<UIContextMenuInteractionCommitAnimating>)animator API_AVAILABLE(ios(13.0));
 - (void)tableView:(UITableView *)tableView willDisplayContextMenuWithConfiguration:(UIContextMenuConfiguration *)configuration animator:(nullable id)animator API_AVAILABLE(ios(14.0));
 - (void)tableView:(UITableView *)tableView willEndContextMenuInteractionWithConfiguration:(UIContextMenuConfiguration *)configuration animator:(nullable id)animator API_AVAILABLE(ios(14.0));
@@ -239,5 +239,55 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 + (instancetype)indexPathForRow:(NSInteger)row inSection:(NSInteger)section;
 @property (nonatomic, readonly) NSInteger section;
 @property (nonatomic, readonly) NSInteger row;
+@end
+NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(11.0))
+@protocol UITableViewDragDelegate <NSObject>
+@required
+- (NSArray<UIDragItem *> *)tableView:(UITableView *)tableView itemsForBeginningDragSession:(id<UIDragSession>)session atIndexPath:(NSIndexPath *)indexPath;
+@optional
+- (NSArray<UIDragItem *> *)tableView:(UITableView *)tableView itemsForAddingToDragSession:(id<UIDragSession>)session atIndexPath:(NSIndexPath *)indexPath point:(CGPoint)point;
+- (nullable UIDragPreviewParameters *)tableView:(UITableView *)tableView dragPreviewParametersForRowAtIndexPath:(NSIndexPath *)indexPath;
+- (void)tableView:(UITableView *)tableView dragSessionWillBegin:(id<UIDragSession>)session;
+- (void)tableView:(UITableView *)tableView dragSessionDidEnd:(id<UIDragSession>)session;
+- (BOOL)tableView:(UITableView *)tableView dragSessionAllowsMoveOperation:(id<UIDragSession>)session;
+- (BOOL)tableView:(UITableView *)tableView dragSessionIsRestrictedToDraggingApplication:(id<UIDragSession>)session;
+@end
+typedef NS_ENUM(NSInteger, UITableViewDropIntent) {
+    UITableViewDropIntentUnspecified,
+    UITableViewDropIntentInsertAtDestinationIndexPath,
+    UITableViewDropIntentInsertIntoDestinationIndexPath,
+    UITableViewDropIntentAutomatic,
+} API_AVAILABLE(ios(11.0));
+UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(11.0))
+@interface UITableViewDropProposal : UIDropProposal
+- (instancetype)initWithDropOperation:(UIDropOperation)operation intent:(UITableViewDropIntent)intent NS_SWIFT_NAME(init(operation:intent:));
+@property (nonatomic, readonly) UITableViewDropIntent intent;
+@end
+NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(11.0))
+@protocol UITableViewDropItem <NSObject>
+@property (nonatomic, readonly) UIDragItem *dragItem;
+@property (nonatomic, readonly, nullable) NSIndexPath *sourceIndexPath;
+@property (nonatomic, readonly) CGSize previewSize;
+@end
+NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(11.0))
+@protocol UITableViewDropCoordinator <NSObject>
+@property (nonatomic, readonly) NSArray<id<UITableViewDropItem>> *items;
+@property (nonatomic, readonly, nullable) NSIndexPath *destinationIndexPath;
+@property (nonatomic, readonly) UITableViewDropProposal *proposal;
+@property (nonatomic, readonly) id<UIDropSession> session;
+- (id<UIDragAnimating>)dropItem:(UIDragItem *)dragItem toRowAtIndexPath:(NSIndexPath *)indexPath;
+- (id<UIDragAnimating>)dropItem:(UIDragItem *)dragItem intoRowAtIndexPath:(NSIndexPath *)indexPath rect:(CGRect)rect;
+@end
+NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(11.0))
+@protocol UITableViewDropDelegate <NSObject>
+@required
+- (void)tableView:(UITableView *)tableView performDropWithCoordinator:(id<UITableViewDropCoordinator>)coordinator;
+@optional
+- (BOOL)tableView:(UITableView *)tableView canHandleDropSession:(id<UIDropSession>)session;
+- (void)tableView:(UITableView *)tableView dropSessionDidEnter:(id<UIDropSession>)session;
+- (UITableViewDropProposal *)tableView:(UITableView *)tableView dropSessionDidUpdate:(id<UIDropSession>)session withDestinationIndexPath:(nullable NSIndexPath *)destinationIndexPath;
+- (void)tableView:(UITableView *)tableView dropSessionDidExit:(id<UIDropSession>)session;
+- (void)tableView:(UITableView *)tableView dropSessionDidEnd:(id<UIDropSession>)session;
+- (nullable UIDragPreviewParameters *)tableView:(UITableView *)tableView dropPreviewParametersForRowAtIndexPath:(NSIndexPath *)indexPath;
 @end
 NS_ASSUME_NONNULL_END

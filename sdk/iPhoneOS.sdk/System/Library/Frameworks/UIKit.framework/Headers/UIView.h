@@ -323,6 +323,10 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR NS_SWIFT_SENDABLE
 + (instancetype)safeAreaLayoutRegionWithCornerAdaptation:(UIViewLayoutRegionAdaptivityAxis)adaptivityAxis;
 + (instancetype)marginsLayoutRegionWithCornerAdaptation:(UIViewLayoutRegionAdaptivityAxis)adaptivityAxis;
 + (instancetype)readableContentLayoutRegion;
++ (instancetype)layoutRegionForBarOnEdge:(UIRectEdge)edge NS_SWIFT_NAME(bar(onEdge:)) API_AVAILABLE(ios(27.1));
++ (instancetype)layoutRegionForBarOnEdge:(UIRectEdge)edge extent:(CGFloat)extent NS_SWIFT_NAME(bar(onEdge:extent:)) API_AVAILABLE(ios(27.1));
++ (instancetype)layoutRegionForBarOnDirectionalEdge:(NSDirectionalRectEdge)edge NS_SWIFT_NAME(bar(onDirectionalEdge:)) API_AVAILABLE(ios(27.1));
++ (instancetype)layoutRegionForBarOnDirectionalEdge:(NSDirectionalRectEdge)edge extent:(CGFloat)extent NS_SWIFT_NAME(bar(onDirectionalEdge:extent:)) API_AVAILABLE(ios(27.1));
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 @end
@@ -333,5 +337,38 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR NS_SWIFT_SENDABLE
 @end
 @interface UIView (UserInterfaceStyle)
 @property (nonatomic) UIUserInterfaceStyle overrideUserInterfaceStyle;
+@end
+/* Reserved regions (iOS 27.1): parts of a view that system bars cover
+   (occlusion) or divide off (division). Swift sees them through the
+   overlay's UIView.ReservedRegion value type. */
+typedef NS_OPTIONS(NSUInteger, UIViewReservedRegionQueryOptions) {
+    UIViewReservedRegionQueryOptionsNone = 0,
+    UIViewReservedRegionQueryOptionsIncludeInactive = 1 << 0,
+} NS_REFINED_FOR_SWIFT API_AVAILABLE(ios(27.1));
+UIKIT_EXTERN API_AVAILABLE(ios(27.1)) NS_REFINED_FOR_SWIFT NS_SWIFT_SENDABLE
+@interface UIViewReservedRegionKind : NSObject <NSCopying>
++ (instancetype)occlusionRegionKind;
++ (instancetype)divisionRegionKind;
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@end
+UIKIT_EXTERN API_AVAILABLE(ios(27.1)) NS_REFINED_FOR_SWIFT NS_SWIFT_SENDABLE
+@interface UIViewReservedRegionIdentifier : NSObject <NSCopying>
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@end
+UIKIT_EXTERN API_AVAILABLE(ios(27.1)) NS_REFINED_FOR_SWIFT NS_SWIFT_SENDABLE
+@interface UIViewReservedRegion : NSObject <NSCopying>
+@property (nonatomic, readonly) UIViewReservedRegionIdentifier *identifier;
+@property (nonatomic, readonly) UIViewReservedRegionKind *kind;
+@property (nonatomic, readonly) CGRect frame;
+@property (nonatomic, readonly) UIEdgeInsets margins;
+@property (nonatomic, readonly, getter=isActive) BOOL active;
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@end
+@interface UIView (UIViewReservedRegion)
+- (NSArray<UIViewReservedRegion *> *)reservedRegionsOfKind:(UIViewReservedRegionKind *)kind NS_REFINED_FOR_SWIFT API_AVAILABLE(ios(27.1));
+- (NSArray<UIViewReservedRegion *> *)reservedRegionsOfKind:(UIViewReservedRegionKind *)kind options:(UIViewReservedRegionQueryOptions)options NS_REFINED_FOR_SWIFT API_AVAILABLE(ios(27.1));
 @end
 NS_ASSUME_NONNULL_END

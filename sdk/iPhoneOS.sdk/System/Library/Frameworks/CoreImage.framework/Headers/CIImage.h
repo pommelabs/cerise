@@ -1,6 +1,9 @@
 /* cerise: CIImage, a recipe for an image that a CIContext renders. */
 #import <CoreImage/CoreImageDefines.h>
 #import <CoreImage/CIColor.h>
+// As in Apple's CoreImage, CIImage brings ImageIO in (CGImageSource and
+// the image property keys).
+#import <ImageIO/ImageIO.h>
 NS_ASSUME_NONNULL_BEGIN
 typedef NSString *CIImageOption NS_TYPED_ENUM;
 CORE_IMAGE_EXPORT CIImageOption const kCIImageColorSpace;

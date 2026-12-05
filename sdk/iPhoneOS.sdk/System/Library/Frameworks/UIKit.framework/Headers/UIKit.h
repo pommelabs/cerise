@@ -201,3 +201,8 @@
 #import <UIKit/UIPageViewController.h>
 #import <UIKit/UIFocusGuide.h>
 #import <UIKit/UIWebView.h>
+#import <UIKit/UIMenuBuilder.h>
+#import <UIKit/UIPasteControl.h>
+#import <UIKit/UIScreenshotService.h>
+#import <UIKit/UITextInputAssistantItem.h>
+#import <UIKit/UNNotificationResponse+UIKitAdditions.h>

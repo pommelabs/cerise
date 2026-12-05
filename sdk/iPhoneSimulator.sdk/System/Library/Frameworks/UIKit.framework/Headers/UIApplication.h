@@ -63,6 +63,7 @@ typedef NSString *UIApplicationOpenExternalURLOptionsKey NS_TYPED_ENUM;
 typedef NSString *UIApplicationLaunchOptionsKey NS_TYPED_ENUM NS_SWIFT_NAME(UIApplication.LaunchOptionsKey);
 typedef NSString *UIApplicationOpenURLOptionsKey NS_TYPED_ENUM NS_SWIFT_NAME(UIApplication.OpenURLOptionsKey);
 typedef NSString *UIApplicationExtensionPointIdentifier NS_TYPED_ENUM;
+@class UISceneActivationRequestOptions, UISceneDestructionRequestOptions;
 @class UIView, UIWindow, UIScene, UISceneSession, UISceneConfiguration, UISceneConnectionOptions, UIApplicationShortcutItem, UNNotification;
 @protocol UIApplicationDelegate;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
@@ -101,6 +102,9 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) UIContentSizeCategory preferredContentSizeCategory;
 @property (nonatomic, readonly) NSSet<UIScene *> *connectedScenes;
 @property (nonatomic, readonly) NSSet<UISceneSession *> *openSessions;
+- (void)requestSceneSessionActivation:(nullable UISceneSession *)sceneSession userActivity:(nullable NSUserActivity *)userActivity options:(nullable UISceneActivationRequestOptions *)options errorHandler:(nullable void (^)(NSError *error))errorHandler API_AVAILABLE(ios(13.0));
+- (void)requestSceneSessionDestruction:(UISceneSession *)sceneSession options:(nullable UISceneDestructionRequestOptions *)options errorHandler:(nullable void (^)(NSError *error))errorHandler API_AVAILABLE(ios(13.0));
+- (void)requestSceneSessionRefresh:(UISceneSession *)sceneSession API_AVAILABLE(ios(13.0));
 @property (nonatomic, readonly) BOOL supportsMultipleScenes;
 @property (nullable, nonatomic, copy) NSArray<UIApplicationShortcutItem *> *shortcutItems;
 @property (nonatomic, readonly) BOOL supportsAlternateIcons;
@@ -180,4 +184,16 @@ UIKIT_EXTERN UIApplicationOpenExternalURLOptionsKey const UIApplicationOpenURLOp
 UIKIT_EXTERN UIApplicationExtensionPointIdentifier const UIApplicationKeyboardExtensionPointIdentifier;
 UIKIT_EXTERN NSString *const UIApplicationOpenSettingsURLString;
 UIKIT_EXTERN NSNotificationName const UIApplicationUserDidTakeScreenshotNotification;
+typedef NS_ENUM(NSInteger, UIApplicationCategory) {
+    UIApplicationCategoryWebBrowser = 1,
+} NS_SWIFT_NAME(UIApplication.Category) API_AVAILABLE(ios(18.2));
+UIKIT_EXTERN NSErrorDomain const UIApplicationCategoryDefaultErrorDomain API_AVAILABLE(ios(18.2));
+typedef NS_ERROR_ENUM(UIApplicationCategoryDefaultErrorDomain, UIApplicationCategoryDefaultErrorCode) {
+    UIApplicationCategoryDefaultErrorRateLimited = 1,
+} NS_SWIFT_NAME(UIApplication.CategoryDefaultError) API_AVAILABLE(ios(18.2));
+UIKIT_EXTERN NSString *const UIApplicationCategoryDefaultStatusLastProvidedDateErrorKey NS_SWIFT_NAME(UIApplication.CategoryDefaultError.statusLastProvidedDateErrorKey) API_AVAILABLE(ios(18.2));
+UIKIT_EXTERN NSString *const UIApplicationCategoryDefaultRetryAvailabilityDateErrorKey NS_SWIFT_NAME(UIApplication.CategoryDefaultError.retryAvailableDateErrorKey) API_AVAILABLE(ios(18.2));
+@interface UIApplication (DefaultApplication)
+- (BOOL)isDefaultApplicationForCategory:(UIApplicationCategory)category error:(NSError **)error NS_SWIFT_NAME(isDefault(_:)) API_AVAILABLE(ios(18.2));
+@end
 NS_ASSUME_NONNULL_END

@@ -16,7 +16,7 @@ typedef NS_ENUM(NSUInteger, NSURLCredentialPersistence) {
 @property (nullable, readonly, copy) NSString *user;
 @property (nullable, readonly, copy) NSString *password;
 @property (readonly) BOOL hasPassword;
-- (instancetype)initWithTrust:(void *)trust;
-+ (NSURLCredential *)credentialForTrust:(void *)trust;
+- (instancetype)initWithTrust:(SecTrustRef)trust;
++ (NSURLCredential *)credentialForTrust:(SecTrustRef)trust;
 @end
 NS_ASSUME_NONNULL_END

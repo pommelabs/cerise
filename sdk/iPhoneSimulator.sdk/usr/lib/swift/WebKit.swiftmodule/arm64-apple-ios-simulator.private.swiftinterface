@@ -13,7 +13,7 @@ import _SwiftConcurrencyShims
 @available(iOS 14.0, *)
 extension WebKit::WKWebView {
   @preconcurrency @_Concurrency::MainActor public func callAsyncJavaScript(_ functionBody: Swift::String, arguments: [Swift::String : Any] = [:], in frame: WebKit::WKFrameInfo? = nil, in contentWorld: WebKit::WKContentWorld, completionHandler: (@_Concurrency::MainActor (Swift::Result<Any, any Swift::Error>) -> Swift::Void)? = nil)
-  @_Concurrency::MainActor @preconcurrency public func callAsyncJavaScript(_ functionBody: Swift::String, arguments: [Swift::String : Any] = [:], contentWorld: WebKit::WKContentWorld) async throws -> Any?
+  @_Concurrency::MainActor @preconcurrency public func callAsyncJavaScript(_ functionBody: Swift::String, arguments: [Swift::String : Any] = [:], in frame: WebKit::WKFrameInfo? = nil, contentWorld: WebKit::WKContentWorld) async throws -> Any?
   @preconcurrency @_Concurrency::MainActor public func evaluateJavaScript(_ javaScript: Swift::String, in frame: WebKit::WKFrameInfo? = nil, in contentWorld: WebKit::WKContentWorld, completionHandler: (@_Concurrency::MainActor (Swift::Result<Any, any Swift::Error>) -> Swift::Void)? = nil)
   @_Concurrency::MainActor @preconcurrency public func evaluateJavaScript(_ javaScript: Swift::String, in frame: WebKit::WKFrameInfo? = nil, contentWorld: WebKit::WKContentWorld) async throws -> Any?
   @preconcurrency @_Concurrency::MainActor public func createPDF(configuration: WebKit::WKPDFConfiguration = .init(), completionHandler: @escaping @_Concurrency::MainActor (Swift::Result<Foundation::Data, any Swift::Error>) -> Swift::Void)

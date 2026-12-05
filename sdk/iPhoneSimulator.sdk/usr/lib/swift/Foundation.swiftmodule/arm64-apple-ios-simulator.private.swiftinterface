@@ -2749,7 +2749,166 @@ extension Foundation::ParseStrategy where Self == Foundation::Date.Foundation::I
     get
   }
 }
-public struct IndexPath : Foundation::ReferenceConvertible, Swift::Equatable, Swift::Hashable, Swift::MutableCollection, Swift::RandomAccessCollection, Swift::Comparable, Swift::ExpressibleByArrayLiteral {
+@available(iOS 15.0, *)
+public enum NumberFormatStyleConfiguration {
+  public struct Precision : Swift::Codable, Swift::Hashable, Swift::Sendable {
+    public static func fractionLength(_ length: Swift::Int) -> Foundation::NumberFormatStyleConfiguration.Foundation::Precision
+    public static func fractionLength<R>(_ limits: R) -> Foundation::NumberFormatStyleConfiguration.Foundation::Precision where R : Swift::RangeExpression, R.Bound == Swift::Int
+    public static func significantDigits(_ digits: Swift::Int) -> Foundation::NumberFormatStyleConfiguration.Foundation::Precision
+    public static func significantDigits<R>(_ limits: R) -> Foundation::NumberFormatStyleConfiguration.Foundation::Precision where R : Swift::RangeExpression, R.Bound == Swift::Int
+    public static func == (a: Foundation::NumberFormatStyleConfiguration.Foundation::Precision, b: Foundation::NumberFormatStyleConfiguration.Foundation::Precision) -> Swift::Bool
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+    public init(from decoder: any Swift::Decoder) throws
+  }
+  public struct Notation : Swift::Codable, Swift::Hashable, Swift::Sendable {
+    public static var automatic: Foundation::NumberFormatStyleConfiguration.Foundation::Notation {
+      get
+    }
+    public static var compactName: Foundation::NumberFormatStyleConfiguration.Foundation::Notation {
+      get
+    }
+    public static var scientific: Foundation::NumberFormatStyleConfiguration.Foundation::Notation {
+      get
+    }
+    public static func == (a: Foundation::NumberFormatStyleConfiguration.Foundation::Notation, b: Foundation::NumberFormatStyleConfiguration.Foundation::Notation) -> Swift::Bool
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+    public init(from decoder: any Swift::Decoder) throws
+  }
+  public struct Grouping : Swift::Codable, Swift::Hashable, Swift::Sendable {
+    public static var automatic: Foundation::NumberFormatStyleConfiguration.Foundation::Grouping {
+      get
+    }
+    public static var never: Foundation::NumberFormatStyleConfiguration.Foundation::Grouping {
+      get
+    }
+    public static func == (a: Foundation::NumberFormatStyleConfiguration.Foundation::Grouping, b: Foundation::NumberFormatStyleConfiguration.Foundation::Grouping) -> Swift::Bool
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+    public init(from decoder: any Swift::Decoder) throws
+  }
+}
+@available(iOS 15.0, *)
+public struct IntegerFormatStyle<Value> : Foundation::FormatStyle, Swift::Sendable where Value : Swift::BinaryInteger {
+  public typealias FormatInput = Value
+  public typealias FormatOutput = Swift::String
+  public init(locale: Foundation::Locale = .autoupdatingCurrent)
+  public func format(_ value: Value) -> Swift::String
+  public func locale(_ locale: Foundation::Locale) -> Foundation::IntegerFormatStyle<Value>
+  public func precision(_ p: Foundation::NumberFormatStyleConfiguration.Foundation::Precision) -> Foundation::IntegerFormatStyle<Value>
+  public func notation(_ n: Foundation::NumberFormatStyleConfiguration.Foundation::Notation) -> Foundation::IntegerFormatStyle<Value>
+  public func grouping(_ g: Foundation::NumberFormatStyleConfiguration.Foundation::Grouping) -> Foundation::IntegerFormatStyle<Value>
+  public static func == (a: Foundation::IntegerFormatStyle<Value>, b: Foundation::IntegerFormatStyle<Value>) -> Swift::Bool
+  public func encode(to encoder: any Swift::Encoder) throws
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+  public init(from decoder: any Swift::Decoder) throws
+}
+@available(iOS 15.0, *)
+public struct FloatingPointFormatStyle<Value> : Foundation::FormatStyle, Swift::Sendable where Value : Swift::BinaryFloatingPoint {
+  public typealias FormatInput = Value
+  public typealias FormatOutput = Swift::String
+  public init(locale: Foundation::Locale = .autoupdatingCurrent)
+  public func format(_ value: Value) -> Swift::String
+  public func locale(_ locale: Foundation::Locale) -> Foundation::FloatingPointFormatStyle<Value>
+  public func precision(_ p: Foundation::NumberFormatStyleConfiguration.Foundation::Precision) -> Foundation::FloatingPointFormatStyle<Value>
+  public func notation(_ n: Foundation::NumberFormatStyleConfiguration.Foundation::Notation) -> Foundation::FloatingPointFormatStyle<Value>
+  public func grouping(_ g: Foundation::NumberFormatStyleConfiguration.Foundation::Grouping) -> Foundation::FloatingPointFormatStyle<Value>
+  public static func == (a: Foundation::FloatingPointFormatStyle<Value>, b: Foundation::FloatingPointFormatStyle<Value>) -> Swift::Bool
+  public func encode(to encoder: any Swift::Encoder) throws
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+  public init(from decoder: any Swift::Decoder) throws
+}
+@available(iOS 15.0, *)
+extension Foundation::FormatStyle where Self == Foundation::IntegerFormatStyle<Swift::Int> {
+  public static var number: Foundation::IntegerFormatStyle<Swift::Int> {
+    get
+  }
+}
+@available(iOS 15.0, *)
+extension Foundation::FormatStyle where Self == Foundation::FloatingPointFormatStyle<Swift::Double> {
+  public static var number: Foundation::FloatingPointFormatStyle<Swift::Double> {
+    get
+  }
+}
+@available(iOS 15.0, *)
+extension Swift::BinaryInteger {
+  public func formatted() -> Swift::String
+  public func formatted<S>(_ format: S) -> S.FormatOutput where Self == S.FormatInput, S : Foundation::FormatStyle
+}
+@available(iOS 15.0, *)
+extension Swift::BinaryFloatingPoint {
+  public func formatted() -> Swift::String
+  public func formatted<S>(_ format: S) -> S.FormatOutput where Self == S.FormatInput, S : Foundation::FormatStyle
+}
+@available(iOS 15.0, *)
+extension Foundation::Date {
+  public struct FormatStyle : Foundation::FormatStyle, Swift::Sendable {
+    public typealias FormatInput = Foundation::Date
+    public typealias FormatOutput = Swift::String
+    public struct DateStyle : Swift::Codable, Swift::Hashable, Swift::Sendable {
+      public static let omitted: Foundation::Date.Foundation::FormatStyle.Foundation::DateStyle
+      public static let numeric: Foundation::Date.Foundation::FormatStyle.Foundation::DateStyle
+      public static let abbreviated: Foundation::Date.Foundation::FormatStyle.Foundation::DateStyle
+      public static let long: Foundation::Date.Foundation::FormatStyle.Foundation::DateStyle
+      public static let complete: Foundation::Date.Foundation::FormatStyle.Foundation::DateStyle
+      public static func == (a: Foundation::Date.Foundation::FormatStyle.Foundation::DateStyle, b: Foundation::Date.Foundation::FormatStyle.Foundation::DateStyle) -> Swift::Bool
+      public func encode(to encoder: any Swift::Encoder) throws
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+      public init(from decoder: any Swift::Decoder) throws
+    }
+    public struct TimeStyle : Swift::Codable, Swift::Hashable, Swift::Sendable {
+      public static let omitted: Foundation::Date.Foundation::FormatStyle.Foundation::TimeStyle
+      public static let shortened: Foundation::Date.Foundation::FormatStyle.Foundation::TimeStyle
+      public static let standard: Foundation::Date.Foundation::FormatStyle.Foundation::TimeStyle
+      public static let complete: Foundation::Date.Foundation::FormatStyle.Foundation::TimeStyle
+      public static func == (a: Foundation::Date.Foundation::FormatStyle.Foundation::TimeStyle, b: Foundation::Date.Foundation::FormatStyle.Foundation::TimeStyle) -> Swift::Bool
+      public func encode(to encoder: any Swift::Encoder) throws
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+      public init(from decoder: any Swift::Decoder) throws
+    }
+    public init(date: Foundation::Date.Foundation::FormatStyle.Foundation::DateStyle? = nil, time: Foundation::Date.Foundation::FormatStyle.Foundation::TimeStyle? = nil, locale: Foundation::Locale = .autoupdatingCurrent, timeZone: Foundation::TimeZone = .autoupdatingCurrent)
+    public func format(_ value: Foundation::Date) -> Swift::String
+    public func locale(_ locale: Foundation::Locale) -> Foundation::Date.Foundation::FormatStyle
+    public static func == (a: Foundation::Date.Foundation::FormatStyle, b: Foundation::Date.Foundation::FormatStyle) -> Swift::Bool
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+    public init(from decoder: any Swift::Decoder) throws
+  }
+  public func formatted(date: Foundation::Date.Foundation::FormatStyle.Foundation::DateStyle, time: Foundation::Date.Foundation::FormatStyle.Foundation::TimeStyle) -> Swift::String
+  public func formatted() -> Swift::String
+}
+@available(iOS 15.0, *)
+extension Foundation::FormatStyle where Self == Foundation::Date.Foundation::FormatStyle {
+  public static var dateTime: Foundation::Date.Foundation::FormatStyle {
+    get
+  }
+}
+public struct IndexPath : Foundation::ReferenceConvertible, Swift::Equatable, Swift::Hashable, Swift::MutableCollection, Swift::RandomAccessCollection, Swift::Comparable, Swift::ExpressibleByArrayLiteral, Swift::Sendable {
   public typealias ReferenceType = Foundation::NSIndexPath
   public typealias Element = Swift::Int
   public typealias Index = Swift::Array<Swift::Int>.Swift::Index
@@ -2975,7 +3134,7 @@ extension Foundation::IndexSet : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
 }
-@_objcRuntimeName(_TtC10Foundation13__JSONEncoder) open class JSONEncoder {
+@_objcRuntimeName(_TtC10Foundation13__JSONEncoder) open class JSONEncoder : @unchecked Swift::Sendable {
   public struct OutputFormatting : Swift::OptionSet {
     public let rawValue: Swift::UInt
     public init(rawValue: Swift::UInt)
@@ -3021,7 +3180,7 @@ extension Foundation::IndexSet : Swift::Codable {
   open func encode<T>(_ value: T) throws -> Foundation::Data where T : Swift::Encodable
   @objc deinit
 }
-@_objcRuntimeName(_TtC10Foundation13__JSONDecoder) open class JSONDecoder {
+@_objcRuntimeName(_TtC10Foundation13__JSONDecoder) open class JSONDecoder : @unchecked Swift::Sendable {
   public enum DateDecodingStrategy {
     case deferredToDate
     case secondsSince1970
@@ -3789,7 +3948,7 @@ public struct CocoaError : Foundation::_BridgedStoredNSError {
   public var hashValue: Swift::Int {
     get
   }
-  public struct Code : Swift::RawRepresentable, Swift::Hashable, Foundation::_ErrorCodeProtocol {
+  public struct Code : Swift::RawRepresentable, Swift::Hashable, Swift::Sendable, Foundation::_ErrorCodeProtocol {
     public typealias _ErrorType = Foundation::CocoaError
     public let rawValue: Swift::Int
     public init(rawValue: Swift::Int)
@@ -4803,7 +4962,7 @@ public struct URLError : Foundation::_BridgedStoredNSError {
   public var hashValue: Swift::Int {
     get
   }
-  public struct Code : Swift::RawRepresentable, Swift::Hashable, Foundation::_ErrorCodeProtocol {
+  public struct Code : Swift::RawRepresentable, Swift::Hashable, Swift::Sendable, Foundation::_ErrorCodeProtocol {
     public typealias _ErrorType = Foundation::URLError
     public let rawValue: Swift::Int
     public init(rawValue: Swift::Int)
@@ -5909,6 +6068,21 @@ extension Foundation::NSEnumerator : Swift::Sequence {
   public typealias Element = Any
   public typealias Iterator = Foundation::NSFastEnumerationIterator
 }
+extension Foundation::NSItemProvider {
+  @_alwaysEmitIntoClient public func canLoadObject<T>(ofClass: T.Type) -> Swift::Bool where T : Swift::_ObjectiveCBridgeable, T._ObjectiveCType : Foundation::NSItemProviderReading {
+    return canLoadObject(ofClass: T._ObjectiveCType.self)
+  }
+  @discardableResult
+  @_alwaysEmitIntoClient public func loadObject<T>(ofClass: T.Type, completionHandler: @escaping @Sendable (T?, (any Swift::Error)?) -> Swift::Void) -> Foundation::Progress where T : Swift::_ObjectiveCBridgeable, T._ObjectiveCType : Foundation::NSItemProviderReading {
+    return loadObject(ofClass: T._ObjectiveCType.self) { object, error in
+      var result: T? = nil
+      if let object = object as? T._ObjectiveCType {
+        T._forceBridgeFromObjectiveC(object, result: &result)
+      }
+      completionHandler(result, error)
+    }
+  }
+}
 extension Foundation::NSKeyedUnarchiver {
   @available(iOS 11.0, *)
   public static func unarchivedObject(ofClasses classes: [Swift::AnyClass], from data: Foundation::Data) throws -> Any?
@@ -6188,6 +6362,15 @@ extension Foundation::_NSRange : Swift::_CustomPlaygroundQuickLookable {
 extension Foundation::_NSRange : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
+}
+extension Foundation::NSString {
+  convenience public init(format: __shared Foundation::NSString, _ args: any Swift::CVarArg...)
+  convenience public init(format: __shared Foundation::NSString, locale: Foundation::Locale?, _ args: any Swift::CVarArg...)
+  public class func localizedStringWithFormat(_ format: Foundation::NSString, _ args: any Swift::CVarArg...) -> Self
+  public func appendingFormat(_ format: Foundation::NSString, _ args: any Swift::CVarArg...) -> Foundation::NSString
+}
+extension Foundation::NSMutableString {
+  public func appendFormat(_ format: Foundation::NSString, _ args: any Swift::CVarArg...)
 }
 extension Swift::String {
   public static var availableStringEncodings: [Swift::String.Foundation::Encoding] {

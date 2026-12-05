@@ -65,6 +65,14 @@ public enum UIAccessibility {
   @_alwaysEmitIntoClient public static var darkerSystemColorsStatusDidChangeNotification: NSNotification.Name {
     NSNotification.Name.UIAccessibilityDarkerSystemColorsStatusDidChange
   }
+  /// The announced text, in an announcementDidFinishNotification's userInfo.
+  @_alwaysEmitIntoClient public static var announcementStringValueUserInfoKey: String {
+    UIAccessibilityAnnouncementKeyStringValue
+  }
+  /// Whether the announcement finished, in its userInfo.
+  @_alwaysEmitIntoClient public static var announcementWasSuccessfulUserInfoKey: String {
+    UIAccessibilityAnnouncementKeyWasSuccessful
+  }
   @_alwaysEmitIntoClient public static var announcementDidFinishNotification: NSNotification.Name {
     NSNotification.Name.UIAccessibilityAnnouncementDidFinish
   }

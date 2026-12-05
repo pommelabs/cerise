@@ -113,6 +113,16 @@ public enum UIAccessibility {
     NSNotification.Name.UIAccessibilityDarkerSystemColorsStatusDidChange
   }
   }
+  @_alwaysEmitIntoClient public static var announcementStringValueUserInfoKey: Swift::String {
+    get {
+    UIAccessibilityAnnouncementKeyStringValue
+  }
+  }
+  @_alwaysEmitIntoClient public static var announcementWasSuccessfulUserInfoKey: Swift::String {
+    get {
+    UIAccessibilityAnnouncementKeyWasSuccessful
+  }
+  }
   @_alwaysEmitIntoClient public static var announcementDidFinishNotification: Foundation::NSNotification.Foundation::Name {
     get {
     NSNotification.Name.UIAccessibilityAnnouncementDidFinish
@@ -724,6 +734,140 @@ extension Foundation::IndexPath {
     set
   }
 }
+extension UIKit::UIKeyCommand {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String = "", image: UIKit::UIImage? = nil, action: ObjectiveC::Selector, input: Swift::String, modifierFlags: UIKit::UIKeyModifierFlags = [], propertyList: Any? = nil, alternates: [UIKit::UICommandAlternate] = [], discoverabilityTitle: Swift::String? = nil, attributes: UIKit::UIMenuElement.UIKit::Attributes = [], state: UIKit::UIMenuElement.UIKit::State = .off) {
+    self.init(
+      __title: title, image: image, action: action, input: input, modifierFlags: modifierFlags,
+      propertyList: propertyList, alternates: alternates)
+    self.discoverabilityTitle = discoverabilityTitle
+    self.attributes = attributes
+    self.state = state
+  }
+}
+extension UIKit::UICommand {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String = "", image: UIKit::UIImage? = nil, action: ObjectiveC::Selector, propertyList: Any? = nil, alternates: [UIKit::UICommandAlternate] = [], discoverabilityTitle: Swift::String? = nil, attributes: UIKit::UIMenuElement.UIKit::Attributes = [], state: UIKit::UIMenuElement.UIKit::State = .off) {
+    self.init(
+      __title: title, image: image, action: action, propertyList: propertyList,
+      alternates: alternates)
+    self.discoverabilityTitle = discoverabilityTitle
+    self.attributes = attributes
+    self.state = state
+  }
+}
+@available(iOS 17.0, *)
+extension UIKit::UITraitChangeObservable {
+  @discardableResult
+  @_alwaysEmitIntoClient @_Concurrency::MainActor public func registerForTraitChanges<Self>(_ traits: [UIKit::UITrait], handler: @escaping (Self, UIKit::UITraitCollection) -> Swift::Void) -> any UIKit::UITraitChangeRegistration where Self : UIKit::UITraitEnvironment {
+    return __register(forTraitChanges: traits, withHandler: { environment, previous in
+      handler(environment as! Self, previous)
+    })
+  }
+}
+@available(iOS 27.1, *)
+extension UIKit::UIView {
+  @frozen public struct ReservedRegion : Swift::Hashable, Swift::Sendable {
+    @frozen public struct Kind : Swift::Hashable, Swift::Sendable {
+      @usableFromInline
+      internal let objc: UIKit::__UIViewReservedRegionKind
+      @inlinable internal init(_ objc: UIKit::__UIViewReservedRegionKind) { self.objc = objc }
+      @_alwaysEmitIntoClient public static var occlusion: UIKit::UIView.UIKit::ReservedRegion.UIKit::Kind {
+        get { Kind(.occlusion()) }
+      }
+      @_alwaysEmitIntoClient public static var division: UIKit::UIView.UIKit::ReservedRegion.UIKit::Kind {
+        get { Kind(.division()) }
+      }
+      public static func == (a: UIKit::UIView.UIKit::ReservedRegion.UIKit::Kind, b: UIKit::UIView.UIKit::ReservedRegion.UIKit::Kind) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    @frozen public struct QueryOptions : Swift::OptionSet, Swift::Sendable {
+      public let rawValue: Swift::UInt
+      @_alwaysEmitIntoClient public init(rawValue: Swift::UInt) { self.rawValue = rawValue }
+      @_alwaysEmitIntoClient public static var includeInactive: UIKit::UIView.UIKit::ReservedRegion.UIKit::QueryOptions {
+        get { QueryOptions(rawValue: 1) }
+      }
+      @available(iOS 27.1, *)
+      public typealias ArrayLiteralElement = UIKit::UIView.UIKit::ReservedRegion.UIKit::QueryOptions
+      @available(iOS 27.1, *)
+      public typealias Element = UIKit::UIView.UIKit::ReservedRegion.UIKit::QueryOptions
+      @available(iOS 27.1, *)
+      public typealias RawValue = Swift::UInt
+    }
+    public let frame: CoreFoundation::CGRect
+    public let isActive: Swift::Bool
+    public let kind: UIKit::UIView.UIKit::ReservedRegion.UIKit::Kind
+    public let margins: UIKit::UIEdgeInsets
+    @inlinable internal init(_ region: UIKit::__UIViewReservedRegion) {
+      frame = region.frame
+      isActive = region.isActive
+      kind = Kind(region.kind)
+      margins = region.margins
+    }
+    public static func == (a: UIKit::UIView.UIKit::ReservedRegion, b: UIKit::UIView.UIKit::ReservedRegion) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public func reservedRegions(kind: UIKit::UIView.UIKit::ReservedRegion.UIKit::Kind, options: UIKit::UIView.UIKit::ReservedRegion.UIKit::QueryOptions = []) -> [UIKit::UIView.UIKit::ReservedRegion] {
+    return __reservedRegions(
+      of: kind.objc, options: __UIViewReservedRegionQueryOptions(rawValue: options.rawValue)
+    ).map(ReservedRegion.init)
+  }
+}
+extension UIKit::UIDeviceOrientation {
+  @_alwaysEmitIntoClient public var isLandscape: Swift::Bool {
+    get { self == .landscapeLeft || self == .landscapeRight }
+  }
+  @_alwaysEmitIntoClient public var isPortrait: Swift::Bool {
+    get { self == .portrait || self == .portraitUpsideDown }
+  }
+  @_alwaysEmitIntoClient public var isFlat: Swift::Bool {
+    get { self == .faceUp || self == .faceDown }
+  }
+  @_alwaysEmitIntoClient public var isValidInterfaceOrientation: Swift::Bool {
+    get { isLandscape || isPortrait }
+  }
+}
+extension UIKit::UIInterfaceOrientation {
+  @_alwaysEmitIntoClient public var isLandscape: Swift::Bool {
+    get { self == .landscapeLeft || self == .landscapeRight }
+  }
+  @_alwaysEmitIntoClient public var isPortrait: Swift::Bool {
+    get { self == .portrait || self == .portraitUpsideDown }
+  }
+}
+extension UIKit::UIWindow.UIKit::Level {
+  @_alwaysEmitIntoClient public static func + (lhs: UIKit::UIWindow.UIKit::Level, rhs: CoreFoundation::CGFloat) -> UIKit::UIWindow.UIKit::Level {
+    UIWindow.Level(rawValue: lhs.rawValue + rhs)
+  }
+  @_alwaysEmitIntoClient public static func + (lhs: CoreFoundation::CGFloat, rhs: UIKit::UIWindow.UIKit::Level) -> UIKit::UIWindow.UIKit::Level {
+    UIWindow.Level(rawValue: lhs + rhs.rawValue)
+  }
+  @_alwaysEmitIntoClient public static func - (lhs: UIKit::UIWindow.UIKit::Level, rhs: CoreFoundation::CGFloat) -> UIKit::UIWindow.UIKit::Level {
+    UIWindow.Level(rawValue: lhs.rawValue - rhs)
+  }
+}
+extension UIKit::UIDragDropSession {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public func canLoadObjects<T>(ofClass: T.Type) -> Swift::Bool where T : Swift::_ObjectiveCBridgeable, T._ObjectiveCType : Foundation::NSItemProviderReading {
+    return canLoadObjects(ofClass: T._ObjectiveCType.self)
+  }
+}
+extension UIKit::UIDropSession {
+  @discardableResult
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public func loadObjects<T>(ofClass: T.Type, completion: @escaping ([T]) -> Swift::Void) -> Foundation::Progress where T : Swift::_ObjectiveCBridgeable, T._ObjectiveCType : Foundation::NSItemProviderReading {
+    return loadObjects(ofClass: T._ObjectiveCType.self) { objects in
+      completion(objects.compactMap { object in
+        guard let object = object as? T._ObjectiveCType else { return nil }
+        var result: T? = nil
+        T._forceBridgeFromObjectiveC(object, result: &result)
+        return result
+      })
+    }
+  }
+}
 extension UIKit::UIColor : Swift::_ExpressibleByColorLiteral {
   @nonobjc required convenience public init(_colorLiteralRed red: Swift::Float, green: Swift::Float, blue: Swift::Float, alpha: Swift::Float)
 }
@@ -864,5 +1008,7 @@ extension UIKit::UICollectionView.UIKit::SupplementaryRegistration : Swift::Send
 extension UIKit::UICollectionViewDiffableDataSource : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension UIKit::UITableViewDiffableDataSource : Swift::Sendable {}
+@available(iOS 27.1, *)
+extension UIKit::UIView.UIKit::ReservedRegion.UIKit::QueryOptions : Swift::BitwiseCopyable {}
 @available(iOS 17.0, *)
 extension UIKit::UISymbolEffectCompletionContext : Swift::Sendable {}

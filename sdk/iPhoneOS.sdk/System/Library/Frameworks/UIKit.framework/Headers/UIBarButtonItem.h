@@ -66,8 +66,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (instancetype)initWithImage:(nullable UIImage *)image menu:(nullable UIMenu *)menu;
 - (instancetype)initWithPrimaryAction:(nullable UIAction *)primaryAction menu:(nullable UIMenu *)menu;
 - (instancetype)initWithTitle:(nullable NSString *)title image:(nullable UIImage *)image target:(nullable id)target action:(nullable SEL)action menu:(nullable UIMenu *)menu;
-+ (instancetype)fixedSpaceItemOfWidth:(CGFloat)width;
-+ (instancetype)flexibleSpaceItem;
++ (instancetype)fixedSpaceItemOfWidth:(CGFloat)width NS_SWIFT_NAME(fixedSpace(_:)) API_AVAILABLE(ios(14.0));
++ (instancetype)flexibleSpaceItem NS_SWIFT_NAME(flexibleSpace()) API_AVAILABLE(ios(14.0));
 @property (nonatomic) UIBarButtonItemStyle style;
 @property (nonatomic) CGFloat width;
 @property (nullable, nonatomic, copy) NSSet<NSString *> *possibleTitles;
@@ -76,6 +76,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nullable, nonatomic, weak) id target;
 @property (nullable, nonatomic, copy) UIAction *primaryAction;
 @property (nullable, nonatomic, copy) UIMenu *menu;
+@property (nullable, nonatomic, copy) UIMenuElement *menuRepresentation API_AVAILABLE(ios(16.0));
 @property (nonatomic) BOOL changesSelectionAsPrimaryAction;
 @property (nonatomic) UIContextMenuConfigurationElementOrder preferredMenuElementOrder API_AVAILABLE(ios(16.0));
 @property (nonatomic, getter=isSelected) BOOL selected;

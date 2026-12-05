@@ -6,7 +6,7 @@ NS_ASSUME_NONNULL_BEGIN
 @protocol UIPasteConfigurationSupporting <NSObject>
 @property (nonatomic, copy, nullable) UIPasteConfiguration *pasteConfiguration;
 @optional
-- (void)pasteItemProviders:(NSArray<NSItemProvider *> *)itemProviders;
+- (void)pasteItemProviders:(NSArray<NSItemProvider *> *)itemProviders NS_SWIFT_NAME(paste(itemProviders:));
 - (BOOL)canPasteItemProviders:(NSArray<NSItemProvider *> *)itemProviders;
 @end
 UIKIT_EXTERN

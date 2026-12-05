@@ -72,6 +72,17 @@ UIKIT_EXTERN NSString *const UIKeyInputPageDown;
 UIKIT_EXTERN NSString *const UIKeyInputHome;
 UIKIT_EXTERN NSString *const UIKeyInputEnd;
 UIKIT_EXTERN NSString *const UIKeyInputF1;
+UIKIT_EXTERN NSString *const UIKeyInputF2 API_AVAILABLE(ios(13.4));
+UIKIT_EXTERN NSString *const UIKeyInputF3 API_AVAILABLE(ios(13.4));
+UIKIT_EXTERN NSString *const UIKeyInputF4 API_AVAILABLE(ios(13.4));
+UIKIT_EXTERN NSString *const UIKeyInputF5 API_AVAILABLE(ios(13.4));
+UIKIT_EXTERN NSString *const UIKeyInputF6 API_AVAILABLE(ios(13.4));
+UIKIT_EXTERN NSString *const UIKeyInputF7 API_AVAILABLE(ios(13.4));
+UIKIT_EXTERN NSString *const UIKeyInputF8 API_AVAILABLE(ios(13.4));
+UIKIT_EXTERN NSString *const UIKeyInputF9 API_AVAILABLE(ios(13.4));
+UIKIT_EXTERN NSString *const UIKeyInputF10 API_AVAILABLE(ios(13.4));
+UIKIT_EXTERN NSString *const UIKeyInputF11 API_AVAILABLE(ios(13.4));
+UIKIT_EXTERN NSString *const UIKeyInputF12 API_AVAILABLE(ios(13.4));
 UIKIT_EXTERN NSString *const UIKeyInputDelete;
 @interface UIResponder (ActivityContinuation)
 @property (nullable, nonatomic, strong) NSUserActivity *userActivity;
@@ -79,5 +90,15 @@ UIKIT_EXTERN NSString *const UIKeyInputDelete;
 - (void)restoreUserActivityState:(NSUserActivity *)activity;
 @end
 @interface UIResponder (UIPasteConfigurationSupporting) <UIPasteConfigurationSupporting>
+@end
+@class UIMenuSystem;
+@protocol UIMenuBuilder;
+@interface UIResponder (UIMenuBuilder)
+- (void)buildMenuWithBuilder:(id<UIMenuBuilder>)builder NS_SWIFT_NAME(buildMenu(with:)) API_AVAILABLE(ios(13.0));
+- (void)validateCommand:(UICommand *)command NS_SWIFT_NAME(validate(_:)) API_AVAILABLE(ios(13.0));
+@end
+@class UITextInputAssistantItem;
+@interface UIResponder (UITextInputAssistantItem)
+@property (nonatomic, readonly, strong) UITextInputAssistantItem *inputAssistantItem API_AVAILABLE(ios(9.0));
 @end
 NS_ASSUME_NONNULL_END

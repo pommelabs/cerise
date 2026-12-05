@@ -27,6 +27,8 @@
       "_$sSo17CGAffineTransformV12CoreGraphicsE9hashValueSivpMV",
       "_$sSo17CGAffineTransformVSH12CoreGraphicsMc",
       "_$sSo17CGAffineTransformVSQ12CoreGraphicsMc",
+      "_$sSo6CGRectV12CoreGraphicsE16debugDescriptionSSvg",
+      "_$sSo6CGRectV12CoreGraphicsE16debugDescriptionSSvpMV",
       "_$sSo6CGRectV12CoreGraphicsE1x1y5width6heightABSd_S3dtcfC",
       "_$sSo6CGRectV12CoreGraphicsE1x1y5width6heightABSi_S3itcfC",
       "_$sSo6CGRectV12CoreGraphicsE1x1y5width6heightAbC7CGFloatV_A3ItcfC",
@@ -39,6 +41,9 @@
       "_$sSo6CGRectV12CoreGraphicsE9hashValueSivpMV",
       "_$sSo6CGRectVSH12CoreGraphicsMc",
       "_$sSo6CGRectVSQ12CoreGraphicsMc",
+      "_$sSo6CGRectVs28CustomDebugStringConvertible12CoreGraphicsMc",
+      "_$sSo6CGSizeV12CoreGraphicsE16debugDescriptionSSvg",
+      "_$sSo6CGSizeV12CoreGraphicsE16debugDescriptionSSvpMV",
       "_$sSo6CGSizeV12CoreGraphicsE2eeoiySbAB_ABtFZ",
       "_$sSo6CGSizeV12CoreGraphicsE4hash4intoys6HasherVz_tF",
       "_$sSo6CGSizeV12CoreGraphicsE4zeroABvgZ",
@@ -49,6 +54,9 @@
       "_$sSo6CGSizeV12CoreGraphicsE9hashValueSivpMV",
       "_$sSo6CGSizeVSH12CoreGraphicsMc",
       "_$sSo6CGSizeVSQ12CoreGraphicsMc",
+      "_$sSo6CGSizeVs28CustomDebugStringConvertible12CoreGraphicsMc",
+      "_$sSo7CGPointV12CoreGraphicsE16debugDescriptionSSvg",
+      "_$sSo7CGPointV12CoreGraphicsE16debugDescriptionSSvpMV",
       "_$sSo7CGPointV12CoreGraphicsE1x1yABSd_SdtcfC",
       "_$sSo7CGPointV12CoreGraphicsE1x1yABSi_SitcfC",
       "_$sSo7CGPointV12CoreGraphicsE2eeoiySbAB_ABtFZ",
@@ -59,6 +67,9 @@
       "_$sSo7CGPointV12CoreGraphicsE9hashValueSivpMV",
       "_$sSo7CGPointVSH12CoreGraphicsMc",
       "_$sSo7CGPointVSQ12CoreGraphicsMc",
+      "_$sSo7CGPointVs28CustomDebugStringConvertible12CoreGraphicsMc",
+      "_$sSo8CGVectorV12CoreGraphicsE16debugDescriptionSSvg",
+      "_$sSo8CGVectorV12CoreGraphicsE16debugDescriptionSSvpMV",
       "_$sSo8CGVectorV12CoreGraphicsE2dx2dyABSd_SdtcfC",
       "_$sSo8CGVectorV12CoreGraphicsE2dx2dyABSi_SitcfC",
       "_$sSo8CGVectorV12CoreGraphicsE2eeoiySbAB_ABtFZ",
@@ -68,7 +79,8 @@
       "_$sSo8CGVectorV12CoreGraphicsE9hashValueSivg",
       "_$sSo8CGVectorV12CoreGraphicsE9hashValueSivpMV",
       "_$sSo8CGVectorVSH12CoreGraphicsMc",
-      "_$sSo8CGVectorVSQ12CoreGraphicsMc"
+      "_$sSo8CGVectorVSQ12CoreGraphicsMc",
+      "_$sSo8CGVectorVs28CustomDebugStringConvertible12CoreGraphicsMc"
      ]
     }
    }

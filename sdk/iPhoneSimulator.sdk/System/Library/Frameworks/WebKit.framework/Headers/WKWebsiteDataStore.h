@@ -11,8 +11,8 @@ WK_SWIFT_UI_ACTOR API_AVAILABLE(ios(9.0))
 + (instancetype)new NS_UNAVAILABLE;
 @property (nonatomic, readonly, getter=isPersistent) BOOL persistent;
 + (NSSet<NSString *> *)allWebsiteDataTypes;
-- (void)fetchDataRecordsOfTypes:(NSSet<NSString *> *)dataTypes completionHandler:(WK_SWIFT_UI_ACTOR void (^)(NSArray<WKWebsiteDataRecord *> *))completionHandler;
-- (void)removeDataOfTypes:(NSSet<NSString *> *)dataTypes forDataRecords:(NSArray<WKWebsiteDataRecord *> *)dataRecords completionHandler:(WK_SWIFT_UI_ACTOR void (^)(void))completionHandler;
+- (void)fetchDataRecordsOfTypes:(NSSet<NSString *> *)dataTypes completionHandler:(WK_SWIFT_UI_ACTOR void (^)(NSArray<WKWebsiteDataRecord *> *))completionHandler NS_SWIFT_ASYNC_NAME(dataRecords(ofTypes:));
+- (void)removeDataOfTypes:(NSSet<NSString *> *)dataTypes forDataRecords:(NSArray<WKWebsiteDataRecord *> *)dataRecords completionHandler:(WK_SWIFT_UI_ACTOR void (^)(void))completionHandler NS_SWIFT_ASYNC_NAME(removeData(ofTypes:for:));
 - (void)removeDataOfTypes:(NSSet<NSString *> *)dataTypes modifiedSince:(NSDate *)date completionHandler:(WK_SWIFT_UI_ACTOR void (^)(void))completionHandler;
 @property (nonatomic, readonly) WKHTTPCookieStore *httpCookieStore API_AVAILABLE(ios(11.0));
 @property (nullable, nonatomic, readonly) NSUUID *identifier API_AVAILABLE(ios(17.0));

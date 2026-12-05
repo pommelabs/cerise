@@ -56,7 +56,7 @@ extension Dictionary : _JSONStringDictionaryDecodableMarker where Key == String,
 // used in the new runtime. _TtC10Foundation13__JSONEncoder is the
 // mangled name for Foundation.__JSONEncoder.
 @_objcRuntimeName(_TtC10Foundation13__JSONEncoder)
-open class JSONEncoder {
+open class JSONEncoder: @unchecked Sendable {
     // MARK: Options
 
     /// The formatting of the output JSON data.
@@ -1036,7 +1036,7 @@ fileprivate class __JSONReferencingEncoder : __JSONEncoder {
 // used in the new runtime. _TtC10Foundation13__JSONDecoder is the
 // mangled name for Foundation.__JSONDecoder.
 @_objcRuntimeName(_TtC10Foundation13__JSONDecoder)
-open class JSONDecoder {
+open class JSONDecoder: @unchecked Sendable {
     // MARK: Options
 
     /// The strategy to use for decoding `Date` values.

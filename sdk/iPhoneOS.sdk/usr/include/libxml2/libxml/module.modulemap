@@ -1,0 +1,14 @@
+// cerise: libxml2 2.9.14's public headers (MIT; see COPYING), configured
+// without iconv, ICU, zlib, LZMA, FTP and loadable modules. Swift imports
+// them as `libxml2`, with -I$SDKROOT/usr/include/libxml2 as on iOS. The map
+// lives beside the headers so that Objective-C's <libxml/...> imports from
+// $SDKROOT/usr/include (through the libxml link) are modular too, and link
+// libxml2 automatically.
+module libxml2 [system] [extern_c] {
+  umbrella "."
+  // Deprecated since 2.6.0; it only warns.
+  exclude header "DOCBparser.h"
+  link "xml2"
+  export *
+  module * { export * }
+}
