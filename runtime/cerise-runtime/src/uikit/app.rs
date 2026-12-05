@@ -21,6 +21,7 @@ use cerise_abi::{HostFn, Machine, Result, Trap};
 use super::{bool_arg, ret, ret_bool, ret_f, store_strong, view};
 use crate::env::{self, Control};
 use crate::foundation;
+use crate::foundation::props;
 use crate::graphics::{Frame, Point, Rect, Size};
 use crate::objc::{self, Class, Id, Payload};
 use crate::uikit::style;
@@ -852,7 +853,25 @@ pub(crate) fn setup() {
         ("setStatusBarStyle:animated:", |_| Ok(())),
         ("setStatusBarHidden:withAnimation:", |_| Ok(())),
         ("setNetworkActivityIndicatorVisible:", |_| Ok(())),
-        ("sendAction:to:from:forEvent:", |m| ret_bool(m, false)),
+        ("sendAction:to:from:forEvent:", |m| {
+            // To the target, or with none, to the first responder up the
+            // chain from the sender that handles the action.
+            let (action, target, sender, event) = (m.x(2), m.x(3), m.x(4), m.x(5));
+            let mut to = target;
+            if to == 0 {
+                let mut r = sender;
+                while r != 0 && !objc::responds_to(r, action) {
+                    r = objc::send(m, r, "nextResponder", &[])?;
+                }
+                to = r;
+            }
+            if to == 0 || !objc::responds_to(to, action) {
+                return ret_bool(m, false);
+            }
+            let imp = objc::resolve(to, action)?;
+            m.call(imp, &[to, action, sender, event], &[])?;
+            ret_bool(m, true)
+        }),
         ("beginReceivingRemoteControlEvents", |_| Ok(())),
         ("endReceivingRemoteControlEvents", |_| Ok(())),
     ] {
@@ -905,20 +924,38 @@ pub(crate) fn setup() {
         im(status_bar, sel, f);
     }
 
-    // Layout regions name a part of a view's bounds; cerise's views only
-    // have the safe area, which every region resolves to.
+    // Layout regions name a part of a view's bounds: its safe area, its
+    // margins, its readable width, or the space beside a bar. cerise has no
+    // corner-adapted safe areas or vertical bars, so the safe area and bar
+    // regions are the safe area, and readable content uses the margins.
     let region = objc::class_named("UIViewLayoutRegion")
         .unwrap_or_else(|| define_class("UIViewLayoutRegion", Some(nsobject), true));
+    props::scalars(region, &[("_kind", 0)]);
     for sel in [
         "safeAreaLayoutRegionWithCornerAdaptation:",
         "marginsLayoutRegionWithCornerAdaptation:",
         "readableContentLayoutRegion",
+        "layoutRegionForBarOnEdge:",
+        "layoutRegionForBarOnEdge:extent:",
+        "layoutRegionForBarOnDirectionalEdge:",
+        "layoutRegionForBarOnDirectionalEdge:extent:",
     ] {
         cm(region, sel, |m| {
-            let obj = objc::create_instance(m.x(0));
+            let (cls, sel) = (m.x(0), m.x(1));
+            let kind = match objc::sel_name(sel).as_str() {
+                "marginsLayoutRegionWithCornerAdaptation:" => 1,
+                "readableContentLayoutRegion" => 2,
+                _ => 0,
+            };
+            let obj = objc::create_instance(cls);
+            props::set_raw(obj, "_kind", kind);
             ret(m, objc::autorelease(obj))
         });
     }
+    im(region, "copyWithZone:", |m| {
+        let obj = objc::retain(m.x(0));
+        ret(m, obj)
+    });
 
     let session = define_class("UISceneSession", Some(nsobject), true);
     cm(session, "new", unavailable);

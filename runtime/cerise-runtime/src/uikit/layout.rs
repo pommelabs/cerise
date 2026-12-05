@@ -209,6 +209,7 @@ pub(crate) fn setup() {
             ret(m, g)
         });
     }
+    setup_margins(view_cls);
     for (sel, f) in [
         ("addConstraint:", nothing as HostFn),
         ("addConstraints:", nothing),
@@ -237,6 +238,120 @@ pub(crate) fn setup() {
             // UILayoutPriorityDefaultHigh.
             m.set_d(0, 750.0);
             Ok(())
+        }),
+    ] {
+        im(view_cls, sel, f);
+    }
+}
+
+/// UIView's default layout margins: 8 points on every side.
+const DEFAULT_MARGIN: f64 = 8.0;
+const MARGIN_KEYS: [&str; 4] = ["top", "left", "bottom", "right"];
+
+fn set_d4(m: &mut dyn Machine, v: [f64; 4]) -> Result<()> {
+    for (i, x) in v.into_iter().enumerate() {
+        m.set_d(i, x);
+    }
+    Ok(())
+}
+
+/// The margins a view's code set (or the defaults).
+fn own_margins(obj: Id) -> [f64; 4] {
+    MARGIN_KEYS.map(|k| {
+        let bits = props::get(obj, &format!("_margin.{k}"));
+        if bits == 0 {
+            DEFAULT_MARGIN
+        } else {
+            f64::from_bits(bits)
+        }
+    })
+}
+
+/// The margins in effect: the view's own, plus its safe area unless it
+/// opts out with `insetsLayoutMarginsFromSafeArea`.
+fn layout_margins(m: &mut dyn Machine, obj: Id) -> Result<[f64; 4]> {
+    let mut v = own_margins(obj);
+    if props::get(obj, "insetsLayoutMarginsFromSafeArea") & 0xff != 0 {
+        objc::send(m, obj, "safeAreaInsets", &[])?;
+        for (i, x) in v.iter_mut().enumerate() {
+            *x += m.d(i);
+        }
+    }
+    Ok(v)
+}
+
+/// The insets of a layout region (see `UIViewLayoutRegion` in app.rs).
+fn region_insets(m: &mut dyn Machine, obj: Id, region: Id) -> Result<[f64; 4]> {
+    if props::get(region, "_kind") == 0 {
+        objc::send(m, obj, "safeAreaInsets", &[])?;
+        Ok([m.d(0), m.d(1), m.d(2), m.d(3)])
+    } else {
+        layout_margins(m, obj)
+    }
+}
+
+fn setup_margins(view_cls: Class) {
+    use objc::add_method as im;
+    props::scalars(
+        view_cls,
+        &[
+            ("insetsLayoutMarginsFromSafeArea", 1),
+            ("preservesSuperviewLayoutMargins", 0),
+        ],
+    );
+    for (sel, f) in [
+        (
+            "layoutMargins",
+            (|m: &mut dyn Machine| {
+                let obj = m.x(0);
+                let v = layout_margins(m, obj)?;
+                set_d4(m, v)
+            }) as HostFn,
+        ),
+        ("directionalLayoutMargins", |m| {
+            // Left to right: leading is left.
+            let obj = m.x(0);
+            let v = layout_margins(m, obj)?;
+            set_d4(m, v)
+        }),
+        ("setLayoutMargins:", |m| {
+            let obj = m.x(0);
+            for (i, k) in MARGIN_KEYS.iter().enumerate() {
+                // Zero is kept as -0.0, so that it differs from "unset".
+                let v = if m.d(i) == 0.0 { -0.0f64 } else { m.d(i) };
+                props::set_raw(obj, &format!("_margin.{k}"), v.to_bits());
+            }
+            objc::send(m, obj, "layoutMarginsDidChange", &[])?;
+            objc::send(m, obj, "setNeedsLayout", &[]).map(drop)
+        }),
+        ("setDirectionalLayoutMargins:", |m| {
+            let obj = m.x(0);
+            let d = [m.d(0), m.d(1), m.d(2), m.d(3)];
+            objc::send_f(m, obj, "setLayoutMargins:", &[], &d).map(drop)
+        }),
+        ("layoutMarginsDidChange", nothing),
+        ("systemMinimumLayoutMargins", |m| {
+            set_d4(m, [0.0, 16.0, 0.0, 16.0])
+        }),
+        ("layoutGuideForLayoutRegion:", |m| {
+            let (obj, region) = (m.x(0), m.x(2));
+            let getter = match props::get(region, "_kind") {
+                1 => "layoutMarginsGuide",
+                2 => "readableContentGuide",
+                _ => "safeAreaLayoutGuide",
+            };
+            let g = objc::send(m, obj, getter, &[])?;
+            ret(m, g)
+        }),
+        ("edgeInsetsForLayoutRegion:", |m| {
+            let (obj, region) = (m.x(0), m.x(2));
+            let v = region_insets(m, obj, region)?;
+            set_d4(m, v)
+        }),
+        ("directionalEdgeInsetsForLayoutRegion:", |m| {
+            let (obj, region) = (m.x(0), m.x(2));
+            let v = region_insets(m, obj, region)?;
+            set_d4(m, v)
         }),
     ] {
         im(view_cls, sel, f);

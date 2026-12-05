@@ -331,6 +331,14 @@ pub(crate) fn setup() {
         ret(m, foundation::array(&[main_screen()]))
     });
     objc::add_method(screen, "maximumFramesPerSecond", |m| ret(m, 60));
+    // The radius of the display's rounded corners. Apps read this private
+    // key with key-value coding to match the screen's corners; cerise draws
+    // to a square-cornered surface, so it is 0. The type lets KVC box it.
+    objc::add_method(screen, "_displayCornerRadius", |m| ret_f(m, 0.0));
+    let sel = objc::sel("_displayCornerRadius");
+    if let Some(imp) = objc::lookup(screen, sel) {
+        objc::set_imp(screen, sel, imp, crate::mem::leak_cstr("d16@0:8"));
+    }
     objc::add_method(screen, "brightness", |m| ret_f(m, 1.0));
     objc::add_method(screen, "setBrightness:", |_| Ok(()));
     objc::add_method(screen, "coordinateSpace", |m| {

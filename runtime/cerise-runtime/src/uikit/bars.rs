@@ -182,6 +182,98 @@ pub(crate) fn setup() {
         props::set_object(m, obj, "backIndicatorImage", image)?;
         props::set_object(m, obj, "backIndicatorTransitionMaskImage", mask)
     });
+
+    let toolbar_appearance = class("UIToolbarAppearance", "UIBarAppearance");
+    lazy(
+        toolbar_appearance,
+        &[
+            "buttonAppearance",
+            "doneButtonAppearance",
+            "prominentButtonAppearance",
+        ],
+    );
+}
+
+/// A toolbar's height on a phone in portrait.
+const TOOLBAR_HEIGHT: f64 = 44.0;
+
+/// `UIToolbar`: its items and appearance. Items are kept; the bar draws
+/// its background colour like any view, not its items.
+pub(crate) fn setup_toolbar() {
+    use objc::add_method as im;
+    let toolbar = class("UIToolbar", "UIView");
+    props::copies(toolbar, &["items"]);
+    props::objects(
+        toolbar,
+        &[
+            "barTintColor",
+            "standardAppearance",
+            "compactAppearance",
+            "scrollEdgeAppearance",
+            "compactScrollEdgeAppearance",
+        ],
+    );
+    // UIBarStyleDefault, translucent; the delegate is weak.
+    props::scalars(
+        toolbar,
+        &[("barStyle", 0), ("isTranslucent", 1), ("delegate", 0)],
+    );
+    for (sel, f) in [
+        (
+            "setItems:animated:",
+            (|m: &mut dyn Machine| {
+                let (obj, items) = (m.x(0), m.x(2));
+                let copy = if items == 0 {
+                    0
+                } else {
+                    objc::send(m, items, "copy", &[])?
+                };
+                let old = props::get(obj, "items");
+                props::set_raw(obj, "items", copy);
+                objc::release(m, old)
+            }) as HostFn,
+        ),
+        ("setTranslucent:", is_setter),
+        ("setBackgroundImage:forToolbarPosition:barMetrics:", |m| {
+            let (obj, image, pos, metrics) = (m.x(0), m.x(2), m.x(3), m.x(4));
+            props::set_object(m, obj, &format!("_background.{pos}.{metrics}"), image)
+        }),
+        ("backgroundImageForToolbarPosition:barMetrics:", |m| {
+            let (obj, pos, metrics) = (m.x(0), m.x(2), m.x(3));
+            let v = props::get(obj, &format!("_background.{pos}.{metrics}"));
+            ret(m, v)
+        }),
+        ("setShadowImage:forToolbarPosition:", |m| {
+            let (obj, image, pos) = (m.x(0), m.x(2), m.x(3));
+            props::set_object(m, obj, &format!("_shadow.{pos}"), image)
+        }),
+        ("shadowImageForToolbarPosition:", |m| {
+            let (obj, pos) = (m.x(0), m.x(2));
+            let v = props::get(obj, &format!("_shadow.{pos}"));
+            ret(m, v)
+        }),
+        ("sizeThatFits:", |m| {
+            let w = m.d(0);
+            super::ret_size(
+                m,
+                crate::graphics::Size {
+                    width: w,
+                    height: TOOLBAR_HEIGHT,
+                },
+            )
+        }),
+        ("intrinsicContentSize", |m| {
+            super::ret_size(
+                m,
+                crate::graphics::Size {
+                    width: -1.0,
+                    height: TOOLBAR_HEIGHT,
+                },
+            )
+        }),
+    ] {
+        im(toolbar, sel, f);
+    }
 }
 
 /// `setHidden:` and the like for a BOOL property stored as `isHidden`.

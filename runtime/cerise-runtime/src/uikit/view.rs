@@ -1275,6 +1275,9 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if objc::is_kind_of(obj, "UISwitch") {
         super::controls::switch_ops(obj, rect, alpha, clip, ops);
     }
+    if objc::is_kind_of(obj, "UIProgressView") {
+        super::controls::progress_ops(obj, rect, alpha, clip, ops);
+    }
     let inner = Point {
         x: rect.x - bounds_origin.x,
         y: rect.y - bounds_origin.y,
@@ -1652,6 +1655,38 @@ pub(crate) fn setup() {
         ],
     );
     crate::foundation::props::scalars(view_cls, &[("semanticContentAttribute", 0)]);
+    // Layout direction from a semantic content attribute. The app runs
+    // left to right (the trait collection's layout direction), so only
+    // UISemanticContentAttributeForceRightToLeft (4) flips it.
+    fn direction_for(attribute: u64, inherited: u64) -> u64 {
+        match attribute {
+            3 => 0,
+            4 => 1,
+            // Playback controls and spatial layouts never flip.
+            1 | 2 => 0,
+            _ => inherited,
+        }
+    }
+    objc::add_class_method(
+        view_cls,
+        "userInterfaceLayoutDirectionForSemanticContentAttribute:",
+        |m| {
+            let a = m.x(2);
+            super::ret(m, direction_for(a, 0))
+        },
+    );
+    objc::add_class_method(
+        view_cls,
+        "userInterfaceLayoutDirectionForSemanticContentAttribute:relativeToLayoutDirection:",
+        |m| {
+            let (a, d) = (m.x(2), m.x(3));
+            super::ret(m, direction_for(a, d))
+        },
+    );
+    objc::add_method(view_cls, "effectiveUserInterfaceLayoutDirection", |m| {
+        let a = crate::foundation::props::get(m.x(0), "semanticContentAttribute");
+        super::ret(m, direction_for(a, 0))
+    });
     objc::add_class_method(view_cls, "layerClass", |m| {
         let cls = objc::class_named("CALayer").unwrap_or(0);
         super::ret(m, cls)
@@ -1807,6 +1842,66 @@ pub(crate) fn setup() {
     ] {
         im(label_cls, sel, f);
     }
+    // Kept for the app; labels draw with their text, font, colour,
+    // alignment and line count. Defaults are UIKit's: truncating tail,
+    // enabled, a shadow offset of (0, -1).
+    {
+        use crate::foundation::props;
+        props::scalars(
+            label_cls,
+            &[
+                ("lineBreakMode", 4),
+                ("adjustsFontSizeToFitWidth", 0),
+                ("allowsDefaultTighteningForTruncation", 0),
+                ("baselineAdjustment", 0),
+                ("isHighlighted", 0),
+                ("isEnabled", 1),
+                ("showsExpansionTextWhenTruncated", 0),
+                ("lineBreakStrategy", 0),
+                ("enablesMarqueeWhenAncestorFocused", 0),
+            ],
+        );
+        props::doubles(
+            label_cls,
+            &[
+                ("minimumScaleFactor", 0.0),
+                ("preferredMaxLayoutWidth", 0.0),
+            ],
+        );
+        props::objects(label_cls, &["highlightedTextColor", "shadowColor"]);
+        for (sel, f) in [
+            ("setHighlighted:", super::bars::is_setter as HostFn),
+            ("setEnabled:", super::bars::is_setter),
+            ("shadowOffset", |m| {
+                let obj = m.x(0);
+                let set = props::get(obj, "_shadowSet") != 0;
+                let (w, h) = if set {
+                    (
+                        props::get_f64(obj, "_shadowW"),
+                        props::get_f64(obj, "_shadowH"),
+                    )
+                } else {
+                    (0.0, -1.0)
+                };
+                ret_size(
+                    m,
+                    Size {
+                        width: w,
+                        height: h,
+                    },
+                )
+            }),
+            ("setShadowOffset:", |m| {
+                let obj = m.x(0);
+                props::set_raw(obj, "_shadowW", m.d(0).to_bits());
+                props::set_raw(obj, "_shadowH", m.d(1).to_bits());
+                props::set_raw(obj, "_shadowSet", 1);
+                Ok(())
+            }),
+        ] {
+            im(label_cls, sel, f);
+        }
+    }
 
     let window_cls = define_class("UIWindow", Some(view_cls), true);
     for (sel, f) in [
@@ -1915,6 +2010,12 @@ pub(crate) fn setup_extras() {
             ("childViewControllerForStatusBarStyle", |m| ret(m, 0)),
             ("childViewControllerForStatusBarHidden", |m| ret(m, 0)),
             ("prefersHomeIndicatorAutoHidden", |m| ret(m, 0)),
+            // iOS 27.1 vertical bars run down a regular-width window's edge.
+            // A compact iPhone window never shows one, so there is nothing to
+            // update and both preferences are Automatic.
+            ("setNeedsUpdateOfVerticalBarConfiguration", |_| Ok(())),
+            ("preferredVerticalBarBehavior", |m| ret(m, 0)),
+            ("preferredVerticalBarCompressionBehavior", |m| ret(m, 0)),
         ] {
             im(vc, sel, f);
         }

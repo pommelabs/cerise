@@ -1112,7 +1112,7 @@ pub(crate) fn setup(nsobject: Class) {
             "uploadFile",
         ],
     );
-    props::copies(task, &["taskDescription"]);
+    props::copies(task, &["taskDescription", "earliestBeginDate"]);
     props::scalars(
         task,
         &[
@@ -1122,6 +1122,10 @@ pub(crate) fn setup(nsobject: Class) {
             ("countOfBytesSent", 0),
             ("countOfBytesExpectedToSend", 0),
             ("countOfBytesExpectedToReceive", -1i64 as u64),
+            // NSURLSessionTransferSizeUnknown until the app gives a hint.
+            ("countOfBytesClientExpectsToSend", -1i64 as u64),
+            ("countOfBytesClientExpectsToReceive", -1i64 as u64),
+            ("prefersIncrementalDelivery", 1),
         ],
     );
     props::doubles(task, &[("priority", 0.5)]);

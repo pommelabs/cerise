@@ -29,6 +29,7 @@ pub mod error;
 pub mod exception;
 pub mod filehandle;
 pub mod http;
+pub mod indexset;
 pub mod invocation;
 pub mod json;
 pub mod kvc;
@@ -529,6 +530,22 @@ pub(crate) fn ns_log(m: &mut dyn Machine) -> Result<()> {
     Ok(())
 }
 
+/// `NSLogv(format, args)`: like `NSLog`, with the arguments in a `va_list`,
+/// which on arm64 Apple platforms points at consecutive 8-byte slots.
+pub(crate) fn ns_logv(m: &mut dyn Machine) -> Result<()> {
+    let format = string_value(m.x(0)).unwrap_or_default();
+    let mut next = m.x(1);
+    let mut arg = || {
+        // SAFETY: a Darwin arm64 va_list is a pointer to 8-byte argument slots.
+        let v: u64 = unsafe { mem::read(next) };
+        next += 8;
+        v
+    };
+    let text = format_objc(&format, &mut arg);
+    crate::env::log(&text);
+    Ok(())
+}
+
 /// Formats a printf-style string with `%@` support.
 pub fn format_objc(format: &str, arg: &mut dyn FnMut() -> u64) -> String {
     let mut out = String::new();
@@ -674,6 +691,7 @@ pub(crate) fn setup() {
 
     collections::setup(nsobject);
     data::setup(nsobject);
+    indexset::setup(nsobject);
     kvc::setup(nsobject);
     attributed::setup(nsobject);
     kvo::setup(nsobject);

@@ -196,6 +196,9 @@ pub(crate) fn raise(m: &mut dyn Machine, obj: Id) -> Result<()> {
         return Err(Trap::Crash(text));
     }
     install_terminate(m)?;
+    if crate::host::switch("CERISE_BACKTRACE") {
+        crate::env::log(&format!("throwing: {text}"));
+    }
     THROWING.with(|t| *t.borrow_mut() = Some((obj, text)));
     let alloc = guest("___cxa_allocate_exception")?;
     let throw = guest("___cxa_throw")?;

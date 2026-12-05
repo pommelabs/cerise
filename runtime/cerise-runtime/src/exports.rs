@@ -90,6 +90,7 @@ fn functions() -> Vec<(&'static str, HostFn)> {
         ("_NSStringFromSelector", foundation::ns_string_from_selector),
         ("_NSSelectorFromString", foundation::ns_selector_from_string),
         ("_NSLog", foundation::ns_log),
+        ("_NSLogv", foundation::ns_logv),
         // Foundation's memory functions, for 16 KB pages and 8 GB.
         ("_NSPageSize", |m| {
             m.set_x(0, crate::libsystem::process::PAGE_SIZE);
@@ -186,6 +187,7 @@ fn build() -> HashMap<String, Export> {
             .chain(crate::quartzcore::functions())
             .chain(crate::metal::functions())
             .chain(uikit::accessibility::functions())
+            .chain(uikit::traits::functions())
             .chain(uikit::drawing::functions())
             .chain(uikit::image::functions())
             .chain(cg::functions())
