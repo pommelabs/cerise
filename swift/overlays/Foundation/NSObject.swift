@@ -311,3 +311,8 @@ extension _KeyValueCodingAndObserving {
         (self as! NSObject).didChangeValue(forKey: _bridgeKeyPathToString(keyPath), withSetMutation: mutation, using: set)
     }
 }
+
+// NSObject's `description` (a String once Foundation bridges NSString) makes
+// it CustomStringConvertible, as on iOS, so an object, and an `Error`
+// bridged to `NSError`, converts to `any CustomStringConvertible`.
+extension NSObject: CustomStringConvertible {}

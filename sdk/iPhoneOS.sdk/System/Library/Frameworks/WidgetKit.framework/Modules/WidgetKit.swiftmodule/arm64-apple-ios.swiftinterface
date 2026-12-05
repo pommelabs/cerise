@@ -2,13 +2,155 @@
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
 // swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name WidgetKit
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import ActivityKit
 import AppIntents
 import Foundation
+import Intents
 import Swift
 import SwiftUI
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
+@available(iOS 14.0, *)
+public protocol TimelineProvider {
+  associatedtype Entry : WidgetKit::TimelineEntry
+  typealias Context = WidgetKit::TimelineProviderContext
+  func placeholder(in context: Self.Context) -> Self.Entry
+  func getSnapshot(in context: Self.Context, completion: @escaping @Sendable (Self.Entry) -> Swift::Void)
+  func getTimeline(in context: Self.Context, completion: @escaping @Sendable (WidgetKit::Timeline<Self.Entry>) -> Swift::Void)
+}
+@available(iOS 14.0, *)
+public protocol IntentTimelineProvider {
+  associatedtype Entry : WidgetKit::TimelineEntry
+  associatedtype Intent : Intents::INIntent
+  typealias Context = WidgetKit::TimelineProviderContext
+  func placeholder(in context: Self.Context) -> Self.Entry
+  func getSnapshot(for configuration: Self.Intent, in context: Self.Context, completion: @escaping @Sendable (Self.Entry) -> Swift::Void)
+  func getTimeline(for configuration: Self.Intent, in context: Self.Context, completion: @escaping @Sendable (WidgetKit::Timeline<Self.Entry>) -> Swift::Void)
+  @available(iOS 16.0, *)
+  func recommendations() -> [WidgetKit::IntentRecommendation<Self.Intent>]
+}
+@available(iOS 14.0, *)
+extension WidgetKit::IntentTimelineProvider {
+  @available(iOS 16.0, *)
+  public func recommendations() -> [WidgetKit::IntentRecommendation<Self.Intent>]
+}
+@available(iOS 16.0, *)
+public struct IntentRecommendation<Intent> where Intent : Intents::INIntent {
+  public init(intent: Intent, description: SwiftUI::Text)
+  public init<S>(intent: Intent, description: S) where S : Swift::StringProtocol
+}
+@available(iOS 14.0, *)
+@_Concurrency::MainActor @preconcurrency public struct StaticConfiguration<Content> : SwiftUI::WidgetConfiguration where Content : SwiftUICore::View {
+  @_Concurrency::MainActor @preconcurrency public init<Provider>(kind: Swift::String, provider: Provider, @SwiftUICore::ViewBuilder content: @escaping (Provider.Entry) -> Content) where Provider : WidgetKit::TimelineProvider
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+  @available(iOS 14.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 14.0, *)
+@_Concurrency::MainActor @preconcurrency public struct IntentConfiguration<Intent, Content> : SwiftUI::WidgetConfiguration where Intent : Intents::INIntent, Content : SwiftUICore::View {
+  @_Concurrency::MainActor @preconcurrency public init<Provider>(kind: Swift::String, intent: Intent.Type, provider: Provider, @SwiftUICore::ViewBuilder content: @escaping (Provider.Entry) -> Content) where Intent == Provider.Intent, Provider : WidgetKit::IntentTimelineProvider
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+  @available(iOS 14.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 15.0, *)
+extension SwiftUI::WidgetConfiguration {
+  @_Concurrency::MainActor @preconcurrency public func contentMarginsDisabled() -> some SwiftUI::WidgetConfiguration
+  
+  @available(iOS 17.0, *)
+  @_Concurrency::MainActor @preconcurrency public func containerBackgroundRemovable(_ isRemovable: Swift::Bool = true) -> some SwiftUI::WidgetConfiguration
+  
+}
+@available(iOS 16.1, *)
+@dynamicMemberLookup public struct ActivityViewContext<Attributes> where Attributes : ActivityKit::ActivityAttributes {
+  public let state: Attributes.ContentState
+  public let attributes: Attributes
+  public let activityID: Swift::String
+  @available(iOS 16.2, *)
+  public var isStale: Swift::Bool {
+    get
+  }
+  public subscript<T>(dynamicMember keyPath: Swift::KeyPath<Attributes, T>) -> T {
+    get
+  }
+}
+@available(iOS 16.1, *)
+public struct DynamicIsland {
+  public init<Expanded, CompactLeading, CompactTrailing, Minimal>(@WidgetKit::DynamicIslandExpandedContentBuilder expanded: @escaping () -> WidgetKit::DynamicIslandExpandedContent<Expanded>, @SwiftUICore::ViewBuilder compactLeading: @escaping () -> CompactLeading, @SwiftUICore::ViewBuilder compactTrailing: @escaping () -> CompactTrailing, @SwiftUICore::ViewBuilder minimal: @escaping () -> Minimal) where Expanded : SwiftUICore::View, CompactLeading : SwiftUICore::View, CompactTrailing : SwiftUICore::View, Minimal : SwiftUICore::View
+  public func widgetURL(_ url: Foundation::URL?) -> WidgetKit::DynamicIsland
+  public func keylineTint(_ color: SwiftUICore::Color?) -> WidgetKit::DynamicIsland
+  public func contentMargins(_ edges: SwiftUI::Edge.SwiftUI::Set = .all, _ length: CoreFoundation::CGFloat?, for mode: WidgetKit::DynamicIslandMode) -> WidgetKit::DynamicIsland
+}
+@available(iOS 16.1, *)
+public struct DynamicIslandMode : Swift::Hashable, Swift::Sendable {
+  public static let compact: WidgetKit::DynamicIslandMode
+  public static let minimal: WidgetKit::DynamicIslandMode
+  public static let expanded: WidgetKit::DynamicIslandMode
+  public static func == (a: WidgetKit::DynamicIslandMode, b: WidgetKit::DynamicIslandMode) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 16.1, *)
+public struct DynamicIslandExpandedRegionPosition : Swift::Hashable, Swift::Sendable {
+  public static let leading: WidgetKit::DynamicIslandExpandedRegionPosition
+  public static let trailing: WidgetKit::DynamicIslandExpandedRegionPosition
+  public static let center: WidgetKit::DynamicIslandExpandedRegionPosition
+  public static let bottom: WidgetKit::DynamicIslandExpandedRegionPosition
+  public static func == (a: WidgetKit::DynamicIslandExpandedRegionPosition, b: WidgetKit::DynamicIslandExpandedRegionPosition) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 16.1, *)
+public struct DynamicIslandExpandedRegion<Content> where Content : SwiftUICore::View {
+  public init(_ position: WidgetKit::DynamicIslandExpandedRegionPosition, priority: Swift::Double = 0, @SwiftUICore::ViewBuilder content: () -> Content)
+  public func contentMargins(_ edges: SwiftUI::Edge.SwiftUI::Set = .all, _ length: CoreFoundation::CGFloat?) -> WidgetKit::DynamicIslandExpandedRegion<Content>
+}
+@available(iOS 16.1, *)
+public struct DynamicIslandExpandedContent<Content> where Content : SwiftUICore::View {
+}
+@available(iOS 16.1, *)
+@_functionBuilder public struct DynamicIslandExpandedContentBuilder {
+  public static func buildBlock() -> WidgetKit::DynamicIslandExpandedContent<SwiftUI::EmptyView>
+  public static func buildBlock<each Content>(_ content: repeat WidgetKit::DynamicIslandExpandedRegion<each Content>) -> WidgetKit::DynamicIslandExpandedContent<Swift::Never> where repeat each Content : SwiftUICore::View
+  public static func buildExpression<Content>(_ region: WidgetKit::DynamicIslandExpandedRegion<Content>) -> WidgetKit::DynamicIslandExpandedRegion<Content> where Content : SwiftUICore::View
+}
+@available(iOS 16.1, *)
+@_Concurrency::MainActor @preconcurrency public struct ActivityConfiguration<Attributes> : SwiftUI::WidgetConfiguration where Attributes : ActivityKit::ActivityAttributes {
+  @_Concurrency::MainActor @preconcurrency public init<Content>(for attributesType: Attributes.Type, @SwiftUICore::ViewBuilder content: @escaping (WidgetKit::ActivityViewContext<Attributes>) -> Content, dynamicIsland: @escaping (WidgetKit::ActivityViewContext<Attributes>) -> WidgetKit::DynamicIsland) where Content : SwiftUICore::View
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.1, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.1, *)
+extension SwiftUICore::View {
+  nonisolated public func activityBackgroundTint(_ color: SwiftUICore::Color?) -> some SwiftUICore::View
+  
+  nonisolated public func activitySystemActionForegroundColor(_ color: SwiftUICore::Color?) -> some SwiftUICore::View
+  
+}
+@available(iOS 17.0, *)
+extension SwiftUI::Button {
+  @_Concurrency::MainActor @preconcurrency public init<I>(intent: I, @SwiftUICore::ViewBuilder label: () -> Label) where I : AppIntents::AppIntent
+}
+@available(iOS 17.0, *)
+extension SwiftUI::Button where Label == SwiftUI::Text {
+  @_Concurrency::MainActor @preconcurrency public init<I>(_ titleKey: SwiftUI::LocalizedStringKey, intent: I) where I : AppIntents::AppIntent
+}
+@available(iOS 17.0, *)
+extension SwiftUI::Toggle {
+  @_Concurrency::MainActor @preconcurrency public init<I>(isOn: Swift::Bool, intent: I, @SwiftUICore::ViewBuilder label: () -> Label) where I : AppIntents::AppIntent
+}
 @available(iOS 14.0, *)
 public protocol TimelineEntry {
   var date: Foundation::Date { get }
@@ -185,6 +327,12 @@ public struct WidgetInfo : Swift::Sendable, Swift::CustomDebugStringConvertible,
   public func invalidateConfigurationRecommendations()
   @objc deinit
 }
+@available(iOS 14.0, *)
+extension WidgetKit::StaticConfiguration : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension WidgetKit::IntentConfiguration : Swift::Sendable {}
+@available(iOS 16.1, *)
+extension WidgetKit::ActivityConfiguration : Swift::Sendable {}
 @available(iOS 17.0, *)
 extension WidgetKit::AppIntentConfiguration : Swift::Sendable {}
 extension WidgetKit::WidgetFamily : Swift::RawRepresentable {}

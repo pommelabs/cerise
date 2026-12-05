@@ -645,12 +645,18 @@ public struct TimelineView<Schedule: TimelineSchedule, Content> {
   }
 
   internal var schedule: Schedule
-  internal var content: (Context) -> Content
+  internal var content: (TimelineViewDefaultContext) -> Content
 }
+
+/// The context type a timeline view's content closure receives. It doesn't
+/// depend on the view's own generic parameters, so `Content` can be inferred
+/// from the closure.
+@available(iOS 15.0, *)
+public typealias TimelineViewDefaultContext = TimelineView<EveryMinuteTimelineSchedule, Never>.Context
 
 @available(iOS 15.0, *)
 extension TimelineView: View where Content: View {
-  public init(_ schedule: Schedule, @ViewBuilder content: @escaping (Context) -> Content) {
+  public init(_ schedule: Schedule, @ViewBuilder content: @escaping (TimelineViewDefaultContext) -> Content) {
     self.schedule = schedule
     self.content = content
   }
@@ -893,6 +899,6 @@ extension GeometryReader: _PrimitiveView {
 @available(iOS 15.0, *)
 extension TimelineView: _PrimitiveView where Content: View {
   func _nodes(_ ctx: _BuildContext) -> [_Node] {
-    _buildNodes(content(Context(date: Date(), cadence: .live)), ctx)
+    _buildNodes(content(TimelineViewDefaultContext(date: Date(), cadence: .live)), ctx)
   }
 }

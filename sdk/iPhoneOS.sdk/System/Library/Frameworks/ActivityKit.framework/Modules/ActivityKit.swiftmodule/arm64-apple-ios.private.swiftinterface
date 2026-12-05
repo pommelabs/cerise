@@ -1,0 +1,179 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name ActivityKit
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@available(iOS 16.1, *)
+public protocol ActivityAttributes : Swift::Decodable, Swift::Encodable {
+  associatedtype ContentState : Swift::Decodable, Swift::Encodable, Swift::Hashable
+}
+@available(iOS 16.2, *)
+public struct ActivityContent<State> : Swift::Equatable, Swift::Hashable where State : Swift::Decodable, State : Swift::Encodable, State : Swift::Hashable {
+  public var state: State
+  public var staleDate: Foundation::Date?
+  public var relevanceScore: Swift::Double
+  public init(state: State, staleDate: Foundation::Date?, relevanceScore: Swift::Double = 0.0)
+  public static func == (a: ActivityKit::ActivityContent<State>, b: ActivityKit::ActivityContent<State>) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 16.2, *)
+extension ActivityKit::ActivityContent : Swift::Sendable where State : Swift::Sendable {
+}
+@available(iOS 16.1, *)
+public enum ActivityState : Swift::Equatable, Swift::Hashable, Swift::Sendable, Swift::Codable {
+  case active
+  case ended
+  case dismissed
+  case stale
+  case pending
+  public static func == (a: ActivityKit::ActivityState, b: ActivityKit::ActivityState) -> Swift::Bool
+  public func encode(to encoder: any Swift::Encoder) throws
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+  public init(from decoder: any Swift::Decoder) throws
+}
+@available(iOS 16.1, *)
+public struct ActivityUIDismissalPolicy : Swift::Hashable, Swift::Sendable {
+  public static let `default`: ActivityKit::ActivityUIDismissalPolicy
+  public static let immediate: ActivityKit::ActivityUIDismissalPolicy
+  public static func after(_ date: Foundation::Date) -> ActivityKit::ActivityUIDismissalPolicy
+  public static func == (a: ActivityKit::ActivityUIDismissalPolicy, b: ActivityKit::ActivityUIDismissalPolicy) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 16.1, *)
+public struct PushType : Swift::Equatable, Swift::Sendable {
+  public static let token: ActivityKit::PushType
+  @available(iOS 18.0, *)
+  public static func channel(_ channelId: Swift::String) -> ActivityKit::PushType
+  public static func == (a: ActivityKit::PushType, b: ActivityKit::PushType) -> Swift::Bool
+}
+@available(iOS 16.1, *)
+public struct AlertConfiguration : Swift::Sendable {
+  public struct AlertSound : Swift::Sendable {
+    public static let `default`: ActivityKit::AlertConfiguration.ActivityKit::AlertSound
+    public static func named(_ name: Swift::String) -> ActivityKit::AlertConfiguration.ActivityKit::AlertSound
+  }
+  public init(title: Foundation::LocalizedStringResource, body: Foundation::LocalizedStringResource, sound: ActivityKit::AlertConfiguration.ActivityKit::AlertSound)
+}
+@available(iOS 16.1, *)
+public enum ActivityAuthorizationError : Swift::Error, Swift::Equatable, Swift::Sendable, Foundation::LocalizedError {
+  case attributesTooLarge
+  case denied
+  case globalMaximumExceeded
+  case malformedActivityIdentifier
+  case missingProcessIdentifier
+  case persistenceFailure
+  case reconnectNotPermitted
+  case targetMaximumExceeded
+  case unentitled
+  case unsupported
+  case unsupportedTarget
+  case visibility
+  public var errorDescription: Swift::String? {
+    get
+  }
+  public static func == (a: ActivityKit::ActivityAuthorizationError, b: ActivityKit::ActivityAuthorizationError) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 16.1, *)
+final public class ActivityAuthorizationInfo : @unchecked Swift::Sendable {
+  public init()
+  final public var areActivitiesEnabled: Swift::Bool {
+    get
+  }
+  @available(iOS 16.2, *)
+  final public var frequentPushesEnabled: Swift::Bool {
+    get
+  }
+  final public var activityEnablementUpdates: _Concurrency::AsyncStream<Swift::Bool> {
+    get
+  }
+  @available(iOS 16.2, *)
+  final public var frequentPushEnablementUpdates: _Concurrency::AsyncStream<Swift::Bool> {
+    get
+  }
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers @available(iOS 16.1, *)
+final public class Activity<Attributes> : Swift::Identifiable, @unchecked Swift::Sendable where Attributes : ActivityKit::ActivityAttributes {
+  final public let id: Swift::String
+  final public let attributes: Attributes
+  final public var activityState: ActivityKit::ActivityState {
+    get
+  }
+  @available(iOS 16.2, *)
+  final public var content: ActivityKit::ActivityContent<Attributes.ContentState> {
+    get
+  }
+  public static var activities: [ActivityKit::Activity<Attributes>] {
+    get
+  }
+  public static var activityUpdates: _Concurrency::AsyncStream<ActivityKit::Activity<Attributes>> {
+    get
+  }
+  @available(iOS, introduced: 16.1, deprecated: 16.2, message: "Use content instead.")
+  final public var contentState: Attributes.ContentState {
+    get
+  }
+  final public var pushToken: Foundation::Data? {
+    get
+  }
+  final public var pushTokenUpdates: _Concurrency::AsyncStream<Foundation::Data> {
+    get
+  }
+  final public var activityStateUpdates: _Concurrency::AsyncStream<ActivityKit::ActivityState> {
+    get
+  }
+  @available(iOS 16.2, *)
+  final public var contentUpdates: _Concurrency::AsyncStream<ActivityKit::ActivityContent<Attributes.ContentState>> {
+    get
+  }
+  @available(iOS 16.2, *)
+  public static func request(attributes: Attributes, content: ActivityKit::ActivityContent<Attributes.ContentState>, pushType: ActivityKit::PushType? = nil) throws -> ActivityKit::Activity<Attributes>
+  @available(iOS 18.0, *)
+  public static func request(attributes: Attributes, content: ActivityKit::ActivityContent<Attributes.ContentState>, pushType: ActivityKit::PushType? = nil, style: ActivityKit::ActivityStyle) throws -> ActivityKit::Activity<Attributes>
+  @available(iOS, introduced: 16.1, deprecated: 16.2, message: "Use request(attributes:content:pushType:) instead.")
+  public static func request(attributes: Attributes, contentState: Attributes.ContentState, pushType: ActivityKit::PushType? = nil) throws -> ActivityKit::Activity<Attributes>
+  @available(iOS 16.2, *)
+  final public func update(_ content: ActivityKit::ActivityContent<Attributes.ContentState>) async
+  @available(iOS 16.2, *)
+  final public func update(_ content: ActivityKit::ActivityContent<Attributes.ContentState>, alertConfiguration: ActivityKit::AlertConfiguration?) async
+  @available(iOS, introduced: 16.1, deprecated: 16.2, message: "Use update(_:) instead.")
+  final public func update(using contentState: Attributes.ContentState) async
+  @available(iOS, introduced: 16.1, deprecated: 16.2, message: "Use update(_:alertConfiguration:) instead.")
+  final public func update(using contentState: Attributes.ContentState, alertConfiguration: ActivityKit::AlertConfiguration?) async
+  @available(iOS 16.2, *)
+  final public func end(_ content: ActivityKit::ActivityContent<Attributes.ContentState>?, dismissalPolicy: ActivityKit::ActivityUIDismissalPolicy = .default) async
+  @available(iOS, introduced: 16.1, deprecated: 16.2, message: "Use end(_:dismissalPolicy:) instead.")
+  final public func end(using contentState: Attributes.ContentState? = nil, dismissalPolicy: ActivityKit::ActivityUIDismissalPolicy = .default) async
+  @available(iOS 16.1, *)
+  public typealias ID = Swift::String
+  @objc deinit
+}
+@available(iOS 18.0, *)
+public enum ActivityStyle : Swift::Hashable, Swift::Sendable {
+  case standard
+  case transient
+  public static func == (a: ActivityKit::ActivityStyle, b: ActivityKit::ActivityStyle) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 16.1, *)
+extension ActivityKit::ActivityAuthorizationError : Swift::Hashable {}

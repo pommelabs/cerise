@@ -66,6 +66,41 @@ public struct WidgetBundleBuilder {
   ) -> some Widget {
     _TupleWidget((c0, c1, c2, c3, c4))
   }
+
+  public static func buildBlock<C0: Widget, C1: Widget, C2: Widget, C3: Widget, C4: Widget, C5: Widget>(
+    _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5
+  ) -> some Widget {
+    _TupleWidget((c0, c1, c2, c3, c4, c5))
+  }
+
+  /// A widget listed under `if`, such as `if #available(iOS 17, *)`.
+  public static func buildOptional<W: Widget>(_ widget: W?) -> some Widget {
+    _OptionalWidget(widget)
+  }
+
+  /// A widget whose type needs a later iOS than the bundle; its type is
+  /// hidden so the bundle's doesn't name it.
+  public static func buildLimitedAvailability(_ widget: some Widget) -> some Widget {
+    _LimitedAvailabilityWidget(widget)
+  }
+}
+
+/// A widget that a bundle lists under `if`.
+@available(iOS 14.0, *)
+internal struct _OptionalWidget<W: Widget>: Widget {
+  let widget: W?
+  init(_ widget: W?) { self.widget = widget }
+  init() { self.widget = nil }
+  var body: Never { _unimplemented("a widget bundle's body") }
+}
+
+/// A widget of a later iOS, with its type hidden.
+@available(iOS 14.0, *)
+internal struct _LimitedAvailabilityWidget: Widget {
+  let widget: Any?
+  init(_ widget: Any) { self.widget = widget }
+  init() { self.widget = nil }
+  var body: Never { _unimplemented("a widget bundle's body") }
 }
 
 /// The widgets of a bundle that lists several.

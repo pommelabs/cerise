@@ -13,6 +13,7 @@
 const CLASSES: &[(&str, &str)] = &[
     // Foundation
     ("NSAttributedString", "NSObject"),
+    ("NSExtensionContext", "NSObject"),
     ("NSMutableAttributedString", "NSAttributedString"),
     ("NSOperation", "NSObject"),
     ("NSBlockOperation", "NSOperation"),
@@ -163,6 +164,20 @@ const CLASSES: &[(&str, &str)] = &[
     ("CSSearchableItemAttributeSet", "NSObject"),
     // UserNotifications
     ("UNUserNotificationCenter", "NSObject"),
+    ("UNNotificationSound", "NSObject"),
+    ("UNNotificationAttachment", "NSObject"),
+    ("UNNotificationContent", "NSObject"),
+    ("UNMutableNotificationContent", "UNNotificationContent"),
+    ("UNNotificationTrigger", "NSObject"),
+    ("UNPushNotificationTrigger", "UNNotificationTrigger"),
+    ("UNTimeIntervalNotificationTrigger", "UNNotificationTrigger"),
+    ("UNCalendarNotificationTrigger", "UNNotificationTrigger"),
+    ("UNNotificationRequest", "NSObject"),
+    ("UNNotificationActionIcon", "NSObject"),
+    ("UNNotificationAction", "NSObject"),
+    ("UNTextInputNotificationAction", "UNNotificationAction"),
+    ("UNNotificationCategory", "NSObject"),
+    ("UNNotificationServiceExtension", "NSObject"),
     // QuickLook
     ("QLPreviewController", "UIViewController"),
     // QuartzCore
@@ -258,6 +273,21 @@ const CLASSES: &[(&str, &str)] = &[
         "UIWindowSceneGeometryPreferencesIOS",
         "UIWindowSceneGeometryPreferences",
     ),
+    // After UIKit's classes, which these subclass.
+    // AuthenticationServices: AutoFill credential providers
+    ("ASCredentialServiceIdentifier", "NSObject"),
+    ("ASPasswordCredentialIdentity", "NSObject"),
+    ("ASCredentialIdentityStoreState", "NSObject"),
+    ("ASCredentialIdentityStore", "NSObject"),
+    ("ASCredentialProviderExtensionContext", "NSExtensionContext"),
+    ("ASCredentialProviderViewController", "UIViewController"),
+    // Intents and IntentsUI: Siri shortcuts
+    ("INShortcut", "NSObject"),
+    ("INVoiceShortcut", "NSObject"),
+    ("INVoiceShortcutCenter", "NSObject"),
+    ("INUIAddVoiceShortcutViewController", "UIViewController"),
+    ("INUIEditVoiceShortcutViewController", "UIViewController"),
+    ("INUIAddVoiceShortcutButton", "UIButton"),
 ];
 
 pub(crate) fn setup() {

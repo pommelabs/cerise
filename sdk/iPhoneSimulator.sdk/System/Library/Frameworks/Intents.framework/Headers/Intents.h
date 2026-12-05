@@ -3,6 +3,9 @@
 #import <Intents/IntentsDefines.h>
 #import <Intents/INImage.h>
 #import <Intents/INIntent.h>
+#import <Intents/INShortcut.h>
+#import <Intents/INVoiceShortcut.h>
+#import <Intents/INVoiceShortcutCenter.h>
 #import <Intents/INIntentResponse.h>
 #import <Intents/INIntentResolutionResult.h>
 #import <Intents/INIntentHandlerProviding.h>

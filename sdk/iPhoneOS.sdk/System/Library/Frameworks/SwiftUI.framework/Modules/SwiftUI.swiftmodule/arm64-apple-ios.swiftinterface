@@ -779,8 +779,10 @@ public struct TimelineView<Schedule, Content> where Schedule : SwiftUI::Timeline
   }
 }
 @available(iOS 15.0, *)
+public typealias TimelineViewDefaultContext = SwiftUI::TimelineView<SwiftUI::EveryMinuteTimelineSchedule, Swift::Never>.SwiftUI::Context
+@available(iOS 15.0, *)
 extension SwiftUI::TimelineView : SwiftUICore::View where Content : SwiftUICore::View {
-  public init(_ schedule: Schedule, @SwiftUICore::ViewBuilder content: @escaping (SwiftUI::TimelineView<Schedule, Content>.SwiftUI::Context) -> Content)
+  public init(_ schedule: Schedule, @SwiftUICore::ViewBuilder content: @escaping (SwiftUI::TimelineViewDefaultContext) -> Content)
   public typealias Body = Swift::Never
   @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
     get
@@ -4322,6 +4324,12 @@ extension Swift::Never : SwiftUI::WidgetConfiguration {
   public static func buildBlock<C0, C1, C2, C3>(_ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3) -> some SwiftUI::Widget where C0 : SwiftUI::Widget, C1 : SwiftUI::Widget, C2 : SwiftUI::Widget, C3 : SwiftUI::Widget
   
   public static func buildBlock<C0, C1, C2, C3, C4>(_ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4) -> some SwiftUI::Widget where C0 : SwiftUI::Widget, C1 : SwiftUI::Widget, C2 : SwiftUI::Widget, C3 : SwiftUI::Widget, C4 : SwiftUI::Widget
+  
+  public static func buildBlock<C0, C1, C2, C3, C4, C5>(_ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5) -> some SwiftUI::Widget where C0 : SwiftUI::Widget, C1 : SwiftUI::Widget, C2 : SwiftUI::Widget, C3 : SwiftUI::Widget, C4 : SwiftUI::Widget, C5 : SwiftUI::Widget
+  
+  public static func buildOptional<W>(_ widget: W?) -> some SwiftUI::Widget where W : SwiftUI::Widget
+  
+  public static func buildLimitedAvailability(_ widget: some Widget) -> some SwiftUI::Widget
   
 }
 @available(iOS 17.0, *)

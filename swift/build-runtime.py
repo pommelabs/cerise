@@ -142,10 +142,13 @@ RUNTIME_FRAMEWORKS = [
       "-framework", "DeveloperToolsSupport", "-framework", "Combine",
       "-framework", "QuartzCore", "-lswiftFoundation", "-lswiftUIKit", "-lswiftCoreGraphics",
       "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftDispatch", "-lswiftDarwin"]),
-    # After SwiftUI and AppIntents, which it extends and uses.
+    ("ActivityKit", ["ActivityKit"],
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
+    # After SwiftUI, AppIntents and ActivityKit, which it extends and uses.
     ("WidgetKit", ["WidgetKit"],
      ["-lobjc", "-framework", "Foundation", "-framework", "UIKit", "-framework", "SwiftUI",
-      "-framework", "AppIntents", "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftUIKit"]),
+      "-framework", "AppIntents", "-framework", "ActivityKit", "-framework", "Intents",
+      "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftUIKit", "-lswiftIntents"]),
 ]
 
 run = sdk_build.run

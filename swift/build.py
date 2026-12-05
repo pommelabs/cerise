@@ -179,9 +179,13 @@ FRAMEWORKS = [
     ("CoreTransferable", "1.0.0", "WebKit", "CoreTransferable"),
     # Intents, entities and App Shortcuts.
     ("AppIntents", "1.0.0", "Foundation", "AppIntents"),
+    # Live Activities, which cerise can't show. (Version: no Xcode
+    # reference build links it yet.)
+    ("ActivityKit", "1.0.0", "Foundation", "ActivityKit"),
     # WidgetCenter, and what widget extensions declare. It extends SwiftUI
-    # and uses AppIntents, so it comes after both.
-    ("WidgetKit", "1.0.0", "UIKit", "WidgetKit"),
+    # and uses AppIntents, ActivityKit and the Intents overlay (intent
+    # widgets' INIntent), so it comes after all of them.
+    ("WidgetKit", "1.0.0", "Intents", "WidgetKit"),
 ]
 
 # The -D conditions the Swift CMake build passes when building the standard

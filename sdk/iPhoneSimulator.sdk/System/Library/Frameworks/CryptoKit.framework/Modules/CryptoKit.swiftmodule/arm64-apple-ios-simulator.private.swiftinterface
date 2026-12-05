@@ -5,6 +5,8 @@
 import Foundation
 import Foundation/*.ContiguousBytes*/
 import Foundation/*.Data*/
+import LocalAuthentication
+import Security
 import Swift
 import _Concurrency
 import _StringProcessing
@@ -1167,6 +1169,43 @@ extension CryptoKit::Curve25519.CryptoKit::Signing.CryptoKit::PublicKey {
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 extension CryptoKit::Curve25519.CryptoKit::Signing.CryptoKit::PrivateKey {
   public func signature<D>(for data: D) throws -> Foundation::Data where D : Foundation::DataProtocol
+}
+@available(iOS 13.0, *)
+public enum SecureEnclave {
+  public static var isAvailable: Swift::Bool {
+    get
+  }
+  public enum P256 {
+    public enum Signing {
+      public struct PrivateKey {
+        public init(compactRepresentable: Swift::Bool = true, accessControl: Security::SecAccessControl = SecAccessControlCreateWithFlags(
+                      nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, [], nil)!, authenticationContext: LocalAuthentication::LAContext? = nil) throws
+        public init(dataRepresentation: Foundation::Data, authenticationContext: LocalAuthentication::LAContext? = nil) throws
+        public var publicKey: CryptoKit::P256.CryptoKit::Signing.CryptoKit::PublicKey {
+          get
+        }
+        public var dataRepresentation: Foundation::Data {
+          get
+        }
+        public func signature<D>(for digest: D) throws -> CryptoKit::P256.CryptoKit::Signing.CryptoKit::ECDSASignature where D : CryptoKit::Digest
+        public func signature<D>(for data: D) throws -> CryptoKit::P256.CryptoKit::Signing.CryptoKit::ECDSASignature where D : Foundation::DataProtocol
+      }
+    }
+    public enum KeyAgreement {
+      public struct PrivateKey {
+        public init(compactRepresentable: Swift::Bool = true, accessControl: Security::SecAccessControl = SecAccessControlCreateWithFlags(
+                      nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, [], nil)!, authenticationContext: LocalAuthentication::LAContext? = nil) throws
+        public init(dataRepresentation: Foundation::Data, authenticationContext: LocalAuthentication::LAContext? = nil) throws
+        public var publicKey: CryptoKit::P256.CryptoKit::KeyAgreement.CryptoKit::PublicKey {
+          get
+        }
+        public var dataRepresentation: Foundation::Data {
+          get
+        }
+        public func sharedSecretFromKeyAgreement(with publicKeyShare: CryptoKit::P256.CryptoKit::KeyAgreement.CryptoKit::PublicKey) throws -> CryptoKit::SharedSecret
+      }
+    }
+  }
 }
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 extension CryptoKit::ChaChaPoly.CryptoKit::SealedBox : Swift::Sendable {}

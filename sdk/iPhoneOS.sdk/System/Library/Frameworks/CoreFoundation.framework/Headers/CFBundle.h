@@ -26,6 +26,14 @@ CF_EXPORT CFDictionaryRef _Nullable CFBundleGetInfoDictionary(CFBundleRef bundle
 CF_EXPORT CFStringRef _Nullable CFBundleGetIdentifier(CFBundleRef bundle);
 CF_EXPORT CFURLRef _Nullable CFBundleCopyResourceURL(CFBundleRef bundle, CFStringRef resourceName, CFStringRef _Nullable resourceType, CFStringRef _Nullable subDirName) CF_RETURNS_RETAINED;
 CF_EXPORT CFURLRef _Nullable CFBundleCopyResourcesDirectoryURL(CFBundleRef bundle) CF_RETURNS_RETAINED;
+CF_EXPORT CFBundleRef _Nullable CFBundleCreate(CFAllocatorRef _Nullable allocator, CFURLRef bundleURL) CF_RETURNS_RETAINED;
+CF_EXPORT CFURLRef _Nullable CFBundleCopyExecutableURL(CFBundleRef bundle) CF_RETURNS_RETAINED;
+CF_EXPORT CFURLRef _Nullable CFBundleCopyPrivateFrameworksURL(CFBundleRef bundle) CF_RETURNS_RETAINED;
+CF_EXPORT CFURLRef _Nullable CFBundleCopySharedFrameworksURL(CFBundleRef bundle) CF_RETURNS_RETAINED;
+CF_EXPORT CFURLRef _Nullable CFBundleCopySharedSupportURL(CFBundleRef bundle) CF_RETURNS_RETAINED;
+CF_EXPORT CFURLRef _Nullable CFBundleCopyBuiltInPlugInsURL(CFBundleRef bundle) CF_RETURNS_RETAINED;
+CF_EXPORT void * _Nullable CFBundleGetFunctionPointerForName(CFBundleRef bundle, CFStringRef functionName);
+CF_EXPORT void * _Nullable CFBundleGetDataPointerForName(CFBundleRef bundle, CFStringRef symbolName);
 CF_ASSUME_NONNULL_END
 CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END

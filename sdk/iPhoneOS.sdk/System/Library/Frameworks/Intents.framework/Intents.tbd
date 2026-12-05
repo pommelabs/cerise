@@ -11,5 +11,6 @@ exports:
                        INIntentResolutionResult, INIntentResponse, INMediaDestination,
                        INMediaItem, INMediaItemResolutionResult, INMediaSearch, INPlayMediaIntent,
                        INPlayMediaIntentResponse, INPlayMediaMediaItemResolutionResult,
-                       INSearchForMediaIntent, INSearchForMediaIntentResponse ]
+                       INSearchForMediaIntent, INSearchForMediaIntentResponse, INShortcut,
+                       INVoiceShortcut, INVoiceShortcutCenter ]
 ...

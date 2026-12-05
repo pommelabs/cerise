@@ -1,0 +1,12 @@
+# Swift import rules for Intents (written for cerise).
+#
+# INShortcut reaches Swift as the Intents overlay's INShortcut enum
+# (swift/overlays/Intents/INShortcut.swift), through its
+# _ObjectiveCBridgeable conformance; the class itself is
+# INShortcutReference, as on iOS.
+---
+Name: Intents
+Classes:
+- Name: INShortcut
+  SwiftName: INShortcutReference
+  SwiftBridge: Intents.INShortcut

@@ -2266,6 +2266,12 @@ extension Foundation::Date : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
 }
+extension Foundation::Date {
+  @available(iOS 13.0, *)
+  public func distance(to other: Foundation::Date) -> Foundation::TimeInterval
+  @available(iOS 13.0, *)
+  public func advanced(by n: Foundation::TimeInterval) -> Foundation::Date
+}
 public struct DateComponents : Foundation::ReferenceConvertible, Swift::Hashable, Swift::Equatable {
   public typealias ReferenceType = Foundation::NSDateComponents
   public init(calendar: Foundation::Calendar? = nil, timeZone: Foundation::TimeZone? = nil, era: Swift::Int? = nil, year: Swift::Int? = nil, month: Swift::Int? = nil, day: Swift::Int? = nil, hour: Swift::Int? = nil, minute: Swift::Int? = nil, second: Swift::Int? = nil, nanosecond: Swift::Int? = nil, weekday: Swift::Int? = nil, weekdayOrdinal: Swift::Int? = nil, quarter: Swift::Int? = nil, weekOfMonth: Swift::Int? = nil, weekOfYear: Swift::Int? = nil, yearForWeekOfYear: Swift::Int? = nil)
@@ -3200,6 +3206,148 @@ extension Foundation::NSLocale : Swift::_HasCustomAnyHashableRepresentation {
 extension Foundation::Locale : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
+}
+extension Foundation::Locale {
+  @available(iOS 16, *)
+  public struct LanguageCode : Swift::Hashable, Swift::Codable, Swift::Sendable, Swift::ExpressibleByStringLiteral, Swift::CustomDebugStringConvertible {
+    public let identifier: Swift::String
+    public init(_ identifier: Swift::String)
+    public init(stringLiteral value: Swift::String)
+    public var isISOLanguage: Swift::Bool {
+      get
+    }
+    public var debugDescription: Swift::String {
+      get
+    }
+    public static var unavailable: Foundation::Locale.Foundation::LanguageCode {
+      get
+    }
+    public static func == (a: Foundation::Locale.Foundation::LanguageCode, b: Foundation::Locale.Foundation::LanguageCode) -> Swift::Bool
+    @available(iOS 16, *)
+    public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+    @available(iOS 16, *)
+    public typealias StringLiteralType = Swift::String
+    @available(iOS 16, *)
+    public typealias UnicodeScalarLiteralType = Swift::String
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+    public init(from decoder: any Swift::Decoder) throws
+  }
+  @available(iOS 16, *)
+  public struct Region : Swift::Hashable, Swift::Codable, Swift::Sendable, Swift::ExpressibleByStringLiteral, Swift::CustomDebugStringConvertible {
+    public let identifier: Swift::String
+    public init(_ identifier: Swift::String)
+    public init(stringLiteral value: Swift::String)
+    public var isISORegion: Swift::Bool {
+      get
+    }
+    public var debugDescription: Swift::String {
+      get
+    }
+    public static var unknown: Foundation::Locale.Foundation::Region {
+      get
+    }
+    public static func == (a: Foundation::Locale.Foundation::Region, b: Foundation::Locale.Foundation::Region) -> Swift::Bool
+    @available(iOS 16, *)
+    public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+    @available(iOS 16, *)
+    public typealias StringLiteralType = Swift::String
+    @available(iOS 16, *)
+    public typealias UnicodeScalarLiteralType = Swift::String
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+    public init(from decoder: any Swift::Decoder) throws
+  }
+  @available(iOS 16, *)
+  public struct Script : Swift::Hashable, Swift::Codable, Swift::Sendable, Swift::ExpressibleByStringLiteral, Swift::CustomDebugStringConvertible {
+    public let identifier: Swift::String
+    public init(_ identifier: Swift::String)
+    public init(stringLiteral value: Swift::String)
+    public var isISOScript: Swift::Bool {
+      get
+    }
+    public var debugDescription: Swift::String {
+      get
+    }
+    public static var unknown: Foundation::Locale.Foundation::Script {
+      get
+    }
+    public static func == (a: Foundation::Locale.Foundation::Script, b: Foundation::Locale.Foundation::Script) -> Swift::Bool
+    @available(iOS 16, *)
+    public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+    @available(iOS 16, *)
+    public typealias StringLiteralType = Swift::String
+    @available(iOS 16, *)
+    public typealias UnicodeScalarLiteralType = Swift::String
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+    public init(from decoder: any Swift::Decoder) throws
+  }
+  @available(iOS 16, *)
+  public struct Language : Swift::Hashable, Swift::Codable, Swift::Sendable {
+    public let languageCode: Foundation::Locale.Foundation::LanguageCode?
+    public let script: Foundation::Locale.Foundation::Script?
+    public let region: Foundation::Locale.Foundation::Region?
+    public init(languageCode: Foundation::Locale.Foundation::LanguageCode? = nil, script: Foundation::Locale.Foundation::Script? = nil, region: Foundation::Locale.Foundation::Region? = nil)
+    public init(identifier: Swift::String)
+    public init(components: Foundation::Locale.Foundation::Language.Foundation::Components)
+    public struct Components : Swift::Hashable, Swift::Codable, Swift::Sendable {
+      public var languageCode: Foundation::Locale.Foundation::LanguageCode?
+      public var script: Foundation::Locale.Foundation::Script?
+      public var region: Foundation::Locale.Foundation::Region?
+      public init(languageCode: Foundation::Locale.Foundation::LanguageCode? = nil, script: Foundation::Locale.Foundation::Script? = nil, region: Foundation::Locale.Foundation::Region? = nil)
+      public init(identifier: Swift::String)
+      public static func == (a: Foundation::Locale.Foundation::Language.Foundation::Components, b: Foundation::Locale.Foundation::Language.Foundation::Components) -> Swift::Bool
+      public func encode(to encoder: any Swift::Encoder) throws
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+      public init(from decoder: any Swift::Decoder) throws
+    }
+    public var components: Foundation::Locale.Foundation::Language.Foundation::Components {
+      get
+    }
+    public var minimalIdentifier: Swift::String {
+      get
+    }
+    public var maximalIdentifier: Swift::String {
+      get
+    }
+    public var parent: Foundation::Locale.Foundation::Language? {
+      get
+    }
+    public func hasCommonParent(with language: Foundation::Locale.Foundation::Language) -> Swift::Bool
+    public func isEquivalent(to language: Foundation::Locale.Foundation::Language) -> Swift::Bool
+    public static func == (a: Foundation::Locale.Foundation::Language, b: Foundation::Locale.Foundation::Language) -> Swift::Bool
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+    public init(from decoder: any Swift::Decoder) throws
+  }
+  @available(iOS 16, *)
+  public var language: Foundation::Locale.Foundation::Language {
+    get
+  }
+  @available(iOS 16, *)
+  public var region: Foundation::Locale.Foundation::Region? {
+    get
+  }
+  @available(iOS 16, *)
+  public var script: Foundation::Locale.Foundation::Script? {
+    get
+  }
 }
 extension Foundation::Locale {
   @available(iOS 16, *)
@@ -5971,6 +6119,8 @@ extension Foundation::_KeyValueCodingAndObserving {
   public func didChange<Value>(_ changeKind: Foundation::NSKeyValueChange, valuesAt indexes: Foundation::IndexSet, for keyPath: __owned Swift::KeyPath<Self, Value>)
   public func didChangeValue<Value>(for keyPath: __owned Swift::KeyPath<Self, Value>, withSetMutation mutation: Foundation::NSKeyValueSetMutationKind, using set: Swift::Set<Value>) where Value : Swift::Hashable
 }
+extension ObjectiveC::NSObject : Swift::CustomStringConvertible {
+}
 extension Foundation::_NSRange : Swift::Hashable {
   public func hash(into hasher: inout Swift::Hasher)
   public static func == (lhs: Foundation::NSRange, rhs: Foundation::NSRange) -> Swift::Bool
@@ -6494,6 +6644,20 @@ extension Foundation::Notification : Swift::_ObjectiveCBridgeable {
 }
 extension Foundation::NSNotification : Swift::_HasCustomAnyHashableRepresentation {
   @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
+}
+@_objcRuntimeName(_TtC10Foundation20_PropertyListEncoder) open class PropertyListEncoder {
+  open var outputFormat: Foundation::PropertyListSerialization.Foundation::PropertyListFormat
+  open var userInfo: [Swift::CodingUserInfoKey : Any]
+  public init()
+  open func encode<Value>(_ value: Value) throws -> Foundation::Data where Value : Swift::Encodable
+  @objc deinit
+}
+@_objcRuntimeName(_TtC10Foundation20_PropertyListDecoder) open class PropertyListDecoder {
+  open var userInfo: [Swift::CodingUserInfoKey : Any]
+  public init()
+  open func decode<T>(_ type: T.Type, from data: Foundation::Data) throws -> T where T : Swift::Decodable
+  open func decode<T>(_ type: T.Type, from data: Foundation::Data, format: inout Foundation::PropertyListSerialization.Foundation::PropertyListFormat) throws -> T where T : Swift::Decodable
+  @objc deinit
 }
 extension Swift::UnsafeRawBufferPointer : Foundation::DataProtocol {
   public var regions: Swift::CollectionOfOne<Swift::UnsafeRawBufferPointer> {
