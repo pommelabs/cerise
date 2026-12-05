@@ -216,10 +216,31 @@ fn data_image(data: Id, scale: f64) -> Option<(Bitmap, f64)> {
 }
 
 fn image_named(m: &mut dyn Machine) -> Result<()> {
+    named_in(m, None)
+}
+
+/// `+imageNamed:inBundle:...`: like `+imageNamed:`, in the given bundle's
+/// catalog and folder (the main bundle's for nil).
+fn image_named_in_bundle(m: &mut dyn Machine) -> Result<()> {
+    let bundle = m.x(3);
+    let dir = if bundle == 0 {
+        None
+    } else {
+        let p = objc::send(m, bundle, "bundlePath", &[])?;
+        foundation::string_value(p).map(std::path::PathBuf::from)
+    };
+    named_in(m, dir)
+}
+
+/// The image named by the string in `x2`, from the bundle at `dir` or the
+/// main bundle: an asset, or a loose file.
+fn named_in(m: &mut dyn Machine, dir: Option<std::path::PathBuf>) -> Result<()> {
     let name = foundation::string_value(m.x(2)).unwrap_or_default();
-    let found = assets::image(&name, env::device().scale).or_else(|| {
-        // Loose files in the app bundle.
-        let dir = env::with(|e| e.bundle_path.clone());
+    let found = assets::image_in(dir.as_deref(), &name, env::device().scale).or_else(|| {
+        // Loose files in the bundle.
+        let dir = dir
+            .clone()
+            .unwrap_or_else(|| env::with(|e| e.bundle_path.clone()));
         let path = dir.join(&name);
         load_file(&path.display().to_string()).map(|(b, s)| (Arc::new(b), s))
     });
@@ -552,10 +573,10 @@ pub(crate) fn setup() {
     for sel in [
         "imageNamed:inBundle:compatibleWithTraitCollection:",
         "imageNamed:inBundle:withConfiguration:",
-        "imageNamed:withConfiguration:",
     ] {
-        cm(image, sel, image_named);
+        cm(image, sel, image_named_in_bundle);
     }
+    cm(image, "imageNamed:withConfiguration:", image_named);
     cm(image, "imageWithContentsOfFile:", image_with_file);
     cm(image, "imageWithData:", |m| {
         let v = data_image(m.x(2), 1.0);

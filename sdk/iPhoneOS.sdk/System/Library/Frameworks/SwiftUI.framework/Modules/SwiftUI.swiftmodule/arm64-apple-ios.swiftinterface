@@ -4567,6 +4567,14 @@ extension SwiftUI::ContainerRelativeShape : Swift::BitwiseCopyable {}
 @available(iOS 13.0, *)
 extension SwiftUI::_ViewModifier_Content : Swift::Sendable {}
 @available(iOS 13.0, *)
+extension SwiftUI::_FixedSizeLayout : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::_FixedSizeLayout : Swift::BitwiseCopyable {}
+@available(iOS 13.0, *)
+extension SwiftUI::_AccessibilityAttachmentModifier : Swift::Sendable {}
+@available(iOS 16.0, *)
+extension SwiftUI::_GeometryActionModifier : Swift::Sendable {}
+@available(iOS 13.0, *)
 extension SwiftUI::_EnvironmentKeyWritingModifier : Swift::Sendable {}
 @available(iOS 14.0, *)
 extension SwiftUI::_SafeAreaRegionsIgnoringLayout : Swift::Sendable {}
@@ -4580,8 +4588,6 @@ extension SwiftUI::_OverlayModifier : Swift::Sendable {}
 extension SwiftUI::_AppearanceActionModifier : Swift::Sendable {}
 @available(iOS 14.0, *)
 extension SwiftUI::WindowGroup : Swift::Sendable {}
-@available(iOS 13.0, *)
-extension SwiftUI::_AccessibilityAttachmentModifier : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::TapGesture : Swift::Sendable {}
 @available(iOS 13.0, *)
@@ -4630,12 +4636,6 @@ extension SwiftUI::_IdentifiedViewTree : Swift::Hashable {}
 extension SwiftUI::UIViewControllerRepresentableContext : Swift::Sendable {}
 @available(iOS 14.0, *)
 extension SwiftUI::UIApplicationDelegateAdaptor : Swift::Sendable {}
-@available(iOS 13.0, *)
-extension SwiftUI::_FixedSizeLayout : Swift::Sendable {}
-@available(iOS 13.0, *)
-extension SwiftUI::_FixedSizeLayout : Swift::BitwiseCopyable {}
-@available(iOS 16.0, *)
-extension SwiftUI::_GeometryActionModifier : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::UIViewRepresentableContext : Swift::Sendable {}
 @available(iOS 13.0, *)

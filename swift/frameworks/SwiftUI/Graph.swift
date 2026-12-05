@@ -37,7 +37,16 @@ struct _Environment {
   static let accentColor: UIColor =
     UIColor(named: "AccentColor") ?? UIColor(red: 0, green: 136 / 255, blue: 1, alpha: 1)
 
-  var tint: UIColor { Self.accentColor }
+  /// The style `tint(_:)` set, if any.
+  var tintStyle: (any _ResolvableStyle)? = nil
+
+  /// The tint: the style `tint(_:)` set, resolved, or the accent color.
+  var tint: UIColor {
+    guard let style = tintStyle else { return Self.accentColor }
+    var outer = self
+    outer.tintStyle = nil
+    return style._resolve(outer)
+  }
 
   var foregroundColor: UIColor {
     foreground?._resolve(self) ?? UIColor(red: 0, green: 0, blue: 0, alpha: 1)
@@ -376,7 +385,19 @@ extension Text: _PrimitiveView {
     if let font { env.font = font }
     let color = foreground?._resolve(env) ?? env.foregroundColor
     let font = env.uiFont(bold: style.bold, italic: style.italic)
-    return [_TextNode(string: _string, font: font, color: color, alignment: env.textAlignment)]
+    var attributed: NSAttributedString?
+    if !_runs.isEmpty {
+      let m = NSMutableAttributedString()
+      for run in _runs {
+        var attributes: [NSAttributedString.Key: Any] = [:]
+        if let c = run.color { attributes[.foregroundColor] = c._resolve(env) }
+        if run.underline { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
+        m.append(NSAttributedString(string: run.string, attributes: attributes))
+      }
+      attributed = m
+    }
+    return [_TextNode(string: _string, font: font, color: color, alignment: env.textAlignment,
+                      attributed: attributed)]
   }
 }
 

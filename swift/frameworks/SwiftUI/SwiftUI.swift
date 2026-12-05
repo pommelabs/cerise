@@ -453,11 +453,30 @@ public struct Text: Equatable, @unchecked Sendable {
     case anyTextStorage(_StorageBox)
   }
 
-  /// Text that isn't a plain string (unused by cerise's own Text).
+  /// Text that isn't a plain string: an attributed string's characters
+  /// and its runs.
   @usableFromInline
   internal final class _StorageBox {
     let string: String
-    init(_ string: String) { self.string = string }
+    let runs: [_TextRun]
+    init(_ string: String, runs: [_TextRun] = []) {
+      self.string = string
+      self.runs = runs
+    }
+  }
+
+  /// A run of an attributed string's characters with the attributes
+  /// cerise draws: a foreground color and an underline.
+  internal struct _TextRun {
+    var string: String
+    var color: (any _ResolvableStyle)?
+    var underline: Bool
+  }
+
+  /// The runs of an attributed `Text`, if it is one.
+  internal var _runs: [_TextRun] {
+    if case .anyTextStorage(let box) = _storage { return box.runs }
+    return []
   }
 
   internal var _storage: _Storage
