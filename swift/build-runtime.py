@@ -153,6 +153,8 @@ RUNTIME_FRAMEWORKS = [
     ("TipKit", ["TipKit"],
      ["-lobjc", "-framework", "Foundation", "-framework", "UIKit", "-framework", "SwiftUI",
       "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftUIKit"]),
+    ("NaturalLanguage", ["NaturalLanguage"],
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
 ]
 
 run = sdk_build.run

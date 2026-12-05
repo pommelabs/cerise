@@ -338,6 +338,8 @@ const CLASSES: &[(&str, &str)] = &[
     ("ACAccountCredential", "NSObject"),
     ("ACAccount", "NSObject"),
     ("ACAccountStore", "NSObject"),
+    // SafariServices
+    ("SSReadingList", "NSObject"),
 ];
 
 pub(crate) fn setup() {

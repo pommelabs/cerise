@@ -193,6 +193,9 @@ FRAMEWORKS = [
     # Tips, shown with SwiftUI or UIKit. (Version: no Xcode reference build
     # links it yet.)
     ("TipKit", "1.0.0", "Intents", "TipKit"),
+    # Language identification. (Version: no Xcode reference build links it
+    # yet.)
+    ("NaturalLanguage", "1.0.0", "Foundation", "NaturalLanguage"),
 ]
 
 # The -D conditions the Swift CMake build passes when building the standard

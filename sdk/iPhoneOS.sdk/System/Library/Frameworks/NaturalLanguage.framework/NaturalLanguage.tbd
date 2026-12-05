@@ -1,0 +1,207 @@
+{
+ "main_library": {
+  "compatibility_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "current_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "exported_symbols": [
+   {
+    "data": {
+     "global": [
+      "_$s15NaturalLanguage10NLLanguageVN",
+      "_$s15NaturalLanguage20NLLanguageRecognizerCN"
+     ],
+     "objc_class": [
+      "_TtC15NaturalLanguage20NLLanguageRecognizer"
+     ]
+    },
+    "text": {
+     "global": [
+      "_$s15NaturalLanguage10NLLanguageV10indonesianACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV10indonesianACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV10portugueseACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV10portugueseACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV10vietnameseACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV10vietnameseACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV12undeterminedACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV12undeterminedACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV17simplifiedChineseACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV17simplifiedChineseACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV18traditionalChineseACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV18traditionalChineseACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV3laoACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV3laoACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV4thaiACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV4thaiACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV4urduACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV4urduACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV5czechACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV5czechACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV5dutchACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV5dutchACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV5greekACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV5greekACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV5hindiACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV5hindiACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV5khmerACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV5khmerACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV5malayACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV5malayACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV5oriyaACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV5oriyaACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV5tamilACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV5tamilACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV6arabicACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV6arabicACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV6danishACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV6danishACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV6frenchACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV6frenchACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV6germanACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV6germanACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV6hebrewACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV6hebrewACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV6kazakhACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV6kazakhACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV6koreanACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV6koreanACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV6polishACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV6polishACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV6slovakACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV6slovakACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV6teluguACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV6teluguACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7amharicACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7amharicACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7bengaliACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7bengaliACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7burmeseACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7burmeseACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7catalanACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7catalanACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7englishACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7englishACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7finnishACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7finnishACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7italianACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7italianACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7kannadaACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7kannadaACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7marathiACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7marathiACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7persianACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7persianACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7punjabiACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7punjabiACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7russianACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7russianACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7spanishACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7spanishACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7swedishACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7swedishACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7tibetanACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7tibetanACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV7turkishACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV7turkishACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV8armenianACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV8armenianACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV8cherokeeACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV8cherokeeACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV8croatianACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV8croatianACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV8georgianACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV8georgianACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV8gujaratiACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV8gujaratiACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV8japaneseACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV8japaneseACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV8rawValueACSS_tcfC",
+      "_$s15NaturalLanguage10NLLanguageV8rawValueSSvg",
+      "_$s15NaturalLanguage10NLLanguageV8rawValueSSvpMV",
+      "_$s15NaturalLanguage10NLLanguageV8romanianACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV8romanianACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV9bulgarianACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV9bulgarianACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV9hungarianACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV9hungarianACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV9icelandicACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV9icelandicACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV9malayalamACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV9malayalamACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV9mongolianACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV9mongolianACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV9norwegianACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV9norwegianACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV9sinhaleseACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV9sinhaleseACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageV9ukrainianACvgZ",
+      "_$s15NaturalLanguage10NLLanguageV9ukrainianACvpZMV",
+      "_$s15NaturalLanguage10NLLanguageVMa",
+      "_$s15NaturalLanguage10NLLanguageVMn",
+      "_$s15NaturalLanguage10NLLanguageVSHAAMc",
+      "_$s15NaturalLanguage10NLLanguageVSQAAMc",
+      "_$s15NaturalLanguage10NLLanguageVSYAAMc",
+      "_$s15NaturalLanguage10NLLanguageVyACSScfC",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC08dominantB03forAA0C0VSgSS_tFZTj",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC08dominantB03forAA0C0VSgSS_tFZTq",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC08dominantB0AA0C0VSgvgTj",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC08dominantB0AA0C0VSgvgTq",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC08dominantB0AA0C0VSgvpMV",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC13languageHintsSDyAA0C0VSdGvMTj",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC13languageHintsSDyAA0C0VSdGvMTq",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC13languageHintsSDyAA0C0VSdGvgTj",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC13languageHintsSDyAA0C0VSdGvgTq",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC13languageHintsSDyAA0C0VSdGvpMV",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC13languageHintsSDyAA0C0VSdGvsTj",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC13languageHintsSDyAA0C0VSdGvsTq",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC13processStringyySSFTj",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC13processStringyySSFTq",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC18languageHypotheses11withMaximumSDyAA0C0VSdGSi_tFTj",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC18languageHypotheses11withMaximumSDyAA0C0VSdGSi_tFTq",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC19languageConstraintsSayAA0C0VGvMTj",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC19languageConstraintsSayAA0C0VGvMTq",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC19languageConstraintsSayAA0C0VGvgTj",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC19languageConstraintsSayAA0C0VGvgTq",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC19languageConstraintsSayAA0C0VGvpMV",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC19languageConstraintsSayAA0C0VGvsTj",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC19languageConstraintsSayAA0C0VGvsTq",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC5resetyyFTj",
+      "_$s15NaturalLanguage20NLLanguageRecognizerC5resetyyFTq",
+      "_$s15NaturalLanguage20NLLanguageRecognizerCACycfC",
+      "_$s15NaturalLanguage20NLLanguageRecognizerCACycfc",
+      "_$s15NaturalLanguage20NLLanguageRecognizerCMa",
+      "_$s15NaturalLanguage20NLLanguageRecognizerCMn",
+      "_$s15NaturalLanguage20NLLanguageRecognizerCMo",
+      "_$s15NaturalLanguage20NLLanguageRecognizerCMu",
+      "_$s15NaturalLanguage20NLLanguageRecognizerCfD"
+     ]
+    }
+   }
+  ],
+  "flags": [
+   {
+    "attributes": [
+     "not_app_extension_safe"
+    ]
+   }
+  ],
+  "install_names": [
+   {
+    "name": "/System/Library/Frameworks/NaturalLanguage.framework/NaturalLanguage"
+   }
+  ],
+  "target_info": [
+   {
+    "min_deployment": "15.0",
+    "target": "arm64-ios"
+   }
+  ]
+ },
+ "tapi_tbd_version": 5
+}
