@@ -1,0 +1,439 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name Charts
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+import Swift
+import SwiftUI
+@_spi(Cerise) import SwiftUICore
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@available(iOS 16.0, *)
+public protocol Plottable {
+  associatedtype PrimitivePlottable : Charts::Plottable = Self
+  var primitivePlottable: Self.PrimitivePlottable { get }
+  init?(primitivePlottable: Self.PrimitivePlottable)
+}
+@available(iOS 16.0, *)
+extension Charts::Plottable where Self == Self.PrimitivePlottable {
+  public var primitivePlottable: Self {
+    get
+  }
+  public init?(primitivePlottable: Self)
+}
+@available(iOS 16.0, *)
+extension Swift::String : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Swift::String
+}
+@available(iOS 16.0, *)
+extension Swift::Double : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Swift::Double
+}
+@available(iOS 16.0, *)
+extension Swift::Float : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Swift::Float
+}
+@available(iOS 16.0, *)
+extension CoreFoundation::CGFloat : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = CoreFoundation::CGFloat
+}
+@available(iOS 16.0, *)
+extension Swift::Int : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Swift::Int
+}
+@available(iOS 16.0, *)
+extension Swift::Int8 : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Swift::Int8
+}
+@available(iOS 16.0, *)
+extension Swift::Int16 : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Swift::Int16
+}
+@available(iOS 16.0, *)
+extension Swift::Int32 : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Swift::Int32
+}
+@available(iOS 16.0, *)
+extension Swift::Int64 : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Swift::Int64
+}
+@available(iOS 16.0, *)
+extension Swift::UInt : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Swift::UInt
+}
+@available(iOS 16.0, *)
+extension Swift::UInt8 : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Swift::UInt8
+}
+@available(iOS 16.0, *)
+extension Swift::UInt16 : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Swift::UInt16
+}
+@available(iOS 16.0, *)
+extension Swift::UInt32 : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Swift::UInt32
+}
+@available(iOS 16.0, *)
+extension Swift::UInt64 : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Swift::UInt64
+}
+@available(iOS 16.0, *)
+extension Foundation::Date : Charts::Plottable {
+  @available(iOS 16.0, *)
+  public typealias PrimitivePlottable = Foundation::Date
+}
+@available(iOS 16.0, *)
+public struct PlottableValue<Value> where Value : Charts::Plottable {
+  public static func value(_ label: SwiftUI::Text, _ value: Value) -> Charts::PlottableValue<Value>
+  public static func value<S>(_ label: S, _ value: Value) -> Charts::PlottableValue<Value> where S : Swift::StringProtocol
+  public static func value(_ label: SwiftUI::LocalizedStringKey, _ value: Value) -> Charts::PlottableValue<Value>
+}
+@available(iOS 16.0, *)
+extension Charts::PlottableValue where Value == Foundation::Date {
+  public static func value(_ label: SwiftUI::LocalizedStringKey, _ value: Foundation::Date, unit: Foundation::Calendar.Foundation::Component, calendar: Foundation::Calendar = .current) -> Charts::PlottableValue<Foundation::Date>
+  public static func value<S>(_ label: S, _ value: Foundation::Date, unit: Foundation::Calendar.Foundation::Component, calendar: Foundation::Calendar = .current) -> Charts::PlottableValue<Foundation::Date> where S : Swift::StringProtocol
+}
+@available(iOS 16.0, *)
+public protocol ChartContent {
+  associatedtype Body : Charts::ChartContent
+  @Charts::ChartContentBuilder var body: Self.Body { get }
+}
+@available(iOS 16.0, *)
+extension Swift::Never : Charts::ChartContent {
+  public typealias Body = Swift::Never
+  public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension Swift::Optional : Charts::ChartContent where Wrapped : Charts::ChartContent {
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct TupleChartContent<Value> : Charts::ChartContent {
+  public var value: Value
+  public init(_ value: Value)
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct BuilderConditional<TrueContent, FalseContent> : Charts::ChartContent where TrueContent : Charts::ChartContent, FalseContent : Charts::ChartContent {
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct BuilderEmpty : Charts::ChartContent {
+  public init()
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct AnyChartContent : Charts::ChartContent {
+  public init<C>(_ content: C) where C : Charts::ChartContent
+  public init<C>(erasing content: C) where C : Charts::ChartContent
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+@_functionBuilder public struct ChartContentBuilder {
+  public static func buildExpression<C>(_ content: C) -> C where C : Charts::ChartContent
+  public static func buildBlock() -> Charts::BuilderEmpty
+  public static func buildBlock<C>(_ content: C) -> C where C : Charts::ChartContent
+  public static func buildBlock<each C>(_ content: repeat each C) -> Charts::TupleChartContent<(repeat each C)> where repeat each C : Charts::ChartContent
+  public static func buildIf<C>(_ content: C?) -> C? where C : Charts::ChartContent
+  public static func buildOptional<C>(_ content: C?) -> C? where C : Charts::ChartContent
+  public static func buildEither<T, F>(first: T) -> Charts::BuilderConditional<T, F> where T : Charts::ChartContent, F : Charts::ChartContent
+  public static func buildEither<T, F>(second: F) -> Charts::BuilderConditional<T, F> where T : Charts::ChartContent, F : Charts::ChartContent
+  public static func buildLimitedAvailability<C>(_ content: C) -> Charts::AnyChartContent where C : Charts::ChartContent
+}
+@available(iOS 16.0, *)
+extension SwiftUICore::ForEach : Charts::ChartContent where Content : Charts::ChartContent {
+  public var body: Swift::Never {
+    get
+  }
+  public init(_ data: Data, @Charts::ChartContentBuilder content: @escaping (Data.Element) -> Content) where ID == Data.Element.ID, Data.Element : Swift::Identifiable
+  public init(_ data: Data, id: Swift::KeyPath<Data.Element, ID>, @Charts::ChartContentBuilder content: @escaping (Data.Element) -> Content)
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct MarkDimension : Swift::ExpressibleByFloatLiteral, Swift::ExpressibleByIntegerLiteral, Swift::Sendable {
+  public static var automatic: Charts::MarkDimension {
+    get
+  }
+  public static func fixed(_ value: CoreFoundation::CGFloat) -> Charts::MarkDimension
+  public static func ratio(_ value: CoreFoundation::CGFloat) -> Charts::MarkDimension
+  public static func inset(_ value: CoreFoundation::CGFloat) -> Charts::MarkDimension
+  public init(floatLiteral value: Swift::Double)
+  public init(integerLiteral value: Swift::Int)
+  @available(iOS 16.0, *)
+  public typealias FloatLiteralType = Swift::Double
+  @available(iOS 16.0, *)
+  public typealias IntegerLiteralType = Swift::Int
+}
+@available(iOS 16.0, *)
+public struct InterpolationMethod : Swift::Sendable {
+  public static let linear: Charts::InterpolationMethod
+  public static let monotone: Charts::InterpolationMethod
+  public static let catmullRom: Charts::InterpolationMethod
+  public static let cardinal: Charts::InterpolationMethod
+  public static let stepStart: Charts::InterpolationMethod
+  public static let stepCenter: Charts::InterpolationMethod
+  public static let stepEnd: Charts::InterpolationMethod
+}
+@available(iOS 16.0, *)
+public struct AreaMark : Charts::ChartContent {
+  public init<X, Y>(x: Charts::PlottableValue<X>, y: Charts::PlottableValue<Y>, stacking: Charts::MarkStackingMethod = .standard) where X : Charts::Plottable, Y : Charts::Plottable
+  public init<X, Y>(x: Charts::PlottableValue<X>, yStart: Charts::PlottableValue<Y>, yEnd: Charts::PlottableValue<Y>) where X : Charts::Plottable, Y : Charts::Plottable
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct MarkStackingMethod : Swift::Equatable, Swift::Sendable {
+  public static let standard: Charts::MarkStackingMethod
+  public static let normalized: Charts::MarkStackingMethod
+  public static let center: Charts::MarkStackingMethod
+  public static let unstacked: Charts::MarkStackingMethod
+  public static func == (a: Charts::MarkStackingMethod, b: Charts::MarkStackingMethod) -> Swift::Bool
+}
+@available(iOS 16.0, *)
+public struct BarMark : Charts::ChartContent {
+  public init<X, Y>(x: Charts::PlottableValue<X>, y: Charts::PlottableValue<Y>, width: Charts::MarkDimension = .automatic, height: Charts::MarkDimension = .automatic, stacking: Charts::MarkStackingMethod = .standard) where X : Charts::Plottable, Y : Charts::Plottable
+  public init<X, Y>(xStart: Charts::PlottableValue<X>, xEnd: Charts::PlottableValue<X>, y: Charts::PlottableValue<Y>, height: Charts::MarkDimension = .automatic) where X : Charts::Plottable, Y : Charts::Plottable
+  public init<X, Y>(x: Charts::PlottableValue<X>, yStart: Charts::PlottableValue<Y>, yEnd: Charts::PlottableValue<Y>, width: Charts::MarkDimension = .automatic) where X : Charts::Plottable, Y : Charts::Plottable
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct LineMark : Charts::ChartContent {
+  public init<X, Y>(x: Charts::PlottableValue<X>, y: Charts::PlottableValue<Y>) where X : Charts::Plottable, Y : Charts::Plottable
+  public init<X, Y, S>(x: Charts::PlottableValue<X>, y: Charts::PlottableValue<Y>, series: Charts::PlottableValue<S>) where X : Charts::Plottable, Y : Charts::Plottable, S : Charts::Plottable
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct PointMark : Charts::ChartContent {
+  public init<X, Y>(x: Charts::PlottableValue<X>, y: Charts::PlottableValue<Y>) where X : Charts::Plottable, Y : Charts::Plottable
+  public init<X>(x: Charts::PlottableValue<X>) where X : Charts::Plottable
+  public init<Y>(y: Charts::PlottableValue<Y>) where Y : Charts::Plottable
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct RectangleMark : Charts::ChartContent {
+  public init<X, Y>(x: Charts::PlottableValue<X>, y: Charts::PlottableValue<Y>, width: Charts::MarkDimension = .automatic, height: Charts::MarkDimension = .automatic) where X : Charts::Plottable, Y : Charts::Plottable
+  public init<X, Y>(xStart: Charts::PlottableValue<X>, xEnd: Charts::PlottableValue<X>, yStart: Charts::PlottableValue<Y>, yEnd: Charts::PlottableValue<Y>) where X : Charts::Plottable, Y : Charts::Plottable
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct RuleMark : Charts::ChartContent {
+  public init<X>(x: Charts::PlottableValue<X>) where X : Charts::Plottable
+  public init<Y>(y: Charts::PlottableValue<Y>) where Y : Charts::Plottable
+  public init<X, Y>(x: Charts::PlottableValue<X>, yStart: Charts::PlottableValue<Y>, yEnd: Charts::PlottableValue<Y>) where X : Charts::Plottable, Y : Charts::Plottable
+  public init<X, Y>(xStart: Charts::PlottableValue<X>, xEnd: Charts::PlottableValue<X>, y: Charts::PlottableValue<Y>) where X : Charts::Plottable, Y : Charts::Plottable
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 17.0, *)
+public struct SectorMark : Charts::ChartContent {
+  public init<V>(angle: Charts::PlottableValue<V>, innerRadius: Charts::MarkDimension = .automatic, outerRadius: Charts::MarkDimension = .automatic, angularInset: CoreFoundation::CGFloat? = nil) where V : Charts::Plottable
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 17.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct _ModifiedChartContent<Content> : Charts::ChartContent where Content : Charts::ChartContent {
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+@_Concurrency::MainActor @preconcurrency public struct BasicChartSymbolShape : Charts::ChartSymbolShape {
+  @_Concurrency::MainActor @preconcurrency public static var circle: Charts::BasicChartSymbolShape {
+    get
+  }
+  @_Concurrency::MainActor @preconcurrency public static var square: Charts::BasicChartSymbolShape {
+    get
+  }
+  @_Concurrency::MainActor @preconcurrency public static var triangle: Charts::BasicChartSymbolShape {
+    get
+  }
+  @_Concurrency::MainActor @preconcurrency public static var diamond: Charts::BasicChartSymbolShape {
+    get
+  }
+  @_Concurrency::MainActor @preconcurrency public static var pentagon: Charts::BasicChartSymbolShape {
+    get
+  }
+  @_Concurrency::MainActor @preconcurrency public static var plus: Charts::BasicChartSymbolShape {
+    get
+  }
+  @_Concurrency::MainActor @preconcurrency public static var cross: Charts::BasicChartSymbolShape {
+    get
+  }
+  @_Concurrency::MainActor @preconcurrency public static var asterisk: Charts::BasicChartSymbolShape {
+    get
+  }
+  @_Concurrency::MainActor @preconcurrency public var perceptualUnitRect: CoreFoundation::CGRect {
+    get
+  }
+  @_Concurrency::MainActor @preconcurrency public func path(in rect: CoreFoundation::CGRect) -> SwiftUI::Path
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 16.0, *)
+public protocol ChartSymbolShape : SwiftUI::Shape {
+  var perceptualUnitRect: CoreFoundation::CGRect { get }
+}
+@available(iOS 16.0, *)
+extension Charts::ChartContent {
+  public func foregroundStyle<S>(_ style: S) -> some Charts::ChartContent where S : SwiftUICore::ShapeStyle
+  
+  public func foregroundStyle<D>(by value: Charts::PlottableValue<D>) -> some Charts::ChartContent where D : Charts::Plottable
+  
+  public func opacity(_ value: Swift::Double) -> some Charts::ChartContent
+  
+  public func cornerRadius(_ radius: CoreFoundation::CGFloat, style: SwiftUI::RoundedCornerStyle = .continuous) -> some Charts::ChartContent
+  
+  public func lineStyle(_ style: SwiftUI::StrokeStyle) -> some Charts::ChartContent
+  
+  public func interpolationMethod(_ method: Charts::InterpolationMethod) -> some Charts::ChartContent
+  
+  public func symbol<S>(_ symbol: S) -> some Charts::ChartContent where S : Charts::ChartSymbolShape
+  
+  public func symbol<D>(by value: Charts::PlottableValue<D>) -> some Charts::ChartContent where D : Charts::Plottable
+  
+  public func symbolSize(_ size: CoreFoundation::CGFloat) -> some Charts::ChartContent
+  
+  public func symbolSize(_ size: CoreFoundation::CGSize) -> some Charts::ChartContent
+  
+  public func position<P>(by value: Charts::PlottableValue<P>) -> some Charts::ChartContent where P : Charts::Plottable
+  
+  public func annotation<C>(position: Charts::AnnotationPosition = .automatic, alignment: SwiftUI::Alignment = .center, spacing: CoreFoundation::CGFloat? = nil, @SwiftUICore::ViewBuilder content: () -> C) -> some Charts::ChartContent where C : SwiftUICore::View
+  
+  public func accessibilityLabel(_ label: SwiftUI::Text) -> some Charts::ChartContent
+  
+  public func accessibilityValue(_ value: SwiftUI::Text) -> some Charts::ChartContent
+  
+}
+@available(iOS 16.0, *)
+public struct AnnotationPosition : Swift::Sendable {
+  public static let automatic: Charts::AnnotationPosition
+  public static let overlay: Charts::AnnotationPosition
+  public static let top: Charts::AnnotationPosition
+  public static let bottom: Charts::AnnotationPosition
+  public static let leading: Charts::AnnotationPosition
+  public static let trailing: Charts::AnnotationPosition
+  public static let topLeading: Charts::AnnotationPosition
+  public static let topTrailing: Charts::AnnotationPosition
+  public static let bottomLeading: Charts::AnnotationPosition
+  public static let bottomTrailing: Charts::AnnotationPosition
+}
+@available(iOS 16.0, *)
+@_Concurrency::MainActor @preconcurrency public struct Chart<Content> : SwiftUICore::View where Content : SwiftUICore::View {
+  @_Concurrency::MainActor @preconcurrency public var body: some SwiftUICore::View {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s6Charts5ChartV4bodyQrvp", 0) __<Content>
+}
+@available(iOS 16.0, *)
+extension Charts::Chart {
+  @_Concurrency::MainActor @preconcurrency public init<C>(@Charts::ChartContentBuilder content: () -> C) where Content == Charts::_ChartContentView<C>, C : Charts::ChartContent
+  @_Concurrency::MainActor @preconcurrency public init<Data, ID, C>(_ data: Data, id: Swift::KeyPath<Data.Element, ID>, @Charts::ChartContentBuilder content: @escaping (Data.Element) -> C) where Content == Charts::_ChartContentView<SwiftUICore::ForEach<Data, ID, C>>, Data : Swift::RandomAccessCollection, ID : Swift::Hashable, C : Charts::ChartContent
+  @_Concurrency::MainActor @preconcurrency public init<Data, C>(_ data: Data, @Charts::ChartContentBuilder content: @escaping (Data.Element) -> C) where Content == Charts::_ChartContentView<SwiftUICore::ForEach<Data, Data.Element.ID, C>>, Data : Swift::RandomAccessCollection, C : Charts::ChartContent, Data.Element : Swift::Identifiable
+}
+@available(iOS 16.0, *)
+@_Concurrency::MainActor @preconcurrency public struct _ChartContentView<C> : SwiftUICore::View where C : Charts::ChartContent {
+  @_Concurrency::MainActor @preconcurrency public var body: some SwiftUICore::View {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s6Charts17_ChartContentViewV4bodyQrvp", 0) __<C>
+}
+@available(iOS 16.0, *)
+extension SwiftUICore::View {
+  @_Concurrency::MainActor @preconcurrency public func chartXAxis(_ visibility: SwiftUI::Visibility) -> some SwiftUICore::View
+  
+  @_Concurrency::MainActor @preconcurrency public func chartYAxis(_ visibility: SwiftUI::Visibility) -> some SwiftUICore::View
+  
+  @_Concurrency::MainActor @preconcurrency public func chartLegend(_ visibility: SwiftUI::Visibility) -> some SwiftUICore::View
+  
+  @_Concurrency::MainActor @preconcurrency public func chartLegend(position: Charts::AnnotationPosition = .automatic, alignment: SwiftUI::Alignment? = nil, spacing: CoreFoundation::CGFloat? = nil) -> some SwiftUICore::View
+  
+  @_Concurrency::MainActor @preconcurrency public func chartXAxisLabel(_ label: Swift::String) -> some SwiftUICore::View
+  
+  @_Concurrency::MainActor @preconcurrency public func chartYAxisLabel(_ label: Swift::String) -> some SwiftUICore::View
+  
+  @_Concurrency::MainActor @preconcurrency public func chartPlotStyle<C>(@SwiftUICore::ViewBuilder content: @escaping (Charts::ChartPlotContent) -> C) -> some SwiftUICore::View where C : SwiftUICore::View
+  
+}
+@available(iOS 16.0, *)
+@_Concurrency::MainActor @preconcurrency public struct ChartPlotContent : SwiftUICore::View {
+  @_Concurrency::MainActor @preconcurrency public var body: some SwiftUICore::View {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s6Charts16ChartPlotContentV4bodyQrvp", 0) __
+}
+@available(iOS 16.0, *)
+extension Charts::Chart : Swift::Sendable {}
+@available(iOS 16.0, *)
+extension Charts::_ChartContentView : Swift::Sendable {}
+@available(iOS 16.0, *)
+extension Charts::ChartPlotContent : Swift::Sendable {}

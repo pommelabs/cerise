@@ -190,6 +190,9 @@ FRAMEWORKS = [
     # and uses AppIntents, ActivityKit and the Intents overlay (intent
     # widgets' INIntent), so it comes after all of them.
     ("WidgetKit", "1.0.0", "Intents", "WidgetKit"),
+    # Swift Charts: marks and the Chart view. (Version: no Xcode reference
+    # build links it yet.)
+    ("Charts", "1.0.0", "Intents", "Charts"),
     # Tips, shown with SwiftUI or UIKit. (Version: no Xcode reference build
     # links it yet.)
     ("TipKit", "1.0.0", "Intents", "TipKit"),
