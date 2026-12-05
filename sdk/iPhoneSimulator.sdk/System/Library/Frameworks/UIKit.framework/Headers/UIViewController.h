@@ -61,8 +61,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly, getter=isBeingDismissed) BOOL beingDismissed;
 @property (nonatomic, readonly, getter=isMovingToParentViewController) BOOL movingToParentViewController;
 @property (nonatomic, readonly, getter=isMovingFromParentViewController) BOOL movingFromParentViewController;
-- (void)presentViewController:(UIViewController *)viewControllerToPresent animated:(BOOL)flag completion:(void (^ _Nullable)(void))completion;
-- (void)dismissViewControllerAnimated:(BOOL)flag completion:(void (^ _Nullable)(void))completion;
+- (void)presentViewController:(UIViewController *)viewControllerToPresent animated:(BOOL)flag completion:(void (^ _Nullable)(void))completion NS_SWIFT_DISABLE_ASYNC;
+- (void)dismissViewControllerAnimated:(BOOL)flag completion:(void (^ _Nullable)(void))completion NS_SWIFT_DISABLE_ASYNC;
 @property (nonatomic, assign) UIModalTransitionStyle modalTransitionStyle;
 @property (nonatomic, assign) UIModalPresentationStyle modalPresentationStyle;
 @property (nonatomic, assign) BOOL modalPresentationCapturesStatusBarAppearance;

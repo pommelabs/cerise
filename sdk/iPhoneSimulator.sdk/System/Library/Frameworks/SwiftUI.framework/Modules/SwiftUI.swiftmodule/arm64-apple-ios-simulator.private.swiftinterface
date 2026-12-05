@@ -1525,6 +1525,59 @@ extension SwiftUICore::View {
   @_Concurrency::MainActor @preconcurrency public func disabled(_ disabled: Swift::Bool) -> some SwiftUICore::View
   
 }
+@available(iOS 26.0, *)
+public struct Glass : Swift::Equatable, Swift::Sendable {
+  public static var regular: SwiftUI::Glass {
+    get
+  }
+  public static var clear: SwiftUI::Glass {
+    get
+  }
+  public static var identity: SwiftUI::Glass {
+    get
+  }
+  public func tint(_ color: SwiftUICore::Color?) -> SwiftUI::Glass
+  public func interactive(_ isEnabled: Swift::Bool = true) -> SwiftUI::Glass
+  public static func == (a: SwiftUI::Glass, b: SwiftUI::Glass) -> Swift::Bool
+}
+@available(iOS 26.0, *)
+@_Concurrency::MainActor @preconcurrency public struct DefaultGlassEffectShape : SwiftUI::Shape {
+  @_Concurrency::MainActor @preconcurrency public init()
+  nonisolated public func path(in rect: CoreFoundation::CGRect) -> SwiftUI::Path
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 26.0, *)
+extension SwiftUICore::View {
+  nonisolated public func glassEffect(_ glass: SwiftUI::Glass = .regular, in shape: some Shape = DefaultGlassEffectShape()) -> some SwiftUICore::View
+  
+}
+@available(iOS 26.0, *)
+@_Concurrency::MainActor @preconcurrency public struct GlassEffectContainer<Content> : SwiftUICore::View where Content : SwiftUICore::View {
+  @_Concurrency::MainActor @preconcurrency public init(spacing: CoreFoundation::CGFloat? = nil, @SwiftUICore::ViewBuilder content: () -> Content)
+  @_Concurrency::MainActor @preconcurrency public var body: some SwiftUICore::View {
+    get
+  }
+  @available(iOS 26.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI20GlassEffectContainerV4bodyQrvp", 0) __<Content>
+}
+@available(iOS 15.0, *)
+public struct ButtonBorderShape : Swift::Equatable, Swift::Sendable {
+  public static let automatic: SwiftUI::ButtonBorderShape
+  public static let capsule: SwiftUI::ButtonBorderShape
+  @available(iOS 17.0, *)
+  public static let circle: SwiftUI::ButtonBorderShape
+  public static let roundedRectangle: SwiftUI::ButtonBorderShape
+  public static func roundedRectangle(radius: CoreFoundation::CGFloat) -> SwiftUI::ButtonBorderShape
+  public static func == (a: SwiftUI::ButtonBorderShape, b: SwiftUI::ButtonBorderShape) -> Swift::Bool
+}
+@available(iOS 15.0, *)
+extension SwiftUICore::View {
+  nonisolated public func buttonBorderShape(_ shape: SwiftUI::ButtonBorderShape) -> some SwiftUICore::View
+  
+}
 @available(iOS 14.0, *)
 public struct AccessibilityTraits : Swift::SetAlgebra, Swift::Sendable {
   public init()
@@ -4470,6 +4523,8 @@ extension SwiftUI::Menu : Swift::Sendable {}
 extension SwiftUI::Label : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::_EnvironmentKeyTransformModifier : Swift::Sendable {}
+@available(iOS 26.0, *)
+extension SwiftUI::GlassEffectContainer : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::EmptyView : Swift::Sendable {}
 @available(iOS 13.0, *)

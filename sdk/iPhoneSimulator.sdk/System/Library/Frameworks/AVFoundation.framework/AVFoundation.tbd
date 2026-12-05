@@ -32,9 +32,14 @@ exports:
                        _AVMediaTypeAudio, _AVMediaTypeClosedCaption, _AVMediaTypeDepthData,
                        _AVMediaTypeMetadata, _AVMediaTypeMuxed, _AVMediaTypeSubtitle,
                        _AVMediaTypeText, _AVMediaTypeTimecode, _AVMediaTypeVideo,
+                       _AVPlayerItemDidPlayToEndTimeNotification,
+                       _AVPlayerItemFailedToPlayToEndTimeErrorKey,
+                       _AVPlayerItemFailedToPlayToEndTimeNotification,
+                       _AVPlayerItemPlaybackStalledNotification,
+                       _AVPlayerItemTimeJumpedNotification,
                        _AVURLAssetPreferPreciseDurationAndTimingKey ]
     objc-classes:    [ AVAsset, AVAssetImageGenerator, AVAudioMix, AVCaptureDevice,
                        AVCaptureDeviceDiscoverySession, AVCaptureInput, AVCaptureOutput,
-                       AVCaptureSession, AVCaptureVideoPreviewLayer, AVMutableAudioMix,
-                       AVURLAsset ]
+                       AVCaptureSession, AVCaptureVideoPreviewLayer, AVMutableAudioMix, AVPlayer,
+                       AVPlayerItem, AVPlayerLayer, AVQueuePlayer, AVURLAsset ]
 ...

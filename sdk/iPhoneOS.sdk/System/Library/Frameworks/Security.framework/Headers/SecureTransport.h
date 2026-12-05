@@ -48,6 +48,29 @@ OSStatus SSLHandshake(SSLContextRef context);
 OSStatus SSLRead(SSLContextRef context, void *data, size_t dataLength, size_t *processed);
 OSStatus SSLWrite(SSLContextRef context, const void * _Nullable data, size_t dataLength, size_t *processed);
 OSStatus SSLGetBufferedReadSize(SSLContextRef context, size_t *bufferSize);
+typedef CF_ENUM(int, SSLSessionOption) {
+    kSSLSessionOptionBreakOnServerAuth = 0,
+    kSSLSessionOptionBreakOnCertRequested = 1,
+    kSSLSessionOptionBreakOnClientAuth = 2,
+    kSSLSessionOptionFalseStart = 3,
+    kSSLSessionOptionSendOneByteRecord = 4,
+    kSSLSessionOptionAllowServerIdentityChange = 5,
+    kSSLSessionOptionFallback = 6,
+    kSSLSessionOptionBreakOnClientHello = 7,
+    kSSLSessionOptionAllowRenegotiation = 8,
+    kSSLSessionOptionEnableSessionTickets = 9,
+};
+OSStatus SSLSetSessionOption(SSLContextRef context, SSLSessionOption option, Boolean value);
+OSStatus SSLGetSessionOption(SSLContextRef context, SSLSessionOption option, Boolean *value);
+OSStatus SSLSetPeerID(SSLContextRef context, const void * _Nullable peerID, size_t peerIDLen);
+OSStatus SSLGetPeerID(SSLContextRef context, const void * _Nullable * _Nonnull peerID, size_t *peerIDLen);
+OSStatus SSLGetPeerDomainNameLength(SSLContextRef context, size_t *peerNameLen);
+OSStatus SSLGetPeerDomainName(SSLContextRef context, char *peerName, size_t *peerNameLen);
+OSStatus SSLGetNumberEnabledCiphers(SSLContextRef context, size_t *numCiphers);
+OSStatus SSLGetEnabledCiphers(SSLContextRef context, SSLCipherSuite *ciphers, size_t *numCiphers);
+OSStatus SSLSetSessionTicketsEnabled(SSLContextRef context, Boolean enabled) API_AVAILABLE(ios(10.0));
+OSStatus SSLSetALPNProtocols(SSLContextRef context, CFArrayRef protocols) API_AVAILABLE(ios(11.0));
+OSStatus SSLCopyALPNProtocols(SSLContextRef context, CFArrayRef _Nullable * _Nonnull CF_RETURNS_RETAINED protocols) API_AVAILABLE(ios(11.0));
 OSStatus SSLClose(SSLContextRef context);
 CF_ASSUME_NONNULL_END
 CF_IMPLICIT_BRIDGING_DISABLED

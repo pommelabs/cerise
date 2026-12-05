@@ -149,6 +149,9 @@ RUNTIME_FRAMEWORKS = [
      ["-lobjc", "-framework", "Foundation", "-framework", "UIKit", "-framework", "SwiftUI",
       "-framework", "AppIntents", "-framework", "ActivityKit", "-framework", "Intents",
       "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftUIKit", "-lswiftIntents"]),
+    ("TipKit", ["TipKit"],
+     ["-lobjc", "-framework", "Foundation", "-framework", "UIKit", "-framework", "SwiftUI",
+      "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftUIKit"]),
 ]
 
 run = sdk_build.run

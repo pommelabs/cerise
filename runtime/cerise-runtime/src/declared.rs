@@ -293,6 +293,46 @@ const CLASSES: &[(&str, &str)] = &[
     ("INUIAddVoiceShortcutViewController", "UIViewController"),
     ("INUIEditVoiceShortcutViewController", "UIViewController"),
     ("INUIAddVoiceShortcutButton", "UIButton"),
+    // UIKit: collection views and their compositional and list layouts
+    ("UICollectionReusableView", "UIView"),
+    ("UICollectionViewCell", "UICollectionReusableView"),
+    ("UICollectionViewListCell", "UICollectionViewCell"),
+    ("UICollectionView", "UIScrollView"),
+    ("UICollectionViewLayout", "NSObject"),
+    ("UICollectionViewFlowLayout", "UICollectionViewLayout"),
+    (
+        "UICollectionViewCompositionalLayout",
+        "UICollectionViewLayout",
+    ),
+    (
+        "UICollectionViewCompositionalLayoutConfiguration",
+        "NSObject",
+    ),
+    ("NSCollectionLayoutSection", "NSObject"),
+    ("NSCollectionLayoutItem", "NSObject"),
+    ("NSCollectionLayoutGroup", "NSCollectionLayoutItem"),
+    (
+        "NSCollectionLayoutSupplementaryItem",
+        "NSCollectionLayoutItem",
+    ),
+    (
+        "NSCollectionLayoutBoundarySupplementaryItem",
+        "NSCollectionLayoutSupplementaryItem",
+    ),
+    ("NSCollectionLayoutDecorationItem", "NSCollectionLayoutItem"),
+    ("NSCollectionLayoutGroupCustomItem", "NSObject"),
+    ("NSCollectionLayoutDimension", "NSObject"),
+    ("NSCollectionLayoutSize", "NSObject"),
+    ("NSCollectionLayoutSpacing", "NSObject"),
+    ("NSCollectionLayoutEdgeSpacing", "NSObject"),
+    ("NSCollectionLayoutAnchor", "NSObject"),
+    ("UICollectionLayoutListConfiguration", "NSObject"),
+    ("UIListSeparatorConfiguration", "NSObject"),
+    // AVFoundation: playback
+    ("AVPlayerItem", "NSObject"),
+    ("AVPlayer", "NSObject"),
+    ("AVQueuePlayer", "AVPlayer"),
+    ("AVPlayerLayer", "CALayer"),
 ];
 
 pub(crate) fn setup() {

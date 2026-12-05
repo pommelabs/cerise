@@ -186,6 +186,9 @@ FRAMEWORKS = [
     # and uses AppIntents, ActivityKit and the Intents overlay (intent
     # widgets' INIntent), so it comes after all of them.
     ("WidgetKit", "1.0.0", "Intents", "WidgetKit"),
+    # Tips, shown with SwiftUI or UIKit. (Version: no Xcode reference build
+    # links it yet.)
+    ("TipKit", "1.0.0", "Intents", "TipKit"),
 ]
 
 # The -D conditions the Swift CMake build passes when building the standard

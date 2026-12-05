@@ -1,0 +1,200 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name TipKit
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+import Swift
+import SwiftUI
+import UIKit
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@available(iOS 17.0, *)
+public enum Tips {
+  public enum Status : Swift::Hashable, Swift::Sendable {
+    case pending
+    case available
+    case invalidated(TipKit::Tips.TipKit::InvalidationReason)
+    public static func == (a: TipKit::Tips.TipKit::Status, b: TipKit::Tips.TipKit::Status) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public struct InvalidationReason : Swift::Hashable, Swift::Sendable {
+    public static let actionPerformed: TipKit::Tips.TipKit::InvalidationReason
+    public static let displayCountExceeded: TipKit::Tips.TipKit::InvalidationReason
+    public static let tipClosed: TipKit::Tips.TipKit::InvalidationReason
+    public static func == (a: TipKit::Tips.TipKit::InvalidationReason, b: TipKit::Tips.TipKit::InvalidationReason) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public struct ConfigurationOption : Swift::Sendable {
+    public struct DatastoreLocation : Swift::Sendable {
+      public static let applicationDefault: TipKit::Tips.TipKit::ConfigurationOption.TipKit::DatastoreLocation
+      public static func groupContainer(identifier: Swift::String) throws -> TipKit::Tips.TipKit::ConfigurationOption.TipKit::DatastoreLocation
+      public static func url(_ url: Foundation::URL) -> TipKit::Tips.TipKit::ConfigurationOption.TipKit::DatastoreLocation
+    }
+    public struct DisplayFrequency : Swift::Sendable {
+      public static let immediate: TipKit::Tips.TipKit::ConfigurationOption.TipKit::DisplayFrequency
+      public static let hourly: TipKit::Tips.TipKit::ConfigurationOption.TipKit::DisplayFrequency
+      public static let daily: TipKit::Tips.TipKit::ConfigurationOption.TipKit::DisplayFrequency
+      public static let weekly: TipKit::Tips.TipKit::ConfigurationOption.TipKit::DisplayFrequency
+      public static let monthly: TipKit::Tips.TipKit::ConfigurationOption.TipKit::DisplayFrequency
+    }
+    public static func datastoreLocation(_ location: TipKit::Tips.TipKit::ConfigurationOption.TipKit::DatastoreLocation) -> TipKit::Tips.TipKit::ConfigurationOption
+    public static func displayFrequency(_ frequency: TipKit::Tips.TipKit::ConfigurationOption.TipKit::DisplayFrequency) -> TipKit::Tips.TipKit::ConfigurationOption
+    public static func displayFrequency(_ interval: Foundation::TimeInterval) -> TipKit::Tips.TipKit::ConfigurationOption
+  }
+  public struct TipKitError : Swift::Error, Swift::Sendable, Swift::CustomStringConvertible {
+    public var description: Swift::String {
+      get
+    }
+    public static let tipsDatastoreAlreadyConfigured: TipKit::Tips.TipKit::TipKitError
+  }
+  public struct Action : Swift::Identifiable, Swift::Sendable {
+    public var id: Swift::String
+    public var index: Swift::Int?
+    public init(id: Swift::String? = nil, perform handler: @escaping @Sendable () -> Swift::Void = {}, _ label: () -> SwiftUI::Text)
+    public init(id: Swift::String? = nil, title: some StringProtocol, perform handler: @escaping @Sendable () -> Swift::Void = {})
+    public func callAsFunction()
+    @available(iOS 17.0, *)
+    public typealias ID = Swift::String
+  }
+  public struct Rule : Swift::Sendable {
+    public init(_ isSatisfied: @escaping @Sendable () -> Swift::Bool)
+  }
+  public struct MaxDisplayCount : TipKit::TipOption {
+    public init(_ count: Swift::Int)
+  }
+  public struct IgnoresDisplayFrequency : TipKit::TipOption {
+    public init(_ ignores: Swift::Bool)
+  }
+  @_functionBuilder public enum OptionsBuilder {
+    public static func buildExpression(_ option: some TipOption) -> [any TipKit::TipOption]
+    public static func buildBlock(_ components: [any TipKit::TipOption]...) -> [any TipKit::TipOption]
+    public static func buildOptional(_ component: [any TipKit::TipOption]?) -> [any TipKit::TipOption]
+    public static func buildEither(first component: [any TipKit::TipOption]) -> [any TipKit::TipOption]
+    public static func buildEither(second component: [any TipKit::TipOption]) -> [any TipKit::TipOption]
+    public static func buildArray(_ components: [[any TipKit::TipOption]]) -> [any TipKit::TipOption]
+  }
+  @_functionBuilder public enum RuleBuilder {
+    public static func buildExpression(_ rule: TipKit::Tips.TipKit::Rule) -> [TipKit::Tips.TipKit::Rule]
+    public static func buildBlock(_ components: [TipKit::Tips.TipKit::Rule]...) -> [TipKit::Tips.TipKit::Rule]
+    public static func buildOptional(_ component: [TipKit::Tips.TipKit::Rule]?) -> [TipKit::Tips.TipKit::Rule]
+    public static func buildEither(first component: [TipKit::Tips.TipKit::Rule]) -> [TipKit::Tips.TipKit::Rule]
+    public static func buildEither(second component: [TipKit::Tips.TipKit::Rule]) -> [TipKit::Tips.TipKit::Rule]
+  }
+  @_functionBuilder public enum ActionBuilder {
+    public static func buildExpression(_ action: TipKit::Tips.TipKit::Action) -> [TipKit::Tips.TipKit::Action]
+    public static func buildBlock(_ components: [TipKit::Tips.TipKit::Action]...) -> [TipKit::Tips.TipKit::Action]
+    public static func buildOptional(_ component: [TipKit::Tips.TipKit::Action]?) -> [TipKit::Tips.TipKit::Action]
+    public static func buildEither(first component: [TipKit::Tips.TipKit::Action]) -> [TipKit::Tips.TipKit::Action]
+    public static func buildEither(second component: [TipKit::Tips.TipKit::Action]) -> [TipKit::Tips.TipKit::Action]
+  }
+  public static func configure(_ configuration: [TipKit::Tips.TipKit::ConfigurationOption] = []) throws
+  public static func resetDatastore() throws
+  public static func showAllTipsForTesting()
+  public static func hideAllTipsForTesting()
+  public static func showTipsForTesting(_ tips: [any TipKit::Tip.Type])
+  public static func hideTipsForTesting(_ tips: [any TipKit::Tip.Type])
+}
+@available(iOS 17.0, *)
+public protocol TipOption : Swift::Sendable {
+}
+@available(iOS 17.0, *)
+public protocol Tip : Swift::Identifiable, Swift::Sendable where Self.ID == Swift::String {
+  var title: SwiftUI::Text { get }
+  var message: SwiftUI::Text? { get }
+  var image: SwiftUI::Image? { get }
+  var actions: [TipKit::Tips.TipKit::Action] { get }
+  @TipKit::Tips.TipKit::RuleBuilder var rules: [TipKit::Tips.TipKit::Rule] { get }
+  @TipKit::Tips.TipKit::OptionsBuilder var options: [any TipKit::TipOption] { get }
+}
+@available(iOS 17.0, *)
+extension TipKit::Tip {
+  public typealias Action = TipKit::Tips.TipKit::Action
+  public typealias Rule = TipKit::Tips.TipKit::Rule
+  public typealias Option = TipKit::TipOption
+  public typealias MaxDisplayCount = TipKit::Tips.TipKit::MaxDisplayCount
+  public typealias IgnoresDisplayFrequency = TipKit::Tips.TipKit::IgnoresDisplayFrequency
+  public typealias InvalidationReason = TipKit::Tips.TipKit::InvalidationReason
+  public typealias Status = TipKit::Tips.TipKit::Status
+  public var id: Swift::String {
+    get
+  }
+  public var message: SwiftUI::Text? {
+    get
+  }
+  public var image: SwiftUI::Image? {
+    get
+  }
+  public var actions: [TipKit::Tips.TipKit::Action] {
+    get
+  }
+  public var rules: [TipKit::Tips.TipKit::Rule] {
+    get
+  }
+  public var options: [any TipKit::TipOption] {
+    get
+  }
+  public var status: TipKit::Tips.TipKit::Status {
+    get
+  }
+  public var shouldDisplay: Swift::Bool {
+    get
+  }
+  public var statusUpdates: _Concurrency::AsyncStream<TipKit::Tips.TipKit::Status> {
+    get
+  }
+  public var shouldDisplayUpdates: _Concurrency::AsyncStream<Swift::Bool> {
+    get
+  }
+  public func invalidate(reason: TipKit::Tips.TipKit::InvalidationReason)
+}
+@available(iOS 17.0, *)
+@_Concurrency::MainActor @preconcurrency public struct TipView<Content> : SwiftUICore::View where Content : TipKit::Tip {
+  @_Concurrency::MainActor @preconcurrency public init(_ tip: Content, arrowEdge: SwiftUI::Edge? = nil, action: @escaping (TipKit::Tips.TipKit::Action) -> Swift::Void = { _ in })
+  @_Concurrency::MainActor @preconcurrency public var body: some SwiftUICore::View {
+    get
+  }
+  @available(iOS 17.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s6TipKit0A4ViewV4bodyQrvp", 0) __<Content>
+}
+@available(iOS 17.0, *)
+extension SwiftUICore::View {
+  @_Concurrency::MainActor @preconcurrency public func popoverTip(_ tip: some Tip, arrowEdge: SwiftUI::Edge = .top, action: @escaping (TipKit::Tips.TipKit::Action) -> Swift::Void = { _ in }) -> some SwiftUICore::View
+  
+  @_Concurrency::MainActor @preconcurrency public func tipBackground(_ style: some ShapeStyle) -> some SwiftUICore::View
+  
+  @_Concurrency::MainActor @preconcurrency public func tipImageSize(_ size: CoreFoundation::CGSize) -> some SwiftUICore::View
+  
+  @_Concurrency::MainActor @preconcurrency public func tipCornerRadius(_ cornerRadius: CoreFoundation::CGFloat, antialiased: Swift::Bool = true) -> some SwiftUICore::View
+  
+}
+@objc @available(iOS 17.0, *)
+@_Concurrency::MainActor open class TipUIPopoverViewController : UIKit::UIViewController {
+  @_Concurrency::MainActor public var imageSize: CoreFoundation::CGSize {
+    get
+    set
+  }
+  @_Concurrency::MainActor public var presentationDelegate: (any UIKit::UIPopoverPresentationControllerDelegate)?
+  @_Concurrency::MainActor public init(_ tip: some Tip, sourceItem: any UIKit::UIPopoverPresentationControllerSourceItem, actionHandler: @escaping (TipKit::Tips.TipKit::Action) -> Swift::Void = { _ in })
+  @available(*, unavailable)
+  @_Concurrency::MainActor @objc required dynamic public init?(coder: Foundation::NSCoder)
+  @_Concurrency::MainActor @objc override dynamic open func loadView()
+  @objc deinit
+}
+@objc @available(iOS 17.0, *)
+@_Concurrency::MainActor open class TipUIView : UIKit::UIView {
+  @_Concurrency::MainActor public var imageSize: CoreFoundation::CGSize
+  @_Concurrency::MainActor public var cornerRadius: CoreFoundation::CGFloat
+  @_Concurrency::MainActor public init(_ tip: some Tip, arrowEdge: SwiftUI::Edge? = nil, actionHandler: @escaping (TipKit::Tips.TipKit::Action) -> Swift::Void = { _ in })
+  @available(*, unavailable)
+  @_Concurrency::MainActor @objc required dynamic public init?(coder: Foundation::NSCoder)
+  @objc deinit
+}
+@available(iOS 17.0, *)
+extension TipKit::TipView : Swift::Sendable {}
