@@ -6,7 +6,7 @@ NS_ASSUME_NONNULL_BEGIN
 #else
 #define AVF_EXPORT extern __attribute__((visibility("default")))
 #endif
-typedef NSString *AVAudioSessionCategory NS_STRING_ENUM;
+typedef NSString *AVAudioSessionCategory NS_STRING_ENUM NS_SWIFT_NAME(AVAudioSession.Category);
 AVF_EXPORT AVAudioSessionCategory const AVAudioSessionCategoryAmbient API_AVAILABLE(ios(3.0));
 AVF_EXPORT AVAudioSessionCategory const AVAudioSessionCategorySoloAmbient API_AVAILABLE(ios(3.0));
 AVF_EXPORT AVAudioSessionCategory const AVAudioSessionCategoryPlayback API_AVAILABLE(ios(3.0));
@@ -18,11 +18,34 @@ typedef NS_OPTIONS(NSUInteger, AVAudioSessionCategoryOptions) {
     AVAudioSessionCategoryOptionDuckOthers = 0x2,
     AVAudioSessionCategoryOptionAllowBluetooth = 0x4,
     AVAudioSessionCategoryOptionDefaultToSpeaker = 0x8,
-};
+    AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers API_AVAILABLE(ios(9.0)) = 0x11,
+    AVAudioSessionCategoryOptionAllowBluetoothA2DP API_AVAILABLE(ios(10.0)) = 0x20,
+    AVAudioSessionCategoryOptionAllowAirPlay API_AVAILABLE(ios(10.0)) = 0x40,
+    AVAudioSessionCategoryOptionOverrideMutedMicrophoneInterruption API_AVAILABLE(ios(14.5)) = 0x80,
+} NS_SWIFT_NAME(AVAudioSession.CategoryOptions);
+typedef NSString *AVAudioSessionMode NS_STRING_ENUM NS_SWIFT_NAME(AVAudioSession.Mode);
+AVF_EXPORT AVAudioSessionMode const AVAudioSessionModeDefault API_AVAILABLE(ios(5.0));
+AVF_EXPORT AVAudioSessionMode const AVAudioSessionModeVoiceChat API_AVAILABLE(ios(5.0));
+AVF_EXPORT AVAudioSessionMode const AVAudioSessionModeGameChat API_AVAILABLE(ios(5.0));
+AVF_EXPORT AVAudioSessionMode const AVAudioSessionModeVideoRecording API_AVAILABLE(ios(5.0));
+AVF_EXPORT AVAudioSessionMode const AVAudioSessionModeMeasurement API_AVAILABLE(ios(5.0));
+AVF_EXPORT AVAudioSessionMode const AVAudioSessionModeMoviePlayback API_AVAILABLE(ios(6.0));
+AVF_EXPORT AVAudioSessionMode const AVAudioSessionModeVideoChat API_AVAILABLE(ios(7.0));
+AVF_EXPORT AVAudioSessionMode const AVAudioSessionModeSpokenAudio API_AVAILABLE(ios(9.0));
+AVF_EXPORT AVAudioSessionMode const AVAudioSessionModeVoicePrompt API_AVAILABLE(ios(12.0));
+typedef NS_OPTIONS(NSUInteger, AVAudioSessionSetActiveOptions) {
+    AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation = 1,
+} NS_SWIFT_NAME(AVAudioSession.SetActiveOptions);
+typedef NS_ENUM(NSUInteger, AVAudioSessionRecordPermission) {
+    AVAudioSessionRecordPermissionUndetermined = 'undt',
+    AVAudioSessionRecordPermissionDenied = 'deny',
+    AVAudioSessionRecordPermissionGranted = 'grnt',
+} NS_SWIFT_NAME(AVAudioSession.RecordPermission) API_AVAILABLE(ios(8.0));
+typedef void (^AVAudioSessionPermissionResponse)(BOOL granted);
 typedef NS_ENUM(NSUInteger, AVAudioSessionInterruptionType) {
     AVAudioSessionInterruptionTypeBegan = 1,
     AVAudioSessionInterruptionTypeEnded = 0,
-};
+} NS_SWIFT_NAME(AVAudioSession.InterruptionType);
 AVF_EXPORT NSNotificationName const AVAudioSessionInterruptionNotification API_AVAILABLE(ios(6.0));
 AVF_EXPORT NSString *const AVAudioSessionInterruptionTypeKey API_AVAILABLE(ios(6.0));
 AVF_EXPORT NSString *const AVAudioSessionInterruptionOptionKey API_AVAILABLE(ios(6.0));
@@ -85,10 +108,19 @@ API_AVAILABLE(ios(3.0))
 @interface AVAudioSession : NSObject
 + (AVAudioSession *)sharedInstance;
 - (BOOL)setCategory:(AVAudioSessionCategory)category error:(NSError **)outError;
-- (BOOL)setCategory:(AVAudioSessionCategory)category withOptions:(AVAudioSessionCategoryOptions)options error:(NSError **)outError;
+- (BOOL)setCategory:(AVAudioSessionCategory)category withOptions:(AVAudioSessionCategoryOptions)options error:(NSError **)outError NS_SWIFT_NAME(setCategory(_:options:));
 @property (readonly) AVAudioSessionCategory category;
 @property (readonly) AVAudioSessionCategoryOptions categoryOptions;
+- (BOOL)setCategory:(AVAudioSessionCategory)category mode:(AVAudioSessionMode)mode options:(AVAudioSessionCategoryOptions)options error:(NSError **)outError API_AVAILABLE(ios(10.0));
+- (BOOL)setMode:(AVAudioSessionMode)mode error:(NSError **)outError API_AVAILABLE(ios(5.0));
+@property (readonly) AVAudioSessionMode mode API_AVAILABLE(ios(5.0));
 - (BOOL)setActive:(BOOL)active error:(NSError **)outError;
+- (BOOL)setActive:(BOOL)active withOptions:(AVAudioSessionSetActiveOptions)options error:(NSError **)outError API_AVAILABLE(ios(6.0)) NS_SWIFT_NAME(setActive(_:options:));
+@property (readonly) AVAudioSessionRecordPermission recordPermission API_DEPRECATED("Use AVAudioApplication's recordPermission", ios(8.0, 17.0));
+- (void)requestRecordPermission:(AVAudioSessionPermissionResponse)response API_DEPRECATED("Use AVAudioApplication's requestRecordPermissionWithCompletionHandler:", ios(7.0, 17.0));
+@property (readonly, getter=isInputAvailable) BOOL inputAvailable API_AVAILABLE(ios(6.0));
+@property (readonly) NSInteger inputNumberOfChannels API_AVAILABLE(ios(6.0));
+@property (readonly) NSInteger outputNumberOfChannels API_AVAILABLE(ios(6.0));
 @property (readonly) double sampleRate;
 @property (readonly) NSTimeInterval IOBufferDuration;
 @property (readonly) float outputVolume;

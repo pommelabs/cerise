@@ -3201,6 +3201,21 @@ extension Foundation::Locale : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
 }
+extension Foundation::Locale {
+  @available(iOS 16, *)
+  public enum IdentifierType : Swift::Sendable {
+    case icu
+    case bcp47
+    case cldr
+    public static func == (a: Foundation::Locale.Foundation::IdentifierType, b: Foundation::Locale.Foundation::IdentifierType) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  @available(iOS 16, *)
+  public func identifier(_ type: Foundation::Locale.Foundation::IdentifierType) -> Swift::String
+}
 extension Swift::String {
   public struct LocalizationValue : Swift::Hashable, Swift::Sendable, Swift::ExpressibleByStringInterpolation, Swift::CustomStringConvertible {
     public enum _Argument : Swift::Hashable, Swift::Sendable {
@@ -7372,6 +7387,10 @@ extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSepara
 extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator : Swift::RawRepresentable {}
 @available(iOS 15.0, *)
 extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator : Swift::RawRepresentable {}
+@available(iOS 16, *)
+extension Foundation::Locale.Foundation::IdentifierType : Swift::Equatable {}
+@available(iOS 16, *)
+extension Foundation::Locale.Foundation::IdentifierType : Swift::Hashable {}
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
 extension Foundation::URLError.Foundation::BackgroundTaskCancelledReason : Swift::Equatable {}
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)

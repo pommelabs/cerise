@@ -82,6 +82,9 @@ OVERLAYS = [
     ("WebKit", "1.0.0"),
     # PhotosPickerItem, which is Transferable.
     ("PhotosUI", "1.0.0"),
+    # SpeechAnalyzer and SpeechTranscriber (iOS 26). On iOS this Swift API
+    # is in Speech.framework (SWIFT_IN_FRAMEWORK).
+    ("Speech", "1.0.0"),
 ]
 
 # Overlays cerise has no interface for yet: (library, current version; not
@@ -131,6 +134,7 @@ OVERLAY_FLAGS = {
 # pomme finds them in the overlay's library (guest_parts in its loader).
 SWIFT_IN_FRAMEWORK = [
     ("Symbols", "Symbols", None),
+    ("Speech", "Speech", None),
     ("UIKit", "UIKit", [
         "$sSo25UISymbolContentTransitionC5UIKitE_7options",
         "$sSo6UIViewC5UIKitE19cornerConfiguration",

@@ -1,5 +1,6 @@
 /* cerise: AVFAudio umbrella. A subset: the audio session, the app's audio
- * settings (AVAudioApplication) and speech synthesis.
+ * settings (AVAudioApplication), speech synthesis, and the audio engine
+ * (nodes, formats, PCM buffers, times and the converter).
  *
  * Written from Apple's public AVFAudio documentation
  * (developer.apple.com/documentation/avfaudio).
@@ -7,3 +8,10 @@
 #import <AVFAudio/AVAudioSession.h>
 #import <AVFAudio/AVAudioApplication.h>
 #import <AVFAudio/AVSpeechSynthesis.h>
+#import <AVFAudio/AVAudioTypes.h>
+#import <AVFAudio/AVAudioFormat.h>
+#import <AVFAudio/AVAudioBuffer.h>
+#import <AVFAudio/AVAudioTime.h>
+#import <AVFAudio/AVAudioNode.h>
+#import <AVFAudio/AVAudioEngine.h>
+#import <AVFAudio/AVAudioConverter.h>

@@ -92,11 +92,14 @@ OVERLAY_LINKS = {
     "UIKit": ["-lobjc", "-framework", "Foundation", "-framework", "UIKit",
               "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftSymbols"],
     "Intents": ["-lobjc", "-framework", "Foundation", "-framework", "Intents",
-                "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],    "WebKit": ["-lobjc", "-framework", "Foundation", "-framework", "WebKit", "-framework", "UIKit",
+                "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],
+    "WebKit": ["-lobjc", "-framework", "Foundation", "-framework", "WebKit", "-framework", "UIKit",
                "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftUIKit",
                "-framework", "Network"],
     "PhotosUI": ["-lobjc", "-framework", "Foundation", "-framework", "PhotosUI",
                  "-framework", "CoreTransferable", "-lswiftFoundation", "-lswiftObjectiveC"],
+    "Speech": ["-lobjc", "-framework", "Foundation", "-framework", "Speech", "-framework", "AVFAudio",
+               "-lswiftFoundation", "-lswiftObjectiveC"],
 }
 
 # Swift-only frameworks with a library in the system root, in dependency
