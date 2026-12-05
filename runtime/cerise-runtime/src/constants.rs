@@ -271,6 +271,13 @@ const NAMED: &[&str] = &[
     "_UIMenuView",
     "_UIMenuWindow",
     "_UIPasteboardChangedNotification",
+    "_UIPasteboardChangedTypesAddedKey",
+    "_UIPasteboardChangedTypesRemovedKey",
+    "_UIPasteboardNameGeneral",
+    "_UIPasteboardOptionExpirationDate",
+    "_UIPasteboardOptionLocalOnly",
+    "_UIPasteboardRemovedNotification",
+    "_UIPasteboardTypeAutomatic",
     "_UIScreenBrightnessDidChangeNotification",
     "_UISheetPresentationControllerDetentIdentifierLarge",
     "_UISheetPresentationControllerDetentIdentifierMedium",
@@ -700,6 +707,13 @@ fn cm_time_zero() -> u64 {
     p
 }
 
+/// A variable holding an immortal array of type identifier strings.
+fn type_list(types: &[&str]) -> u64 {
+    let items: Vec<u64> = types.iter().map(|t| foundation::static_string(t)).collect();
+    let a = crate::objc::make_immortal(crate::objc::retain(foundation::array(&items)));
+    cell(a)
+}
+
 pub(crate) fn data() -> Vec<(&'static str, u64)> {
     let mut v: Vec<(&'static str, u64)> = NAMED
         .iter()
@@ -727,6 +741,24 @@ pub(crate) fn data() -> Vec<(&'static str, u64)> {
         ("_in6addr_any", mem::leak(16)),
         ("_in6addr_loopback", loopback6()),
         ("_kCMTimeZero", cm_time_zero()),
+        // The pasteboard types UIPasteboard reads strings, URLs, images
+        // and colours from.
+        (
+            "_UIPasteboardTypeListString",
+            type_list(crate::uikit::pasteboard::STRING_TYPES),
+        ),
+        (
+            "_UIPasteboardTypeListURL",
+            type_list(crate::uikit::pasteboard::URL_TYPES),
+        ),
+        (
+            "_UIPasteboardTypeListImage",
+            type_list(crate::uikit::pasteboard::IMAGE_TYPES),
+        ),
+        (
+            "_UIPasteboardTypeListColor",
+            type_list(crate::uikit::pasteboard::COLOR_TYPES),
+        ),
         // `OS_LOG_DEFAULT` is the address of this object; the logging
         // functions don't look inside it.
         ("__os_log_default", mem::leak(64)),

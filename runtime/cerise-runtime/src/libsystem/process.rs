@@ -165,7 +165,11 @@ pub(super) fn data() -> Vec<(&'static str, u64)> {
 pub fn backtrace(pc: u64, lr: u64, fp: u64) -> Vec<String> {
     let mut lines = vec![super::dyld::symbolize(pc), super::dyld::symbolize(lr)];
     let mut fp = fp;
-    while fp > 0x1000 && fp.is_multiple_of(16) && lines.len() < 64 {
+    // A crashed thread's frame pointer can be anything: follow it only
+    // through memory known to be readable.
+    let readable = readable_ranges();
+    let can_read = |a: u64| readable.iter().any(|&(lo, hi)| a >= lo && a + 16 <= hi);
+    while fp > 0x1000 && fp.is_multiple_of(16) && lines.len() < 64 && can_read(fp) {
         // SAFETY: a frame record { previous fp, return address }, as arm64
         // code built with frame pointers keeps.
         let (next, ret): (u64, u64) = unsafe { (mem::read(fp), mem::read(fp + 8)) };
@@ -179,6 +183,29 @@ pub fn backtrace(pc: u64, lr: u64, fp: u64) -> Vec<String> {
         fp = next;
     }
     lines
+}
+
+/// The host's readable memory ranges, from /proc/self/maps where the host
+/// has one. Elsewhere none are known, and backtraces stop at the
+/// registers.
+fn readable_ranges() -> Vec<(u64, u64)> {
+    let Ok(maps) = std::fs::read_to_string("/proc/self/maps") else {
+        return Vec::new();
+    };
+    maps.lines()
+        .filter_map(|l| {
+            let mut parts = l.split_whitespace();
+            let (range, perms) = (parts.next()?, parts.next()?);
+            if !perms.starts_with('r') {
+                return None;
+            }
+            let (lo, hi) = range.split_once('-')?;
+            Some((
+                u64::from_str_radix(lo, 16).ok()?,
+                u64::from_str_radix(hi, 16).ok()?,
+            ))
+        })
+        .collect()
 }
 
 /// With `CERISE_BACKTRACE` set, logs the app's call stack, for finding

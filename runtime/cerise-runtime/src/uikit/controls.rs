@@ -17,6 +17,72 @@ crate::process_local! {
     /// Target-action pairs by control. Targets are not retained, as on iOS.
     static TARGETS: std::sync::Mutex<std::collections::HashMap<Id, Vec<(Id, Sel, u64)>>> =
         std::sync::Mutex::new(std::collections::HashMap::new());
+    /// `UIAction`s by control, with the events they handle. The control
+    /// retains its actions.
+    static ACTIONS: std::sync::Mutex<std::collections::HashMap<Id, Vec<(Id, u64)>>> =
+        std::sync::Mutex::new(std::collections::HashMap::new());
+}
+
+/// UIControlEventPrimaryActionTriggered, which a button sends along with
+/// touch-up-inside.
+const PRIMARY_ACTION: u64 = 1 << 13;
+const TOUCH_UP_INSIDE: u64 = 1 << 6;
+
+fn add_action(m: &mut dyn Machine) -> Result<()> {
+    let (obj, action, events) = (m.x(0), m.x(2), m.x(3));
+    if action == 0 {
+        return Ok(());
+    }
+    let added = ACTIONS.with(|a| {
+        let mut a = a.lock().unwrap();
+        let list = a.entry(obj).or_default();
+        if list.iter().any(|&(x, e)| x == action && e == events) {
+            false
+        } else {
+            list.push((action, events));
+            true
+        }
+    });
+    if added {
+        objc::retain(action);
+    }
+    Ok(())
+}
+
+/// Removes `action`, or with no action every action with `identifier`,
+/// from the given events.
+fn remove_actions(
+    m: &mut dyn Machine,
+    obj: Id,
+    action: Id,
+    identifier: Option<String>,
+    events: u64,
+) -> Result<()> {
+    let removed: Vec<Id> = ACTIONS.with(|a| {
+        let mut a = a.lock().unwrap();
+        let Some(list) = a.get_mut(&obj) else {
+            return Vec::new();
+        };
+        let mut gone = Vec::new();
+        list.retain(|&(x, e)| {
+            let matches = if action != 0 {
+                x == action
+            } else {
+                identifier.is_some()
+                    && crate::foundation::string_value(props::get(x, "identifier")) == identifier
+            };
+            let drop = matches && e & events != 0;
+            if drop {
+                gone.push(x);
+            }
+            !drop
+        });
+        gone
+    });
+    for x in removed {
+        objc::release(m, x)?;
+    }
+    Ok(())
 }
 
 fn add_target(m: &mut dyn Machine) -> Result<()> {
@@ -44,7 +110,28 @@ fn remove_target(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn send_actions(m: &mut dyn Machine) -> Result<()> {
-    let (obj, events) = (m.x(0), m.x(2));
+    let (obj, mut events) = (m.x(0), m.x(2));
+    if events & TOUCH_UP_INSIDE != 0 && objc::is_kind_of(obj, "UIButton") {
+        events |= PRIMARY_ACTION;
+    }
+    let actions: Vec<Id> = ACTIONS.with(|a| {
+        a.lock()
+            .unwrap()
+            .get(&obj)
+            .map(|l| {
+                l.iter()
+                    .filter(|&&(_, e)| e & events != 0)
+                    .map(|&(x, _)| x)
+                    .collect()
+            })
+            .unwrap_or_default()
+    });
+    for action in actions {
+        objc::retain(action);
+        let r = super::button::perform(m, action, obj);
+        objc::release(m, action)?;
+        r?;
+    }
     let list: Vec<(Id, Sel, u64)> =
         TARGETS.with(|t| t.lock().unwrap().get(&obj).cloned().unwrap_or_default());
     for (target, action, e) in list {
@@ -73,6 +160,30 @@ pub(crate) fn setup() {
         ("addTarget:action:forControlEvents:", add_target as HostFn),
         ("removeTarget:action:forControlEvents:", remove_target),
         ("sendActionsForControlEvents:", send_actions),
+        ("addAction:forControlEvents:", add_action),
+        ("removeAction:forControlEvents:", |m| {
+            let (obj, action, events) = (m.x(0), m.x(2), m.x(3));
+            remove_actions(m, obj, action, None, events)
+        }),
+        ("removeActionForIdentifier:forControlEvents:", |m| {
+            let (obj, ident, events) = (m.x(0), m.x(2), m.x(3));
+            let ident = crate::foundation::string_value(ident);
+            remove_actions(m, obj, 0, ident, events)
+        }),
+        ("state", |m| {
+            let obj = m.x(0);
+            let mut s = 0;
+            if props::get(obj, "isHighlighted") & 0xff != 0 {
+                s |= 1;
+            }
+            if props::get(obj, "isEnabled") & 0xff == 0 {
+                s |= 2;
+            }
+            if props::get(obj, "isSelected") & 0xff != 0 {
+                s |= 4;
+            }
+            ret(m, s)
+        }),
         ("setEnabled:", |m| {
             let v = bool_arg(m, 2) as u64;
             props::set_raw(m.x(0), "isEnabled", v);
@@ -105,6 +216,8 @@ pub(crate) fn setup() {
         im(control, sel, f);
     }
 
+    setup_control_extras(control);
+
     let switch = define_class("UISwitch", Some(control), true);
     props::scalars(switch, &[("isOn", 0)]);
     props::objects(switch, &["onTintColor", "thumbTintColor", "tintColor"]);
@@ -126,6 +239,70 @@ pub(crate) fn setup() {
         ("sizeThatFits:", |m| ret_size(m, SWITCH_SIZE)),
     ] {
         im(switch, sel, f);
+    }
+
+    // UIProgressView: a track with the finished part filled in.
+    let progress = define_class("UIProgressView", Some(view::view_class()), true);
+    props::scalars(progress, &[("progressViewStyle", 0)]);
+    props::floats(progress, &[("progress", 0.0)]);
+    props::objects(
+        progress,
+        &[
+            "progressTintColor",
+            "trackTintColor",
+            "progressImage",
+            "trackImage",
+            "observedProgress",
+        ],
+    );
+    for (sel, f) in [
+        (
+            "initWithProgressViewStyle:",
+            (|m: &mut dyn Machine| {
+                let (obj, style) = (m.x(0), m.x(2));
+                let obj = objc::send_f(
+                    m,
+                    obj,
+                    "initWithFrame:",
+                    &[],
+                    &[0.0, 0.0, 0.0, PROGRESS_HEIGHT],
+                )?;
+                props::set_raw(obj, "progressViewStyle", style);
+                ret(m, obj)
+            }) as HostFn,
+        ),
+        ("setProgress:", |m| {
+            let (obj, v) = (m.x(0), m.d(0));
+            set_progress(obj, v);
+            Ok(())
+        }),
+        ("setProgress:animated:", |m| {
+            let (obj, v) = (m.x(0), m.d(0));
+            set_progress(obj, v);
+            Ok(())
+        }),
+        ("intrinsicContentSize", |m| {
+            // UIViewNoIntrinsicMetric wide.
+            ret_size(
+                m,
+                Size {
+                    width: -1.0,
+                    height: PROGRESS_HEIGHT,
+                },
+            )
+        }),
+        ("sizeThatFits:", |m| {
+            let w = m.d(0);
+            ret_size(
+                m,
+                Size {
+                    width: w,
+                    height: PROGRESS_HEIGHT,
+                },
+            )
+        }),
+    ] {
+        im(progress, sel, f);
     }
 
     // UIActivityIndicatorView: its animating state and size. It doesn't
@@ -201,6 +378,55 @@ pub(crate) fn setup() {
     }
 }
 
+/// A progress bar's height in points.
+const PROGRESS_HEIGHT: f64 = 4.0;
+
+/// Stores a progress value, clamped to 0...1, as a `float`.
+fn set_progress(obj: Id, v: f64) {
+    let v = (v as f32).clamp(0.0, 1.0) as f64;
+    props::set_raw(obj, "progress", v.to_bits());
+}
+
+/// Draws a `UIProgressView`: a rounded track (clear in the bar style) and
+/// the finished fraction over it in the progress tint, the system blue by
+/// default.
+pub(crate) fn progress_ops(
+    obj: Id,
+    rect: crate::graphics::Rect,
+    alpha: f64,
+    clip: Option<crate::graphics::Rect>,
+    ops: &mut Vec<crate::graphics::DrawOp>,
+) {
+    use crate::graphics::{rounded_rect, Color, DrawOp, Rect};
+    let bar = props::get(obj, "progressViewStyle") == 1;
+    let radius = if bar { 0.0 } else { rect.height / 2.0 };
+    let track = super::style::color_value(props::get(obj, "trackTintColor")).unwrap_or(if bar {
+        Color::rgba(0.0, 0.0, 0.0, 0.0)
+    } else {
+        Color::rgba(0.471, 0.471, 0.502, 0.2)
+    });
+    if track.a > 0.0 {
+        ops.push(DrawOp::Path {
+            path: rounded_rect(rect, [radius; 4]),
+            color: track.with_alpha_scaled(alpha),
+            stroke: None,
+            clip,
+        });
+    }
+    let fraction = props::get_f64(obj, "progress").clamp(0.0, 1.0);
+    let fill = super::style::color_value(props::get(obj, "progressTintColor"))
+        .unwrap_or(Color::rgba(0.0, 0.478, 1.0, 1.0));
+    if fraction > 0.0 {
+        let done = Rect::new(rect.x, rect.y, rect.width * fraction, rect.height);
+        ops.push(DrawOp::Path {
+            path: rounded_rect(done, [radius.min(done.width / 2.0); 4]),
+            color: fill.with_alpha_scaled(alpha),
+            stroke: None,
+            clip,
+        });
+    }
+}
+
 /// Draws a `UISwitch`: a pill-shaped track, `onTintColor` (system green by
 /// default) when on and light grey when off, and a white thumb at the
 /// matching end.
@@ -237,4 +463,145 @@ pub(crate) fn switch_ops(
         stroke: None,
         clip,
     });
+}
+
+/// The rest of UIControl: action sending, tracking defaults, context menus
+/// and tool tips.
+fn setup_control_extras(control: objc::Class) {
+    use objc::add_method as im;
+    props::scalars(
+        control,
+        &[
+            ("isContextMenuInteractionEnabled", 0),
+            ("showsMenuAsPrimaryAction", 0),
+        ],
+    );
+    props::copies(control, &["toolTip"]);
+    props::objects(control, &["_contextMenuInteraction"]);
+    for (sel, f) in [
+        (
+            "effectiveContentHorizontalAlignment",
+            (|m: &mut dyn Machine| {
+                // Leading and trailing are left and right, left to right.
+                let v = match props::get(m.x(0), "contentHorizontalAlignment") {
+                    4 => 1,
+                    5 => 2,
+                    v => v,
+                };
+                ret(m, v)
+            }) as HostFn,
+        ),
+        ("allControlEvents", |m| {
+            let obj = m.x(0);
+            let t = TARGETS.with(|t| {
+                t.lock()
+                    .unwrap()
+                    .get(&obj)
+                    .map_or(0, |l| l.iter().fold(0, |a, x| a | x.2))
+            });
+            let a = ACTIONS.with(|a| {
+                a.lock()
+                    .unwrap()
+                    .get(&obj)
+                    .map_or(0, |l| l.iter().fold(0, |a, x| a | x.1))
+            });
+            ret(m, t | a)
+        }),
+        ("actionsForTarget:forControlEvent:", |m| {
+            let (obj, target, event) = (m.x(0), m.x(2), m.x(3));
+            let names: Vec<String> = TARGETS.with(|t| {
+                t.lock()
+                    .unwrap()
+                    .get(&obj)
+                    .map(|l| {
+                        l.iter()
+                            .filter(|x| x.0 == target && x.2 & event != 0)
+                            .map(|x| objc::sel_name(x.1))
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            });
+            if names.is_empty() {
+                return ret(m, 0);
+            }
+            let strings: Vec<Id> = names.iter().map(|n| crate::foundation::string(n)).collect();
+            ret(m, crate::foundation::array(&strings))
+        }),
+        ("sendAction:to:forEvent:", |m| {
+            let (obj, action, target, event) = (m.x(0), m.x(2), m.x(3), m.x(4));
+            let app = objc::class_named("UIApplication").unwrap_or(0);
+            let app = objc::send(m, app, "sharedApplication", &[])?;
+            objc::send(
+                m,
+                app,
+                "sendAction:to:from:forEvent:",
+                &[action, target, obj, event],
+            )
+            .map(drop)
+        }),
+        ("sendAction:", |m| {
+            let (obj, action) = (m.x(0), m.x(2));
+            super::button::perform(m, action, obj)
+        }),
+        ("performPrimaryAction", |m| {
+            let obj = m.x(0);
+            // UIControlEventPrimaryActionTriggered.
+            objc::send(m, obj, "sendActionsForControlEvents:", &[1 << 13]).map(drop)
+        }),
+        ("beginTrackingWithTouch:withEvent:", |m| ret(m, 1)),
+        ("continueTrackingWithTouch:withEvent:", |m| ret(m, 1)),
+        ("endTrackingWithTouch:withEvent:", |_| Ok(())),
+        ("cancelTrackingWithEvent:", |_| Ok(())),
+        ("contextMenuInteraction", |m| {
+            let v = props::get(m.x(0), "_contextMenuInteraction");
+            ret(m, v)
+        }),
+        ("setContextMenuInteractionEnabled:", |m| {
+            // Enabling gives the control a context menu interaction with
+            // itself as the delegate, as UIKit does.
+            let (obj, on) = (m.x(0), bool_arg(m, 2));
+            props::set_raw(obj, "isContextMenuInteractionEnabled", on as u64);
+            let existing = props::get(obj, "_contextMenuInteraction");
+            if on && existing == 0 {
+                let cls = objc::class_named("UIContextMenuInteraction").unwrap_or(0);
+                let i = objc::send(m, cls, "alloc", &[])?;
+                let i = objc::send(m, i, "initWithDelegate:", &[obj])?;
+                objc::send(m, obj, "addInteraction:", &[i])?;
+                props::set_raw(obj, "_contextMenuInteraction", i);
+            } else if !on && existing != 0 {
+                objc::send(m, obj, "removeInteraction:", &[existing])?;
+                props::set_raw(obj, "_contextMenuInteraction", 0);
+                objc::release(m, existing)?;
+            }
+            Ok(())
+        }),
+        (
+            "contextMenuInteraction:configurationForMenuAtLocation:",
+            |m| ret(m, 0),
+        ),
+        (
+            "contextMenuInteraction:previewForHighlightingMenuWithConfiguration:",
+            |m| ret(m, 0),
+        ),
+        (
+            "contextMenuInteraction:previewForDismissingMenuWithConfiguration:",
+            |m| ret(m, 0),
+        ),
+        (
+            "contextMenuInteraction:willDisplayMenuForConfiguration:animator:",
+            |_| Ok(()),
+        ),
+        (
+            "contextMenuInteraction:willEndForConfiguration:animator:",
+            |_| Ok(()),
+        ),
+        ("menuAttachmentPointForConfiguration:", |m| {
+            let f = view::view(m.x(0), |v| v.frame);
+            m.set_d(0, f.width / 2.0);
+            m.set_d(1, f.height / 2.0);
+            Ok(())
+        }),
+    ] {
+        im(control, sel, f);
+    }
 }

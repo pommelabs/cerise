@@ -633,6 +633,7 @@ pub(crate) fn conforms_to(mut cls: Class, proto: u64) -> bool {
 fn runtime_conforms(cls: Class, protocol: &str) -> bool {
     let required: &[&str] = match protocol {
         "NSObject" => return true,
+        "UITraitDefinition" => return crate::uikit::traits::is_definition(cls),
         "NSCopying" => &["copyWithZone:"],
         "NSMutableCopying" => &["mutableCopyWithZone:"],
         "NSCoding" | "NSSecureCoding" => &["encodeWithCoder:", "initWithCoder:"],

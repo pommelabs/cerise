@@ -178,6 +178,37 @@ fn init_file_url_with_path_is_dir(m: &mut dyn Machine) -> Result<()> {
     ret(m, obj)
 }
 
+/// A file URL for `path` resolved against `base`, as RFC 3986 does: a relative
+/// path replaces the last component of the base path unless the base names a
+/// directory (ends in `/`). An absolute path, or no base, ignores the base.
+fn file_url_relative(path: &str, is_dir: bool, base: Id) -> String {
+    if path.starts_with('/') || base == 0 {
+        return file_url_string(path, is_dir);
+    }
+    let base_path = path_of(&parse(&url_string(base)));
+    let dir = match base_path.rfind('/') {
+        Some(i) => &base_path[..=i],
+        None => "/",
+    };
+    file_url_string(&format!("{dir}{path}"), is_dir)
+}
+
+/// `+fileURLWithPath:relativeToURL:` and `+fileURLWithPath:isDirectory:relativeToURL:`.
+fn file_url_with_path_relative(m: &mut dyn Machine, is_dir: bool, base: Id) -> Result<()> {
+    let path = string_value(m.x(2)).unwrap_or_default();
+    ret(m, url(&file_url_relative(&path, is_dir, base)))
+}
+
+/// `-initFileURLWithPath:relativeToURL:` and its `isDirectory:` form.
+fn init_file_url_with_path_relative(m: &mut dyn Machine, is_dir: bool, base: Id) -> Result<()> {
+    let obj = m.x(0);
+    let path = string_value(m.x(2)).unwrap_or_default();
+    objc::payload(obj, |u: &mut UrlData| {
+        u.string = file_url_relative(&path, is_dir, base)
+    });
+    ret(m, obj)
+}
+
 fn absolute_string(m: &mut dyn Machine) -> Result<()> {
     let s = url_string(m.x(0));
     ret(m, string(&s))
@@ -641,6 +672,14 @@ pub(super) fn setup(nsobject: Class) {
         ("URLWithString:", url_with_string as cerise_abi::HostFn),
         ("fileURLWithPath:", file_url_with_path),
         ("fileURLWithPath:isDirectory:", file_url_with_path_is_dir),
+        ("fileURLWithPath:relativeToURL:", |m| {
+            let base = m.x(3);
+            file_url_with_path_relative(m, false, base)
+        }),
+        ("fileURLWithPath:isDirectory:relativeToURL:", |m| {
+            let (is_dir, base) = (m.x(3) & 0xff != 0, m.x(4));
+            file_url_with_path_relative(m, is_dir, base)
+        }),
     ] {
         cm(url_cls, sel, f);
     }
@@ -654,6 +693,14 @@ pub(super) fn setup(nsobject: Class) {
             "initFileURLWithPath:isDirectory:",
             init_file_url_with_path_is_dir,
         ),
+        ("initFileURLWithPath:relativeToURL:", |m| {
+            let base = m.x(3);
+            init_file_url_with_path_relative(m, false, base)
+        }),
+        ("initFileURLWithPath:isDirectory:relativeToURL:", |m| {
+            let (is_dir, base) = (m.x(3) & 0xff != 0, m.x(4));
+            init_file_url_with_path_relative(m, is_dir, base)
+        }),
         ("absoluteString", absolute_string),
         ("relativeString", absolute_string),
         ("description", absolute_string),

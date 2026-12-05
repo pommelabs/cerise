@@ -371,6 +371,23 @@ pub(crate) fn setup(nsobject: Class) {
         }
         ret(m, comps)
     });
+    // Every calendar unit of the date in `zone`, with the calendar and the
+    // zone set.
+    im(cls, "componentsInTimeZone:fromDate:", |m| {
+        let (cal, zone, t) = (m.x(0), m.x(2), time_arg(m, 3));
+        let off = if zone == 0 {
+            offset(cal)
+        } else {
+            props::get(zone, "secondsFromGMT") as i64
+        };
+        let c = Civil::at(t, off);
+        let comps = new_components(m, cal)?;
+        props::set_object(m, comps, "timeZone", zone)?;
+        for &(u, n) in FIELDS {
+            props::set_raw(comps, n, c.field(u) as u64);
+        }
+        ret(m, comps)
+    });
     im(cls, "component:fromDate:", |m| {
         let (cal, unit, t) = (m.x(0), m.x(2), time_arg(m, 3));
         let v = Civil::at(t, offset(cal)).field(unit);

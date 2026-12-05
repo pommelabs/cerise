@@ -127,13 +127,11 @@ pub(crate) fn setup() {
             objc::send(m, obj, "becomeFirstResponder", &[])?;
             Ok(())
         });
-        // No keyboard, no marked text.
-        for sel in ["markedTextRange", "textInputMode"] {
-            im(field, sel, |m| {
-                m.set_x(0, 0);
-                Ok(())
-            });
-        }
+        // No keyboard.
+        im(field, "textInputMode", |m| {
+            m.set_x(0, 0);
+            Ok(())
+        });
     }
 
     // Abstract: subclasses override start and end.
@@ -265,6 +263,320 @@ fn field_text_input(field: Class) {
         let (obj, r) = (m.x(0), m.x(2));
         props::set_object(m, obj, "_selectedTextRange", r)
     });
+    field_editing(field);
+    field_clear_button(field);
+}
+
+/// The clear button's size and its gap from the field's trailing edge.
+const CLEAR_SIZE: f64 = 19.0;
+const CLEAR_INSET: f64 = 6.0;
+
+/// Shows or hides the clear button for `clearButtonMode`
+/// (never, while editing, unless editing, always) and puts it at the
+/// trailing edge, centred vertically.
+fn place_clear_button(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let button = props::get(obj, "_clearButton");
+    if button == 0 {
+        return Ok(());
+    }
+    let editing = EDITING.with(|e| *e.lock().unwrap()) == obj;
+    let has_text = field_len(obj) > 0;
+    let shown = has_text
+        && match props::get(obj, "clearButtonMode") {
+            1 => editing,
+            2 => !editing,
+            3 => true,
+            _ => false,
+        };
+    objc::send(m, button, "setHidden:", &[!shown as u64])?;
+    let f = super::view::view(obj, |v| v.frame);
+    let r = crate::graphics::Rect::new(
+        (f.width - CLEAR_SIZE - CLEAR_INSET).max(0.0),
+        ((f.height - CLEAR_SIZE) / 2.0).max(0.0),
+        CLEAR_SIZE,
+        CLEAR_SIZE,
+    );
+    super::view::set_frame(m, button, r)
+}
+
+/// UITextField's clear button, which apps reach with key-value coding to
+/// restyle it. It is made on first use and kept at the trailing edge.
+fn field_clear_button(field: Class) {
+    use objc::add_method as im;
+    // Kept unretained under "_clearButton": the field's subviews hold it.
+    im(field, "_clearButton", |m| {
+        let obj = m.x(0);
+        let mut b = props::get(obj, "_clearButton");
+        if b == 0 {
+            let cls = objc::class_named("UIButton").unwrap_or(0);
+            // UIButtonTypeCustom; the button is the field's subview.
+            b = objc::send(m, cls, "buttonWithType:", &[0])?;
+            objc::send(m, obj, "addSubview:", &[b])?;
+            props::set_raw(obj, "_clearButton", b);
+            place_clear_button(m, obj)?;
+        }
+        ret(m, b)
+    });
+    im(field, "layoutSubviews", |m| {
+        let obj = m.x(0);
+        place_clear_button(m, obj)
+    });
+}
+
+/// The field's text as UTF-16 units.
+fn field_units(obj: Id) -> Vec<u16> {
+    crate::foundation::string_value(props::get(obj, "text"))
+        .map(|t| t.encode_utf16().collect())
+        .unwrap_or_default()
+}
+
+/// A range's start and end offsets, in order and within the text.
+fn bounds_of(m: &mut dyn Machine, obj: Id, range: Id) -> Result<(usize, usize)> {
+    if range == 0 {
+        return Ok((0, 0));
+    }
+    let a = objc::send(m, range, "start", &[])?;
+    let b = objc::send(m, range, "end", &[])?;
+    let len = field_len(obj);
+    let (a, b) = (offset_of(a).clamp(0, len), offset_of(b).clamp(0, len));
+    Ok((a.min(b) as usize, a.max(b) as usize))
+}
+
+fn range_of(m: &mut dyn Machine, a: i64, b: i64) -> Result<Id> {
+    let (pa, pb) = (position(a), position(b));
+    text_range(m, pa, pb)
+}
+
+/// Replaces UTF-16 units `a..b` of the field's text with `with`, and puts
+/// the caret after the new text.
+fn splice(m: &mut dyn Machine, obj: Id, a: usize, b: usize, with: &str) -> Result<usize> {
+    let mut units = field_units(obj);
+    let new: Vec<u16> = with.encode_utf16().collect();
+    let caret = a + new.len();
+    units.splice(a..b, new);
+    let text = crate::foundation::string(&String::from_utf16_lossy(&units));
+    objc::send(m, obj, "setText:", &[text])?;
+    let r = range_of(m, caret as i64, caret as i64)?;
+    props::set_object(m, obj, "_selectedTextRange", r)?;
+    Ok(caret)
+}
+
+/// The field's font face and size.
+fn field_font(obj: Id) -> (crate::text::Face, f64) {
+    super::style::font_value(props::get(obj, "font"))
+        .unwrap_or((crate::text::Face::REGULAR, super::style::DEFAULT_FONT_SIZE))
+}
+
+/// How far into the field's text rect `offset` is.
+fn x_at(obj: Id, offset: usize) -> f64 {
+    let units = field_units(obj);
+    let prefix = String::from_utf16_lossy(&units[..offset.min(units.len())]);
+    let (face, size) = field_font(obj);
+    crate::text::measure(face, size, &prefix, f64::MAX, 1).width
+}
+
+/// The offset closest to `x` points into the text.
+fn offset_at(obj: Id, x: f64) -> usize {
+    let len = field_len(obj) as usize;
+    (0..=len)
+        .min_by(|&a, &b| {
+            (x_at(obj, a) - x)
+                .abs()
+                .total_cmp(&(x_at(obj, b) - x).abs())
+        })
+        .unwrap_or(0)
+}
+
+/// A rect a line of text tall at `x`, `width` wide, centred vertically in
+/// the field.
+fn line_rect(obj: Id, x: f64, width: f64) -> crate::graphics::Rect {
+    let (face, size) = field_font(obj);
+    let lm = crate::text::line_metrics(face, size);
+    let h = (lm.ascent + lm.descent).ceil();
+    let bounds = super::view::view(obj, |v| v.frame);
+    crate::graphics::Rect::new(x, ((bounds.height - h) / 2.0).max(0.0), width, h)
+}
+
+/// The rest of UITextInput on UITextField: editing by range, marked text,
+/// geometry, hit testing and writing direction. Text runs left to right on
+/// one line.
+fn field_editing(field: Class) {
+    use objc::add_method as im;
+    props::copies(field, &["markedTextStyle"]);
+    props::objects(field, &["_markedTextRange", "_tokenizer"]);
+    // The input delegate is weak. UITextStorageDirectionForward.
+    props::scalars(field, &[("inputDelegate", 0), ("selectionAffinity", 0)]);
+    for (sel, f) in [
+        (
+            "textInRange:",
+            (|m: &mut dyn Machine| {
+                let (obj, r) = (m.x(0), m.x(2));
+                let (a, b) = bounds_of(m, obj, r)?;
+                let units = field_units(obj);
+                let s = crate::foundation::string(&String::from_utf16_lossy(&units[a..b]));
+                ret(m, s)
+            }) as cerise_abi::HostFn,
+        ),
+        ("replaceRange:withText:", |m| {
+            let (obj, r, t) = (m.x(0), m.x(2), m.x(3));
+            let (a, b) = bounds_of(m, obj, r)?;
+            let with = crate::foundation::string_value(t).unwrap_or_default();
+            splice(m, obj, a, b, &with).map(drop)
+        }),
+        ("markedTextRange", |m| {
+            let r = props::get(m.x(0), "_markedTextRange");
+            ret(m, r)
+        }),
+        ("setMarkedText:selectedRange:", |m| {
+            // Marked text replaces the marked text, or else the selection;
+            // the selection moves to `selectedRange` within it.
+            let (obj, t, loc, len) = (m.x(0), m.x(2), m.x(3) as usize, m.x(4) as usize);
+            let marked = props::get(obj, "_markedTextRange");
+            let target = if marked != 0 {
+                marked
+            } else {
+                objc::send(m, obj, "selectedTextRange", &[])?
+            };
+            let (a, b) = bounds_of(m, obj, target)?;
+            let with = crate::foundation::string_value(t).unwrap_or_default();
+            let end = splice(m, obj, a, b, &with)?;
+            let mark = if end > a {
+                range_of(m, a as i64, end as i64)?
+            } else {
+                0
+            };
+            props::set_object(m, obj, "_markedTextRange", mark)?;
+            let s = (a + loc).min(end) as i64;
+            let sel = range_of(m, s, (s + len as i64).min(end as i64))?;
+            props::set_object(m, obj, "_selectedTextRange", sel)
+        }),
+        ("unmarkText", |m| {
+            let obj = m.x(0);
+            props::set_object(m, obj, "_markedTextRange", 0)
+        }),
+        ("positionFromPosition:inDirection:offset:", |m| {
+            // UITextLayoutDirectionRight, Left, Up, Down: up and down leave
+            // a single line.
+            let (obj, from, dir, by) = (m.x(0), m.x(2), m.x(3), m.x(4) as i64);
+            let at = match dir {
+                0 => offset_of(from) + by,
+                1 => offset_of(from) - by,
+                _ => return ret(m, 0),
+            };
+            if at < 0 || at > field_len(obj) {
+                return ret(m, 0);
+            }
+            let p = position(at);
+            ret(m, p)
+        }),
+        ("tokenizer", |m| {
+            let obj = m.x(0);
+            let mut t = props::get(obj, "_tokenizer");
+            if t == 0 {
+                let cls = objc::class_named("UITextInputStringTokenizer").unwrap_or(0);
+                t = objc::send(m, cls, "alloc", &[])?;
+                t = objc::send(m, t, "initWithTextInput:", &[obj])?;
+                props::set_raw(obj, "_tokenizer", t);
+            }
+            ret(m, t)
+        }),
+        ("positionWithinRange:farthestInDirection:", |m| {
+            let (obj, r, dir) = (m.x(0), m.x(2), m.x(3));
+            let (a, b) = bounds_of(m, obj, r)?;
+            // Right and down reach the end; left and up the start.
+            let p = position(if matches!(dir, 0 | 3) { b } else { a } as i64);
+            ret(m, p)
+        }),
+        ("characterRangeByExtendingPosition:inDirection:", |m| {
+            let (obj, p, dir) = (m.x(0), m.x(2), m.x(3));
+            let at = offset_of(p);
+            let r = if matches!(dir, 0 | 3) {
+                range_of(m, at, field_len(obj))?
+            } else {
+                range_of(m, 0, at)?
+            };
+            ret(m, r)
+        }),
+        // NSWritingDirectionLeftToRight.
+        ("baseWritingDirectionForPosition:inDirection:", |m| {
+            ret(m, 0)
+        }),
+        ("setBaseWritingDirection:forRange:", |_| Ok(())),
+        ("firstRectForRange:", |m| {
+            let (obj, r) = (m.x(0), m.x(2));
+            let (a, b) = bounds_of(m, obj, r)?;
+            let x = x_at(obj, a);
+            let rect = line_rect(obj, x, x_at(obj, b) - x);
+            super::ret_rect(m, rect)
+        }),
+        ("caretRectForPosition:", |m| {
+            let (obj, p) = (m.x(0), m.x(2));
+            let rect = line_rect(obj, x_at(obj, offset_of(p).max(0) as usize), 2.0);
+            super::ret_rect(m, rect)
+        }),
+        ("selectionRectsForRange:", |m| {
+            // Selection rects describe their own geometry; none are drawn.
+            ret(m, crate::foundation::array(&[]))
+        }),
+        ("closestPositionToPoint:", |m| {
+            let (obj, x) = (m.x(0), m.d(0));
+            let p = position(offset_at(obj, x) as i64);
+            ret(m, p)
+        }),
+        ("closestPositionToPoint:withinRange:", |m| {
+            let (obj, x, r) = (m.x(0), m.d(0), m.x(2));
+            let (a, b) = bounds_of(m, obj, r)?;
+            let p = position(offset_at(obj, x).clamp(a, b) as i64);
+            ret(m, p)
+        }),
+        ("characterRangeAtPoint:", |m| {
+            let (obj, x) = (m.x(0), m.d(0));
+            let at = offset_at(obj, x) as i64;
+            let end = (at + 1).min(field_len(obj));
+            let r = range_of(m, at.min(end), end)?;
+            ret(m, r)
+        }),
+        ("shouldChangeTextInRange:replacementText:", |m| ret(m, 1)),
+        ("positionWithinRange:atCharacterOffset:", |m| {
+            let (obj, r, by) = (m.x(0), m.x(2), m.x(3) as i64);
+            let (a, b) = bounds_of(m, obj, r)?;
+            let at = a as i64 + by;
+            if at > b as i64 || at < a as i64 {
+                return ret(m, 0);
+            }
+            let p = position(at);
+            ret(m, p)
+        }),
+        ("characterOffsetOfPosition:withinRange:", |m| {
+            let (obj, p, r) = (m.x(0), m.x(2), m.x(3));
+            let (a, _) = bounds_of(m, obj, r)?;
+            ret(m, (offset_of(p) - a as i64) as u64)
+        }),
+        ("textInputView", |m| {
+            let obj = m.x(0);
+            ret(m, obj)
+        }),
+        ("textStylingAtPosition:inDirection:", |m| {
+            let obj = m.x(0);
+            let mut entries = Vec::new();
+            for (key, prop) in [("NSFont", "font"), ("NSColor", "textColor")] {
+                let v = props::get(obj, prop);
+                if v != 0 {
+                    entries.push((crate::foundation::static_string(key), v));
+                }
+            }
+            let d = crate::foundation::collections::dictionary(m, &entries)?;
+            ret(m, d)
+        }),
+        ("insertDictationResult:", |_| Ok(())),
+        ("dictationRecordingDidEnd", |_| Ok(())),
+        ("dictationRecognitionFailed", |_| Ok(())),
+        ("beginFloatingCursorAtPoint:", |_| Ok(())),
+        ("updateFloatingCursorAtPoint:", |_| Ok(())),
+        ("endFloatingCursor", |_| Ok(())),
+    ] {
+        im(field, sel, f);
+    }
 }
 
 crate::process_local! {

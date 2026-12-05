@@ -174,9 +174,20 @@ fn undefined_key(m: &mut dyn Machine, obj: Id, key: &str) -> Result<()> {
     super::exception::raise(m, "NSUnknownKeyException", &reason)
 }
 
+/// The value for `key`, or 0 when `obj` has no such key. `valueForKey:`
+/// raises for a missing key instead; observers that ask for old and new
+/// values see nil.
 pub(crate) fn value_for_key(m: &mut dyn Machine, obj: Id, key: &str) -> Result<Id> {
+    Ok(lookup_value(m, obj, key)?.unwrap_or(0))
+}
+
+/// The value for `key`, or `None` when `obj` has neither an accessor, an
+/// instance variable nor its own `valueForUndefinedKey:` for it. Raising is
+/// left to the caller, because it has to be the last thing a host function
+/// does.
+fn lookup_value(m: &mut dyn Machine, obj: Id, key: &str) -> Result<Option<Id>> {
     if obj == 0 {
-        return Ok(0);
+        return Ok(Some(0));
     }
     let cls = objc::isa(obj);
     let cap = capitalized(key);
@@ -190,7 +201,7 @@ pub(crate) fn value_for_key(m: &mut dyn Machine, obj: Id, key: &str) -> Result<I
         if objc::responds_to(obj, sel) {
             let t = types_of(cls, sel).first().copied().unwrap_or(b'@');
             let x = objc::send(m, obj, &getter, &[])?;
-            return Ok(boxed(m, t, x));
+            return Ok(Some(boxed(m, t, x)));
         }
     }
     for name in [
@@ -202,7 +213,7 @@ pub(crate) fn value_for_key(m: &mut dyn Machine, obj: Id, key: &str) -> Result<I
         if let Some((off, t)) = ivar(cls, &name) {
             let (x, d) = read_ivar(obj, off, t);
             m.set_d(0, d);
-            return Ok(boxed(m, t, x));
+            return Ok(Some(boxed(m, t, x)));
         }
     }
     let k = string(key);
@@ -210,10 +221,9 @@ pub(crate) fn value_for_key(m: &mut dyn Machine, obj: Id, key: &str) -> Result<I
         && objc::lookup(cls, objc::sel("valueForUndefinedKey:"))
             != objc::lookup(super::nsobject(), objc::sel("valueForUndefinedKey:"))
     {
-        return objc::send(m, obj, "valueForUndefinedKey:", &[k]);
+        return objc::send(m, obj, "valueForUndefinedKey:", &[k]).map(Some);
     }
-    undefined_key(m, obj, key)?;
-    Ok(0)
+    Ok(None)
 }
 
 pub(crate) fn set_value_for_key(m: &mut dyn Machine, obj: Id, value: Id, key: &str) -> Result<()> {
@@ -294,8 +304,10 @@ pub(crate) fn setup(nsobject: Class) {
             "valueForKey:",
             (|m: &mut dyn Machine| {
                 let (obj, key) = (m.x(0), key_arg(m, 2));
-                let v = value_for_key(m, obj, &key)?;
-                ret(m, v)
+                match lookup_value(m, obj, &key)? {
+                    Some(v) => ret(m, v),
+                    None => undefined_key(m, obj, &key),
+                }
             }) as HostFn,
         ),
         ("setValue:forKey:", |m| {

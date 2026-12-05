@@ -255,6 +255,15 @@ fn configuration_init(m: &mut dyn Machine) -> Result<()> {
         "applicationNameForUserAgent",
         string(APPLICATION_NAME),
     )?;
+    if let Some(cls) = objc::class_named("WKWebpagePreferences") {
+        let page = objc::send(m, cls, "new", &[])?;
+        props::set_object(m, obj, "defaultWebpagePreferences", page)?;
+        objc::release(m, page)?;
+    }
+    if let Some(cls) = objc::class_named("WKWebsiteDataStore") {
+        let store = objc::send(m, cls, "defaultDataStore", &[])?;
+        props::set_object(m, obj, "websiteDataStore", store)?;
+    }
     ret(m, obj)
 }
 
@@ -1056,6 +1065,23 @@ pub(crate) fn setup() {
         im(content_class, sel, f);
     }
 
+    setup_data_store(nsobject);
+
+    // Per-page preferences: desktop or mobile content, JavaScript, Lockdown
+    // Mode and the HTTPS upgrade policy (WKContentModeRecommended and
+    // WKWebpagePreferencesUpgradeToHTTPSPolicyKeepAsRequested by default).
+    let page = define_class("WKWebpagePreferences", Some(nsobject), true);
+    props::scalars(
+        page,
+        &[
+            ("preferredContentMode", 0),
+            ("allowsContentJavaScript", 1),
+            ("isLockdownModeEnabled", 0),
+            ("preferredHTTPSNavigationPolicy", 0),
+        ],
+    );
+    im(page, "copyWithZone:", copy_with_zone);
+
     let configuration = define_class("WKWebViewConfiguration", Some(nsobject), true);
     props::objects(
         configuration,
@@ -1064,6 +1090,7 @@ pub(crate) fn setup() {
             "userContentController",
             "websiteDataStore",
             "processPool",
+            "defaultWebpagePreferences",
         ],
     );
     props::copies(configuration, &["applicationNameForUserAgent"]);
@@ -1224,4 +1251,179 @@ pub(crate) fn setup() {
             message,
         }))
     });
+}
+
+// ---- WKWebsiteDataStore, WKHTTPCookieStore ------------------------------------
+
+/// The data types `allWebsiteDataTypes` names.
+const DATA_TYPES: &[&str] = &[
+    "WKWebsiteDataTypeCookies",
+    "WKWebsiteDataTypeDiskCache",
+    "WKWebsiteDataTypeFetchCache",
+    "WKWebsiteDataTypeIndexedDBDatabases",
+    "WKWebsiteDataTypeLocalStorage",
+    "WKWebsiteDataTypeMemoryCache",
+    "WKWebsiteDataTypeSessionStorage",
+    "WKWebsiteDataTypeWebSQLDatabases",
+];
+
+crate::process_local! {
+    static DEFAULT_STORE: std::sync::Mutex<Id> = std::sync::Mutex::new(0);
+}
+
+fn new_store(m: &mut dyn Machine, cls: Class, persistent: bool, identifier: Id) -> Result<Id> {
+    let store = objc::create_instance(cls);
+    props::set_raw(store, "isPersistent", persistent as u64);
+    if identifier != 0 {
+        let id = objc::send(m, identifier, "copy", &[])?;
+        props::set_raw(store, "identifier", id);
+    }
+    let cookie_cls = objc::class_named("WKHTTPCookieStore").unwrap_or(0);
+    let cookies = objc::create_instance(cookie_cls);
+    props::set_raw(store, "httpCookieStore", cookies);
+    Ok(store)
+}
+
+fn shared_cookie_storage(m: &mut dyn Machine) -> Result<Id> {
+    let cls = objc::class_named("NSHTTPCookieStorage").unwrap_or(0);
+    objc::send(m, cls, "sharedHTTPCookieStorage", &[])
+}
+
+/// Calls `handler` with no arguments, if there is one.
+fn complete(m: &mut dyn Machine, handler: Id) -> Result<()> {
+    if handler != 0 {
+        crate::blocks::invoke(m, handler, &[])?;
+    }
+    Ok(())
+}
+
+/// Website data stores. Pages keep their data in the engine pomme runs
+/// them in; the store's cookie store shares the app's cookie storage, and
+/// it lists no other data records.
+fn setup_data_store(nsobject: Class) {
+    use objc::{add_class_method as cm, add_method as im, define_class};
+    let cookies = define_class("WKHTTPCookieStore", Some(nsobject), true);
+    props::scalars(cookies, &[("cookiePolicy", 0)]);
+    for (sel, f) in [
+        (
+            "getAllCookies:",
+            (|m: &mut dyn Machine| {
+                let handler = m.x(2);
+                let storage = shared_cookie_storage(m)?;
+                let all = objc::send(m, storage, "cookies", &[])?;
+                let all = if all == 0 {
+                    foundation::array(&[])
+                } else {
+                    all
+                };
+                crate::blocks::invoke(m, handler, &[all])
+            }) as HostFn,
+        ),
+        ("setCookie:completionHandler:", |m| {
+            let (cookie, handler) = (m.x(2), m.x(3));
+            let storage = shared_cookie_storage(m)?;
+            objc::send(m, storage, "setCookie:", &[cookie])?;
+            complete(m, handler)
+        }),
+        ("deleteCookie:completionHandler:", |m| {
+            let (cookie, handler) = (m.x(2), m.x(3));
+            let storage = shared_cookie_storage(m)?;
+            objc::send(m, storage, "deleteCookie:", &[cookie])?;
+            complete(m, handler)
+        }),
+        ("setCookiePolicy:completionHandler:", |m| {
+            let (obj, policy, handler) = (m.x(0), m.x(2), m.x(3));
+            props::set_raw(obj, "cookiePolicy", policy);
+            complete(m, handler)
+        }),
+        ("getCookiePolicy:", |m| {
+            let (obj, handler) = (m.x(0), m.x(2));
+            let p = props::get(obj, "cookiePolicy");
+            crate::blocks::invoke(m, handler, &[p])
+        }),
+        // Observers would hear of cookie changes made by pages, which the
+        // app's cookie storage doesn't see.
+        ("addObserver:", |_| Ok(())),
+        ("removeObserver:", |_| Ok(())),
+    ] {
+        im(cookies, sel, f);
+    }
+
+    let store = define_class("WKWebsiteDataStore", Some(nsobject), true);
+    props::scalars(store, &[("isPersistent", 1)]);
+    props::objects(
+        store,
+        &["httpCookieStore", "identifier", "proxyConfigurations"],
+    );
+    for (sel, f) in [
+        (
+            "defaultDataStore",
+            (|m: &mut dyn Machine| {
+                let cls = m.x(0);
+                let existing = DEFAULT_STORE.with(|s| *s.lock().unwrap());
+                if existing != 0 {
+                    return ret(m, existing);
+                }
+                let s = objc::make_immortal(new_store(m, cls, true, 0)?);
+                DEFAULT_STORE.with(|d| *d.lock().unwrap() = s);
+                ret(m, s)
+            }) as HostFn,
+        ),
+        ("nonPersistentDataStore", |m| {
+            let cls = m.x(0);
+            let s = new_store(m, cls, false, 0)?;
+            ret(m, objc::autorelease(s))
+        }),
+        ("dataStoreForIdentifier:", |m| {
+            let (cls, id) = (m.x(0), m.x(2));
+            let s = new_store(m, cls, true, id)?;
+            ret(m, objc::autorelease(s))
+        }),
+        ("allWebsiteDataTypes", |m| {
+            let types: Vec<Id> = DATA_TYPES.iter().map(|t| string(t)).collect();
+            ret(m, foundation::set(&types))
+        }),
+        ("fetchAllDataStoreIdentifiers:", |m| {
+            let handler = m.x(2);
+            crate::blocks::invoke(m, handler, &[foundation::array(&[])])
+        }),
+        ("removeDataStoreForIdentifier:completionHandler:", |m| {
+            // The handler takes an NSError; there is none.
+            let handler = m.x(3);
+            crate::blocks::invoke(m, handler, &[0])
+        }),
+    ] {
+        cm(store, sel, f);
+    }
+    for (sel, f) in [
+        (
+            "fetchDataRecordsOfTypes:completionHandler:",
+            (|m: &mut dyn Machine| {
+                let handler = m.x(3);
+                crate::blocks::invoke(m, handler, &[foundation::array(&[])])
+            }) as HostFn,
+        ),
+        ("removeDataOfTypes:forDataRecords:completionHandler:", |m| {
+            let handler = m.x(4);
+            complete(m, handler)
+        }),
+        ("removeDataOfTypes:modifiedSince:completionHandler:", |m| {
+            // The date is a pointer argument (an NSDate), so the handler
+            // is the fourth.
+            let handler = m.x(4);
+            let types = m.x(2);
+            let wanted: Vec<String> = foundation::collections::items(types)
+                .into_iter()
+                .filter_map(string_value)
+                .collect();
+            if wanted.iter().any(|t| t == "WKWebsiteDataTypeCookies") {
+                let storage = shared_cookie_storage(m)?;
+                let date = m.x(3);
+                objc::send(m, storage, "removeCookiesSinceDate:", &[date])?;
+            }
+            complete(m, handler)
+        }),
+    ] {
+        im(store, sel, f);
+    }
 }
