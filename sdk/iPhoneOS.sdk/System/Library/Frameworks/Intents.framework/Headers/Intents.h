@@ -8,6 +8,8 @@
 #import <Intents/INVoiceShortcutCenter.h>
 #import <Intents/INIntentResponse.h>
 #import <Intents/INIntentResolutionResult.h>
+#import <Intents/INEnumResolutionResult.h>
+#import <Intents/INObject.h>
 #import <Intents/INIntentHandlerProviding.h>
 #import <Intents/INExtension.h>
 #import <Intents/INMediaItem.h>

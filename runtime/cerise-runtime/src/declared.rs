@@ -282,6 +282,11 @@ const CLASSES: &[(&str, &str)] = &[
     ("ASCredentialProviderExtensionContext", "NSExtensionContext"),
     ("ASCredentialProviderViewController", "UIViewController"),
     // Intents and IntentsUI: Siri shortcuts
+    ("INIntent", "NSObject"),
+    ("INIntentResponse", "NSObject"),
+    ("INIntentResolutionResult", "NSObject"),
+    ("INEnumResolutionResult", "INIntentResolutionResult"),
+    ("INObject", "NSObject"),
     ("INShortcut", "NSObject"),
     ("INVoiceShortcut", "NSObject"),
     ("INVoiceShortcutCenter", "NSObject"),
