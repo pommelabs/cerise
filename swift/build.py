@@ -165,6 +165,8 @@ FRAMEWORKS = [
     # WebKit's overlay re-exports it and extends WKWebsiteDataStore with its
     # ProxyConfiguration, as on iOS, so it comes before that overlay.
     ("Network", "1.0.0", "Intents", "Network"),
+    # The on-device language model, which cerise doesn't have (iOS 26).
+    ("FoundationModels", "1.0.0", "Foundation", "FoundationModels"),
     # Transferable and its representations; PhotosUI's overlay uses them.
     ("CoreTransferable", "1.0.0", "WebKit", "CoreTransferable"),
     # Intents, entities and App Shortcuts.

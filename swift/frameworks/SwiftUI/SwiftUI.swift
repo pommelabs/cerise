@@ -732,7 +732,10 @@ extension Button where Label == Text {
 
 /// The prominent bordered style.
 @available(iOS 15.0, *)
-public struct BorderedProminentButtonStyle: PrimitiveButtonStyle {
+public struct BorderedProminentButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
+  public func makeBody(configuration: Configuration) -> some View {
+    Button(action: configuration.trigger) { configuration.label }
+  }
   public init() {}
 }
 
@@ -797,8 +800,14 @@ extension View {
   }
 
   nonisolated public func buttonStyle<S: PrimitiveButtonStyle>(_ style: S) -> some View {
-    let prominent = style is BorderedProminentButtonStyle
-    return modifier(_CeriseEnvironmentModifier { $0.prominentButtons = prominent; $0.buttonStyle = nil })
+    guard style is _CeriseBuiltinButtonStyle else {
+      return modifier(_CeriseEnvironmentModifier { $0.primitiveButtonStyle = style; $0.buttonStyle = nil })
+    }
+    var prominent = style is BorderedProminentButtonStyle
+    if #available(iOS 26.0, *), style is GlassProminentButtonStyle { prominent = true }
+    return modifier(_CeriseEnvironmentModifier {
+      $0.prominentButtons = prominent; $0.buttonStyle = nil; $0.primitiveButtonStyle = nil
+    })
   }
 }
 

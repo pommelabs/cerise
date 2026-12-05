@@ -1,0 +1,178 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name FoundationModels
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@available(iOS 26.0, *)
+public protocol Generable {
+  associatedtype PartiallyGenerated = Self
+}
+@available(iOS 26.0, *)
+extension Swift::String : FoundationModels::Generable {
+  @available(iOS 26.0, *)
+  public typealias PartiallyGenerated = Swift::String
+}
+@available(iOS 26.0, *)
+public struct Prompt : Swift::Sendable {
+  public init(_ text: Swift::String)
+  public init(@FoundationModels::PromptBuilder _ content: () throws -> FoundationModels::Prompt) rethrows
+}
+@available(iOS 26.0, *)
+@_functionBuilder public struct PromptBuilder {
+  public static func buildExpression(_ s: Swift::String) -> FoundationModels::Prompt
+  public static func buildExpression(_ p: FoundationModels::Prompt) -> FoundationModels::Prompt
+  public static func buildBlock(_ parts: FoundationModels::Prompt...) -> FoundationModels::Prompt
+}
+@available(iOS 26.0, *)
+public struct Instructions : Swift::Sendable {
+  public init(_ text: Swift::String)
+}
+@available(iOS 26.0, *)
+public struct GenerationOptions : Swift::Sendable, Swift::Equatable {
+  public struct SamplingMode : Swift::Sendable, Swift::Equatable {
+    public static var greedy: FoundationModels::GenerationOptions.FoundationModels::SamplingMode {
+      get
+    }
+    public static func random(top k: Swift::Int, seed: Swift::UInt64? = nil) -> FoundationModels::GenerationOptions.FoundationModels::SamplingMode
+    public static func random(probabilityThreshold: Swift::Double, seed: Swift::UInt64? = nil) -> FoundationModels::GenerationOptions.FoundationModels::SamplingMode
+    public static func == (a: FoundationModels::GenerationOptions.FoundationModels::SamplingMode, b: FoundationModels::GenerationOptions.FoundationModels::SamplingMode) -> Swift::Bool
+  }
+  public var sampling: FoundationModels::GenerationOptions.FoundationModels::SamplingMode?
+  public var temperature: Swift::Double?
+  public var maximumResponseTokens: Swift::Int?
+  public init(sampling: FoundationModels::GenerationOptions.FoundationModels::SamplingMode? = nil, temperature: Swift::Double? = nil, maximumResponseTokens: Swift::Int? = nil)
+  public static func == (a: FoundationModels::GenerationOptions, b: FoundationModels::GenerationOptions) -> Swift::Bool
+}
+@available(iOS 26.0, *)
+public struct Transcript : Swift::Sendable, Swift::Equatable {
+  public enum Entry : Swift::Sendable, Swift::Equatable, Swift::Identifiable {
+    case instructions(Swift::String)
+    case prompt(Swift::String)
+    case response(Swift::String)
+    public var id: Swift::String {
+      get
+    }
+    public static func == (a: FoundationModels::Transcript.FoundationModels::Entry, b: FoundationModels::Transcript.FoundationModels::Entry) -> Swift::Bool
+    @available(iOS 26.0, *)
+    public typealias ID = Swift::String
+  }
+  public var entries: [FoundationModels::Transcript.FoundationModels::Entry]
+  public init(entries: [FoundationModels::Transcript.FoundationModels::Entry] = [])
+  public static func == (a: FoundationModels::Transcript, b: FoundationModels::Transcript) -> Swift::Bool
+}
+@available(iOS 26.0, *)
+final public class SystemLanguageModel : Swift::Sendable {
+  @frozen public enum Availability : Swift::Equatable, Swift::Sendable {
+    public enum UnavailableReason : Swift::Equatable, Swift::Sendable {
+      case deviceNotEligible
+      case appleIntelligenceNotEnabled
+      case modelNotReady
+      public static func == (a: FoundationModels::SystemLanguageModel.FoundationModels::Availability.FoundationModels::UnavailableReason, b: FoundationModels::SystemLanguageModel.FoundationModels::Availability.FoundationModels::UnavailableReason) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    case available
+    case unavailable(FoundationModels::SystemLanguageModel.FoundationModels::Availability.FoundationModels::UnavailableReason)
+    public static func == (a: FoundationModels::SystemLanguageModel.FoundationModels::Availability, b: FoundationModels::SystemLanguageModel.FoundationModels::Availability) -> Swift::Bool
+  }
+  public struct UseCase : Swift::Sendable, Swift::Equatable {
+    public static let general: FoundationModels::SystemLanguageModel.FoundationModels::UseCase
+    public static let contentTagging: FoundationModels::SystemLanguageModel.FoundationModels::UseCase
+    public static func == (a: FoundationModels::SystemLanguageModel.FoundationModels::UseCase, b: FoundationModels::SystemLanguageModel.FoundationModels::UseCase) -> Swift::Bool
+  }
+  public struct Guardrails : Swift::Sendable {
+    public static let `default`: FoundationModels::SystemLanguageModel.FoundationModels::Guardrails
+    public static let permissiveContentTransformations: FoundationModels::SystemLanguageModel.FoundationModels::Guardrails
+  }
+  final public let useCase: FoundationModels::SystemLanguageModel.FoundationModels::UseCase
+  final public let guardrails: FoundationModels::SystemLanguageModel.FoundationModels::Guardrails
+  public static let `default`: FoundationModels::SystemLanguageModel
+  public init(useCase: FoundationModels::SystemLanguageModel.FoundationModels::UseCase = .general, guardrails: FoundationModels::SystemLanguageModel.FoundationModels::Guardrails = .default)
+  final public var availability: FoundationModels::SystemLanguageModel.FoundationModels::Availability {
+    get
+  }
+  final public var isAvailable: Swift::Bool {
+    get
+  }
+  final public var supportedLanguages: Swift::Set<Swift::String> {
+    get
+  }
+  @objc deinit
+}
+@available(iOS 26.0, *)
+final public class LanguageModelSession : @unchecked Swift::Sendable {
+  public enum GenerationError : Swift::Error, Foundation::LocalizedError {
+    public struct Context : Swift::Sendable {
+      public let debugDescription: Swift::String
+      public init(debugDescription: Swift::String)
+    }
+    public struct Refusal : Swift::Sendable {
+      public let transcriptEntries: [FoundationModels::Transcript.FoundationModels::Entry]
+      public init(transcriptEntries: [FoundationModels::Transcript.FoundationModels::Entry])
+    }
+    case exceededContextWindowSize(FoundationModels::LanguageModelSession.FoundationModels::GenerationError.FoundationModels::Context)
+    case assetsUnavailable(FoundationModels::LanguageModelSession.FoundationModels::GenerationError.FoundationModels::Context)
+    case guardrailViolation(FoundationModels::LanguageModelSession.FoundationModels::GenerationError.FoundationModels::Context)
+    case unsupportedGuide(FoundationModels::LanguageModelSession.FoundationModels::GenerationError.FoundationModels::Context)
+    case unsupportedLanguageOrLocale(FoundationModels::LanguageModelSession.FoundationModels::GenerationError.FoundationModels::Context)
+    case decodingFailure(FoundationModels::LanguageModelSession.FoundationModels::GenerationError.FoundationModels::Context)
+    case rateLimited(FoundationModels::LanguageModelSession.FoundationModels::GenerationError.FoundationModels::Context)
+    case concurrentRequests(FoundationModels::LanguageModelSession.FoundationModels::GenerationError.FoundationModels::Context)
+    case refusal(FoundationModels::LanguageModelSession.FoundationModels::GenerationError.FoundationModels::Refusal, FoundationModels::LanguageModelSession.FoundationModels::GenerationError.FoundationModels::Context)
+    public var errorDescription: Swift::String? {
+      get
+    }
+  }
+  public struct ToolCallError : Swift::Error, Foundation::LocalizedError {
+    public var underlyingError: any Swift::Error
+    public init(underlyingError: any Swift::Error)
+  }
+  public struct Response<Content> {
+    public let content: Content
+    public let rawContent: Swift::String
+    public let transcriptEntries: Swift::ArraySlice<FoundationModels::Transcript.FoundationModels::Entry>
+  }
+  public struct ResponseStream<Content> : _Concurrency::AsyncSequence {
+    public struct Snapshot {
+      public var content: Content
+      public var rawContent: Swift::String
+    }
+    public typealias Element = FoundationModels::LanguageModelSession.FoundationModels::ResponseStream<Content>.FoundationModels::Snapshot
+    public struct AsyncIterator : _Concurrency::AsyncIteratorProtocol {
+      public mutating func next() async throws -> FoundationModels::LanguageModelSession.FoundationModels::ResponseStream<Content>.FoundationModels::Snapshot?
+      @available(iOS 26.0, *)
+      public typealias Element = FoundationModels::LanguageModelSession.FoundationModels::ResponseStream<Content>.FoundationModels::Snapshot
+      @available(macOS 15.0, iOS 26.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)
+      @_implements(_Concurrency::AsyncIteratorProtocol, Failure) public typealias __AsyncIteratorProtocol_Failure = any Swift::Error
+    }
+    public func makeAsyncIterator() -> FoundationModels::LanguageModelSession.FoundationModels::ResponseStream<Content>.FoundationModels::AsyncIterator
+    public func collect() async throws -> FoundationModels::LanguageModelSession.FoundationModels::Response<Content>
+    @available(macOS 15.0, iOS 26.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)
+    @_implements(_Concurrency::AsyncSequence, Failure) public typealias __AsyncSequence_Failure = any Swift::Error
+  }
+  final public let model: FoundationModels::SystemLanguageModel
+  final public var transcript: FoundationModels::Transcript {
+    get
+  }
+  final public var isResponding: Swift::Bool {
+    get
+  }
+  public init(model: FoundationModels::SystemLanguageModel = .default, instructions: Swift::String? = nil)
+  convenience public init(model: FoundationModels::SystemLanguageModel = .default, instructions: FoundationModels::Instructions?)
+  @discardableResult
+  final public func respond(to prompt: FoundationModels::Prompt, options: FoundationModels::GenerationOptions = GenerationOptions()) async throws -> FoundationModels::LanguageModelSession.FoundationModels::Response<Swift::String>
+  @discardableResult
+  final public func respond(to prompt: Swift::String, options: FoundationModels::GenerationOptions = GenerationOptions()) async throws -> FoundationModels::LanguageModelSession.FoundationModels::Response<Swift::String>
+  final public func streamResponse(to prompt: FoundationModels::Prompt, options: FoundationModels::GenerationOptions = GenerationOptions()) -> FoundationModels::LanguageModelSession.FoundationModels::ResponseStream<Swift::String>
+  final public func streamResponse(to prompt: Swift::String, options: FoundationModels::GenerationOptions = GenerationOptions()) -> FoundationModels::LanguageModelSession.FoundationModels::ResponseStream<Swift::String>
+  final public func prewarm(promptPrefix: FoundationModels::Prompt? = nil)
+  @objc deinit
+}
+@available(iOS 26.0, *)
+extension FoundationModels::SystemLanguageModel.FoundationModels::Availability.FoundationModels::UnavailableReason : Swift::Hashable {}

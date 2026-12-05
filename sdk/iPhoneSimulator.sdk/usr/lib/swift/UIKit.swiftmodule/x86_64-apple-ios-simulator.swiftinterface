@@ -160,6 +160,14 @@ extension Foundation::AttributeContainer {
     get { _uiKitDictionary[.paragraphStyle] as? NSParagraphStyle }
     set { _setUIKitAttribute(.paragraphStyle, newValue) }
   }
+  @_alwaysEmitIntoClient public var underlineStyle: UIKit::NSUnderlineStyle? {
+    get { (_uiKitDictionary[.underlineStyle] as? Int).map { NSUnderlineStyle(rawValue: $0) } }
+    set { _setUIKitAttribute(.underlineStyle, newValue?.rawValue) }
+  }
+  @_alwaysEmitIntoClient public var strikethroughStyle: UIKit::NSUnderlineStyle? {
+    get { (_uiKitDictionary[.strikethroughStyle] as? Int).map { NSUnderlineStyle(rawValue: $0) } }
+    set { _setUIKitAttribute(.strikethroughStyle, newValue?.rawValue) }
+  }
   @_alwaysEmitIntoClient public var kern: CoreFoundation::CGFloat? {
     get { _uiKitDictionary[.kern] as? CGFloat }
     set { _setUIKitAttribute(.kern, newValue) }
@@ -232,6 +240,10 @@ extension UIKit::UIListContentImageProperties {
     get
     set
   }
+}
+@available(iOS 16.0, *)
+extension UIKit::UISheetPresentationController.UIKit::Detent {
+  @_Concurrency::MainActor public static func custom(identifier: UIKit::UISheetPresentationController.UIKit::Detent.UIKit::Identifier? = nil, resolver: @escaping (any UIKit::UISheetPresentationControllerDetentResolutionContext) -> CoreFoundation::CGFloat?) -> UIKit::UISheetPresentationController.UIKit::Detent
 }
 extension UIKit::UIImage {
   @_alwaysEmitIntoClient public func pngData() -> Foundation::Data? {

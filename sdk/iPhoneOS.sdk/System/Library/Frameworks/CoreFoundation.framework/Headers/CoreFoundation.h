@@ -43,4 +43,6 @@
 #include <CoreFoundation/CFUUID.h>
 #include <CoreFoundation/CFBundle.h>
 #include <CoreFoundation/CFNotificationCenter.h>
+#include <CoreFoundation/CFTimeZone.h>
+#include <CoreFoundation/CFFileDescriptor.h>
 #endif

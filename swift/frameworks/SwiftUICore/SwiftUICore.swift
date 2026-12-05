@@ -74,10 +74,56 @@ public protocol ShapeStyle: Sendable {}
 @_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
 public protocol _FormatSpecifiable: Equatable {}
 
-/// A style for buttons that defines their whole interaction.
+/// A value that describes the purpose of a button.
+@available(iOS 15.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public struct ButtonRole: Equatable, Sendable {
+  internal let _id: Int
+  public static let destructive = ButtonRole(_id: 0)
+  public static let cancel = ButtonRole(_id: 1)
+  @available(iOS 26.0, *) public static let close = ButtonRole(_id: 2)
+  @available(iOS 26.0, *) public static let confirm = ButtonRole(_id: 3)
+}
+
+/// A style for buttons that defines their whole interaction: the style's
+/// body decides when to call the button's action.
 @available(iOS 13.0, *)
 @_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
-public protocol PrimitiveButtonStyle {}
+@MainActor @preconcurrency
+public protocol PrimitiveButtonStyle {
+  associatedtype Body: View
+  typealias Configuration = PrimitiveButtonStyleConfiguration
+  @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
+}
+
+/// What a primitive button style is given: the button's label, its role,
+/// and a way to perform its action.
+@available(iOS 13.0, *)
+@_originallyDefinedIn(module: "SwiftUI", iOS 18.0)
+public struct PrimitiveButtonStyleConfiguration {
+  /// A view that is the button's label. (SwiftUI makes it a View.)
+  public struct Label {
+    @_spi(Cerise) public init() {}
+  }
+
+  internal let _role: Any?
+  internal let _trigger: () -> Void
+
+  @_spi(Cerise) public init(role: Any?, trigger: @escaping () -> Void) {
+    _role = role
+    _trigger = trigger
+  }
+
+  /// The button's role, if it has one.
+  @available(iOS 15.0, *)
+  public var role: ButtonRole? { _role as? ButtonRole }
+
+  /// The button's label.
+  public var label: Label { Label() }
+
+  /// Performs the button's action.
+  public func trigger() { _trigger() }
+}
 
 /// A type with stored values that SwiftUI updates before a view's body is
 /// evaluated.

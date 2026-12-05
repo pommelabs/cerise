@@ -3,6 +3,8 @@
 //
 // Written for cerise from Apple's public documentation.
 
+import Combine
+
 extension JSONEncoder: TopLevelEncoder {}
 
 extension JSONDecoder: TopLevelDecoder {}

@@ -28,6 +28,7 @@ struct _Environment {
   var values = EnvironmentValues()
   /// The custom button style (`buttonStyle(_:)` with a ButtonStyle).
   var buttonStyle: (any ButtonStyle)? = nil
+  var primitiveButtonStyle: (any PrimitiveButtonStyle)? = nil
   /// The custom toggle style.
   var toggleStyle: (any ToggleStyle)? = nil
 
@@ -411,6 +412,9 @@ extension Color: _PrimitiveView {
 @available(iOS 13.0, *)
 extension Button: _PrimitiveView {
   func _nodes(_ ctx: _BuildContext) -> [_Node] {
+    if let style = ctx.env.primitiveButtonStyle {
+      return _primitiveStyledButtonNodes(style, label: label, action: action, ctx)
+    }
     if let style = ctx.env.buttonStyle {
       return _styledButtonNodes(style, label: label, action: action, ctx)
     }

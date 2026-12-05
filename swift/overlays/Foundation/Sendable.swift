@@ -25,3 +25,5 @@ extension NSCondition: @unchecked Sendable {}
 extension NSConditionLock: @unchecked Sendable {}
 extension Bundle: @unchecked Sendable {}
 extension Formatter: @unchecked Sendable {}
+extension URLProtectionSpace: @unchecked Sendable {}
+extension URLCredential: @unchecked Sendable {}

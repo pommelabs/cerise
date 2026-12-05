@@ -118,6 +118,8 @@ RUNTIME_FRAMEWORKS = [
     ("Network", ["Network"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation",
       "-lswiftObjectiveC", "-lswiftDispatch"]),
+    ("FoundationModels", ["FoundationModels"],
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
     ("CoreTransferable", ["CoreTransferable"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC",
       "-lswiftUniformTypeIdentifiers"]),

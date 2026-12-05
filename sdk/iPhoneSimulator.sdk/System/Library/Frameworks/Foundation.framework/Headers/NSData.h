@@ -12,11 +12,11 @@ typedef NS_OPTIONS(NSUInteger, NSDataReadingOptions) {
 typedef NS_OPTIONS(NSUInteger, NSDataWritingOptions) {
     NSDataWritingAtomic = 1,
     NSDataWritingWithoutOverwriting = 2,
-    NSDataWritingFileProtectionNone = 0x10000000,
-    NSDataWritingFileProtectionComplete = 0x20000000,
-    NSDataWritingFileProtectionCompleteUnlessOpen = 0x30000000,
-    NSDataWritingFileProtectionCompleteUntilFirstUserAuthentication = 0x40000000,
-    NSDataWritingFileProtectionMask = 0xf0000000,
+    NSDataWritingFileProtectionNone NS_SWIFT_NAME(noFileProtection) = 0x10000000,
+    NSDataWritingFileProtectionComplete NS_SWIFT_NAME(completeFileProtection) = 0x20000000,
+    NSDataWritingFileProtectionCompleteUnlessOpen NS_SWIFT_NAME(completeFileProtectionUnlessOpen) = 0x30000000,
+    NSDataWritingFileProtectionCompleteUntilFirstUserAuthentication NS_SWIFT_NAME(completeFileProtectionUntilFirstUserAuthentication) = 0x40000000,
+    NSDataWritingFileProtectionMask NS_SWIFT_NAME(fileProtectionMask) = 0xf0000000,
 };
 typedef NS_OPTIONS(NSUInteger, NSDataSearchOptions) {
     NSDataSearchBackwards = 1,
