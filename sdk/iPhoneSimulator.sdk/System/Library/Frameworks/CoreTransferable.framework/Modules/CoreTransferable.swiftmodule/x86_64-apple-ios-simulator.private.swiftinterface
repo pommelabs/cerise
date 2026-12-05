@@ -1,0 +1,174 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name CoreTransferable
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+import Swift
+@_exported import UniformTypeIdentifiers
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@available(iOS 16.0, *)
+public protocol Transferable {
+  associatedtype Representation : CoreTransferable::TransferRepresentation where Self == Self.Representation.Item
+  @CoreTransferable::TransferRepresentationBuilder<Self> static var transferRepresentation: Self.Representation { get }
+}
+@available(iOS 16.0, *)
+public protocol TransferRepresentation<Item> : Swift::Sendable {
+  associatedtype Item : CoreTransferable::Transferable
+  associatedtype Body : CoreTransferable::TransferRepresentation
+  @CoreTransferable::TransferRepresentationBuilder<Self.Item> var body: Self.Body { get }
+}
+@available(iOS 16.0, *)
+public protocol _CeriseTransferConverting {
+  var _anyConverters: [Any] { get }
+}
+@available(iOS 16.0, *)
+public struct _TransferConverter<Item> : @unchecked Swift::Sendable {
+  public let contentType: UniformTypeIdentifiers::UTType
+  public let export: ((Item) async throws -> Foundation::Data)?
+  public let `import`: ((Foundation::Data) async throws -> Item)?
+}
+@available(iOS 16.0, *)
+extension Swift::Never : CoreTransferable::TransferRepresentation {
+  public typealias Item = Swift::Never
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+extension Swift::Never : CoreTransferable::Transferable {
+  public static var transferRepresentation: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Representation = Swift::Never
+}
+@available(iOS 16.0, *)
+@_functionBuilder public struct TransferRepresentationBuilder<Item> where Item : CoreTransferable::Transferable {
+  public static func buildExpression<R>(_ r: R) -> R where Item == R.Item, R : CoreTransferable::TransferRepresentation
+  public static func buildBlock<R>(_ r: R) -> R where Item == R.Item, R : CoreTransferable::TransferRepresentation
+  public static func buildBlock<each R>(_ r: repeat each R) -> CoreTransferable::_TransferRepresentationList<Item> where repeat each R : CoreTransferable::TransferRepresentation
+  public static func buildLimitedAvailability<R>(_ r: R) -> CoreTransferable::_TransferRepresentationList<Item> where Item == R.Item, R : CoreTransferable::TransferRepresentation
+  public static func buildOptional<R>(_ r: R?) -> CoreTransferable::_TransferRepresentationList<Item> where Item == R.Item, R : CoreTransferable::TransferRepresentation
+  public static func buildEither<R>(first r: R) -> CoreTransferable::_TransferRepresentationList<Item> where Item == R.Item, R : CoreTransferable::TransferRepresentation
+  public static func buildEither<R>(second r: R) -> CoreTransferable::_TransferRepresentationList<Item> where Item == R.Item, R : CoreTransferable::TransferRepresentation
+}
+@available(iOS 16.0, *)
+public struct _TransferRepresentationList<Item> : CoreTransferable::TransferRepresentation, CoreTransferable::_CeriseTransferConverting, @unchecked Swift::Sendable where Item : CoreTransferable::Transferable {
+  public let _converters: [CoreTransferable::_TransferConverter<Item>]
+  public var _anyConverters: [Any] {
+    get
+  }
+  public var body: Swift::Never {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct DataRepresentation<Item> : CoreTransferable::TransferRepresentation, CoreTransferable::_CeriseTransferConverting, @unchecked Swift::Sendable where Item : CoreTransferable::Transferable {
+  public let _converters: [CoreTransferable::_TransferConverter<Item>]
+  public var _anyConverters: [Any] {
+    get
+  }
+  public var body: Swift::Never {
+    get
+  }
+  public init(contentType: UniformTypeIdentifiers::UTType, exporting: @escaping @Sendable (Item) async throws -> Foundation::Data, importing: @escaping @Sendable (Foundation::Data) async throws -> Item)
+  public init(exportedContentType: UniformTypeIdentifiers::UTType, exporting: @escaping @Sendable (Item) async throws -> Foundation::Data)
+  public init(importedContentType: UniformTypeIdentifiers::UTType, importing: @escaping @Sendable (Foundation::Data) async throws -> Item)
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct SentTransferredFile : Swift::Sendable {
+  public let file: Foundation::URL
+  public let allowAccessingOriginalFile: Swift::Bool
+  public init(_ file: Foundation::URL, allowAccessingOriginalFile: Swift::Bool = false)
+}
+@available(iOS 16.0, *)
+public struct ReceivedTransferredFile : Swift::Sendable {
+  public let file: Foundation::URL
+  public let isOriginalFile: Swift::Bool
+}
+@available(iOS 16.0, *)
+public struct FileRepresentation<Item> : CoreTransferable::TransferRepresentation, CoreTransferable::_CeriseTransferConverting, @unchecked Swift::Sendable where Item : CoreTransferable::Transferable {
+  public let _converters: [CoreTransferable::_TransferConverter<Item>]
+  public var _anyConverters: [Any] {
+    get
+  }
+  public var body: Swift::Never {
+    get
+  }
+  public init(contentType: UniformTypeIdentifiers::UTType, shouldAttemptToOpenInPlace: Swift::Bool = false, exporting: @escaping @Sendable (Item) async throws -> CoreTransferable::SentTransferredFile, importing: @escaping @Sendable (CoreTransferable::ReceivedTransferredFile) async throws -> Item)
+  public init(exportedContentType: UniformTypeIdentifiers::UTType, shouldAllowToOpenInPlace: Swift::Bool = false, exporting: @escaping @Sendable (Item) async throws -> CoreTransferable::SentTransferredFile)
+  public init(importedContentType: UniformTypeIdentifiers::UTType, shouldAttemptToOpenInPlace: Swift::Bool = false, importing: @escaping @Sendable (CoreTransferable::ReceivedTransferredFile) async throws -> Item)
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct ProxyRepresentation<Item, ProxyRepresentation> : CoreTransferable::TransferRepresentation, CoreTransferable::_CeriseTransferConverting, @unchecked Swift::Sendable where Item : CoreTransferable::Transferable, ProxyRepresentation : CoreTransferable::Transferable {
+  public let _converters: [CoreTransferable::_TransferConverter<Item>]
+  public var _anyConverters: [Any] {
+    get
+  }
+  public var body: Swift::Never {
+    get
+  }
+  public init(exporting: @escaping @Sendable (Item) throws -> ProxyRepresentation)
+  public init(exporting: @escaping @Sendable (Item) throws -> ProxyRepresentation, importing: @escaping @Sendable (ProxyRepresentation) throws -> Item)
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+public struct CodableRepresentation<Item> : CoreTransferable::TransferRepresentation, CoreTransferable::_CeriseTransferConverting, @unchecked Swift::Sendable where Item : CoreTransferable::Transferable, Item : Swift::Decodable, Item : Swift::Encodable {
+  public let _converters: [CoreTransferable::_TransferConverter<Item>]
+  public var _anyConverters: [Any] {
+    get
+  }
+  public var body: Swift::Never {
+    get
+  }
+  public init(contentType: UniformTypeIdentifiers::UTType)
+  public init(for itemType: Item.Type, contentType: UniformTypeIdentifiers::UTType)
+  @available(iOS 16.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 16.0, *)
+extension CoreTransferable::Transferable {
+  public var exportedContentTypes: [UniformTypeIdentifiers::UTType] {
+    get
+  }
+  public static var importedContentTypes: [UniformTypeIdentifiers::UTType] {
+    get
+  }
+  public func exported(as contentType: UniformTypeIdentifiers::UTType? = nil) async throws -> Foundation::Data
+  public init(importing data: Foundation::Data, contentType: UniformTypeIdentifiers::UTType?) async throws
+}
+@available(iOS 16.0, *)
+extension Foundation::Data : CoreTransferable::Transferable {
+  public static var transferRepresentation: CoreTransferable::DataRepresentation<Foundation::Data> {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Representation = CoreTransferable::DataRepresentation<Foundation::Data>
+}
+@available(iOS 16.0, *)
+extension Swift::String : CoreTransferable::Transferable {
+  public static var transferRepresentation: CoreTransferable::DataRepresentation<Swift::String> {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Representation = CoreTransferable::DataRepresentation<Swift::String>
+}
+@available(iOS 16.0, *)
+extension Foundation::URL : CoreTransferable::Transferable {
+  public static var transferRepresentation: CoreTransferable::DataRepresentation<Foundation::URL> {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Representation = CoreTransferable::DataRepresentation<Foundation::URL>
+}

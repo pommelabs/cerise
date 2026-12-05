@@ -6,8 +6,8 @@ NS_ASSUME_NONNULL_BEGIN
 API_AVAILABLE(ios(8.0))
 @interface NSExtensionContext : NSObject
 @property (readonly, copy, NS_NONATOMIC_IOSONLY) NSArray *inputItems;
-- (void)completeRequestReturningItems:(nullable NSArray *)items completionHandler:(void (^ _Nullable)(BOOL expired))completionHandler;
-- (void)cancelRequestWithError:(NSError *)error;
+- (void)completeRequestReturningItems:(nullable NSArray *)items completionHandler:(void (^ _Nullable)(BOOL expired))completionHandler NS_SWIFT_NAME(completeRequest(returningItems:completionHandler:));
+- (void)cancelRequestWithError:(NSError *)error NS_SWIFT_NAME(cancelRequest(withError:));
 - (void)openURL:(NSURL *)URL completionHandler:(void (^ _Nullable)(BOOL success))completionHandler;
 @end
 FOUNDATION_EXTERN NSString * _Null_unspecified const NSExtensionItemsAndErrorsKey API_AVAILABLE(ios(8.0));

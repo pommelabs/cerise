@@ -6,6 +6,6 @@ current-version: 27.2
 exports:
   - targets:         [ arm64-ios ]
     symbols:         [  ]
-    objc-classes:    [ PHPickerConfiguration, PHPickerFilter, PHPickerResult,
+    objc-classes:    [ PHLivePhotoView, PHPickerConfiguration, PHPickerFilter, PHPickerResult,
                        PHPickerViewController ]
 ...

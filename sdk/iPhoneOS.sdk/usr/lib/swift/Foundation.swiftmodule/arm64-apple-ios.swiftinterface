@@ -1,6 +1,6 @@
 // swift-interface-format-version: 1.0
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
-// swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -module-link-name swiftFoundation -language-mode 5 -O -library-level api -module-name Foundation
+// swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -module-link-name swiftFoundation -language-mode 5 -O -library-level api -enable-experimental-feature Lifetimes -module-name Foundation
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
 @_exported import Combine
 import CoreFoundation
@@ -13,6 +13,60 @@ import Swift
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
+@available(iOS 15.0, *)
+public struct AsyncUnicodeScalarSequence<Base> : _Concurrency::AsyncSequence where Base : _Concurrency::AsyncSequence, Base.Element == Swift::UInt8 {
+  public typealias Element = Swift::Unicode.Swift::Scalar
+  public struct AsyncIterator : _Concurrency::AsyncIteratorProtocol {
+    public mutating func next() async throws -> Swift::Unicode.Swift::Scalar?
+    @available(iOS 15.0, *)
+    public typealias Element = Swift::Unicode.Swift::Scalar
+    @available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)
+    @_implements(_Concurrency::AsyncIteratorProtocol, Failure) public typealias __AsyncIteratorProtocol_Failure = any Swift::Error
+  }
+  public func makeAsyncIterator() -> Foundation::AsyncUnicodeScalarSequence<Base>.Foundation::AsyncIterator
+  @available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)
+  @_implements(_Concurrency::AsyncSequence, Failure) public typealias __AsyncSequence_Failure = any Swift::Error
+}
+@available(iOS 15.0, *)
+public struct AsyncCharacterSequence<Base> : _Concurrency::AsyncSequence where Base : _Concurrency::AsyncSequence, Base.Element == Swift::UInt8 {
+  public typealias Element = Swift::Character
+  public struct AsyncIterator : _Concurrency::AsyncIteratorProtocol {
+    public mutating func next() async throws -> Swift::Character?
+    @available(iOS 15.0, *)
+    public typealias Element = Swift::Character
+    @available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)
+    @_implements(_Concurrency::AsyncIteratorProtocol, Failure) public typealias __AsyncIteratorProtocol_Failure = any Swift::Error
+  }
+  public func makeAsyncIterator() -> Foundation::AsyncCharacterSequence<Base>.Foundation::AsyncIterator
+  @available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)
+  @_implements(_Concurrency::AsyncSequence, Failure) public typealias __AsyncSequence_Failure = any Swift::Error
+}
+@available(iOS 15.0, *)
+public struct AsyncLineSequence<Base> : _Concurrency::AsyncSequence where Base : _Concurrency::AsyncSequence, Base.Element == Swift::UInt8 {
+  public typealias Element = Swift::String
+  public struct AsyncIterator : _Concurrency::AsyncIteratorProtocol {
+    public mutating func next() async throws -> Swift::String?
+    @available(iOS 15.0, *)
+    public typealias Element = Swift::String
+    @available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)
+    @_implements(_Concurrency::AsyncIteratorProtocol, Failure) public typealias __AsyncIteratorProtocol_Failure = any Swift::Error
+  }
+  public func makeAsyncIterator() -> Foundation::AsyncLineSequence<Base>.Foundation::AsyncIterator
+  @available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)
+  @_implements(_Concurrency::AsyncSequence, Failure) public typealias __AsyncSequence_Failure = any Swift::Error
+}
+@available(iOS 15.0, *)
+extension _Concurrency::AsyncSequence where Self.Element == Swift::UInt8 {
+  public var lines: Foundation::AsyncLineSequence<Self> {
+    get
+  }
+  public var characters: Foundation::AsyncCharacterSequence<Self> {
+    get
+  }
+  public var unicodeScalars: Foundation::AsyncUnicodeScalarSequence<Self> {
+    get
+  }
+}
 public struct AttributeContainer {
   public var _attributes: [Foundation::NSAttributedString.Foundation::Key : Any]
   public init()
@@ -1911,14 +1965,34 @@ final internal class __DataStorage {
     get
     set
   }
-  @available(*, unavailable, message: "use withUnsafeBytes instead")
-  public var bytes: Swift::UnsafeRawPointer {
-    get
+  #if compiler(>=5.3) && $Lifetimes
+  @available(iOS 26.0, *)
+  public var bytes: Swift::RawSpan {
+    @_lifetime(borrow self)
+    borrowing get
   }
-  @available(*, unavailable, message: "use withUnsafeMutableBytes instead")
-  public var mutableBytes: Swift::UnsafeMutableRawPointer {
-    get
+  #else
+  @available(iOS 26.0, *)
+  public var bytes: Swift::RawSpan {
+    @lifetime(borrow self)
+    borrowing get
   }
+  #endif
+  #if compiler(>=5.3) && $LifetimeDependenceMutableAccessors && $InoutLifetimeDependence
+  #if compiler(>=5.3) && $Lifetimes
+  @available(iOS 26.0, *)
+  public var mutableBytes: Swift::MutableRawSpan {
+    @_lifetime(&self)
+    mutating get
+  }
+  #else
+  @available(iOS 26.0, *)
+  public var mutableBytes: Swift::MutableRawSpan {
+    @lifetime(&self)
+    mutating get
+  }
+  #endif
+  #endif
   @inlinable public static func == (d1: Foundation::Data, d2: Foundation::Data) -> Swift::Bool {
         let length1 = d1.count
         if length1 != d2.count {
@@ -1970,6 +2044,11 @@ extension Foundation::NSData : Swift::_HasCustomAnyHashableRepresentation {
 extension Foundation::Data : Swift::Codable {
   public init(from decoder: any Swift::Decoder) throws
   public func encode(to encoder: any Swift::Encoder) throws
+}
+extension Foundation::NSData.Foundation::WritingOptions {
+  public static var atomicWrite: Foundation::NSData.Foundation::WritingOptions {
+    get
+  }
 }
 public protocol DataProtocol : Swift::RandomAccessCollection where Self.Element == Swift::UInt8, Self.SubSequence : Foundation::DataProtocol {
   associatedtype Regions : Swift::BidirectionalCollection where Self.Regions.Element : Foundation::ContiguousBytes, Self.Regions.Element : Foundation::DataProtocol, Self.Regions.Element.SubSequence : Foundation::ContiguousBytes
@@ -2465,6 +2544,99 @@ extension Foundation::FileHandle {
   public func offset() throws -> Swift::UInt64
   @discardableResult
   public func seekToEnd() throws -> Swift::UInt64
+}
+@available(iOS 15.0, *)
+public protocol FormatStyle<FormatInput, FormatOutput> : Swift::Decodable, Swift::Encodable, Swift::Hashable {
+  associatedtype FormatInput
+  associatedtype FormatOutput
+  func format(_ value: Self.FormatInput) -> Self.FormatOutput
+  func locale(_ locale: Foundation::Locale) -> Self
+}
+@available(iOS 15.0, *)
+extension Foundation::FormatStyle {
+  public func locale(_ locale: Foundation::Locale) -> Self
+}
+@available(iOS 15.0, *)
+public protocol ParseStrategy<ParseInput, ParseOutput> : Swift::Decodable, Swift::Encodable, Swift::Hashable {
+  associatedtype ParseInput
+  associatedtype ParseOutput
+  func parse(_ value: Self.ParseInput) throws -> Self.ParseOutput
+}
+@available(iOS 15.0, *)
+public protocol ParseableFormatStyle : Foundation::FormatStyle {
+  associatedtype Strategy : Foundation::ParseStrategy where Self.FormatInput == Self.Strategy.ParseOutput, Self.FormatOutput == Self.Strategy.ParseInput
+  var parseStrategy: Self.Strategy { get }
+}
+@available(iOS 15.0, *)
+extension Foundation::Date {
+  public func formatted<F>(_ format: F) -> F.FormatOutput where F : Foundation::FormatStyle, F.FormatInput == Foundation::Date
+  public init<T>(_ value: T.ParseInput, strategy: T) throws where T : Foundation::ParseStrategy, T.ParseOutput == Foundation::Date
+  public struct ISO8601FormatStyle : Foundation::ParseableFormatStyle, Foundation::ParseStrategy, Swift::Sendable {
+    public typealias FormatInput = Foundation::Date
+    public typealias FormatOutput = Swift::String
+    public typealias ParseInput = Swift::String
+    public typealias ParseOutput = Foundation::Date
+    public var includingFractionalSeconds: Swift::Bool
+    public var timeZone: Foundation::TimeZone
+    public enum TimeSeparator : Swift::String, Swift::Codable, Swift::Hashable, Swift::Sendable {
+      case colon, omitted
+      public init?(rawValue: Swift::String)
+      @available(iOS 15.0, *)
+      public typealias RawValue = Swift::String
+      public var rawValue: Swift::String {
+        get
+      }
+    }
+    public enum DateSeparator : Swift::String, Swift::Codable, Swift::Hashable, Swift::Sendable {
+      case dash, omitted
+      public init?(rawValue: Swift::String)
+      @available(iOS 15.0, *)
+      public typealias RawValue = Swift::String
+      public var rawValue: Swift::String {
+        get
+      }
+    }
+    public enum DateTimeSeparator : Swift::String, Swift::Codable, Swift::Hashable, Swift::Sendable {
+      case standard, space
+      public init?(rawValue: Swift::String)
+      @available(iOS 15.0, *)
+      public typealias RawValue = Swift::String
+      public var rawValue: Swift::String {
+        get
+      }
+    }
+    public var dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator
+    public var dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator
+    public var timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator
+    public init(dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator = .dash, dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator = .standard, timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator = .colon, timeZoneSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator = .omitted, includingFractionalSeconds: Swift::Bool = false, timeZone: Foundation::TimeZone = TimeZone(secondsFromGMT: 0)!)
+    public func format(_ value: Foundation::Date) -> Swift::String
+    public func parse(_ value: Swift::String) throws -> Foundation::Date
+    public var parseStrategy: Foundation::Date.Foundation::ISO8601FormatStyle {
+      get
+    }
+    public func time(includingFractionalSeconds: Swift::Bool) -> Foundation::Date.Foundation::ISO8601FormatStyle
+    public static func == (a: Foundation::Date.Foundation::ISO8601FormatStyle, b: Foundation::Date.Foundation::ISO8601FormatStyle) -> Swift::Bool
+    @available(iOS 15.0, *)
+    public typealias Strategy = Foundation::Date.Foundation::ISO8601FormatStyle
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+    public init(from decoder: any Swift::Decoder) throws
+  }
+}
+@available(iOS 15.0, *)
+extension Foundation::FormatStyle where Self == Foundation::Date.Foundation::ISO8601FormatStyle {
+  public static var iso8601: Foundation::Date.Foundation::ISO8601FormatStyle {
+    get
+  }
+}
+@available(iOS 15.0, *)
+extension Foundation::ParseStrategy where Self == Foundation::Date.Foundation::ISO8601FormatStyle {
+  public static var iso8601: Foundation::Date.Foundation::ISO8601FormatStyle {
+    get
+  }
 }
 public struct IndexPath : Foundation::ReferenceConvertible, Swift::Equatable, Swift::Hashable, Swift::MutableCollection, Swift::RandomAccessCollection, Swift::Comparable, Swift::ExpressibleByArrayLiteral {
   public typealias ReferenceType = Foundation::NSIndexPath
@@ -6280,6 +6452,18 @@ extension Foundation::URLComponents : @unchecked Swift::Sendable {
 }
 extension Foundation::URLQueryItem : @unchecked Swift::Sendable {
 }
+extension Foundation::NSLock : @unchecked Swift::Sendable {
+}
+extension Foundation::NSRecursiveLock : @unchecked Swift::Sendable {
+}
+extension Foundation::NSCondition : @unchecked Swift::Sendable {
+}
+extension Foundation::NSConditionLock : @unchecked Swift::Sendable {
+}
+extension Foundation::Bundle : @unchecked Swift::Sendable {
+}
+extension Foundation::Formatter : @unchecked Swift::Sendable {
+}
 public struct TimeZone : Swift::Hashable, Swift::Equatable, Foundation::ReferenceConvertible {
   public typealias ReferenceType = Foundation::NSTimeZone
   public static var current: Foundation::TimeZone {
@@ -6985,6 +7169,26 @@ extension Foundation::NSURLRequest : Swift::_HasCustomAnyHashableRepresentation 
 extension Foundation::URLSession {
   public func data(for request: Foundation::URLRequest, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
   public func data(from url: Foundation::URL, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
+  public func data(for request: Foundation::URLRequest) async throws -> (Foundation::Data, Foundation::URLResponse)
+  public func data(from url: Foundation::URL) async throws -> (Foundation::Data, Foundation::URLResponse)
+  public func bytes(for request: Foundation::URLRequest, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::URLSession.Foundation::AsyncBytes, Foundation::URLResponse)
+  public func bytes(from url: Foundation::URL, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::URLSession.Foundation::AsyncBytes, Foundation::URLResponse)
+  public struct AsyncBytes : _Concurrency::AsyncSequence, Swift::Sendable {
+    public typealias Element = Swift::UInt8
+    public var task: Foundation::URLSessionDataTask {
+      get
+    }
+    public struct AsyncIterator : _Concurrency::AsyncIteratorProtocol {
+      public mutating func next() async throws -> Swift::UInt8?
+      @available(iOS 15.0, *)
+      public typealias Element = Swift::UInt8
+      @available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)
+      @_implements(_Concurrency::AsyncIteratorProtocol, Failure) public typealias __AsyncIteratorProtocol_Failure = any Swift::Error
+    }
+    public func makeAsyncIterator() -> Foundation::URLSession.Foundation::AsyncBytes.Foundation::AsyncIterator
+    @available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)
+    @_implements(_Concurrency::AsyncSequence, Failure) public typealias __AsyncSequence_Failure = any Swift::Error
+  }
   public func upload(for request: Foundation::URLRequest, from bodyData: Foundation::Data, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
   public func upload(for request: Foundation::URLRequest, fromFile fileURL: Foundation::URL, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
   public func download(for request: Foundation::URLRequest, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::URL, Foundation::URLResponse)
@@ -7046,6 +7250,12 @@ extension Foundation::Calendar.Foundation::MatchingPolicy : Swift::Equatable {}
 extension Foundation::Calendar.Foundation::MatchingPolicy : Swift::Hashable {}
 extension Foundation::Data.Foundation::InlineData : Swift::Sendable {}
 extension Foundation::Data.Foundation::InlineData : Swift::BitwiseCopyable {}
+@available(iOS 15.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator : Swift::RawRepresentable {}
+@available(iOS 15.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator : Swift::RawRepresentable {}
+@available(iOS 15.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator : Swift::RawRepresentable {}
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
 extension Foundation::URLError.Foundation::BackgroundTaskCancelledReason : Swift::Equatable {}
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)

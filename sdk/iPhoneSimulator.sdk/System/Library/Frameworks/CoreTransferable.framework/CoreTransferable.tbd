@@ -1,0 +1,197 @@
+{
+ "main_library": {
+  "compatibility_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "current_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "exported_symbols": [
+   {
+    "data": {
+     "global": [
+      "_$s10Foundation3URLV16CoreTransferable0D0ADWP",
+      "_$s10Foundation4DataV16CoreTransferable0D0ADWP",
+      "_$s16CoreTransferable0B0PAAE8exported2as10Foundation4DataV22UniformTypeIdentifiers6UTTypeVSg_tYaKFTu",
+      "_$s16CoreTransferable0B0PAAE9importing11contentTypex10Foundation4DataV_07UniformE11Identifiers6UTTypeVSgtYaKcfCTu",
+      "_$s16CoreTransferable18DataRepresentationVyxGAA08TransferD0AAWP",
+      "_$s16CoreTransferable18DataRepresentationVyxGAA25_CeriseTransferConvertingAAWP",
+      "_$s16CoreTransferable18FileRepresentationVyxGAA08TransferD0AAWP",
+      "_$s16CoreTransferable18FileRepresentationVyxGAA25_CeriseTransferConvertingAAWP",
+      "_$s16CoreTransferable19ProxyRepresentationVyxq_GAA08TransferD0AAWP",
+      "_$s16CoreTransferable19ProxyRepresentationVyxq_GAA25_CeriseTransferConvertingAAWP",
+      "_$s16CoreTransferable19SentTransferredFileVN",
+      "_$s16CoreTransferable21CodableRepresentationVyxGAA08TransferD0AAWP",
+      "_$s16CoreTransferable21CodableRepresentationVyxGAA25_CeriseTransferConvertingAAWP",
+      "_$s16CoreTransferable23ReceivedTransferredFileVN",
+      "_$s16CoreTransferable27_TransferRepresentationListVyxGAA07_CeriseC10ConvertingAAWP",
+      "_$s16CoreTransferable27_TransferRepresentationListVyxGAA0cD0AAWP",
+      "_$sSS16CoreTransferable0B0AAWP",
+      "_$ss5NeverO16CoreTransferable0C0ACWP",
+      "_$ss5NeverO16CoreTransferable22TransferRepresentationACWP"
+     ]
+    },
+    "text": {
+     "global": [
+      "_$s10Foundation3URLV16CoreTransferable0D0ADMc",
+      "_$s10Foundation3URLV16CoreTransferableE22transferRepresentationAD04DataF0VyACGvgZ",
+      "_$s10Foundation3URLV16CoreTransferableE22transferRepresentationAD04DataF0VyACGvpZMV",
+      "_$s10Foundation4DataV16CoreTransferable0D0ADMc",
+      "_$s10Foundation4DataV16CoreTransferableE22transferRepresentationAD0bF0VyACGvgZ",
+      "_$s10Foundation4DataV16CoreTransferableE22transferRepresentationAD0bF0VyACGvpZMV",
+      "_$s14Representation16CoreTransferable0C0PTl",
+      "_$s16CoreTransferable0B0Mp",
+      "_$s16CoreTransferable0B0P14RepresentationAC_AA08TransferC0Tn",
+      "_$s16CoreTransferable0B0P22transferRepresentation0D0QzvgZTj",
+      "_$s16CoreTransferable0B0P22transferRepresentation0D0QzvgZTq",
+      "_$s16CoreTransferable0B0PAAE20exportedContentTypesSay22UniformTypeIdentifiers6UTTypeVGvg",
+      "_$s16CoreTransferable0B0PAAE20exportedContentTypesSay22UniformTypeIdentifiers6UTTypeVGvpMV",
+      "_$s16CoreTransferable0B0PAAE20importedContentTypesSay22UniformTypeIdentifiers6UTTypeVGvgZ",
+      "_$s16CoreTransferable0B0PAAE20importedContentTypesSay22UniformTypeIdentifiers6UTTypeVGvpZMV",
+      "_$s16CoreTransferable0B0PAAE8exported2as10Foundation4DataV22UniformTypeIdentifiers6UTTypeVSg_tYaKF",
+      "_$s16CoreTransferable0B0PAAE9importing11contentTypex10Foundation4DataV_07UniformE11Identifiers6UTTypeVSgtYaKcfC",
+      "_$s16CoreTransferable0B0TL",
+      "_$s16CoreTransferable18DataRepresentationV11_convertersSayAA18_TransferConverterVyxGGvg",
+      "_$s16CoreTransferable18DataRepresentationV11_convertersSayAA18_TransferConverterVyxGGvpMV",
+      "_$s16CoreTransferable18DataRepresentationV11contentType9exporting9importingACyxG07UniformF11Identifiers6UTTypeV_10Foundation0C0VxYaYbKcxAMYaYbKctcfC",
+      "_$s16CoreTransferable18DataRepresentationV14_anyConvertersSayypGvg",
+      "_$s16CoreTransferable18DataRepresentationV14_anyConvertersSayypGvpMV",
+      "_$s16CoreTransferable18DataRepresentationV19exportedContentType9exportingACyxG07UniformG11Identifiers6UTTypeV_10Foundation0C0VxYaYbKctcfC",
+      "_$s16CoreTransferable18DataRepresentationV19importedContentType9importingACyxG07UniformG11Identifiers6UTTypeV_x10Foundation0C0VYaYbKctcfC",
+      "_$s16CoreTransferable18DataRepresentationV4bodys5NeverOvg",
+      "_$s16CoreTransferable18DataRepresentationV4bodys5NeverOvpMV",
+      "_$s16CoreTransferable18DataRepresentationVMa",
+      "_$s16CoreTransferable18DataRepresentationVMn",
+      "_$s16CoreTransferable18DataRepresentationVyxGAA08TransferD0AAMc",
+      "_$s16CoreTransferable18DataRepresentationVyxGAA25_CeriseTransferConvertingAAMc",
+      "_$s16CoreTransferable18FileRepresentationV11_convertersSayAA18_TransferConverterVyxGGvg",
+      "_$s16CoreTransferable18FileRepresentationV11_convertersSayAA18_TransferConverterVyxGGvpMV",
+      "_$s16CoreTransferable18FileRepresentationV11contentType26shouldAttemptToOpenInPlace9exporting9importingACyxG07UniformF11Identifiers6UTTypeV_SbAA015SentTransferredC0VxYaYbKcxAA08ReceivedsC0VYaYbKctcfC",
+      "_$s16CoreTransferable18FileRepresentationV14_anyConvertersSayypGvg",
+      "_$s16CoreTransferable18FileRepresentationV14_anyConvertersSayypGvpMV",
+      "_$s16CoreTransferable18FileRepresentationV19exportedContentType24shouldAllowToOpenInPlace9exportingACyxG07UniformG11Identifiers6UTTypeV_SbAA015SentTransferredC0VxYaYbKctcfC",
+      "_$s16CoreTransferable18FileRepresentationV19importedContentType26shouldAttemptToOpenInPlace9importingACyxG07UniformG11Identifiers6UTTypeV_SbxAA019ReceivedTransferredC0VYaYbKctcfC",
+      "_$s16CoreTransferable18FileRepresentationV4bodys5NeverOvg",
+      "_$s16CoreTransferable18FileRepresentationV4bodys5NeverOvpMV",
+      "_$s16CoreTransferable18FileRepresentationVMa",
+      "_$s16CoreTransferable18FileRepresentationVMn",
+      "_$s16CoreTransferable18FileRepresentationVyxGAA08TransferD0AAMc",
+      "_$s16CoreTransferable18FileRepresentationVyxGAA25_CeriseTransferConvertingAAMc",
+      "_$s16CoreTransferable18_TransferConverterV11contentType07UniformF11Identifiers6UTTypeVvg",
+      "_$s16CoreTransferable18_TransferConverterV11contentType07UniformF11Identifiers6UTTypeVvpMV",
+      "_$s16CoreTransferable18_TransferConverterV6export10Foundation4DataVxYaKcSgvg",
+      "_$s16CoreTransferable18_TransferConverterV6export10Foundation4DataVxYaKcSgvpMV",
+      "_$s16CoreTransferable18_TransferConverterV6importx10Foundation4DataVYaKcSgvg",
+      "_$s16CoreTransferable18_TransferConverterV6importx10Foundation4DataVYaKcSgvpMV",
+      "_$s16CoreTransferable18_TransferConverterVMa",
+      "_$s16CoreTransferable18_TransferConverterVMn",
+      "_$s16CoreTransferable19ProxyRepresentationV11_convertersSayAA18_TransferConverterVyxGGvg",
+      "_$s16CoreTransferable19ProxyRepresentationV11_convertersSayAA18_TransferConverterVyxGGvpMV",
+      "_$s16CoreTransferable19ProxyRepresentationV14_anyConvertersSayypGvg",
+      "_$s16CoreTransferable19ProxyRepresentationV14_anyConvertersSayypGvpMV",
+      "_$s16CoreTransferable19ProxyRepresentationV4bodys5NeverOvg",
+      "_$s16CoreTransferable19ProxyRepresentationV4bodys5NeverOvpMV",
+      "_$s16CoreTransferable19ProxyRepresentationV9exporting9importingACyxq_Gq_xYbKc_xq_YbKctcfC",
+      "_$s16CoreTransferable19ProxyRepresentationV9exportingACyxq_Gq_xYbKc_tcfC",
+      "_$s16CoreTransferable19ProxyRepresentationVMa",
+      "_$s16CoreTransferable19ProxyRepresentationVMn",
+      "_$s16CoreTransferable19ProxyRepresentationVyxq_GAA08TransferD0AAMc",
+      "_$s16CoreTransferable19ProxyRepresentationVyxq_GAA25_CeriseTransferConvertingAAMc",
+      "_$s16CoreTransferable19SentTransferredFileV022allowAccessingOriginalE0Sbvg",
+      "_$s16CoreTransferable19SentTransferredFileV022allowAccessingOriginalE0SbvpMV",
+      "_$s16CoreTransferable19SentTransferredFileV4file10Foundation3URLVvg",
+      "_$s16CoreTransferable19SentTransferredFileV4file10Foundation3URLVvpMV",
+      "_$s16CoreTransferable19SentTransferredFileVMa",
+      "_$s16CoreTransferable19SentTransferredFileVMn",
+      "_$s16CoreTransferable19SentTransferredFileV_022allowAccessingOriginalE0AC10Foundation3URLV_SbtcfC",
+      "_$s16CoreTransferable21CodableRepresentationV11_convertersSayAA18_TransferConverterVyxGGvg",
+      "_$s16CoreTransferable21CodableRepresentationV11_convertersSayAA18_TransferConverterVyxGGvpMV",
+      "_$s16CoreTransferable21CodableRepresentationV11contentTypeACyxG07UniformF11Identifiers6UTTypeV_tcfC",
+      "_$s16CoreTransferable21CodableRepresentationV14_anyConvertersSayypGvg",
+      "_$s16CoreTransferable21CodableRepresentationV14_anyConvertersSayypGvpMV",
+      "_$s16CoreTransferable21CodableRepresentationV3for11contentTypeACyxGxm_07UniformG11Identifiers6UTTypeVtcfC",
+      "_$s16CoreTransferable21CodableRepresentationV4bodys5NeverOvg",
+      "_$s16CoreTransferable21CodableRepresentationV4bodys5NeverOvpMV",
+      "_$s16CoreTransferable21CodableRepresentationVMa",
+      "_$s16CoreTransferable21CodableRepresentationVMn",
+      "_$s16CoreTransferable21CodableRepresentationVyxGAA08TransferD0AAMc",
+      "_$s16CoreTransferable21CodableRepresentationVyxGAA25_CeriseTransferConvertingAAMc",
+      "_$s16CoreTransferable22TransferRepresentationMp",
+      "_$s16CoreTransferable22TransferRepresentationP4BodyAC_AaBTn",
+      "_$s16CoreTransferable22TransferRepresentationP4ItemAC_AA0B0Tn",
+      "_$s16CoreTransferable22TransferRepresentationP4body4BodyQzvgTj",
+      "_$s16CoreTransferable22TransferRepresentationP4body4BodyQzvgTq",
+      "_$s16CoreTransferable22TransferRepresentationTL",
+      "_$s16CoreTransferable23ReceivedTransferredFileV010isOriginalE0Sbvg",
+      "_$s16CoreTransferable23ReceivedTransferredFileV010isOriginalE0SbvpMV",
+      "_$s16CoreTransferable23ReceivedTransferredFileV4file10Foundation3URLVvg",
+      "_$s16CoreTransferable23ReceivedTransferredFileV4file10Foundation3URLVvpMV",
+      "_$s16CoreTransferable23ReceivedTransferredFileVMa",
+      "_$s16CoreTransferable23ReceivedTransferredFileVMn",
+      "_$s16CoreTransferable25_CeriseTransferConvertingMp",
+      "_$s16CoreTransferable25_CeriseTransferConvertingP14_anyConvertersSayypGvgTj",
+      "_$s16CoreTransferable25_CeriseTransferConvertingP14_anyConvertersSayypGvgTq",
+      "_$s16CoreTransferable25_CeriseTransferConvertingTL",
+      "_$s16CoreTransferable27_TransferRepresentationListV11_convertersSayAA01_C9ConverterVyxGGvg",
+      "_$s16CoreTransferable27_TransferRepresentationListV11_convertersSayAA01_C9ConverterVyxGGvpMV",
+      "_$s16CoreTransferable27_TransferRepresentationListV14_anyConvertersSayypGvg",
+      "_$s16CoreTransferable27_TransferRepresentationListV14_anyConvertersSayypGvpMV",
+      "_$s16CoreTransferable27_TransferRepresentationListV4bodys5NeverOvg",
+      "_$s16CoreTransferable27_TransferRepresentationListV4bodys5NeverOvpMV",
+      "_$s16CoreTransferable27_TransferRepresentationListVMa",
+      "_$s16CoreTransferable27_TransferRepresentationListVMn",
+      "_$s16CoreTransferable27_TransferRepresentationListVyxGAA07_CeriseC10ConvertingAAMc",
+      "_$s16CoreTransferable27_TransferRepresentationListVyxGAA0cD0AAMc",
+      "_$s16CoreTransferable29TransferRepresentationBuilderV10buildBlockyAA01_cD4ListVyxGqd__qd__QpRvd__AA0cD0Rd__lFZ",
+      "_$s16CoreTransferable29TransferRepresentationBuilderV10buildBlockyqd__qd__4ItemQyd__RszAA0cD0Rd__lFZ",
+      "_$s16CoreTransferable29TransferRepresentationBuilderV11buildEither5firstAA01_cD4ListVyxGqd___t4ItemQyd__RszAA0cD0Rd__lFZ",
+      "_$s16CoreTransferable29TransferRepresentationBuilderV11buildEither6secondAA01_cD4ListVyxGqd___t4ItemQyd__RszAA0cD0Rd__lFZ",
+      "_$s16CoreTransferable29TransferRepresentationBuilderV13buildOptionalyAA01_cD4ListVyxGqd__Sg4ItemQyd__RszAA0cD0Rd__lFZ",
+      "_$s16CoreTransferable29TransferRepresentationBuilderV15buildExpressionyqd__qd__4ItemQyd__RszAA0cD0Rd__lFZ",
+      "_$s16CoreTransferable29TransferRepresentationBuilderV24buildLimitedAvailabilityyAA01_cD4ListVyxGqd__4ItemQyd__RszAA0cD0Rd__lFZ",
+      "_$s16CoreTransferable29TransferRepresentationBuilderVMa",
+      "_$s16CoreTransferable29TransferRepresentationBuilderVMn",
+      "_$s4Body16CoreTransferable22TransferRepresentationPTl",
+      "_$s4Item16CoreTransferable22TransferRepresentationPTl",
+      "_$sSS16CoreTransferable0B0AAMc",
+      "_$sSS16CoreTransferableE22transferRepresentationAA04DataD0VySSGvgZ",
+      "_$sSS16CoreTransferableE22transferRepresentationAA04DataD0VySSGvpZMV",
+      "_$ss5NeverO16CoreTransferable0C0ACMc",
+      "_$ss5NeverO16CoreTransferable22TransferRepresentationACMc",
+      "_$ss5NeverO16CoreTransferableE22transferRepresentationABvgZ",
+      "_$ss5NeverO16CoreTransferableE22transferRepresentationABvpZMV",
+      "_$ss5NeverO16CoreTransferableE4bodyABvg",
+      "_$ss5NeverO16CoreTransferableE4bodyABvpMV"
+     ]
+    }
+   }
+  ],
+  "flags": [
+   {
+    "attributes": [
+     "not_app_extension_safe"
+    ]
+   }
+  ],
+  "install_names": [
+   {
+    "name": "/System/Library/Frameworks/CoreTransferable.framework/CoreTransferable"
+   }
+  ],
+  "target_info": [
+   {
+    "min_deployment": "15.0",
+    "target": "arm64-ios-simulator"
+   },
+   {
+    "min_deployment": "15.0",
+    "target": "x86_64-ios-simulator"
+   }
+  ]
+ },
+ "tapi_tbd_version": 5
+}

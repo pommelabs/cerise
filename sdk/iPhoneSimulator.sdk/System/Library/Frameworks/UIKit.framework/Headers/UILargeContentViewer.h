@@ -30,7 +30,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) UIGestureRecognizer *gestureRecognizerForExclusionRelationship;
 @property (class, nonatomic, readonly, getter=isEnabled) BOOL enabled;
 @end
-UIKIT_EXTERN NSNotificationName const UILargeContentViewerInteractionEnabledStatusDidChangeNotification;
+UIKIT_EXTERN NSNotificationName const UILargeContentViewerInteractionEnabledStatusDidChangeNotification NS_SWIFT_NAME(UILargeContentViewerInteraction.enabledStatusDidChangeNotification);
 NS_SWIFT_UI_ACTOR
 @protocol UILargeContentViewerInteractionDelegate <NSObject>
 @optional

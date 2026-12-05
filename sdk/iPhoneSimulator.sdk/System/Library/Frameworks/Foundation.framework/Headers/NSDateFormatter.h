@@ -18,7 +18,7 @@ typedef NS_ENUM(NSUInteger, NSDateFormatterBehavior) {
 - (BOOL)getObjectValue:(out id _Nullable * _Nullable)obj forString:(NSString *)string range:(inout nullable NSRange *)rangep error:(out NSError **)error;
 - (NSString *)stringFromDate:(NSDate *)date;
 - (nullable NSDate *)dateFromString:(NSString *)string;
-+ (NSString *)localizedStringFromDate:(NSDate *)date dateStyle:(NSDateFormatterStyle)dstyle timeStyle:(NSDateFormatterStyle)tstyle;
++ (NSString *)localizedStringFromDate:(NSDate *)date dateStyle:(NSDateFormatterStyle)dstyle timeStyle:(NSDateFormatterStyle)tstyle NS_SWIFT_NAME(localizedString(from:dateStyle:timeStyle:));
 + (nullable NSString *)dateFormatFromTemplate:(NSString *)tmplate options:(NSUInteger)opts locale:(nullable NSLocale *)locale;
 - (void)setLocalizedDateFormatFromTemplate:(NSString *)dateFormatTemplate;
 @property (null_resettable, copy) NSString *dateFormat;

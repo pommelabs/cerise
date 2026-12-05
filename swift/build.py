@@ -77,6 +77,8 @@ OVERLAYS = [
     ("Intents", "1.0.0"),
     # WKWebView's Result-based and async methods (iOS 14).
     ("WebKit", "1.0.0"),
+    # PhotosPickerItem, which is Transferable.
+    ("PhotosUI", "1.0.0"),
 ]
 
 # Overlays cerise has no interface for yet: (library, current version; not
@@ -106,7 +108,9 @@ LINK_ONLY_OVERLAYS = [
 OVERLAY_FLAGS = {
     "Dispatch": ["-I", str(ROOT / "swift/overlays/Dispatch/shims")],
     "os": ["-I", str(ROOT / "swift/overlays/os/shims")],
-    "Foundation": ["-I", str(ROOT / "swift/overlays/Foundation/shims")],
+    # Data.bytes and Data.mutableBytes are spans with lifetimes (iOS 26).
+    "Foundation": ["-I", str(ROOT / "swift/overlays/Foundation/shims"),
+                   "-enable-experimental-feature", "Lifetimes"],
     # The version `canImport(UIKit, _version:)` checks. Without one the
     # check is ignored and passes, so packages compile code for UIKit APIs
     # cerise doesn't have (expo-status-bar gates iOS 27's vertical bar API on
@@ -158,9 +162,11 @@ FRAMEWORKS = [
     ("VisionKit", "1.0.0", "UIKit", "VisionKit"),
     # Path monitoring and endpoints. (Versions: no Xcode reference build
     # links these yet.)
-    # It extends WKWebsiteDataStore, which on iOS WebKit's overlay does, so
-    # it comes after the WebKit overlay.
-    ("Network", "1.0.0", "WebKit", "Network"),
+    # WebKit's overlay re-exports it and extends WKWebsiteDataStore with its
+    # ProxyConfiguration, as on iOS, so it comes before that overlay.
+    ("Network", "1.0.0", "Intents", "Network"),
+    # Transferable and its representations; PhotosUI's overlay uses them.
+    ("CoreTransferable", "1.0.0", "WebKit", "CoreTransferable"),
     # Intents, entities and App Shortcuts.
     ("AppIntents", "1.0.0", "Foundation", "AppIntents"),
     # WidgetCenter, and what widget extensions declare. It extends SwiftUI

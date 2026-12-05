@@ -46,6 +46,48 @@ extension URLSession {
     try await _run(delegate) { dataTask(with: url, completionHandler: $0) }
   }
 
+  /// Downloads the contents of a URL based on the specified URL request.
+  public func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+    try await _run(nil) { dataTask(with: request, completionHandler: $0) }
+  }
+
+  /// Retrieves the contents of a URL.
+  public func data(from url: URL) async throws -> (Data, URLResponse) {
+    try await _run(nil) { dataTask(with: url, completionHandler: $0) }
+  }
+
+  /// Retrieves the contents of a URL based on the specified URL request,
+  /// as a sequence of bytes. (cerise delivers the bytes once the whole body
+  /// has loaded, rather than as they arrive.)
+  public func bytes(for request: URLRequest, delegate: URLSessionTaskDelegate? = nil)
+    async throws -> (AsyncBytes, URLResponse) {
+    let (data, response) = try await _run(delegate) { dataTask(with: request, completionHandler: $0) }
+    return (AsyncBytes(data), response)
+  }
+
+  /// Retrieves the contents of a URL as a sequence of bytes.
+  public func bytes(from url: URL, delegate: URLSessionTaskDelegate? = nil)
+    async throws -> (AsyncBytes, URLResponse) {
+    try await bytes(for: URLRequest(url: url), delegate: delegate)
+  }
+
+  /// The bytes of a response body, as an asynchronous sequence.
+  public struct AsyncBytes: AsyncSequence, Sendable {
+    public typealias Element = UInt8
+    internal let _data: Data
+    internal init(_ data: Data) { _data = data }
+
+    /// The task the bytes come from.
+    public var task: URLSessionDataTask { fatalError("cerise: AsyncBytes.task is not available") }
+
+    public struct AsyncIterator: AsyncIteratorProtocol {
+      internal var _base: Data.Iterator
+      public mutating func next() async throws -> UInt8? { _base.next() }
+    }
+
+    public func makeAsyncIterator() -> AsyncIterator { AsyncIterator(_base: _data.makeIterator()) }
+  }
+
   /// Uploads data to a URL based on the specified URL request.
   public func upload(for request: URLRequest, from bodyData: Data,
                      delegate: URLSessionTaskDelegate? = nil) async throws -> (Data, URLResponse) {

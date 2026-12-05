@@ -7,9 +7,11 @@ exports:
   - targets:         [ arm64-ios ]
     symbols:         [ _PHImageCancelledKey, _PHImageErrorKey, _PHImageManagerMaximumSize,
                        _PHImageResultIsDegradedKey, _PHImageResultIsInCloudKey,
-                       _PHImageResultRequestIDKey ]
+                       _PHImageResultRequestIDKey, _PHLivePhotoInfoCancelledKey,
+                       _PHLivePhotoInfoErrorKey, _PHLivePhotoInfoIsDegradedKey ]
     objc-classes:    [ PHAsset, PHAssetChangeRequest, PHAssetResource, PHAssetResourceManager,
                        PHAssetResourceRequestOptions, PHCachingImageManager, PHChangeRequest,
                        PHFetchOptions, PHFetchResult, PHImageManager, PHImageRequestOptions,
-                       PHObject, PHObjectPlaceholder, PHPhotoLibrary, PHVideoRequestOptions ]
+                       PHLivePhoto, PHObject, PHObjectPlaceholder, PHPhotoLibrary,
+                       PHVideoRequestOptions ]
 ...

@@ -2678,11 +2678,43 @@ public struct Data : ReferenceConvertible, Equatable, Hashable, RandomAccessColl
         set { fatalError() }
     }
     
-    @available(*, unavailable, message: "use withUnsafeBytes instead")
-    public var bytes: UnsafeRawPointer { fatalError() }
-    
-    @available(*, unavailable, message: "use withUnsafeMutableBytes instead")
-    public var mutableBytes: UnsafeMutableRawPointer { fatalError() }
+    // cerise: the data's bytes as a span (iOS 26). Bytes kept in a storage
+    // object are viewed in place. Data of up to 14 bytes is kept inside the
+    // value itself, which has no fixed address to borrow from, so `bytes`
+    // views a copy of those few bytes, which is never freed.
+    @available(iOS 26.0, *)
+    public var bytes: RawSpan {
+        @_lifetime(borrow self)
+        borrowing get {
+            let buffer: UnsafeRawBufferPointer
+            switch _representation {
+            case .empty:
+                buffer = UnsafeRawBufferPointer(start: nil, count: 0)
+            case .inline(let inline):
+                let copy = UnsafeMutableRawBufferPointer.allocate(byteCount: inline.count, alignment: 1)
+                inline.withUnsafeBytes { copy.copyMemory(from: $0) }
+                buffer = UnsafeRawBufferPointer(copy)
+            case .slice(let slice):
+                buffer = slice.withUnsafeBytes { $0 }
+            case .large(let slice):
+                buffer = slice.withUnsafeBytes { $0 }
+            }
+            let span = RawSpan(_unsafeBytes: buffer)
+            return _overrideLifetime(span, borrowing: self)
+        }
+    }
+
+    // cerise: the data's bytes as a mutable span (iOS 26), viewed in place
+    // for as long as the data is exclusively accessed.
+    @available(iOS 26.0, *)
+    public var mutableBytes: MutableRawSpan {
+        @_lifetime(&self)
+        mutating get {
+            let buffer = withUnsafeMutableBytes { $0 }
+            let span = MutableRawSpan(_unsafeBytes: buffer)
+            return _overrideLifetime(span, mutating: &self)
+        }
+    }
     
     /// Returns `true` if the two `Data` arguments are equal.
     @inlinable // This is @inlinable as emission into clients is safe -- the concept of equality on Data will not change.
@@ -2805,4 +2837,10 @@ extension Data : Codable {
             try container.encode(contentsOf: buffer)
         }
     }
+}
+
+extension NSData.WritingOptions {
+  /// Writes to a temporary file first, then moves it into place: the same
+  /// option as `atomic`.
+  public static var atomicWrite: NSData.WritingOptions { .atomic }
 }

@@ -144,3 +144,22 @@ extension UISymbolContentTransition {
     self.init(contentTransition: transition, options: options._options)
   }
 }
+
+// Insets and offsets compare member by member, as in Apple's UIKit overlay.
+extension UIEdgeInsets: Equatable {
+  public static func == (a: UIEdgeInsets, b: UIEdgeInsets) -> Bool {
+    a.top == b.top && a.left == b.left && a.bottom == b.bottom && a.right == b.right
+  }
+}
+
+extension NSDirectionalEdgeInsets: Equatable {
+  public static func == (a: NSDirectionalEdgeInsets, b: NSDirectionalEdgeInsets) -> Bool {
+    a.top == b.top && a.leading == b.leading && a.bottom == b.bottom && a.trailing == b.trailing
+  }
+}
+
+extension UIOffset: Equatable {
+  public static func == (a: UIOffset, b: UIOffset) -> Bool {
+    a.horizontal == b.horizontal && a.vertical == b.vertical
+  }
+}

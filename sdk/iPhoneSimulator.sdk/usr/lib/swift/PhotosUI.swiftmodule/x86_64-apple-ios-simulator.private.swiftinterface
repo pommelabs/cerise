@@ -1,0 +1,35 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftPhotosUI -language-mode 5 -O -library-level api -module-name PhotosUI
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+@_exported import CoreTransferable
+import Foundation
+@_exported import PhotosUI
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@available(iOS 16.0, *)
+public struct PhotosPickerItem : Swift::Equatable, Swift::Hashable, Swift::Sendable {
+  public let itemIdentifier: Swift::String?
+  public let supportedContentTypes: [UniformTypeIdentifiers::UTType]
+  public init(itemIdentifier: Swift::String)
+  public enum EncodingDisambiguationPolicy : Swift::Equatable, Swift::Hashable, Swift::Sendable {
+    case automatic
+    case current
+    case compatible
+    public static func == (a: PhotosUI::PhotosPickerItem.PhotosUI::EncodingDisambiguationPolicy, b: PhotosUI::PhotosPickerItem.PhotosUI::EncodingDisambiguationPolicy) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  @discardableResult
+  public func loadTransferable<T>(type: T.Type, completionHandler: @escaping @Sendable (Swift::Result<T?, any Swift::Error>) -> Swift::Void) -> Foundation::Progress where T : CoreTransferable::Transferable
+  public func loadTransferable<T>(type: T.Type) async throws -> T? where T : CoreTransferable::Transferable
+  public static func == (a: PhotosUI::PhotosPickerItem, b: PhotosUI::PhotosPickerItem) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}

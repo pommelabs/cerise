@@ -505,6 +505,8 @@ Classes:
   SwiftName: URLSessionTask
 - Name: NSURLSessionTaskMetrics
   SwiftName: URLSessionTaskMetrics
+- Name: NSURLSessionTaskTransactionMetrics
+  SwiftName: URLSessionTaskTransactionMetrics
 - Name: NSURLSessionUploadTask
   SwiftName: URLSessionUploadTask
 - Name: NSURLSessionWebSocketTask

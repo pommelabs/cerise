@@ -53,7 +53,7 @@ typedef struct {
 + (BOOL)isSubclassOfClass:(Class)aClass;
 + (NSUInteger)hash;
 + (NSString *)debugDescription;
-- (id)performSelector:(SEL)aSelector withObject:(id)object1 withObject:(id)object2;
+- (nullable id)performSelector:(SEL)aSelector withObject:(nullable id)object1 withObject:(nullable id)object2;
 @end
 
 FOUNDATION_EXPORT id NSAllocateObject(Class aClass, NSUInteger extraBytes, NSZone * _Nullable zone) NS_AUTOMATED_REFCOUNT_UNAVAILABLE;

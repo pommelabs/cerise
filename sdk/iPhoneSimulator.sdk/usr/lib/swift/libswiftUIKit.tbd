@@ -167,6 +167,8 @@
       "_$sSo11UIImageViewC5UIKitE18removeSymbolEffect6ofType7options8animated10completionyx_7Symbols0eF7OptionsVSbyAC08UISymbolF17CompletionContextVcSgtAI08DiscreteeF0RzAI010IndefiniteeF0RzAI0eF0RzlF",
       "_$sSo11UIImageViewC5UIKitE18removeSymbolEffect6ofType7options8animated10completionyx_7Symbols0eF7OptionsVSbyAC08UISymbolF17CompletionContextVcSgtAI08DiscreteeF0RzAI0eF0RzlF",
       "_$sSo11UIImageViewC5UIKitE22removeAllSymbolEffects7options8animatedy7Symbols0F13EffectOptionsV_SbtF",
+      "_$sSo12UIEdgeInsetsV5UIKitE2eeoiySbAB_ABtFZ",
+      "_$sSo12UIEdgeInsetsVSQ5UIKitMc",
       "_$sSo21UIAccessibilityTraitsas10SetAlgebra5UIKitMc",
       "_$sSo21UIAccessibilityTraitsas25ExpressibleByArrayLiteral5UIKitMc",
       "_$sSo21UIAccessibilityTraitsas9OptionSet5UIKitMc",
@@ -181,6 +183,8 @@
       "_$sSo21UIContentSizeCategorya5UIKitE1loiySbAB_ABtFZ",
       "_$sSo21UIContentSizeCategorya5UIKitE2geoiySbAB_ABtFZ",
       "_$sSo21UIContentSizeCategorya5UIKitE2leoiySbAB_ABtFZ",
+      "_$sSo23NSDirectionalEdgeInsetsV5UIKitE2eeoiySbAB_ABtFZ",
+      "_$sSo23NSDirectionalEdgeInsetsVSQ5UIKitMc",
       "_$sSo23UIZoomTransitionOptionsC5UIKitE21alignmentRectProviderSo6CGRectVSgSo0ab9AlignmentF7ContextCcSgvpMV",
       "_$sSo25UIBackgroundConfigurationC5UIKitE22strokeColorTransformerAC015UIConfigurationeF0VSgvM",
       "_$sSo25UIBackgroundConfigurationC5UIKitE22strokeColorTransformerAC015UIConfigurationeF0VSgvg",
@@ -190,6 +194,8 @@
       "_$sSo25UIBackgroundConfigurationC5UIKitE26backgroundColorTransformerAC015UIConfigurationeF0VSgvg",
       "_$sSo25UIBackgroundConfigurationC5UIKitE26backgroundColorTransformerAC015UIConfigurationeF0VSgvpMV",
       "_$sSo25UIBackgroundConfigurationC5UIKitE26backgroundColorTransformerAC015UIConfigurationeF0VSgvs",
+      "_$sSo26UIContextMenuConfigurationC5UIKitE10identifier15previewProvider06actionG0ABSo9NSCopying_pSg_So16UIViewControllerCSgycSgSo6UIMenuCSgSaySo0L7ElementCGcSgtcfC",
+      "_$sSo26UIContextMenuConfigurationC5UIKitE10identifier15previewProvider06actionG0ABSo9NSCopying_pSg_So16UIViewControllerCSgycSgSo6UIMenuCSgSaySo0L7ElementCGcSgtcfc",
       "_$sSo27UIListContentTextPropertiesC5UIKitE16colorTransformerAC020UIConfigurationColorG0VSgvM",
       "_$sSo27UIListContentTextPropertiesC5UIKitE16colorTransformerAC020UIConfigurationColorG0VSgvg",
       "_$sSo27UIListContentTextPropertiesC5UIKitE16colorTransformerAC020UIConfigurationColorG0VSgvpMV",
@@ -201,7 +207,9 @@
       "_$sSo7UIColorC5UIKitE8resourceAB21DeveloperToolsSupport13ColorResourceV_tcfC",
       "_$sSo7UIColorC5UIKitE8resourceAB21DeveloperToolsSupport13ColorResourceV_tcfc",
       "_$sSo7UIImageC5UIKitE8resourceAB21DeveloperToolsSupport13ImageResourceV_tcfC",
-      "_$sSo7UIImageC5UIKitE8resourceAB21DeveloperToolsSupport13ImageResourceV_tcfc"
+      "_$sSo7UIImageC5UIKitE8resourceAB21DeveloperToolsSupport13ImageResourceV_tcfc",
+      "_$sSo8UIOffsetV5UIKitE2eeoiySbAB_ABtFZ",
+      "_$sSo8UIOffsetVSQ5UIKitMc"
      ]
     }
    }

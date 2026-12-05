@@ -1,0 +1,75 @@
+{
+ "main_library": {
+  "compatibility_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "current_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "exported_symbols": [
+   {
+    "data": {
+     "global": [
+      "_$s8PhotosUI0A10PickerItemV16loadTransferable4typexSgxm_tYaK04CoreF00F0RzlFTu",
+      "_$s8PhotosUI0A10PickerItemV28EncodingDisambiguationPolicyON",
+      "_$s8PhotosUI0A10PickerItemVN",
+      "__swift_FORCE_LOAD_$_swiftPhotosUI"
+     ]
+    },
+    "text": {
+     "global": [
+      "_$s8PhotosUI0A10PickerItemV14itemIdentifierACSS_tcfC",
+      "_$s8PhotosUI0A10PickerItemV14itemIdentifierSSSgvg",
+      "_$s8PhotosUI0A10PickerItemV14itemIdentifierSSSgvpMV",
+      "_$s8PhotosUI0A10PickerItemV16loadTransferable4type17completionHandlerSo10NSProgressCxm_ys6ResultOyxSgs5Error_pGYbct04CoreF00F0RzlF",
+      "_$s8PhotosUI0A10PickerItemV16loadTransferable4typexSgxm_tYaK04CoreF00F0RzlF",
+      "_$s8PhotosUI0A10PickerItemV21supportedContentTypesSay22UniformTypeIdentifiers6UTTypeVGvg",
+      "_$s8PhotosUI0A10PickerItemV21supportedContentTypesSay22UniformTypeIdentifiers6UTTypeVGvpMV",
+      "_$s8PhotosUI0A10PickerItemV28EncodingDisambiguationPolicyO10compatibleyA2EmFWC",
+      "_$s8PhotosUI0A10PickerItemV28EncodingDisambiguationPolicyO2eeoiySbAE_AEtFZ",
+      "_$s8PhotosUI0A10PickerItemV28EncodingDisambiguationPolicyO4hash4intoys6HasherVz_tF",
+      "_$s8PhotosUI0A10PickerItemV28EncodingDisambiguationPolicyO7currentyA2EmFWC",
+      "_$s8PhotosUI0A10PickerItemV28EncodingDisambiguationPolicyO9automaticyA2EmFWC",
+      "_$s8PhotosUI0A10PickerItemV28EncodingDisambiguationPolicyO9hashValueSivg",
+      "_$s8PhotosUI0A10PickerItemV28EncodingDisambiguationPolicyO9hashValueSivpMV",
+      "_$s8PhotosUI0A10PickerItemV28EncodingDisambiguationPolicyOMa",
+      "_$s8PhotosUI0A10PickerItemV28EncodingDisambiguationPolicyOMn",
+      "_$s8PhotosUI0A10PickerItemV28EncodingDisambiguationPolicyOSHAAMc",
+      "_$s8PhotosUI0A10PickerItemV28EncodingDisambiguationPolicyOSQAAMc",
+      "_$s8PhotosUI0A10PickerItemV2eeoiySbAC_ACtFZ",
+      "_$s8PhotosUI0A10PickerItemV4hash4intoys6HasherVz_tF",
+      "_$s8PhotosUI0A10PickerItemV9hashValueSivg",
+      "_$s8PhotosUI0A10PickerItemV9hashValueSivpMV",
+      "_$s8PhotosUI0A10PickerItemVMa",
+      "_$s8PhotosUI0A10PickerItemVMn",
+      "_$s8PhotosUI0A10PickerItemVSHAAMc",
+      "_$s8PhotosUI0A10PickerItemVSQAAMc"
+     ]
+    }
+   }
+  ],
+  "flags": [
+   {
+    "attributes": [
+     "not_app_extension_safe"
+    ]
+   }
+  ],
+  "install_names": [
+   {
+    "name": "/usr/lib/swift/libswiftPhotosUI.dylib"
+   }
+  ],
+  "target_info": [
+   {
+    "min_deployment": "15.0",
+    "target": "arm64-ios"
+   }
+  ]
+ },
+ "tapi_tbd_version": 5
+}

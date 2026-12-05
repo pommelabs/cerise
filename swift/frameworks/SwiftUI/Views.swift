@@ -483,6 +483,12 @@ extension ProgressView where Label == EmptyView, CurrentValueLabel == EmptyView 
   public init<V: BinaryFloatingPoint>(value: V?, total: V = 1.0) {
     self.fractionCompleted = value.map { Double($0 / total) }
   }
+
+  /// A bar showing how far a `Progress` has come. (cerise reads the
+  /// fraction when the view is made.)
+  public init(_ progress: Progress) {
+    self.fractionCompleted = progress.isIndeterminate ? nil : progress.fractionCompleted
+  }
 }
 
 @available(iOS 14.0, *)
@@ -637,6 +643,10 @@ public enum ColorRenderingMode: Hashable, Sendable {
 @available(iOS 15.0, *)
 public struct GraphicsContext {
   internal var _cgContext: CGContext
+  /// In a `clipToLayer` layer, drawing makes the mask: everything draws
+  /// white (or black, for an inverse clip) whatever its shading.
+  internal enum _MaskMode { case none, normal, inverse }
+  internal var _maskMode: _MaskMode = .none
 
   internal init(_cgContext: CGContext) { self._cgContext = _cgContext }
 

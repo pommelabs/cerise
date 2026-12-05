@@ -798,7 +798,7 @@ extension View {
 
   nonisolated public func buttonStyle<S: PrimitiveButtonStyle>(_ style: S) -> some View {
     let prominent = style is BorderedProminentButtonStyle
-    return modifier(_CeriseEnvironmentModifier { $0.prominentButtons = prominent })
+    return modifier(_CeriseEnvironmentModifier { $0.prominentButtons = prominent; $0.buttonStyle = nil })
   }
 }
 
@@ -1092,6 +1092,17 @@ extension Preview {
 public macro Preview(
   _ name: String? = nil, body: @escaping @MainActor () -> any View
 ) = #externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")
+
+/// Makes a property in an extension of `EnvironmentValues` (or
+/// `Transaction`, `ContainerValues`, `FocusedValues`) an entry with a key of
+/// its own, with the property's initial value as the default.
+///
+/// Like `#Preview`, banane's compiler plugin expands it: a private key type
+/// named `__Key_<property>` and accessors that go through that key.
+@available(iOS 13.0, *)
+@attached(accessor)
+@attached(peer, names: prefixed(__Key_))
+public macro Entry() = #externalMacro(module: "BananePreviewMacros", type: "EntryMacro")
 
 // MARK: - Views for composition
 
