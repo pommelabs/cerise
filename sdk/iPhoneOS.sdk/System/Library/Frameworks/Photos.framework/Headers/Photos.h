@@ -11,3 +11,4 @@
 #import <Photos/PHImageManager.h>
 #import <Photos/PHPhotoLibrary.h>
 #import <Photos/PHChangeRequest.h>
+#import <Photos/PHLivePhoto.h>

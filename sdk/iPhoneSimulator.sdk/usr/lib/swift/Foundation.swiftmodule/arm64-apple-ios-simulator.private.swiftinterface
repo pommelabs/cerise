@@ -1,6 +1,6 @@
 // swift-interface-format-version: 1.0
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
-// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftFoundation -language-mode 5 -O -library-level api -module-name Foundation
+// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftFoundation -language-mode 5 -O -library-level api -enable-experimental-feature Lifetimes -module-name Foundation
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
 @_exported import Combine
 import CoreFoundation
@@ -1965,14 +1965,34 @@ final internal class __DataStorage {
     get
     set
   }
-  @available(*, unavailable, message: "use withUnsafeBytes instead")
-  public var bytes: Swift::UnsafeRawPointer {
-    get
+  #if compiler(>=5.3) && $Lifetimes
+  @available(iOS 26.0, *)
+  public var bytes: Swift::RawSpan {
+    @_lifetime(borrow self)
+    borrowing get
   }
-  @available(*, unavailable, message: "use withUnsafeMutableBytes instead")
-  public var mutableBytes: Swift::UnsafeMutableRawPointer {
-    get
+  #else
+  @available(iOS 26.0, *)
+  public var bytes: Swift::RawSpan {
+    @lifetime(borrow self)
+    borrowing get
   }
+  #endif
+  #if compiler(>=5.3) && $LifetimeDependenceMutableAccessors && $InoutLifetimeDependence
+  #if compiler(>=5.3) && $Lifetimes
+  @available(iOS 26.0, *)
+  public var mutableBytes: Swift::MutableRawSpan {
+    @_lifetime(&self)
+    mutating get
+  }
+  #else
+  @available(iOS 26.0, *)
+  public var mutableBytes: Swift::MutableRawSpan {
+    @lifetime(&self)
+    mutating get
+  }
+  #endif
+  #endif
   @inlinable public static func == (d1: Foundation::Data, d2: Foundation::Data) -> Swift::Bool {
         let length1 = d1.count
         if length1 != d2.count {
@@ -2524,6 +2544,99 @@ extension Foundation::FileHandle {
   public func offset() throws -> Swift::UInt64
   @discardableResult
   public func seekToEnd() throws -> Swift::UInt64
+}
+@available(iOS 15.0, *)
+public protocol FormatStyle<FormatInput, FormatOutput> : Swift::Decodable, Swift::Encodable, Swift::Hashable {
+  associatedtype FormatInput
+  associatedtype FormatOutput
+  func format(_ value: Self.FormatInput) -> Self.FormatOutput
+  func locale(_ locale: Foundation::Locale) -> Self
+}
+@available(iOS 15.0, *)
+extension Foundation::FormatStyle {
+  public func locale(_ locale: Foundation::Locale) -> Self
+}
+@available(iOS 15.0, *)
+public protocol ParseStrategy<ParseInput, ParseOutput> : Swift::Decodable, Swift::Encodable, Swift::Hashable {
+  associatedtype ParseInput
+  associatedtype ParseOutput
+  func parse(_ value: Self.ParseInput) throws -> Self.ParseOutput
+}
+@available(iOS 15.0, *)
+public protocol ParseableFormatStyle : Foundation::FormatStyle {
+  associatedtype Strategy : Foundation::ParseStrategy where Self.FormatInput == Self.Strategy.ParseOutput, Self.FormatOutput == Self.Strategy.ParseInput
+  var parseStrategy: Self.Strategy { get }
+}
+@available(iOS 15.0, *)
+extension Foundation::Date {
+  public func formatted<F>(_ format: F) -> F.FormatOutput where F : Foundation::FormatStyle, F.FormatInput == Foundation::Date
+  public init<T>(_ value: T.ParseInput, strategy: T) throws where T : Foundation::ParseStrategy, T.ParseOutput == Foundation::Date
+  public struct ISO8601FormatStyle : Foundation::ParseableFormatStyle, Foundation::ParseStrategy, Swift::Sendable {
+    public typealias FormatInput = Foundation::Date
+    public typealias FormatOutput = Swift::String
+    public typealias ParseInput = Swift::String
+    public typealias ParseOutput = Foundation::Date
+    public var includingFractionalSeconds: Swift::Bool
+    public var timeZone: Foundation::TimeZone
+    public enum TimeSeparator : Swift::String, Swift::Codable, Swift::Hashable, Swift::Sendable {
+      case colon, omitted
+      public init?(rawValue: Swift::String)
+      @available(iOS 15.0, *)
+      public typealias RawValue = Swift::String
+      public var rawValue: Swift::String {
+        get
+      }
+    }
+    public enum DateSeparator : Swift::String, Swift::Codable, Swift::Hashable, Swift::Sendable {
+      case dash, omitted
+      public init?(rawValue: Swift::String)
+      @available(iOS 15.0, *)
+      public typealias RawValue = Swift::String
+      public var rawValue: Swift::String {
+        get
+      }
+    }
+    public enum DateTimeSeparator : Swift::String, Swift::Codable, Swift::Hashable, Swift::Sendable {
+      case standard, space
+      public init?(rawValue: Swift::String)
+      @available(iOS 15.0, *)
+      public typealias RawValue = Swift::String
+      public var rawValue: Swift::String {
+        get
+      }
+    }
+    public var dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator
+    public var dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator
+    public var timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator
+    public init(dateSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator = .dash, dateTimeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator = .standard, timeSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator = .colon, timeZoneSeparator: Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator = .omitted, includingFractionalSeconds: Swift::Bool = false, timeZone: Foundation::TimeZone = TimeZone(secondsFromGMT: 0)!)
+    public func format(_ value: Foundation::Date) -> Swift::String
+    public func parse(_ value: Swift::String) throws -> Foundation::Date
+    public var parseStrategy: Foundation::Date.Foundation::ISO8601FormatStyle {
+      get
+    }
+    public func time(includingFractionalSeconds: Swift::Bool) -> Foundation::Date.Foundation::ISO8601FormatStyle
+    public static func == (a: Foundation::Date.Foundation::ISO8601FormatStyle, b: Foundation::Date.Foundation::ISO8601FormatStyle) -> Swift::Bool
+    @available(iOS 15.0, *)
+    public typealias Strategy = Foundation::Date.Foundation::ISO8601FormatStyle
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+    public init(from decoder: any Swift::Decoder) throws
+  }
+}
+@available(iOS 15.0, *)
+extension Foundation::FormatStyle where Self == Foundation::Date.Foundation::ISO8601FormatStyle {
+  public static var iso8601: Foundation::Date.Foundation::ISO8601FormatStyle {
+    get
+  }
+}
+@available(iOS 15.0, *)
+extension Foundation::ParseStrategy where Self == Foundation::Date.Foundation::ISO8601FormatStyle {
+  public static var iso8601: Foundation::Date.Foundation::ISO8601FormatStyle {
+    get
+  }
 }
 public struct IndexPath : Foundation::ReferenceConvertible, Swift::Equatable, Swift::Hashable, Swift::MutableCollection, Swift::RandomAccessCollection, Swift::Comparable, Swift::ExpressibleByArrayLiteral {
   public typealias ReferenceType = Foundation::NSIndexPath
@@ -7137,6 +7250,12 @@ extension Foundation::Calendar.Foundation::MatchingPolicy : Swift::Equatable {}
 extension Foundation::Calendar.Foundation::MatchingPolicy : Swift::Hashable {}
 extension Foundation::Data.Foundation::InlineData : Swift::Sendable {}
 extension Foundation::Data.Foundation::InlineData : Swift::BitwiseCopyable {}
+@available(iOS 15.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::TimeSeparator : Swift::RawRepresentable {}
+@available(iOS 15.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateSeparator : Swift::RawRepresentable {}
+@available(iOS 15.0, *)
+extension Foundation::Date.Foundation::ISO8601FormatStyle.Foundation::DateTimeSeparator : Swift::RawRepresentable {}
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
 extension Foundation::URLError.Foundation::BackgroundTaskCancelledReason : Swift::Equatable {}
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)

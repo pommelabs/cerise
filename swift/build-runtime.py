@@ -93,6 +93,8 @@ OVERLAY_LINKS = {
                 "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],    "WebKit": ["-lobjc", "-framework", "Foundation", "-framework", "WebKit", "-framework", "UIKit",
                "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftUIKit",
                "-framework", "Network"],
+    "PhotosUI": ["-lobjc", "-framework", "Foundation", "-framework", "PhotosUI",
+                 "-framework", "CoreTransferable", "-lswiftFoundation", "-lswiftObjectiveC"],
 }
 
 # Swift-only frameworks with a library in the system root, in dependency
@@ -101,8 +103,10 @@ OVERLAY_LINKS = {
 # SwiftUICore, and apps link SwiftUI's install name for both (see
 # FRAMEWORKS in build.py).
 # Frameworks built with the overlays, just before the overlay that uses them:
-# Foundation's overlay uses Combine, and WebKit's re-exports Network.
-EARLY_FRAMEWORKS = {"Foundation": ("Combine",), "WebKit": ("Network",)}
+# Foundation's overlay uses Combine, WebKit's re-exports Network, and
+# PhotosUI's uses CoreTransferable.
+EARLY_FRAMEWORKS = {"Foundation": ("Combine",), "WebKit": ("Network",),
+                    "PhotosUI": ("CoreTransferable",)}
 
 RUNTIME_FRAMEWORKS = [
     # Expo's modules use @Published, ObservableObject and MD5 digests. Built
@@ -114,6 +118,9 @@ RUNTIME_FRAMEWORKS = [
     ("Network", ["Network"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation",
       "-lswiftObjectiveC", "-lswiftDispatch"]),
+    ("CoreTransferable", ["CoreTransferable"],
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC",
+      "-lswiftUniformTypeIdentifiers"]),
     ("AppIntents", ["AppIntents"],
      ["-lobjc", "-framework", "Foundation", "-framework", "CoreSpotlight", "-lswiftFoundation",
       "-lswiftObjectiveC"]),
