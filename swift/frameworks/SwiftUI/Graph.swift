@@ -466,7 +466,9 @@ extension Button: _PrimitiveView {
     }
     var env = ctx.env
     let prominent = env.prominentButtons
-    if prominent {
+    // A prominent button's label is white unless a foreground style says
+    // otherwise, as `.foregroundStyle` on the button does in SwiftUI.
+    if prominent, env.foreground == nil {
       env.foreground = Color(UIColor(red: 1, green: 1, blue: 1, alpha: 1))
     } else if env.foreground == nil {
       env.foreground = TintShapeStyle()

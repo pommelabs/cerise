@@ -18,6 +18,9 @@ host code (runtime/), but these are compiled for arm64 iOS from source:
   usr/lib/libc++abi.dylib                 (github.com/llvm/llvm-project)
   usr/lib/system/libunwind.dylib          libunwind, which libSystem
                                           re-exports on iOS
+  usr/lib/libxml2.2.dylib                 libxml2 2.9.14, the version iOS's
+                                          headers declare
+                                          (gitlab.gnome.org/GNOME/libxml2)
 
 The output is a folder laid out like the device's root file system. pomme
 loads from it when POMME_SYSTEM_ROOT names it.
@@ -50,6 +53,7 @@ SWIFT_TAG = sdk_build.SWIFT_TAG
 DEPLOYMENT = sdk_build.DEPLOYMENT
 TRIPLE = f"arm64-apple-ios{DEPLOYMENT}"
 LLVM_TAG = "llvmorg-21.1.8"
+LIBXML2_TAG = "v2.9.14"
 
 SWIFT_SPARSE = [
     "/Runtimes", "/stdlib", "/include", "/cmake", "/CMakeLists.txt",
@@ -270,6 +274,43 @@ class Build:
         (lib / "system").mkdir(exist_ok=True)
         shutil.copy(b / "lib/libunwind.1.0.dylib", lib / "system/libunwind.dylib")
 
+    def libxml2(self):
+        step("libxml2")
+        src = self.dir / "libxml2-src"
+        if not (src / "CMakeLists.txt").exists():
+            if src.exists():
+                shutil.rmtree(src)
+            run(["git", "clone", "--quiet", "--depth", "1", "--branch", LIBXML2_TAG,
+                 "https://gitlab.gnome.org/GNOME/libxml2.git", str(src)])
+        b = self.dir / "libxml2"
+        if b.exists():
+            shutil.rmtree(b)
+        b.mkdir(parents=True)
+        run([*self.cmake_common(), str(src),
+             "-DBUILD_SHARED_LIBS=ON",
+             # What iOS's libxml2 leaves out, or cerise doesn't provide.
+             "-DLIBXML2_WITH_ICONV=OFF", "-DLIBXML2_WITH_ICU=OFF",
+             "-DLIBXML2_WITH_LZMA=OFF", "-DLIBXML2_WITH_ZLIB=OFF",
+             "-DLIBXML2_WITH_PYTHON=OFF", "-DLIBXML2_WITH_PROGRAMS=OFF",
+             "-DLIBXML2_WITH_TESTS=OFF",
+             "-DLIBXML2_WITH_FTP=OFF", "-DLIBXML2_WITH_MODULES=OFF",
+             "-DCMAKE_INSTALL_NAME_DIR=/usr/lib", "-DCMAKE_BUILD_WITH_INSTALL_NAME_DIR=ON"],
+            cwd=b)
+        ninja = b / "build.ninja"
+        text = ninja.read_text()
+        # The configure checks find libdl, libdld and libm wrongly when
+        # nothing is linked; on iOS they're all libSystem.
+        text = re.sub(r"^(  LINK_LIBRARIES = ).*$", r"\1", text, flags=re.M)
+        # Apple's install name and versions, which apps link against.
+        text = re.sub(r"(SONAME = libxml2)\.2\.9\.14\.dylib", r"\1.2.dylib", text)
+        text = text.replace("-current_version 2.9.14",
+                            "-current_version 22.0 -compatibility_version 10.0")
+        ninja.write_text(text)
+        run(["ninja", "LibXml2"], cwd=b)
+        lib = self.out / "usr/lib"
+        lib.mkdir(parents=True, exist_ok=True)
+        shutil.copy(b / "libxml2.2.9.14.dylib", lib / "libxml2.2.dylib")
+
     def swift_core(self):
         step("Swift runtime and standard library")
         b = self.dir / "swift-core"
@@ -484,7 +525,7 @@ def main():
                    help=f"a checkout of apple/swift-crypto at {swift_crypto.TAG}")
     p.add_argument("--sdk", help="the iPhoneOS SDK to build against (default: sdk/iPhoneOS.sdk)")
     p.add_argument("--out", help="where to put the system root (default: build/system-root)")
-    p.add_argument("--only", choices=["libcxx", "swift", "overlays", "frameworks"],
+    p.add_argument("--only", choices=["libcxx", "libxml2", "swift", "overlays", "frameworks"],
                    help="build one part (the builtins are always built)")
     args = p.parse_args()
     b = Build(args)
@@ -493,6 +534,8 @@ def main():
     b.compiler_rt()
     if args.only in (None, "libcxx"):
         b.libcxx()
+    if args.only in (None, "libxml2"):
+        b.libxml2()
     if args.only in (None, "swift"):
         sparse_clone("https://github.com/swiftlang/swift.git", SWIFT_TAG, SWIFT_SPARSE,
                      b.swift_src, "Runtimes/Core/CMakeLists.txt")

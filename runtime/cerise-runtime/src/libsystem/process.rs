@@ -313,6 +313,19 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_getegid", |m| ret(m, 501)),
         ("_random", |m| ret(m, random() & 0x7fff_ffff)),
         ("_rand", |m| ret(m, random() & 0x7fff_ffff)),
+        ("_rand_r", |m| {
+            let p = m.x(0) as *mut u32;
+            if p.is_null() {
+                return ret(m, 0);
+            }
+            // SAFETY: the caller's seed, an unsigned int.
+            let v = unsafe {
+                let (next, v) = rand_r_step(p.read_unaligned());
+                p.write_unaligned(next);
+                v
+            };
+            ret(m, v as u64)
+        }),
         ("_srandom", |_| Ok(())),
         ("_srand", |_| Ok(())),
         ("_srandomdev", |_| Ok(())),
@@ -602,4 +615,38 @@ fn strerror_r(m: &mut dyn Machine) -> Result<()> {
         mem::write(buf + c as u64, 0u8);
     }
     ret(m, if c < s.len() { 34 } else { 0 })
+}
+
+/// One step of `rand_r`: the Park–Miller "minimal standard" generator, as
+/// FreeBSD's libc (and so Apple's) computes it with Schrage's method. The
+/// next seed and the value, 0 to 2^31 - 2.
+fn rand_r_step(seed: u32) -> (u32, u32) {
+    let x = (i64::from(seed) % 0x7fff_fffe) + 1;
+    let (hi, lo) = (x / 127_773, x % 127_773);
+    let mut x = 16_807 * lo - 2_836 * hi;
+    if x < 0 {
+        x += 0x7fff_ffff;
+    }
+    let v = (x - 1) as u32;
+    (v, v)
+}
+
+#[cfg(test)]
+mod rand_tests {
+    #[test]
+    fn rand_r_is_the_minimal_standard_generator() {
+        // Seed 0 is x = 1: 16807 - 1 is the first value.
+        assert_eq!(super::rand_r_step(0), (16_806, 16_806));
+        // The sequence from a seed is the same each time.
+        let mut s = 42;
+        let a: Vec<u32> = (0..3)
+            .map(|_| {
+                let (n, v) = super::rand_r_step(s);
+                s = n;
+                v
+            })
+            .collect();
+        assert_eq!(a[0], 16_807 * 43 - 1);
+        assert!(a.iter().all(|&v| v < 0x7fff_ffff));
+    }
 }

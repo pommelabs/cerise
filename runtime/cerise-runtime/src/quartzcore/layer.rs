@@ -432,6 +432,9 @@ fn draw_layer(layer: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: &mu
     if objc::is_kind_of(layer, "CAShapeLayer") {
         draw_shape(layer, rect, alpha, clip, ops);
     }
+    if objc::is_kind_of(layer, "CATextLayer") {
+        crate::uikit::view::text_layer_ops(layer, rect, alpha, clip, ops);
+    }
     let clip = if masks {
         Some(clip.map_or(rect, |c| c.intersection(&rect).unwrap_or_default()))
     } else {
@@ -1123,6 +1126,15 @@ pub(crate) fn setup(nsobject: Class) {
     let text = define_class("CATextLayer", Some(layer), true);
     props::objects(text, &["string", "font", "foregroundColor"]);
     props::doubles(text, &[("fontSize", 36.0)]);
+    props::copies(text, &["alignmentMode", "truncationMode"]);
+    props::scalars(
+        text,
+        &[("wrapped", 0), ("allowsFontSubpixelQuantization", 0)],
+    );
+    objc::add_method(text, "isWrapped", |m| {
+        let v = props::get(m.x(0), "wrapped");
+        ret(m, v)
+    });
     let replicator = define_class("CAReplicatorLayer", Some(layer), true);
     props::scalars(replicator, &[("instanceCount", 1)]);
     props::doubles(replicator, &[("instanceDelay", 0.0)]);

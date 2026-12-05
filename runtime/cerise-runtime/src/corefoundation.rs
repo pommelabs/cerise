@@ -29,6 +29,7 @@ pub(crate) const TYPE_NUMBER: u64 = 22;
 pub(crate) const TYPE_CHARACTER_SET: u64 = 25;
 pub(crate) const TYPE_URL: u64 = 29;
 pub(crate) const TYPE_LOCALE: u64 = 43;
+pub(crate) const TYPE_ERROR: u64 = 44;
 /// Types defined by other frameworks: Core Text and Core Graphics.
 pub(crate) const TYPE_CT_FONT: u64 = 300;
 pub(crate) const TYPE_CT_FONT_DESCRIPTOR: u64 = 301;
@@ -67,6 +68,8 @@ pub(crate) fn type_id(obj: Id) -> u64 {
         TYPE_URL
     } else if kind("NSLocale") {
         TYPE_LOCALE
+    } else if kind("NSError") {
+        TYPE_ERROR
     } else {
         1
     }
@@ -848,7 +851,63 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     f.extend(string_functions());
     f.extend(data_functions());
     f.extend(misc_functions());
+    f.extend(error_functions());
     f
+}
+
+// ---- Errors -------------------------------------------------------------------------
+
+/// CFError is toll-free bridged with NSError: these send NSError's
+/// messages, returning what the `Copy` functions return retained.
+fn error_functions() -> Vec<(&'static str, HostFn)> {
+    fn get(m: &mut dyn Machine, sel: &str) -> Result<Id> {
+        let e = m.x(0);
+        if e == 0 {
+            return Ok(0);
+        }
+        objc::send(m, e, sel, &[])
+    }
+    fn copy(m: &mut dyn Machine, sel: &str) -> Result<()> {
+        let v = get(m, sel)?;
+        ret(m, objc::retain(v))
+    }
+    vec![
+        ("_CFErrorGetTypeID", |m| ret(m, TYPE_ERROR)),
+        ("_CFErrorCreate", |m| {
+            let (domain, code, info) = (m.x(1), m.x(2), m.x(3));
+            let cls = objc::class_named("NSError").unwrap_or(0);
+            let e = objc::send(m, cls, "alloc", &[])?;
+            let e = objc::send(m, e, "initWithDomain:code:userInfo:", &[domain, code, info])?;
+            ret(m, e)
+        }),
+        ("_CFErrorGetDomain", |m| {
+            let v = get(m, "domain")?;
+            ret(m, v)
+        }),
+        ("_CFErrorGetCode", |m| {
+            let v = get(m, "code")?;
+            ret(m, v)
+        }),
+        ("_CFErrorCopyDescription", |m| {
+            copy(m, "localizedDescription")
+        }),
+        ("_CFErrorCopyFailureReason", |m| {
+            copy(m, "localizedFailureReason")
+        }),
+        ("_CFErrorCopyRecoverySuggestion", |m| {
+            copy(m, "localizedRecoverySuggestion")
+        }),
+        ("_CFErrorCopyUserInfo", |m| {
+            let v = get(m, "userInfo")?;
+            let v = if v != 0 {
+                objc::retain(v)
+            } else {
+                let cls = objc::class_named("NSDictionary").unwrap_or(0);
+                objc::send(m, cls, "new", &[])?
+            };
+            ret(m, v)
+        }),
+    ]
 }
 
 pub(crate) fn setup() {
