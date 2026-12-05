@@ -310,3 +310,11 @@ extension Date {
         return self + n
     }
 }
+
+// The current date as a property (iOS 15). Written for cerise from Apple's
+// public documentation (developer.apple.com/documentation/foundation/date/now).
+extension Date {
+    /// The current date and time.
+    @available(iOS 15.0, *)
+    public static var now: Date { Date() }
+}

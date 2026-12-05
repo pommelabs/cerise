@@ -769,6 +769,15 @@ extension UIKit::UIBarButtonItem {
 extension UIKit::UIContextMenuConfiguration {
   @_Concurrency::MainActor @preconcurrency convenience public init(identifier: (any Foundation::NSCopying)? = nil, previewProvider: UIKit::UIContextMenuContentPreviewProvider? = nil, actionProvider: UIKit::UIContextMenuActionProvider? = nil)
 }
+@available(iOS 13.0, *)
+@freestanding(declaration) public macro Preview(_ name: Swift::String? = nil, body: @escaping @_Concurrency::MainActor () -> UIKit::UIViewController) = #externalMacro(module: "BananePreviewMacros", type: "UIKitPreviewMacro")
+@available(iOS 13.0, *)
+@freestanding(declaration) public macro Preview(_ name: Swift::String? = nil, body: @escaping @_Concurrency::MainActor () -> UIKit::UIView) = #externalMacro(module: "BananePreviewMacros", type: "UIKitPreviewMacro")
+@available(iOS 17.0, *)
+extension DeveloperToolsSupport::Preview {
+  public init(_ name: Swift::String? = nil, traits: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits>..., body: @escaping @_Concurrency::MainActor () -> UIKit::UIViewController)
+  public init(_ name: Swift::String? = nil, traits: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits>..., body: @escaping @_Concurrency::MainActor () -> UIKit::UIView)
+}
 @available(iOS 17.0, *)
 extension UIKit::UIColor {
   convenience public init(resource: DeveloperToolsSupport::ColorResource)

@@ -2272,6 +2272,12 @@ extension Foundation::Date {
   @available(iOS 13.0, *)
   public func advanced(by n: Foundation::TimeInterval) -> Foundation::Date
 }
+extension Foundation::Date {
+  @available(iOS 15.0, *)
+  public static var now: Foundation::Date {
+    get
+  }
+}
 public struct DateComponents : Foundation::ReferenceConvertible, Swift::Hashable, Swift::Equatable {
   public typealias ReferenceType = Foundation::NSDateComponents
   public init(calendar: Foundation::Calendar? = nil, timeZone: Foundation::TimeZone? = nil, era: Swift::Int? = nil, year: Swift::Int? = nil, month: Swift::Int? = nil, day: Swift::Int? = nil, hour: Swift::Int? = nil, minute: Swift::Int? = nil, second: Swift::Int? = nil, nanosecond: Swift::Int? = nil, weekday: Swift::Int? = nil, weekdayOrdinal: Swift::Int? = nil, quarter: Swift::Int? = nil, weekOfMonth: Swift::Int? = nil, weekOfYear: Swift::Int? = nil, yearForWeekOfYear: Swift::Int? = nil)

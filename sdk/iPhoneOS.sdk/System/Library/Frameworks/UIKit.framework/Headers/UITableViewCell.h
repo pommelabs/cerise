@@ -46,6 +46,8 @@ typedef NS_ENUM(NSInteger, UITableViewCellDragState) {
     UITableViewCellDragStateLifting,
     UITableViewCellDragStateDragging,
 } API_AVAILABLE(ios(11.0));
+@class UITableViewCell;
+typedef void (^UITableViewCellConfigurationUpdateHandler)(__kindof UITableViewCell *cell, UICellConfigurationState *state) NS_SWIFT_NAME(UITableViewCell.ConfigurationUpdateHandler) API_AVAILABLE(ios(15.0));
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UITableViewCell : UIView <NSCoding, UIGestureRecognizerDelegate>
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(nullable NSString *)reuseIdentifier NS_DESIGNATED_INITIALIZER;
@@ -83,6 +85,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) UICellConfigurationState *configurationState API_AVAILABLE(ios(14.0));
 - (void)setNeedsUpdateConfiguration API_AVAILABLE(ios(14.0));
 - (void)updateConfigurationUsingState:(UICellConfigurationState *)state API_AVAILABLE(ios(14.0));
+@property (nonatomic, copy, nullable) UITableViewCellConfigurationUpdateHandler configurationUpdateHandler API_AVAILABLE(ios(15.0));
+- (UIBackgroundConfiguration *)defaultBackgroundConfiguration API_AVAILABLE(ios(16.0));
 @property (nonatomic, copy, nullable) id<UIContentConfiguration> contentConfiguration API_AVAILABLE(ios(14.0));
 - (UIListContentConfiguration *)defaultContentConfiguration API_AVAILABLE(ios(14.0));
 @property (nonatomic) BOOL automaticallyUpdatesContentConfiguration API_AVAILABLE(ios(14.0));

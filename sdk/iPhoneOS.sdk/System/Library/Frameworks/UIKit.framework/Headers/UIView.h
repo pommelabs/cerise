@@ -213,13 +213,13 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)tintColorDidChange;
 @end
 @interface UIView (UIViewAnimationWithBlocks)
-+ (void)animateWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay options:(UIViewAnimationOptions)options animations:(void (^)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion;
-+ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (^)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion;
-+ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (^)(void))animations;
++ (void)animateWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay options:(UIViewAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
++ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
++ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations;
 + (void)animateWithOptions:(UIViewAnimationOptions)options animations:(void (^)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion API_AVAILABLE(ios(26.0));
-+ (void)animateWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay usingSpringWithDamping:(CGFloat)dampingRatio initialSpringVelocity:(CGFloat)velocity options:(UIViewAnimationOptions)options animations:(void (^)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion;
-+ (void)transitionWithView:(UIView *)view duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options animations:(void (^ _Nullable)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion;
-+ (void)transitionFromView:(UIView *)fromView toView:(UIView *)toView duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options completion:(void (^ _Nullable)(BOOL finished))completion;
++ (void)animateWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay usingSpringWithDamping:(CGFloat)dampingRatio initialSpringVelocity:(CGFloat)velocity options:(UIViewAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
++ (void)transitionWithView:(UIView *)view duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
++ (void)transitionFromView:(UIView *)fromView toView:(UIView *)toView duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
 + (void)performSystemAnimation:(UISystemAnimation)animation onViews:(NSArray<__kindof UIView *> *)views options:(UIViewAnimationOptions)options animations:(void (^ _Nullable)(void))parallelAnimations completion:(void (^ _Nullable)(BOOL finished))completion;
 + (void)performWithoutAnimation:(void (NS_NOESCAPE ^)(void))actionsWithoutAnimation;
 + (void)setAnimationsEnabled:(BOOL)enabled;
@@ -227,7 +227,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (class, nonatomic, readonly) NSTimeInterval inheritedAnimationDuration;
 @end
 @interface UIView (UIViewKeyframeAnimations)
-+ (void)animateKeyframesWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay options:(UIViewKeyframeAnimationOptions)options animations:(void (^)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion;
++ (void)animateKeyframesWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay options:(UIViewKeyframeAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
 + (void)addKeyframeWithRelativeStartTime:(double)frameStartTime relativeDuration:(double)frameDuration animations:(void (^)(void))animations;
 @end
 @interface UIView (UIViewGestureRecognizers)

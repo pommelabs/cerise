@@ -2,7 +2,7 @@
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
 // swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftUIKit -language-mode 5 -O -library-level api -user-module-version 9126.2 -module-name UIKit
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
-import DeveloperToolsSupport
+@_spi(Cerise) import DeveloperToolsSupport
 import Foundation
 import Swift
 import Symbols
@@ -768,6 +768,15 @@ extension UIKit::UIBarButtonItem {
 }
 extension UIKit::UIContextMenuConfiguration {
   @_Concurrency::MainActor @preconcurrency convenience public init(identifier: (any Foundation::NSCopying)? = nil, previewProvider: UIKit::UIContextMenuContentPreviewProvider? = nil, actionProvider: UIKit::UIContextMenuActionProvider? = nil)
+}
+@available(iOS 13.0, *)
+@freestanding(declaration) public macro Preview(_ name: Swift::String? = nil, body: @escaping @_Concurrency::MainActor () -> UIKit::UIViewController) = #externalMacro(module: "BananePreviewMacros", type: "UIKitPreviewMacro")
+@available(iOS 13.0, *)
+@freestanding(declaration) public macro Preview(_ name: Swift::String? = nil, body: @escaping @_Concurrency::MainActor () -> UIKit::UIView) = #externalMacro(module: "BananePreviewMacros", type: "UIKitPreviewMacro")
+@available(iOS 17.0, *)
+extension DeveloperToolsSupport::Preview {
+  public init(_ name: Swift::String? = nil, traits: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits>..., body: @escaping @_Concurrency::MainActor () -> UIKit::UIViewController)
+  public init(_ name: Swift::String? = nil, traits: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits>..., body: @escaping @_Concurrency::MainActor () -> UIKit::UIView)
 }
 @available(iOS 17.0, *)
 extension UIKit::UIColor {

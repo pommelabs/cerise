@@ -62,7 +62,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(15.0))
 + (instancetype)clearGlassButtonConfiguration API_AVAILABLE(ios(26.0));
 + (instancetype)prominentGlassButtonConfiguration API_AVAILABLE(ios(26.0));
 + (instancetype)prominentClearGlassButtonConfiguration API_AVAILABLE(ios(26.0));
-- (instancetype)updatedConfigurationForButton:(UIButton *)button;
+- (instancetype)updatedConfigurationForButton:(UIButton *)button NS_SWIFT_NAME(updated(for:));
 @property (nonatomic, copy) UIBackgroundConfiguration *background;
 @property (nonatomic) UIButtonConfigurationCornerStyle cornerStyle;
 @property (nonatomic) UIButtonConfigurationSize buttonSize;

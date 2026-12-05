@@ -8,6 +8,7 @@
 #import <UIKit/UIGeometry.h>
 NS_ASSUME_NONNULL_BEGIN
 @class UIView, UIBezierPath, UIAccessibilityCustomRotor;
+NS_SWIFT_UI_ACTOR
 @interface NSObject (UIAccessibility)
 @property (nonatomic) BOOL isAccessibilityElement;
 @property (nullable, nonatomic, copy) NSString *accessibilityLabel;
@@ -31,11 +32,13 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 UIKIT_EXTERN CGRect UIAccessibilityConvertFrameToScreenCoordinates(CGRect rect, UIView *view);
 UIKIT_EXTERN UIBezierPath *UIAccessibilityConvertPathToScreenCoordinates(UIBezierPath *path, UIView *view);
+NS_SWIFT_UI_ACTOR
 @interface NSObject (UIAccessibilityFocus)
 - (void)accessibilityElementDidBecomeFocused;
 - (void)accessibilityElementDidLoseFocus;
 - (BOOL)accessibilityElementIsFocused;
 @end
+NS_SWIFT_UI_ACTOR
 @interface NSObject (UIAccessibilityAction)
 - (BOOL)accessibilityActivate;
 - (void)accessibilityIncrement;
@@ -45,6 +48,7 @@ UIKIT_EXTERN UIBezierPath *UIAccessibilityConvertPathToScreenCoordinates(UIBezie
 - (BOOL)accessibilityPerformMagicTap;
 @property (nullable, nonatomic, strong) NSArray<UIAccessibilityCustomAction *> *accessibilityCustomActions;
 @end
+NS_SWIFT_UI_ACTOR
 @interface NSObject (UIAccessibilityContainer)
 - (NSInteger)accessibilityElementCount;
 - (nullable id)accessibilityElementAtIndex:(NSInteger)index;
