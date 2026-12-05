@@ -19,3 +19,4 @@
 #import <Intents/INPlayMediaIntent.h>
 #import <Intents/INAddMediaIntent.h>
 #import <Intents/INSearchForMediaIntent.h>
+#import <Intents/NSUserActivity+IntentsAdditions.h>

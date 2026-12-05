@@ -1,6 +1,7 @@
 /* cerise: StoreKit umbrella. A subset of the Objective-C StoreKit API:
  * product requests, payments and the payment queue, transactions, receipt
- * refresh, the review prompt and the error domain. StoreKit 2 is Swift-only
+ * refresh, the review prompt, ad network attribution and the error
+ * domain. StoreKit 2 is Swift-only
  * and isn't here.
  *
  * Written from Apple's public StoreKit documentation
@@ -16,3 +17,4 @@
 #import <StoreKit/SKPaymentQueue.h>
 #import <StoreKit/SKReceiptRefreshRequest.h>
 #import <StoreKit/SKStoreReviewController.h>
+#import <StoreKit/SKAdNetwork.h>

@@ -11,6 +11,7 @@ API_AVAILABLE(ios(4.0))
 - (instancetype)initWithSessionWithNoConnection:(AVCaptureSession *)session;
 @property (nonatomic, retain, nullable) AVCaptureSession *session;
 - (void)setSessionWithNoConnection:(AVCaptureSession *)session;
+@property (nonatomic, readonly, nullable) AVCaptureConnection *connection API_AVAILABLE(ios(6.0));
 @property (copy) AVLayerVideoGravity videoGravity;
 @property (nonatomic, readonly, getter=isPreviewing) BOOL previewing API_AVAILABLE(ios(13.0));
 - (CGPoint)captureDevicePointOfInterestForPoint:(CGPoint)pointInLayer;

@@ -1037,6 +1037,9 @@ extension SwiftUI::TextField where Label == SwiftUI::Text {
   @available(iOS 16.0, *)
   @_disfavoredOverload @_Concurrency::MainActor @preconcurrency public init<S>(_ title: S, text: SwiftUICore::Binding<Swift::String>, axis: SwiftUI::Axis) where S : Swift::StringProtocol
   @_Concurrency::MainActor @preconcurrency public init(_ titleKey: SwiftUI::LocalizedStringKey, text: SwiftUICore::Binding<Swift::String>, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void, onCommit: @escaping () -> Swift::Void = {})
+  @_disfavoredOverload @_Concurrency::MainActor @preconcurrency public init<S>(_ title: S, text: SwiftUICore::Binding<Swift::String>, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void, onCommit: @escaping () -> Swift::Void = {}) where S : Swift::StringProtocol
+  @_disfavoredOverload @_Concurrency::MainActor @preconcurrency public init<S>(_ title: S, text: SwiftUICore::Binding<Swift::String>, onCommit: @escaping () -> Swift::Void) where S : Swift::StringProtocol
+  @_Concurrency::MainActor @preconcurrency public init(_ titleKey: SwiftUI::LocalizedStringKey, text: SwiftUICore::Binding<Swift::String>, onCommit: @escaping () -> Swift::Void)
 }
 @available(iOS 15.0, *)
 extension SwiftUI::TextField {
@@ -1524,6 +1527,21 @@ extension SwiftUICore::View {
   
   @_Concurrency::MainActor @preconcurrency public func disabled(_ disabled: Swift::Bool) -> some SwiftUICore::View
   
+}
+@available(iOS, introduced: 13.0, deprecated: 100000.0, message: "Use EnvironmentValues.isPresented or EnvironmentValues.dismiss")
+public struct PresentationMode {
+  public var isPresented: Swift::Bool {
+    get
+  }
+  public mutating func dismiss()
+}
+@available(iOS 13.0, *)
+extension SwiftUI::EnvironmentValues {
+  @available(iOS, introduced: 13.0, deprecated: 100000.0, message: "Use EnvironmentValues.isPresented or EnvironmentValues.dismiss")
+  public var presentationMode: SwiftUICore::Binding<SwiftUI::PresentationMode> {
+    get
+    set
+  }
 }
 @available(iOS 26.0, *)
 public struct Glass : Swift::Equatable, Swift::Sendable {
@@ -3741,6 +3759,8 @@ extension DeveloperToolsSupport::Preview {
 }
 @available(iOS 13.0, *)
 @freestanding(declaration) public macro Preview(_ name: Swift::String? = nil, @SwiftUICore::ViewBuilder body: @escaping @_Concurrency::MainActor () -> any SwiftUICore::View) = #externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")
+@available(iOS 17.0, *)
+@freestanding(declaration) public macro Preview(_ name: Swift::String? = nil, traits: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits>, _ additionalTraits: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits>..., @SwiftUICore::ViewBuilder body: @escaping @_Concurrency::MainActor () -> any SwiftUICore::View) = #externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")
 @available(iOS 13.0, *)
 @attached(accessor) @attached(peer, names: prefixed(__Key_)) public macro Entry() = #externalMacro(module: "BananePreviewMacros", type: "EntryMacro")
 @available(iOS 13.0, *)
@@ -4223,10 +4243,10 @@ extension SwiftUICore::View {
   @_Concurrency::MainActor @preconcurrency public func onReceive<P>(_ publisher: P, perform action: @escaping (P.Output) -> Swift::Void) -> some SwiftUICore::View where P : Combine::Publisher, P.Failure == Swift::Never
   
   @available(iOS 15.0, *)
-  @_Concurrency::MainActor @preconcurrency public func task(priority: _Concurrency::TaskPriority = .userInitiated, _ action: @escaping @Sendable () async -> Swift::Void) -> some SwiftUICore::View
+  @_Concurrency::MainActor @preconcurrency public func task(priority: _Concurrency::TaskPriority = .userInitiated, _ action: @escaping @isolated(any) @Sendable () async -> Swift::Void) -> some SwiftUICore::View
   
   @available(iOS 15.0, *)
-  @_Concurrency::MainActor @preconcurrency public func task<T>(id value: T, priority: _Concurrency::TaskPriority = .userInitiated, _ action: @escaping @Sendable () async -> Swift::Void) -> some SwiftUICore::View where T : Swift::Equatable
+  @_Concurrency::MainActor @preconcurrency public func task<T>(id value: T, priority: _Concurrency::TaskPriority = .userInitiated, _ action: @escaping @isolated(any) @Sendable () async -> Swift::Void) -> some SwiftUICore::View where T : Swift::Equatable
   
   @_Concurrency::MainActor @preconcurrency public func mask<Mask>(_ mask: Mask) -> some SwiftUICore::View where Mask : SwiftUICore::View
   

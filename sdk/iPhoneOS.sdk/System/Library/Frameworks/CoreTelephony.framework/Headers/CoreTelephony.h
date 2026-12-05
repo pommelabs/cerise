@@ -3,3 +3,4 @@
 #import <CoreTelephony/CoreTelephonyDefines.h>
 #import <CoreTelephony/CTCarrier.h>
 #import <CoreTelephony/CTTelephonyNetworkInfo.h>
+#import <CoreTelephony/CTCellularData.h>

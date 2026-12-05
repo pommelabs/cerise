@@ -374,6 +374,22 @@ extension TextField where Label == Text {
               onEditingChanged: @escaping (Bool) -> Void, onCommit: @escaping () -> Void = {}) {
     self.init(titleKey, text: text)
   }
+
+  @_disfavoredOverload
+  public init<S: StringProtocol>(_ title: S, text: Binding<String>,
+                                 onEditingChanged: @escaping (Bool) -> Void,
+                                 onCommit: @escaping () -> Void = {}) {
+    self.init(title, text: text)
+  }
+
+  @_disfavoredOverload
+  public init<S: StringProtocol>(_ title: S, text: Binding<String>, onCommit: @escaping () -> Void) {
+    self.init(title, text: text)
+  }
+
+  public init(_ titleKey: LocalizedStringKey, text: Binding<String>, onCommit: @escaping () -> Void) {
+    self.init(titleKey, text: text)
+  }
 }
 
 @available(iOS 15.0, *)

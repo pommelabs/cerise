@@ -287,3 +287,34 @@ extension View {
     transformEnvironment(\.isEnabled) { $0 = $0 && !disabled }
   }
 }
+
+/// Whether a view is presented, and a way to dismiss it. Superseded by
+/// `dismiss` and `isPresented` in iOS 15, but still in use.
+@available(iOS, introduced: 13.0, deprecated: 100000.0, message: "Use EnvironmentValues.isPresented or EnvironmentValues.dismiss")
+public struct PresentationMode {
+  /// Whether the view is currently presented.
+  public var isPresented: Bool { _dismiss != nil }
+
+  internal var _dismiss: (() -> Void)?
+
+  internal init(_dismiss: (() -> Void)? = nil) { self._dismiss = _dismiss }
+
+  /// Dismisses the view if it is presented. (cerise: presenters don't set a
+  /// dismiss action yet, so this does nothing.)
+  public mutating func dismiss() { _dismiss?() }
+}
+
+@available(iOS, introduced: 13.0, deprecated: 100000.0, message: "Use EnvironmentValues.isPresented or EnvironmentValues.dismiss")
+private enum _PresentationModeKey: EnvironmentKey {
+  static var defaultValue: Binding<PresentationMode> { .constant(PresentationMode()) }
+}
+
+@available(iOS 13.0, *)
+extension EnvironmentValues {
+  /// A binding to the current presentation mode of the view.
+  @available(iOS, introduced: 13.0, deprecated: 100000.0, message: "Use EnvironmentValues.isPresented or EnvironmentValues.dismiss")
+  public var presentationMode: Binding<PresentationMode> {
+    get { self[_PresentationModeKey.self] }
+    set { self[_PresentationModeKey.self] = newValue }
+  }
+}

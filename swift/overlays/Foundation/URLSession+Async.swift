@@ -47,11 +47,17 @@ extension URLSession {
   }
 
   /// Downloads the contents of a URL based on the specified URL request.
+  // Disfavoured so that an app's own data(from:) on URLSession, which
+  // Apple's SDK lets shadow this one, isn't ambiguous with it.
+  @_disfavoredOverload
   public func data(for request: URLRequest) async throws -> (Data, URLResponse) {
     try await _run(nil) { dataTask(with: request, completionHandler: $0) }
   }
 
   /// Retrieves the contents of a URL.
+  // Disfavoured so that an app's own data(from:) on URLSession, which
+  // Apple's SDK lets shadow this one, isn't ambiguous with it.
+  @_disfavoredOverload
   public func data(from url: URL) async throws -> (Data, URLResponse) {
     try await _run(nil) { dataTask(with: url, completionHandler: $0) }
   }

@@ -194,6 +194,6 @@ typedef NS_ERROR_ENUM(UIApplicationCategoryDefaultErrorDomain, UIApplicationCate
 UIKIT_EXTERN NSString *const UIApplicationCategoryDefaultStatusLastProvidedDateErrorKey NS_SWIFT_NAME(UIApplication.CategoryDefaultError.statusLastProvidedDateErrorKey) API_AVAILABLE(ios(18.2));
 UIKIT_EXTERN NSString *const UIApplicationCategoryDefaultRetryAvailabilityDateErrorKey NS_SWIFT_NAME(UIApplication.CategoryDefaultError.retryAvailableDateErrorKey) API_AVAILABLE(ios(18.2));
 @interface UIApplication (DefaultApplication)
-- (BOOL)isDefaultApplicationForCategory:(UIApplicationCategory)category error:(NSError **)error NS_SWIFT_NAME(isDefault(_:)) API_AVAILABLE(ios(18.2));
+- (BOOL)isDefaultApplicationForCategory:(UIApplicationCategory)category error:(NSError **)error NS_SWIFT_NAME(isDefault(_:)) __attribute__((swift_error(nonnull_error))) API_AVAILABLE(ios(18.2));
 @end
 NS_ASSUME_NONNULL_END

@@ -16,34 +16,34 @@ typedef NS_ENUM(NSInteger, AVCaptureDevicePosition) {
     AVCaptureDevicePositionUnspecified = 0,
     AVCaptureDevicePositionBack = 1,
     AVCaptureDevicePositionFront = 2,
-} API_AVAILABLE(ios(4.0));
+} NS_SWIFT_NAME(AVCaptureDevice.Position) API_AVAILABLE(ios(4.0));
 
 typedef NS_ENUM(NSInteger, AVCaptureFocusMode) {
     AVCaptureFocusModeLocked = 0,
     AVCaptureFocusModeAutoFocus = 1,
     AVCaptureFocusModeContinuousAutoFocus = 2,
-} API_AVAILABLE(ios(4.0));
+} NS_SWIFT_NAME(AVCaptureDevice.FocusMode) API_AVAILABLE(ios(4.0));
 
 typedef NS_ENUM(NSInteger, AVCaptureExposureMode) {
     AVCaptureExposureModeLocked = 0,
     AVCaptureExposureModeAutoExpose = 1,
     AVCaptureExposureModeContinuousAutoExposure = 2,
     AVCaptureExposureModeCustom API_AVAILABLE(ios(8.0)) = 3,
-} API_AVAILABLE(ios(4.0));
+} NS_SWIFT_NAME(AVCaptureDevice.ExposureMode) API_AVAILABLE(ios(4.0));
 
 typedef NS_ENUM(NSInteger, AVCaptureWhiteBalanceMode) {
     AVCaptureWhiteBalanceModeLocked = 0,
     AVCaptureWhiteBalanceModeAutoWhiteBalance = 1,
     AVCaptureWhiteBalanceModeContinuousAutoWhiteBalance = 2,
-} API_AVAILABLE(ios(4.0));
+} NS_SWIFT_NAME(AVCaptureDevice.WhiteBalanceMode) API_AVAILABLE(ios(4.0));
 
 typedef NS_ENUM(NSInteger, AVCaptureTorchMode) {
     AVCaptureTorchModeOff = 0,
     AVCaptureTorchModeOn = 1,
     AVCaptureTorchModeAuto = 2,
-} API_AVAILABLE(ios(4.0));
+} NS_SWIFT_NAME(AVCaptureDevice.TorchMode) API_AVAILABLE(ios(4.0));
 
-typedef NSString *AVCaptureDeviceType NS_TYPED_ENUM API_AVAILABLE(ios(10.0));
+typedef NSString *AVCaptureDeviceType NS_TYPED_ENUM NS_SWIFT_NAME(AVCaptureDevice.DeviceType) API_AVAILABLE(ios(10.0));
 FOUNDATION_EXPORT AVCaptureDeviceType const AVCaptureDeviceTypeBuiltInMicrophone API_AVAILABLE(ios(10.0));
 FOUNDATION_EXPORT AVCaptureDeviceType const AVCaptureDeviceTypeBuiltInWideAngleCamera API_AVAILABLE(ios(10.0));
 FOUNDATION_EXPORT AVCaptureDeviceType const AVCaptureDeviceTypeBuiltInTelephotoCamera API_AVAILABLE(ios(10.0));
@@ -54,26 +54,26 @@ FOUNDATION_EXPORT AVCaptureDeviceType const AVCaptureDeviceTypeBuiltInTripleCame
 FOUNDATION_EXPORT AVCaptureDeviceType const AVCaptureDeviceTypeBuiltInTrueDepthCamera API_AVAILABLE(ios(11.1));
 FOUNDATION_EXPORT AVCaptureDeviceType const AVCaptureDeviceTypeBuiltInLiDARDepthCamera API_AVAILABLE(ios(15.4));
 
-FOUNDATION_EXPORT NSNotificationName const AVCaptureDeviceWasConnectedNotification API_AVAILABLE(ios(4.0));
-FOUNDATION_EXPORT NSNotificationName const AVCaptureDeviceWasDisconnectedNotification API_AVAILABLE(ios(4.0));
-FOUNDATION_EXPORT NSNotificationName const AVCaptureDeviceSubjectAreaDidChangeNotification API_AVAILABLE(ios(5.0));
+FOUNDATION_EXPORT NSNotificationName const AVCaptureDeviceWasConnectedNotification NS_SWIFT_NAME(AVCaptureDevice.wasConnectedNotification) API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSNotificationName const AVCaptureDeviceWasDisconnectedNotification NS_SWIFT_NAME(AVCaptureDevice.wasDisconnectedNotification) API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSNotificationName const AVCaptureDeviceSubjectAreaDidChangeNotification NS_SWIFT_NAME(AVCaptureDevice.subjectAreaDidChangeNotification) API_AVAILABLE(ios(5.0));
 
 API_AVAILABLE(ios(4.0))
 @interface AVCaptureDevice : NSObject
 + (instancetype)new NS_UNAVAILABLE;
 - (instancetype)init NS_UNAVAILABLE;
-+ (nullable AVCaptureDevice *)defaultDeviceWithMediaType:(AVMediaType)mediaType;
-+ (nullable AVCaptureDevice *)defaultDeviceWithDeviceType:(AVCaptureDeviceType)deviceType mediaType:(nullable AVMediaType)mediaType position:(AVCaptureDevicePosition)position API_AVAILABLE(ios(10.0));
-+ (nullable AVCaptureDevice *)deviceWithUniqueID:(NSString *)deviceUniqueID;
-+ (AVAuthorizationStatus)authorizationStatusForMediaType:(AVMediaType)mediaType API_AVAILABLE(ios(7.0));
-+ (void)requestAccessForMediaType:(AVMediaType)mediaType completionHandler:(void (^)(BOOL granted))handler API_AVAILABLE(ios(7.0));
++ (nullable AVCaptureDevice *)defaultDeviceWithMediaType:(AVMediaType)mediaType NS_SWIFT_NAME(default(for:));
++ (nullable AVCaptureDevice *)defaultDeviceWithDeviceType:(AVCaptureDeviceType)deviceType mediaType:(nullable AVMediaType)mediaType position:(AVCaptureDevicePosition)position NS_SWIFT_NAME(default(_:for:position:)) API_AVAILABLE(ios(10.0));
++ (nullable AVCaptureDevice *)deviceWithUniqueID:(NSString *)deviceUniqueID NS_SWIFT_NAME(init(uniqueID:));
++ (AVAuthorizationStatus)authorizationStatusForMediaType:(AVMediaType)mediaType NS_SWIFT_NAME(authorizationStatus(for:)) API_AVAILABLE(ios(7.0));
++ (void)requestAccessForMediaType:(AVMediaType)mediaType completionHandler:(void (^)(BOOL granted))handler NS_SWIFT_NAME(requestAccess(for:completionHandler:)) API_AVAILABLE(ios(7.0));
 @property (nonatomic, readonly) NSString *uniqueID;
 @property (nonatomic, readonly) NSString *modelID;
 @property (nonatomic, readonly) NSString *localizedName;
 @property (nonatomic, readonly) AVCaptureDeviceType deviceType API_AVAILABLE(ios(10.0));
 @property (nonatomic, readonly) AVCaptureDevicePosition position;
 @property (nonatomic, readonly, getter=isConnected) BOOL connected;
-- (BOOL)hasMediaType:(AVMediaType)mediaType;
+- (BOOL)hasMediaType:(AVMediaType)mediaType NS_SWIFT_NAME(hasMediaType(_:));
 - (BOOL)lockForConfiguration:(NSError *_Nullable *_Nullable)outError;
 - (void)unlockForConfiguration;
 - (BOOL)isFocusModeSupported:(AVCaptureFocusMode)focusMode;

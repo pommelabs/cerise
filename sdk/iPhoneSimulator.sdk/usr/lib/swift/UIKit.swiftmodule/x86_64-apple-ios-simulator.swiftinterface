@@ -372,6 +372,20 @@ public struct NSDiffableDataSourceSectionSnapshot<ItemIdentifierType> : Swift::S
   public func snapshot(of parent: ItemIdentifierType, includingParent: Swift::Bool = false) -> UIKit::NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>
   public func visualDescription() -> Swift::String
 }
+@available(iOS 14.0, *)
+public struct NSDiffableDataSourceTransaction<SectionIdentifierType, ItemIdentifierType> where SectionIdentifierType : Swift::Hashable, SectionIdentifierType : Swift::Sendable, ItemIdentifierType : Swift::Hashable, ItemIdentifierType : Swift::Sendable {
+  public let initialSnapshot: UIKit::NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>
+  public let finalSnapshot: UIKit::NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>
+  public let difference: Swift::CollectionDifference<ItemIdentifierType>
+  public let sectionTransactions: [UIKit::NSDiffableDataSourceSectionTransaction<SectionIdentifierType, ItemIdentifierType>]
+}
+@available(iOS 14.0, *)
+public struct NSDiffableDataSourceSectionTransaction<SectionIdentifierType, ItemIdentifierType> where SectionIdentifierType : Swift::Hashable, SectionIdentifierType : Swift::Sendable, ItemIdentifierType : Swift::Hashable, ItemIdentifierType : Swift::Sendable {
+  public let sectionIdentifier: SectionIdentifierType
+  public let initialSnapshot: UIKit::NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>
+  public let finalSnapshot: UIKit::NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>
+  public let difference: Swift::CollectionDifference<ItemIdentifierType>
+}
 @available(iOS 13.0, *)
 @_Concurrency::MainActor @preconcurrency open class UICollectionViewDiffableDataSource<SectionIdentifierType, ItemIdentifierType> : ObjectiveC::NSObject, UIKit::UICollectionViewDataSource where SectionIdentifierType : Swift::Hashable, SectionIdentifierType : Swift::Sendable, ItemIdentifierType : Swift::Hashable, ItemIdentifierType : Swift::Sendable {
   public typealias CellProvider = (UIKit::UICollectionView, Foundation::IndexPath, ItemIdentifierType) -> UIKit::UICollectionViewCell?
@@ -404,6 +418,15 @@ public struct NSDiffableDataSourceSectionSnapshot<ItemIdentifierType> : Swift::S
   @_Concurrency::MainActor @preconcurrency @objc open func collectionView(_ collectionView: UIKit::UICollectionView, viewForSupplementaryElementOfKind kind: Swift::String, at indexPath: Foundation::IndexPath) -> UIKit::UICollectionReusableView
   @_Concurrency::MainActor @preconcurrency @objc open func collectionView(_ collectionView: UIKit::UICollectionView, canMoveItemAt indexPath: Foundation::IndexPath) -> Swift::Bool
   @_Concurrency::MainActor @preconcurrency @objc open func collectionView(_ collectionView: UIKit::UICollectionView, moveItemAt sourceIndexPath: Foundation::IndexPath, to destinationIndexPath: Foundation::IndexPath)
+  @available(iOS 14.0, *)
+  @_Concurrency::MainActor @preconcurrency public var reorderingHandlers: UIKit::UICollectionViewDiffableDataSource<SectionIdentifierType, ItemIdentifierType>.UIKit::ReorderingHandlers
+  @available(iOS 14.0, *)
+  public struct ReorderingHandlers {
+    public var canReorderItem: ((ItemIdentifierType) -> Swift::Bool)?
+    public var willReorder: ((UIKit::NSDiffableDataSourceTransaction<SectionIdentifierType, ItemIdentifierType>) -> Swift::Void)?
+    public var didReorder: ((UIKit::NSDiffableDataSourceTransaction<SectionIdentifierType, ItemIdentifierType>) -> Swift::Void)?
+    public init()
+  }
   @objc deinit
 }
 @available(iOS 13.0, *)
@@ -521,6 +544,7 @@ extension UIKit::UIButton.UIKit::Configuration {
     get { __activityIndicatorColorTransformer.map { .init(_block: $0) } }
     set { __activityIndicatorColorTransformer = newValue?._block }
   }
+  @available(iOS 16.0, *)
   @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public var indicatorColorTransformer: UIKit::UIConfigurationColorTransformer? {
     get { __indicatorColorTransformer.map { .init(_block: $0) } }
     set { __indicatorColorTransformer = newValue?._block }
@@ -595,6 +619,7 @@ extension UIKit::UILayoutPriority {
   }
 }
 extension UIKit::UIButton {
+  @available(iOS 15.0, *)
   @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(configuration: UIKit::UIButton.UIKit::Configuration) {
     self.init(configuration: configuration, primaryAction: nil)
   }

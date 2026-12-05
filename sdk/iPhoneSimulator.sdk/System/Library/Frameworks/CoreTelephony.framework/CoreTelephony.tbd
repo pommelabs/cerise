@@ -14,5 +14,5 @@ exports:
                        _CTRadioAccessTechnologyNRNSA, _CTRadioAccessTechnologyWCDMA,
                        _CTRadioAccessTechnologyeHRPD,
                        _CTServiceRadioAccessTechnologyDidChangeNotification ]
-    objc-classes:    [ CTCarrier, CTTelephonyNetworkInfo ]
+    objc-classes:    [ CTCarrier, CTCellularData, CTTelephonyNetworkInfo ]
 ...

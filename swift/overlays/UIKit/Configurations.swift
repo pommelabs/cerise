@@ -147,6 +147,7 @@ extension UIButton.Configuration {
     set { __activityIndicatorColorTransformer = newValue?._block }
   }
 
+  @available(iOS 16.0, *)
   @_alwaysEmitIntoClient
   public var indicatorColorTransformer: UIConfigurationColorTransformer? {
     get { __indicatorColorTransformer.map { .init(_block: $0) } }

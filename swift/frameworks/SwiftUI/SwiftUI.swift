@@ -1112,6 +1112,15 @@ public macro Preview(
   _ name: String? = nil, @ViewBuilder body: @escaping @MainActor () -> any View
 ) = #externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")
 
+/// A preview with traits, such as `.sizeThatFitsLayout` or `.landscapeLeft`.
+@available(iOS 17.0, *)
+@freestanding(declaration)
+public macro Preview(
+  _ name: String? = nil, traits: PreviewTrait<Preview.ViewTraits>,
+  _ additionalTraits: PreviewTrait<Preview.ViewTraits>...,
+  @ViewBuilder body: @escaping @MainActor () -> any View
+) = #externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")
+
 /// Makes a property in an extension of `EnvironmentValues` (or
 /// `Transaction`, `ContainerValues`, `FocusedValues`) an entry with a key of
 /// its own, with the property's initial value as the default.

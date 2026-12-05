@@ -32,14 +32,23 @@ exports:
                        _AVMediaTypeAudio, _AVMediaTypeClosedCaption, _AVMediaTypeDepthData,
                        _AVMediaTypeMetadata, _AVMediaTypeMuxed, _AVMediaTypeSubtitle,
                        _AVMediaTypeText, _AVMediaTypeTimecode, _AVMediaTypeVideo,
+                       _AVMetadataObjectTypeAztecCode, _AVMetadataObjectTypeCode128Code,
+                       _AVMetadataObjectTypeCode39Code, _AVMetadataObjectTypeCode39Mod43Code,
+                       _AVMetadataObjectTypeCode93Code, _AVMetadataObjectTypeDataMatrixCode,
+                       _AVMetadataObjectTypeEAN13Code, _AVMetadataObjectTypeEAN8Code,
+                       _AVMetadataObjectTypeFace, _AVMetadataObjectTypeITF14Code,
+                       _AVMetadataObjectTypeInterleaved2of5Code, _AVMetadataObjectTypePDF417Code,
+                       _AVMetadataObjectTypeQRCode, _AVMetadataObjectTypeUPCECode,
                        _AVPlayerItemDidPlayToEndTimeNotification,
                        _AVPlayerItemFailedToPlayToEndTimeErrorKey,
                        _AVPlayerItemFailedToPlayToEndTimeNotification,
                        _AVPlayerItemPlaybackStalledNotification,
                        _AVPlayerItemTimeJumpedNotification,
                        _AVURLAssetPreferPreciseDurationAndTimingKey ]
-    objc-classes:    [ AVAsset, AVAssetImageGenerator, AVAudioMix, AVCaptureDevice,
-                       AVCaptureDeviceDiscoverySession, AVCaptureInput, AVCaptureOutput,
-                       AVCaptureSession, AVCaptureVideoPreviewLayer, AVMutableAudioMix, AVPlayer,
-                       AVPlayerItem, AVPlayerLayer, AVQueuePlayer, AVURLAsset ]
+    objc-classes:    [ AVAsset, AVAssetImageGenerator, AVAudioMix, AVCaptureConnection,
+                       AVCaptureDevice, AVCaptureDeviceDiscoverySession, AVCaptureDeviceInput,
+                       AVCaptureInput, AVCaptureMetadataOutput, AVCaptureOutput, AVCaptureSession,
+                       AVCaptureVideoPreviewLayer, AVMetadataMachineReadableCodeObject,
+                       AVMetadataObject, AVMutableAudioMix, AVPlayer, AVPlayerItem, AVPlayerLayer,
+                       AVQueuePlayer, AVURLAsset ]
 ...

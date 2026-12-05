@@ -108,7 +108,14 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
   overlays its UIKit code expects: notification names, key commands and
   menu identifiers, reserved regions and vertical bars, table view drag and
   drop, number and date format styles, and UserNotifications and ImageIO
-  arriving with UIKit as they do on Apple's SDK
+  arriving with UIKit as they do on Apple's SDK; then camera capture and
+  QR code metadata in AVFoundation, Wallet passes, SKAdNetwork, cellular
+  data restrictions, Spotlight people, photo creation requests, preview
+  traits, `presentationMode` and diffable reordering
+
+Headers record when each API arrived on iOS (`API_AVAILABLE(ios(...))`
+becomes a clang availability attribute), so an app's `@available` overrides
+and `#available` checks behave as they do against Apple's SDK.
 
 The surface grows as apps in `pommelabs/conformance` hit gaps.
 

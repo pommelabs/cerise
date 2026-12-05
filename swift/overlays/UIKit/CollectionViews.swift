@@ -605,6 +605,26 @@ public struct NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>: Sendable 
 
 // MARK: - Data sources
 
+/// A reorder the person made in a diffable data source.
+@available(iOS 14.0, *)
+public struct NSDiffableDataSourceTransaction<SectionIdentifierType, ItemIdentifierType>
+where SectionIdentifierType: Hashable & Sendable, ItemIdentifierType: Hashable & Sendable {
+    public let initialSnapshot: NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>
+    public let finalSnapshot: NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>
+    public let difference: CollectionDifference<ItemIdentifierType>
+    public let sectionTransactions: [NSDiffableDataSourceSectionTransaction<SectionIdentifierType, ItemIdentifierType>]
+}
+
+/// The part of a reorder in one section.
+@available(iOS 14.0, *)
+public struct NSDiffableDataSourceSectionTransaction<SectionIdentifierType, ItemIdentifierType>
+where SectionIdentifierType: Hashable & Sendable, ItemIdentifierType: Hashable & Sendable {
+    public let sectionIdentifier: SectionIdentifierType
+    public let initialSnapshot: NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>
+    public let finalSnapshot: NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>
+    public let difference: CollectionDifference<ItemIdentifierType>
+}
+
 @available(iOS 13.0, *)
 @MainActor
 @preconcurrency
@@ -730,10 +750,58 @@ where SectionIdentifierType: Hashable & Sendable, ItemIdentifierType: Hashable &
     }
 
     @objc open func collectionView(_ collectionView: UICollectionView, canMoveItemAt indexPath: IndexPath) -> Bool {
-        false
+        guard let canReorder = reorderingHandlers.canReorderItem, let item = itemIdentifier(for: indexPath) else {
+            return false
+        }
+        return canReorder(item)
     }
 
-    @objc open func collectionView(_ collectionView: UICollectionView, moveItemAt sourceIndexPath: IndexPath, to destinationIndexPath: IndexPath) {}
+    @objc open func collectionView(_ collectionView: UICollectionView, moveItemAt sourceIndexPath: IndexPath, to destinationIndexPath: IndexPath) {
+        guard let item = itemIdentifier(for: sourceIndexPath),
+              let destinationSection = sectionIdentifier(at: destinationIndexPath.section) else { return }
+        let initial = current
+        var final = current
+        final.deleteItems([item])
+        let others = final.itemIdentifiers(inSection: destinationSection)
+        if destinationIndexPath.item < others.count {
+            final.insertItems([item], beforeItem: others[destinationIndexPath.item])
+        } else {
+            final.appendItems([item], toSection: destinationSection)
+        }
+        let transaction = NSDiffableDataSourceTransaction(
+            initialSnapshot: initial, finalSnapshot: final,
+            difference: final.itemIdentifiers.difference(from: initial.itemIdentifiers),
+            sectionTransactions: final.sectionIdentifiers.map { section in
+                let before = initial.indexOfSection(section) == nil ? [] : initial.itemIdentifiers(inSection: section)
+                let after = final.itemIdentifiers(inSection: section)
+                var initialSection = NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>()
+                initialSection.append(before)
+                var finalSection = NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>()
+                finalSection.append(after)
+                return NSDiffableDataSourceSectionTransaction(
+                    sectionIdentifier: section, initialSnapshot: initialSection, finalSnapshot: finalSection,
+                    difference: after.difference(from: before))
+            })
+        reorderingHandlers.willReorder?(transaction)
+        current = final
+        reorderingHandlers.didReorder?(transaction)
+    }
+
+    /// What the data source does when the person drags items to reorder them.
+    @available(iOS 14.0, *)
+    public var reorderingHandlers = ReorderingHandlers()
+
+    /// Closures that allow and follow reordering.
+    @available(iOS 14.0, *)
+    public struct ReorderingHandlers {
+        /// Whether the person may move an item.
+        public var canReorderItem: ((ItemIdentifierType) -> Bool)?
+        /// Called before the data source applies a reorder.
+        public var willReorder: ((NSDiffableDataSourceTransaction<SectionIdentifierType, ItemIdentifierType>) -> Void)?
+        /// Called after the data source applies a reorder.
+        public var didReorder: ((NSDiffableDataSourceTransaction<SectionIdentifierType, ItemIdentifierType>) -> Void)?
+        public init() {}
+    }
 
     private func sectionIdentifier(at index: Int) -> SectionIdentifierType? {
         let sections = current.sectionIdentifiers

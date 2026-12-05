@@ -221,6 +221,10 @@ extension Foundation::AttributedString {
 }
 extension Foundation::NSAttributedString {
   convenience public init(_ attrStr: Foundation::AttributedString)
+  @available(iOS 15.0, *)
+  convenience public init(markdown: Swift::String, options: Foundation::AttributedString.Foundation::MarkdownParsingOptions = .init(), baseURL: Foundation::URL? = nil) throws
+  @available(iOS 15.0, *)
+  convenience public init(markdown: Foundation::Data, options: Foundation::AttributedString.Foundation::MarkdownParsingOptions = .init(), baseURL: Foundation::URL? = nil) throws
 }
 @usableFromInline
 internal func _cerisePlaceholder(_ function: Swift::StaticString = #function) -> Swift::Never
@@ -7653,8 +7657,8 @@ extension Foundation::NSURLRequest : Swift::_HasCustomAnyHashableRepresentation 
 extension Foundation::URLSession {
   public func data(for request: Foundation::URLRequest, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
   public func data(from url: Foundation::URL, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::Data, Foundation::URLResponse)
-  public func data(for request: Foundation::URLRequest) async throws -> (Foundation::Data, Foundation::URLResponse)
-  public func data(from url: Foundation::URL) async throws -> (Foundation::Data, Foundation::URLResponse)
+  @_disfavoredOverload public func data(for request: Foundation::URLRequest) async throws -> (Foundation::Data, Foundation::URLResponse)
+  @_disfavoredOverload public func data(from url: Foundation::URL) async throws -> (Foundation::Data, Foundation::URLResponse)
   public func bytes(for request: Foundation::URLRequest, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::URLSession.Foundation::AsyncBytes, Foundation::URLResponse)
   public func bytes(from url: Foundation::URL, delegate: (any Foundation::URLSessionTaskDelegate)? = nil) async throws -> (Foundation::URLSession.Foundation::AsyncBytes, Foundation::URLResponse)
   public struct AsyncBytes : _Concurrency::AsyncSequence, Swift::Sendable {

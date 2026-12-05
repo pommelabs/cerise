@@ -438,14 +438,14 @@ extension View {
   /// Runs `action` when the view appears.
   @available(iOS 15.0, *)
   public func task(priority: TaskPriority = .userInitiated,
-                   _ action: @escaping @Sendable () async -> Void) -> some View {
+                   _ action: @escaping @isolated(any) @Sendable () async -> Void) -> some View {
     onAppear { Task(priority: priority) { await action() } }
   }
 
   /// Runs `action` when the view appears and whenever `id` changes.
   @available(iOS 15.0, *)
   public func task<T: Equatable>(id value: T, priority: TaskPriority = .userInitiated,
-                                 _ action: @escaping @Sendable () async -> Void) -> some View {
+                                 _ action: @escaping @isolated(any) @Sendable () async -> Void) -> some View {
     onAppear { Task(priority: priority) { await action() } }
   }
 

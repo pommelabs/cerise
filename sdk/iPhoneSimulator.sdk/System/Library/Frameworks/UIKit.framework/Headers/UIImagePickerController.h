@@ -73,6 +73,7 @@ UIKIT_EXTERN API_AVAILABLE(ios(2.0))
 - (void)stopVideoCapture;
 @end
 
+NS_SWIFT_UI_ACTOR
 @protocol UIImagePickerControllerDelegate <NSObject>
 @optional
 - (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary<UIImagePickerControllerInfoKey, id> *)info;

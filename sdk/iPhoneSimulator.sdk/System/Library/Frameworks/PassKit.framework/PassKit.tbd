@@ -11,7 +11,8 @@ exports:
                        _PKPaymentNetworkDiscover, _PKPaymentNetworkElectron,
                        _PKPaymentNetworkInterac, _PKPaymentNetworkJCB, _PKPaymentNetworkMaestro,
                        _PKPaymentNetworkMasterCard, _PKPaymentNetworkVisa ]
-    objc-classes:    [ PKContact, PKPayment, PKPaymentAuthorizationResult,
+    objc-classes:    [ PKAddPassesViewController, PKContact, PKObject, PKPass, PKPassLibrary,
+                       PKPayment, PKPaymentAuthorizationResult,
                        PKPaymentAuthorizationViewController, PKPaymentButton, PKPaymentMethod,
                        PKPaymentRequest, PKPaymentSummaryItem, PKPaymentToken,
                        PKRecurringPaymentSummaryItem ]
