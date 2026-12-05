@@ -7,6 +7,7 @@
 //! thread runs on its own host thread, so locks and waits are real.
 
 mod commoncrypto;
+pub(crate) mod cwd;
 pub mod dyld;
 mod extra;
 mod format;

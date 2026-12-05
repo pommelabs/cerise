@@ -43,7 +43,9 @@ pub(crate) fn tracing() -> bool {
 macro_rules! trace {
     ($($t:tt)*) => {
         if $crate::metal::tracing() {
-            eprintln!("[metal] {}", format!($($t)*));
+            $crate::host::current()
+                .environment()
+                .log(&format!("[metal] {}", format!($($t)*)));
         }
     };
 }
@@ -441,7 +443,7 @@ fn new_pipeline(desc: Id) -> Id {
     let vertex = shaders::vertex(&vertex_name);
     let fragment = shaders::fragment(&fragment_name);
     if vertex.is_none() || fragment.is_none() {
-        eprintln!(
+        crate::host::current().environment().log(&format!(
             "cerise: no CPU version of Metal shader {} / {} yet: its draws are skipped",
             if vertex.is_none() { &vertex_name } else { "-" },
             if fragment.is_none() {
@@ -449,7 +451,7 @@ fn new_pipeline(desc: Id) -> Id {
             } else {
                 "-"
             },
-        );
+        ));
     }
     trace!("pipeline {label}: {vertex_name} + {fragment_name}");
     new_object(Obj::Pipeline(Arc::new(Pipeline {

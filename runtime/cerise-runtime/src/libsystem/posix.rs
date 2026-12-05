@@ -92,9 +92,10 @@ fn io_result(m: &mut dyn Machine, r: Option<std::io::Result<u64>>) -> Result<()>
     }
 }
 
+/// A path argument, relative to the app's working folder.
 fn path_arg(m: &dyn Machine, i: usize) -> String {
     // SAFETY: a C string.
-    unsafe { mem::cstr(m.x(i)) }
+    super::cwd::absolute(&unsafe { mem::cstr(m.x(i)) })
 }
 
 pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
@@ -726,7 +727,9 @@ fn mkstemp(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn symlink(m: &mut dyn Machine) -> Result<()> {
-    let (target, link) = (path_arg(m, 0), path_arg(m, 1));
+    // The target stays as written: a relative one is relative to the link.
+    // SAFETY: a C string.
+    let (target, link) = (unsafe { mem::cstr(m.x(0)) }, path_arg(m, 1));
     let r = crate::host::files()
         .symlink(target.as_ref(), link.as_ref())
         .map(|_| 0);

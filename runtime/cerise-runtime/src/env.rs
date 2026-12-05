@@ -78,9 +78,10 @@ pub trait FrontEnd: Send {
     fn touches(&mut self) -> Vec<Touch> {
         Vec::new()
     }
-    /// Receives `NSLog` output and runtime warnings.
+    /// Receives `NSLog` output and runtime warnings. The default passes
+    /// them to the host's log.
     fn log(&mut self, line: &str) {
-        eprintln!("{line}");
+        crate::host::current().environment().log(line);
     }
 }
 
@@ -161,13 +162,15 @@ pub fn info() -> plist::Dictionary {
     with(|e| e.info.clone())
 }
 
+/// Writes a line to the app's log: the front end's, or the host's when
+/// the front end has none or the runtime isn't running on this thread.
 pub fn log(line: &str) {
-    let handled = with(|e| match &mut e.log {
-        Some(log) => {
+    let handled = ENV.with(|e| match e.lock().unwrap().as_mut().map(|e| &mut e.log) {
+        Some(Some(log)) => {
             log(line);
             true
         }
-        None => false,
+        _ => false,
     });
     if !handled {
         crate::host::current().environment().log(line);

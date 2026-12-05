@@ -15,7 +15,13 @@ use crate::mem;
 /// `AT_FDCWD` on Darwin.
 const AT_FDCWD: i32 = -2;
 
+/// A path argument, relative to the app's working folder.
 fn path_arg(m: &dyn Machine, i: usize) -> String {
+    super::cwd::absolute(&raw_path_arg(m, i))
+}
+
+/// A path argument as the app wrote it.
+fn raw_path_arg(m: &dyn Machine, i: usize) -> String {
     // SAFETY: a C string.
     unsafe { mem::cstr(m.x(i)) }
 }
@@ -263,13 +269,13 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_realpath", realpath),
         ("_realpath$DARWIN_EXTSN", realpath),
         ("_chdir", |m| {
-            let p = path_arg(m, 0);
-            let r = std::env::set_current_dir(p);
+            let p = raw_path_arg(m, 0);
+            let r = super::cwd::change(&p);
             result_of(m, r)
         }),
         ("_mkdtemp", |m| {
             let template = m.x(0);
-            let t = path_arg(m, 0);
+            let t = raw_path_arg(m, 0);
             let stem = t.trim_end_matches('X');
             let n = t.len() - stem.len();
             for attempt in 0..100u64 {
@@ -282,7 +288,8 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
                 .take(n)
                 .collect();
                 let candidate = format!("{stem}{suffix}");
-                if crate::host::files().create_dir(candidate.as_ref()).is_ok() {
+                let at = super::cwd::absolute(&candidate);
+                if crate::host::files().create_dir(at.as_ref()).is_ok() {
                     write_cstr(template, &candidate, t.len() + 1);
                     return ret(m, template);
                 }

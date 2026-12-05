@@ -389,9 +389,7 @@ fn setup_file_manager(nsobject: Class) {
             ret(m, e)
         }),
         ("currentDirectoryPath", |m| {
-            let p = std::env::current_dir()
-                .map(|p| p.display().to_string())
-                .unwrap_or_else(|_| "/".into());
+            let p = crate::libsystem::cwd::display();
             ret(m, string(&p))
         }),
     ] {
