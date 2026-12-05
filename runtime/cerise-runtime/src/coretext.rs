@@ -955,7 +955,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             ret(m, a)
         }),
         ("_CTFontManagerCreateFontDescriptorFromData", |m| {
-            let bytes = nsdata::bytes_of(m.x(0));
+            let bytes = {
+                let o = m.x(0);
+                nsdata::bytes(m, o)?
+            };
             match FaceInfo::new(Cow::Owned(bytes), false) {
                 Some(info) => {
                     let i = add_face(info);
@@ -965,7 +968,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             }
         }),
         ("_CTFontManagerCreateFontDescriptorsFromData", |m| {
-            let bytes = nsdata::bytes_of(m.x(0));
+            let bytes = {
+                let o = m.x(0);
+                nsdata::bytes(m, o)?
+            };
             match FaceInfo::new(Cow::Owned(bytes), false) {
                 Some(info) => {
                     let d = descriptor_for_face(add_face(info));

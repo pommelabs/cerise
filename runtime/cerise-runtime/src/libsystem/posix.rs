@@ -141,6 +141,20 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_setrlimit", |m| ret(m, 0)),
         ("_getrusage", getrusage),
         ("_sigaction", sigaction),
+        // Signals are never delivered: the previous handler was SIG_DFL.
+        ("_signal", |m| ret(m, 0)),
+        ("_sigaltstack", |m| {
+            if m.x(1) != 0 {
+                zero(m.x(1), 24);
+            }
+            ret(m, 0)
+        }),
+        ("_sigemptyset", |m| {
+            zero(m.x(0), 4);
+            ret(m, 0)
+        }),
+        ("_sigaddset", |m| ret(m, 0)),
+        ("_raise", |m| ret(m, 0)),
         ("_pthread_sigmask", |m| {
             zero(m.x(2), 4);
             ret(m, 0)
@@ -184,7 +198,16 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             zero(m.x(1), 32);
             Ok(())
         }),
-        // Logging: unified logging is off, syslog goes nowhere.
+        // Logging: unified logging is off, syslog and ASL go nowhere.
+        ("_asl_log", |m| ret(m, 0)),
+        ("_asl_vlog", |m| ret(m, 0)),
+        ("_asl_open", |m| ret(m, 0)),
+        ("_asl_close", |_| Ok(())),
+        ("_asl_new", |m| ret(m, 0)),
+        ("_asl_set", |m| ret(m, 0)),
+        ("_asl_send", |m| ret(m, 0)),
+        ("_asl_free", |_| Ok(())),
+        ("_asl_add_log_file", |m| ret(m, 0)),
         ("_os_log_create", |m| ret(m, os_log_handle())),
         // Debug messages are off, as on a release device; the rest log.
         ("_os_log_type_enabled", |m| {
@@ -667,6 +690,9 @@ fn truncate(m: &mut dyn Machine) -> Result<()> {
 
 fn dup(m: &mut dyn Machine) -> Result<()> {
     let fd = m.x(0) as i32;
+    if let Some(new) = super::kqueue::dup(fd, None) {
+        return ret(m, new as u64);
+    }
     match with_fd(fd, |f| {
         f.file.try_clone().map(|c| (c, f.flags, f.path.clone()))
     }) {
@@ -678,6 +704,9 @@ fn dup(m: &mut dyn Machine) -> Result<()> {
 
 fn dup2(m: &mut dyn Machine) -> Result<()> {
     let (fd, to) = (m.x(0) as i32, m.x(1) as i32);
+    if let Some(new) = super::kqueue::dup(fd, Some(to)) {
+        return ret(m, new as u64);
+    }
     match with_fd(fd, |f| {
         f.file.try_clone().map(|c| (c, f.flags, f.path.clone()))
     }) {

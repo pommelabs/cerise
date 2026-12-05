@@ -662,7 +662,7 @@ fn http_request(m: &mut dyn Machine, task: Id) -> Result<http::Request> {
     let config = props::get(session, "configuration");
     let upload = props::get(task, "uploadBody");
     let body = if upload != 0 {
-        Some(super::data::bytes_of(upload))
+        Some(super::data::bytes(m, upload)?)
     } else {
         string_value(props::get(task, "uploadFile"))
             .map(|p| crate::host::files().read(p.as_ref()).unwrap_or_default())

@@ -151,6 +151,7 @@ fn build() -> HashMap<String, Export> {
             .into_iter()
             .chain(objc::functions())
             .chain(crate::libsystem::functions())
+            .chain(crate::keychain::functions())
             .chain(crate::blocks::functions())
             .chain(crate::dispatch::functions())
             .chain(foundation::runloop::functions())

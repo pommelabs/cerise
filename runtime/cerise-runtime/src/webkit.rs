@@ -534,7 +534,10 @@ fn load_html(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn load_data(m: &mut dyn Machine) -> Result<()> {
-    let data = foundation::data::bytes_of(m.x(2));
+    let data = {
+        let o = m.x(2);
+        foundation::data::bytes(m, o)?
+    };
     let mime = string_value(m.x(3)).unwrap_or_else(|| "text/html".into());
     let encoding = string_value(m.x(4)).unwrap_or_else(|| "UTF-8".into());
     let base = url_arg(m.x(5));

@@ -98,6 +98,152 @@ fn write_cstr(dst: u64, s: &str, cap: usize) {
     }
 }
 
+/// The values `sysctlbyname` knows, with the MIBs `sysctlnametomib` gives
+/// them (the standard ones where there is one; numbers from 1000 for the
+/// rest, which only this `sysctl` reads).
+const NAMED: &[(&str, [i32; 2])] = &[
+    ("kern.ostype", [1, 1]),
+    ("kern.osrelease", [1, 2]),
+    ("kern.version", [1, 4]),
+    ("kern.hostname", [1, 10]),
+    ("kern.boottime", [1, 21]),
+    ("kern.osversion", [1, 65]),
+    ("hw.machine", [6, 1]),
+    ("hw.model", [6, 2]),
+    ("hw.ncpu", [6, 3]),
+    ("hw.memsize", [6, 24]),
+    ("hw.activecpu", [6, 25]),
+    ("hw.physicalcpu", [6, 1000]),
+    ("hw.logicalcpu", [6, 1001]),
+    ("hw.cpufamily", [6, 1002]),
+    ("hw.pagesize", [6, 7]),
+];
+
+fn int_bytes(v: i32) -> Vec<u8> {
+    v.to_le_bytes().to_vec()
+}
+
+fn str_bytes(s: &str) -> Vec<u8> {
+    let mut v = s.as_bytes().to_vec();
+    v.push(0);
+    v
+}
+
+/// The value for a MIB, or `None` if there is none.
+fn sysctl_value(mib: &[i32]) -> Option<Vec<u8>> {
+    /// `sizeof(struct kinfo_proc)` on arm64.
+    const KINFO_PROC_SIZE: usize = 648;
+    Some(match mib {
+        // A zeroed kinfo_proc: no P_TRACED flag, so no debugger.
+        [1, 14, ..] => vec![0; KINFO_PROC_SIZE],
+        [1, 1] => str_bytes("Darwin"),
+        [1, 2] => str_bytes("25.0.0"),
+        [1, 4] => str_bytes("Darwin Kernel Version 25.0.0"),
+        [1, 10] => str_bytes("localhost"),
+        [1, 21] => {
+            let now = crate::host::platform::since_epoch().as_secs() as i64;
+            let up = (super::process::uptime_nanos() / 1_000_000_000) as i64;
+            let mut v = (now - up).to_le_bytes().to_vec();
+            v.extend(0i64.to_le_bytes());
+            v
+        }
+        [1, 65] => str_bytes("23A341"),
+        [6, 1] => str_bytes("iPhone17,3"),
+        [6, 2] => str_bytes("D47AP"),
+        [6, 3] | [6, 25] | [6, 1000] | [6, 1001] => int_bytes(6),
+        [6, 7] => (super::process::PAGE_SIZE as i64).to_le_bytes().to_vec(),
+        [6, 24] => (8u64 << 30).to_le_bytes().to_vec(),
+        [6, 1002] => int_bytes(0),
+        _ => return None,
+    })
+}
+
+/// Copies `value` out as `sysctl` does: the length to `*oldlenp`, and the
+/// bytes to `oldp` when there is room.
+fn sysctl_out(
+    m: &mut dyn Machine,
+    value: &[u8],
+    oldp: u64,
+    oldlenp: u64,
+    partial: bool,
+) -> Result<()> {
+    if oldlenp == 0 {
+        return fail(m, 22);
+    }
+    // SAFETY: a `size_t *`.
+    let room: u64 = unsafe { mem::read(oldlenp) };
+    if oldp != 0 {
+        if (room as usize) < value.len() && !partial {
+            return fail(m, 12);
+        }
+        let n = value.len().min(room as usize);
+        // SAFETY: the caller's buffer holds `room` bytes.
+        unsafe { std::ptr::copy_nonoverlapping(value.as_ptr(), oldp as *mut u8, n) };
+    }
+    // SAFETY: as above.
+    unsafe { mem::write(oldlenp, value.len() as u64) };
+    ret(m, 0)
+}
+
+fn sysctlbyname(m: &mut dyn Machine) -> Result<()> {
+    // SAFETY: a C string.
+    let name = unsafe { mem::cstr(m.x(0)) };
+    let (oldp, oldlenp, newp) = (m.x(1), m.x(2), m.x(3));
+    if newp != 0 {
+        return fail(m, 1);
+    }
+    let Some(value) = NAMED
+        .iter()
+        .find(|(n, _)| *n == name)
+        .and_then(|(_, mib)| sysctl_value(mib))
+    else {
+        return fail(m, 2);
+    };
+    sysctl_out(m, &value, oldp, oldlenp, false)
+}
+
+fn sysctlnametomib(m: &mut dyn Machine) -> Result<()> {
+    // SAFETY: a C string.
+    let name = unsafe { mem::cstr(m.x(0)) };
+    let (mibp, sizep) = (m.x(1), m.x(2));
+    let Some((_, mib)) = NAMED.iter().find(|(n, _)| *n == name) else {
+        return fail(m, 2);
+    };
+    // SAFETY: a `size_t *` holding the room in `mibp`, in ints.
+    let room: u64 = unsafe { mem::read(sizep) };
+    if room < 2 {
+        return fail(m, 12);
+    }
+    // SAFETY: room for two ints.
+    unsafe {
+        mem::write(mibp, mib[0]);
+        mem::write(mibp + 4, mib[1]);
+        mem::write(sizep, 2u64);
+    }
+    ret(m, 0)
+}
+
+/// `sysctl(name, namelen, oldp, oldlenp, newp, newlen)` for what apps read
+/// at launch: their own process (not traced, for debugger checks), the
+/// boot time, the machine, CPU count and memory size. Anything else, and
+/// any write, fails with ENOENT or EPERM.
+fn sysctl(m: &mut dyn Machine) -> Result<()> {
+    let (name, namelen, oldp, oldlenp, newp) = (m.x(0), m.x(1), m.x(2), m.x(3), m.x(4));
+    if newp != 0 {
+        return fail(m, 1);
+    }
+    // SAFETY: the caller passes `namelen` ints.
+    let mib: Vec<i32> = (0..namelen.min(8))
+        .map(|i| unsafe { mem::read::<i32>(name + 4 * i) })
+        .collect();
+    let Some(value) = sysctl_value(&mib) else {
+        return fail(m, 2);
+    };
+    // A kinfo_proc may be read into a shorter buffer.
+    let partial = matches!(mib.as_slice(), [1, 14, ..]);
+    sysctl_out(m, &value, oldp, oldlenp, partial)
+}
+
 fn random_bytes(m: &mut dyn Machine, p: u64, n: u64) -> Result<()> {
     let nanos = crate::host::platform::since_epoch().as_nanos() as u64;
     let mut seed = if nanos == 0 {
@@ -188,7 +334,9 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         // Thread enumeration and kernel queries aren't available.
         ("_task_threads", |m| ret(m, 5)),
-        ("_sysctlbyname", |m| fail(m, 2)),
+        ("_sysctlbyname", sysctlbyname),
+        ("_sysctl", sysctl),
+        ("_sysctlnametomib", sysctlnametomib),
         ("_tcgetattr", |m| fail(m, 25)),
         ("_tcsetattr", |m| fail(m, 25)),
         ("_ioctl", |m| fail(m, 25)),

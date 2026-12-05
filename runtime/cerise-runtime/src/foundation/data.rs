@@ -35,6 +35,35 @@ pub fn bytes_of(obj: Id) -> Vec<u8> {
     objc::payload(obj, |b: &mut Bytes| b.0.clone())
 }
 
+/// Whether `obj` is an NSData whose bytes the runtime holds, rather than a
+/// subclass with its own storage (such as the Swift overlay's
+/// `__NSSwiftData`, which overrides `length` and `bytes`).
+fn is_own_data(obj: Id) -> bool {
+    let sel = objc::sel("bytes");
+    objc::lookup(objc::isa(obj), sel) == objc::lookup(data_class(), sel)
+}
+
+/// A copy of the bytes of any NSData, asking subclasses with their own
+/// storage for `length` and `bytes` (empty for nil or another object).
+pub fn bytes(m: &mut dyn Machine, obj: Id) -> Result<Vec<u8>> {
+    if !is_data(obj) {
+        return Ok(Vec::new());
+    }
+    if is_own_data(obj) {
+        return Ok(bytes_of(obj));
+    }
+    let len = objc::send(m, obj, "length", &[])? as usize;
+    if len == 0 {
+        return Ok(Vec::new());
+    }
+    let p = objc::send(m, obj, "bytes", &[])?;
+    if p == 0 {
+        return Ok(Vec::new());
+    }
+    // SAFETY: an NSData's `bytes` points at its `length` bytes.
+    Ok(unsafe { std::slice::from_raw_parts(p as *const u8, len).to_vec() })
+}
+
 /// The address of an NSData's bytes, valid until it changes or goes away.
 pub fn pointer_of(obj: Id) -> u64 {
     if !is_data(obj) {
@@ -179,7 +208,7 @@ fn init_bytes_deallocator(m: &mut dyn Machine) -> Result<()> {
 
 fn init_data(m: &mut dyn Machine) -> Result<()> {
     let (obj, other) = (m.x(0), m.x(2));
-    set(obj, bytes_of(other));
+    set(obj, bytes(m, other)?);
     ret(m, obj)
 }
 
@@ -353,7 +382,7 @@ pub(crate) fn setup(nsobject: Class) {
         }),
         ("initWithBase64EncodedData:options:", |m| {
             let (obj, d, opts) = (m.x(0), m.x(2), m.x(3));
-            let s = String::from_utf8_lossy(&bytes_of(d)).into_owned();
+            let s = String::from_utf8_lossy(&bytes(m, d)?).into_owned();
             init_or_nil(m, obj, base64_decode(&s, opts & 1 != 0))
         }),
         ("bytes", |m| {
@@ -366,27 +395,36 @@ pub(crate) fn setup(nsobject: Class) {
         }),
         ("isEqual:", |m| {
             let (a, b) = (m.x(0), m.x(2));
-            let v = a == b || (is_data(b) && bytes_of(a) == bytes_of(b));
+            let v = a == b || (is_data(b) && bytes(m, a)? == bytes(m, b)?);
             ret_bool(m, v)
         }),
         ("isEqualToData:", |m| {
             let (a, b) = (m.x(0), m.x(2));
-            let v = a == b || bytes_of(a) == bytes_of(b);
+            let v = a == b || bytes(m, a)? == bytes(m, b)?;
             ret_bool(m, v)
         }),
         ("hash", |m| {
-            let b = bytes_of(m.x(0));
+            let b = {
+                let o = m.x(0);
+                bytes(m, o)?
+            };
             let h = b.iter().take(80).fold(0xcbf2_9ce4_8422_2325u64, |h, &x| {
                 (h ^ x as u64).wrapping_mul(0x100_0000_01b3)
             });
             ret(m, h ^ b.len() as u64)
         }),
         ("description", |m| {
-            let s = description(&bytes_of(m.x(0)));
+            let s = description(&{
+                let o = m.x(0);
+                bytes(m, o)?
+            });
             ret(m, string(&s))
         }),
         ("debugDescription", |m| {
-            let s = description(&bytes_of(m.x(0)));
+            let s = description(&{
+                let o = m.x(0);
+                bytes(m, o)?
+            });
             ret(m, string(&s))
         }),
         ("copyWithZone:", |m| {
@@ -394,22 +432,26 @@ pub(crate) fn setup(nsobject: Class) {
             if objc::isa(obj) == data_class() {
                 return ret(m, objc::retain(obj));
             }
-            ret(m, new_data(&bytes_of(obj)))
+            let b = bytes(m, obj)?;
+            ret(m, new_data(&b))
         }),
         ("mutableCopyWithZone:", |m| {
             let obj = objc::create_instance(CLASSES.with(|c| c.get()).1);
-            set(obj, bytes_of(m.x(0)));
+            set(obj, {
+                let o = m.x(0);
+                bytes(m, o)?
+            });
             ret(m, obj)
         }),
         ("subdataWithRange:", |m| {
             let (obj, loc, len) = (m.x(0), m.x(2), m.x(3));
-            let b = bytes_of(obj);
+            let b = bytes(m, obj)?;
             let (s, e) = check_range("subdataWithRange:", loc, len, b.len())?;
             ret(m, data(&b[s..e]))
         }),
         ("getBytes:length:", |m| {
             let (obj, p, n) = (m.x(0), m.x(2), m.x(3) as usize);
-            let b = bytes_of(obj);
+            let b = bytes(m, obj)?;
             let n = n.min(b.len());
             // SAFETY: the caller passes `n` writable bytes.
             unsafe { std::ptr::copy_nonoverlapping(b.as_ptr(), p as *mut u8, n) };
@@ -417,7 +459,7 @@ pub(crate) fn setup(nsobject: Class) {
         }),
         ("getBytes:range:", |m| {
             let (obj, p, loc, len) = (m.x(0), m.x(2), m.x(3), m.x(4));
-            let b = bytes_of(obj);
+            let b = bytes(m, obj)?;
             let (s, e) = check_range("getBytes:range:", loc, len, b.len())?;
             // SAFETY: the caller passes `len` writable bytes.
             unsafe { std::ptr::copy_nonoverlapping(b[s..].as_ptr(), p as *mut u8, e - s) };
@@ -425,42 +467,52 @@ pub(crate) fn setup(nsobject: Class) {
         }),
         ("getBytes:", |m| {
             let (obj, p) = (m.x(0), m.x(2));
-            let b = bytes_of(obj);
+            let b = bytes(m, obj)?;
             // SAFETY: the caller passes room for the whole buffer.
             unsafe { std::ptr::copy_nonoverlapping(b.as_ptr(), p as *mut u8, b.len()) };
             Ok(())
         }),
         ("writeToFile:atomically:", |m| {
             let (obj, path) = (m.x(0), string_value(m.x(2)));
-            let ok = write_file(m, path, &bytes_of(obj), 0)?;
+            let b = bytes(m, obj)?;
+            let ok = write_file(m, path, &b, 0)?;
             ret_bool(m, ok)
         }),
         ("writeToFile:options:error:", |m| {
             let (obj, path, err) = (m.x(0), string_value(m.x(2)), m.x(4));
-            let ok = write_file(m, path, &bytes_of(obj), err)?;
+            let b = bytes(m, obj)?;
+            let ok = write_file(m, path, &b, err)?;
             ret_bool(m, ok)
         }),
         ("writeToURL:atomically:", |m| {
             let (obj, path) = (m.x(0), super::url::file_path(m.x(2)));
-            let ok = write_file(m, path, &bytes_of(obj), 0)?;
+            let b = bytes(m, obj)?;
+            let ok = write_file(m, path, &b, 0)?;
             ret_bool(m, ok)
         }),
         ("writeToURL:options:error:", |m| {
             let (obj, path, err) = (m.x(0), super::url::file_path(m.x(2)), m.x(4));
-            let ok = write_file(m, path, &bytes_of(obj), err)?;
+            let b = bytes(m, obj)?;
+            let ok = write_file(m, path, &b, err)?;
             ret_bool(m, ok)
         }),
         ("base64EncodedStringWithOptions:", |m| {
-            let s = base64_encode(&bytes_of(m.x(0)));
+            let s = base64_encode(&{
+                let o = m.x(0);
+                bytes(m, o)?
+            });
             ret(m, string(&s))
         }),
         ("base64EncodedDataWithOptions:", |m| {
-            let s = base64_encode(&bytes_of(m.x(0)));
+            let s = base64_encode(&{
+                let o = m.x(0);
+                bytes(m, o)?
+            });
             ret(m, data(s.as_bytes()))
         }),
         ("rangeOfData:options:range:", |m| {
             let (obj, needle, opts, loc, len) = (m.x(0), m.x(2), m.x(3), m.x(4), m.x(5));
-            let (hay, needle) = (bytes_of(obj), bytes_of(needle));
+            let (hay, needle) = (bytes(m, obj)?, bytes(m, needle)?);
             let (s, e) = check_range("rangeOfData:options:range:", loc, len, hay.len())?;
             let window = &hay[s..e];
             let found = if needle.is_empty() || needle.len() > window.len() {
@@ -558,13 +610,13 @@ pub(crate) fn setup(nsobject: Class) {
         }),
         ("appendData:", |m| {
             let (obj, other) = (m.x(0), m.x(2));
-            let add = bytes_of(other);
+            let add = bytes(m, other)?;
             with(obj, |b| b.extend_from_slice(&add));
             Ok(())
         }),
         ("setData:", |m| {
             let (obj, other) = (m.x(0), m.x(2));
-            set(obj, bytes_of(other));
+            set(obj, bytes(m, other)?);
             Ok(())
         }),
         ("replaceBytesInRange:withBytes:", |m| {

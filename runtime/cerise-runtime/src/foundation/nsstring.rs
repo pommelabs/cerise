@@ -142,6 +142,9 @@ fn ordering_result(o: std::cmp::Ordering) -> u64 {
 /// Formats an Objective-C format string: `%@` sends `-description`, the rest
 /// is C's `printf`.
 pub(crate) fn format(m: &mut dyn Machine, fmt: &str, args: &mut VaList) -> Result<String> {
+    // Every argument takes one 8-byte slot on arm64 Apple platforms, so a
+    // positional `%N$` argument is slot N - 1.
+    let base = args.0;
     let bytes = fmt.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
@@ -160,8 +163,23 @@ pub(crate) fn format(m: &mut dyn Machine, fmt: &str, args: &mut VaList) -> Resul
             out.extend_from_slice(&bytes[start..]);
             break;
         }
-        let spec = &bytes[start..=i];
+        let mut spec: Vec<u8> = bytes[start..=i].to_vec();
         i += 1;
+        // `%N$...`: take argument N, and format the rest of the spec.
+        let digits = spec[1..].iter().take_while(|b| b.is_ascii_digit()).count();
+        let mut positional;
+        let args: &mut VaList = if digits > 0 && spec.get(1 + digits) == Some(&b'$') {
+            let n: u64 = std::str::from_utf8(&spec[1..1 + digits])
+                .ok()
+                .and_then(|d| d.parse().ok())
+                .unwrap_or(1);
+            spec.drain(1..2 + digits);
+            positional = VaList(base + 8 * n.saturating_sub(1));
+            &mut positional
+        } else {
+            &mut *args
+        };
+        let spec = &spec[..];
         match spec[spec.len() - 1] {
             b'@' => {
                 let obj = args.next();
@@ -319,6 +337,21 @@ fn init_with_format_arguments(m: &mut dyn Machine) -> Result<()> {
     init_or_nil(m, obj, Some(s))
 }
 
+/// `-initWithFormat:locale:arguments:`: formats as without a locale.
+fn init_with_format_locale_arguments(m: &mut dyn Machine) -> Result<()> {
+    let (obj, fmt, va) = (m.x(0), text(m.x(2)), m.x(4));
+    let s = format(m, &fmt, &mut VaList(va))?;
+    init_or_nil(m, obj, Some(s))
+}
+
+/// `-initWithFormat:locale:`: the variadic arguments follow on the stack.
+fn init_with_format_locale(m: &mut dyn Machine) -> Result<()> {
+    let (obj, fmt) = (m.x(0), text(m.x(2)));
+    let mut args = stack_args(m);
+    let s = format(m, &fmt, &mut args)?;
+    init_or_nil(m, obj, Some(s))
+}
+
 fn init_with_cstring_encoding(m: &mut dyn Machine) -> Result<()> {
     let (obj, p, enc) = (m.x(0), m.x(2), m.x(3));
     if p == 0 {
@@ -356,7 +389,7 @@ fn init_with_characters(m: &mut dyn Machine) -> Result<()> {
 
 fn init_with_data(m: &mut dyn Machine) -> Result<()> {
     let (obj, d, enc) = (m.x(0), m.x(2), m.x(3));
-    let bytes = data::bytes_of(d);
+    let bytes = data::bytes(m, d)?;
     init_or_nil(m, obj, decode(&bytes, enc))
 }
 
@@ -1175,6 +1208,11 @@ pub(crate) fn setup(nsobject: Class) {
     for (sel, f) in [
         ("initWithFormat:", init_with_format as HostFn),
         ("initWithFormat:arguments:", init_with_format_arguments),
+        (
+            "initWithFormat:locale:arguments:",
+            init_with_format_locale_arguments,
+        ),
+        ("initWithFormat:locale:", init_with_format_locale),
         ("initWithCString:encoding:", init_with_cstring_encoding),
         ("initWithBytes:length:encoding:", init_with_bytes),
         (

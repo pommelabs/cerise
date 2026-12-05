@@ -560,7 +560,10 @@ fn setup_nib(nsobject: Class) {
         ret(m, nib)
     });
     cm(nib, "nibWithData:bundle:", |m| {
-        let bytes = foundation::data::bytes_of(m.x(2));
+        let bytes = {
+            let o = m.x(2);
+            foundation::data::bytes(m, o)?
+        };
         let Some(archive) = parse(&bytes) else {
             return ret(m, 0);
         };

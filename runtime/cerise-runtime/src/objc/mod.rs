@@ -976,6 +976,15 @@ pub(crate) fn retain_if_live(obj: Id) -> Id {
     if obj == 0 || crate::blocks::is_block(obj) || is_class(obj) || is_static(obj) {
         return retain(obj);
     }
+    // A Swift object counts its own references, and `release` reaches that
+    // count: retain it there too, unless its deinit has begun.
+    if swift_native(obj) {
+        if swift_deiniting(obj) {
+            return 0;
+        }
+        swift_retain(obj);
+        return obj;
+    }
     with(|s| {
         if s.deallocating.contains(&obj) {
             0
@@ -1077,6 +1086,27 @@ fn swift_retain(obj: Id) {
         let side_word = unsafe { &*((side + 8) as *const AtomicU64) };
         side_word.fetch_add(ONE, Ordering::Relaxed);
     }
+}
+
+/// Whether a Swift object's deinit has begun: bit 32 of its reference
+/// count word (or of its side table's).
+fn swift_deiniting(obj: Id) -> bool {
+    const DEINITING: u64 = 1 << 32;
+    const SLOW: u64 = 1 << 63;
+    const SIDE_TABLE: u64 = 1 << 62;
+    // SAFETY: as in `swift_retain`.
+    let bits: u64 = unsafe { mem::read(obj + 8) };
+    if bits & SLOW == 0 {
+        return bits & DEINITING != 0;
+    }
+    if bits & SIDE_TABLE == 0 {
+        // Immortal.
+        return false;
+    }
+    let side = (bits & (SIDE_TABLE - 1)) << 3;
+    // SAFETY: the side table entry's count follows the object pointer.
+    let side_bits: u64 = unsafe { mem::read(side + 8) };
+    side_bits & DEINITING != 0
 }
 
 /// Objects in an app image (constant strings) are never freed.

@@ -17,7 +17,9 @@ use cerise_abi::{Machine, Result, Trap};
 use crate::mem;
 use crate::objc::{self, Class, Id};
 
+pub mod archiver;
 pub mod attributed;
+pub mod calendar;
 pub mod collections;
 pub mod cookies;
 pub mod data;
@@ -679,6 +681,8 @@ pub(crate) fn setup() {
     value::setup(nsobject);
     url::setup(nsobject);
     date::setup(nsobject);
+    calendar::setup(nsobject);
+    archiver::setup(nsobject);
     exception::setup(nsobject);
     json::setup(nsobject);
     invocation::setup(nsobject);

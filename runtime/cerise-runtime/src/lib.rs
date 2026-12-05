@@ -27,12 +27,14 @@ pub mod exports;
 pub mod foundation;
 pub mod graphics;
 pub mod host;
+mod keychain;
 pub mod libsystem;
 pub mod mem;
 pub mod metal;
 pub mod objc;
 pub mod process;
 pub mod quartzcore;
+mod services;
 pub mod text;
 pub mod uikit;
 pub mod webkit;
@@ -58,6 +60,7 @@ pub fn setup() {
     corefoundation::setup();
     coretext::setup(foundation::nsobject());
     declared::setup();
+    services::setup();
 }
 
 /// Prepares the runtime to run an app on this thread: defines the classes
