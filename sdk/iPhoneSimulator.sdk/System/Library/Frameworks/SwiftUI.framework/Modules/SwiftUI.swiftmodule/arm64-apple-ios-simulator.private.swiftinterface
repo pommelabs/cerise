@@ -3741,7 +3741,7 @@ extension DeveloperToolsSupport::Preview {
   public init(_ name: Swift::String? = nil, traits: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits>..., body: @escaping @_Concurrency::MainActor () -> any SwiftUICore::View)
 }
 @available(iOS 13.0, *)
-@freestanding(declaration) public macro Preview(_ name: Swift::String? = nil, body: @escaping @_Concurrency::MainActor () -> any SwiftUICore::View) = #externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")
+@freestanding(declaration) public macro Preview(_ name: Swift::String? = nil, @SwiftUICore::ViewBuilder body: @escaping @_Concurrency::MainActor () -> any SwiftUICore::View) = #externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")
 @available(iOS 13.0, *)
 @attached(accessor) @attached(peer, names: prefixed(__Key_)) public macro Entry() = #externalMacro(module: "BananePreviewMacros", type: "EntryMacro")
 @available(iOS 13.0, *)

@@ -35,6 +35,13 @@ in, so people who build apps never need to run it.
   `_RegexParser`, is compiled for the build only: `_StringProcessing`
   imports it internally, so it is not in the SDK.
 
+  `Observation` (`@Observable`, `withObservationTracking`) is the Swift
+  project's library at the same tag (stdlib/public/Observation), built with
+  the overlays after `os`: its lock comes from cerise's `os.lock` module
+  (Apple's SDK has it as `Darwin.os.lock`). Its thread-local slot is
+  cerise's own C (swift/overlays/Observation/tls.c); its macros are the
+  toolchain's ObservationMacros plugin.
+
   `Cxx` and `CxxStdlib` (C++ interoperability, such as `String(std.string)`)
   are built from `stdlib/public/Cxx` at the same tag. Their code is inlinable,
   so they ship as interfaces only. The `libcxxshim` module map and header they

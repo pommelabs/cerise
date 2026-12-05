@@ -66,6 +66,10 @@ OVERLAYS = [
     ("Dispatch", "1.0.0"),
     # os_log(), Logger, os_signpost() and OSAllocatedUnfairLock.
     ("os", "1.0.0"),
+    # @Observable and observation tracking: the Swift project's own library
+    # (stdlib/public/Observation), built from the pinned tag like the
+    # standard library. Its macros are the toolchain's ObservationMacros.
+    ("Observation", "1.0.0"),
     ("Foundation", "1.0.0"),
     # CMTime's initializers, properties and operators.
     ("CoreMedia", "1.0.0"),
@@ -216,7 +220,7 @@ STDLIB_FEATURES = [
 SPARSE_PATHS = [
     "stdlib/public/core", "stdlib/public/SwiftShims", "stdlib/public/SwiftOnoneSupport",
     "stdlib/public/Concurrency", "stdlib/public/runtime", "stdlib/public/stubs",
-    "stdlib/public/Cxx",
+    "stdlib/public/Cxx", "stdlib/public/Observation",
     "include/swift/Runtime", "/utils/gyb.py", "/utils/gyb_syntax_support",
     "/utils/SwiftIntTypes.py", "/utils/SwiftFloatingPointTypes.py",
     "/utils/availability-macros.def",
@@ -404,6 +408,23 @@ class Builder:
         run(cmd)
         return out / "lib.tbd" if link_name else None
 
+    def observation_sources(self, stem):
+        """Observation's sources, with Locking.swift taking os_unfair_lock
+        from the os module: Apple's Darwin module has os.lock as a
+        submodule (Darwin.os.lock), cerise's os module has it as os.lock."""
+        src = self.src / "stdlib/public/Observation/Sources/Observation"
+        out = self.build / "observation-src" / stem
+        if out.exists():
+            shutil.rmtree(out)
+        out.mkdir(parents=True)
+        for f in sorted(src.glob("*.swift")):
+            text = f.read_text()
+            if f.name == "Locking.swift":
+                text = text.replace("canImport(Darwin.os.lock)", "canImport(os.lock)")
+                text = text.replace("import Darwin.os.lock", "import os.lock")
+            (out / f.name).write_text(text)
+        return sorted(out.glob("*.swift"))
+
     def string_processing(self, stage, triple, stem):
         """_StringProcessing and RegexBuilder, and the _RegexParser module
         they import. _RegexParser is built without library evolution, as the
@@ -530,6 +551,12 @@ class Builder:
             files = sorted((ROOT / "swift/overlays" / module).glob("*.swift"))
             extra = ["-Xfrontend", "-disable-objc-attr-requires-foundation-module"] \
                 if module == "ObjectiveC" else []
+            if module == "Observation":
+                files = self.observation_sources(stem)
+                extra = ["-enable-experimental-feature", "Macros",
+                         "-enable-experimental-feature", "ExtensionMacros",
+                         "-Xfrontend", "-disable-implicit-string-processing-module-import",
+                         *self.avail]
             # Declarations that need modules cerise's runtime doesn't have yet;
             # see overlays/UIKit/Resources.swift.
             extra += ["-D", "CERISE_SDK_INTERFACE", *OVERLAY_FLAGS.get(module, [])]

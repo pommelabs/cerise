@@ -1109,7 +1109,7 @@ extension Preview {
 @available(iOS 13.0, *)
 @freestanding(declaration)
 public macro Preview(
-  _ name: String? = nil, body: @escaping @MainActor () -> any View
+  _ name: String? = nil, @ViewBuilder body: @escaping @MainActor () -> any View
 ) = #externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")
 
 /// Makes a property in an extension of `EnvironmentValues` (or
