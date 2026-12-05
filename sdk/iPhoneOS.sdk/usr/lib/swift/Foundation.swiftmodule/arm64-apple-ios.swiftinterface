@@ -2,7 +2,7 @@
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
 // swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -module-link-name swiftFoundation -language-mode 5 -O -library-level api -enable-experimental-feature Lifetimes -module-name Foundation
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
-@_exported import Combine
+import Combine
 import CoreFoundation
 import CoreGraphics
 @_exported import Darwin
@@ -72,7 +72,102 @@ public struct AttributeContainer {
   public init()
   public init(_ dictionary: [Foundation::NSAttributedString.Foundation::Key : Any])
 }
-public struct AttributedString : @unchecked Swift::Sendable, Swift::Hashable, Swift::CustomStringConvertible {
+@available(iOS 15.0, *)
+public protocol AttributedStringKey {
+  associatedtype Value : Swift::Hashable
+  static var name: Swift::String { get }
+}
+@available(iOS 15.0, *)
+public protocol ObjectiveCConvertibleAttributedStringKey : Foundation::AttributedStringKey {
+  associatedtype ObjectiveCValue : ObjectiveC::NSObject
+  static func objectiveCValue(for value: Self.Value) throws -> Self.ObjectiveCValue
+  static func value(for object: Self.ObjectiveCValue) throws -> Self.Value
+}
+@available(iOS 15.0, *)
+public enum AttributeScopes {
+  public struct FoundationAttributes {
+    public let link: Foundation::AttributeScopes.Foundation::FoundationAttributes.Foundation::LinkAttribute
+    public let languageIdentifier: Foundation::AttributeScopes.Foundation::FoundationAttributes.Foundation::LanguageIdentifierAttribute
+    public enum LinkAttribute : Foundation::ObjectiveCConvertibleAttributedStringKey {
+      public typealias Value = Foundation::URL
+      public typealias ObjectiveCValue = Foundation::NSURL
+      public static let name: Swift::String
+      public static func objectiveCValue(for value: Foundation::URL) throws -> Foundation::NSURL
+      public static func value(for object: Foundation::NSURL) throws -> Foundation::URL
+    }
+    public enum LanguageIdentifierAttribute : Foundation::AttributedStringKey {
+      public typealias Value = Swift::String
+      public static let name: Swift::String
+    }
+  }
+}
+@available(iOS 15.0, *)
+@dynamicMemberLookup public enum AttributeDynamicLookup {
+  public subscript<T>(_: T.Type) -> T where T : Foundation::AttributedStringKey {
+    get
+  }
+  public subscript<T>(dynamicMember keyPath: Swift::KeyPath<Foundation::AttributeScopes.Foundation::FoundationAttributes, T>) -> T where T : Foundation::AttributedStringKey {
+    get
+  }
+}
+@available(iOS 15.0, *)
+extension Foundation::AttributedString {
+  public struct Index : Swift::Comparable, Swift::Hashable, Swift::Sendable {
+    public static func < (a: Foundation::AttributedString.Foundation::Index, b: Foundation::AttributedString.Foundation::Index) -> Swift::Bool
+    public static func == (a: Foundation::AttributedString.Foundation::Index, b: Foundation::AttributedString.Foundation::Index) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public var startIndex: Foundation::AttributedString.Foundation::Index {
+    get
+  }
+  public var endIndex: Foundation::AttributedString.Foundation::Index {
+    get
+  }
+  public func range<T>(of string: T, options: Swift::String.Foundation::CompareOptions = [], locale: Foundation::Locale? = nil) -> Swift::Range<Foundation::AttributedString.Foundation::Index>? where T : Swift::StringProtocol
+  public subscript<K>(key: K.Type) -> K.Value? where K : Foundation::AttributedStringKey {
+    get
+    set
+  }
+  public subscript<K>(dynamicMember keyPath: Swift::KeyPath<Foundation::AttributeDynamicLookup, K>) -> K.Value? where K : Foundation::AttributedStringKey {
+    get
+    set
+  }
+  public subscript(bounds: Swift::Range<Foundation::AttributedString.Foundation::Index>) -> Foundation::AttributedSubstring {
+    get
+    set
+  }
+  public mutating func mergeAttributes(_ attributes: Foundation::AttributeContainer)
+}
+@available(iOS 15.0, *)
+@dynamicMemberLookup public struct AttributedSubstring : @unchecked Swift::Sendable, Swift::Hashable {
+  public var base: Foundation::AttributedString {
+    get
+  }
+  public var characters: Swift::Substring {
+    get
+  }
+  public static func == (a: Foundation::AttributedSubstring, b: Foundation::AttributedSubstring) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public subscript<K>(key: K.Type) -> K.Value? where K : Foundation::AttributedStringKey {
+    get
+    set
+  }
+  public subscript<K>(dynamicMember keyPath: Swift::KeyPath<Foundation::AttributeDynamicLookup, K>) -> K.Value? where K : Foundation::AttributedStringKey {
+    get
+    set
+  }
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 15.0, *)
+extension Foundation::AttributedString {
+  public init(_ substring: Foundation::AttributedSubstring)
+}
+@dynamicMemberLookup public struct AttributedString : @unchecked Swift::Sendable, Swift::Hashable, Swift::CustomStringConvertible {
   public init()
   public init(_ string: Swift::String)
   public init(_ string: Swift::String, attributes: Foundation::AttributeContainer)
@@ -641,6 +736,10 @@ extension Swift::Array : Foundation::MutableDataProtocol where Element == Swift:
 }
 extension Swift::ContiguousArray : Foundation::MutableDataProtocol where Element == Swift::UInt8 {
 }
+public typealias ObservableObject = Combine::ObservableObject
+public typealias Published<Value> = Combine::Published<Value>
+public typealias AnyCancellable = Combine::AnyCancellable
+public typealias Cancellable = Combine::Cancellable
 public protocol ContiguousBytes {
   func withUnsafeBytes<R>(_ body: (Swift::UnsafeRawBufferPointer) throws -> R) rethrows -> R
 }
@@ -5641,6 +5740,19 @@ extension Foundation::NSEnumerator : Swift::Sequence {
   public typealias Element = Any
   public typealias Iterator = Foundation::NSFastEnumerationIterator
 }
+extension Foundation::NSKeyedUnarchiver {
+  @available(iOS 11.0, *)
+  public static func unarchivedObject(ofClasses classes: [Swift::AnyClass], from data: Foundation::Data) throws -> Any?
+  @available(iOS 11.0, *)
+  public static func unarchivedObject<T>(ofClass cls: T.Type, from data: Foundation::Data) throws -> T? where T : ObjectiveC::NSObject, T : Foundation::NSCoding
+  @available(iOS 14.0, *)
+  public static func unarchivedArrayOfObjects<T>(ofClass cls: T.Type, from data: Foundation::Data) throws -> [T]? where T : ObjectiveC::NSObject, T : Foundation::NSCoding
+  public func decodeDecodable<T>(_ type: T.Type, forKey key: Swift::String) -> T? where T : Swift::Decodable
+  public func decodeTopLevelDecodable<T>(_ type: T.Type, forKey key: Swift::String) throws -> T? where T : Swift::Decodable
+}
+extension Foundation::NSKeyedArchiver {
+  public func encodeEncodable<T>(_ value: T, forKey key: Swift::String) throws where T : Swift::Encodable
+}
 public func NSLocalizedString(_ key: Swift::String, tableName: Swift::String? = nil, bundle: Foundation::Bundle = Bundle.main, value: Swift::String = "", comment: Swift::String) -> Swift::String
 extension Foundation::NSLocking {
   @_alwaysEmitIntoClient public func withLock<R>(_ body: () throws -> R) rethrows -> R {
@@ -6463,6 +6575,10 @@ extension Foundation::NSConditionLock : @unchecked Swift::Sendable {
 extension Foundation::Bundle : @unchecked Swift::Sendable {
 }
 extension Foundation::Formatter : @unchecked Swift::Sendable {
+}
+extension Foundation::URLProtectionSpace : @unchecked Swift::Sendable {
+}
+extension Foundation::URLCredential : @unchecked Swift::Sendable {
 }
 public struct TimeZone : Swift::Hashable, Swift::Equatable, Foundation::ReferenceConvertible {
   public typealias ReferenceType = Foundation::NSTimeZone

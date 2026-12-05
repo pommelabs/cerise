@@ -144,6 +144,12 @@ Install names, symbol names, Objective-C class names and type layouts match the
 iOS binary interface, because apps built against cerise must run on real
 devices. Every symbol a header declares must appear in the matching `.tbd`.
 
+A few headers of open-source libraries iOS ships are used as their projects
+publish them, with their licence notices: `sqlite3.h` ([SQLite](https://sqlite.org),
+public domain), `zlib.h` and `zconf.h` ([zlib](https://zlib.net) 1.3.1, zlib
+licence) and `dns_sd.h` ([mDNSResponder](https://github.com/apple-oss-distributions/mDNSResponder),
+BSD 3-clause).
+
 ## Clean-room rules
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). In short: never copy, paste, consult or

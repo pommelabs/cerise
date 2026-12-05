@@ -10,16 +10,6 @@ import UIKit
 
 // MARK: - Button roles and styles
 
-/// A value that describes the purpose of a button.
-@available(iOS 15.0, *)
-public struct ButtonRole: Equatable, Sendable {
-  internal let _id: Int
-  public static let destructive = ButtonRole(_id: 0)
-  public static let cancel = ButtonRole(_id: 1)
-  @available(iOS 26.0, *) public static let close = ButtonRole(_id: 2)
-  @available(iOS 26.0, *) public static let confirm = ButtonRole(_id: 3)
-}
-
 @available(iOS 15.0, *)
 extension Button {
   @preconcurrency
@@ -79,26 +69,89 @@ extension View {
 
 /// A button style that doesn't style or decorate its content while idle.
 @available(iOS 13.0, *)
-public struct PlainButtonStyle: PrimitiveButtonStyle {
+public struct PlainButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
   public init() {}
+  public func makeBody(configuration: Configuration) -> some View {
+    Button(action: configuration.trigger) { configuration.label }
+  }
 }
 
 /// A button style that doesn't apply a border.
 @available(iOS 13.0, *)
-public struct BorderlessButtonStyle: PrimitiveButtonStyle {
+public struct BorderlessButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
   public init() {}
+  public func makeBody(configuration: Configuration) -> some View {
+    Button(action: configuration.trigger) { configuration.label }
+  }
 }
 
 /// A button style that applies standard border artwork.
 @available(iOS 15.0, *)
-public struct BorderedButtonStyle: PrimitiveButtonStyle {
+public struct BorderedButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
   public init() {}
+  public func makeBody(configuration: Configuration) -> some View {
+    Button(action: configuration.trigger) { configuration.label }
+  }
 }
 
 /// The default button style.
 @available(iOS 13.0, *)
-public struct DefaultButtonStyle: PrimitiveButtonStyle {
+public struct DefaultButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
   public init() {}
+  public func makeBody(configuration: Configuration) -> some View {
+    Button(action: configuration.trigger) { configuration.label }
+  }
+}
+
+/// The styles cerise draws itself, without calling `makeBody`.
+protocol _CeriseBuiltinButtonStyle {}
+
+/// The glass styles of iOS 26. (cerise draws them as bordered buttons.)
+@available(iOS 26.0, *)
+public struct GlassButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
+  public init() {}
+  public func makeBody(configuration: Configuration) -> some View {
+    Button(action: configuration.trigger) { configuration.label }
+  }
+}
+
+@available(iOS 26.0, *)
+public struct GlassProminentButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
+  public init() {}
+  public func makeBody(configuration: Configuration) -> some View {
+    Button(action: configuration.trigger) { configuration.label }
+  }
+}
+
+@available(iOS 26.0, *)
+extension PrimitiveButtonStyle where Self == GlassButtonStyle {
+  @_alwaysEmitIntoClient public static var glass: GlassButtonStyle { GlassButtonStyle() }
+}
+
+@available(iOS 26.0, *)
+extension PrimitiveButtonStyle where Self == GlassProminentButtonStyle {
+  @_alwaysEmitIntoClient public static var glassProminent: GlassProminentButtonStyle { GlassProminentButtonStyle() }
+}
+
+@available(iOS 13.0, *)
+extension PrimitiveButtonStyleConfiguration.Label: View {
+  public typealias Body = Never
+  public var body: Never { _unimplemented() }
+}
+
+extension PrimitiveButtonStyleConfiguration.Label: _PrimitiveView {
+  func _nodes(_ ctx: _BuildContext) -> [_Node] { _buildContent(ctx) }
+}
+
+/// A button drawn by a primitive button style's body.
+@MainActor
+func _primitiveStyledButtonNodes<L: View>(_ style: any PrimitiveButtonStyle, label: L,
+                                          action: @escaping () -> Void, _ ctx: _BuildContext) -> [_Node] {
+  let body = style.makeBody(configuration: PrimitiveButtonStyleConfiguration(role: nil, trigger: action))
+  var c = ctx.child("primitive-style")
+  c.env.primitiveButtonStyle = nil
+  c.contents.append { _buildNodes(label, $0.child("label")) }
+  return _buildNodes(any: body, c)
 }
 
 @available(iOS 13.0, *)

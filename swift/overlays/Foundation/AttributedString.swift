@@ -4,11 +4,13 @@
 // (developer.apple.com/documentation/foundation/attributedstring). Only
 // part of the type is here: making one from a string or from Markdown,
 // reading its characters, and converting to and from NSAttributedString.
-// Attribute scopes, runs and views aren't here yet. The Markdown parser is
+// Attributes are read and set by key or through attribute scopes (see
+// AttributeScopes.swift); runs and views aren't here yet. The Markdown parser is
 // cerise's own and reads inline syntax only (emphasis, strong emphasis,
 // code, strikethrough, links and backslash escapes); with .full it treats
 // block syntax as text too.
 
+@dynamicMemberLookup
 public struct AttributedString: @unchecked Sendable, Hashable, CustomStringConvertible {
   internal var _storage: NSAttributedString
 

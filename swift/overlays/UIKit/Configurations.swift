@@ -88,6 +88,18 @@ extension AttributeContainer {
   }
 
   @_alwaysEmitIntoClient
+  public var underlineStyle: NSUnderlineStyle? {
+    get { (_uiKitDictionary[.underlineStyle] as? Int).map { NSUnderlineStyle(rawValue: $0) } }
+    set { _setUIKitAttribute(.underlineStyle, newValue?.rawValue) }
+  }
+
+  @_alwaysEmitIntoClient
+  public var strikethroughStyle: NSUnderlineStyle? {
+    get { (_uiKitDictionary[.strikethroughStyle] as? Int).map { NSUnderlineStyle(rawValue: $0) } }
+    set { _setUIKitAttribute(.strikethroughStyle, newValue?.rawValue) }
+  }
+
+  @_alwaysEmitIntoClient
   public var kern: CGFloat? {
     get { _uiKitDictionary[.kern] as? CGFloat }
     set { _setUIKitAttribute(.kern, newValue) }
@@ -177,5 +189,18 @@ extension UIListContentImageProperties {
   public var tintColorTransformer: UIConfigurationColorTransformer? {
     get { __tintColorTransformer.map { .init(_block: $0) } }
     set { __tintColorTransformer = newValue?._block }
+  }
+}
+
+@available(iOS 16.0, *)
+extension UISheetPresentationController.Detent {
+  /// A detent whose height `resolver` works out; `identifier` names it.
+  @MainActor
+  public static func custom(identifier: UISheetPresentationController.Detent.Identifier? = nil,
+                            resolver: @escaping (any UISheetPresentationControllerDetentResolutionContext) -> CGFloat?)
+    -> UISheetPresentationController.Detent {
+    __customDetent(withIdentifier: identifier) { context in
+      resolver(context) ?? UISheetPresentationController.Detent.inactive
+    }
   }
 }

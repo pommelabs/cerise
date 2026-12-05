@@ -168,6 +168,7 @@
 #import <UIKit/UIDragInteraction.h>
 #import <UIKit/UIDragDropInteraction.h>
 #import <UIKit/UITextDragging.h>
+#import <UIKit/UIAccessibilityContentSizeCategoryImageAdjusting.h>
 #import <UIKit/UIPrinting.h>
 #import <UIKit/UIFindInteraction.h>
 #import <UIKit/UINib.h>

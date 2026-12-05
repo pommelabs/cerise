@@ -30,6 +30,9 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import swift_crypto  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SWIFT_TAG = "swift-6.4.3-RELEASE"
 SWIFT_VERSION = "6.4.3"
@@ -153,7 +156,8 @@ FRAMEWORKS = [
     # SwiftUI re-exports SwiftUICore, and apps link SwiftUI only.
     ("SwiftUICore", None, "UIKit", "SwiftUI"),
     ("SwiftUI", "8.1.13", "UIKit", "SwiftUI"),
-    # Hash functions. (Versions: no Xcode reference build links these yet.)
+    # Built from swift-crypto (swift/swift_crypto.py). (Version: no Xcode
+    # reference build links it yet.)
     ("CryptoKit", "1.0.0", "Foundation", "CryptoKit"),
     # SwiftUI's Quick Look modifier, a framework of its own on iOS.
     ("_QuickLook_SwiftUI", "1.0.0", "UIKit", "_QuickLook_SwiftUI"),
@@ -165,6 +169,8 @@ FRAMEWORKS = [
     # WebKit's overlay re-exports it and extends WKWebsiteDataStore with its
     # ProxyConfiguration, as on iOS, so it comes before that overlay.
     ("Network", "1.0.0", "Intents", "Network"),
+    # The on-device language model, which cerise doesn't have (iOS 26).
+    ("FoundationModels", "1.0.0", "Foundation", "FoundationModels"),
     # Transferable and its representations; PhotosUI's overlay uses them.
     ("CoreTransferable", "1.0.0", "WebKit", "CoreTransferable"),
     # Intents, entities and App Shortcuts.
@@ -500,8 +506,12 @@ class Builder:
             if fw.exists():
                 shutil.rmtree(fw)
             files = sorted((ROOT / "swift/frameworks" / module).glob("*.swift"))
+            flags = []
+            if module == "CryptoKit":
+                # Built from swift-crypto (swift/swift_crypto.py).
+                files, flags = self.crypto
             tbds[module] = self.compile(
-                stage, triple, stem, module, files, [], linked,
+                stage, triple, stem, module, files, flags, linked,
                 f"/System/Library/Frameworks/{linked}.framework/{linked}", framework=True)
 
         for module, version in OVERLAYS:
@@ -619,6 +629,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--toolchain", required=True, type=pathlib.Path)
     ap.add_argument("--swift-src", type=pathlib.Path)
+    ap.add_argument("--swift-crypto-src", type=pathlib.Path,
+                    help=f"a checkout of apple/swift-crypto at {swift_crypto.TAG}")
     ap.add_argument("--build-dir", type=pathlib.Path, default=ROOT / "build/swift")
     ap.add_argument("--jobs", type=int, default=3)
     args = ap.parse_args()
@@ -635,6 +647,8 @@ def main():
     fetch_string_processing_src(sp_src)
     rdir = resource_dir(toolchain, build)
     builder = Builder(toolchain, src, build, rdir, sp_src)
+    crypto_src = swift_crypto.fetch(args.swift_crypto_src or build / "swift-crypto-src")
+    builder.crypto = swift_crypto.prepare(crypto_src, build / "cryptokit")
 
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         results = list(pool.map(lambda t: builder.build_target(*t), TARGETS))

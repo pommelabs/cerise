@@ -6,6 +6,7 @@ import Combine
 @_exported import CoreGraphics
 import CoreText
 @_exported @_spi(Cerise) import DeveloperToolsSupport
+import Foundation
 @_spi(Reflection) import Swift
 @_exported @_spi(Cerise) import SwiftUICore
 @_exported import UIKit
@@ -194,6 +195,104 @@ extension SwiftUICore::View {
   @_Concurrency::MainActor @preconcurrency public func transition<T>(_ transition: T) -> some SwiftUICore::View where T : SwiftUI::Transition
   
   @_Concurrency::MainActor @preconcurrency public func transaction(_ transform: @escaping (inout SwiftUI::Transaction) -> Swift::Void) -> some SwiftUICore::View
+  
+}
+@available(iOS 15.0, *)
+extension SwiftUI::Text {
+  public init(_ attributedContent: Foundation::AttributedString)
+}
+@available(iOS 15.0, *)
+extension Foundation::AttributeScopes {
+  public struct SwiftUIAttributes {
+    public let foregroundColor: Foundation::AttributeScopes.SwiftUI::SwiftUIAttributes.SwiftUI::ForegroundColorAttribute
+    public let backgroundColor: Foundation::AttributeScopes.SwiftUI::SwiftUIAttributes.SwiftUI::BackgroundColorAttribute
+    public let font: Foundation::AttributeScopes.SwiftUI::SwiftUIAttributes.SwiftUI::FontAttribute
+    public let underlineStyle: Foundation::AttributeScopes.SwiftUI::SwiftUIAttributes.SwiftUI::UnderlineStyleAttribute
+    public let strikethroughStyle: Foundation::AttributeScopes.SwiftUI::SwiftUIAttributes.SwiftUI::StrikethroughStyleAttribute
+    public let kern: Foundation::AttributeScopes.SwiftUI::SwiftUIAttributes.SwiftUI::KerningAttribute
+    public let tracking: Foundation::AttributeScopes.SwiftUI::SwiftUIAttributes.SwiftUI::TrackingAttribute
+    public let baselineOffset: Foundation::AttributeScopes.SwiftUI::SwiftUIAttributes.SwiftUI::BaselineOffsetAttribute
+    public enum ForegroundColorAttribute : Foundation::AttributedStringKey {
+      public typealias Value = SwiftUICore::Color
+      public static let name: Swift::String
+    }
+    public enum BackgroundColorAttribute : Foundation::AttributedStringKey {
+      public typealias Value = SwiftUICore::Color
+      public static let name: Swift::String
+    }
+    public enum FontAttribute : Foundation::AttributedStringKey {
+      public typealias Value = SwiftUI::Font
+      public static let name: Swift::String
+    }
+    public enum UnderlineStyleAttribute : Foundation::AttributedStringKey {
+      public typealias Value = SwiftUI::Text.SwiftUI::LineStyle
+      public static let name: Swift::String
+    }
+    public enum StrikethroughStyleAttribute : Foundation::AttributedStringKey {
+      public typealias Value = SwiftUI::Text.SwiftUI::LineStyle
+      public static let name: Swift::String
+    }
+    public enum KerningAttribute : Foundation::AttributedStringKey {
+      public typealias Value = CoreFoundation::CGFloat
+      public static let name: Swift::String
+    }
+    public enum TrackingAttribute : Foundation::AttributedStringKey {
+      public typealias Value = CoreFoundation::CGFloat
+      public static let name: Swift::String
+    }
+    public enum BaselineOffsetAttribute : Foundation::AttributedStringKey {
+      public typealias Value = CoreFoundation::CGFloat
+      public static let name: Swift::String
+    }
+  }
+  public var swiftUI: Foundation::AttributeScopes.SwiftUI::SwiftUIAttributes.Type {
+    get
+  }
+}
+@available(iOS 15.0, *)
+extension Foundation::AttributeDynamicLookup {
+  public subscript<T>(dynamicMember keyPath: Swift::KeyPath<Foundation::AttributeScopes.SwiftUI::SwiftUIAttributes, T>) -> T where T : Foundation::AttributedStringKey {
+    get
+  }
+}
+@available(iOS 13.0, *)
+public enum UserInterfaceSizeClass : Swift::Hashable, Swift::Sendable {
+  case compact
+  case regular
+  public static func == (a: SwiftUI::UserInterfaceSizeClass, b: SwiftUI::UserInterfaceSizeClass) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::UserInterfaceSizeClass {
+  @available(iOS 14.0, *)
+  public init?(_ uiUserInterfaceSizeClass: UIKit::UIUserInterfaceSizeClass)
+}
+@available(iOS 13.0, *)
+extension SwiftUI::EnvironmentValues {
+  public var horizontalSizeClass: SwiftUI::UserInterfaceSizeClass? {
+    get
+    set
+  }
+  public var verticalSizeClass: SwiftUI::UserInterfaceSizeClass? {
+    get
+    set
+  }
+  public var accessibilityReduceMotion: Swift::Bool {
+    get
+  }
+  public var accessibilityReduceTransparency: Swift::Bool {
+    get
+  }
+  public var accessibilityVoiceOverEnabled: Swift::Bool {
+    get
+  }
+}
+@available(iOS 26.0, *)
+extension SwiftUICore::View {
+  nonisolated public func safeAreaBar<V>(edge: SwiftUI::VerticalEdge, alignment: SwiftUI::HorizontalAlignment = .center, spacing: CoreFoundation::CGFloat? = nil, @SwiftUICore::ViewBuilder content: () -> V) -> some SwiftUICore::View where V : SwiftUICore::View
   
 }
 @available(iOS 15.0, *)
@@ -688,23 +787,13 @@ extension SwiftUI::TimelineView : SwiftUICore::View where Content : SwiftUICore:
   }
 }
 @available(iOS 15.0, *)
-public struct ButtonRole : Swift::Equatable, Swift::Sendable {
-  public static let destructive: SwiftUI::ButtonRole
-  public static let cancel: SwiftUI::ButtonRole
-  @available(iOS 26.0, *)
-  public static let close: SwiftUI::ButtonRole
-  @available(iOS 26.0, *)
-  public static let confirm: SwiftUI::ButtonRole
-  public static func == (a: SwiftUI::ButtonRole, b: SwiftUI::ButtonRole) -> Swift::Bool
-}
-@available(iOS 15.0, *)
 extension SwiftUI::Button {
-  @preconcurrency @_Concurrency::MainActor public init(role: SwiftUI::ButtonRole?, action: @escaping @_Concurrency::MainActor () -> Swift::Void, @SwiftUICore::ViewBuilder label: () -> Label)
+  @preconcurrency @_Concurrency::MainActor public init(role: SwiftUICore::ButtonRole?, action: @escaping @_Concurrency::MainActor () -> Swift::Void, @SwiftUICore::ViewBuilder label: () -> Label)
 }
 @available(iOS 15.0, *)
 extension SwiftUI::Button where Label == SwiftUI::Text {
-  @preconcurrency @_Concurrency::MainActor public init(_ titleKey: SwiftUI::LocalizedStringKey, role: SwiftUI::ButtonRole?, action: @escaping @_Concurrency::MainActor () -> Swift::Void)
-  @_disfavoredOverload @preconcurrency @_Concurrency::MainActor public init<S>(_ title: S, role: SwiftUI::ButtonRole? = nil, action: @escaping @_Concurrency::MainActor () -> Swift::Void) where S : Swift::StringProtocol
+  @preconcurrency @_Concurrency::MainActor public init(_ titleKey: SwiftUI::LocalizedStringKey, role: SwiftUICore::ButtonRole?, action: @escaping @_Concurrency::MainActor () -> Swift::Void)
+  @_disfavoredOverload @preconcurrency @_Concurrency::MainActor public init<S>(_ title: S, role: SwiftUICore::ButtonRole? = nil, action: @escaping @_Concurrency::MainActor () -> Swift::Void) where S : Swift::StringProtocol
 }
 @available(iOS 13.0, *)
 public struct ButtonStyleConfiguration {
@@ -717,7 +806,7 @@ public struct ButtonStyleConfiguration {
   public let label: SwiftUI::ButtonStyleConfiguration.SwiftUI::Label
   public let isPressed: Swift::Bool
   @available(iOS 15.0, *)
-  public var role: SwiftUI::ButtonRole? {
+  public var role: SwiftUICore::ButtonRole? {
     get
   }
 }
@@ -733,42 +822,93 @@ extension SwiftUICore::View {
   
 }
 @available(iOS 13.0, *)
-public struct PlainButtonStyle : SwiftUICore::PrimitiveButtonStyle {
-  public init()
+@_Concurrency::MainActor @preconcurrency public struct PlainButtonStyle : SwiftUICore::PrimitiveButtonStyle {
+  @_Concurrency::MainActor @preconcurrency public init()
+  @_Concurrency::MainActor @preconcurrency public func makeBody(configuration: SwiftUI::PlainButtonStyle.SwiftUICore::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 13.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI16PlainButtonStyleV8makeBody13configurationQrAA09PrimitivedE13ConfigurationV_tF", 0) __
 }
 @available(iOS 13.0, *)
-public struct BorderlessButtonStyle : SwiftUICore::PrimitiveButtonStyle {
-  public init()
+@_Concurrency::MainActor @preconcurrency public struct BorderlessButtonStyle : SwiftUICore::PrimitiveButtonStyle {
+  @_Concurrency::MainActor @preconcurrency public init()
+  @_Concurrency::MainActor @preconcurrency public func makeBody(configuration: SwiftUI::BorderlessButtonStyle.SwiftUICore::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 13.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI21BorderlessButtonStyleV8makeBody13configurationQrAA09PrimitivedE13ConfigurationV_tF", 0) __
 }
 @available(iOS 15.0, *)
-public struct BorderedButtonStyle : SwiftUICore::PrimitiveButtonStyle {
-  public init()
+@_Concurrency::MainActor @preconcurrency public struct BorderedButtonStyle : SwiftUICore::PrimitiveButtonStyle {
+  @_Concurrency::MainActor @preconcurrency public init()
+  @_Concurrency::MainActor @preconcurrency public func makeBody(configuration: SwiftUI::BorderedButtonStyle.SwiftUICore::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI19BorderedButtonStyleV8makeBody13configurationQrAA09PrimitivedE13ConfigurationV_tF", 0) __
 }
 @available(iOS 13.0, *)
-public struct DefaultButtonStyle : SwiftUICore::PrimitiveButtonStyle {
-  public init()
+@_Concurrency::MainActor @preconcurrency public struct DefaultButtonStyle : SwiftUICore::PrimitiveButtonStyle {
+  @_Concurrency::MainActor @preconcurrency public init()
+  @_Concurrency::MainActor @preconcurrency public func makeBody(configuration: SwiftUI::DefaultButtonStyle.SwiftUICore::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 13.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI18DefaultButtonStyleV8makeBody13configurationQrAA09PrimitivedE13ConfigurationV_tF", 0) __
+}
+@available(iOS 26.0, *)
+@_Concurrency::MainActor @preconcurrency public struct GlassButtonStyle : SwiftUICore::PrimitiveButtonStyle {
+  @_Concurrency::MainActor @preconcurrency public init()
+  @_Concurrency::MainActor @preconcurrency public func makeBody(configuration: SwiftUI::GlassButtonStyle.SwiftUICore::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 26.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI16GlassButtonStyleV8makeBody13configurationQrAA09PrimitivedE13ConfigurationV_tF", 0) __
+}
+@available(iOS 26.0, *)
+@_Concurrency::MainActor @preconcurrency public struct GlassProminentButtonStyle : SwiftUICore::PrimitiveButtonStyle {
+  @_Concurrency::MainActor @preconcurrency public init()
+  @_Concurrency::MainActor @preconcurrency public func makeBody(configuration: SwiftUI::GlassProminentButtonStyle.SwiftUICore::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 26.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI25GlassProminentButtonStyleV8makeBody13configurationQrAA09PrimitiveeF13ConfigurationV_tF", 0) __
+}
+@available(iOS 26.0, *)
+extension SwiftUICore::PrimitiveButtonStyle where Self == SwiftUI::GlassButtonStyle {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public static var glass: SwiftUI::GlassButtonStyle {
+    get { GlassButtonStyle() }
+  }
+}
+@available(iOS 26.0, *)
+extension SwiftUICore::PrimitiveButtonStyle where Self == SwiftUI::GlassProminentButtonStyle {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public static var glassProminent: SwiftUI::GlassProminentButtonStyle {
+    get { GlassProminentButtonStyle() }
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::PrimitiveButtonStyleConfiguration.SwiftUICore::Label : SwiftUICore::View {
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
 }
 @available(iOS 13.0, *)
 extension SwiftUICore::PrimitiveButtonStyle where Self == SwiftUI::PlainButtonStyle {
-  @_alwaysEmitIntoClient public static var plain: SwiftUI::PlainButtonStyle {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public static var plain: SwiftUI::PlainButtonStyle {
     get { PlainButtonStyle() }
   }
 }
 @available(iOS 13.0, *)
 extension SwiftUICore::PrimitiveButtonStyle where Self == SwiftUI::BorderlessButtonStyle {
-  @_alwaysEmitIntoClient public static var borderless: SwiftUI::BorderlessButtonStyle {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public static var borderless: SwiftUI::BorderlessButtonStyle {
     get { BorderlessButtonStyle() }
   }
 }
 @available(iOS 15.0, *)
 extension SwiftUICore::PrimitiveButtonStyle where Self == SwiftUI::BorderedButtonStyle {
-  @_alwaysEmitIntoClient public static var bordered: SwiftUI::BorderedButtonStyle {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public static var bordered: SwiftUI::BorderedButtonStyle {
     get { BorderedButtonStyle() }
   }
 }
 @available(iOS 13.0, *)
 extension SwiftUICore::PrimitiveButtonStyle where Self == SwiftUI::DefaultButtonStyle {
-  @_alwaysEmitIntoClient public static var automatic: SwiftUI::DefaultButtonStyle {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public static var automatic: SwiftUI::DefaultButtonStyle {
     get { DefaultButtonStyle() }
   }
 }
@@ -1887,7 +2027,7 @@ extension SwiftUICore::View {
   
   nonisolated public func luminanceToAlpha() -> some SwiftUICore::View
   
-  nonisolated public func overlay<Overlay>(_ overlay: Overlay, alignment: SwiftUI::Alignment = .center) -> some SwiftUICore::View where Overlay : SwiftUICore::View
+  @_disfavoredOverload nonisolated public func overlay<Overlay>(_ overlay: Overlay, alignment: SwiftUI::Alignment = .center) -> some SwiftUICore::View where Overlay : SwiftUICore::View
   
   @available(iOS 15.0, *)
   nonisolated public func overlay<S>(_ style: S, ignoresSafeAreaEdges edges: SwiftUI::Edge.SwiftUI::Set = .all) -> some SwiftUICore::View where S : SwiftUICore::ShapeStyle
@@ -1895,7 +2035,7 @@ extension SwiftUICore::View {
   @available(iOS 15.0, *)
   nonisolated public func overlay<S, T>(_ style: S, in shape: T, fillStyle: SwiftUI::FillStyle = FillStyle()) -> some SwiftUICore::View where S : SwiftUICore::ShapeStyle, T : SwiftUI::Shape
   
-  nonisolated public func background<Background>(_ background: Background, alignment: SwiftUI::Alignment = .center) -> some SwiftUICore::View where Background : SwiftUICore::View
+  @_disfavoredOverload nonisolated public func background<Background>(_ background: Background, alignment: SwiftUI::Alignment = .center) -> some SwiftUICore::View where Background : SwiftUICore::View
   
   @available(iOS 15.0, *)
   nonisolated public func background<V>(alignment: SwiftUI::Alignment = .center, @SwiftUICore::ViewBuilder content: () -> V) -> some SwiftUICore::View where V : SwiftUICore::View
@@ -3310,12 +3450,16 @@ extension SwiftUI::Button where Label == SwiftUI::Text {
   @preconcurrency @_Concurrency::MainActor public init(_ titleKey: SwiftUI::LocalizedStringKey, action: @escaping @_Concurrency::MainActor () -> Swift::Void)
 }
 @available(iOS 15.0, *)
-public struct BorderedProminentButtonStyle : SwiftUICore::PrimitiveButtonStyle {
-  public init()
+@_Concurrency::MainActor @preconcurrency public struct BorderedProminentButtonStyle : SwiftUICore::PrimitiveButtonStyle {
+  @_Concurrency::MainActor @preconcurrency public func makeBody(configuration: SwiftUI::BorderedProminentButtonStyle.SwiftUICore::Configuration) -> some SwiftUICore::View
+  
+  @_Concurrency::MainActor @preconcurrency public init()
+  @available(iOS 15.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI28BorderedProminentButtonStyleV8makeBody13configurationQrAA09PrimitiveeF13ConfigurationV_tF", 0) __
 }
 @available(iOS 15.0, *)
 extension SwiftUICore::PrimitiveButtonStyle where Self == SwiftUI::BorderedProminentButtonStyle {
-  @_alwaysEmitIntoClient public static var borderedProminent: SwiftUI::BorderedProminentButtonStyle {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public static var borderedProminent: SwiftUI::BorderedProminentButtonStyle {
     get {
     BorderedProminentButtonStyle()
   }
@@ -4246,6 +4390,18 @@ extension SwiftUI::Button : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::ButtonStyleConfiguration.SwiftUI::Label : Swift::Sendable {}
 @available(iOS 13.0, *)
+extension SwiftUI::PlainButtonStyle : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::BorderlessButtonStyle : Swift::Sendable {}
+@available(iOS 15.0, *)
+extension SwiftUI::BorderedButtonStyle : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::DefaultButtonStyle : Swift::Sendable {}
+@available(iOS 26.0, *)
+extension SwiftUI::GlassButtonStyle : Swift::Sendable {}
+@available(iOS 26.0, *)
+extension SwiftUI::GlassProminentButtonStyle : Swift::Sendable {}
+@available(iOS 13.0, *)
 extension SwiftUI::Toggle : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::ToggleStyleConfiguration.SwiftUI::Label : Swift::Sendable {}
@@ -4341,6 +4497,8 @@ extension SwiftUI::Alignment : Swift::Sendable {}
 extension SwiftUI::Alignment : Swift::BitwiseCopyable {}
 @available(iOS 13.0, *)
 extension SwiftUI::Font.SwiftUI::Weight : Swift::BitwiseCopyable {}
+@available(iOS 15.0, *)
+extension SwiftUI::BorderedProminentButtonStyle : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::_IdentifiedViewTree : Swift::Equatable {}
 @available(iOS 13.0, *)

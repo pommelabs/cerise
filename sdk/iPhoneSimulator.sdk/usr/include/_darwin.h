@@ -107,3 +107,6 @@
 #include <wchar.h>
 #include <wctype.h>
 #include <xlocale.h>
+#include <sys/event.h>
+#include <sys/fsctl.h>
+#include <sys/mount.h>

@@ -508,6 +508,7 @@ extension View {
   nonisolated public func brightness(_ amount: Double) -> some View { self }
   nonisolated public func colorInvert() -> some View { self }
   nonisolated public func luminanceToAlpha() -> some View { self }
+  @_disfavoredOverload
   nonisolated public func overlay<Overlay: View>(_ overlay: Overlay, alignment: Alignment = .center) -> some View {
     modifier(_OverlayModifier(overlay: overlay, alignment: alignment))
   }
@@ -520,6 +521,7 @@ extension View {
                                                            fillStyle: FillStyle = FillStyle()) -> some View {
     overlay(shape.fill(style, style: fillStyle))
   }
+  @_disfavoredOverload
   nonisolated public func background<Background: View>(_ background: Background,
                                                        alignment: Alignment = .center) -> some View {
     modifier(_CeriseContainerBackground(background: background, alignment: alignment))

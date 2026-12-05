@@ -300,6 +300,18 @@ module _c_sys_mman [system] [extern_c] {
   header "sys/mman.h"
   export *
 }
+module _c_sys_mount [system] [extern_c] {
+  header "sys/mount.h"
+  export *
+}
+module _c_sys_event [system] [extern_c] {
+  header "sys/event.h"
+  export *
+}
+module _c_sys_fsctl [system] [extern_c] {
+  header "sys/fsctl.h"
+  export *
+}
 module _c_sys_param [system] [extern_c] {
   header "sys/param.h"
   export *
@@ -468,6 +480,17 @@ module SQLite3 [system] [extern_c] {
     header "sqlite3ext.h"
     export *
   }
+}
+
+module zlib [system] [extern_c] {
+  header "zlib.h"
+  link "z"
+  export *
+}
+
+module dnssd [system] [extern_c] {
+  header "dns_sd.h"
+  export *
 }
 
 extern module ObjectiveC "objc/module.modulemap"

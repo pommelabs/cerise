@@ -27,9 +27,11 @@
     "text": {
      "global": [
       "_$s10Foundation18AttributeContainerV5UIKitE14paragraphStyleSo011NSParagraphF0CSgvpMV",
+      "_$s10Foundation18AttributeContainerV5UIKitE14underlineStyleSo011NSUnderlineF0VSgvpMV",
       "_$s10Foundation18AttributeContainerV5UIKitE15backgroundColorSo7UIColorCSgvpMV",
       "_$s10Foundation18AttributeContainerV5UIKitE15foregroundColorSo7UIColorCSgvpMV",
       "_$s10Foundation18AttributeContainerV5UIKitE16_uiKitDictionarySDySo21NSAttributedStringKeyaypGvpMV",
+      "_$s10Foundation18AttributeContainerV5UIKitE18strikethroughStyleSo011NSUnderlineF0VSgvpMV",
       "_$s10Foundation18AttributeContainerV5UIKitE4fontSo6UIFontCSgvpMV",
       "_$s10Foundation18AttributeContainerV5UIKitE4kern12CoreGraphics7CGFloatVSgvpMV",
       "_$s10Foundation9IndexPathV5UIKitE3row7sectionACSi_SitcfC",
@@ -204,6 +206,7 @@
       "_$sSo28UIListContentImagePropertiesC5UIKitE20tintColorTransformerAC015UIConfigurationgH0VSgvg",
       "_$sSo28UIListContentImagePropertiesC5UIKitE20tintColorTransformerAC015UIConfigurationgH0VSgvpMV",
       "_$sSo28UIListContentImagePropertiesC5UIKitE20tintColorTransformerAC015UIConfigurationgH0VSgvs",
+      "_$sSo35UISheetPresentationControllerDetentC5UIKitE6custom10identifier8resolverABSo0abcD10IdentifieraSg_12CoreGraphics7CGFloatVSgSo0abcD17ResolutionContext_pctFZ",
       "_$sSo7UIColorC5UIKitE8resourceAB21DeveloperToolsSupport13ColorResourceV_tcfC",
       "_$sSo7UIColorC5UIKitE8resourceAB21DeveloperToolsSupport13ColorResourceV_tcfc",
       "_$sSo7UIImageC5UIKitE8resourceAB21DeveloperToolsSupport13ImageResourceV_tcfC",

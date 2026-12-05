@@ -112,8 +112,11 @@ in, so people who build apps never need to run it.
   `UIColor(resource:)`, which needs DeveloperToolsSupport) sit behind it, so
   they reach the interface but not `swift/build-runtime.py`'s libraries.
 - **Swift-only frameworks** (`Combine`, `DeveloperToolsSupport`,
-  `SwiftUICore`, `SwiftUI`, `CryptoKit`, `_QuickLook_SwiftUI`, `Network`, `AppIntents`, `WidgetKit`, `VisionKit`) are written here, in `swift/frameworks/<Module>/`, from Apple's
-  public documentation. They go in `System/Library/Frameworks/<Module>.framework`
+  `SwiftUICore`, `SwiftUI`, `_QuickLook_SwiftUI`, `Network`, `AppIntents`, `WidgetKit`, `VisionKit`) are written here, in `swift/frameworks/<Module>/`, from Apple's
+  public documentation. `CryptoKit` is built from
+  [swift-crypto](https://github.com/apple/swift-crypto) (Apache 2.0), the
+  open-source implementation of its API, with BoringSSL in its library; see
+  `swift/swift_crypto.py`. They go in `System/Library/Frameworks/<Module>.framework`
   like Apple's, with a `.tbd` and `Modules/<Module>.swiftmodule`. A Swift
   module in a framework autolinks `-framework <Module>`, so these have no
   `-module-link-name`.
@@ -128,8 +131,9 @@ in, so people who build apps never need to run it.
 
   `Combine` has the publishers, subscribers, subjects and operators Expo's
   modules use, `ObservableObject` and `@Published`; Foundation re-exports it
-  in the interface, as on iOS. `CryptoKit` has the SHA-2 and insecure (MD5,
-  SHA-1) digests over CommonCrypto. `_QuickLook_SwiftUI` has the
+  in the interface, as on iOS. `CryptoKit` has swift-crypto's whole API:
+  digests, HMAC, HKDF, AES-GCM, ChaChaPoly, the NIST curves, Curve25519,
+  HPKE and the rest (not the Secure Enclave). `_QuickLook_SwiftUI` has the
   `quickLookPreview` modifiers. `VisionKit` has the image analysis API
   expo-image uses (`ImageAnalyzer`, `ImageAnalysisInteraction`); analysis
   is never supported, so `ImageAnalyzer.isSupported` is false.

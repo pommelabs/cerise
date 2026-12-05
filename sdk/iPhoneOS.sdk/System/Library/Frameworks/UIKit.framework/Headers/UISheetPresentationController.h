@@ -3,26 +3,17 @@
 #import <UIKit/UIKitDefines.h>
 #import <UIKit/UIPresentationController.h>
 NS_ASSUME_NONNULL_BEGIN
-@class UISheetPresentationController;
-typedef NSString *UISheetPresentationControllerDetentIdentifier NS_TYPED_EXTENSIBLE_ENUM API_AVAILABLE(ios(15.0));
+@class UISheetPresentationController, UISheetPresentationControllerDetent;
+typedef NSString *UISheetPresentationControllerDetentIdentifier NS_TYPED_EXTENSIBLE_ENUM NS_SWIFT_NAME(UISheetPresentationController.Detent.Identifier) API_AVAILABLE(ios(15.0));
 UIKIT_EXTERN const UISheetPresentationControllerDetentIdentifier UISheetPresentationControllerDetentIdentifierMedium API_AVAILABLE(ios(15.0));
 UIKIT_EXTERN const UISheetPresentationControllerDetentIdentifier UISheetPresentationControllerDetentIdentifierLarge API_AVAILABLE(ios(15.0));
 UIKIT_EXTERN const CGFloat UISheetPresentationControllerAutomaticDimension API_AVAILABLE(ios(15.0));
-UIKIT_EXTERN const CGFloat UISheetPresentationControllerDetentInactive API_AVAILABLE(ios(16.0));
+UIKIT_EXTERN const CGFloat UISheetPresentationControllerDetentInactive NS_SWIFT_NAME(UISheetPresentationController.Detent.inactive) API_AVAILABLE(ios(16.0));
 NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(16.0))
+NS_SWIFT_NAME(UISheetPresentationControllerDetentResolutionContext)
 @protocol UISheetPresentationControllerDetentResolutionContext <NSObject>
 @property (nonatomic, readonly) UITraitCollection *containerTraitCollection;
 @property (nonatomic, readonly) CGFloat maximumDetentValue;
-@end
-UIKIT_EXTERN API_AVAILABLE(ios(15.0)) NS_SWIFT_UI_ACTOR
-@interface UISheetPresentationControllerDetent : NSObject
-+ (instancetype)mediumDetent;
-+ (instancetype)largeDetent;
-+ (instancetype)customDetentWithIdentifier:(nullable UISheetPresentationControllerDetentIdentifier)identifier resolver:(CGFloat (^)(id<UISheetPresentationControllerDetentResolutionContext> context))resolver API_AVAILABLE(ios(16.0));
-@property (nonatomic, readonly) UISheetPresentationControllerDetentIdentifier identifier API_AVAILABLE(ios(16.0));
-- (CGFloat)resolvedValueInContext:(id<UISheetPresentationControllerDetentResolutionContext>)context API_AVAILABLE(ios(16.0));
-- (instancetype)init NS_UNAVAILABLE;
-+ (instancetype)new NS_UNAVAILABLE;
 @end
 NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(15.0))
 @protocol UISheetPresentationControllerDelegate <UIAdaptivePresentationControllerDelegate>
@@ -44,5 +35,15 @@ UIKIT_EXTERN API_AVAILABLE(ios(15.0)) NS_SWIFT_UI_ACTOR
 @property (nonatomic) BOOL prefersPageSizing API_AVAILABLE(ios(17.0));
 - (void)animateChanges:(void (NS_NOESCAPE ^)(void))changes;
 - (void)invalidateDetents API_AVAILABLE(ios(16.0));
+@end
+UIKIT_EXTERN API_AVAILABLE(ios(15.0)) NS_SWIFT_UI_ACTOR NS_SWIFT_NAME(UISheetPresentationController.Detent)
+@interface UISheetPresentationControllerDetent : NSObject
++ (instancetype)mediumDetent;
++ (instancetype)largeDetent;
++ (instancetype)customDetentWithIdentifier:(nullable UISheetPresentationControllerDetentIdentifier)identifier resolver:(CGFloat (^)(id<UISheetPresentationControllerDetentResolutionContext> context))resolver NS_REFINED_FOR_SWIFT API_AVAILABLE(ios(16.0));
+@property (nonatomic, readonly) UISheetPresentationControllerDetentIdentifier identifier API_AVAILABLE(ios(16.0));
+- (CGFloat)resolvedValueInContext:(id<UISheetPresentationControllerDetentResolutionContext>)context API_AVAILABLE(ios(16.0));
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
 @end
 NS_ASSUME_NONNULL_END
