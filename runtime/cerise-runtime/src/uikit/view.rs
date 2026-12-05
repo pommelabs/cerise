@@ -1183,6 +1183,96 @@ fn text_field_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
     text_ops(&s, text_rect(obj, rect), alpha, clip, ops);
 }
 
+/// What a `CATextLayer` in `rect` on screen draws: its `string` (plain or
+/// attributed) from the top of its bounds, in `font` at `fontSize` and
+/// `foregroundColor` (white by default), lined up by `alignmentMode`. It
+/// wraps when `wrapped` is set, and otherwise shows one line, cut off with
+/// an ellipsis unless `truncationMode` is `none`.
+pub(crate) fn text_layer_ops(
+    layer: Id,
+    rect: Rect,
+    alpha: f64,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+) {
+    let get = |k| foundation::props::get(layer, k);
+    let string = get("string");
+    if string == 0 {
+        return;
+    }
+    let attributed = foundation::attributed::data(string);
+    let text = match &attributed {
+        Some(d) => String::from_utf16_lossy(&d.text),
+        None => foundation::string_value(string).unwrap_or_default(),
+    };
+    if text.is_empty() {
+        return;
+    }
+    let mut size = foundation::props::get_f64(layer, "fontSize");
+    let mut face = style::font_value(get("font")).map_or(text::Face::REGULAR, |(f, _)| f);
+    let mut color =
+        style::any_color_value(get("foregroundColor")).unwrap_or(Color::rgba(1.0, 1.0, 1.0, 1.0));
+    // An attributed string brings its own font and colour.
+    if let Some((_, _, attrs)) = attributed
+        .as_ref()
+        .and_then(|d| d.spans().into_iter().next())
+    {
+        for (k, v) in foundation::collections::entries(attrs) {
+            match foundation::string_value(k).as_deref() {
+                Some("NSFont") => {
+                    if let Some((f, s)) = style::font_value(v) {
+                        (face, size) = (f, s);
+                    }
+                }
+                Some("NSColor") => {
+                    if let Some(c) = style::any_color_value(v) {
+                        color = c;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let alignment = match foundation::string_value(get("alignmentMode")).as_deref() {
+        Some("center") => ALIGN_CENTER,
+        Some("right") => ALIGN_RIGHT,
+        _ => 0,
+    };
+    let wrapped = get("wrapped") != 0;
+    let truncates = foundation::string_value(get("truncationMode")).as_deref() != Some("none");
+    let style = LabelStyle {
+        text,
+        face,
+        size,
+        color,
+        alignment,
+        lines: if wrapped { 0 } else { 1 },
+        runs: text_runs(string),
+        line_spacing: line_spacing(string),
+    };
+    let width = if wrapped || truncates {
+        rect.width
+    } else {
+        f64::INFINITY
+    };
+    let height = style_size(
+        &style,
+        Size {
+            width: if width.is_finite() { width } else { 0.0 },
+            height: 0.0,
+        },
+    )
+    .height;
+    let at = Rect::new(
+        rect.x,
+        rect.y,
+        if width.is_finite() { width } else { rect.width },
+        height,
+    );
+    let clip = Some(clip.map_or(rect, |c| c.intersection(&rect).unwrap_or_default()));
+    text_ops(&style, at, alpha, clip, ops);
+}
+
 fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
     if s.text.is_empty() {
         return;

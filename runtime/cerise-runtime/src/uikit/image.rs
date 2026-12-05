@@ -108,6 +108,66 @@ pub fn image_name(obj: Id) -> Option<String> {
 }
 
 /// Decodes PNG data to pixels.
+/// `bitmap` as a PNG file.
+pub fn encode_png(bitmap: &Bitmap) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    let mut e = png::Encoder::new(&mut out, bitmap.width, bitmap.height);
+    e.set_color(png::ColorType::Rgba);
+    e.set_depth(png::BitDepth::Eight);
+    let mut w = e.write_header().ok()?;
+    w.write_image_data(&bitmap.rgba).ok()?;
+    w.finish().ok()?;
+    Some(out)
+}
+
+/// `bitmap` as a baseline JPEG file at `quality` (0 to 1, as UIKit takes
+/// it). JPEG has no alpha: see-through pixels come out over black, as
+/// UIKit's do.
+pub fn encode_jpeg(bitmap: &Bitmap, quality: f64) -> Option<Vec<u8>> {
+    let width = u16::try_from(bitmap.width).ok()?;
+    let height = u16::try_from(bitmap.height).ok()?;
+    let rgb: Vec<u8> = bitmap
+        .rgba
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .flat_map(|p| {
+            let a = p[3] as u32;
+            [0, 1, 2].map(|i| ((p[i] as u32 * a + 127) / 255) as u8)
+        })
+        .collect();
+    let q = (quality.clamp(0.0, 1.0) * 100.0).round().max(1.0) as u8;
+    let mut out = Vec::new();
+    jpeg_encoder::Encoder::new(&mut out, q)
+        .encode(&rgb, width, height, jpeg_encoder::ColorType::Rgb)
+        .ok()?;
+    Some(out)
+}
+
+/// A PNG or JPEG file's pixels.
+pub fn decode_image(bytes: &[u8]) -> Option<Bitmap> {
+    if bytes.starts_with(&[0xff, 0xd8]) {
+        decode_jpeg(bytes)
+    } else {
+        decode_png(bytes)
+    }
+}
+
+/// A JPEG file's pixels, opaque.
+pub fn decode_jpeg(bytes: &[u8]) -> Option<Bitmap> {
+    use zune_jpeg::zune_core::{colorspace::ColorSpace, options::DecoderOptions};
+    let options = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGBA);
+    let mut d = zune_jpeg::JpegDecoder::new_with_options(std::io::Cursor::new(bytes), options);
+    let rgba = d.decode().ok()?;
+    let info = d.info()?;
+    let (width, height) = (u32::from(info.width), u32::from(info.height));
+    (rgba.len() == width as usize * height as usize * 4).then_some(Bitmap {
+        width,
+        height,
+        rgba,
+    })
+}
+
 pub fn decode_png(bytes: &[u8]) -> Option<Bitmap> {
     let mut d = png::Decoder::new(std::io::Cursor::new(bytes));
     d.set_transformations(png::Transformations::normalize_to_color8());
@@ -175,7 +235,7 @@ fn load_file(path: &str) -> Option<(Bitmap, f64)> {
     }
     candidates.into_iter().find_map(|p| {
         let bytes = crate::host::files().read(p.as_ref()).ok()?;
-        Some((decode_png(&bytes)?, scale_of_path(&p)))
+        Some((decode_image(&bytes)?, scale_of_path(&p)))
     })
 }
 
@@ -212,7 +272,7 @@ fn init_with(m: &mut dyn Machine, obj: Id, v: Option<(Bitmap, f64)>) -> Result<(
 
 fn data_image(data: Id, scale: f64) -> Option<(Bitmap, f64)> {
     let bytes = foundation::data::bytes_of(data);
-    decode_png(&bytes).map(|b| (b, if scale > 0.0 { scale } else { 1.0 }))
+    decode_image(&bytes).map(|b| (b, if scale > 0.0 { scale } else { 1.0 }))
 }
 
 fn image_named(m: &mut dyn Machine) -> Result<()> {
@@ -321,6 +381,22 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
                 objc::release(m, v)?;
             }
             Ok(())
+        }),
+        // An image's pixels in a file: nil for an image cerise holds as
+        // drawing rather than pixels, as UIKit returns nil for an image
+        // without bitmap data.
+        ("_UIImagePNGRepresentation", |m| {
+            let png = objc::try_payload(m.x(0), |d: &mut ImageData| d.bitmap.clone())
+                .flatten()
+                .and_then(|b| encode_png(&b));
+            ret(m, png.map_or(0, |bytes| foundation::data::data(&bytes)))
+        }),
+        ("_UIImageJPEGRepresentation", |m| {
+            let quality = m.d(0);
+            let jpeg = objc::try_payload(m.x(0), |d: &mut ImageData| d.bitmap.clone())
+                .flatten()
+                .and_then(|b| encode_jpeg(&b, quality));
+            ret(m, jpeg.map_or(0, |bytes| foundation::data::data(&bytes)))
         }),
         ("_CGImageGetBitsPerComponent", |m| ret(m, 8)),
         ("_CGImageGetBitsPerPixel", |m| ret(m, 32)),
@@ -439,7 +515,7 @@ fn source_bytes(src: Id) -> Arc<Vec<u8>> {
 fn source_bitmap(src: Id) -> Option<Arc<Bitmap>> {
     objc::try_payload(src, |d: &mut ImageSourceData| {
         if d.decoded.is_none() {
-            d.decoded = Some(decode_png(&d.bytes).map(Arc::new));
+            d.decoded = Some(decode_image(&d.bytes).map(Arc::new));
         }
         d.decoded.clone().flatten()
     })
@@ -741,6 +817,23 @@ pub(crate) fn setup() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn png_and_jpeg_files_decode_to_the_same_pixels() {
+        let bitmap = Bitmap {
+            width: 2,
+            height: 1,
+            rgba: vec![255, 0, 0, 255, 0, 0, 255, 255],
+        };
+        let png = super::encode_png(&bitmap).unwrap();
+        assert_eq!(super::decode_png(&png).unwrap().rgba, bitmap.rgba);
+        let jpeg = super::encode_jpeg(&bitmap, 0.9).unwrap();
+        assert_eq!(&jpeg[..2], &[0xff, 0xd8]);
+        let back = super::decode_image(&jpeg).unwrap();
+        assert_eq!((back.width, back.height), (2, 1));
+        let p = &back.rgba;
+        assert!(p[0] > 200 && p[6] > 150 && p[3] == 255, "{p:?}");
+    }
 
     const B: Rect = Rect::new(10.0, 20.0, 100.0, 50.0);
     const S: Size = Size {
