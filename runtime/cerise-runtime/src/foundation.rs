@@ -29,6 +29,7 @@ pub mod error;
 pub mod exception;
 pub mod filehandle;
 pub mod http;
+pub mod indexpath;
 pub mod indexset;
 pub mod invocation;
 pub mod json;
@@ -691,6 +692,7 @@ pub(crate) fn setup() {
 
     collections::setup(nsobject);
     data::setup(nsobject);
+    indexpath::setup(nsobject);
     indexset::setup(nsobject);
     kvc::setup(nsobject);
     attributed::setup(nsobject);
