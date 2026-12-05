@@ -189,6 +189,11 @@ fn owner(c: Id) -> Id {
         .unwrap_or(0)
 }
 
+/// Whether an active constraint refers to `v` itself.
+pub(crate) fn constrains(v: Id) -> bool {
+    with(|s| s.items.contains(&v))
+}
+
 /// The active constraints installed on `v`.
 pub(crate) fn constraints_of(v: Id) -> Vec<Id> {
     let all = with(|s| s.active.clone());
@@ -395,9 +400,33 @@ impl Tree {
     }
 }
 
-/// One solve: the solver and the variables made so far.
+/// A constraint as the solver gets it: terms over variable numbers (in
+/// order of first use), constant, relation and priority, all exact.
+type Row = (Vec<(usize, u64)>, u64, u8, u64);
+
+/// Solutions kept for reuse: the rows a solve was given, and each
+/// variable's value. A tree that lays out again with nothing changed
+/// gives the same rows, and so the same values, without solving.
+#[derive(Default)]
+struct Solutions {
+    kept: Vec<(Vec<Row>, Vec<f64>)>,
+}
+
+/// How many solutions are kept: one per tree laid out in turn (a window,
+/// a sheet, cells sized for fitting), most recent first.
+const KEPT_SOLUTIONS: usize = 8;
+
+crate::process_local! {
+    static SOLUTIONS: Mutex<Solutions> = Mutex::new(Solutions::default());
+}
+
+/// One solve: the constraints and the variables made so far.
 struct Engine<'a> {
-    solver: Solver,
+    /// Constraints to solve, in the order they were made.
+    pending: Vec<(Lin, Op, f64)>,
+    /// Each variable's value, by its number, once solved.
+    values: Vec<f64>,
+    numbers: HashMap<Variable, usize>,
     vars: HashMap<Id, Vars>,
     tree: &'a Tree,
     root: Id,
@@ -425,15 +454,67 @@ fn insets(m: &mut dyn Machine, obj: Id, sel: &str) -> Result<[f64; 4]> {
 
 impl Engine<'_> {
     fn add(&mut self, lhs: Lin, op: Op, rhs: Lin, priority: f64) {
-        let c = Constraint::new(lhs.minus(rhs).expr(), op, strength(priority));
-        if let Err(AddConstraintError::UnsatisfiableConstraint) =
-            self.solver.add_constraint(c.clone())
-        {
-            // UIKit breaks a required constraint that conflicts with the
-            // others and goes on; this keeps it, just below required.
-            let weaker = Constraint::new(c.expr().clone(), op, strength(999.0));
-            let _ = self.solver.add_constraint(weaker);
+        self.pending.push((lhs.minus(rhs), op, priority));
+    }
+
+    /// Solves the constraints made, or reuses the values of an earlier
+    /// solve that was given the same ones.
+    fn solve(&mut self) {
+        let mut numbers = HashMap::new();
+        let mut order = Vec::new();
+        let rows: Vec<Row> = self
+            .pending
+            .iter()
+            .map(|(lin, op, priority)| {
+                let terms = lin
+                    .terms
+                    .iter()
+                    .map(|&(v, k)| {
+                        let n = *numbers.entry(v).or_insert_with(|| {
+                            order.push(v);
+                            order.len() - 1
+                        });
+                        (n, k.to_bits())
+                    })
+                    .collect();
+                let op = match op {
+                    Op::LessOrEqual => 0,
+                    Op::Equal => 1,
+                    Op::GreaterOrEqual => 2,
+                };
+                (terms, lin.constant.to_bits(), op, priority.to_bits())
+            })
+            .collect();
+        self.numbers = numbers;
+        let found = SOLUTIONS.with(|s| {
+            let mut s = s.lock().unwrap();
+            let i = s.kept.iter().position(|(r, _)| *r == rows)?;
+            let hit = s.kept.remove(i);
+            let values = hit.1.clone();
+            s.kept.insert(0, hit);
+            Some(values)
+        });
+        if let Some(values) = found {
+            self.values = values;
+            return;
         }
+        let mut solver = Solver::new();
+        for (lin, op, priority) in std::mem::take(&mut self.pending) {
+            let expr = lin.expr();
+            let c = Constraint::new(expr.clone(), op, strength(priority));
+            if let Err(AddConstraintError::UnsatisfiableConstraint) = solver.add_constraint(c) {
+                // UIKit breaks a required constraint that conflicts with
+                // the others and goes on; this keeps it, just below
+                // required.
+                let _ = solver.add_constraint(Constraint::new(expr, op, strength(999.0)));
+            }
+        }
+        self.values = order.iter().map(|&v| solver.get_value(v)).collect();
+        SOLUTIONS.with(|s| {
+            let mut s = s.lock().unwrap();
+            s.kept.insert(0, (rows, self.values.clone()));
+            s.kept.truncate(KEPT_SOLUTIONS);
+        });
     }
 
     fn eq(&mut self, lhs: Lin, rhs: Lin, priority: f64) {
@@ -701,8 +782,10 @@ impl Engine<'_> {
         Ok(())
     }
 
+    /// A variable's solved value; one no constraint uses is 0, as the
+    /// solver has it.
     fn value(&self, v: Variable) -> f64 {
-        self.solver.get_value(v)
+        self.numbers.get(&v).map_or(0.0, |&n| self.values[n])
     }
 
     fn rect(&self, item: Id) -> Option<Rect> {
@@ -746,11 +829,14 @@ fn content_size(m: &mut dyn Machine, scroll: Id) -> Result<Size> {
     })
 }
 
-/// Builds the solver for `tree` with every active constraint that lies
-/// within it, and every view the engine places.
+/// Makes the constraints for `tree`: every active constraint that lies
+/// within it, and every view the engine places. They are solved by
+/// `Engine::solve`.
 fn build<'a>(m: &mut dyn Machine, tree: &'a Tree, root_size: Option<Size>) -> Result<Engine<'a>> {
     let mut e = Engine {
-        solver: Solver::new(),
+        pending: Vec::new(),
+        values: Vec::new(),
+        numbers: HashMap::new(),
         vars: HashMap::new(),
         tree,
         root: tree.order[0],
@@ -789,7 +875,8 @@ fn solve_tree(m: &mut dyn Machine, root: Id) -> Result<bool> {
         width: f.width,
         height: f.height,
     };
-    let e = build(m, &tree, Some(size))?;
+    let mut e = build(m, &tree, Some(size))?;
+    e.solve();
     let scale = crate::env::device().scale.max(1.0);
     let mut changed = false;
     with(|s| s.writing = true);
@@ -856,6 +943,7 @@ pub(crate) fn fitting_size(
         let t = if t >= 1e5 { 1e5 } else { t.max(0.0) };
         e.eq(Lin::var(len), Engine::konst(t), p);
     }
+    e.solve();
     let r = e.rect(v).unwrap_or_default();
     Ok(Size {
         width: r.width.max(0.0).ceil(),
@@ -934,6 +1022,52 @@ mod tests {
                 .unwrap();
         });
         assert_eq!((x, w), (50.0, 100.0));
+    }
+
+    fn engine(tree: &Tree) -> Engine<'_> {
+        Engine {
+            pending: Vec::new(),
+            values: Vec::new(),
+            numbers: HashMap::new(),
+            vars: HashMap::new(),
+            tree,
+            root: 0,
+            root_size: None,
+            content_guides: Vec::new(),
+        }
+    }
+
+    /// A width pinned to `w`, wanting `want` at a lower priority, and a
+    /// left edge at 10: the solved width and left.
+    fn pinned(w: f64, want: f64) -> (f64, f64) {
+        let tree = Tree {
+            parent: HashMap::new(),
+            order: vec![0],
+        };
+        let mut e = engine(&tree);
+        let x = Vars::new();
+        e.eq(Lin::var(x.w), Engine::konst(w), 1000.0);
+        e.eq(Lin::var(x.w), Engine::konst(want), 250.0);
+        e.eq(Lin::var(x.l), Engine::konst(10.0), 1000.0);
+        e.solve();
+        (e.value(x.w), e.value(x.l))
+    }
+
+    #[test]
+    fn solutions_are_reused_only_for_the_same_constraints() {
+        assert_eq!(pinned(120.0, 80.0), (120.0, 10.0));
+        // The same constraints over new variables: the kept solution.
+        assert_eq!(pinned(120.0, 80.0), (120.0, 10.0));
+        // A different constant is a different solve.
+        assert_eq!(pinned(90.0, 80.0), (90.0, 10.0));
+        // A variable no constraint uses reads as 0.
+        let tree = Tree {
+            parent: HashMap::new(),
+            order: vec![0],
+        };
+        let mut e = engine(&tree);
+        e.solve();
+        assert_eq!(e.value(Variable::new()), 0.0);
     }
 
     #[test]

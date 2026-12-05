@@ -1,8 +1,9 @@
 //! `UIStackView`: lays out its arranged subviews in a row or a column.
 //!
-//! UIKit does this with constraints. cerise doesn't solve constraints yet,
-//! so the stack view places its arranged subviews itself when it lays out,
-//! from their intrinsic sizes, following its axis, distribution, alignment
+//! UIKit does this with constraints. Here the stack view places its
+//! arranged subviews itself when it lays out, from their intrinsic sizes
+//! or, where they have constraints of their own, the sizes those give
+//! them, following its axis, distribution, alignment
 //! and spacing as Apple's documentation describes them. Hidden arranged
 //! subviews take no space.
 
@@ -117,9 +118,12 @@ fn intrinsic(m: &mut dyn Machine, v: Id) -> Result<Size> {
         width: m.d(0),
         height: m.d(1),
     };
-    // A view with no intrinsic size takes what its own constraints give
-    // it (its Auto Layout fitting size), or else keeps its frame's.
-    let fit = if s.width < 0.0 || s.height < 0.0 {
+    // A view with no intrinsic size, or with constraints of its own (a
+    // fixed width, say, which outranks its intrinsic size), takes what
+    // they give it: its Auto Layout fitting size. Otherwise it keeps its
+    // frame's.
+    let constrained = super::autolayout::constrains(v);
+    let fit = if constrained || s.width < 0.0 || s.height < 0.0 {
         let p = super::autolayout::FITTING_PRIORITY;
         super::autolayout::fitting_size(m, v, Size::default(), [p, p])?
     } else {
@@ -127,7 +131,9 @@ fn intrinsic(m: &mut dyn Machine, v: Id) -> Result<Size> {
     };
     let f = view::view(v, |d| d.frame);
     let pick = |own: f64, fitted: f64, frame: f64| {
-        if own >= 0.0 {
+        if constrained && fitted > 0.0 {
+            fitted
+        } else if own >= 0.0 {
             own
         } else if fitted > 0.0 {
             fitted
