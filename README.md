@@ -111,7 +111,9 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
   arriving with UIKit as they do on Apple's SDK; then camera capture and
   QR code metadata in AVFoundation, Wallet passes, SKAdNetwork, cellular
   data restrictions, Spotlight people, photo creation requests, preview
-  traits, `presentationMode` and diffable reordering
+  traits, `presentationMode` and diffable reordering, and the ad
+  attribution frameworks it links: AdServices (`AAAttribution`), AdSupport
+  (`ASIdentifierManager`) and iAd (`ADClient`)
 
 Headers record when each API arrived on iOS (`API_AVAILABLE(ios(...))`
 becomes a clang availability attribute), so an app's `@available` overrides

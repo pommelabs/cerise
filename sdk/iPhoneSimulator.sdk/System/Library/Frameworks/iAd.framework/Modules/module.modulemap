@@ -1,0 +1,5 @@
+framework module iAd [system] {
+  umbrella header "iAd.h"
+  export *
+  module * { export * }
+}
