@@ -1,0 +1,175 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftSpeech -language-mode 5 -O -library-level api -module-name Speech
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import AVFAudio
+import Foundation
+@_exported import Speech
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@available(iOS 26.0, *)
+public protocol SpeechModule : AnyObject, Swift::Sendable {
+  var availableCompatibleAudioFormats: [AVFAudio::AVAudioFormat] { get async }
+}
+@available(iOS 26.0, *)
+public protocol LocaleDependentSpeechModule : Speech::SpeechModule {
+  static var supportedLocales: [Foundation::Locale] { get async }
+  static var installedLocales: [Foundation::Locale] { get async }
+  static func supportedLocale(equivalentTo locale: Foundation::Locale) async -> Foundation::Locale?
+  var selectedLocales: [Foundation::Locale] { get }
+}
+@available(iOS 26.0, *)
+public protocol SpeechModuleResult {
+  var isFinal: Swift::Bool { get }
+}
+@available(iOS 26.0, *)
+final public class SpeechTranscriber : Speech::LocaleDependentSpeechModule, @unchecked Swift::Sendable {
+  public enum TranscriptionOption : Swift::Hashable, Swift::Sendable {
+    case etiquetteReplacements
+    public static func == (a: Speech::SpeechTranscriber.Speech::TranscriptionOption, b: Speech::SpeechTranscriber.Speech::TranscriptionOption) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum ReportingOption : Swift::Hashable, Swift::Sendable {
+    case volatileResults
+    case alternativeTranscriptions
+    case frequentFinalization
+    case fastResults
+    public static func == (a: Speech::SpeechTranscriber.Speech::ReportingOption, b: Speech::SpeechTranscriber.Speech::ReportingOption) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum ResultAttributeOption : Swift::Hashable, Swift::Sendable {
+    case audioTimeRange
+    case transcriptionConfidence
+    public static func == (a: Speech::SpeechTranscriber.Speech::ResultAttributeOption, b: Speech::SpeechTranscriber.Speech::ResultAttributeOption) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum Preset : Swift::Sendable {
+    case transcription
+    case transcriptionWithAlternatives
+    case timeIndexedTranscriptionWithAlternatives
+    case progressiveTranscription
+    case timeIndexedProgressiveTranscription
+    public static func == (a: Speech::SpeechTranscriber.Speech::Preset, b: Speech::SpeechTranscriber.Speech::Preset) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public struct Result : Speech::SpeechModuleResult, Swift::Sendable, Swift::CustomStringConvertible {
+    public let text: Foundation::AttributedString
+    public let alternatives: [Foundation::AttributedString]
+    public let isFinal: Swift::Bool
+    public var description: Swift::String {
+      get
+    }
+  }
+  public static var isAvailable: Swift::Bool {
+    get
+  }
+  public static var supportedLocales: [Foundation::Locale] {
+    get async
+  }
+  public static var installedLocales: [Foundation::Locale] {
+    get async
+  }
+  public static func supportedLocale(equivalentTo locale: Foundation::Locale) async -> Foundation::Locale?
+  final public let selectedLocales: [Foundation::Locale]
+  final public let transcriptionOptions: Swift::Set<Speech::SpeechTranscriber.Speech::TranscriptionOption>
+  final public let reportingOptions: Swift::Set<Speech::SpeechTranscriber.Speech::ReportingOption>
+  final public let attributeOptions: Swift::Set<Speech::SpeechTranscriber.Speech::ResultAttributeOption>
+  public init(locale: Foundation::Locale, transcriptionOptions: Swift::Set<Speech::SpeechTranscriber.Speech::TranscriptionOption>, reportingOptions: Swift::Set<Speech::SpeechTranscriber.Speech::ReportingOption>, attributeOptions: Swift::Set<Speech::SpeechTranscriber.Speech::ResultAttributeOption>)
+  convenience public init(locale: Foundation::Locale, preset: Speech::SpeechTranscriber.Speech::Preset)
+  final public var availableCompatibleAudioFormats: [AVFAudio::AVAudioFormat] {
+    get async
+  }
+  final public var results: _Concurrency::AsyncThrowingStream<Speech::SpeechTranscriber.Speech::Result, any Swift::Error> {
+    get
+  }
+  @objc deinit
+}
+@available(iOS 26.0, *)
+public struct AnalyzerInput : @unchecked Swift::Sendable {
+  public let buffer: AVFAudio::AVAudioPCMBuffer
+  public init(buffer: AVFAudio::AVAudioPCMBuffer)
+}
+@available(iOS 26.0, *)
+public struct SpeechAnalyzerError : Swift::Error, Swift::Sendable, Swift::CustomStringConvertible {
+  public var description: Swift::String {
+    get
+  }
+}
+@available(iOS 26.0, *)
+final public actor SpeechAnalyzer {
+  public struct Options : Swift::Sendable {
+    public enum ModelRetention : Swift::Sendable {
+      case whileInUse
+      case lingering
+      case processLifetime
+      public static func == (a: Speech::SpeechAnalyzer.Speech::Options.Speech::ModelRetention, b: Speech::SpeechAnalyzer.Speech::Options.Speech::ModelRetention) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    public var priority: _Concurrency::TaskPriority
+    public var modelRetention: Speech::SpeechAnalyzer.Speech::Options.Speech::ModelRetention
+    public init(priority: _Concurrency::TaskPriority, modelRetention: Speech::SpeechAnalyzer.Speech::Options.Speech::ModelRetention)
+  }
+  nonisolated final public let modules: [any Speech::SpeechModule]
+  nonisolated final public let options: Speech::SpeechAnalyzer.Speech::Options?
+  public init(modules: [any Speech::SpeechModule], options: Speech::SpeechAnalyzer.Speech::Options? = nil)
+  public static func bestAvailableAudioFormat(compatibleWith modules: [any Speech::SpeechModule]) async -> AVFAudio::AVAudioFormat?
+  final public func prepareToAnalyze(in audioFormat: AVFAudio::AVAudioFormat?) async throws
+  final public func start<InputSequence>(inputSequence: InputSequence) async throws where InputSequence : Swift::Sendable, InputSequence : _Concurrency::AsyncSequence, InputSequence.Element == Speech::AnalyzerInput
+  final public func analyzeSequence<InputSequence>(_ inputSequence: InputSequence) async throws -> Swift::Double? where InputSequence : Swift::Sendable, InputSequence : _Concurrency::AsyncSequence, InputSequence.Element == Speech::AnalyzerInput
+  final public func finalizeAndFinishThroughEndOfInput() async throws
+  final public func cancelAndFinishNow() async
+  @objc deinit
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+@available(iOS 26.0, *)
+public enum AssetInventory {
+  public enum Status : Swift::Comparable, Swift::Sendable {
+    case unsupported
+    case supported
+    case downloading
+    case installed
+    public static func < (a: Speech::AssetInventory.Speech::Status, b: Speech::AssetInventory.Speech::Status) -> Swift::Bool
+    public static func == (a: Speech::AssetInventory.Speech::Status, b: Speech::AssetInventory.Speech::Status) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public static func status(forModules modules: [any Speech::SpeechModule]) async -> Speech::AssetInventory.Speech::Status
+  public static func assetInstallationRequest(supporting modules: [any Speech::SpeechModule]) async throws -> Speech::AssetInstallationRequest?
+}
+@_hasMissingDesignatedInitializers @available(iOS 26.0, *)
+final public class AssetInstallationRequest : @unchecked Swift::Sendable {
+  final public let progress: Foundation::Progress
+  final public func downloadAndInstall() async throws
+  @objc deinit
+}
+@available(iOS 26.0, *)
+extension Speech::SpeechTranscriber.Speech::Preset : Swift::Equatable {}
+@available(iOS 26.0, *)
+extension Speech::SpeechTranscriber.Speech::Preset : Swift::Hashable {}
+@available(iOS 26.0, *)
+extension Speech::SpeechAnalyzer.Speech::Options.Speech::ModelRetention : Swift::Equatable {}
+@available(iOS 26.0, *)
+extension Speech::SpeechAnalyzer.Speech::Options.Speech::ModelRetention : Swift::Hashable {}
+@available(iOS 26.0, *)
+extension Speech::AssetInventory.Speech::Status : Swift::Hashable {}

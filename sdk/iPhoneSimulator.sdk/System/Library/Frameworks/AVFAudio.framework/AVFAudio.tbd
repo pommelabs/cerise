@@ -5,12 +5,18 @@ install-name:    '/System/Library/Frameworks/AVFAudio.framework/AVFAudio'
 current-version: 27.2
 exports:
   - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
-    symbols:         [ _AVAudioSessionCategoryAmbient, _AVAudioSessionCategoryMultiRoute,
+    symbols:         [ _AVAudioEngineConfigurationChangeNotification,
+                       _AVAudioSessionCategoryAmbient, _AVAudioSessionCategoryMultiRoute,
                        _AVAudioSessionCategoryPlayAndRecord, _AVAudioSessionCategoryPlayback,
                        _AVAudioSessionCategoryRecord, _AVAudioSessionCategorySoloAmbient,
                        _AVAudioSessionInterruptionNotification,
                        _AVAudioSessionInterruptionOptionKey, _AVAudioSessionInterruptionTypeKey,
-                       _AVAudioSessionMediaServicesWereResetNotification, _AVAudioSessionPortAVB,
+                       _AVAudioSessionMediaServicesWereResetNotification,
+                       _AVAudioSessionModeDefault, _AVAudioSessionModeGameChat,
+                       _AVAudioSessionModeMeasurement, _AVAudioSessionModeMoviePlayback,
+                       _AVAudioSessionModeSpokenAudio, _AVAudioSessionModeVideoChat,
+                       _AVAudioSessionModeVideoRecording, _AVAudioSessionModeVoiceChat,
+                       _AVAudioSessionModeVoicePrompt, _AVAudioSessionPortAVB,
                        _AVAudioSessionPortAirPlay, _AVAudioSessionPortBluetoothA2DP,
                        _AVAudioSessionPortBluetoothHFP, _AVAudioSessionPortBluetoothLE,
                        _AVAudioSessionPortBuiltInMic, _AVAudioSessionPortBuiltInReceiver,
@@ -24,7 +30,10 @@ exports:
                        _AVAudioSessionRouteChangePreviousRouteKey,
                        _AVAudioSessionRouteChangeReasonKey, _AVSpeechUtteranceDefaultSpeechRate,
                        _AVSpeechUtteranceMaximumSpeechRate, _AVSpeechUtteranceMinimumSpeechRate ]
-    objc-classes:    [ AVAudioApplication, AVAudioSession, AVAudioSessionPortDescription,
-                       AVAudioSessionRouteDescription, AVSpeechSynthesisVoice,
+    objc-classes:    [ AVAudioApplication, AVAudioBuffer, AVAudioConverter, AVAudioEngine,
+                       AVAudioFormat, AVAudioIONode, AVAudioInputNode, AVAudioMixerNode,
+                       AVAudioNode, AVAudioOutputNode, AVAudioPCMBuffer, AVAudioPlayerNode,
+                       AVAudioSession, AVAudioSessionPortDescription,
+                       AVAudioSessionRouteDescription, AVAudioTime, AVSpeechSynthesisVoice,
                        AVSpeechSynthesizer, AVSpeechUtterance ]
 ...

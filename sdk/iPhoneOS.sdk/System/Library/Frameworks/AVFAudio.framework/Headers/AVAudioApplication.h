@@ -6,7 +6,7 @@ typedef NS_ENUM(NSInteger, AVAudioApplicationRecordPermission) {
     AVAudioApplicationRecordPermissionUndetermined = 'undt',
     AVAudioApplicationRecordPermissionDenied = 'deny',
     AVAudioApplicationRecordPermissionGranted = 'grnt',
-};
+} API_AVAILABLE(ios(17.0));
 API_AVAILABLE(ios(17.0))
 @interface AVAudioApplication : NSObject
 @property (class, readonly) AVAudioApplication *sharedInstance;
