@@ -50,25 +50,25 @@ public struct Animation: Equatable, Sendable, CustomStringConvertible {
     spring(response: response, dampingFraction: dampingFraction, blendDuration: blendDuration)
   }
 
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static var spring: Animation { spring() }
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static var interactiveSpring: Animation { interactiveSpring() }
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static var smooth: Animation { spring(response: 0.5, dampingFraction: 1) }
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static func smooth(duration: TimeInterval = 0.5, extraBounce: Double = 0) -> Animation {
     spring(response: duration, dampingFraction: 1 - extraBounce)
   }
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static var snappy: Animation { spring(response: 0.5, dampingFraction: 0.85) }
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static func snappy(duration: TimeInterval = 0.5, extraBounce: Double = 0) -> Animation {
     spring(response: duration, dampingFraction: 0.85 - extraBounce)
   }
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static var bouncy: Animation { spring(response: 0.5, dampingFraction: 0.7) }
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static func bouncy(duration: TimeInterval = 0.5, extraBounce: Double = 0) -> Animation {
     spring(response: duration, dampingFraction: 0.7 - extraBounce)
   }

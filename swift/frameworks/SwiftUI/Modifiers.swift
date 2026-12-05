@@ -451,7 +451,19 @@ public struct ScrollEdgeEffectStyle: Hashable, Sendable {
 
 /// The visibility of scroll indicators.
 @available(iOS 16.0, *)
-public typealias ScrollIndicatorVisibility = Visibility
+public struct ScrollIndicatorVisibility: Equatable, Sendable {
+  internal let _id: Int
+  /// Scroll indicator visibility depends on the policies of the component
+  /// accepting the visibility configuration.
+  public static var automatic: ScrollIndicatorVisibility { ScrollIndicatorVisibility(_id: 0) }
+  /// Show the scroll indicators.
+  public static var visible: ScrollIndicatorVisibility { ScrollIndicatorVisibility(_id: 1) }
+  /// Hide the scroll indicators, but show them while scrolling on platforms
+  /// that require it.
+  public static var hidden: ScrollIndicatorVisibility { ScrollIndicatorVisibility(_id: 2) }
+  /// Scroll indicators are never visible, even when interacted with.
+  public static var never: ScrollIndicatorVisibility { ScrollIndicatorVisibility(_id: 3) }
+}
 
 @available(iOS 13.0, *)
 extension View {
@@ -652,8 +664,8 @@ public struct ToolbarItemPlacement: Sendable {
   public static let navigationBarLeading = ToolbarItemPlacement(_id: 9)
   public static let navigationBarTrailing = ToolbarItemPlacement(_id: 10)
   public static let bottomBar = ToolbarItemPlacement(_id: 11)
-  @available(iOS 17.0, *) public static let topBarLeading = ToolbarItemPlacement(_id: 9)
-  @available(iOS 17.0, *) public static let topBarTrailing = ToolbarItemPlacement(_id: 10)
+  @available(iOS 14.0, *) public static let topBarLeading = ToolbarItemPlacement(_id: 9)
+  @available(iOS 14.0, *) public static let topBarTrailing = ToolbarItemPlacement(_id: 10)
 }
 
 /// A kind of bar that a toolbar modifier applies to.

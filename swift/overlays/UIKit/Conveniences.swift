@@ -140,6 +140,12 @@ extension UISymbolContentTransition {
     switch contentTransition as any SymbolEffect {
     case let effect as ReplaceSymbolEffect: transition = effect._contentTransition
     case let effect as AutomaticContentTransition: transition = effect._contentTransition
+    case is AutomaticSymbolEffect:
+      if #available(iOS 18.0, *) {
+        transition = NSSymbolAutomaticContentTransition.__transition()
+      } else {
+        transition = NSSymbolReplaceContentTransition.__transition()
+      }
     default: transition = NSSymbolReplaceContentTransition.__transition()
     }
     self.init(contentTransition: transition, options: options._options)

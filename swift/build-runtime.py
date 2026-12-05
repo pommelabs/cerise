@@ -145,8 +145,10 @@ RUNTIME_FRAMEWORKS = [
     ("SwiftUI", ["SwiftUICore", "SwiftUI"],
      ["-lobjc", "-framework", "Foundation", "-framework", "UIKit", "-framework", "CoreGraphics",
       "-framework", "DeveloperToolsSupport", "-framework", "Combine",
-      "-framework", "QuartzCore", "-lswiftFoundation", "-lswiftUIKit", "-lswiftCoreGraphics",
-      "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftDispatch", "-lswiftDarwin"]),
+      "-framework", "QuartzCore", "-framework", "CoreTransferable", "-framework", "Symbols",
+      "-lswiftFoundation", "-lswiftUIKit", "-lswiftCoreGraphics", "-lswiftCoreFoundation",
+      "-lswiftObjectiveC", "-lswiftDispatch", "-lswiftDarwin", "-lswiftSymbols",
+      "-lswiftObservation"]),
     ("ActivityKit", ["ActivityKit"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
     # After SwiftUI, AppIntents and ActivityKit, which it extends and uses.

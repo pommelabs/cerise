@@ -12,7 +12,7 @@ import Foundation
 /// A type that can be moved between apps and processes.
 @available(iOS 16.0, *)
 public protocol Transferable {
-  associatedtype Representation: TransferRepresentation where Representation.Item == Self
+  associatedtype Representation: TransferRepresentation
   /// The ways this type can be represented, most preferred first.
   @TransferRepresentationBuilder<Self> static var transferRepresentation: Representation { get }
 }
@@ -176,7 +176,7 @@ public struct ProxyRepresentation<Item: Transferable, ProxyRepresentation: Trans
   public var body: Never { return fatalError() }
 
   public init(exporting: @escaping @Sendable (Item) throws -> ProxyRepresentation) {
-    _converters = ProxyRepresentation.transferRepresentation._allConverters.compactMap { c in
+    _converters = ProxyRepresentation._selfConverters.compactMap { c in
       guard let export = c.export else { return nil }
       return _TransferConverter(contentType: c.contentType,
                                 export: { try await export(try exporting($0)) }, import: nil)
@@ -184,7 +184,7 @@ public struct ProxyRepresentation<Item: Transferable, ProxyRepresentation: Trans
   }
   public init(exporting: @escaping @Sendable (Item) throws -> ProxyRepresentation,
               importing: @escaping @Sendable (ProxyRepresentation) throws -> Item) {
-    _converters = ProxyRepresentation.transferRepresentation._allConverters.map { c in
+    _converters = ProxyRepresentation._selfConverters.map { c in
       _TransferConverter(contentType: c.contentType,
                          export: c.export.map { export in { try await export(try exporting($0)) } },
                          import: c.import.map { imp in { try importing(try await imp($0)) } })
@@ -209,24 +209,31 @@ public struct CodableRepresentation<Item: Transferable & Codable>: TransferRepre
 
 @available(iOS 16.0, *)
 extension Transferable {
+  /// The type's converters. A representation's item is the type itself
+  /// (an opaque `some TransferRepresentation` hides that from the
+  /// compiler, so the converters are cast).
+  internal static var _selfConverters: [_TransferConverter<Self>] {
+    transferRepresentation._allConverters.compactMap { $0 as Any as? _TransferConverter<Self> }
+  }
+
   /// The content types this type can be exported as, in order of preference.
   public var exportedContentTypes: [UTType] {
-    Self.transferRepresentation._allConverters.filter { $0.export != nil }.map(\.contentType)
+    Self._selfConverters.filter { $0.export != nil }.map(\.contentType)
   }
   /// The content types this type can be imported from.
   public static var importedContentTypes: [UTType] {
-    transferRepresentation._allConverters.filter { $0.import != nil }.map(\.contentType)
+    _selfConverters.filter { $0.import != nil }.map(\.contentType)
   }
   /// The item as data of `contentType`.
   public func exported(as contentType: UTType? = nil) async throws -> Data {
-    let converters = Self.transferRepresentation._allConverters
+    let converters = Self._selfConverters
     guard let c = converters.first(where: { $0.export != nil && (contentType == nil || $0.contentType.conforms(to: contentType!)) }),
           let export = c.export else { throw CocoaError(.featureUnsupported) }
     return try await export(self)
   }
   /// Makes an item from data of `contentType`.
   public init(importing data: Data, contentType: UTType?) async throws {
-    let converters = Self.transferRepresentation._allConverters
+    let converters = Self._selfConverters
     guard let c = converters.first(where: { $0.import != nil && (contentType == nil || contentType!.conforms(to: $0.contentType)) }),
           let imp = c.import else { throw CocoaError(.featureUnsupported) }
     self = try await imp(data)

@@ -163,6 +163,8 @@ extension UIImageView {
     default:
       if #available(iOS 18.0, *), let effect = contentTransition as? AutomaticContentTransition {
         transition = effect._contentTransition
+      } else if #available(iOS 18.0, *), contentTransition is AutomaticSymbolEffect {
+        transition = NSSymbolAutomaticContentTransition.__transition()
       } else {
         transition = NSSymbolReplaceContentTransition.__transition()
       }

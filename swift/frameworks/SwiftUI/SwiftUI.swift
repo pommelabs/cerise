@@ -968,6 +968,10 @@ public enum _IdentifiedViewTree {
 @MainActor @preconcurrency
 public struct UIViewControllerRepresentableContext<Representable: UIViewControllerRepresentable> {
   public let coordinator: Representable.Coordinator
+  /// The current transaction.
+  public var transaction: Transaction { Transaction() }
+  /// Environment data that describes the current state of the system.
+  public var environment: EnvironmentValues { EnvironmentValues() }
   internal init(coordinator: Representable.Coordinator) { self.coordinator = coordinator }
 }
 
@@ -1548,6 +1552,10 @@ public struct _ProposedSize: Hashable {
 @MainActor @preconcurrency
 public struct UIViewRepresentableContext<Representable: UIViewRepresentable> {
   public let coordinator: Representable.Coordinator
+  /// The current transaction.
+  public var transaction: Transaction { Transaction() }
+  /// Environment data that describes the current state of the system.
+  public var environment: EnvironmentValues { EnvironmentValues() }
   internal init(coordinator: Representable.Coordinator) { self.coordinator = coordinator }
 }
 
