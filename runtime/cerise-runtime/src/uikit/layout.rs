@@ -1,13 +1,14 @@
 //! Auto Layout's interface: layout anchors, constraints and layout guides.
 //!
-//! Constraints are made and stored, and can be activated, but are not
-//! solved: views keep the frames their code and autoresizing give them.
+//! Active constraints are solved by the engine in [`super::autolayout`]
+//! when views lay out.
 //!
 //! Names follow Apple's documentation for `NSLayoutAnchor`,
 //! `NSLayoutConstraint` and `UILayoutGuide`.
 
 use cerise_abi::{HostFn, Machine, Result};
 
+use super::{autolayout, view};
 use super::{bool_arg, ret, ret_bool};
 use crate::foundation::{collections, props};
 use crate::objc::{self, Class, Id};
@@ -20,21 +21,25 @@ fn class(name: &str, superclass: Option<Class>) -> Class {
     objc::class_named(name).unwrap_or_else(|| objc::define_class(name, superclass, false))
 }
 
-/// The anchors of views and layout guides: getter, anchor class.
-const ANCHORS: [(&str, &str); 12] = [
-    ("leadingAnchor", "NSLayoutXAxisAnchor"),
-    ("trailingAnchor", "NSLayoutXAxisAnchor"),
-    ("leftAnchor", "NSLayoutXAxisAnchor"),
-    ("rightAnchor", "NSLayoutXAxisAnchor"),
-    ("centerXAnchor", "NSLayoutXAxisAnchor"),
-    ("topAnchor", "NSLayoutYAxisAnchor"),
-    ("bottomAnchor", "NSLayoutYAxisAnchor"),
-    ("centerYAnchor", "NSLayoutYAxisAnchor"),
-    ("firstBaselineAnchor", "NSLayoutYAxisAnchor"),
-    ("lastBaselineAnchor", "NSLayoutYAxisAnchor"),
-    ("widthAnchor", "NSLayoutDimension"),
-    ("heightAnchor", "NSLayoutDimension"),
+/// The anchors of views and layout guides: getter, anchor class, and the
+/// `NSLayoutAttribute` it stands for.
+const ANCHORS: [(&str, &str, u64); 12] = [
+    ("leadingAnchor", "NSLayoutXAxisAnchor", 5),
+    ("trailingAnchor", "NSLayoutXAxisAnchor", 6),
+    ("leftAnchor", "NSLayoutXAxisAnchor", 1),
+    ("rightAnchor", "NSLayoutXAxisAnchor", 2),
+    ("centerXAnchor", "NSLayoutXAxisAnchor", 9),
+    ("topAnchor", "NSLayoutYAxisAnchor", 3),
+    ("bottomAnchor", "NSLayoutYAxisAnchor", 4),
+    ("centerYAnchor", "NSLayoutYAxisAnchor", 10),
+    ("firstBaselineAnchor", "NSLayoutYAxisAnchor", 12),
+    ("lastBaselineAnchor", "NSLayoutYAxisAnchor", 11),
+    ("widthAnchor", "NSLayoutDimension", 7),
+    ("heightAnchor", "NSLayoutDimension", 8),
 ];
+
+/// The standard spacing between sibling views, in points.
+const SYSTEM_SPACING: f64 = 8.0;
 
 /// An anchor getter: one anchor object per item and attribute, made on
 /// first use.
@@ -44,14 +49,15 @@ fn anchor(m: &mut dyn Machine) -> Result<()> {
     let key = format!("_{name}");
     let mut a = props::get(obj, &key);
     if a == 0 {
-        let cls_name = ANCHORS
+        let (cls_name, attr) = ANCHORS
             .iter()
-            .find(|(n, _)| *n == name)
-            .map_or("NSLayoutAnchor", |(_, c)| c);
+            .find(|(n, ..)| *n == name)
+            .map_or(("NSLayoutAnchor", 0), |&(_, c, a)| (c, a));
         let cls = objc::class_named(cls_name).unwrap_or(0);
         a = objc::send(m, cls, "new", &[])?;
         // Weak, like UIKit's.
         props::set_raw(a, "item", obj);
+        props::set_raw(a, "_attribute", attr);
         props::set_object(m, obj, &key, a)?;
         objc::release(m, a)?;
     }
@@ -64,31 +70,52 @@ fn anchor_constraint(m: &mut dyn Machine) -> Result<()> {
     let (obj, sel, other) = (m.x(0), m.x(1), m.x(2));
     let name = objc::sel_name(sel);
     let to_constant = name.contains("ToConstant:");
+    let relation: i64 = if name.starts_with("constraintGreaterThanOrEqual") {
+        1
+    } else if name.starts_with("constraintLessThanOrEqual") {
+        -1
+    } else {
+        0
+    };
+    // The floating-point arguments, in order: multiplier, then constant.
+    let (multiplier, constant) = if to_constant {
+        (1.0, m.d(0))
+    } else if name.contains("SystemSpacing") {
+        (1.0, SYSTEM_SPACING * m.d(0))
+    } else if name.contains("multiplier:constant:") {
+        (m.d(0), m.d(1))
+    } else if name.contains("multiplier:") {
+        (m.d(0), 0.0)
+    } else if name.contains("constant:") {
+        (1.0, m.d(0))
+    } else {
+        (1.0, 0.0)
+    };
     let cls = objc::class_named("NSLayoutConstraint").unwrap_or(0);
     let c = objc::send(m, cls, "new", &[])?;
     props::set_raw(c, "firstItem", props::get(obj, "item"));
     props::set_raw(c, "firstAnchor", obj);
-    if !to_constant {
+    props::set_raw(c, "firstAttribute", props::get(obj, "_attribute"));
+    if !to_constant && other != 0 {
         props::set_raw(c, "secondItem", props::get(other, "item"));
         props::set_raw(c, "secondAnchor", other);
+        props::set_raw(c, "secondAttribute", props::get(other, "_attribute"));
     }
-    if name.ends_with("constant:") || to_constant {
-        // The constant is the last floating-point argument.
-        let d = if name.contains("multiplier:constant:") {
-            m.d(1)
-        } else {
-            m.d(0)
-        };
-        props::set_raw(c, "constant", d.to_bits());
-    }
+    props::set_raw(c, "relation", relation as u64);
+    props::set_raw(c, "multiplier", multiplier.to_bits());
+    props::set_raw(c, "constant", constant.to_bits());
     ret(m, objc::autorelease(c))
 }
 
-fn set_active(m: &mut dyn Machine, items: &[Id], active: bool) {
-    let _ = m;
+fn set_active(m: &mut dyn Machine, items: &[Id], active: bool) -> Result<()> {
     for &c in items {
-        props::set_raw(c, "isActive", active as u64);
+        if active {
+            autolayout::activate(c);
+        } else {
+            autolayout::deactivate(m, c)?;
+        }
     }
+    Ok(())
 }
 
 pub(crate) fn setup() {
@@ -138,18 +165,30 @@ pub(crate) fn setup() {
     props::floats(constraint, &[("priority", 1000.0)]);
     props::copies(constraint, &["identifier"]);
     im(constraint, "setActive:", |m| {
-        props::set_raw(m.x(0), "isActive", bool_arg(m, 2) as u64);
+        let (c, on) = (m.x(0), bool_arg(m, 2));
+        set_active(m, &[c], on)
+    });
+    im(constraint, "isActive", |m| {
+        let c = m.x(0);
+        ret_bool(m, autolayout::is_active(c))
+    });
+    im(constraint, "setConstant:", |m| {
+        props::set_raw(m.x(0), "constant", m.d(0).to_bits());
+        autolayout::invalidate();
+        Ok(())
+    });
+    im(constraint, "setPriority:", |m| {
+        props::set_raw(m.x(0), "priority", props::float_bits(m.d(0)).to_bits());
+        autolayout::invalidate();
         Ok(())
     });
     cm(constraint, "activateConstraints:", |m| {
         let items = collections::items(m.x(2));
-        set_active(m, &items, true);
-        Ok(())
+        set_active(m, &items, true)
     });
     cm(constraint, "deactivateConstraints:", |m| {
         let items = collections::items(m.x(2));
-        set_active(m, &items, false);
-        Ok(())
+        set_active(m, &items, false)
     });
     cm(
         constraint,
@@ -185,7 +224,7 @@ pub(crate) fn setup() {
 
     let view_cls = super::view::view_class();
     for cls in [view_cls, guide] {
-        for (name, _) in ANCHORS {
+        for (name, ..) in ANCHORS {
             im(cls, name, anchor);
         }
     }
@@ -195,53 +234,168 @@ pub(crate) fn setup() {
         "readableContentGuide",
         "keyboardLayoutGuide",
     ] {
-        im(view_cls, name, |m| {
-            let (obj, sel) = (m.x(0), m.x(1));
-            let key = format!("_{}", objc::sel_name(sel));
-            let mut g = props::get(obj, &key);
-            if g == 0 {
-                let cls = objc::class_named("UILayoutGuide").unwrap_or(0);
-                g = objc::send(m, cls, "new", &[])?;
-                props::set_raw(g, "owningView", obj);
-                props::set_object(m, obj, &key, g)?;
-                objc::release(m, g)?;
-            }
-            ret(m, g)
-        });
+        im(view_cls, name, owned_guide);
     }
     setup_margins(view_cls);
     for (sel, f) in [
-        ("addConstraint:", nothing as HostFn),
-        ("addConstraints:", nothing),
-        ("removeConstraint:", nothing),
-        ("removeConstraints:", nothing),
+        (
+            "addConstraint:",
+            (|m: &mut dyn Machine| {
+                autolayout::activate(m.x(2));
+                Ok(())
+            }) as HostFn,
+        ),
+        ("addConstraints:", |m| {
+            let items = collections::items(m.x(2));
+            set_active(m, &items, true)
+        }),
+        ("removeConstraint:", |m| {
+            let c = m.x(2);
+            autolayout::deactivate(m, c)
+        }),
+        ("removeConstraints:", |m| {
+            let items = collections::items(m.x(2));
+            set_active(m, &items, false)
+        }),
         ("addLayoutGuide:", |m| {
             let (obj, g) = (m.x(0), m.x(2));
             props::set_raw(g, "owningView", obj);
+            let list = props::get(obj, "_guides");
+            let mut items = collections::items(list);
+            if !items.contains(&g) {
+                items.push(g);
+                let arr = collections::array(&items);
+                props::set_object(m, obj, "_guides", arr)?;
+            }
             Ok(())
         }),
-        ("removeLayoutGuide:", nothing),
-        ("constraints", |m| ret(m, collections::array(&[]))),
-        ("layoutGuides", |m| ret(m, collections::array(&[]))),
-        ("setNeedsUpdateConstraints", nothing),
-        ("updateConstraintsIfNeeded", nothing),
-        ("updateConstraints", nothing),
-        ("needsUpdateConstraints", |m| ret_bool(m, false)),
-        ("setContentHuggingPriority:forAxis:", nothing),
-        ("setContentCompressionResistancePriority:forAxis:", nothing),
-        ("contentHuggingPriorityForAxis:", |m| {
-            // UILayoutPriorityDefaultLow.
-            m.set_d(0, 250.0);
+        ("removeLayoutGuide:", |m| {
+            let (obj, g) = (m.x(0), m.x(2));
+            let items: Vec<Id> = collections::items(props::get(obj, "_guides"))
+                .into_iter()
+                .filter(|&x| x != g)
+                .collect();
+            props::set_raw(g, "owningView", 0);
+            let arr = collections::array(&items);
+            props::set_object(m, obj, "_guides", arr)
+        }),
+        ("constraints", |m| {
+            let v = autolayout::constraints_of(m.x(0));
+            ret(m, collections::array(&v))
+        }),
+        ("layoutGuides", |m| {
+            let items = collections::items(props::get(m.x(0), "_guides"));
+            ret(m, collections::array(&items))
+        }),
+        ("setNeedsUpdateConstraints", |m| {
+            props::set_raw(m.x(0), "_needsUpdateConstraints", 1);
+            autolayout::invalidate();
             Ok(())
+        }),
+        ("updateConstraintsIfNeeded", |m| {
+            let obj = m.x(0);
+            autolayout::update(m, obj, false)
+        }),
+        ("updateConstraints", nothing),
+        ("needsUpdateConstraints", |m| {
+            let needed = props::get(m.x(0), "_needsUpdateConstraints") != 0;
+            ret_bool(m, needed)
+        }),
+        ("setContentHuggingPriority:forAxis:", |m| {
+            set_priority(m, "_hug");
+            Ok(())
+        }),
+        ("setContentCompressionResistancePriority:forAxis:", |m| {
+            set_priority(m, "_resist");
+            Ok(())
+        }),
+        ("contentHuggingPriorityForAxis:", |m| {
+            get_priority(m, "_hug", 250.0)
         }),
         ("contentCompressionResistancePriorityForAxis:", |m| {
-            // UILayoutPriorityDefaultHigh.
-            m.set_d(0, 750.0);
+            get_priority(m, "_resist", 750.0)
+        }),
+        ("systemLayoutSizeFittingSize:", |m| {
+            let (obj, target) = (m.x(0), super::size_arg(m, 0));
+            let p = autolayout::FITTING_PRIORITY;
+            let s = autolayout::fitting_size(m, obj, target, [p, p])?;
+            super::ret_size(m, s)
+        }),
+        (
+            "systemLayoutSizeFittingSize:withHorizontalFittingPriority:verticalFittingPriority:",
+            |m| {
+                let (obj, target) = (m.x(0), super::size_arg(m, 0));
+                let p = [props::float_bits(m.d(2)), props::float_bits(m.d(3))];
+                let s = autolayout::fitting_size(m, obj, target, p)?;
+                super::ret_size(m, s)
+            },
+        ),
+        ("invalidateIntrinsicContentSize", |m| {
+            autolayout::invalidate();
+            view::view(m.x(0), |v| v.needs_layout = true);
             Ok(())
         }),
     ] {
         im(view_cls, sel, f);
     }
+    props::scalars(view_cls, &[("_needsUpdateConstraints", 0)]);
+    props::objects(
+        view_cls,
+        &[
+            "_guides",
+            "_safeAreaLayoutGuide",
+            "_layoutMarginsGuide",
+            "_readableContentGuide",
+            "_keyboardLayoutGuide",
+        ],
+    );
+}
+
+/// A scroll view's content and frame layout guides.
+pub(crate) fn setup_scroll_guides() {
+    let Some(cls) = objc::class_named("UIScrollView") else {
+        return;
+    };
+    for sel in ["contentLayoutGuide", "frameLayoutGuide"] {
+        objc::add_method(cls, sel, owned_guide);
+    }
+    props::objects(cls, &["_contentLayoutGuide", "_frameLayoutGuide"]);
+}
+
+/// The priority setters' arguments: a `float` priority in `s0` and the
+/// axis in `x2`.
+fn set_priority(m: &mut dyn Machine, key: &str) {
+    let (obj, axis) = (m.x(0), m.x(2).min(1));
+    let p = props::float_bits(m.d(0));
+    props::set_raw(obj, &format!("{key}{axis}"), p.to_bits());
+    autolayout::invalidate();
+}
+
+fn get_priority(m: &mut dyn Machine, key: &str, default: f64) -> Result<()> {
+    let (obj, axis) = (m.x(0), m.x(2).min(1));
+    let p = match props::get(obj, &format!("{key}{axis}")) {
+        0 => default,
+        bits => f64::from_bits(bits),
+    };
+    m.set_d(0, props::as_float_reg(p));
+    Ok(())
+}
+
+/// A layout guide a view owns, made on first use: its getter's name with
+/// an underscore is where it is kept, which the engine reads to tell the
+/// guides apart.
+fn owned_guide(m: &mut dyn Machine) -> Result<()> {
+    let (obj, sel) = (m.x(0), m.x(1));
+    let key = format!("_{}", objc::sel_name(sel));
+    let mut g = props::get(obj, &key);
+    if g == 0 {
+        let cls = objc::class_named("UILayoutGuide").unwrap_or(0);
+        g = objc::send(m, cls, "new", &[])?;
+        props::set_raw(g, "owningView", obj);
+        props::set_object(m, obj, &key, g)?;
+        objc::release(m, g)?;
+    }
+    ret(m, g)
 }
 
 /// UIView's default layout margins: 8 points on every side.
