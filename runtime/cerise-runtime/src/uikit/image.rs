@@ -12,7 +12,7 @@ use crate::foundation;
 use crate::graphics::{Bitmap, DrawOp, Rect, Size};
 use crate::objc::{self, Class, Id, Payload};
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct ImageData {
     pub bitmap: Option<Arc<Bitmap>>,
     pub scale: f64,
@@ -648,6 +648,27 @@ pub(crate) fn setup() {
             ret(m, objc::autorelease(img))
         });
     }
+    // An animated image shows its first frame wherever it is drawn; it
+    // keeps its frames and duration for `images` and `duration`.
+    foundation::props::objects(image, &["_animationImages"]);
+    foundation::props::doubles(image, &[("_animationDuration", 0.0)]);
+    cm(image, "animatedImageWithImages:duration:", |m| {
+        let (frames, duration) = (m.x(2), m.d(0));
+        let first = foundation::collections::items(frames)
+            .first()
+            .copied()
+            .unwrap_or(0);
+        let Some(data) = objc::try_payload(first, |d: &mut ImageData| d.clone()) else {
+            return ret(m, 0);
+        };
+        let img = objc::create_instance(image_class());
+        objc::payload(img, |d: &mut ImageData| *d = data);
+        let frames = objc::send(m, frames, "copy", &[])?;
+        foundation::props::set_object(m, img, "_animationImages", frames)?;
+        objc::release(m, frames)?;
+        foundation::props::set_raw(img, "_animationDuration", duration.to_bits());
+        ret(m, objc::autorelease(img))
+    });
     im(image, "initWithContentsOfFile:", init_with_file);
     im(image, "initWithData:", |m| {
         let (obj, v) = (m.x(0), data_image(m.x(2), 1.0));
@@ -681,8 +702,14 @@ pub(crate) fn setup() {
         }),
         ("resizingMode", |m| ret(m, 0)),
         ("imageOrientation", |m| ret(m, 0)),
-        ("images", |m| ret(m, 0)),
-        ("duration", |m| ret_f(m, 0.0)),
+        ("images", |m| {
+            let v = foundation::props::get(m.x(0), "_animationImages");
+            ret(m, v)
+        }),
+        ("duration", |m| {
+            let v = foundation::props::get_f64(m.x(0), "_animationDuration");
+            ret_f(m, v)
+        }),
         ("isSymbolImage", |m| ret(m, 0)),
         // Images here are never made from a Core Image image.
         ("CIImage", |m| ret(m, 0)),

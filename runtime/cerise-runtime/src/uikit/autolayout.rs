@@ -282,7 +282,7 @@ fn update_constraints(m: &mut dyn Machine, v: Id) -> Result<()> {
     }
     props::set_raw(v, "_needsUpdateConstraints", 0);
     let vc = view::view(v, |d| d.view_controller);
-    if vc != 0 && objc::responds_to(vc, objc::sel("updateViewConstraints")) {
+    if vc != 0 {
         objc::send(m, vc, "updateViewConstraints", &[])?;
     } else {
         objc::send(m, v, "updateConstraints", &[])?;

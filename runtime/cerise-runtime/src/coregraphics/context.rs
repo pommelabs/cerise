@@ -182,6 +182,61 @@ impl ContextData {
         self.gs.fill = saved;
     }
 
+    /// Paints the whole clip area with a shading: `shade` gives the
+    /// straight RGBA colour at a user-space point, or `None` to leave it
+    /// untouched. Recorded as an image at the context's resolution, since
+    /// the display list has no shading operation. A bitmap context isn't
+    /// painted.
+    pub(crate) fn paint_shading(&mut self, shade: &dyn Fn(Point) -> Option<[f64; 4]>) {
+        const MAX_SIDE: f64 = 2048.0;
+        if self.bitmap.is_some() {
+            return;
+        }
+        let whole = Rect::new(0.0, 0.0, self.size.width, self.size.height);
+        let area = match self.gs.clip {
+            Some(c) => match clip_intersection(Some(c), Some(whole)) {
+                Some(r) => r.standardized(),
+                None => return,
+            },
+            None => whole,
+        };
+        if area.width <= 0.0 || area.height <= 0.0 || !area.width.is_finite() {
+            return;
+        }
+        let Some(inverse) = self.gs.ctm.inverted() else {
+            return;
+        };
+        let scale = if self.scale > 0.0 {
+            self.scale
+        } else {
+            crate::env::device().scale
+        };
+        let w = (area.width * scale).ceil().clamp(1.0, MAX_SIDE) as u32;
+        let h = (area.height * scale).ceil().clamp(1.0, MAX_SIDE) as u32;
+        let (sx, sy) = (area.width / w as f64, area.height / h as f64);
+        let mut rgba = Vec::with_capacity((w * h * 4) as usize);
+        for j in 0..h {
+            for i in 0..w {
+                let out = Point {
+                    x: area.x + (i as f64 + 0.5) * sx,
+                    y: area.y + (j as f64 + 0.5) * sy,
+                };
+                let c = shade(inverse.apply(out)).unwrap_or([0.0; 4]);
+                rgba.extend(c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8));
+            }
+        }
+        self.ops.push(DrawOp::Image {
+            rect: area,
+            bitmap: std::sync::Arc::new(crate::graphics::Bitmap {
+                width: w,
+                height: h,
+                rgba,
+            }),
+            alpha: self.gs.alpha,
+            clip: self.gs.clip,
+        });
+    }
+
     /// Replays recorded ops, drawn at `rect` in user space from a recording
     /// of `size`.
     pub fn draw_ops(&mut self, ops: &[DrawOp], size: Size, rect: Rect) {

@@ -474,6 +474,21 @@ pub fn set_imp(cls: Class, sel: Sel, imp: u64, types: u64) -> Option<u64> {
     })
 }
 
+/// Gives `cls`'s own method `name` the type encoding `types`, so that
+/// key-value coding boxes what a host getter returns (a BOOL or double)
+/// as Objective-C does for a typed method.
+pub fn set_types(cls: Class, name: &str, types: &str) {
+    let sel = sel(name);
+    let imp = read(|s| {
+        s.classes
+            .get(&cls)
+            .and_then(|c| c.methods.get(&sel).copied())
+    });
+    if let Some(imp) = imp {
+        set_imp(cls, sel, imp, mem::leak_cstr(types));
+    }
+}
+
 /// Whether `cls` itself (not a superclass) implements `sel`.
 pub fn has_own_method(cls: Class, sel: Sel) -> bool {
     read(|s| {
@@ -1071,6 +1086,13 @@ fn swift_native(obj: Id) -> bool {
     }
 }
 
+/// Where a Swift side table entry keeps its reference count word. The entry
+/// is the object pointer, then the count, whose type (the count word plus
+/// the weak count) is 16-byte aligned (`SideTableRefCountBits` is
+/// `alignas(2 * sizeof(void *))` in the Swift runtime's `RefCount.h`), so
+/// the count starts 16 bytes in, not 8.
+const SIDE_TABLE_COUNT: u64 = 16;
+
 /// Adds a strong reference to a Swift object, as `swift_retain` does:
 /// the strong extra count is bits 33 to 62 of the object's reference
 /// count word (or of its side table's, when bit 63 and bit 62 are set).
@@ -1087,10 +1109,9 @@ fn swift_retain(obj: Id) {
     if bits & SLOW == 0 {
         word.fetch_add(ONE, Ordering::Relaxed);
     } else if bits & SIDE_TABLE != 0 {
-        // The side table entry holds the object, then its count.
         let side = (bits & (SIDE_TABLE - 1)) << 3;
         // SAFETY: as above, for the side table entry's count.
-        let side_word = unsafe { &*((side + 8) as *const AtomicU64) };
+        let side_word = unsafe { &*((side + SIDE_TABLE_COUNT) as *const AtomicU64) };
         side_word.fetch_add(ONE, Ordering::Relaxed);
     }
 }
@@ -1111,8 +1132,8 @@ fn swift_deiniting(obj: Id) -> bool {
         return false;
     }
     let side = (bits & (SIDE_TABLE - 1)) << 3;
-    // SAFETY: the side table entry's count follows the object pointer.
-    let side_bits: u64 = unsafe { mem::read(side + 8) };
+    // SAFETY: as in `swift_retain`, for the side table entry's count.
+    let side_bits: u64 = unsafe { mem::read(side + SIDE_TABLE_COUNT) };
     side_bits & DEINITING != 0
 }
 
@@ -1672,7 +1693,7 @@ pub(crate) fn objc_enumeration_mutation(_: &mut dyn Machine) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{retain, swift_mangled_name, swift_native};
+    use super::{retain, retain_if_live, swift_deiniting, swift_mangled_name, swift_native};
 
     /// A Swift object (its class's data word has the "is Swift" bit and
     /// its flags UsesSwiftRefcounting) counts its references in its
@@ -1690,6 +1711,32 @@ mod tests {
         let objc_class = [0, 0, 0, 0, 0x1000u64, 2, 0, 0];
         let objc_object = [objc_class.as_ptr() as u64, 0];
         assert!(!swift_native(objc_object.as_ptr() as u64));
+    }
+
+    /// Once a Swift object has weak references, its count lives in a side
+    /// table entry: the object pointer, then the 16-byte-aligned count
+    /// word and weak count. Retains land on that word, and the deinit flag
+    /// is read from it.
+    #[test]
+    fn swift_side_table_counts_start_16_bytes_in() {
+        #[repr(C, align(16))]
+        struct Entry([u64; 4]);
+        let class = [0, 0, 0, 0, 0x1000u64 | 2, 2, 0, 0];
+        let mut entry = Entry([0; 4]);
+        let side = entry.0.as_mut_ptr() as u64;
+        let mut object = [class.as_ptr() as u64, (3 << 62) | (side >> 3)];
+        let obj = object.as_mut_ptr() as u64;
+        entry.0[0] = obj;
+        assert_eq!(retain(obj), obj);
+        assert_eq!(entry.0[2], 1 << 33);
+        assert_eq!(entry.0[1], 0, "the padding after the object pointer");
+        assert!(!swift_deiniting(obj));
+
+        // SAFETY: the count word of `entry`, which outlives this write.
+        unsafe { *(side as *mut u64).add(2) |= 1 << 32 };
+        assert!(swift_deiniting(obj));
+        assert_eq!(retain_if_live(obj), 0);
+        assert_eq!(object[1], (3 << 62) | (side >> 3));
     }
 
     #[test]

@@ -62,14 +62,17 @@ final class _TextNode: _Node {
   let alignment: TextAlignment
   /// Per-run colors and underlines, for an attributed `Text`.
   let attributed: NSAttributedString?
+  /// Extra space between lines.
+  let lineSpacing: CGFloat
 
   init(string: String, font: UIFont, color: UIColor, alignment: TextAlignment = .center,
-       attributed: NSAttributedString? = nil) {
+       attributed: NSAttributedString? = nil, lineSpacing: CGFloat = 0) {
     self.string = string
     self.font = font
     self.color = color
     self.alignment = alignment
     self.attributed = attributed
+    self.lineSpacing = lineSpacing
   }
 
   private func makeLabel() -> UILabel {
@@ -83,6 +86,15 @@ final class _TextNode: _Node {
     case .leading: .natural
     case .center: .center
     case .trailing: .right
+    }
+    if lineSpacing > 0 {
+      let text = NSMutableAttributedString(attributedString: label.attributedText
+        ?? NSAttributedString(string: string, attributes: [.font: font, .foregroundColor: color]))
+      let paragraph = NSMutableParagraphStyle()
+      paragraph.lineSpacing = lineSpacing
+      paragraph.alignment = label.textAlignment
+      text.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: text.length))
+      label.attributedText = text
     }
     return label
   }
@@ -184,24 +196,37 @@ final class _StackNode: _Node {
   let axis: Axis
   /// 0, 1, 2: leading (top), center, trailing (bottom).
   let alignment: Int
-  let spacing: CGFloat
+  /// The spacing the stack was given, if any.
+  let spacing: CGFloat?
   let items: [_Node]
+  /// The space after each child but the last.
+  let gaps: [CGFloat]
 
   init(axis: Axis, alignment: Int, spacing: CGFloat?, children: [_Node]) {
     self.axis = axis
     self.alignment = alignment
-    // Apple's default spacing between most views on iPhone.
-    self.spacing = spacing ?? 8
+    self.spacing = spacing
     self.items = children
+    // Without a spacing, the stack picks one for each pair of neighbors:
+    // Apple's default between most views on iPhone is 8, but a spacer
+    // (even one given a frame or padding) asks for none, so a
+    // `Spacer().frame(height: 20)` makes a gap of exactly 20.
+    let spacers = children.map { _spacer(in: $0) }
+    self.gaps = children.indices.dropLast().map { i in
+      if let spacing { return spacing }
+      return spacers[i] != nil || spacers[i + 1] != nil ? 0 : 8
+    }
     super.init()
     // Spacers grow, and dividers lie across, along the stack's axis.
-    for c in children {
-      (c as? _SpacerNode)?.axis = axis
+    for (c, spacer) in zip(children, spacers) {
+      spacer?.axis = axis
       (c as? _DividerNode)?.axis = axis
     }
   }
 
   override var children: [_Node] { items }
+
+  private var totalGap: CGFloat { gaps.reduce(0, +) }
 
   private func main(_ s: CGSize) -> CGFloat { axis == .vertical ? s.height : s.width }
   private func cross(_ s: CGSize) -> CGFloat { axis == .vertical ? s.width : s.height }
@@ -223,7 +248,7 @@ final class _StackNode: _Node {
       let hi = main(item.size(proposal(main: .infinity, cross: pc)))
       return hi - lo
     }
-    var remaining = available - spacing * CGFloat(max(0, items.count - 1))
+    var remaining = available - totalGap
     var result = Array(repeating: CGSize.zero, count: items.count)
     let order = items.indices.sorted { flexibility[$0] < flexibility[$1] }
     for (n, i) in order.enumerated() {
@@ -237,7 +262,7 @@ final class _StackNode: _Node {
 
   override func size(_ p: _Proposal) -> CGSize {
     let s = sizes(p)
-    let m = s.map(main).reduce(0, +) + spacing * CGFloat(max(0, s.count - 1))
+    let m = s.map(main).reduce(0, +) + totalGap
     let c = s.map(cross).max() ?? 0
     return axis == .vertical ? CGSize(width: c, height: m) : CGSize(width: m, height: c)
   }
@@ -246,7 +271,7 @@ final class _StackNode: _Node {
     frame = rect
     let s = sizes(_Proposal(width: rect.width, height: rect.height))
     var offset: CGFloat = 0
-    for (item, size) in zip(items, s) {
+    for (i, (item, size)) in zip(items, s).enumerated() {
       let crossSpace = axis == .vertical ? rect.width : rect.height
       let c = cross(size)
       let crossOffset: CGFloat = switch alignment {
@@ -258,12 +283,23 @@ final class _StackNode: _Node {
         ? CGPoint(x: rect.minX + crossOffset, y: rect.minY + offset)
         : CGPoint(x: rect.minX + offset, y: rect.minY + crossOffset)
       item.place(CGRect(origin: origin, size: size))
-      offset += main(size) + spacing
+      offset += main(size) + (i < gaps.count ? gaps[i] : 0)
     }
   }
 
   override func render(into host: _RenderTarget) {
     for item in items { item.render(into: host) }
+  }
+}
+
+/// The spacer `node` is, looking through the frames and padding around it.
+@available(iOS 13.0, *)
+func _spacer(in node: _Node) -> _SpacerNode? {
+  switch node {
+  case let spacer as _SpacerNode: spacer
+  case let padded as _PaddingNode: _spacer(in: padded.child)
+  case let framed as _FrameNode: _spacer(in: framed.child)
+  default: nil
   }
 }
 

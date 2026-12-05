@@ -95,7 +95,7 @@ fn stops(layer: Id) -> Vec<(f64, Color)> {
 
 /// The colour at `t` along the axis, interpolated with premultiplied alpha
 /// (so a stop at `transparent` fades rather than greys), as straight RGBA.
-fn color_at(stops: &[(f64, Color)], t: f64) -> [f64; 4] {
+pub(crate) fn color_at(stops: &[(f64, Color)], t: f64) -> [f64; 4] {
     let pm = |c: Color| [c.r * c.a, c.g * c.a, c.b * c.a, c.a];
     let first = stops[0];
     let last = stops[stops.len() - 1];

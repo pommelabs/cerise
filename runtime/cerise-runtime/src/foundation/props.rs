@@ -170,6 +170,15 @@ fn declare(cls: Class, name: &str, kind: Kind, default: u64) {
     });
     objc::add_method(cls, name, getter_fn as HostFn);
     objc::add_method(cls, &setter_name(name), setter_fn as HostFn);
+    // The getter's type, for key-value coding to box its value. A scalar
+    // may be an integer, a BOOL or a pointer, so it is left untyped.
+    let types = match kind {
+        Kind::Object | Kind::Copy => "@16@0:8",
+        Kind::Double => "d16@0:8",
+        Kind::Float => "f16@0:8",
+        Kind::Scalar => return,
+    };
+    objc::set_types(cls, name, types);
 }
 
 /// Declares retained object properties.

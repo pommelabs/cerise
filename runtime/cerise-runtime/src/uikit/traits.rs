@@ -357,6 +357,16 @@ pub(crate) fn setup_text_adjusting() {
             props::scalars(c, &[("adjustsFontForContentSizeCategory", 0)]);
         }
     }
+    // UIAccessibilityContentSizeCategoryImageAdjusting: likewise, images
+    // never need to grow for an accessibility text size during a run.
+    for name in ["UIButton", "UIImageView", "NSTextAttachment"] {
+        if let Some(c) = objc::class_named(name) {
+            props::scalars(
+                c,
+                &[("adjustsImageSizeForAccessibilityContentSizeCategory", 0)],
+            );
+        }
+    }
 }
 
 fn setup_registrations() {

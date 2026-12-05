@@ -54,6 +54,7 @@ pub fn setup() {
     coregraphics::color::setup(foundation::nsobject());
     coregraphics::path::setup(foundation::nsobject());
     coregraphics::context::setup(foundation::nsobject());
+    coregraphics::gradient::setup(foundation::nsobject());
     uikit::setup();
     webkit::setup();
     quartzcore::setup(foundation::nsobject());

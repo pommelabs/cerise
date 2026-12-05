@@ -30,6 +30,9 @@ pub struct Parts {
     pub scheme: Option<String>,
     pub host: Option<String>,
     pub port: Option<u16>,
+    /// The user and password of the authority's `user:password@`.
+    pub user: Option<String>,
+    pub password: Option<String>,
     pub path: String,
     pub query: Option<String>,
     pub fragment: Option<String>,
@@ -61,7 +64,18 @@ pub fn parse(s: &str) -> Parts {
         let end = after.find('/').unwrap_or(after.len());
         let authority = &after[..end];
         rest = &after[end..];
-        let hostport = authority.rsplit('@').next().unwrap_or("");
+        let hostport = match authority.rsplit_once('@') {
+            Some((userinfo, hostport)) => {
+                let (user, password) = match userinfo.split_once(':') {
+                    Some((u, pw)) => (u, Some(pw)),
+                    None => (userinfo, None),
+                };
+                p.user = Some(percent_decode(user));
+                p.password = password.map(percent_decode);
+                hostport
+            }
+            None => authority,
+        };
         match hostport.rsplit_once(':') {
             Some((h, port)) if !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()) => {
                 p.host = Some(h.to_owned());
@@ -79,8 +93,9 @@ fn percent_decode(s: &str) -> String {
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
     while i < b.len() {
-        if b[i] == b'%' && i + 2 < b.len() {
-            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+        if b[i] == b'%' && i + 3 <= b.len() {
+            let hex = std::str::from_utf8(&b[i + 1..i + 3]).unwrap_or("");
+            if let Ok(v) = u8::from_str_radix(hex, 16) {
                 out.push(v);
                 i += 3;
                 continue;
@@ -371,6 +386,24 @@ fn scheme(m: &mut dyn Machine) -> Result<()> {
 fn host(m: &mut dyn Machine) -> Result<()> {
     let p = parts(m);
     opt_string(m, p.host)
+}
+
+/// The port as an NSNumber, or nil when the URL names none.
+fn port(m: &mut dyn Machine) -> Result<()> {
+    let v = parts(m).port.map_or(0, |p| {
+        super::value::number(super::value::Number::int(i64::from(p)))
+    });
+    ret(m, v)
+}
+
+fn user(m: &mut dyn Machine) -> Result<()> {
+    let p = parts(m);
+    opt_string(m, p.user)
+}
+
+fn password(m: &mut dyn Machine) -> Result<()> {
+    let p = parts(m);
+    opt_string(m, p.password)
 }
 
 fn query(m: &mut dyn Machine) -> Result<()> {
@@ -873,6 +906,9 @@ pub(super) fn setup(nsobject: Class) {
         ("baseURL", null),
         ("scheme", scheme),
         ("host", host),
+        ("port", port),
+        ("user", user),
+        ("password", password),
         ("query", query),
         ("fragment", fragment),
         ("path", path),
@@ -1070,6 +1106,18 @@ mod tests {
             resolve_reference("about:home", "internal://local/"),
             "about:home"
         );
+    }
+
+    #[test]
+    fn parses_user_password_and_port() {
+        let p = parse("https://me:p%40ss@example.com:8443/x%2Fy%41");
+        assert_eq!(p.user.as_deref(), Some("me"));
+        assert_eq!(p.password.as_deref(), Some("p@ss"));
+        assert_eq!(p.host.as_deref(), Some("example.com"));
+        assert_eq!(p.port, Some(8443));
+        assert_eq!(p.path, "/x/yA");
+        let q = parse("https://example.com/");
+        assert_eq!((q.user, q.password, q.port), (None, None, None));
     }
 
     #[test]

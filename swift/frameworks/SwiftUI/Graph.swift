@@ -102,33 +102,55 @@ extension Font {
   /// The text style's size and weight at the default Dynamic Type size,
   /// from Apple's Human Interface Guidelines.
   var _uiFont: UIFont {
-    if let size {
-      let w = UIFont.Weight(rawValue: weight?.value ?? 0)
-      let font = UIFont.systemFont(ofSize: size, weight: w)
-      let design: UIFontDescriptor.SystemDesign? = switch design {
-      case .serif: .serif
-      case .rounded: .rounded
-      case .monospaced: .monospaced
-      default: nil
+    // A text style's size and weight, from Apple's Human Interface
+    // Guidelines; `weight(_:)` and a design apply to either kind of font.
+    let (size, styleWeight): (CGFloat, UIFont.Weight) = if let size { (size, .regular) } else {
+      switch style {
+      case 0: (34, .regular)
+      case 1: (28, .regular)
+      case 2: (22, .regular)
+      case 3: (20, .regular)
+      case 4: (17, .semibold)
+      case 5: (15, .regular)
+      case 7: (16, .regular)
+      case 8: (13, .regular)
+      case 9: (12, .regular)
+      case 10: (11, .regular)
+      default: (17, .regular)
       }
-      if let design, let d = font.fontDescriptor.withDesign(design) {
-        return UIFont(descriptor: d, size: size)
-      }
-      return font
     }
-    let (size, weight): (CGFloat, UIFont.Weight) = switch style {
-    case 0: (34, .regular)
-    case 1: (28, .regular)
-    case 2: (22, .regular)
-    case 3: (20, .regular)
-    case 4: (17, .semibold)
-    case 5: (15, .regular)
-    case 7: (16, .regular)
-    case 8: (13, .regular)
-    case 9: (12, .regular)
-    default: (17, .regular)
+    let w = weight.map { UIFont.Weight(rawValue: $0.value) } ?? styleWeight
+    let font = UIFont.systemFont(ofSize: size, weight: w)
+    let systemDesign: UIFontDescriptor.SystemDesign? = switch design {
+    case .serif: .serif
+    case .rounded: .rounded
+    case .monospaced: .monospaced
+    default: nil
     }
-    return UIFont.systemFont(ofSize: size, weight: weight)
+    if let systemDesign, let d = font.fontDescriptor.withDesign(systemDesign) {
+      return UIFont(descriptor: d, size: size)
+    }
+    return font
+  }
+
+  /// The distance from one baseline to the next that a text style sets,
+  /// from Apple's Human Interface Guidelines: a little more than the
+  /// font's own line height. Fonts of a fixed size use their line height.
+  var _styleLineHeight: CGFloat? {
+    guard size == nil else { return nil }
+    return switch style {
+    case 0: 41
+    case 1: 34
+    case 2: 28
+    case 3: 25
+    case 4, 6: 22
+    case 5: 20
+    case 7: 21
+    case 8: 18
+    case 9: 16
+    case 10: 13
+    default: 22
+    }
   }
 }
 
@@ -396,8 +418,11 @@ extension Text: _PrimitiveView {
       }
       attributed = m
     }
+    // A text style spaces its lines further apart than the font alone
+    // would, but adds nothing after the last line.
+    let lineSpacing = ((env.font ?? .body)._styleLineHeight).map { max(0, $0 - font.lineHeight) } ?? 0
     return [_TextNode(string: _string, font: font, color: color, alignment: env.textAlignment,
-                      attributed: attributed)]
+                      attributed: attributed, lineSpacing: lineSpacing)]
   }
 }
 
