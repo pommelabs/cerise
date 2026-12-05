@@ -499,11 +499,18 @@ extension View {
   nonisolated public func tag<V: Hashable>(_ tag: V, includeOptional: Bool) -> some View { self }
   nonisolated public func labelsHidden() -> some View { self }
   nonisolated public func id<ID: Hashable>(_ id: ID) -> some View { self }
-  nonisolated public func accentColor(_ accentColor: Color?) -> some View { self }
+  nonisolated public func accentColor(_ accentColor: Color?) -> some View {
+    modifier(_CeriseEnvironmentModifier { $0.tintStyle = accentColor })
+  }
   @available(iOS 15.0, *)
-  nonisolated public func tint(_ tint: Color?) -> some View { self }
+  nonisolated public func tint(_ tint: Color?) -> some View {
+    modifier(_CeriseEnvironmentModifier { $0.tintStyle = tint })
+  }
   @available(iOS 16.0, *)
-  nonisolated public func tint<S: ShapeStyle>(_ tint: S?) -> some View { self }
+  nonisolated public func tint<S: ShapeStyle>(_ tint: S?) -> some View {
+    let resolvable = tint.flatMap { $0 as? any _ResolvableStyle }
+    return modifier(_CeriseEnvironmentModifier { $0.tintStyle = resolvable })
+  }
   nonisolated public func colorMultiply(_ color: Color) -> some View { self }
   nonisolated public func brightness(_ amount: Double) -> some View { self }
   nonisolated public func colorInvert() -> some View { self }

@@ -79,6 +79,9 @@ impl Default for ViewData {
 
 pub struct LabelData {
     pub text: Id,
+    /// The `attributedText` set, if any (a copy); `text` then holds its
+    /// characters.
+    pub attributed: Id,
     pub font: Id,
     pub color: Id,
     pub alignment: i64,
@@ -98,7 +101,7 @@ impl Payload for ViewData {
         let mut refs = vec![self.background];
         refs.extend(&self.subviews);
         if let Some(l) = &self.label {
-            refs.extend([l.text, l.font, l.color]);
+            refs.extend([l.text, l.attributed, l.font, l.color]);
         }
         if let Some(w) = &self.window {
             refs.push(w.root);
@@ -234,6 +237,7 @@ fn view_init_with_frame(m: &mut dyn Machine) -> Result<()> {
         view(obj, |v| {
             v.label.get_or_insert(LabelData {
                 text: 0,
+                attributed: 0,
                 font: 0,
                 color: 0,
                 alignment: 4,
@@ -807,6 +811,7 @@ fn label<R>(obj: Id, f: impl FnOnce(&mut LabelData) -> R) -> R {
     view(obj, |v| {
         f(v.label.get_or_insert(LabelData {
             text: 0,
+            attributed: 0,
             font: 0,
             color: 0,
             alignment: 4,
@@ -827,7 +832,50 @@ fn label_set_text(m: &mut dyn Machine) -> Result<()> {
     } else {
         objc::send(m, text, "copy", &[])?
     };
-    let old = label(obj, |l| std::mem::replace(&mut l.text, copy));
+    let (old, old_attributed) = label(obj, |l| {
+        (
+            std::mem::replace(&mut l.text, copy),
+            std::mem::replace(&mut l.attributed, 0),
+        )
+    });
+    objc::release(m, old_attributed)?;
+    objc::release(m, old)
+}
+
+fn label_attributed_text(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let (attributed, text) = label(obj, |l| (l.attributed, l.text));
+    if attributed != 0 || text == 0 {
+        return ret(m, attributed);
+    }
+    // Plain text reads back as an attributed string without attributes.
+    let cls = objc::class_named("NSAttributedString").unwrap_or(0);
+    let a = objc::send(m, cls, "alloc", &[])?;
+    let a = objc::send(m, a, "initWithString:", &[text])?;
+    ret(m, objc::autorelease(a))
+}
+
+/// `setAttributedText:`: the label shows the string's characters, each in
+/// its run's foreground colour, underlined where its run says so, in the
+/// label's font.
+fn label_set_attributed_text(m: &mut dyn Machine) -> Result<()> {
+    let (obj, attributed) = (m.x(0), m.x(2));
+    let (copy, text) = if attributed == 0 {
+        (0, 0)
+    } else {
+        let copy = objc::send(m, attributed, "copy", &[])?;
+        let chars = foundation::attributed::data(copy)
+            .map(|d| String::from_utf16_lossy(&d.text))
+            .unwrap_or_default();
+        (copy, foundation::new_string(&chars))
+    };
+    let (old_text, old) = label(obj, |l| {
+        (
+            std::mem::replace(&mut l.text, text),
+            std::mem::replace(&mut l.attributed, copy),
+        )
+    });
+    objc::release(m, old_text)?;
     objc::release(m, old)
 }
 
@@ -892,11 +940,64 @@ struct LabelStyle {
     color: Color,
     alignment: i64,
     lines: usize,
+    /// Attributed runs over `text`'s characters: `(start, end, colour,
+    /// underlined)`, from an attributed string.
+    runs: Vec<TextRun>,
+}
+
+/// A run of attributed characters, `start..end`, with its own colour (if
+/// it sets one) and whether it's underlined.
+#[derive(Clone, Copy)]
+struct TextRun {
+    start: usize,
+    end: usize,
+    color: Option<Color>,
+    underline: bool,
+}
+
+/// The runs of an attributed string over its characters (not UTF-16
+/// units): `NSColor` (the foreground colour) and `NSUnderline`.
+fn text_runs(attributed: Id) -> Vec<TextRun> {
+    let Some(d) = foundation::attributed::data(attributed) else {
+        return Vec::new();
+    };
+    // Character index of each UTF-16 unit.
+    let mut char_at = Vec::with_capacity(d.text.len() + 1);
+    let mut n = 0;
+    for r in char::decode_utf16(d.text.iter().copied()) {
+        let units = r.map_or(1, char::len_utf16);
+        char_at.extend(std::iter::repeat_n(n, units));
+        n += 1;
+    }
+    char_at.push(n);
+    d.spans()
+        .into_iter()
+        .map(|(start, end, attrs)| {
+            let mut run = TextRun {
+                start: char_at[start.min(char_at.len() - 1)],
+                end: char_at[end.min(char_at.len() - 1)],
+                color: None,
+                underline: false,
+            };
+            for (k, v) in foundation::collections::entries(attrs) {
+                match foundation::string_value(k).as_deref() {
+                    Some("NSColor") => run.color = style::color_value(v),
+                    Some("NSUnderline") => {
+                        run.underline =
+                            foundation::value::number_value(v).is_some_and(|n| n.as_f64() != 0.0)
+                    }
+                    _ => {}
+                }
+            }
+            run
+        })
+        .collect()
 }
 
 fn label_style(obj: Id) -> LabelStyle {
-    let (text_obj, font, color, alignment, lines) =
-        label(obj, |l| (l.text, l.font, l.color, l.alignment, l.lines));
+    let (text_obj, attributed, font, color, alignment, lines) = label(obj, |l| {
+        (l.text, l.attributed, l.font, l.color, l.alignment, l.lines)
+    });
     let (face, size) =
         style::font_value(font).unwrap_or((text::Face::REGULAR, style::DEFAULT_FONT_SIZE));
     LabelStyle {
@@ -906,6 +1007,7 @@ fn label_style(obj: Id) -> LabelStyle {
         color: style::color_value(color).unwrap_or(Color::rgba(0.0, 0.0, 0.0, 1.0)),
         alignment,
         lines: lines.max(0) as usize,
+        runs: text_runs(attributed),
     }
 }
 
@@ -984,6 +1086,7 @@ fn text_field_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
         color,
         alignment,
         lines: 1,
+        runs: Vec::new(),
     };
     text_ops(&s, text_rect(obj, rect), alpha, clip, ops);
 }
@@ -1000,7 +1103,9 @@ fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mu
     let metrics = text::line_metrics(s.face, s.size);
     let total = metrics.line_height * lines.len() as f64;
     let top = rect.y + (rect.height - total) / 2.0;
-    let mut glyphs = Vec::new();
+    let starts = line_starts(&s.text, &lines);
+    // Each glyph with its character index and where it ends.
+    let mut glyphs: Vec<(usize, Glyph, f64)> = Vec::new();
     for (i, line) in lines.iter().enumerate() {
         let x = match s.alignment {
             ALIGN_CENTER => rect.x + (rect.width - line.width) / 2.0,
@@ -1008,19 +1113,99 @@ fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mu
             _ => rect.x,
         };
         let baseline = top + metrics.ascent + metrics.line_height * i as f64;
-        glyphs.extend(line.glyphs.iter().map(|g| Glyph {
-            id: g.id,
-            x: x + g.x,
-            y: baseline,
+        let first = starts[i];
+        glyphs.extend(line.glyphs.iter().enumerate().map(|(k, g)| {
+            (
+                first + k,
+                Glyph {
+                    id: g.id,
+                    x: x + g.x,
+                    y: baseline,
+                },
+                x + g.x + advance_of(line, k),
+            )
         }));
     }
-    ops.push(DrawOp::Text {
-        face: s.face,
-        size: s.size,
-        color: s.color.with_alpha_scaled(alpha),
-        glyphs,
-        clip,
-    });
+    if s.runs.is_empty() {
+        ops.push(DrawOp::Text {
+            face: s.face,
+            size: s.size,
+            color: s.color.with_alpha_scaled(alpha),
+            glyphs: glyphs.into_iter().map(|(_, g, _)| g).collect(),
+            clip,
+        });
+        return;
+    }
+    // Attributed text: one text op per stretch of glyphs in one colour,
+    // and a line under each underlined stretch on each line.
+    let style_of = |c: usize| {
+        let run = s.runs.iter().find(|r| c >= r.start && c < r.end);
+        (
+            run.and_then(|r| r.color).unwrap_or(s.color),
+            run.is_some_and(|r| r.underline),
+        )
+    };
+    let mut k = 0;
+    while k < glyphs.len() {
+        let (color, _) = style_of(glyphs[k].0);
+        let mut end = k + 1;
+        while end < glyphs.len() && style_of(glyphs[end].0).0 == color {
+            end += 1;
+        }
+        ops.push(DrawOp::Text {
+            face: s.face,
+            size: s.size,
+            color: color.with_alpha_scaled(alpha),
+            glyphs: glyphs[k..end].iter().map(|&(_, g, _)| g).collect(),
+            clip,
+        });
+        k = end;
+    }
+    let thickness = (s.size / 16.0).max(1.0);
+    let mut k = 0;
+    while k < glyphs.len() {
+        let (color, underline) = style_of(glyphs[k].0);
+        let mut end = k + 1;
+        while end < glyphs.len()
+            && glyphs[end].1.y == glyphs[k].1.y
+            && style_of(glyphs[end].0) == (color, underline)
+        {
+            end += 1;
+        }
+        if underline {
+            let (x0, y) = (glyphs[k].1.x, glyphs[k].1.y + thickness * 1.5);
+            let x1 = glyphs[end - 1].2;
+            ops.push(DrawOp::Path {
+                path: crate::graphics::rounded_rect(Rect::new(x0, y, x1 - x0, thickness), [0.0; 4]),
+                color: color.with_alpha_scaled(alpha),
+                stroke: None,
+                clip,
+            });
+        }
+        k = end;
+    }
+}
+
+/// Where glyph `k` of `line` ends, from its start: the next glyph's start,
+/// or the line's end.
+fn advance_of(line: &text::Line, k: usize) -> f64 {
+    let next = line.glyphs.get(k + 1).map_or(line.width, |g| g.x);
+    next - line.glyphs[k].x
+}
+
+/// The character index each line starts at in `text`: wrapping drops one
+/// space or newline between lines.
+fn line_starts(text: &str, lines: &[text::Line]) -> Vec<usize> {
+    let total = text.chars().count();
+    let mut at = 0;
+    lines
+        .iter()
+        .map(|l| {
+            let start = at.min(total);
+            at += l.glyphs.len() + 1;
+            start
+        })
+        .collect()
 }
 
 // ---- Drawing ---------------------------------------------------------------
@@ -1609,6 +1794,8 @@ pub(crate) fn setup() {
     for (sel, f) in [
         ("text", label_text as HostFn),
         ("setText:", label_set_text),
+        ("attributedText", label_attributed_text),
+        ("setAttributedText:", label_set_attributed_text),
         ("font", label_font),
         ("setFont:", label_set_font),
         ("textColor", label_text_color),
@@ -1737,6 +1924,21 @@ pub(crate) fn setup_extras() {
 #[cfg(test)]
 mod tests {
     use super::resize_axis;
+
+    #[test]
+    fn wrapped_lines_start_after_the_space_they_break_at() {
+        use crate::text::{wrap, Face};
+        let text = "By continuing, you agree to the Firefox Terms of Use";
+        let lines = wrap(Face::REGULAR, 12.0, text, 120.0, 0);
+        assert!(lines.len() > 1);
+        let starts = super::line_starts(text, &lines);
+        let chars: Vec<char> = text.chars().collect();
+        for (line, &start) in lines.iter().zip(&starts) {
+            // Each line's first glyph is the character it starts at.
+            let first = crate::text::shape_line(Face::REGULAR, 12.0, &chars[start].to_string());
+            assert_eq!(line.glyphs[0].id, first.glyphs[0].id);
+        }
+    }
 
     #[test]
     fn flexible_width_takes_the_whole_change() {

@@ -6,8 +6,9 @@
 //! above their layer's content and below the view's subviews.
 //!
 //! Drawn so far: background colour, corner radius with masked corners,
-//! borders, and sublayers' own backgrounds and borders. Shadows, contents
-//! images, transforms and masks are kept but not drawn yet. Animations
+//! borders, sublayers' own backgrounds and borders, and shape layers'
+//! paths. Shadows, contents images, transforms and masks are kept but not
+//! drawn yet. Animations
 //! don't animate: a change takes its final value at once and completion
 //! callbacks run at the end of the transaction.
 
@@ -428,6 +429,9 @@ fn draw_layer(layer: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: &mu
             ops.push(op);
         }
     }
+    if objc::is_kind_of(layer, "CAShapeLayer") {
+        draw_shape(layer, rect, alpha, clip, ops);
+    }
     let clip = if masks {
         Some(clip.map_or(rect, |c| c.intersection(&rect).unwrap_or_default()))
     } else {
@@ -463,6 +467,58 @@ fn draw_layer(layer: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: &mu
     }
     if transform.is_some() {
         ops.push(DrawOp::PopTransform);
+    }
+}
+
+/// A shape layer's path, in its bounds at `rect` on the screen: filled
+/// with `fillColor`, then stroked with
+/// `strokeColor` `lineWidth` points wide, dashed by `lineDashPattern`.
+/// `strokeStart` and `strokeEnd` aren't applied yet.
+fn draw_shape(layer: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
+    let path = props::get(layer, "path");
+    if path == 0 {
+        return;
+    }
+    let g = geometry(layer);
+    let p = crate::graphics::Placement::translate(rect.x - g.bounds.x, rect.y - g.bounds.y);
+    let els: Vec<_> = crate::coregraphics::path::data(path)
+        .els
+        .iter()
+        .map(|el| el.placed(&p))
+        .collect();
+    if let Some(fill) = cg(props::get(layer, "fillColor")) {
+        ops.push(DrawOp::Path {
+            path: els.clone(),
+            color: fill.with_alpha_scaled(alpha),
+            stroke: None,
+            clip,
+        });
+    }
+    let width = f(layer, "lineWidth");
+    if let Some(color) = cg(props::get(layer, "strokeColor")).filter(|_| width > 0.0) {
+        let mut stroke = Stroke::solid(width);
+        stroke.round_cap =
+            foundation::string_value(props::get(layer, "lineCap")).as_deref() == Some("round");
+        // The first on and off lengths of the dash pattern.
+        let pattern: Vec<f64> =
+            foundation::collections::items(props::get(layer, "lineDashPattern"))
+                .into_iter()
+                .filter_map(foundation::value::number_value)
+                .map(|n| n.as_f64())
+                .collect();
+        if let Some(&on) = pattern.first() {
+            stroke.dash = Some(crate::graphics::Dash {
+                on,
+                off: pattern.get(1).copied().unwrap_or(on),
+                phase: f(layer, "lineDashPhase"),
+            });
+        }
+        ops.push(DrawOp::Path {
+            path: els,
+            color: color.with_alpha_scaled(alpha),
+            stroke: Some(stroke),
+            clip,
+        });
     }
 }
 

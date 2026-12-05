@@ -60,12 +60,16 @@ final class _TextNode: _Node {
   let font: UIFont
   let color: UIColor
   let alignment: TextAlignment
+  /// Per-run colors and underlines, for an attributed `Text`.
+  let attributed: NSAttributedString?
 
-  init(string: String, font: UIFont, color: UIColor, alignment: TextAlignment = .center) {
+  init(string: String, font: UIFont, color: UIColor, alignment: TextAlignment = .center,
+       attributed: NSAttributedString? = nil) {
     self.string = string
     self.font = font
     self.color = color
     self.alignment = alignment
+    self.attributed = attributed
   }
 
   private func makeLabel() -> UILabel {
@@ -73,6 +77,7 @@ final class _TextNode: _Node {
     label.text = string
     label.font = font
     label.textColor = color
+    if let attributed { label.attributedText = attributed }
     label.numberOfLines = 0
     label.textAlignment = switch alignment {
     case .leading: .natural

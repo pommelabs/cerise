@@ -12,7 +12,24 @@ import Foundation
 extension Text {
   /// Text with the characters of an attributed string.
   nonisolated public init(_ attributedContent: AttributedString) {
+    let ns = NSAttributedString(attributedContent)
+    var runs: [Text._TextRun] = []
+    ns.enumerateAttributes(in: NSRange(location: 0, length: ns.length)) { attributes, range, _ in
+      let piece = (ns.string as NSString).substring(with: range)
+      var color: (any _ResolvableStyle)?
+      if let c = attributes[NSAttributedString.Key("SwiftUI.ForegroundColor")] as? Color {
+        color = c
+      } else if let c = attributes[.foregroundColor] as? UIColor {
+        color = Color(c)
+      }
+      let underline = attributes[NSAttributedString.Key("SwiftUI.UnderlineStyle")] != nil
+        || (attributes[.underlineStyle] as? Int ?? 0) != 0
+      runs.append(Text._TextRun(string: piece, color: color, underline: underline))
+    }
     self.init(verbatim: attributedContent.characters)
+    if runs.contains(where: { $0.color != nil || $0.underline }) {
+      _storage = .anyTextStorage(_StorageBox(attributedContent.characters, runs: runs))
+    }
   }
 }
 

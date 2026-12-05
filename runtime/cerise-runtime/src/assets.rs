@@ -1,7 +1,10 @@
-//! The app's compiled asset catalog (`Assets.car` in the bundle), read with
-//! banane's `assets-car` crate. `UIColor` and `UIImage` look up named assets
-//! here.
+//! Compiled asset catalogs (`Assets.car` in a bundle), read with banane's
+//! `assets-car` crate. `UIColor` and `UIImage` look up named assets here,
+//! in the main bundle's catalog or in another bundle's (a Swift package's
+//! resource bundle, for example).
 
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::Arc as Rc;
 use std::sync::Arc;
 
@@ -14,21 +17,28 @@ use crate::graphics::{Bitmap, Color};
 const IDIOMS: [u16; 2] = [0, 1];
 
 crate::process_local! {
-    /// `None` until first read.
-    static CATALOG: crate::process::RefCell<Option<Option<Rc<Car>>>> = const { crate::process::RefCell::new(None) };
+    /// Each bundle's catalog, by the bundle's folder, once read (`None` for
+    /// a bundle without one that parses).
+    static CATALOGS: crate::process::RefCell<Option<HashMap<PathBuf, Option<Rc<Car>>>>> = const { crate::process::RefCell::new(None) };
 }
 
-/// Forgets the catalog, for a new app.
+/// Forgets the catalogs, for a new app.
 pub(crate) fn reset() {
-    CATALOG.with(|c| *c.borrow_mut() = None);
+    CATALOGS.with(|c| *c.borrow_mut() = None);
 }
 
-/// The main bundle's catalog, if it has one that parses.
-fn catalog() -> Option<Rc<Car>> {
-    CATALOG.with(|c| {
+/// The catalog of the bundle at `bundle`, or of the main bundle.
+fn catalog(bundle: Option<&Path>) -> Option<Rc<Car>> {
+    let dir = match bundle {
+        Some(b) => b.to_path_buf(),
+        None => env::with(|e| e.bundle_path.clone()),
+    };
+    CATALOGS.with(|c| {
         c.borrow_mut()
-            .get_or_insert_with(|| {
-                let path = env::with(|e| e.bundle_path.join("Assets.car"));
+            .get_or_insert_with(HashMap::new)
+            .entry(dir.clone())
+            .or_insert_with(|| {
+                let path = dir.join("Assets.car");
                 let data = crate::host::files().read(&path).ok()?;
                 match Car::parse(&data) {
                     Ok(car) => Some(Rc::new(car)),
@@ -46,9 +56,15 @@ fn idiom_ok(r: &assets_car::Rendition) -> bool {
     IDIOMS.contains(&r.attribute(attr::IDIOM).unwrap_or(0))
 }
 
-/// The colour asset called `name`.
+/// The colour asset called `name`, in the main bundle.
 pub fn color(name: &str) -> Option<Color> {
-    let car = catalog()?;
+    color_in(None, name)
+}
+
+/// The colour asset called `name`, in the bundle at `bundle` or the main
+/// bundle.
+pub fn color_in(bundle: Option<&Path>, name: &str) -> Option<Color> {
+    let car = catalog(bundle)?;
     let r = car
         .renditions_of(name)
         .filter(|r| idiom_ok(r) && r.data_tag == "COLR")
@@ -63,10 +79,15 @@ pub fn color(name: &str) -> Option<Color> {
     }
 }
 
-/// The image asset called `name`, as pixels and their scale, picking the
-/// rendition closest to `scale` (preferring larger ones).
+/// The image asset called `name` in the main bundle, as pixels and their
+/// scale, picking the rendition closest to `scale` (preferring larger ones).
 pub fn image(name: &str, scale: f64) -> Option<(Arc<Bitmap>, f64)> {
-    let car = catalog()?;
+    image_in(None, name, scale)
+}
+
+/// Like [`image`], in the bundle at `bundle` or the main bundle.
+pub fn image_in(bundle: Option<&Path>, name: &str, scale: f64) -> Option<(Arc<Bitmap>, f64)> {
+    let car = catalog(bundle)?;
     let want = scale.round() as i64;
     let r = car
         .renditions_of(name)

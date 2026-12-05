@@ -159,10 +159,19 @@ fn color_with_rgba(m: &mut dyn Machine) -> Result<()> {
 }
 
 /// `+colorNamed:` and `+colorNamed:inBundle:compatibleWithTraitCollection:`:
-/// a colour from the main bundle's asset catalog, or nil.
+/// a colour from the main bundle's asset catalog (or the given bundle's),
+/// or nil.
 fn color_named(m: &mut dyn Machine) -> Result<()> {
-    let name = foundation::string_value(m.x(2)).unwrap_or_default();
-    match crate::assets::color(&name) {
+    let (name, bundle) = (m.x(2), m.x(3));
+    let name = foundation::string_value(name).unwrap_or_default();
+    let in_bundle = objc::sel_name(m.x(1)).contains("inBundle");
+    let dir = if in_bundle && bundle != 0 {
+        let p = objc::send(m, bundle, "bundlePath", &[])?;
+        foundation::string_value(p).map(std::path::PathBuf::from)
+    } else {
+        None
+    };
+    match crate::assets::color_in(dir.as_deref(), &name) {
         Some(c) => ret(m, objc::autorelease(new_color(c))),
         None => ret(m, 0),
     }
