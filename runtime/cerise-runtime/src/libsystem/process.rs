@@ -395,19 +395,17 @@ fn sysconf(m: &mut dyn Machine) -> Result<()> {
 
 fn getcwd(m: &mut dyn Machine) -> Result<()> {
     let (buf, size) = (m.x(0), m.x(1) as usize);
-    let buf = if buf == 0 {
-        mem::alloc(size.max(2))
-    } else {
-        buf
-    };
-    if size != 0 && size < 2 {
+    let cwd = super::cwd::display();
+    let need = cwd.len() + 1;
+    if (buf != 0 || size != 0) && size < need {
         set_errno(34);
         return ret(m, 0);
     }
-    // SAFETY: `buf` has room for "/" and its terminator.
+    let buf = if buf == 0 { mem::alloc(need) } else { buf };
+    // SAFETY: `buf` has room for the path and its terminator.
     unsafe {
-        mem::write(buf, b'/');
-        mem::write(buf + 1, 0u8);
+        std::ptr::copy_nonoverlapping(cwd.as_ptr(), buf as *mut u8, cwd.len());
+        mem::write(buf + cwd.len() as u64, 0u8);
     }
     ret(m, buf)
 }

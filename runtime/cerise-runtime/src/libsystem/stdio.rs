@@ -320,6 +320,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
 fn fopen(m: &mut dyn Machine) -> Result<()> {
     // SAFETY: C strings.
     let (path, mode) = unsafe { (mem::cstr(m.x(0)), mem::cstr(m.x(1))) };
+    let path = super::cwd::absolute(&path);
     let plus = mode.contains('+');
     let mut options = crate::host::files::OpenOptions {
         read: true,

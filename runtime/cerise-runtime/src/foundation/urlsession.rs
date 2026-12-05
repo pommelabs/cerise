@@ -317,7 +317,9 @@ impl Flight {
                 crate::dispatch::async_host(crate::dispatch::main_queue(), job)
             };
             if let Err(e) = r {
-                eprintln!("cerise: can't deliver URL session events: {e:?}");
+                crate::host::current()
+                    .environment()
+                    .log(&format!("cerise: can't deliver URL session events: {e:?}"));
             }
         }
     }

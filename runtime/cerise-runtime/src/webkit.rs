@@ -390,7 +390,9 @@ fn events_sink(obj: Id, shared: Arc<Mutex<Shared>>) -> WebEvents {
             crate::process::enter(process.clone());
             let job: crate::dispatch::HostJob = Box::new(move |m| deliver(m, obj));
             if let Err(e) = crate::dispatch::async_host(main, job) {
-                eprintln!("cerise: can't deliver web view events: {e:?}");
+                crate::host::current()
+                    .environment()
+                    .log(&format!("cerise: can't deliver web view events: {e:?}"));
             }
         }
     })

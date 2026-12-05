@@ -71,7 +71,9 @@ impl Pending {
             Target::Loop(rl) => super::runloop::perform_host(rl, job),
         };
         if let Err(e) = r {
-            eprintln!("cerise: can't deliver NSURLConnection events: {e:?}");
+            crate::host::current().environment().log(&format!(
+                "cerise: can't deliver NSURLConnection events: {e:?}"
+            ));
         }
     }
 }

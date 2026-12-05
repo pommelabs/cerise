@@ -96,8 +96,8 @@ fn file_url_string(path: &str, is_dir: bool) -> String {
     let mut path = if path.starts_with('/') {
         path.to_owned()
     } else {
-        let cwd = std::env::current_dir().unwrap_or_default();
-        format!("{}/{path}", cwd.display())
+        let cwd = crate::libsystem::cwd::display();
+        format!("{}/{path}", cwd.trim_end_matches('/'))
     };
     if is_dir && !path.ends_with('/') {
         path.push('/');

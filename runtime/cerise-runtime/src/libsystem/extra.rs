@@ -177,7 +177,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             if s != 0 {
                 // SAFETY: a C string.
                 let s = unsafe { mem::cstr(s) };
-                eprintln!("app: {s}");
+                crate::env::log(&format!("app: {s}"));
             }
             Ok(())
         }),

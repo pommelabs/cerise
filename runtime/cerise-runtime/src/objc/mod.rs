@@ -1361,12 +1361,12 @@ pub(crate) fn objc_msg_send(m: &mut dyn Machine) -> Result<()> {
     if trace_messages() {
         let cls = isa(recv);
         let kind = if is_metaclass(cls) { '+' } else { '-' };
-        eprintln!(
+        crate::host::current().environment().log(&format!(
             "msg {:?} {kind}[{} {}]",
             std::thread::current().id(),
             class_name(cls),
             sel_name(sel)
-        );
+        ));
     }
     match lookup(isa(recv), sel) {
         Some(imp) => {
