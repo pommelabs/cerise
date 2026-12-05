@@ -1,0 +1,10 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios ]
+install-name:    '/System/Library/Frameworks/Accounts.framework/Accounts'
+current-version: 1.0
+exports:
+  - targets:         [ arm64-ios ]
+    symbols:         [ _ACAccountStoreDidChangeNotification, _ACErrorDomain ]
+    objc-classes:    [ ACAccount, ACAccountCredential, ACAccountStore, ACAccountType ]
+...

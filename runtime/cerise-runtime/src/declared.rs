@@ -333,6 +333,11 @@ const CLASSES: &[(&str, &str)] = &[
     ("AVPlayer", "NSObject"),
     ("AVQueuePlayer", "AVPlayer"),
     ("AVPlayerLayer", "CALayer"),
+    // Accounts
+    ("ACAccountType", "NSObject"),
+    ("ACAccountCredential", "NSObject"),
+    ("ACAccount", "NSObject"),
+    ("ACAccountStore", "NSObject"),
 ];
 
 pub(crate) fn setup() {

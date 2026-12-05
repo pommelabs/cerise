@@ -12,18 +12,36 @@
 #if CERISE_SDK_INTERFACE
 @_spi(Cerise) import DeveloperToolsSupport
 
+/// What a UIKit preview's body may be: one view controller (or one view,
+/// below), or statements that return one. With it, a body of several
+/// SwiftUI views matches only SwiftUI's `#Preview`, not UIKit's as well.
+/// (cerise's own; the macro's expansion passes the body on as written.)
+@available(iOS 13.0, *)
+@resultBuilder
+public enum _UIViewControllerPreviewBuilder {
+  @_alwaysEmitIntoClient
+  public static func buildBlock(_ component: UIViewController) -> UIViewController { component }
+}
+
+@available(iOS 13.0, *)
+@resultBuilder
+public enum _UIViewPreviewBuilder {
+  @_alwaysEmitIntoClient
+  public static func buildBlock(_ component: UIView) -> UIView { component }
+}
+
 @available(iOS 13.0, *)
 @freestanding(declaration)
 public macro Preview(
   _ name: String? = nil,
-  body: @escaping @MainActor () -> UIViewController
+  @_UIViewControllerPreviewBuilder body: @escaping @MainActor () -> UIViewController
 ) = #externalMacro(module: "BananePreviewMacros", type: "UIKitPreviewMacro")
 
 @available(iOS 13.0, *)
 @freestanding(declaration)
 public macro Preview(
   _ name: String? = nil,
-  body: @escaping @MainActor () -> UIView
+  @_UIViewPreviewBuilder body: @escaping @MainActor () -> UIView
 ) = #externalMacro(module: "BananePreviewMacros", type: "UIKitPreviewMacro")
 
 @available(iOS 17.0, *)
