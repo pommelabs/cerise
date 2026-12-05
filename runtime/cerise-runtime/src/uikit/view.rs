@@ -1994,6 +1994,15 @@ pub(crate) fn setup() {
         ("viewDidDisappear:", nothing),
         ("viewWillLayoutSubviews", nothing),
         ("viewDidLayoutSubviews", nothing),
+        // Updates the view's own constraints; subclasses add theirs and
+        // call super last.
+        ("updateViewConstraints", |m| {
+            let v = vc(m.x(0), |c| c.view);
+            if v != 0 {
+                objc::send(m, v, "updateConstraints", &[])?;
+            }
+            Ok(())
+        }),
     ] {
         im(vc_cls, sel, f);
     }

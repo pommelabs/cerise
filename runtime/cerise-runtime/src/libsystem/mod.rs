@@ -16,6 +16,7 @@ mod jump;
 mod kqueue;
 mod math;
 mod memory;
+mod osatomic;
 mod pipe;
 pub(crate) mod posix;
 pub(crate) mod process;
@@ -69,6 +70,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     v.extend(math::functions());
     v.extend(stdio::functions());
     v.extend(thread::functions());
+    v.extend(osatomic::functions());
     v.extend(process::functions());
     v.extend(dyld::functions());
     v.extend(posix::functions());

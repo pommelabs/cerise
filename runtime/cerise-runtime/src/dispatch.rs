@@ -1187,6 +1187,12 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_dispatch_semaphore_signal", semaphore_signal),
         ("_dispatch_once", dispatch_once),
         ("_dispatch_block_create", block_create),
+        // QoS classes aren't modelled, so the block is made as without one.
+        ("_dispatch_block_create_with_qos_class", |m| {
+            let b = m.x(3);
+            let c = blocks::copy(m, b)?;
+            ret(m, c)
+        }),
         ("_dispatch_block_cancel", block_cancel),
         ("_dispatch_retain", retain),
         ("_dispatch_release", release),

@@ -1002,6 +1002,10 @@ fn getter_alias(cls: Class, alias: &str, property: &'static str) {
             let v = props::get(m.x(0), "javaScriptEnabled") != 0;
             ret_bool(m, v)
         },
+        "findInteractionEnabled" => |m| {
+            let v = props::get(m.x(0), "findInteractionEnabled") != 0;
+            ret_bool(m, v)
+        },
         "fraudulentWebsiteWarningEnabled" => |m| {
             let v = props::get(m.x(0), "fraudulentWebsiteWarningEnabled") != 0;
             ret_bool(m, v)
@@ -1158,8 +1162,15 @@ pub(crate) fn setup() {
     props::scalars(message, &[("webView", 0)]);
 
     let web_view_class = define_class("WKWebView", Some(view::view_class()), true);
-    props::objects(web_view_class, &["configuration", "scrollView"]);
-    props::copies(web_view_class, &["customUserAgent", "interactionState"]);
+    props::objects(
+        web_view_class,
+        &["configuration", "scrollView", "_underPageBackgroundColor"],
+    );
+    props::copies(
+        web_view_class,
+        &["customUserAgent", "interactionState", "mediaType"],
+    );
+    props::doubles(web_view_class, &[("pageZoom", 1.0)]);
     props::scalars(
         web_view_class,
         &[
@@ -1168,10 +1179,52 @@ pub(crate) fn setup() {
             ("allowsBackForwardNavigationGestures", 0),
             ("allowsLinkPreview", 1),
             ("inspectable", 0),
-            ("isFindInteractionEnabled", 0),
+            ("findInteractionEnabled", 0),
         ],
     );
     getter_alias(web_view_class, "isInspectable", "inspectable");
+    getter_alias(
+        web_view_class,
+        "isFindInteractionEnabled",
+        "findInteractionEnabled",
+    );
+    // The colour behind the page when it is scrolled past its edges.
+    // Resetting it to nil brings back the default, the page's own
+    // background, which pages here leave as the system background.
+    im(web_view_class, "underPageBackgroundColor", |m| {
+        let v = match props::get(m.x(0), "_underPageBackgroundColor") {
+            0 => {
+                let cls = objc::class_named("UIColor").map_or(0, |c| c as Id);
+                objc::send(m, cls, "systemBackgroundColor", &[])?
+            }
+            c => c,
+        };
+        m.set_x(0, v);
+        Ok(())
+    });
+    im(web_view_class, "setUnderPageBackgroundColor:", |m| {
+        let (obj, color) = (m.x(0), m.x(2));
+        let copy = if color == 0 {
+            0
+        } else {
+            objc::send(m, color, "copy", &[])?
+        };
+        props::set_object(m, obj, "_underPageBackgroundColor", copy)?;
+        if copy != 0 {
+            objc::release(m, copy)?;
+        }
+        Ok(())
+    });
+    // No page here declares a theme colour, and find-in-page has no
+    // interaction object.
+    im(web_view_class, "themeColor", |m| {
+        m.set_x(0, 0);
+        Ok(())
+    });
+    im(web_view_class, "findInteraction", |m| {
+        m.set_x(0, 0);
+        Ok(())
+    });
     objc::add_class_method(web_view_class, "handlesURLScheme:", |m| {
         let scheme = string_value(m.x(2)).unwrap_or_default().to_lowercase();
         ret_bool(m, handles_scheme(&scheme))
@@ -1240,6 +1293,20 @@ pub(crate) fn setup() {
     ] {
         im(web_view_class, sel, f);
     }
+    // Apps observe these with key-value observing, which boxes each value
+    // by its getter's type.
+    for (name, types) in [
+        ("isLoading", "B16@0:8"),
+        ("loading", "B16@0:8"),
+        ("estimatedProgress", "d16@0:8"),
+        ("canGoBack", "B16@0:8"),
+        ("canGoForward", "B16@0:8"),
+        ("hasOnlySecureContent", "B16@0:8"),
+        ("title", "@16@0:8"),
+        ("URL", "@16@0:8"),
+    ] {
+        objc::set_types(web_view_class, name, types);
+    }
 
     CLASSES.with(|c| {
         c.set(Some(Classes {
@@ -1253,6 +1320,126 @@ pub(crate) fn setup() {
     });
     setup_content_worlds(nsobject);
     setup_rule_lists(nsobject);
+    setup_snapshots(nsobject, web_view_class);
+}
+
+/// `WKSnapshotConfiguration` and `takeSnapshotWithConfiguration:
+/// completionHandler:`: an image of what the page last drew, cut to the
+/// configuration's rect (in the web view's points; empty for the whole
+/// view) and scaled to its `snapshotWidth` if it has one.
+fn setup_snapshots(nsobject: Class, web_view_class: Class) {
+    use objc::{add_method as im, define_class};
+    let config = define_class("WKSnapshotConfiguration", Some(nsobject), true);
+    props::copies(config, &["snapshotWidth"]);
+    props::scalars(config, &[("afterScreenUpdates", 1)]);
+    props::doubles(
+        config,
+        &[
+            ("_rectX", 0.0),
+            ("_rectY", 0.0),
+            ("_rectW", 0.0),
+            ("_rectH", 0.0),
+        ],
+    );
+    fn rect_of(config: Id) -> Rect {
+        let f = |k| props::get_f64(config, k);
+        Rect::new(f("_rectX"), f("_rectY"), f("_rectW"), f("_rectH"))
+    }
+    im(config, "rect", |m| {
+        let r = rect_of(m.x(0));
+        crate::uikit::ret_rect(m, r)
+    });
+    im(config, "setRect:", |m| {
+        let (obj, r) = (m.x(0), rect_arg(m, 0));
+        for (k, v) in [
+            ("_rectX", r.x),
+            ("_rectY", r.y),
+            ("_rectW", r.width),
+            ("_rectH", r.height),
+        ] {
+            props::set_raw(obj, k, v.to_bits());
+        }
+        Ok(())
+    });
+    im(config, "copyWithZone:", |m| {
+        let obj = m.x(0);
+        let cls = objc::isa(obj);
+        let copy = objc::send(m, cls, "new", &[])?;
+        props::copy_all(obj, copy);
+        ret(m, copy)
+    });
+
+    im(
+        web_view_class,
+        "takeSnapshotWithConfiguration:completionHandler:",
+        |m| {
+            let (obj, config, handler) = (m.x(0), m.x(2), m.x(3));
+            let bounds = view::view(obj, |d| d.frame);
+            let scale = crate::env::device().scale;
+            let frame =
+                web_view(obj).and_then(|w| w.lock().unwrap().shared.lock().unwrap().frame.clone());
+            let Some(frame) = frame else {
+                let e = foundation::error::error(
+                    m,
+                    ERROR_DOMAIN,
+                    1,
+                    Some("The web view has not drawn yet"),
+                )?;
+                return reply_later(m, handler, [0, e]);
+            };
+            let mut rect = if config == 0 {
+                Rect::default()
+            } else {
+                rect_of(config)
+            };
+            if rect.width <= 0.0 || rect.height <= 0.0 {
+                rect = Rect::new(0.0, 0.0, bounds.width, bounds.height);
+            }
+            let bitmap = crop(&frame, rect, scale);
+            let width = if config == 0 {
+                None
+            } else {
+                foundation::value::number_value(props::get(config, "snapshotWidth"))
+                    .map(|n| n.as_f64())
+                    .filter(|w| *w > 0.0)
+            };
+            let image_scale = match width {
+                Some(w) => bitmap.width as f64 / w,
+                None => scale,
+            };
+            let img = crate::uikit::image::new_bitmap_image(Arc::new(bitmap), image_scale, None);
+            let img = objc::autorelease(img);
+            reply_later(m, handler, [img, 0])
+        },
+    );
+}
+
+/// A JavaScript argument's value as JSON: arrays and dictionaries as
+/// themselves, and a lone string, number or null as the one-element
+/// array's element.
+fn arguments_json(value: Id) -> Option<String> {
+    let wrapped = foundation::json::text_from_object(collections::array(&[value]))?;
+    Some(wrapped[1..wrapped.len() - 1].to_owned())
+}
+
+/// The part of `frame` (drawn at `scale`) under `rect`, in points.
+fn crop(frame: &Bitmap, rect: Rect, scale: f64) -> Bitmap {
+    let (fw, fh) = (frame.width as i64, frame.height as i64);
+    let x0 = ((rect.x * scale).round() as i64).clamp(0, fw);
+    let y0 = ((rect.y * scale).round() as i64).clamp(0, fh);
+    let x1 = (((rect.x + rect.width) * scale).round() as i64).clamp(x0, fw);
+    let y1 = (((rect.y + rect.height) * scale).round() as i64).clamp(y0, fh);
+    let (w, h) = ((x1 - x0) as u32, (y1 - y0) as u32);
+    let mut rgba = Vec::with_capacity((w * h * 4) as usize);
+    for y in y0..y1 {
+        let start = ((y * fw + x0) * 4) as usize;
+        rgba.extend_from_slice(&frame.rgba[start..start + (w * 4) as usize]);
+    }
+    Bitmap {
+        width: w,
+        height: h,
+        rgba,
+    }
 }
 
 // ---- WKContentRuleListStore, WKContentRuleList ------------------------------
@@ -1619,6 +1806,44 @@ fn setup_content_worlds(nsobject: Class) {
                 evaluate(m)
             },
         );
+        // The body runs as an async function whose parameters are the
+        // arguments' keys, as WebKit runs it. The engine reports what the
+        // call returns; a promise it returns is not awaited.
+        im(
+            view,
+            "callAsyncJavaScript:arguments:inFrame:inContentWorld:completionHandler:",
+            |m| {
+                let (body, arguments, handler) = (m.x(2), m.x(3), m.x(6));
+                let body = string_value(body).unwrap_or_default();
+                let mut names = Vec::new();
+                let mut values = Vec::new();
+                if arguments != 0 {
+                    for key in collections::items(objc::send(m, arguments, "allKeys", &[])?) {
+                        let value = objc::send(m, arguments, "objectForKey:", &[key])?;
+                        let (Some(name), Some(json)) = (string_value(key), arguments_json(value))
+                        else {
+                            let e = foundation::error::error(
+                                m,
+                                ERROR_DOMAIN,
+                                ERROR_UNKNOWN,
+                                Some("An argument has no JavaScript form"),
+                            )?;
+                            return reply_later(m, handler, [0, e]);
+                        };
+                        names.push(name);
+                        values.push(json);
+                    }
+                }
+                let script = format!(
+                    "(async function({}) {{\n{body}\n}})({})",
+                    names.join(", "),
+                    values.join(", ")
+                );
+                m.set_x(2, string(&script));
+                m.set_x(3, handler);
+                evaluate(m)
+            },
+        );
     }
 }
 
@@ -1753,6 +1978,25 @@ fn setup_data_store(nsobject: Class) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn snapshots_crop_in_points() {
+        // A 4x2-pixel frame at scale 2: pixel (x, y) holds x + 10 y.
+        let frame = Bitmap {
+            width: 4,
+            height: 2,
+            rgba: (0..8u8)
+                .flat_map(|i| [i % 4 + 10 * (i / 4), 0, 0, 255])
+                .collect(),
+        };
+        let b = crop(&frame, Rect::new(1.0, 0.0, 1.0, 1.0), 2.0);
+        assert_eq!((b.width, b.height), (2, 2));
+        let reds: Vec<u8> = b.rgba.chunks(4).map(|p| p[0]).collect();
+        assert_eq!(reds, [2, 3, 12, 13]);
+        // A rect past the frame is cut to it.
+        let b = crop(&frame, Rect::new(1.0, 0.0, 9.0, 9.0), 2.0);
+        assert_eq!((b.width, b.height), (2, 2));
+    }
 
     #[test]
     fn rule_list_names_round_trip() {

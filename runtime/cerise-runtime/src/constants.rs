@@ -230,7 +230,6 @@ const NAMED: &[&str] = &[
     "_NSFileTypeRegular",
     "_NSGlobalDomain",
     "_NSHTMLTextDocumentType",
-    "_NSKeyValueChangeNewKey",
     "_NSLinkAttributeName",
     "_NSRegistrationDomain",
     "_NSSystemClockDidChangeNotification",
@@ -444,6 +443,16 @@ const NAMED: &[&str] = &[
 
 /// String constants with a value other than their name.
 const VALUED: &[(&str, &str)] = &[
+    // Key-value observing change dictionary keys, as the change
+    // dictionaries cerise sends spell them.
+    ("_NSKeyValueChangeKindKey", "kind"),
+    ("_NSKeyValueChangeNewKey", "new"),
+    ("_NSKeyValueChangeOldKey", "old"),
+    ("_NSKeyValueChangeIndexesKey", "indexes"),
+    (
+        "_NSKeyValueChangeNotificationIsPriorKey",
+        "notificationIsPrior",
+    ),
     // NSLocale components (the CFLocale keys they bridge to).
     ("_NSLocaleCountryCode", "kCFLocaleCountryCodeKey"),
     ("_NSLocaleLanguageCode", "kCFLocaleLanguageCodeKey"),

@@ -330,6 +330,24 @@ impl Affine {
         }
     }
 
+    /// The inverse transform, or `None` when it squashes the plane flat.
+    pub(crate) fn inverted(&self) -> Option<Affine> {
+        let [a, b, c, d, tx, ty] = self.0;
+        let det = a * d - b * c;
+        if det == 0.0 || !det.is_finite() {
+            return None;
+        }
+        let (ia, ib, ic, id) = (d / det, -b / det, -c / det, a / det);
+        Some(Affine([
+            ia,
+            ib,
+            ic,
+            id,
+            -(tx * ia + ty * ic),
+            -(tx * ib + ty * id),
+        ]))
+    }
+
     /// `self` then `next`.
     pub(crate) fn then(&self, next: &Affine) -> Affine {
         let [a, b, c, d, tx, ty] = self.0;

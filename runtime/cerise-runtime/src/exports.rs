@@ -194,6 +194,7 @@ fn build() -> HashMap<String, Export> {
             .chain(cg::color::functions())
             .chain(cg::path::functions())
             .chain(cg::context::functions())
+            .chain(cg::gradient::functions())
             .chain(cg::bitmap::functions())
             .chain(crate::corefoundation::functions())
             .chain(crate::coretext::functions())

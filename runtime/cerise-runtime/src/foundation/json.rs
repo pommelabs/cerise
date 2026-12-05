@@ -360,6 +360,14 @@ fn write(out: &mut String, obj: Id, opts: u64, level: usize) -> bool {
     false
 }
 
+/// `obj` (a property-list-like tree of dictionaries, arrays, strings,
+/// numbers and NSNull) as compact JSON text, or `None` if part of it has
+/// no JSON form.
+pub(crate) fn text_from_object(obj: Id) -> Option<String> {
+    let mut out = String::new();
+    write(&mut out, obj, 0, 0).then_some(out)
+}
+
 fn is_container(obj: Id) -> bool {
     objc::is_kind_of(obj, "NSArray") || objc::is_kind_of(obj, "NSDictionary")
 }

@@ -157,13 +157,6 @@ static inline NSUInteger __NSIndexSetIndexOfRangeContainingIndex(id _Nonnull sel
 + (void)_noteProcessHasUsedKVOSwiftOverlay;
 @end
 
-// IndexPath keeps two-index paths inline; it makes their NSIndexPath here
-// (the 5.2.5 overlay called a private Foundation function for this).
-static inline NSIndexPath *_Nonnull __NSIndexPathCreateFromPair(NSInteger first, NSInteger second) {
-    NSUInteger indexes[2] = {(NSUInteger)first, (NSUInteger)second};
-    return [[NSIndexPath alloc] initWithIndexes:indexes length:2];
-}
-
 // NSCoder's decodeObject(of: [AnyClass]?, forKey:) passes its classes as an
 // NSSet; Swift can't spell NSSet<Class> as a Set, so the call goes through
 // here.

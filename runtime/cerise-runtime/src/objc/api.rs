@@ -236,10 +236,15 @@ fn objc_construct_instance(m: &mut dyn Machine) -> Result<()> {
     ret(m, bytes)
 }
 
+/// `objc_destructInstance`: what disposing does short of freeing the
+/// memory, including zeroing the object's weak references, as the Swift
+/// runtime relies on when it deallocates a Swift object itself.
 fn objc_destruct_instance(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     if obj != 0 {
-        for r in destruct(m, obj)? {
+        let refs = destruct(m, obj)?;
+        super::weak::clear(obj);
+        for r in refs {
             release(m, r)?;
         }
     }

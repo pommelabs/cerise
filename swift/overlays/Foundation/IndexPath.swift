@@ -639,7 +639,12 @@ public struct IndexPath : ReferenceConvertible, Equatable, Hashable, MutableColl
         case .single(let index):
             return ReferenceType(index: index)
         case .pair(let first, let second):
-            return __NSIndexPathCreateFromPair(first, second) as! ReferenceType
+            // Not through an Objective-C helper returning NSIndexPath:
+            // Swift imports that as IndexPath, and bridging it back here
+            // would recurse forever.
+            return [first, second].withUnsafeBufferPointer {
+                ReferenceType(indexes: $0.baseAddress, length: 2)
+            }
         default:
             return _indexes.withUnsafeBufferPointer {
                 return ReferenceType(indexes: $0.baseAddress, length: $0.count)
