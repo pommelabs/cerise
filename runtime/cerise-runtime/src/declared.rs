@@ -122,8 +122,14 @@ const CLASSES: &[(&str, &str)] = &[
     // Speech
     ("SFSpeechRecognizer", "NSObject"),
     ("SFSpeechRecognitionRequest", "NSObject"),
-    ("SFSpeechURLRecognitionRequest", "SFSpeechRecognitionRequest"),
-    ("SFSpeechAudioBufferRecognitionRequest", "SFSpeechRecognitionRequest"),
+    (
+        "SFSpeechURLRecognitionRequest",
+        "SFSpeechRecognitionRequest",
+    ),
+    (
+        "SFSpeechAudioBufferRecognitionRequest",
+        "SFSpeechRecognitionRequest",
+    ),
     ("SFSpeechRecognitionTask", "NSObject"),
     ("SFSpeechRecognitionResult", "NSObject"),
     ("SFSpeechRecognitionMetadata", "NSObject"),
