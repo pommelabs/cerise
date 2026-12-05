@@ -117,19 +117,29 @@ fn intrinsic(m: &mut dyn Machine, v: Id) -> Result<Size> {
         width: m.d(0),
         height: m.d(1),
     };
-    // A view with no intrinsic size keeps its frame's, if it has one.
+    // A view with no intrinsic size takes what its own constraints give
+    // it (its Auto Layout fitting size), or else keeps its frame's.
+    let fit = if s.width < 0.0 || s.height < 0.0 {
+        let p = super::autolayout::FITTING_PRIORITY;
+        super::autolayout::fitting_size(m, v, Size::default(), [p, p])?
+    } else {
+        Size::default()
+    };
     let f = view::view(v, |d| d.frame);
+    let pick = |own: f64, fitted: f64, frame: f64| {
+        if own >= 0.0 {
+            own
+        } else if fitted > 0.0 {
+            fitted
+        } else if frame > 0.0 {
+            frame
+        } else {
+            own
+        }
+    };
     Ok(Size {
-        width: if s.width < 0.0 && f.width > 0.0 {
-            f.width
-        } else {
-            s.width
-        },
-        height: if s.height < 0.0 && f.height > 0.0 {
-            f.height
-        } else {
-            s.height
-        },
+        width: pick(s.width, fit.width, f.width),
+        height: pick(s.height, fit.height, f.height),
     })
 }
 
