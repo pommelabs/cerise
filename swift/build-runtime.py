@@ -31,6 +31,7 @@ and --llvm-src point at checkouts of the pinned tags. Builds against
 sdk/iPhoneOS.sdk.
 """
 import argparse
+import concurrent.futures
 import importlib.util
 import os
 import pathlib
@@ -43,6 +44,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("sdk_build", ROOT / "swift/build.py")
 sdk_build = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sdk_build)
+swift_crypto = sdk_build.swift_crypto
 
 SWIFT_TAG = sdk_build.SWIFT_TAG
 DEPLOYMENT = sdk_build.DEPLOYMENT
@@ -113,8 +115,9 @@ RUNTIME_FRAMEWORKS = [
     # before the Foundation overlay, which uses it (NotificationCenter's
     # publisher, RunLoop as a scheduler), as on iOS.
     ("Combine", ["Combine"], ["-lobjc", "-lswiftObjectiveC", "-lswiftDispatch", "-lswiftDarwin"]),
+    # swift-crypto's API over BoringSSL, which is partly C++.
     ("CryptoKit", ["CryptoKit"],
-     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC", "-lc++"]),
     ("Network", ["Network"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation",
       "-lswiftObjectiveC", "-lswiftDispatch"]),
@@ -170,6 +173,8 @@ class Build:
         self.out = pathlib.Path(args.out).resolve() if args.out else ROOT / "build/system-root"
         self.swift_src = pathlib.Path(args.swift_src) if args.swift_src else self.dir / "swift-src"
         self.llvm_src = pathlib.Path(args.llvm_src) if args.llvm_src else self.dir / "llvm-src"
+        self.crypto_src = (pathlib.Path(args.swift_crypto_src) if args.swift_crypto_src
+                           else self.dir / "swift-crypto-src")
         self.link_flags = f"-fuse-ld=lld --ld-path={self.ld} -Wl,-fixup_chains"
 
     def clang(self, cxx=False):
@@ -360,6 +365,10 @@ class Build:
         for module in modules:
             step(f"{module} framework")
             files = sorted((ROOT / "swift/frameworks" / module).glob("*.swift"))
+            flags = []
+            if module == "CryptoKit":
+                files, flags = self.cryptokit()
+                objs += self.boringssl()
             obj = b / f"{module}.o"
             run([str(self.tc / "bin/swiftc"), "-target", TRIPLE, "-sdk", str(self.sdk),
                  "-resource-dir", str(rd), "-module-cache-path", str(b / "module-cache"),
@@ -375,7 +384,7 @@ class Build:
                  *[a for m in modules if m != module
                    for a in ("-Xfrontend", "-disable-autolink-framework", "-Xfrontend", m)],
                  "-emit-module", "-emit-module-path", str(mods / f"{module}.swiftmodule"),
-                 "-c", "-o", str(obj), *map(str, files)])
+                 *flags, "-c", "-o", str(obj), *map(str, files)])
             objs.append(str(obj))
         fw = self.out / "System/Library/Frameworks" / f"{framework}.framework"
         fw.mkdir(parents=True, exist_ok=True)
@@ -397,6 +406,33 @@ class Build:
              "-o", str(fw / framework), *objs,
              "-lswiftCore", *links, self.builtins])
 
+    def cryptokit(self):
+        """CryptoKit's Swift sources and flags, from swift-crypto."""
+        src = swift_crypto.fetch(self.crypto_src)
+        return swift_crypto.prepare(src, self.dir / "cryptokit")
+
+    def boringssl(self):
+        """BoringSSL and swift-crypto's shims, compiled for CryptoKit's
+        library. Returns the object files."""
+        step("BoringSSL")
+        src = swift_crypto.fetch(self.crypto_src)
+        out = self.dir / "boringssl"
+        out.mkdir(parents=True, exist_ok=True)
+
+        def one(item):
+            f, flags = item
+            rel = f.relative_to(src).as_posix()
+            obj = out / (re.sub(r"[^A-Za-z0-9_.]", "_", rel) + ".o")
+            if not obj.exists() or obj.stat().st_mtime < f.stat().st_mtime:
+                run([self.clang(f.suffix == ".cc"), f"--target={TRIPLE}", "-isysroot",
+                     str(self.sdk), "-O2", "-fPIC", "-fvisibility=hidden", *flags,
+                     "-c", str(f), "-o", str(obj)])
+            return str(obj)
+
+        with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as pool:
+            return list(pool.map(one, swift_crypto.c_sources(src)))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--toolchain", required=True, help="the Swift toolchain's usr folder")
@@ -404,6 +440,8 @@ def main():
     p.add_argument("--cmake", default="cmake")
     p.add_argument("--swift-src", help=f"a checkout of swiftlang/swift at {SWIFT_TAG}")
     p.add_argument("--llvm-src", help=f"a checkout of llvm/llvm-project at {LLVM_TAG}")
+    p.add_argument("--swift-crypto-src",
+                   help=f"a checkout of apple/swift-crypto at {swift_crypto.TAG}")
     p.add_argument("--sdk", help="the iPhoneOS SDK to build against (default: sdk/iPhoneOS.sdk)")
     p.add_argument("--out", help="where to put the system root (default: build/system-root)")
     p.add_argument("--only", choices=["libcxx", "swift", "overlays", "frameworks"],
