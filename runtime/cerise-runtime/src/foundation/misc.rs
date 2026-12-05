@@ -305,7 +305,7 @@ fn setup_file_manager(nsobject: Class) {
             let bytes = if contents == 0 {
                 Vec::new()
             } else {
-                super::data::bytes_of(contents)
+                super::data::bytes(m, contents)?
             };
             let ok = p.is_some_and(|p| crate::host::files().write(p.as_ref(), &bytes).is_ok());
             ret(m, ok as u64)
@@ -494,8 +494,204 @@ fn setup_search_paths() {
     );
 }
 
+/// `-containerURLForSecurityApplicationGroupIdentifier:`: an app group's
+/// shared folder, beside the app's data container as the Simulator keeps
+/// them, created on first use.
+fn setup_group_containers() {
+    let Some(cls) = objc::class_named("NSFileManager") else {
+        return;
+    };
+    objc::add_method(
+        cls,
+        "containerURLForSecurityApplicationGroupIdentifier:",
+        |m| {
+            let Some(group) = super::string_value(m.x(2))
+                .filter(|g| !g.is_empty() && !g.contains('/') && g != "." && g != "..")
+            else {
+                return ret(m, 0);
+            };
+            let home = crate::libsystem::process::env_var("HOME").unwrap_or_else(|| "/".into());
+            let home = std::path::Path::new(&home);
+            let base = home.parent().unwrap_or(home);
+            let path = base.join("Shared/AppGroup").join(&group);
+            if crate::host::files().create_dir_all(&path).is_err() {
+                return ret(m, 0);
+            }
+            let url = search_path_url(m, &path.to_string_lossy())?;
+            ret(m, url)
+        },
+    );
+}
+
+/// `path` of an NSURL argument.
+fn url_path(m: &mut dyn Machine, url: Id) -> Result<Id> {
+    if url == 0 {
+        return Ok(0);
+    }
+    objc::send(m, url, "path", &[])
+}
+
+/// Sends `path_sel` with the URL arguments at `urls` replaced by paths.
+fn via_paths(m: &mut dyn Machine, path_sel: &str, urls: &[usize], nargs: usize) -> Result<()> {
+    // Read the registers before any message overwrites them.
+    let recv = m.x(0);
+    let mut args: Vec<u64> = (2..2 + nargs).map(|i| m.x(i)).collect();
+    for &i in urls {
+        args[i - 2] = url_path(m, args[i - 2])?;
+    }
+    let v = objc::send(m, recv, path_sel, &args)?;
+    ret(m, v)
+}
+
+/// The file manager's URL methods, its moves, copies and attributes.
+fn setup_file_operations() {
+    use crate::host::files::Kind;
+    let Some(cls) = objc::class_named("NSFileManager") else {
+        return;
+    };
+    let im = |sel, f: HostFn| objc::add_method(cls, sel, f);
+    im(
+        "createDirectoryAtURL:withIntermediateDirectories:attributes:error:",
+        |m| {
+            via_paths(
+                m,
+                "createDirectoryAtPath:withIntermediateDirectories:attributes:error:",
+                &[2],
+                4,
+            )
+        },
+    );
+    im("removeItemAtURL:error:", |m| {
+        via_paths(m, "removeItemAtPath:error:", &[2], 2)
+    });
+    im("moveItemAtURL:toURL:error:", |m| {
+        via_paths(m, "moveItemAtPath:toPath:error:", &[2, 3], 3)
+    });
+    im("copyItemAtURL:toURL:error:", |m| {
+        via_paths(m, "copyItemAtPath:toPath:error:", &[2, 3], 3)
+    });
+    im("attributesOfItemAtURL:error:", |m| {
+        via_paths(m, "attributesOfItemAtPath:error:", &[2], 2)
+    });
+    im("moveItemAtPath:toPath:error:", |m| {
+        let (from, to) = (path_arg(m, 2), path_arg(m, 3));
+        let ok = match (from, to) {
+            (Some(a), Some(b)) => {
+                let (a, b) = (std::path::Path::new(&a), std::path::Path::new(&b));
+                // Moving onto an existing item fails, as on iOS.
+                !crate::host::files::exists(b) && crate::host::files().rename(a, b).is_ok()
+            }
+            _ => false,
+        };
+        ret(m, ok as u64)
+    });
+    im("copyItemAtPath:toPath:error:", |m| {
+        fn copy(from: &std::path::Path, to: &std::path::Path) -> bool {
+            let files = crate::host::files();
+            if crate::host::files::is_dir(from) {
+                if files.create_dir(to).is_err() {
+                    return false;
+                }
+                let Ok(entries) = files.read_dir(from) else {
+                    return false;
+                };
+                entries
+                    .iter()
+                    .all(|e| copy(&from.join(&e.name), &to.join(&e.name)))
+            } else {
+                files.read(from).and_then(|b| files.write(to, &b)).is_ok()
+            }
+        }
+        let (from, to) = (path_arg(m, 2), path_arg(m, 3));
+        let ok = match (from, to) {
+            (Some(a), Some(b)) => {
+                let (a, b) = (std::path::Path::new(&a), std::path::Path::new(&b));
+                crate::host::files::exists(a) && !crate::host::files::exists(b) && copy(a, b)
+            }
+            _ => false,
+        };
+        ret(m, ok as u64)
+    });
+    im("attributesOfItemAtPath:error:", |m| {
+        let Some(st) = path_arg(m, 2).and_then(|p| crate::host::files().stat(p.as_ref()).ok())
+        else {
+            return ret(m, 0);
+        };
+        let date = |t: crate::host::files::Time| {
+            super::date::date(t.0 as f64 + t.1 as f64 / 1e9 - super::date::UNIX_TO_REFERENCE)
+        };
+        let kind = match st.kind {
+            Kind::Directory => "NSFileTypeDirectory",
+            Kind::Symlink => "NSFileTypeSymbolicLink",
+            _ => "NSFileTypeRegular",
+        };
+        let n = |v: i64| super::value::number(super::value::Number::int(v));
+        let pairs = [
+            (string("NSFileSize"), n(st.len as i64)),
+            (string("NSFileType"), string(kind)),
+            (string("NSFileModificationDate"), date(st.modified)),
+            (string("NSFileCreationDate"), date(st.changed)),
+            (string("NSFilePosixPermissions"), n(st.mode as i64)),
+            (string("NSFileReferenceCount"), n(st.links as i64)),
+            (string("NSFileSystemFileNumber"), n(st.inode as i64)),
+        ];
+        let d = super::collections::dictionary(m, &pairs)?;
+        ret(m, d)
+    });
+    im("setAttributes:ofItemAtPath:error:", |m| {
+        let ok = path_arg(m, 3).is_some_and(|p| crate::host::files::exists(p.as_ref()));
+        ret(m, ok as u64)
+    });
+    for sel in [
+        "isWritableFileAtPath:",
+        "isDeletableFileAtPath:",
+        "isExecutableFileAtPath:",
+    ] {
+        im(sel, |m| {
+            let v = path_arg(m, 2).is_some_and(|p| crate::host::files::exists(p.as_ref()));
+            ret(m, v as u64)
+        });
+    }
+    im(
+        "contentsOfDirectoryAtURL:includingPropertiesForKeys:options:error:",
+        |m| {
+            let (url, options) = (m.x(2), m.x(4));
+            let Some(dir) = string_value(url_path(m, url)?) else {
+                return ret(m, 0);
+            };
+            let Ok(entries) = crate::host::files().read_dir(dir.as_ref()) else {
+                return ret(m, 0);
+            };
+            let mut names: Vec<String> = entries
+                .into_iter()
+                .map(|e| e.name)
+                // NSDirectoryEnumerationSkipsHiddenFiles.
+                .filter(|n| options & 4 == 0 || !n.starts_with('.'))
+                .collect();
+            names.sort();
+            let mut urls = Vec::new();
+            let cls = objc::class_named("NSURL").unwrap_or(0);
+            for n in names {
+                let p = std::path::Path::new(&dir).join(n);
+                let s = string(&p.to_string_lossy());
+                urls.push(objc::send(m, cls, "fileURLWithPath:", &[s])?);
+            }
+            ret(m, super::collections::array(&urls))
+        },
+    );
+    im("temporaryDirectory", |m| {
+        let home = crate::libsystem::process::env_var("HOME").unwrap_or_else(|| "/".into());
+        let p = format!("{}/tmp", home.trim_end_matches('/'));
+        let _ = crate::host::files().create_dir_all(std::path::Path::new(&p));
+        let url = search_path_url(m, &p)?;
+        ret(m, url)
+    });
+}
+
 fn setup_extras(nsobject: Class) {
     setup_search_paths();
+    setup_file_operations();
+    setup_group_containers();
     if let Some(bundle) = objc::class_named("NSBundle") {
         for (sel, f) in [
             (

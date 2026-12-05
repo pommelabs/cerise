@@ -49,6 +49,45 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_memmove", memmove),
         ("_memset", memset),
+        // The `_chk` forms take the destination's size last; the compiler
+        // has already checked what it could.
+        ("___memset_chk", memset),
+        ("___strcpy_chk", strcpy),
+        ("___strcat_chk", strcat),
+        ("___strlcpy_chk", strlcpy),
+        ("___strlcat_chk", strlcat),
+        ("___strncpy_chk", strncpy),
+        ("___strncat_chk", |m| {
+            let (d, s, n) = (m.x(0), m.x(1), m.x(2) as usize);
+            let end = d + len(d) as u64;
+            // SAFETY: `d` has room for its string, `n` more bytes and a NUL.
+            unsafe {
+                let bytes = c_bytes(s, Some(n));
+                std::ptr::copy_nonoverlapping(bytes.as_ptr(), end as *mut u8, bytes.len());
+                mem::write(end + bytes.len() as u64, 0u8);
+            }
+            ret(m, d)
+        }),
+        ("_strlcat", strlcat),
+        ("_strpbrk", |m| {
+            let (s, set) = (m.x(0), m.x(1));
+            // SAFETY: two C strings.
+            let (bytes, set) = unsafe { (c_bytes(s, None), c_bytes(set, None)) };
+            let at = bytes.iter().position(|b| set.contains(b));
+            ret(m, at.map_or(0, |i| s + i as u64))
+        }),
+        ("_strnstr", |m| {
+            let (s, find, n) = (m.x(0), m.x(1), m.x(2) as usize);
+            // SAFETY: C strings; `s` is read up to `n` bytes.
+            let (hay, needle) = unsafe { (c_bytes(s, Some(n)), c_bytes(find, None)) };
+            if needle.is_empty() {
+                return ret(m, s);
+            }
+            let at = hay
+                .windows(needle.len())
+                .position(|w| w == needle.as_slice());
+            ret(m, at.map_or(0, |i| s + i as u64))
+        }),
         ("_memset_s", memset_s),
         ("_bzero", bzero),
         ("___bzero", bzero),
@@ -357,6 +396,24 @@ fn strlcpy(m: &mut dyn Machine) -> Result<()> {
         }
     }
     ret(m, l as u64)
+}
+
+/// `strlcat(dst, src, size)`: appends within `size` bytes in all; returns
+/// the length it tried to make.
+fn strlcat(m: &mut dyn Machine) -> Result<()> {
+    let (d, s, n) = (m.x(0), m.x(1), m.x(2) as usize);
+    // SAFETY: `d` holds a string within its `n` bytes.
+    let dl = unsafe { c_bytes(d, Some(n)) }.len();
+    let sl = len(s);
+    if dl < n {
+        let c = sl.min(n - dl - 1);
+        // SAFETY: room for `c` bytes and a NUL after the string.
+        unsafe {
+            std::ptr::copy(s as *const u8, (d + dl as u64) as *mut u8, c);
+            mem::write(d + (dl + c) as u64, 0u8);
+        }
+    }
+    ret(m, (dl + sl) as u64)
 }
 
 fn strcat(m: &mut dyn Machine) -> Result<()> {

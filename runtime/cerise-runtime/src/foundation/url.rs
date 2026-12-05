@@ -309,6 +309,24 @@ fn appending_path_component(m: &mut dyn Machine) -> Result<()> {
     ret(m, url(&with_path(&s, &joined)))
 }
 
+/// `URLByAppendingPathComponent:isDirectory:`: a directory gets a
+/// trailing slash.
+fn appending_path_component_is_directory(m: &mut dyn Machine) -> Result<()> {
+    let s = url_string(m.x(0));
+    let component = string_value(m.x(2)).unwrap_or_default();
+    let dir = m.x(3) & 0xff != 0;
+    let path = parse(&s).path;
+    let mut joined = if path.ends_with('/') || path.is_empty() {
+        format!("{path}{component}")
+    } else {
+        format!("{path}/{component}")
+    };
+    if dir && !joined.ends_with('/') {
+        joined.push('/');
+    }
+    ret(m, url(&with_path(&s, &joined)))
+}
+
 fn appending_path_extension(m: &mut dyn Machine) -> Result<()> {
     let s = url_string(m.x(0));
     let ext = string_value(m.x(2)).unwrap_or_default();
@@ -654,6 +672,10 @@ pub(super) fn setup(nsobject: Class) {
         ("hasDirectoryPath", has_directory_path),
         ("fileSystemRepresentation", file_system_representation),
         ("URLByAppendingPathComponent:", appending_path_component),
+        (
+            "URLByAppendingPathComponent:isDirectory:",
+            appending_path_component_is_directory,
+        ),
         ("URLByAppendingPathExtension:", appending_path_extension),
         (
             "URLByDeletingLastPathComponent",

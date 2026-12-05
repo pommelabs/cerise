@@ -90,6 +90,32 @@ fn functions() -> Vec<(&'static str, HostFn)> {
         ("_NSStringFromSelector", foundation::ns_string_from_selector),
         ("_NSSelectorFromString", foundation::ns_selector_from_string),
         ("_NSLog", foundation::ns_log),
+        // Foundation's memory functions, for 16 KB pages and 8 GB.
+        ("_NSPageSize", |m| {
+            m.set_x(0, crate::libsystem::process::PAGE_SIZE);
+            Ok(())
+        }),
+        ("_NSLogPageSize", |m| {
+            m.set_x(
+                0,
+                crate::libsystem::process::PAGE_SIZE.trailing_zeros() as u64,
+            );
+            Ok(())
+        }),
+        ("_NSRoundUpToMultipleOfPageSize", |m| {
+            let p = crate::libsystem::process::PAGE_SIZE;
+            m.set_x(0, m.x(0).div_ceil(p) * p);
+            Ok(())
+        }),
+        ("_NSRoundDownToMultipleOfPageSize", |m| {
+            let p = crate::libsystem::process::PAGE_SIZE;
+            m.set_x(0, m.x(0) / p * p);
+            Ok(())
+        }),
+        ("_NSRealMemoryAvailable", |m| {
+            m.set_x(0, 8 << 30);
+            Ok(())
+        }),
         (
             "_NSSearchPathForDirectoriesInDomains",
             foundation::misc::ns_search_path_for_directories_in_domains,
@@ -151,6 +177,8 @@ fn build() -> HashMap<String, Export> {
             .into_iter()
             .chain(objc::functions())
             .chain(crate::libsystem::functions())
+            .chain(crate::keychain::functions())
+            .chain(crate::securetransport::functions())
             .chain(crate::blocks::functions())
             .chain(crate::dispatch::functions())
             .chain(foundation::runloop::functions())

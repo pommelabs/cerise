@@ -117,7 +117,10 @@ extension String {
   /// Looks up a localized string by key, with a default value.
   public init(localized key: StaticString, defaultValue: String.LocalizationValue, table: String? = nil,
               bundle: Bundle? = nil, locale: Locale = .current, comment: StaticString? = nil) {
-    self = String.LocalizationValue("\(key)")
+    // The key is literal text: build it as a String first, as `"\(key)"`
+    // in a LocalizationValue context would make it a format argument.
+    let literal: String = "\(key)"
+    self = String.LocalizationValue(literal)
       ._resolve(bundle: bundle ?? .main, table: table, locale: locale, defaultValue: defaultValue)
   }
 

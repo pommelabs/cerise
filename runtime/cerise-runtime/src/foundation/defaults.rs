@@ -106,6 +106,17 @@ pub(crate) fn setup(nsobject: Class) {
                 ret(m, obj)
             }) as HostFn,
         ),
+        // KVC on defaults reads and writes the defaults themselves.
+        ("valueForKey:", |m| {
+            let (obj, key) = (m.x(0), m.x(2));
+            let v = objc::send(m, obj, "objectForKey:", &[key])?;
+            ret(m, v)
+        }),
+        ("setValue:forKey:", |m| {
+            let (obj, v, key) = (m.x(0), m.x(2), m.x(3));
+            objc::send(m, obj, "setObject:forKey:", &[v, key])?;
+            Ok(())
+        }),
         ("initWithSuiteName:", |m| {
             let obj = m.x(0);
             init(m, obj)?;

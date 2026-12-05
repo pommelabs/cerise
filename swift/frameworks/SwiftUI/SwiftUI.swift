@@ -1453,7 +1453,16 @@ public struct UIHostingControllerSizingOptions: OptionSet, Sendable {
 open class UIHostingController<Content: View>: UIViewController {
   /// The root view of the SwiftUI view hierarchy managed by this view
   /// controller.
-  public var rootView: Content
+  public var rootView: Content {
+    didSet { MainActor.assumeIsolated { _host.invalidate() } }
+  }
+
+  /// Keeps the root view's state and shows it in this controller's view.
+  private lazy var _host: _GraphHost = _GraphHost { [unowned self] in self.rootView }
+
+  open override func loadView() {
+    view = _HostingView(host: _host)
+  }
 
   /// Creates a hosting controller object that wraps the specified SwiftUI
   /// view.

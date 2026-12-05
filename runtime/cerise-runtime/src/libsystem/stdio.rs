@@ -211,6 +211,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_puts", puts),
         ("_fread", fread),
         ("_fgetc", fgetc),
+        ("_fgets", fgets),
         ("_getc", fgetc),
         ("_getc_unlocked", fgetc),
         ("_ungetc", ungetc),
@@ -470,6 +471,33 @@ fn fgetc(m: &mut dyn Machine) -> Result<()> {
     let mut b = [0u8];
     let got = with_stream(m.x(0), |s| s.read(&mut b)).unwrap_or(0);
     ret_i(m, if got == 1 { b[0] as i64 } else { EOF })
+}
+
+fn fgets(m: &mut dyn Machine) -> Result<()> {
+    // char *fgets(char *str, int size, FILE *stream)
+    let (buf, size, f) = (m.x(0), m.x(1) as i32, m.x(2));
+    if size <= 0 {
+        return ret(m, 0);
+    }
+    let mut line = Vec::new();
+    with_stream(f, |s| {
+        let mut b = [0u8];
+        while line.len() + 1 < size as usize && s.read(&mut b) == 1 {
+            line.push(b[0]);
+            if b[0] == b'\n' {
+                break;
+            }
+        }
+    });
+    if line.is_empty() {
+        return ret(m, 0);
+    }
+    // SAFETY: the caller passes `size` writable bytes.
+    unsafe {
+        std::ptr::copy_nonoverlapping(line.as_ptr(), buf as *mut u8, line.len());
+        mem::write(buf + line.len() as u64, 0u8);
+    }
+    ret(m, buf)
 }
 
 fn ungetc(m: &mut dyn Machine) -> Result<()> {

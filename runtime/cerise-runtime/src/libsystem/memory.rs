@@ -27,6 +27,16 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_malloc_zone_realloc", zone_realloc),
         ("_malloc_zone_free", zone_free),
         ("_malloc_zone_memalign", zone_memalign),
+        ("_malloc_zone_valloc", zone_malloc),
+        ("_malloc_create_zone", malloc_default_zone),
+        ("_malloc_destroy_zone", nothing),
+        ("_malloc_set_zone_name", nothing),
+        ("_malloc_get_zone_name", |m| {
+            ret(m, mem::leak_cstr("DefaultMallocZone"))
+        }),
+        ("_malloc_zone_print", nothing),
+        ("_malloc_zone_check", |m| ret(m, 1)),
+        ("_malloc_zone_pressure_relief", |m| ret(m, 0)),
     ]
 }
 
@@ -115,12 +125,51 @@ fn malloc_good_size(m: &mut dyn Machine) -> Result<()> {
     ret(m, size.next_multiple_of(16))
 }
 
+fn nothing(_: &mut dyn Machine) -> Result<()> {
+    Ok(())
+}
+
+fn zone_size(m: &mut dyn Machine) -> Result<()> {
+    let ptr = m.x(1);
+    m.set_x(0, ptr);
+    malloc_size(m)
+}
+
+/// The one malloc zone: a `malloc_zone_t` (version 13) whose function
+/// pointers call the same allocator, as SQLite and others call through
+/// them directly (`zone->size(zone, p)`).
+fn make_zone() -> u64 {
+    let zone = mem::leak(160);
+    let name = mem::leak_cstr("DefaultMallocZone");
+    let fns: [(u64, &'static str, HostFn); 9] = [
+        (16, "malloc_zone.size", zone_size),
+        (24, "malloc_zone.malloc", zone_malloc),
+        (32, "malloc_zone.calloc", zone_calloc),
+        (40, "malloc_zone.valloc", zone_malloc),
+        (48, "malloc_zone.free", zone_free),
+        (56, "malloc_zone.realloc", zone_realloc),
+        (64, "malloc_zone.destroy", nothing),
+        (112, "malloc_zone.memalign", zone_memalign),
+        (120, "malloc_zone.free_definite_size", zone_free),
+    ];
+    // SAFETY: `zone` is a fresh 160-byte block.
+    unsafe {
+        for (offset, symbol, f) in fns {
+            mem::write(zone + offset, cerise_abi::register(symbol, f));
+        }
+        mem::write(zone + 72, name);
+        mem::write(zone + 104, 13u32);
+    }
+    zone
+}
+
 crate::process_local! {
-    static ZONE: u64 = mem::leak(128);
+    static ZONE: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
 }
 
 fn malloc_default_zone(m: &mut dyn Machine) -> Result<()> {
-    ret(m, ZONE.with(|z| *z))
+    let zone = ZONE.with(|z| *z.get_or_init(make_zone));
+    ret(m, zone)
 }
 
 fn zone_malloc(m: &mut dyn Machine) -> Result<()> {

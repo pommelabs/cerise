@@ -207,6 +207,48 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             ret(m, cells(|c| unsafe { mem::read(c.progname) }))
         }),
         ("_getenv", getenv),
+        ("_setenv", setenv),
+        ("_unsetenv", |m| {
+            // SAFETY: a C string.
+            let name = unsafe { mem::cstr(m.x(0)) };
+            if name.is_empty() || name.contains('=') {
+                set_errno(22);
+                return ret(m, u64::MAX);
+            }
+            set_environment(&name, None);
+            ret(m, 0)
+        }),
+        ("_putenv", |m| {
+            // SAFETY: a C string, "NAME=value".
+            let entry = unsafe { mem::cstr(m.x(0)) };
+            match entry.split_once('=') {
+                Some((name, value)) if !name.is_empty() => {
+                    set_environment(name, Some(value));
+                    ret(m, 0)
+                }
+                _ => {
+                    set_errno(22);
+                    ret(m, u64::MAX)
+                }
+            }
+        }),
+        ("_confstr", confstr),
+        // No other processes: the sandbox refuses to fork or exec, and
+        // there are no children to wait for.
+        ("_fork", |m| refuse(m, 1)),
+        ("_vfork", |m| refuse(m, 1)),
+        ("_execv", |m| refuse(m, 1)),
+        ("_execve", |m| refuse(m, 1)),
+        ("_execvp", |m| refuse(m, 1)),
+        ("_posix_spawn", |m| ret(m, 1)),
+        ("_posix_spawnp", |m| ret(m, 1)),
+        ("_waitpid", |m| refuse(m, 10)),
+        ("_wait", |m| refuse(m, 10)),
+        ("_setsid", |m| refuse(m, 1)),
+        ("_setpgid", |m| refuse(m, 1)),
+        ("_setuid", |m| refuse(m, 1)),
+        ("_setgid", |m| refuse(m, 1)),
+        ("_setgroups", |m| refuse(m, 1)),
         ("_abort", |m| {
             log_backtrace(m);
             Err(Trap::Crash(match crate::objc::uncaught_exception() {
@@ -236,6 +278,17 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_sysconf", sysconf),
         ("_getpagesize", |m| ret(m, PAGE_SIZE)),
         ("_getpid", |m| ret(m, 1)),
+        ("_getppid", |m| ret(m, 1)),
+        // The mobile user, as on a device.
+        ("_getuid", |m| ret(m, 501)),
+        ("_geteuid", |m| ret(m, 501)),
+        ("_getgid", |m| ret(m, 501)),
+        ("_getegid", |m| ret(m, 501)),
+        ("_random", |m| ret(m, random() & 0x7fff_ffff)),
+        ("_rand", |m| ret(m, random() & 0x7fff_ffff)),
+        ("_srandom", |_| Ok(())),
+        ("_srand", |_| Ok(())),
+        ("_srandomdev", |_| Ok(())),
         ("_isatty", |m| ret(m, 0)),
         ("_getcwd", getcwd),
         ("_strerror", strerror),
@@ -269,6 +322,79 @@ fn getenv(m: &mut dyn Machine) -> Result<()> {
         }
     }
     ret(m, found)
+}
+
+/// Fails with `errno`, returning -1.
+fn refuse(m: &mut dyn Machine, errno: u64) -> Result<()> {
+    set_errno(errno);
+    ret(m, u64::MAX)
+}
+
+/// Sets (or with `None`, removes) a variable, by building a new array
+/// for `environ`. The old array and strings are kept, as pointers the app
+/// got from `getenv` must stay valid.
+fn set_environment(name: &str, value: Option<&str>) {
+    let prefix = format!("{name}=");
+    let mut entries: Vec<String> = environment()
+        .into_iter()
+        .filter(|e| !e.starts_with(&prefix))
+        .collect();
+    if let Some(v) = value {
+        entries.push(format!("{name}={v}"));
+    }
+    let array = mem::leak(8 * (entries.len() + 1));
+    // SAFETY: a fresh array of `entries.len() + 1` pointers, and the
+    // `environ` variable.
+    unsafe {
+        for (i, e) in entries.iter().enumerate() {
+            let s = mem::leak_cstr(e);
+            mem::write(array + 8 * i as u64, s);
+        }
+        mem::write(array + 8 * entries.len() as u64, 0u64);
+        mem::write(cells(|c| c.environ), array);
+    }
+}
+
+fn setenv(m: &mut dyn Machine) -> Result<()> {
+    // int setenv(const char *name, const char *value, int overwrite)
+    // SAFETY: C strings.
+    let (name, value) = unsafe { (mem::cstr(m.x(0)), mem::cstr(m.x(1))) };
+    let overwrite = m.x(2) as i32 != 0;
+    if name.is_empty() || name.contains('=') {
+        return refuse(m, 22);
+    }
+    let prefix = format!("{name}=");
+    let present = environment().iter().any(|e| e.starts_with(&prefix));
+    if overwrite || !present {
+        set_environment(&name, Some(&value));
+    }
+    ret(m, 0)
+}
+
+/// `confstr`: the per-user folders in the app's container, and `PATH`.
+fn confstr(m: &mut dyn Machine) -> Result<()> {
+    // size_t confstr(int name, char *buf, size_t len)
+    let (name, buf, len) = (m.x(0) as i32, m.x(1), m.x(2) as usize);
+    let home = environment()
+        .into_iter()
+        .find_map(|e| e.strip_prefix("HOME=").map(str::to_string))
+        .unwrap_or_default();
+    let value = match name {
+        1 => "/usr/bin:/bin:/usr/sbin:/sbin".to_string(),
+        65536 => format!("{home}/"),
+        65537 => format!("{home}/tmp/"),
+        65538 => format!("{home}/Library/Caches/"),
+        _ => return refuse(m, 22).and_then(|_| ret(m, 0)),
+    };
+    if buf != 0 && len > 0 {
+        let n = value.len().min(len - 1);
+        // SAFETY: the caller passes `len` writable bytes.
+        unsafe {
+            std::ptr::copy_nonoverlapping(value.as_ptr(), buf as *mut u8, n);
+            mem::write(buf + n as u64, 0u8);
+        }
+    }
+    ret(m, value.len() as u64 + 1)
 }
 
 fn assert_rtn(m: &mut dyn Machine) -> Result<()> {

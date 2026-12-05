@@ -112,6 +112,8 @@ dependencies = [
  "md-5",
  "plist",
  "png",
+ "rustls",
+ "rustls-platform-verifier",
  "serde",
  "sha1",
  "sha2",

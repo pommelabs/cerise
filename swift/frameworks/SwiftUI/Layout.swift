@@ -288,6 +288,61 @@ final class _PaddingNode: _Node {
   override func render(into host: _RenderTarget) { child.render(into: host) }
 }
 
+/// `fixedSize(horizontal:vertical:)`: the content at its ideal size on
+/// the fixed axes, whatever it's offered.
+@available(iOS 13.0, *)
+final class _FixedSizeNode: _Node {
+  let horizontal: Bool
+  let vertical: Bool
+  let child: _Node
+
+  init(horizontal: Bool, vertical: Bool, child: _Node) {
+    self.horizontal = horizontal
+    self.vertical = vertical
+    self.child = child
+  }
+
+  override var children: [_Node] { [child] }
+
+  private func proposal(_ p: _Proposal) -> _Proposal {
+    _Proposal(width: horizontal ? nil : p.width, height: vertical ? nil : p.height)
+  }
+
+  override func size(_ p: _Proposal) -> CGSize { child.size(proposal(p)) }
+
+  override func place(_ rect: CGRect) {
+    frame = rect
+    let s = child.size(proposal(_Proposal(width: rect.width, height: rect.height)))
+    child.place(CGRect(x: rect.midX - s.width / 2, y: rect.midY - s.height / 2,
+                       width: s.width, height: s.height))
+  }
+
+  override func render(into host: _RenderTarget) { child.render(into: host) }
+}
+
+/// Reports the size its content is placed at.
+@available(iOS 13.0, *)
+final class _GeometryNode: _Node {
+  let child: _Node
+  let placed: (CGSize) -> Void
+
+  init(child: _Node, placed: @escaping (CGSize) -> Void) {
+    self.child = child
+    self.placed = placed
+  }
+
+  override var children: [_Node] { [child] }
+  override func size(_ p: _Proposal) -> CGSize { child.size(p) }
+
+  override func place(_ rect: CGRect) {
+    frame = rect
+    child.place(rect)
+    placed(rect.size)
+  }
+
+  override func render(into host: _RenderTarget) { child.render(into: host) }
+}
+
 @available(iOS 13.0, *)
 final class _FrameNode: _Node {
   typealias Limits = (min: CGFloat?, ideal: CGFloat?, max: CGFloat?)

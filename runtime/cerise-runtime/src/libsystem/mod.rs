@@ -17,7 +17,7 @@ mod kqueue;
 mod math;
 mod memory;
 mod pipe;
-mod posix;
+pub(crate) mod posix;
 pub(crate) mod process;
 pub mod socket;
 mod stdio;

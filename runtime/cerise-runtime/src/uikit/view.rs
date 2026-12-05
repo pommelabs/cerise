@@ -1161,9 +1161,14 @@ fn window_init(m: &mut dyn Machine) -> Result<()> {
 fn window_init_with_scene(m: &mut dyn Machine) -> Result<()> {
     let (obj, scene) = (m.x(0), m.x(2));
     let b = style::screen_bounds();
-    let obj = objc::send_f(
+    // UIWindow's own initializer, not a subclass's: a Swift subclass that
+    // only overrides init(windowScene:) traps in its inherited
+    // init(frame:), and iOS never calls it.
+    let window_cls = objc::class_named("UIWindow").unwrap_or_else(|| objc::isa(obj));
+    let obj = objc::send_super(
         m,
         obj,
+        window_cls,
         "initWithFrame:",
         &[],
         &[b.x, b.y, b.width, b.height],
@@ -1710,11 +1715,9 @@ pub(crate) fn setup_extras() {
     if let Some(vc) = objc::class_named("UIViewController") {
         for (sel, f) in [
             (
-                "presentedViewController",
-                (|m: &mut dyn Machine| ret(m, 0)) as HostFn,
+                "setNeedsStatusBarAppearanceUpdate",
+                (|_: &mut dyn Machine| Ok(())) as HostFn,
             ),
-            ("presentingViewController", |m| ret(m, 0)),
-            ("setNeedsStatusBarAppearanceUpdate", |_| Ok(())),
             ("setNeedsUpdateOfHomeIndicatorAutoHidden", |_| Ok(())),
             ("setNeedsUpdateOfScreenEdgesDeferringSystemGestures", |_| {
                 Ok(())

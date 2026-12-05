@@ -17,7 +17,9 @@ use cerise_abi::{Machine, Result, Trap};
 use crate::mem;
 use crate::objc::{self, Class, Id};
 
+pub mod archiver;
 pub mod attributed;
+pub mod calendar;
 pub mod collections;
 pub mod cookies;
 pub mod data;
@@ -25,6 +27,7 @@ pub mod date;
 pub mod defaults;
 pub mod error;
 pub mod exception;
+pub mod filehandle;
 pub mod http;
 pub mod invocation;
 pub mod json;
@@ -42,6 +45,7 @@ pub mod proxy;
 pub mod runloop;
 pub mod thread;
 pub mod url;
+pub mod urlcomponents;
 pub mod urlconnection;
 pub mod urlsession;
 pub mod value;
@@ -85,11 +89,20 @@ fn is_string(obj: Id) -> bool {
     obj != 0 && objc::is_subclass(objc::isa(obj), classes().string)
 }
 
-/// Frees the bytes of a string made at run time.
+/// Frees the bytes of a string made at run time. Strings of Swift classes
+/// (Swift's own bridged `__StringStorage`, which subclasses `NSString`)
+/// keep their storage in their own layout, so they are left alone.
 pub(crate) fn free_string_storage(obj: Id) {
-    if is_string(obj) && !is_constant_string(obj) {
-        // SAFETY: run-time strings own their byte buffer.
-        unsafe { mem::free(mem::read::<u64>(obj + 16)) };
+    if !is_string(obj) || is_constant_string(obj) || objc::is_swift_class(objc::isa(obj)) {
+        return;
+    }
+    // SAFETY: run-time strings have the layout at the top of this module
+    // and own their byte buffer.
+    unsafe {
+        let flags = mem::read::<u64>(obj + 8) & 0xffff;
+        if flags == FLAGS_8BIT || flags == FLAGS_UTF16 {
+            mem::free(mem::read::<u64>(obj + 16));
+        }
     }
 }
 
@@ -678,7 +691,11 @@ pub(crate) fn setup() {
     notification::setup(nsobject);
     value::setup(nsobject);
     url::setup(nsobject);
+    urlcomponents::setup(nsobject);
     date::setup(nsobject);
+    calendar::setup(nsobject);
+    archiver::setup(nsobject);
+    filehandle::setup(nsobject);
     exception::setup(nsobject);
     json::setup(nsobject);
     invocation::setup(nsobject);
