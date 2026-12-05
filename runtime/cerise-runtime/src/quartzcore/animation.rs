@@ -216,6 +216,15 @@ pub(crate) fn setup(nsobject: Class) {
     let property = define_class("CAPropertyAnimation", Some(anim), true);
     props::copies(property, &["keyPath"]);
     props::scalars(property, &[("isAdditive", 0), ("isCumulative", 0)]);
+    // The properties are `additive` and `cumulative`, with "is" getters.
+    im(property, "setAdditive:", |m| {
+        props::set_raw(m.x(0), "isAdditive", crate::uikit::bool_arg(m, 2) as u64);
+        Ok(())
+    });
+    im(property, "setCumulative:", |m| {
+        props::set_raw(m.x(0), "isCumulative", crate::uikit::bool_arg(m, 2) as u64);
+        Ok(())
+    });
     cm(property, "animationWithKeyPath:", |m| {
         let (cls, path) = (m.x(0), m.x(2));
         let obj = objc::send(m, cls, "new", &[])?;

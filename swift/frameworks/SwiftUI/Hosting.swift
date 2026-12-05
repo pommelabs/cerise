@@ -18,6 +18,8 @@ final class _GraphHost {
   private var appeared: Set<String> = []
   private var appearActions: [() -> Void] = []
   private(set) var needsUpdate = true
+  /// The last value each `onGeometryChange` saw, by the view's position.
+  var geometryValues: [String: Any] = [:]
 
   private static var all: [Weak] = []
   private struct Weak { weak var host: _GraphHost? }

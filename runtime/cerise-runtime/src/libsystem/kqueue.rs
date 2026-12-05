@@ -51,14 +51,65 @@ struct Registration {
 #[derive(Default)]
 struct Queue {
     regs: HashMap<(u64, i16), Registration>,
+    /// Descriptors open on the queue: `dup` adds one (mio and tokio clone
+    /// their selector), and the queue goes with the last.
+    fds: usize,
+}
+
+/// The queues, and the descriptors open on each.
+#[derive(Default)]
+struct Queues {
+    queues: HashMap<u64, Queue>,
+    fds: HashMap<i32, u64>,
+    next: u64,
+}
+
+impl Queues {
+    fn get_mut(&mut self, fd: &i32) -> Option<&mut Queue> {
+        let id = self.fds.get(fd)?;
+        self.queues.get_mut(id)
+    }
 }
 
 crate::process_local! {
-    static QUEUES: Mutex<HashMap<i32, Queue>> = Mutex::new(HashMap::new());
+    static QUEUES: Mutex<Queues> = Mutex::new(Queues {
+        queues: HashMap::new(),
+        fds: HashMap::new(),
+        next: 0,
+    });
 }
 
 pub(super) fn close(fd: i32) -> bool {
-    QUEUES.with(|q| q.lock().unwrap().remove(&fd)).is_some()
+    QUEUES.with(|q| {
+        let mut q = q.lock().unwrap();
+        let Some(id) = q.fds.remove(&fd) else {
+            return false;
+        };
+        if let Some(queue) = q.queues.get_mut(&id) {
+            queue.fds -= 1;
+            if queue.fds == 0 {
+                q.queues.remove(&id);
+            }
+        }
+        true
+    })
+}
+
+/// A new descriptor on the same queue as `fd`, if `fd` is a kqueue.
+pub(super) fn dup(fd: i32, to: Option<i32>) -> Option<i32> {
+    let id = QUEUES.with(|q| q.lock().unwrap().fds.get(&fd).copied())?;
+    let new = to.unwrap_or_else(super::stdio::allocate_fd);
+    if Some(new) != Some(fd) {
+        close(new);
+        QUEUES.with(|q| {
+            let mut q = q.lock().unwrap();
+            q.fds.insert(new, id);
+            if let Some(queue) = q.queues.get_mut(&id) {
+                queue.fds += 1;
+            }
+        });
+    }
+    Some(new)
 }
 
 /// A `struct kevent`: ident, filter, flags, fflags, data, udata.
@@ -312,7 +363,19 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
         ("_kqueue", |m| {
             let fd = super::stdio::allocate_fd();
-            QUEUES.with(|q| q.lock().unwrap().insert(fd, Queue::default()));
+            QUEUES.with(|q| {
+                let mut q = q.lock().unwrap();
+                let id = q.next;
+                q.next += 1;
+                q.fds.insert(fd, id);
+                q.queues.insert(
+                    id,
+                    Queue {
+                        fds: 1,
+                        ..Queue::default()
+                    },
+                );
+            });
             ret(m, fd as u64)
         }),
         ("_kevent", kevent),

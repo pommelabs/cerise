@@ -47,12 +47,30 @@ fn init(m: &mut dyn Machine) -> Result<()> {
     ret(m, obj)
 }
 
+crate::process_local! {
+    /// The value providers set with `+setUserInfoValueProviderForDomain:provider:`
+    /// (copied blocks), by domain.
+    static PROVIDERS: std::sync::Mutex<std::collections::HashMap<String, u64>> =
+        std::sync::Mutex::new(std::collections::HashMap::new());
+}
+
+/// A user info value: from the dictionary, or else from the domain's value
+/// provider (as Swift errors give their descriptions).
 fn user_info_string(m: &mut dyn Machine, obj: Id, key: &str) -> Result<Option<Id>> {
     let info = props::get(obj, "userInfo");
-    if info == 0 {
-        return Ok(None);
+    if info != 0 {
+        if let Some(v) = collections::lookup(m, info, string(key))? {
+            return Ok(Some(v));
+        }
     }
-    collections::lookup(m, info, string(key))
+    let domain = string_value(props::get(obj, "domain")).unwrap_or_default();
+    let provider = PROVIDERS.with(|p| p.lock().unwrap().get(&domain).copied());
+    let Some(provider) = provider else {
+        return Ok(None);
+    };
+    crate::blocks::invoke(m, provider, &[obj, string(key)])?;
+    let v = m.x(0);
+    Ok((v != 0).then_some(v))
 }
 
 fn localized_description(m: &mut dyn Machine) -> Result<()> {
@@ -94,6 +112,27 @@ pub(crate) fn setup(nsobject: Class) {
         m.set_x(0, obj);
         init(m)?;
         ret(m, objc::autorelease(obj))
+    });
+    cm(cls, "setUserInfoValueProviderForDomain:provider:", |m| {
+        let (domain, block) = (string_value(m.x(2)).unwrap_or_default(), m.x(3));
+        let block = crate::blocks::copy(m, block)?;
+        let old = PROVIDERS.with(|p| {
+            let mut p = p.lock().unwrap();
+            if block == 0 {
+                p.remove(&domain)
+            } else {
+                p.insert(domain, block)
+            }
+        });
+        if let Some(old) = old {
+            crate::blocks::release(m, old)?;
+        }
+        Ok(())
+    });
+    cm(cls, "userInfoValueProviderForDomain:", |m| {
+        let domain = string_value(m.x(2)).unwrap_or_default();
+        let block = PROVIDERS.with(|p| p.lock().unwrap().get(&domain).copied());
+        ret(m, block.unwrap_or(0))
     });
     for (sel, f) in [
         ("initWithDomain:code:userInfo:", init as HostFn),

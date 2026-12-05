@@ -492,6 +492,37 @@ struct _CerisePadding: ViewModifier, _PrimitiveModifier {
   }
 }
 
+@available(iOS 13.0, *)
+extension _FixedSizeLayout: _PrimitiveModifier {
+  func _apply(_ ctx: _BuildContext, content: (_BuildContext) -> [_Node]) -> [_Node] {
+    [_FixedSizeNode(horizontal: horizontal, vertical: vertical, child: _single(content(ctx)))]
+  }
+}
+
+/// Accessibility attachments change nothing that is drawn.
+@available(iOS 13.0, *)
+extension _AccessibilityAttachmentModifier: _PrimitiveModifier {
+  func _apply(_ ctx: _BuildContext, content: (_BuildContext) -> [_Node]) -> [_Node] {
+    content(ctx)
+  }
+}
+
+/// `onGeometryChange(for:of:action:)`: calls the action with the value
+/// once the content is placed, and again whenever the value changes.
+@available(iOS 16.0, *)
+extension _GeometryActionModifier: _PrimitiveModifier {
+  func _apply(_ ctx: _BuildContext, content: (_BuildContext) -> [_Node]) -> [_Node] {
+    let host = ctx.host, key = ctx.path, value = self.value, action = self.action
+    return [_GeometryNode(child: _single(content(ctx))) { size in
+      let v = value(GeometryProxy(_size: size))
+      if let old = host.geometryValues[key] as? Value, old == v { return }
+      host.geometryValues[key] = v
+      // After layout, as SwiftUI does: the action may change state.
+      DispatchQueue.main.async { MainActor.assumeIsolated { action(v) } }
+    }]
+  }
+}
+
 /// `frame(width:height:alignment:)` and `frame(minWidth:...)`.
 @available(iOS 13.0, *)
 struct _CeriseFrame: ViewModifier, _PrimitiveModifier {

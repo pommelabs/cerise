@@ -607,6 +607,9 @@ pub(crate) fn conforms_to(mut cls: Class, proto: u64) -> bool {
         return false;
     }
     let target = protocol_name(proto);
+    if runtime_conforms(cls, &target) {
+        return true;
+    }
     while cls != 0 {
         // SAFETY: a class structure and its class_ro.
         let list = unsafe { mem::read::<u64>((mem::read::<u64>(cls + 32) & DATA_MASK) + 40) };
@@ -619,6 +622,27 @@ pub(crate) fn conforms_to(mut cls: Class, proto: u64) -> bool {
         cls = raw_superclass(cls);
     }
     false
+}
+
+/// Conformances of the runtime's own classes, which carry no protocol
+/// lists: every class adopts NSObject, and a class whose instances get
+/// the protocol's required methods from the runtime adopts the Foundation
+/// protocols they belong to (NSString adopts NSCopying, NSMutableCopying
+/// and NSSecureCoding, for example). Swift looks these up for generic
+/// constraints such as `T: NSCopying`.
+fn runtime_conforms(cls: Class, protocol: &str) -> bool {
+    let required: &[&str] = match protocol {
+        "NSObject" => return true,
+        "NSCopying" => &["copyWithZone:"],
+        "NSMutableCopying" => &["mutableCopyWithZone:"],
+        "NSCoding" | "NSSecureCoding" => &["encodeWithCoder:", "initWithCoder:"],
+        "NSFastEnumeration" => &["countByEnumeratingWithState:objects:count:"],
+        _ => return false,
+    };
+    let host = cerise_abi::host_range();
+    required
+        .iter()
+        .all(|name| super::lookup(cls, super::sel(name)).is_some_and(|imp| host.contains(&imp)))
 }
 
 fn class_conforms_to_protocol(m: &mut dyn Machine) -> Result<()> {

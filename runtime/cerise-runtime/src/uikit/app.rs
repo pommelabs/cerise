@@ -793,6 +793,16 @@ pub(crate) fn setup() {
         ("connectedScenes", app_connected_scenes),
         ("openSessions", app_open_sessions),
         ("isIdleTimerDisabled", app_idle_timer_disabled),
+        // The Info.plist scene manifest's UIApplicationSupportsMultipleScenes.
+        ("supportsMultipleScenes", |m| {
+            let v = env::info()
+                .get("UIApplicationSceneManifest")
+                .and_then(|v| v.as_dictionary())
+                .and_then(|d| d.get("UIApplicationSupportsMultipleScenes"))
+                .and_then(|v| v.as_boolean())
+                .unwrap_or(false);
+            ret_bool(m, v)
+        }),
         ("setIdleTimerDisabled:", app_set_idle_timer_disabled),
         ("applicationState", app_state),
         ("keyWindow", app_key_window),

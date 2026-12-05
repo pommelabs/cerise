@@ -50,7 +50,15 @@ crate::process_local! {
     static FDS: Mutex<HashMap<i32, Fd>> = Mutex::new(HashMap::new());
     /// Mapped regions: start and length.
     static MAPS: Mutex<HashMap<u64, usize>> = Mutex::new(HashMap::new());
+    /// `MAP_SHARED` mappings of files, by path and offset: the region and
+    /// how many mappings use it. Mapping the same part of a file again
+    /// gives the same memory, so that what one mapping writes the others
+    /// see (as SQLite's write-ahead log index needs).
+    static SHARED: Mutex<HashMap<(std::path::PathBuf, u64), (u64, usize, usize)>> =
+        Mutex::new(HashMap::new());
 }
+
+const MAP_SHARED: u64 = 0x1;
 
 /// Whether `fd` is an open file (not a socket or a standard stream).
 pub(super) fn is_open(fd: i32) -> bool {
@@ -141,6 +149,20 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_setrlimit", |m| ret(m, 0)),
         ("_getrusage", getrusage),
         ("_sigaction", sigaction),
+        // Signals are never delivered: the previous handler was SIG_DFL.
+        ("_signal", |m| ret(m, 0)),
+        ("_sigaltstack", |m| {
+            if m.x(1) != 0 {
+                zero(m.x(1), 24);
+            }
+            ret(m, 0)
+        }),
+        ("_sigemptyset", |m| {
+            zero(m.x(0), 4);
+            ret(m, 0)
+        }),
+        ("_sigaddset", |m| ret(m, 0)),
+        ("_raise", |m| ret(m, 0)),
         ("_pthread_sigmask", |m| {
             zero(m.x(2), 4);
             ret(m, 0)
@@ -184,7 +206,16 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             zero(m.x(1), 32);
             Ok(())
         }),
-        // Logging: unified logging is off, syslog goes nowhere.
+        // Logging: unified logging is off, syslog and ASL go nowhere.
+        ("_asl_log", |m| ret(m, 0)),
+        ("_asl_vlog", |m| ret(m, 0)),
+        ("_asl_open", |m| ret(m, 0)),
+        ("_asl_close", |_| Ok(())),
+        ("_asl_new", |m| ret(m, 0)),
+        ("_asl_set", |m| ret(m, 0)),
+        ("_asl_send", |m| ret(m, 0)),
+        ("_asl_free", |_| Ok(())),
+        ("_asl_add_log_file", |m| ret(m, 0)),
         ("_os_log_create", |m| ret(m, os_log_handle())),
         // Debug messages are off, as on a release device; the rest log.
         ("_os_log_type_enabled", |m| {
@@ -206,6 +237,11 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_tzset", |_| Ok(())),
         ("_localtime_r", |m| broken_down(m, true)),
         ("_gmtime_r", |m| broken_down(m, false)),
+        ("_mktime", |m| make_time(m, true)),
+        ("_timelocal", |m| make_time(m, true)),
+        ("_timegm", |m| make_time(m, false)),
+        ("_strftime", strftime),
+        ("_strftime_l", strftime),
     ]
 }
 
@@ -347,6 +383,90 @@ fn close(m: &mut dyn Machine) -> Result<()> {
     match FDS.with(|t| t.lock().unwrap().remove(&fd)) {
         Some(_) => ret(m, 0),
         None => fail(m, EBADF),
+    }
+}
+
+/// File descriptors for the runtime's own use (NSFileHandle): open,
+/// read, write, seek, truncate and close, with errors as errno values.
+pub(crate) mod fdio {
+    use super::*;
+    use std::io::Read;
+
+    fn errno(e: &std::io::Error) -> u64 {
+        errno_of(e)
+    }
+
+    pub(crate) fn open(path: &str, flags: u64) -> std::result::Result<i32, u64> {
+        let access = flags & 3;
+        let creates = flags & O_CREAT != 0;
+        let o = OpenOptions {
+            read: access != O_WRONLY,
+            write: access == O_WRONLY || access == O_RDWR,
+            append: flags & O_APPEND != 0,
+            truncate: flags & O_TRUNC != 0,
+            create: creates && flags & O_EXCL == 0,
+            create_new: creates && flags & O_EXCL != 0,
+        };
+        crate::host::files()
+            .open(path.as_ref(), o)
+            .map(|f| add_fd(f, flags, path.into()))
+            .map_err(|e| errno(&e))
+    }
+
+    /// Up to `max` bytes (or to the end), from the current offset.
+    pub(crate) fn read(fd: i32, max: Option<usize>) -> std::result::Result<Vec<u8>, u64> {
+        if fd == 0 {
+            return Ok(Vec::new());
+        }
+        let r = with_fd(fd, |f| {
+            let mut out = Vec::new();
+            match max {
+                Some(n) => {
+                    out.resize(n, 0);
+                    let k = read_full(&mut *f.file, &mut out)?;
+                    out.truncate(k as usize);
+                }
+                None => {
+                    f.file.read_to_end(&mut out)?;
+                }
+            }
+            Ok::<_, std::io::Error>(out)
+        });
+        match r {
+            Some(Ok(v)) => Ok(v),
+            Some(Err(e)) => Err(errno(&e)),
+            None => Err(EBADF),
+        }
+    }
+
+    pub(crate) fn write(fd: i32, bytes: &[u8]) -> std::result::Result<(), u64> {
+        match write_bytes(fd, bytes) {
+            Some(Ok(_)) => Ok(()),
+            Some(Err(e)) => Err(errno(&e)),
+            None => Err(EBADF),
+        }
+    }
+
+    pub(crate) fn seek(fd: i32, to: SeekFrom) -> std::result::Result<u64, u64> {
+        match with_fd(fd, |f| f.file.seek(to)) {
+            Some(Ok(v)) => Ok(v),
+            Some(Err(e)) => Err(errno(&e)),
+            None => Err(EBADF),
+        }
+    }
+
+    pub(crate) fn truncate(fd: i32, len: u64) -> std::result::Result<(), u64> {
+        match with_fd(fd, |f| f.file.set_len(len)) {
+            Some(Ok(())) => Ok(()),
+            Some(Err(e)) => Err(errno(&e)),
+            None => Err(EBADF),
+        }
+    }
+
+    pub(crate) fn close(fd: i32) {
+        if fd > 2 && !super::super::socket::close(fd) && !super::super::pipe::close(fd) {
+            FDS.with(|t| t.lock().unwrap().remove(&fd));
+        }
     }
 }
 
@@ -535,7 +655,7 @@ fn lseek(m: &mut dyn Machine) -> Result<()> {
 }
 
 /// Fills a Darwin arm64 `struct stat` (144 bytes).
-fn write_stat(p: u64, st: &Stat) {
+pub(super) fn write_stat(p: u64, st: &Stat) {
     zero(p, 144);
     let kind: u16 = match st.kind {
         Kind::Directory => 0o040000,
@@ -608,6 +728,15 @@ fn fcntl(m: &mut dyn Machine) -> Result<()> {
     const F_GETFL: u64 = 3;
     const F_SETFL: u64 = 4;
     const F_DUPFD_CLOEXEC: u64 = 67;
+    const F_GETLK: u64 = 7;
+    const F_SETLK: u64 = 8;
+    const F_SETLKW: u64 = 9;
+    const F_SETLKWTIMEOUT: u64 = 10;
+    const F_GETPATH: u64 = 50;
+    const F_OFD_SETLK: u64 = 90;
+    const F_OFD_SETLKW: u64 = 91;
+    const F_OFD_GETLK: u64 = 92;
+    const F_UNLCK: i16 = 2;
     match cmd {
         F_DUPFD | F_DUPFD_CLOEXEC => {
             m.set_x(0, fd as u64);
@@ -631,6 +760,41 @@ fn fcntl(m: &mut dyn Machine) -> Result<()> {
             // fcntl's third argument is variadic: on the stack.
             let flags: u64 = unsafe { mem::read(m.sp()) };
             super::socket::set_nonblocking(fd, flags & O_NONBLOCK != 0);
+            ret(m, 0)
+        }
+        // Record locks: the app is the only process, so every lock is
+        // granted, and F_GETLK reports none in the way (l_type F_UNLCK).
+        F_GETLK => {
+            // SAFETY: fcntl's third argument (on the stack) is a
+            // `struct flock *`; l_type is at offset 20.
+            unsafe {
+                let p: u64 = mem::read(m.sp());
+                mem::write(p + 20, F_UNLCK);
+            }
+            ret(m, 0)
+        }
+        F_SETLK | F_SETLKW | F_SETLKWTIMEOUT | F_OFD_SETLK | F_OFD_SETLKW => ret(m, 0),
+        F_OFD_GETLK => {
+            // SAFETY: as above.
+            unsafe {
+                let p: u64 = mem::read(m.sp());
+                mem::write(p + 20, F_UNLCK);
+            }
+            ret(m, 0)
+        }
+        F_GETPATH => {
+            let Some(path) = fd_path(fd) else {
+                return fail(m, EBADF);
+            };
+            let s = path.to_string_lossy();
+            let n = s.len().min(1023);
+            // SAFETY: fcntl's third argument is a buffer of MAXPATHLEN
+            // (1024) bytes.
+            unsafe {
+                let p: u64 = mem::read(m.sp());
+                std::ptr::copy_nonoverlapping(s.as_ptr(), p as *mut u8, n);
+                mem::write(p + n as u64, 0u8);
+            }
             ret(m, 0)
         }
         F_GETFL => {
@@ -667,6 +831,9 @@ fn truncate(m: &mut dyn Machine) -> Result<()> {
 
 fn dup(m: &mut dyn Machine) -> Result<()> {
     let fd = m.x(0) as i32;
+    if let Some(new) = super::kqueue::dup(fd, None) {
+        return ret(m, new as u64);
+    }
     match with_fd(fd, |f| {
         f.file.try_clone().map(|c| (c, f.flags, f.path.clone()))
     }) {
@@ -678,6 +845,9 @@ fn dup(m: &mut dyn Machine) -> Result<()> {
 
 fn dup2(m: &mut dyn Machine) -> Result<()> {
     let (fd, to) = (m.x(0) as i32, m.x(1) as i32);
+    if let Some(new) = super::kqueue::dup(fd, Some(to)) {
+        return ret(m, new as u64);
+    }
     match with_fd(fd, |f| {
         f.file.try_clone().map(|c| (c, f.flags, f.path.clone()))
     }) {
@@ -768,6 +938,24 @@ fn mmap(m: &mut dyn Machine) -> Result<()> {
         }
         return ret(m, addr);
     }
+    let shared_key = (flags & MAP_SHARED != 0 && flags & MAP_ANON == 0)
+        .then(|| fd_path(fd).map(|p| (p, off)))
+        .flatten();
+    if let Some(key) = &shared_key {
+        let existing = SHARED.with(|t| {
+            let mut t = t.lock().unwrap();
+            match t.get_mut(key) {
+                Some((addr, l, users)) if *l >= len => {
+                    *users += 1;
+                    Some(*addr)
+                }
+                _ => None,
+            }
+        });
+        if let Some(addr) = existing {
+            return ret(m, addr);
+        }
+    }
     let p = mem::alloc_aligned(len, page);
     if flags & MAP_ANON == 0 {
         match fill_from_file(fd, off, p, len) {
@@ -784,6 +972,11 @@ fn mmap(m: &mut dyn Machine) -> Result<()> {
         }
     }
     MAPS.with(|t| t.lock().unwrap().insert(p, len));
+    if let Some(key) = shared_key {
+        // A larger mapping of the same part replaces a smaller one for
+        // later mappers; the smaller one stays until it is unmapped.
+        SHARED.with(|t| t.lock().unwrap().insert(key, (p, len, 1)));
+    }
     ret(m, p)
 }
 
@@ -835,6 +1028,30 @@ fn vm_map(m: &mut dyn Machine) -> Result<()> {
 
 /// Frees a mapped region when `addr..addr+len` covers all of it.
 fn unmap(addr: u64, len: usize) {
+    // A shared file mapping is freed when its last user unmaps it.
+    let still_used = SHARED.with(|t| {
+        let mut t = t.lock().unwrap();
+        let key = t
+            .iter()
+            .find(|(_, &(a, _, _))| a == addr)
+            .map(|(k, _)| k.clone());
+        match key {
+            Some(k) => {
+                let entry = t.get_mut(&k).unwrap();
+                entry.2 -= 1;
+                if entry.2 == 0 {
+                    t.remove(&k);
+                    false
+                } else {
+                    true
+                }
+            }
+            None => false,
+        }
+    });
+    if still_used {
+        return;
+    }
     let whole = MAPS.with(|t| {
         let mut t = t.lock().unwrap();
         match t.get(&addr) {
@@ -979,9 +1196,194 @@ fn broken_down(m: &mut dyn Machine, local: bool) -> Result<()> {
     ret(m, out)
 }
 
+/// Days from 1970-01-01 to a proleptic Gregorian date (month 1 to 12).
+fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// The seconds since 1970 that a `struct tm`'s fields name, read as the
+/// fields of the wall clock (out-of-range fields carry over, as `mktime`
+/// allows).
+fn tm_wall_seconds(tm: u64) -> i64 {
+    // SAFETY: the caller passes a `struct tm *`.
+    let f = |i: u64| unsafe { mem::read::<i32>(tm + 4 * i) } as i64;
+    let (sec, min, hour, mday, mon, year) = (f(0), f(1), f(2), f(3), f(4), f(5));
+    let y = 1900 + year + mon.div_euclid(12);
+    let mo = mon.rem_euclid(12) + 1;
+    let days = days_from_civil(y, mo, 1) + mday - 1;
+    days * 86_400 + hour * 3600 + min * 60 + sec
+}
+
+/// `mktime` (local) and `timegm`: the time a `struct tm` names, with the
+/// structure normalized and its weekday, day of the year and zone filled in.
+fn make_time(m: &mut dyn Machine, local: bool) -> Result<()> {
+    let tm = m.x(0);
+    let wall = tm_wall_seconds(tm);
+    let t = if local {
+        let env = crate::host::current().environment();
+        let guess = wall - env.time_zone(wall).seconds as i64;
+        wall - env.time_zone(guess).seconds as i64
+    } else {
+        wall
+    };
+    let cell = mem::alloc(8);
+    // SAFETY: a fresh 8-byte allocation.
+    unsafe { mem::write(cell, t) };
+    m.set_x(0, cell);
+    m.set_x(1, tm);
+    broken_down(m, local)?;
+    mem::free(cell);
+    ret(m, t as u64)
+}
+
+const DAYS: [&str; 7] = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+];
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+
+/// `strftime` in the POSIX locale.
+fn strftime(m: &mut dyn Machine) -> Result<()> {
+    // size_t strftime(char *s, size_t max, const char *format, const struct tm *tm)
+    let (buf, max, fmt, tm) = (m.x(0), m.x(1) as usize, m.x(2), m.x(3));
+    // SAFETY: a C string.
+    let fmt = unsafe { super::format::c_bytes(fmt, None) };
+    let out = format_tm(&fmt, tm);
+    if out.len() + 1 > max {
+        return ret(m, 0);
+    }
+    // SAFETY: the caller passes `max` writable bytes.
+    unsafe {
+        std::ptr::copy_nonoverlapping(out.as_ptr(), buf as *mut u8, out.len());
+        mem::write(buf + out.len() as u64, 0u8);
+    }
+    ret(m, out.len() as u64)
+}
+
+fn format_tm(fmt: &[u8], tm: u64) -> Vec<u8> {
+    // SAFETY: the caller passes a `struct tm *`.
+    let f = |i: u64| unsafe { mem::read::<i32>(tm + 4 * i) } as i64;
+    let (sec, min, hour, mday, mon, year, wday, yday) =
+        (f(0), f(1), f(2), f(3), f(4), f(5), f(6), f(7));
+    // SAFETY: as above: tm_gmtoff and tm_zone.
+    let (gmtoff, zone) = unsafe { (mem::read::<i64>(tm + 40), mem::read::<u64>(tm + 48)) };
+    let wday = wday.rem_euclid(7) as usize;
+    let mon = mon.rem_euclid(12) as usize;
+    let y = year + 1900;
+    let h12 = if hour % 12 == 0 { 12 } else { hour % 12 };
+    let mut out = String::new();
+    let mut i = 0;
+    while i < fmt.len() {
+        let c = fmt[i];
+        i += 1;
+        if c != b'%' || i >= fmt.len() {
+            out.push(c as char);
+            continue;
+        }
+        let mut spec = fmt[i];
+        i += 1;
+        // Modifiers E and O don't change the POSIX locale's output.
+        if matches!(spec, b'E' | b'O') && i < fmt.len() {
+            spec = fmt[i];
+            i += 1;
+        }
+        let piece = match spec {
+            b'a' => DAYS[wday][..3].to_string(),
+            b'A' => DAYS[wday].to_string(),
+            b'b' | b'h' => MONTHS[mon][..3].to_string(),
+            b'B' => MONTHS[mon].to_string(),
+            b'c' => format!(
+                "{} {} {mday:2} {hour:02}:{min:02}:{sec:02} {y}",
+                &DAYS[wday][..3],
+                &MONTHS[mon][..3]
+            ),
+            b'C' => format!("{:02}", y.div_euclid(100)),
+            b'd' => format!("{mday:02}"),
+            b'D' => format!("{:02}/{mday:02}/{:02}", mon + 1, y.rem_euclid(100)),
+            b'e' => format!("{mday:2}"),
+            b'F' => format!("{y}-{:02}-{mday:02}", mon + 1),
+            b'H' => format!("{hour:02}"),
+            b'I' => format!("{h12:02}"),
+            b'j' => format!("{:03}", yday + 1),
+            b'k' => format!("{hour:2}"),
+            b'l' => format!("{h12:2}"),
+            b'm' => format!("{:02}", mon + 1),
+            b'M' => format!("{min:02}"),
+            b'n' => "\n".into(),
+            b'p' => (if hour < 12 { "AM" } else { "PM" }).into(),
+            b'r' => format!(
+                "{h12:02}:{min:02}:{sec:02} {}",
+                if hour < 12 { "AM" } else { "PM" }
+            ),
+            b'R' => format!("{hour:02}:{min:02}"),
+            b's' => {
+                let days = days_from_civil(y, mon as i64 + 1, mday);
+                (days * 86_400 + hour * 3600 + min * 60 + sec - gmtoff).to_string()
+            }
+            b'S' => format!("{sec:02}"),
+            b't' => "\t".into(),
+            b'T' => format!("{hour:02}:{min:02}:{sec:02}"),
+            b'u' => (if wday == 0 { 7 } else { wday }).to_string(),
+            b'w' => wday.to_string(),
+            b'x' => format!("{:02}/{mday:02}/{:02}", mon + 1, y.rem_euclid(100)),
+            b'X' => format!("{hour:02}:{min:02}:{sec:02}"),
+            b'y' => format!("{:02}", y.rem_euclid(100)),
+            b'Y' => y.to_string(),
+            b'z' => {
+                let a = gmtoff.abs();
+                let sign = if gmtoff < 0 { '-' } else { '+' };
+                format!("{sign}{:02}{:02}", a / 3600, a % 3600 / 60)
+            }
+            b'Z' if zone != 0 => {
+                // SAFETY: tm_zone is a C string.
+                unsafe { mem::cstr(zone) }
+            }
+            b'Z' => String::new(),
+            b'%' => "%".into(),
+            b'U' => format!("{:02}", (yday + 7 - wday as i64) / 7),
+            b'W' => format!("{:02}", (yday + 7 - (wday as i64 + 6) % 7) / 7),
+            other => format!("%{}", other as char),
+        };
+        out.push_str(&piece);
+    }
+    out.into_bytes()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn days_round_trip() {
+        for d in [-800_000, -1, 0, 1, 19_723, 60_000] {
+            let (y, m, day) = civil_from_days(d);
+            assert_eq!(days_from_civil(y, m, day), d);
+        }
+    }
 
     #[test]
     fn civil_dates() {

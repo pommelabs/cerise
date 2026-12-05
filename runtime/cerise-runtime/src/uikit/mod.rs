@@ -21,6 +21,7 @@ pub mod image;
 pub mod layout;
 pub mod nib;
 pub mod paragraph;
+pub mod presentation;
 pub mod scroll;
 pub mod style;
 pub mod textinput;
@@ -102,6 +103,7 @@ pub(crate) fn setup() {
     layout::setup();
     containers::setup();
     containers::setup_animations();
+    presentation::setup();
     accessibility::setup();
     controls::setup();
     gestures::setup();

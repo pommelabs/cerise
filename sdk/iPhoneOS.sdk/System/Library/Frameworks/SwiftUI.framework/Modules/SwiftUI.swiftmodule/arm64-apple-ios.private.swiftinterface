@@ -3960,7 +3960,11 @@ public struct UIHostingControllerSizingOptions : Swift::OptionSet, Swift::Sendab
 }
 @available(iOS 13.0, *)
 @_Concurrency::MainActor @preconcurrency open class UIHostingController<Content> : UIKit::UIViewController where Content : SwiftUICore::View {
-  @_Concurrency::MainActor @preconcurrency public var rootView: Content
+  @_Concurrency::MainActor @preconcurrency public var rootView: Content {
+    get
+    set
+  }
+  @_Concurrency::MainActor @preconcurrency @objc override dynamic open func loadView()
   nonisolated public init(rootView: Content)
   nonisolated public init?(coder aDecoder: Foundation::NSCoder, rootView: Content)
   @_Concurrency::MainActor @preconcurrency @objc required dynamic public init?(coder aDecoder: Foundation::NSCoder)

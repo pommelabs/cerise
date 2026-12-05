@@ -299,5 +299,214 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_utimes", |m| ret(m, 0)),
         ("_futimes", |m| ret(m, 0)),
+        ("_fchdir", |m| match fd_path(m.x(0) as i32) {
+            Some(p) => {
+                let r = super::cwd::change(&p.to_string_lossy());
+                result_of(m, r)
+            }
+            None => fail(m, 9),
+        }),
+        ("_fstatat", fstatat),
+        ("_fstatat$INODE64", fstatat),
+        ("_faccessat", |m| {
+            let (dirfd, p) = (m.x(0) as i32, path_arg(m, 1));
+            match resolve(dirfd, &p) {
+                Some(p) => {
+                    let r = crate::host::files().stat(&p).map(|_| ());
+                    result_of(m, r)
+                }
+                None => fail(m, 9),
+            }
+        }),
+        ("_renameat", |m| {
+            let (from_fd, from, to_fd, to) =
+                (m.x(0) as i32, path_arg(m, 1), m.x(2) as i32, path_arg(m, 3));
+            match (resolve(from_fd, &from), resolve(to_fd, &to)) {
+                (Some(a), Some(b)) => {
+                    let r = crate::host::files().rename(&a, &b);
+                    result_of(m, r)
+                }
+                _ => fail(m, 9),
+            }
+        }),
+        ("_readlinkat", |m| {
+            let (dirfd, p, buf, cap) = (m.x(0) as i32, path_arg(m, 1), m.x(2), m.x(3) as usize);
+            let Some(p) = resolve(dirfd, &p) else {
+                return fail(m, 9);
+            };
+            match crate::host::files().read_link(&p) {
+                Ok(t) => {
+                    let s = t.to_string_lossy();
+                    let n = s.len().min(cap);
+                    // SAFETY: the app passes `cap` writable bytes.
+                    unsafe { std::ptr::copy_nonoverlapping(s.as_ptr(), buf as *mut u8, n) };
+                    ret(m, n as u64)
+                }
+                Err(e) => fail(m, errno_of(&e)),
+            }
+        }),
+        ("_symlinkat", |m| {
+            // SAFETY: a C string: the link's target, kept as written.
+            let target = unsafe { mem::cstr(m.x(0)) };
+            let (dirfd, link) = (m.x(1) as i32, path_arg(m, 2));
+            match resolve(dirfd, &link) {
+                Some(l) => {
+                    let r = crate::host::files().symlink(target.as_ref(), &l);
+                    result_of(m, r)
+                }
+                None => fail(m, 9),
+            }
+        }),
+        // Hard links and FIFOs aren't allowed in the app sandbox.
+        ("_link", |m| fail(m, 1)),
+        ("_linkat", |m| fail(m, 1)),
+        ("_mkfifo", |m| fail(m, 1)),
+        // Permissions and owners: the app owns everything in its container,
+        // so changes succeed for paths that exist.
+        ("_chmod", exists_ok),
+        ("_lchmod", exists_ok),
+        ("_chown", exists_ok),
+        ("_lchown", exists_ok),
+        ("_fchown", |m| ret(m, 0)),
+        ("_fchmodat", |m| at_exists_ok(m)),
+        ("_fchownat", |m| at_exists_ok(m)),
+        ("_statfs", |m| {
+            let (p, buf) = (path_arg(m, 0), m.x(1));
+            match crate::host::files().stat(p.as_ref()) {
+                Ok(_) => {
+                    write_statfs(buf);
+                    ret(m, 0)
+                }
+                Err(e) => fail(m, errno_of(&e)),
+            }
+        }),
+        ("_statfs$INODE64", |m| {
+            let (p, buf) = (path_arg(m, 0), m.x(1));
+            match crate::host::files().stat(p.as_ref()) {
+                Ok(_) => {
+                    write_statfs(buf);
+                    ret(m, 0)
+                }
+                Err(e) => fail(m, errno_of(&e)),
+            }
+        }),
+        ("_fstatfs", fstatfs),
+        ("_fstatfs$INODE64", fstatfs),
+        ("_statvfs", |m| {
+            let (p, buf) = (path_arg(m, 0), m.x(1));
+            match crate::host::files().stat(p.as_ref()) {
+                Ok(_) => {
+                    write_statvfs(buf);
+                    ret(m, 0)
+                }
+                Err(e) => fail(m, errno_of(&e)),
+            }
+        }),
+        ("_fstatvfs", |m| {
+            let buf = m.x(1);
+            if fd_path(m.x(0) as i32).is_none() && m.x(0) > 2 {
+                return fail(m, 9);
+            }
+            write_statvfs(buf);
+            ret(m, 0)
+        }),
     ]
+}
+
+fn fstatat(m: &mut dyn Machine) -> Result<()> {
+    // int fstatat(int fd, const char *path, struct stat *buf, int flag)
+    let (dirfd, p, buf, flags) = (m.x(0) as i32, path_arg(m, 1), m.x(2), m.x(3));
+    let Some(p) = resolve(dirfd, &p) else {
+        return fail(m, 9);
+    };
+    // AT_SYMLINK_NOFOLLOW is 0x20.
+    let st = if flags & 0x20 != 0 {
+        crate::host::files().lstat(&p)
+    } else {
+        crate::host::files().stat(&p)
+    };
+    match st {
+        Ok(st) => {
+            super::posix::write_stat(buf, &st);
+            ret(m, 0)
+        }
+        Err(e) => fail(m, errno_of(&e)),
+    }
+}
+
+fn fstatfs(m: &mut dyn Machine) -> Result<()> {
+    let (fd, buf) = (m.x(0) as i32, m.x(1));
+    if fd > 2 && fd_path(fd).is_none() {
+        return fail(m, 9);
+    }
+    write_statfs(buf);
+    ret(m, 0)
+}
+
+fn exists_ok(m: &mut dyn Machine) -> Result<()> {
+    let p = path_arg(m, 0);
+    let r = crate::host::files().lstat(p.as_ref()).map(|_| ());
+    result_of(m, r)
+}
+
+fn at_exists_ok(m: &mut dyn Machine) -> Result<()> {
+    let (dirfd, p) = (m.x(0) as i32, path_arg(m, 1));
+    match resolve(dirfd, &p) {
+        Some(p) => {
+            let r = crate::host::files().lstat(&p).map(|_| ());
+            result_of(m, r)
+        }
+        None => fail(m, 9),
+    }
+}
+
+/// The data volume, as an iPhone with 128 GB (half of it free) reports
+/// it: 4 KB blocks of APFS.
+const BLOCK: u64 = 4096;
+const BLOCKS: u64 = (128 << 30) / BLOCK;
+const FREE_BLOCKS: u64 = BLOCKS / 2;
+
+/// Fills a Darwin `struct statfs` (the 64-bit-inode layout, 2168 bytes).
+fn write_statfs(p: u64) {
+    // SAFETY: the caller passes a `struct statfs *`.
+    unsafe {
+        std::ptr::write_bytes(p as *mut u8, 0, 2168);
+        mem::write(p, BLOCK as u32); // f_bsize
+        mem::write(p + 4, (1u32 << 20) as i32); // f_iosize
+        mem::write(p + 8, BLOCKS); // f_blocks
+        mem::write(p + 16, FREE_BLOCKS); // f_bfree
+        mem::write(p + 24, FREE_BLOCKS); // f_bavail
+        mem::write(p + 32, BLOCKS); // f_files
+        mem::write(p + 40, FREE_BLOCKS); // f_ffree
+        mem::write(p + 48, 0x0100_0004u32); // f_fsid
+        mem::write(p + 56, 501u32); // f_owner
+        mem::write(p + 60, 0x1au32); // f_type: APFS
+        mem::write(p + 64, 0x0480_9080u32); // f_flags: local, journaled, ...
+        for (offset, text) in [
+            (72u64, "apfs"),
+            (88, "/private/var"),
+            (1112, "/dev/disk0s1s2"),
+        ] {
+            std::ptr::copy_nonoverlapping(text.as_ptr(), (p + offset) as *mut u8, text.len());
+        }
+    }
+}
+
+/// Fills a Darwin `struct statvfs` (64 bytes).
+fn write_statvfs(p: u64) {
+    // SAFETY: the caller passes a `struct statvfs *`.
+    unsafe {
+        std::ptr::write_bytes(p as *mut u8, 0, 64);
+        mem::write(p, BLOCK); // f_bsize
+        mem::write(p + 8, BLOCK); // f_frsize
+        mem::write(p + 16, BLOCKS as u32); // f_blocks
+        mem::write(p + 20, FREE_BLOCKS as u32); // f_bfree
+        mem::write(p + 24, FREE_BLOCKS as u32); // f_bavail
+        mem::write(p + 28, BLOCKS as u32); // f_files
+        mem::write(p + 32, FREE_BLOCKS as u32); // f_ffree
+        mem::write(p + 36, FREE_BLOCKS as u32); // f_favail
+        mem::write(p + 40, 0x0100_0004u64); // f_fsid
+        mem::write(p + 48, 0u64); // f_flag
+        mem::write(p + 56, 255u64); // f_namemax
+    }
 }

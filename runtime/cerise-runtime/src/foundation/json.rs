@@ -383,7 +383,7 @@ pub(crate) fn setup(nsobject: Class) {
     // + JSONObjectWithData:options:error:
     objc::add_class_method(cls, "JSONObjectWithData:options:error:", |m| {
         let (data, opts, err) = (m.x(2), m.x(3), m.x(4));
-        let bytes = nsdata::bytes_of(data);
+        let bytes = nsdata::bytes(m, data)?;
         // Skip a UTF-8 byte order mark.
         let s = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
         let mut p = Parser { s, i: 0 };

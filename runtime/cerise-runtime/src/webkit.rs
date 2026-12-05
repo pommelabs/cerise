@@ -37,6 +37,14 @@ const USER_AGENT: &str =
 /// `applicationNameForUserAgent`'s default.
 const APPLICATION_NAME: &str = "Mobile/15E148";
 
+/// The schemes WebKit loads itself, which apps can't take over.
+fn handles_scheme(scheme: &str) -> bool {
+    matches!(
+        scheme,
+        "http" | "https" | "file" | "about" | "data" | "blob" | "javascript" | "ws" | "wss" | "ftp"
+    )
+}
+
 // ---- State -----------------------------------------------------------------
 
 /// What the engine's threads hand to the main thread.
@@ -534,7 +542,10 @@ fn load_html(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn load_data(m: &mut dyn Machine) -> Result<()> {
-    let data = foundation::data::bytes_of(m.x(2));
+    let data = {
+        let o = m.x(2);
+        foundation::data::bytes(m, o)?
+    };
     let mime = string_value(m.x(3)).unwrap_or_else(|| "text/html".into());
     let encoding = string_value(m.x(4)).unwrap_or_else(|| "UTF-8".into());
     let base = url_arg(m.x(5));
@@ -1072,6 +1083,39 @@ pub(crate) fn setup() {
     );
     im(configuration, "init", configuration_init);
     im(configuration, "copyWithZone:", copy_with_zone);
+    // Custom URL scheme handlers, kept by scheme (lowercased, as WebKit
+    // compares schemes). Setting one for a scheme WebKit handles itself
+    // raises on iOS; here it is refused quietly.
+    props::objects(configuration, &["urlSchemeHandlers"]);
+    im(configuration, "setURLSchemeHandler:forURLScheme:", |m| {
+        let (obj, handler, scheme) = (m.x(0), m.x(2), m.x(3));
+        let scheme = string_value(scheme).unwrap_or_default().to_lowercase();
+        if handles_scheme(&scheme) {
+            return Ok(());
+        }
+        let mut dict = props::get(obj, "urlSchemeHandlers");
+        if dict == 0 {
+            let cls = objc::class_named("NSMutableDictionary").unwrap_or(0);
+            dict = objc::send(m, cls, "dictionary", &[])?;
+            props::set_object(m, obj, "urlSchemeHandlers", dict)?;
+        }
+        if handler == 0 {
+            objc::send(m, dict, "removeObjectForKey:", &[string(&scheme)])?;
+        } else {
+            objc::send(m, dict, "setObject:forKey:", &[handler, string(&scheme)])?;
+        }
+        Ok(())
+    });
+    im(configuration, "urlSchemeHandlerForURLScheme:", |m| {
+        let (obj, scheme) = (m.x(0), m.x(2));
+        let scheme = string_value(scheme).unwrap_or_default().to_lowercase();
+        let dict = props::get(obj, "urlSchemeHandlers");
+        if dict == 0 {
+            return ret(m, 0);
+        }
+        let h = objc::send(m, dict, "objectForKey:", &[string(&scheme)])?;
+        ret(m, h)
+    });
 
     let navigation = define_class("WKNavigation", Some(nsobject), true);
 
@@ -1101,6 +1145,10 @@ pub(crate) fn setup() {
         ],
     );
     getter_alias(web_view_class, "isInspectable", "inspectable");
+    objc::add_class_method(web_view_class, "handlesURLScheme:", |m| {
+        let scheme = string_value(m.x(2)).unwrap_or_default().to_lowercase();
+        ret_bool(m, handles_scheme(&scheme))
+    });
     for (sel, f) in [
         (
             "initWithFrame:configuration:",

@@ -662,7 +662,7 @@ fn http_request(m: &mut dyn Machine, task: Id) -> Result<http::Request> {
     let config = props::get(session, "configuration");
     let upload = props::get(task, "uploadBody");
     let body = if upload != 0 {
-        Some(super::data::bytes_of(upload))
+        Some(super::data::bytes(m, upload)?)
     } else {
         string_value(props::get(task, "uploadFile"))
             .map(|p| crate::host::files().read(p.as_ref()).unwrap_or_default())
@@ -853,7 +853,13 @@ pub(crate) fn setup(nsobject: Class) {
             ret(m, if v == 0 { string("GET") } else { v })
         }),
         ("valueForHTTPHeaderField:", value_for_header),
-        ("copyWithZone:", |m| request_copy(m, request_class())),
+        // A copy keeps the request's class, so copying a mutable request
+        // gives a mutable one, as on iOS (Foundation's URLRequest overlay
+        // relies on it).
+        ("copyWithZone:", |m| {
+            let cls = objc::isa(m.x(0));
+            request_copy(m, cls)
+        }),
         ("mutableCopyWithZone:", |m| {
             request_copy(m, mutable_request_class())
         }),

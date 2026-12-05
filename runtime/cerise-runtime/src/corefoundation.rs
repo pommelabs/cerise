@@ -385,7 +385,7 @@ fn string_functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_CFStringCreateFromExternalRepresentation", |m| {
             let (d, enc) = (m.x(1), m.x(2));
-            let bytes = nsdata::bytes_of(d);
+            let bytes = nsdata::bytes(m, d)?;
             ret(m, new_string_from(&bytes, enc))
         }),
         ("_CFStringCreateCopy", |m| {
@@ -542,7 +542,11 @@ fn data_functions() -> Vec<(&'static str, HostFn)> {
             ret(m, d)
         }),
         ("_CFDataGetLength", |m| {
-            let n = nsdata::bytes_of(m.x(0)).len() as u64;
+            let n = {
+                let o = m.x(0);
+                nsdata::bytes(m, o)?
+            }
+            .len() as u64;
             ret(m, n)
         }),
         ("_CFDataGetBytePtr", |m| {
@@ -555,7 +559,7 @@ fn data_functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_CFDataGetBytes", |m| {
             let (d, loc, len, out) = (m.x(0), m.x(1) as usize, m.x(2) as usize, m.x(3));
-            let bytes = nsdata::bytes_of(d);
+            let bytes = nsdata::bytes(m, d)?;
             let end = (loc + len).min(bytes.len());
             if loc < end {
                 // SAFETY: the app passes `len` writable bytes.
@@ -825,7 +829,7 @@ fn misc_functions() -> Vec<(&'static str, HostFn)> {
                 // SAFETY: a CFErrorRef to fill.
                 unsafe { mem::write(err, 0u64) };
             }
-            let bytes = nsdata::bytes_of(d);
+            let bytes = nsdata::bytes(m, d)?;
             match plist::Value::from_reader(std::io::Cursor::new(bytes)) {
                 Ok(v) => {
                     let o = crate::foundation::url::from_plist(m, &v)?;

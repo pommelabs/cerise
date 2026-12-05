@@ -82,6 +82,40 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         "_nearbyint" => round_ties_even, "_nearbyintf" => round_ties_even;
     };
     v.extend([
+        // lround and friends: halfway cases away from zero, as `long`.
+        (
+            "_lround",
+            (|m: &mut dyn Machine| {
+                let x = m.d(0);
+                m.set_x(0, x.round() as i64 as u64);
+                Ok(())
+            }) as HostFn,
+        ),
+        ("_llround", |m| {
+            let x = m.d(0);
+            m.set_x(0, x.round() as i64 as u64);
+            Ok(())
+        }),
+        ("_lroundf", |m| {
+            let x = f32_arg(m, 0);
+            m.set_x(0, x.round() as i64 as u64);
+            Ok(())
+        }),
+        ("_llroundf", |m| {
+            let x = f32_arg(m, 0);
+            m.set_x(0, x.round() as i64 as u64);
+            Ok(())
+        }),
+        ("_lrint", |m| {
+            let x = m.d(0);
+            m.set_x(0, x.round_ties_even() as i64 as u64);
+            Ok(())
+        }),
+        ("_lrintf", |m| {
+            let x = f32_arg(m, 0);
+            m.set_x(0, x.round_ties_even() as i64 as u64);
+            Ok(())
+        }),
         (
             "_fmod",
             (|m: &mut dyn Machine| {

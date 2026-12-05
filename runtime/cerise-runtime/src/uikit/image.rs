@@ -312,7 +312,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         // ImageIO: an image source holds the encoded bytes; its images are
         // UIImages, as cerise's CGImages are.
         ("_CGImageSourceCreateWithData", |m| {
-            let bytes = foundation::data::bytes_of(m.x(0));
+            let bytes = {
+                let o = m.x(0);
+                foundation::data::bytes(m, o)?
+            };
             ret(m, new_image_source(bytes))
         }),
         ("_CGImageSourceCreateWithURL", |m| {
