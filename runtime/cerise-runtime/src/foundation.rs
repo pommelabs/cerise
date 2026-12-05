@@ -51,6 +51,7 @@ pub mod urlcomponents;
 pub mod urlconnection;
 pub mod urlsession;
 pub mod value;
+pub mod xmlparser;
 
 const STRING_SIZE: usize = 32;
 const FLAGS_8BIT: u64 = 0x7c8;
@@ -718,6 +719,7 @@ pub(crate) fn setup() {
     filehandle::setup(nsobject);
     exception::setup(nsobject);
     json::setup(nsobject);
+    xmlparser::setup(nsobject);
     invocation::setup(nsobject);
     runloop::setup(nsobject);
     thread::setup(nsobject);
