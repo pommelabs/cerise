@@ -419,6 +419,14 @@ extension Foundation::IndexPath {
     set
   }
 }
+extension UIKit::UIColor : Swift::_ExpressibleByColorLiteral {
+  @nonobjc required convenience public init(_colorLiteralRed red: Swift::Float, green: Swift::Float, blue: Swift::Float, alpha: Swift::Float)
+}
+public typealias _ColorLiteralType = UIKit::UIColor
+extension UIKit::UIImage : Swift::_ExpressibleByImageLiteral {
+  required convenience public init(imageLiteralResourceName name: Swift::String)
+}
+public typealias _ImageLiteralType = UIKit::UIImage
 extension UIKit::UIMenu {
   @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String = "", image: UIKit::UIImage? = nil, identifier: UIKit::UIMenu.UIKit::Identifier? = nil, options: UIKit::UIMenu.UIKit::Options = [], children: [UIKit::UIMenuElement] = []) {
     self.init(__title: title, image: image, identifier: identifier, options: options, children: children)

@@ -181,8 +181,26 @@ extension WidgetConfiguration {
     _ModifiedWidgetConfiguration(base: self)
   }
 
+  public func configurationDisplayName(_ displayName: Text) -> some WidgetConfiguration {
+    _ModifiedWidgetConfiguration(base: self)
+  }
+
+  @_disfavoredOverload
+  public func configurationDisplayName<S: StringProtocol>(_ displayName: S) -> some WidgetConfiguration {
+    _ModifiedWidgetConfiguration(base: self)
+  }
+
   /// Sets the description shown for a widget when a user adds or edits it.
   public func description(_ description: LocalizedStringKey) -> some WidgetConfiguration {
+    _ModifiedWidgetConfiguration(base: self)
+  }
+
+  public func description(_ description: Text) -> some WidgetConfiguration {
+    _ModifiedWidgetConfiguration(base: self)
+  }
+
+  @_disfavoredOverload
+  public func description<S: StringProtocol>(_ description: S) -> some WidgetConfiguration {
     _ModifiedWidgetConfiguration(base: self)
   }
 

@@ -3378,6 +3378,7 @@ extension SwiftUI::Text : SwiftUICore::View {
   public init(uiImage: UIKit::UIImage)
   public init(systemName: Swift::String)
   public init(_ name: Swift::String, bundle: Foundation::Bundle? = nil)
+  public init(decorative name: Swift::String, bundle: Foundation::Bundle? = nil)
   @available(iOS 17.0, *)
   public init(_ resource: DeveloperToolsSupport::ImageResource)
   public enum Scale : Swift::Hashable, Swift::Sendable {
@@ -3471,6 +3472,8 @@ extension SwiftUICore::View {
   nonisolated public func padding(_ edges: SwiftUI::Edge.SwiftUI::Set = .all, _ length: CoreFoundation::CGFloat? = nil) -> some SwiftUICore::View
   
   nonisolated public func padding(_ length: CoreFoundation::CGFloat) -> some SwiftUICore::View
+  
+  nonisolated public func padding(_ insets: SwiftUI::EdgeInsets) -> some SwiftUICore::View
   
   nonisolated public func frame(width: CoreFoundation::CGFloat? = nil, height: CoreFoundation::CGFloat? = nil, alignment: SwiftUI::Alignment = .center) -> some SwiftUICore::View
   
@@ -4244,6 +4247,40 @@ extension SwiftUICore::View {
   
   @_Concurrency::MainActor @preconcurrency public func previewLayout(_ value: SwiftUI::PreviewLayout) -> some SwiftUICore::View
   
+  @available(iOS 14.0, *)
+  @_Concurrency::MainActor @preconcurrency public func previewContext<C>(_ value: C) -> some SwiftUICore::View where C : SwiftUI::PreviewContext
+  
+  @_Concurrency::MainActor @preconcurrency public func previewDevice(_ value: SwiftUI::PreviewDevice?) -> some SwiftUICore::View
+  
+}
+@available(iOS 14.0, *)
+public protocol PreviewContext {
+  subscript<Key>(key: Key.Type) -> Key.Value where Key : SwiftUI::PreviewContextKey { get }
+}
+@available(iOS 14.0, *)
+extension SwiftUI::PreviewContext {
+  public subscript<Key>(key: Key.Type) -> Key.Value where Key : SwiftUI::PreviewContextKey {
+    get
+  }
+}
+@available(iOS 14.0, *)
+public protocol PreviewContextKey {
+  associatedtype Value
+  static var defaultValue: Self.Value { get }
+}
+@available(iOS 13.0, *)
+public struct PreviewDevice : Swift::RawRepresentable, Swift::ExpressibleByStringLiteral, Swift::Sendable {
+  public let rawValue: Swift::String
+  public init(rawValue: Swift::String)
+  public init(stringLiteral: Swift::String)
+  @available(iOS 13.0, *)
+  public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+  @available(iOS 13.0, *)
+  public typealias RawValue = Swift::String
+  @available(iOS 13.0, *)
+  public typealias StringLiteralType = Swift::String
+  @available(iOS 13.0, *)
+  public typealias UnicodeScalarLiteralType = Swift::String
 }
 @available(iOS 13.0, *)
 public enum PreviewLayout : Swift::Sendable {

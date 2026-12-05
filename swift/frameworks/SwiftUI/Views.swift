@@ -619,6 +619,40 @@ extension View {
 
   /// The layout of this view's preview.
   public func previewLayout(_ value: PreviewLayout) -> some View { self }
+
+  /// The context, such as a widget's size, this view's preview shows it in.
+  @available(iOS 14.0, *)
+  public func previewContext<C: PreviewContext>(_ value: C) -> some View { self }
+
+  /// The device this view's preview shows it on.
+  public func previewDevice(_ value: PreviewDevice?) -> some View { self }
+}
+
+/// A context a preview shows a view in, such as WidgetKit's
+/// WidgetPreviewContext.
+@available(iOS 14.0, *)
+public protocol PreviewContext {
+  subscript<Key: PreviewContextKey>(key: Key.Type) -> Key.Value { get }
+}
+
+@available(iOS 14.0, *)
+extension PreviewContext {
+  public subscript<Key: PreviewContextKey>(key: Key.Type) -> Key.Value { Key.defaultValue }
+}
+
+/// A key for a value a preview context holds.
+@available(iOS 14.0, *)
+public protocol PreviewContextKey {
+  associatedtype Value
+  static var defaultValue: Value { get }
+}
+
+/// A device a preview shows a view on, by name.
+@available(iOS 13.0, *)
+public struct PreviewDevice: RawRepresentable, ExpressibleByStringLiteral, Sendable {
+  public let rawValue: String
+  public init(rawValue: String) { self.rawValue = rawValue }
+  public init(stringLiteral: String) { self.rawValue = stringLiteral }
 }
 
 /// The size of a preview.

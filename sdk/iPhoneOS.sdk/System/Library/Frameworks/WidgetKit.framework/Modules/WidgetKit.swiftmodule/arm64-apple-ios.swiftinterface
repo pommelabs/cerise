@@ -151,6 +151,35 @@ extension SwiftUI::Button where Label == SwiftUI::Text {
 extension SwiftUI::Toggle {
   @_Concurrency::MainActor @preconcurrency public init<I>(isOn: Swift::Bool, intent: I, @SwiftUICore::ViewBuilder label: () -> Label) where I : AppIntents::AppIntent
 }
+@available(iOS 16.0, *)
+public struct WidgetRenderingMode : Swift::Equatable, Swift::Hashable, Swift::CustomStringConvertible, Swift::Sendable {
+  public static let fullColor: WidgetKit::WidgetRenderingMode
+  public static let accented: WidgetKit::WidgetRenderingMode
+  public static let vibrant: WidgetKit::WidgetRenderingMode
+  public var description: Swift::String {
+    get
+  }
+  public static func == (a: WidgetKit::WidgetRenderingMode, b: WidgetKit::WidgetRenderingMode) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::EnvironmentValues {
+  public var widgetRenderingMode: WidgetKit::WidgetRenderingMode {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUICore::View {
+  nonisolated public func widgetAccentable(_ accentable: Swift::Bool = true) -> some SwiftUICore::View
+  
+}
+@available(iOS 14.0, *)
+public struct WidgetPreviewContext : SwiftUI::PreviewContext {
+  public init(family: WidgetKit::WidgetFamily)
+}
 @available(iOS 14.0, *)
 public protocol TimelineEntry {
   var date: Foundation::Date { get }
@@ -236,7 +265,15 @@ extension WidgetKit::AppIntentTimelineProvider {
 extension SwiftUI::WidgetConfiguration {
   @_Concurrency::MainActor @preconcurrency public func configurationDisplayName(_ displayName: SwiftUI::LocalizedStringKey) -> some SwiftUI::WidgetConfiguration
   
+  @_Concurrency::MainActor @preconcurrency public func configurationDisplayName(_ displayName: SwiftUI::Text) -> some SwiftUI::WidgetConfiguration
+  
+  @_disfavoredOverload @_Concurrency::MainActor @preconcurrency public func configurationDisplayName<S>(_ displayName: S) -> some SwiftUI::WidgetConfiguration where S : Swift::StringProtocol
+  
   @_Concurrency::MainActor @preconcurrency public func description(_ description: SwiftUI::LocalizedStringKey) -> some SwiftUI::WidgetConfiguration
+  
+  @_Concurrency::MainActor @preconcurrency public func description(_ description: SwiftUI::Text) -> some SwiftUI::WidgetConfiguration
+  
+  @_disfavoredOverload @_Concurrency::MainActor @preconcurrency public func description<S>(_ description: S) -> some SwiftUI::WidgetConfiguration where S : Swift::StringProtocol
   
   @_Concurrency::MainActor @preconcurrency public func supportedFamilies(_ families: [WidgetKit::WidgetFamily]) -> some SwiftUI::WidgetConfiguration
   

@@ -640,6 +640,11 @@ public struct Image: Equatable, Sendable {
 
   public init(_ name: String, bundle: Bundle? = nil) { self.init(source: .named(name, bundle)) }
 
+  /// An image from the asset catalog that accessibility ignores.
+  public init(decorative name: String, bundle: Bundle? = nil) {
+    self.init(source: .named(name, bundle))
+  }
+
   @available(iOS 17.0, *)
   public init(_ resource: ImageResource) { self.init(source: .named(resource._name, resource._bundle)) }
 
@@ -757,6 +762,11 @@ extension View {
 
   nonisolated public func padding(_ length: CGFloat) -> some View {
     modifier(_CerisePadding(edges: .all, length: length))
+  }
+
+  /// Pads each edge by its own amount.
+  nonisolated public func padding(_ insets: EdgeInsets) -> some View {
+    modifier(_CerisePadding(edges: .all, length: nil, edgeInsets: insets))
   }
 
   nonisolated public func frame(

@@ -275,3 +275,45 @@ extension Toggle {
               label: label)
   }
 }
+
+// MARK: - Rendering modes and previews
+
+/// How the system draws a widget: in full color, tinted with an accent,
+/// or in one vibrant color (on the Lock Screen).
+@available(iOS 16.0, *)
+public struct WidgetRenderingMode: Equatable, Hashable, CustomStringConvertible, Sendable {
+  internal let _id: Int
+  public static let fullColor = WidgetRenderingMode(_id: 0)
+  public static let accented = WidgetRenderingMode(_id: 1)
+  public static let vibrant = WidgetRenderingMode(_id: 2)
+
+  public var description: String {
+    switch _id {
+    case 1: return "accented"
+    case 2: return "vibrant"
+    default: return "fullColor"
+    }
+  }
+}
+
+@available(iOS 16.0, *)
+extension EnvironmentValues {
+  /// How the widget being shown is drawn. Apps on cerise have no widgets.
+  public var widgetRenderingMode: WidgetRenderingMode { .fullColor }
+}
+
+@available(iOS 16.0, *)
+extension View {
+  /// Puts the view in the accent group when a widget is drawn accented.
+  nonisolated public func widgetAccentable(_ accentable: Bool = true) -> some View { self }
+}
+
+/// The widget size a preview shows a view at.
+@available(iOS 14.0, *)
+public struct WidgetPreviewContext: PreviewContext {
+  internal let family: WidgetFamily
+
+  public init(family: WidgetFamily) {
+    self.family = family
+  }
+}
