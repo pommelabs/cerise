@@ -83,6 +83,7 @@ OVERLAY_LINKS = {
     "CoreGraphics": ["-framework", "CoreGraphics", "-lswiftCoreFoundation"],
     "Dispatch": ["-lobjc", "-lswiftObjectiveC"],
     "os": ["-lobjc", "-lswiftObjectiveC"],
+    "Observation": [],
     "Foundation": ["-lobjc", "-framework", "Foundation", "-lswiftObjectiveC",
                    "-lswiftCoreFoundation", "-lswiftDispatch", "-framework", "Combine"],
     "CoreMedia": ["-framework", "CoreMedia", "-lswiftCoreFoundation"],
@@ -142,10 +143,18 @@ RUNTIME_FRAMEWORKS = [
       "-framework", "DeveloperToolsSupport", "-framework", "Combine",
       "-framework", "QuartzCore", "-lswiftFoundation", "-lswiftUIKit", "-lswiftCoreGraphics",
       "-lswiftCoreFoundation", "-lswiftObjectiveC", "-lswiftDispatch", "-lswiftDarwin"]),
-    # After SwiftUI and AppIntents, which it extends and uses.
+    ("ActivityKit", ["ActivityKit"],
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
+    # After SwiftUI, AppIntents and ActivityKit, which it extends and uses.
     ("WidgetKit", ["WidgetKit"],
      ["-lobjc", "-framework", "Foundation", "-framework", "UIKit", "-framework", "SwiftUI",
-      "-framework", "AppIntents", "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftUIKit"]),
+      "-framework", "AppIntents", "-framework", "ActivityKit", "-framework", "Intents",
+      "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftUIKit", "-lswiftIntents"]),
+    ("TipKit", ["TipKit"],
+     ["-lobjc", "-framework", "Foundation", "-framework", "UIKit", "-framework", "SwiftUI",
+      "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftUIKit"]),
+    ("NaturalLanguage", ["NaturalLanguage"],
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
 ]
 
 run = sdk_build.run
@@ -328,6 +337,19 @@ class Build:
             files = sorted((ROOT / "swift/overlays" / module).glob("*.swift"))
             extra = ["-Xfrontend", "-disable-objc-attr-requires-foundation-module"] \
                 if module == "ObjectiveC" else []
+            c_objs = []
+            if module == "Observation":
+                # The Swift project's library (see build.py), with cerise's
+                # thread-local slot in C (swift/overlays/Observation/tls.c).
+                files = self.sdk_builder_observation_sources()
+                extra = ["-enable-experimental-feature", "Macros",
+                         "-enable-experimental-feature", "ExtensionMacros",
+                         "-Xfrontend", "-disable-implicit-string-processing-module-import",
+                         *sdk_build.availability_flags(self.swift_src)]
+                c_obj = b / "Observation-tls.o"
+                run([self.clang(), f"--target={TRIPLE}", "-isysroot", str(self.sdk), "-O2",
+                     "-c", "-o", str(c_obj), str(ROOT / "swift/overlays/Observation/tls.c")])
+                c_objs.append(str(c_obj))
             extra += sdk_build.OVERLAY_FLAGS.get(module, [])
             if module in sdk_build.FORCE_LOAD:
                 # Defines __swift_FORCE_LOAD_$_swift<Module>, which the SDK's
@@ -347,10 +369,25 @@ class Build:
                  *self.link_flags.split(), "-install_name", f"/usr/lib/swift/{name}",
                  "-L", str(self.sdk / "usr/lib/swift"),
                  "-F", str(self.out / "System/Library/Frameworks"),
-                 "-o", str(swift / name), str(obj),
+                 "-o", str(swift / name), str(obj), *c_objs,
                  "-lswiftCore", *OVERLAY_LINKS[module],
                  # `if #available` calls __isPlatformVersionAtLeast.
                  self.builtins])
+
+    def sdk_builder_observation_sources(self):
+        """Observation's sources as build.py prepares them."""
+        src = self.swift_src / "stdlib/public/Observation/Sources/Observation"
+        out = self.dir / "observation-src"
+        if out.exists():
+            shutil.rmtree(out)
+        out.mkdir(parents=True)
+        for f in sorted(src.glob("*.swift")):
+            text = f.read_text()
+            if f.name == "Locking.swift":
+                text = text.replace("canImport(Darwin.os.lock)", "canImport(os.lock)")
+                text = text.replace("import Darwin.os.lock", "import os.lock")
+            (out / f.name).write_text(text)
+        return sorted(out.glob("*.swift"))
 
     def frameworks(self):
         # Combine and Network are built with the overlays (EARLY_FRAMEWORKS).

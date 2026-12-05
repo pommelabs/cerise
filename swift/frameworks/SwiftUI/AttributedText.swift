@@ -11,7 +11,7 @@ import Foundation
 @available(iOS 15.0, *)
 extension Text {
   /// Text with the characters of an attributed string.
-  public init(_ attributedContent: AttributedString) {
+  nonisolated public init(_ attributedContent: AttributedString) {
     self.init(verbatim: attributedContent.characters)
   }
 }
@@ -83,7 +83,7 @@ public enum UserInterfaceSizeClass: Hashable, Sendable {
 @available(iOS 13.0, *)
 extension UserInterfaceSizeClass {
   @available(iOS 14.0, *)
-  public init?(_ uiUserInterfaceSizeClass: UIUserInterfaceSizeClass) {
+  nonisolated public init?(_ uiUserInterfaceSizeClass: UIUserInterfaceSizeClass) {
     switch uiUserInterfaceSizeClass {
     case .compact: self = .compact
     case .regular: self = .regular

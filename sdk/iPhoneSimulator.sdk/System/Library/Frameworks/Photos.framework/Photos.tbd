@@ -9,7 +9,8 @@ exports:
                        _PHImageResultIsDegradedKey, _PHImageResultIsInCloudKey,
                        _PHImageResultRequestIDKey, _PHLivePhotoInfoCancelledKey,
                        _PHLivePhotoInfoErrorKey, _PHLivePhotoInfoIsDegradedKey ]
-    objc-classes:    [ PHAsset, PHAssetChangeRequest, PHAssetResource, PHAssetResourceManager,
+    objc-classes:    [ PHAsset, PHAssetChangeRequest, PHAssetCreationRequest, PHAssetResource,
+                       PHAssetResourceCreationOptions, PHAssetResourceManager,
                        PHAssetResourceRequestOptions, PHCachingImageManager, PHChangeRequest,
                        PHFetchOptions, PHFetchResult, PHImageManager, PHImageRequestOptions,
                        PHLivePhoto, PHObject, PHObjectPlaceholder, PHPhotoLibrary,

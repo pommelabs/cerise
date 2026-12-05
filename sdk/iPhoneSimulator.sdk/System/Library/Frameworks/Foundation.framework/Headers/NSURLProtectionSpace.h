@@ -1,5 +1,6 @@
 /* cerise: NSURLProtectionSpace. */
 #import <Foundation/NSObject.h>
+#import <Security/SecBase.h>
 @class NSString, NSArray<ObjectType>, NSData;
 NS_ASSUME_NONNULL_BEGIN
 FOUNDATION_EXPORT NSString * const NSURLProtectionSpaceHTTP;
@@ -23,6 +24,6 @@ FOUNDATION_EXPORT NSString * const NSURLAuthenticationMethodNegotiate;
 @property (nullable, readonly, copy) NSString *protocol;
 @property (readonly, copy) NSString *authenticationMethod;
 @property (nullable, readonly, copy) NSArray<NSData *> *distinguishedNames;
-@property (nullable, readonly) void *serverTrust;
+@property (nullable, readonly) SecTrustRef serverTrust;
 @end
 NS_ASSUME_NONNULL_END

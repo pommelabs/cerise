@@ -44,6 +44,7 @@ PHOTOSUI_EXTERN API_AVAILABLE(ios(14.0))
 @end
 @class PHPickerViewController;
 API_AVAILABLE(ios(14.0))
+NS_SWIFT_UI_ACTOR
 @protocol PHPickerViewControllerDelegate <NSObject>
 - (void)picker:(PHPickerViewController *)picker didFinishPicking:(NSArray<PHPickerResult *> *)results;
 @end

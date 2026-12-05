@@ -7,9 +7,11 @@ exports:
   - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
     symbols:         [  ]
     objc-classes:    [ INAddMediaIntent, INAddMediaIntentResponse,
-                       INAddMediaMediaItemResolutionResult, INExtension, INImage, INIntent,
-                       INIntentResolutionResult, INIntentResponse, INMediaDestination,
-                       INMediaItem, INMediaItemResolutionResult, INMediaSearch, INPlayMediaIntent,
-                       INPlayMediaIntentResponse, INPlayMediaMediaItemResolutionResult,
-                       INSearchForMediaIntent, INSearchForMediaIntentResponse ]
+                       INAddMediaMediaItemResolutionResult, INEnumResolutionResult, INExtension,
+                       INImage, INIntent, INIntentResolutionResult, INIntentResponse,
+                       INMediaDestination, INMediaItem, INMediaItemResolutionResult,
+                       INMediaSearch, INObject, INPlayMediaIntent, INPlayMediaIntentResponse,
+                       INPlayMediaMediaItemResolutionResult, INSearchForMediaIntent,
+                       INSearchForMediaIntentResponse, INShortcut, INVoiceShortcut,
+                       INVoiceShortcutCenter ]
 ...

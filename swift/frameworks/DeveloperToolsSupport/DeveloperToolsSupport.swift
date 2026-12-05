@@ -66,6 +66,25 @@ public struct PreviewTrait<T> {
   internal init() {}
 }
 
+/// The traits a view preview can have: its layout and its orientation.
+@available(iOS 17.0, *)
+extension PreviewTrait where T == Preview.ViewTraits {
+  /// The preview fills the device the canvas shows.
+  public static var defaultLayout: PreviewTrait<T> { PreviewTrait() }
+  /// The preview is as large as the view wants to be.
+  public static var sizeThatFitsLayout: PreviewTrait<T> { PreviewTrait() }
+  /// The preview is the given size.
+  public static func fixedLayout(width: CGFloat, height: CGFloat) -> PreviewTrait<T> { PreviewTrait() }
+  /// The device is upright.
+  public static var portrait: PreviewTrait<T> { PreviewTrait() }
+  /// The device is upside down.
+  public static var portraitUpsideDown: PreviewTrait<T> { PreviewTrait() }
+  /// The device is on its side, turned left.
+  public static var landscapeLeft: PreviewTrait<T> { PreviewTrait() }
+  /// The device is on its side, turned right.
+  public static var landscapeRight: PreviewTrait<T> { PreviewTrait() }
+}
+
 /// A type the `#Preview` macro generates: where a preview is in the source
 /// and how to make it. Xcode finds previews through these.
 @available(iOS 17.0, *)

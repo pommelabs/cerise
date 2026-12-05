@@ -79,6 +79,10 @@ def prepare(src, out):
             name = f"{mod}_{rel}".replace("/", "_").replace(" ", "_")
             (swift / name).write_text(t)
             files.append(swift / name)
+    # CryptoKit API swift-crypto doesn't have (it is Apple-only), written
+    # for cerise.
+    for f in sorted((pathlib.Path(__file__).parent / "frameworks/CryptoKit").glob("*.swift")):
+        files.append(f)
     inc = src / "Sources/CCryptoBoringSSL/include"
     (out / "module.modulemap").write_text(
         "module CCryptoBoringSSL {\n"

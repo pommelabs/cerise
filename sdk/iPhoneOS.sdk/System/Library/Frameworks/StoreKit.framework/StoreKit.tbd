@@ -5,10 +5,13 @@ install-name:    '/System/Library/Frameworks/StoreKit.framework/StoreKit'
 current-version: 27.2
 exports:
   - targets:         [ arm64-ios ]
-    symbols:         [ _SKErrorDomain, _SKReceiptPropertyIsExpired, _SKReceiptPropertyIsRevoked,
+    symbols:         [ _SKAdNetworkCoarseConversionValueHigh,
+                       _SKAdNetworkCoarseConversionValueLow,
+                       _SKAdNetworkCoarseConversionValueMedium, _SKErrorDomain,
+                       _SKReceiptPropertyIsExpired, _SKReceiptPropertyIsRevoked,
                        _SKReceiptPropertyIsVolumePurchase ]
-    objc-classes:    [ SKMutablePayment, SKPayment, SKPaymentQueue, SKPaymentTransaction,
-                       SKProduct, SKProductDiscount, SKProductSubscriptionPeriod,
-                       SKProductsRequest, SKProductsResponse, SKReceiptRefreshRequest, SKRequest,
-                       SKStoreReviewController, SKStorefront ]
+    objc-classes:    [ SKAdNetwork, SKMutablePayment, SKPayment, SKPaymentQueue,
+                       SKPaymentTransaction, SKProduct, SKProductDiscount,
+                       SKProductSubscriptionPeriod, SKProductsRequest, SKProductsResponse,
+                       SKReceiptRefreshRequest, SKRequest, SKStoreReviewController, SKStorefront ]
 ...

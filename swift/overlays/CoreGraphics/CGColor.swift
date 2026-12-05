@@ -14,3 +14,6 @@ extension CGColor {
     return Array(UnsafeBufferPointer(start: p, count: numberOfComponents))
   }
 }
+
+// Colors are immutable, as in Apple's overlay.
+extension CGColor: @unchecked Sendable {}

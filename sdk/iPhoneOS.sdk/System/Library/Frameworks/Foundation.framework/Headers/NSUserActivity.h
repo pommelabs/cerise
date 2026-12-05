@@ -3,7 +3,7 @@
 @class NSArray<ObjectType>, NSDate, NSDictionary<KeyType, ObjectType>, NSError, NSInputStream, NSOutputStream, NSSet<ObjectType>, NSString, NSURL;
 @protocol NSUserActivityDelegate;
 NS_ASSUME_NONNULL_BEGIN
-typedef NSString *NSUserActivityPersistentIdentifier;
+typedef NSString *NSUserActivityPersistentIdentifier NS_SWIFT_BRIDGED_TYPEDEF;
 @interface NSUserActivity : NSObject
 - (instancetype)initWithActivityType:(NSString *)activityType NS_DESIGNATED_INITIALIZER;
 - (instancetype)init;

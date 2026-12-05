@@ -56,7 +56,7 @@ typedef NSDictionary<NSAttributedStringKey, id> * _Nonnull (^UIConfigurationText
 NS_SWIFT_UI_ACTOR
 @protocol UIContentConfiguration <NSObject, NSCopying>
 - (__kindof UIView<UIContentView> *)makeContentView;
-- (instancetype)updatedConfigurationForState:(id<UIConfigurationState>)state;
+- (instancetype)updatedConfigurationForState:(id<UIConfigurationState>)state NS_SWIFT_NAME(updated(for:));
 @end
 NS_SWIFT_UI_ACTOR
 @protocol UIContentView <NSObject>

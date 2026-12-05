@@ -9,12 +9,17 @@ exports:
                        _ASAuthorizationErrorDomain, _ASAuthorizationOperationImplicit,
                        _ASAuthorizationOperationLogin, _ASAuthorizationOperationLogout,
                        _ASAuthorizationOperationRefresh, _ASAuthorizationScopeEmail,
-                       _ASAuthorizationScopeFullName, _ASWebAuthenticationSessionErrorDomain ]
+                       _ASAuthorizationScopeFullName, _ASCredentialIdentityStoreErrorDomain,
+                       _ASExtensionErrorDomain, _ASExtensionLocalizedFailureReasonErrorKey,
+                       _ASWebAuthenticationSessionErrorDomain ]
     objc-classes:    [ ASAuthorization, ASAuthorizationAppleIDButton,
                        ASAuthorizationAppleIDCredential, ASAuthorizationAppleIDProvider,
                        ASAuthorizationAppleIDRequest, ASAuthorizationController,
                        ASAuthorizationOpenIDRequest, ASAuthorizationPasswordProvider,
                        ASAuthorizationPasswordRequest, ASAuthorizationRequest,
-                       ASPasswordCredential, ASWebAuthenticationSession,
+                       ASCredentialIdentityStore, ASCredentialIdentityStoreState,
+                       ASCredentialProviderExtensionContext, ASCredentialProviderViewController,
+                       ASCredentialServiceIdentifier, ASPasswordCredential,
+                       ASPasswordCredentialIdentity, ASWebAuthenticationSession,
                        ASWebAuthenticationSessionCallback ]
 ...

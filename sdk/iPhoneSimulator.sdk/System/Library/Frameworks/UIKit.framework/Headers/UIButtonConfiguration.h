@@ -62,7 +62,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(15.0))
 + (instancetype)clearGlassButtonConfiguration API_AVAILABLE(ios(26.0));
 + (instancetype)prominentGlassButtonConfiguration API_AVAILABLE(ios(26.0));
 + (instancetype)prominentClearGlassButtonConfiguration API_AVAILABLE(ios(26.0));
-- (instancetype)updatedConfigurationForButton:(UIButton *)button;
+- (instancetype)updatedConfigurationForButton:(UIButton *)button NS_SWIFT_NAME(updated(for:));
 @property (nonatomic, copy) UIBackgroundConfiguration *background;
 @property (nonatomic) UIButtonConfigurationCornerStyle cornerStyle;
 @property (nonatomic) UIButtonConfigurationSize buttonSize;
@@ -78,11 +78,11 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(15.0))
 @property (nonatomic, copy, nullable) NSString *title;
 @property (nonatomic, copy, nullable) NSAttributedString *attributedTitle;
 @property (nonatomic, copy, nullable) UIConfigurationTextAttributesTransformer titleTextAttributesTransformer;
-@property (nonatomic) NSLineBreakMode titleLineBreakMode API_AVAILABLE(ios(16.0));
+@property (nonatomic) NSLineBreakMode titleLineBreakMode API_AVAILABLE(ios(15.0));
 @property (nonatomic, copy, nullable) NSString *subtitle;
 @property (nonatomic, copy, nullable) NSAttributedString *attributedSubtitle;
 @property (nonatomic, copy, nullable) UIConfigurationTextAttributesTransformer subtitleTextAttributesTransformer;
-@property (nonatomic) NSLineBreakMode subtitleLineBreakMode API_AVAILABLE(ios(16.0));
+@property (nonatomic) NSLineBreakMode subtitleLineBreakMode API_AVAILABLE(ios(15.0));
 @property (nonatomic) UIButtonConfigurationIndicator indicator API_AVAILABLE(ios(16.0));
 @property (nonatomic, copy, nullable) UIConfigurationColorTransformer indicatorColorTransformer API_AVAILABLE(ios(16.0));
 @property (nonatomic) NSDirectionalEdgeInsets contentInsets;

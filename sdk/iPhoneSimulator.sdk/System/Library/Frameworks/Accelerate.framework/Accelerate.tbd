@@ -21,8 +21,9 @@ exports:
                        _vImageCreateCGImageFromBuffer,
                        _vImageCreateMonochromeColorSpaceWithWhitePointAndTransferFunction,
                        _vImageCreateRGBColorSpaceWithPrimariesAndTransferFunction,
+                       _vImageMatrixMultiply_ARGB8888,
                        _vImageOverwriteChannelsWithScalar_Planar16U,
                        _vImageOverwriteChannels_ARGB8888, _vImageScale_ARGB16U,
                        _vImageScale_ARGB8888, _vImageScale_ARGBFFFF, _vImageScale_Planar16U,
-                       _vImageScale_Planar8, _vImageScale_PlanarF ]
+                       _vImageScale_Planar8, _vImageScale_PlanarF, _vImageTentConvolve_ARGB8888 ]
 ...

@@ -4,6 +4,7 @@
 @class NSString, NSDictionary;
 NS_ASSUME_NONNULL_BEGIN
 
+NS_SWIFT_SENDABLE
 @interface NSValue : NSObject <NSCopying, NSSecureCoding>
 - (void)getValue:(void *)value size:(NSUInteger)size;
 @property (readonly) const char *objCType NS_RETURNS_INNER_POINTER;
@@ -30,6 +31,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (readonly) NSRange rangeValue;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSNumber : NSValue
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 - (NSNumber *)initWithChar:(char)value NS_DESIGNATED_INITIALIZER;

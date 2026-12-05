@@ -22,7 +22,7 @@ public enum Axis: Int8, CaseIterable, Hashable, Sendable {
   public struct Set: OptionSet, Hashable, Sendable {
     public typealias Element = Axis.Set
     public let rawValue: Int8
-    public init(rawValue: Int8) { self.rawValue = rawValue }
+    nonisolated public init(rawValue: Int8) { self.rawValue = rawValue }
     public static let horizontal = Axis.Set(rawValue: 1 << 0)
     public static let vertical = Axis.Set(rawValue: 1 << 1)
   }
@@ -49,7 +49,7 @@ public enum VerticalEdge: Int8, Hashable, CaseIterable, Sendable {
   public struct Set: OptionSet, Sendable {
     public typealias Element = VerticalEdge.Set
     public let rawValue: Int8
-    public init(rawValue: Int8) { self.rawValue = rawValue }
+    nonisolated public init(rawValue: Int8) { self.rawValue = rawValue }
     public static let top = VerticalEdge.Set(rawValue: 1 << 0)
     public static let bottom = VerticalEdge.Set(rawValue: 1 << 1)
     public static let all: VerticalEdge.Set = [.top, .bottom]
@@ -68,7 +68,7 @@ public enum HorizontalEdge: Int8, Hashable, CaseIterable, Sendable {
   public struct Set: OptionSet, Sendable {
     public typealias Element = HorizontalEdge.Set
     public let rawValue: Int8
-    public init(rawValue: Int8) { self.rawValue = rawValue }
+    nonisolated public init(rawValue: Int8) { self.rawValue = rawValue }
     public static let leading = HorizontalEdge.Set(rawValue: 1 << 0)
     public static let trailing = HorizontalEdge.Set(rawValue: 1 << 1)
     public static let all: HorizontalEdge.Set = [.leading, .trailing]
@@ -83,7 +83,7 @@ public enum HorizontalEdge: Int8, Hashable, CaseIterable, Sendable {
 @frozen
 public struct Spacer: View {
   public var minLength: CGFloat?
-  @inlinable public init(minLength: CGFloat? = nil) { self.minLength = minLength }
+  @inlinable nonisolated public init(minLength: CGFloat? = nil) { self.minLength = minLength }
   public typealias Body = Never
   public var body: Never { _unimplemented() }
 }
@@ -92,7 +92,7 @@ public struct Spacer: View {
 /// of its stack.
 @available(iOS 13.0, *)
 public struct Divider: View {
-  public init() {}
+  nonisolated public init() {}
   public typealias Body = Never
   public var body: Never { _unimplemented() }
 }
@@ -106,7 +106,7 @@ public struct ScrollView<Content: View>: View {
   public var axes: Axis.Set
   public var showsIndicators: Bool
 
-  public init(_ axes: Axis.Set = .vertical, showsIndicators: Bool = true, @ViewBuilder content: () -> Content) {
+  nonisolated public init(_ axes: Axis.Set = .vertical, showsIndicators: Bool = true, @ViewBuilder content: () -> Content) {
     self.axes = axes
     self.showsIndicators = showsIndicators
     self.content = content()
@@ -128,7 +128,7 @@ public struct ScrollViewProxy {
 @available(iOS 14.0, *)
 public struct ScrollViewReader<Content: View>: View {
   public var content: (ScrollViewProxy) -> Content
-  public init(@ViewBuilder content: @escaping (ScrollViewProxy) -> Content) { self.content = content }
+  nonisolated public init(@ViewBuilder content: @escaping (ScrollViewProxy) -> Content) { self.content = content }
   public typealias Body = Never
   public var body: Never { _unimplemented() }
 }
@@ -146,15 +146,15 @@ public struct List<SelectionValue: Hashable, Content: View>: View {
 
 @available(iOS 13.0, *)
 extension List where SelectionValue == Never {
-  public init(@ViewBuilder content: () -> Content) { self.content = content() }
+  nonisolated public init(@ViewBuilder content: () -> Content) { self.content = content() }
 
-  public init<Data: RandomAccessCollection, RowContent: View>(
+  nonisolated public init<Data: RandomAccessCollection, RowContent: View>(
     _ data: Data, @ViewBuilder rowContent: @escaping (Data.Element) -> RowContent
   ) where Content == ForEach<Data, Data.Element.ID, RowContent>, Data.Element: Identifiable {
     self.content = ForEach(data, content: rowContent)
   }
 
-  public init<Data: RandomAccessCollection, ID: Hashable, RowContent: View>(
+  nonisolated public init<Data: RandomAccessCollection, ID: Hashable, RowContent: View>(
     _ data: Data, id: KeyPath<Data.Element, ID>, @ViewBuilder rowContent: @escaping (Data.Element) -> RowContent
   ) where Content == ForEach<Data, ID, RowContent> {
     self.content = ForEach(data, id: id, content: rowContent)
@@ -163,11 +163,11 @@ extension List where SelectionValue == Never {
 
 @available(iOS 13.0, *)
 extension List {
-  public init(selection: Binding<SelectionValue?>?, @ViewBuilder content: () -> Content) {
+  nonisolated public init(selection: Binding<SelectionValue?>?, @ViewBuilder content: () -> Content) {
     self.content = content()
   }
 
-  public init(selection: Binding<Set<SelectionValue>>?, @ViewBuilder content: () -> Content) {
+  nonisolated public init(selection: Binding<Set<SelectionValue>>?, @ViewBuilder content: () -> Content) {
     self.content = content()
   }
 }
@@ -176,7 +176,7 @@ extension List {
 @available(iOS 13.0, *)
 public struct Form<Content: View>: View {
   internal var content: Content
-  public init(@ViewBuilder content: () -> Content) { self.content = content() }
+  nonisolated public init(@ViewBuilder content: () -> Content) { self.content = content() }
   public typealias Body = Never
   public var body: Never { _unimplemented() }
 }
@@ -195,14 +195,14 @@ extension Section: View where Parent: View, Content: View, Footer: View {
   public typealias Body = Never
   public var body: Never { _unimplemented() }
 
-  public init(@ViewBuilder content: () -> Content, @ViewBuilder header: () -> Parent,
+  nonisolated public init(@ViewBuilder content: () -> Content, @ViewBuilder header: () -> Parent,
               @ViewBuilder footer: () -> Footer) {
     self.header = header()
     self.content = content()
     self.footer = footer()
   }
 
-  public init(header: Parent, footer: Footer, @ViewBuilder content: () -> Content) {
+  nonisolated public init(header: Parent, footer: Footer, @ViewBuilder content: () -> Content) {
     self.header = header
     self.content = content()
     self.footer = footer
@@ -211,7 +211,7 @@ extension Section: View where Parent: View, Content: View, Footer: View {
 
 @available(iOS 13.0, *)
 extension Section where Parent == EmptyView, Content: View, Footer == EmptyView {
-  public init(@ViewBuilder content: () -> Content) {
+  nonisolated public init(@ViewBuilder content: () -> Content) {
     self.header = EmptyView()
     self.content = content()
     self.footer = EmptyView()
@@ -220,13 +220,13 @@ extension Section where Parent == EmptyView, Content: View, Footer == EmptyView 
 
 @available(iOS 13.0, *)
 extension Section where Parent: View, Content: View, Footer == EmptyView {
-  public init(@ViewBuilder content: () -> Content, @ViewBuilder header: () -> Parent) {
+  nonisolated public init(@ViewBuilder content: () -> Content, @ViewBuilder header: () -> Parent) {
     self.header = header()
     self.content = content()
     self.footer = EmptyView()
   }
 
-  public init(header: Parent, @ViewBuilder content: () -> Content) {
+  nonisolated public init(header: Parent, @ViewBuilder content: () -> Content) {
     self.header = header
     self.content = content()
     self.footer = EmptyView()
@@ -235,13 +235,13 @@ extension Section where Parent: View, Content: View, Footer == EmptyView {
 
 @available(iOS 13.0, *)
 extension Section where Parent == EmptyView, Content: View, Footer: View {
-  public init(@ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
+  nonisolated public init(@ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
     self.header = EmptyView()
     self.content = content()
     self.footer = footer()
   }
 
-  public init(footer: Footer, @ViewBuilder content: () -> Content) {
+  nonisolated public init(footer: Footer, @ViewBuilder content: () -> Content) {
     self.header = EmptyView()
     self.content = content()
     self.footer = footer
@@ -250,14 +250,14 @@ extension Section where Parent == EmptyView, Content: View, Footer: View {
 
 @available(iOS 13.0, *)
 extension Section where Parent == Text, Content: View, Footer == EmptyView {
-  public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
     self.header = Text(titleKey)
     self.content = content()
     self.footer = EmptyView()
   }
 
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ title: S, @ViewBuilder content: () -> Content) {
+  nonisolated public init<S: StringProtocol>(_ title: S, @ViewBuilder content: () -> Content) {
     self.header = Text(title)
     self.content = content()
     self.footer = EmptyView()
@@ -270,7 +270,7 @@ extension Section where Parent == Text, Content: View, Footer == EmptyView {
 @available(iOS 13.0, *)
 public struct NavigationView<Content: View>: View {
   internal var content: Content
-  public init(@ViewBuilder content: () -> Content) { self.content = content() }
+  nonisolated public init(@ViewBuilder content: () -> Content) { self.content = content() }
   public typealias Body = Never
   public var body: Never { _unimplemented() }
 }
@@ -280,8 +280,8 @@ public struct NavigationView<Content: View>: View {
 @available(iOS 16.0, *)
 public struct NavigationPath: Equatable {
   internal var _elements: [AnyHashable] = []
-  public init() {}
-  public init<S: Sequence>(_ elements: S) where S.Element: Hashable { _elements = elements.map(AnyHashable.init) }
+  nonisolated public init() {}
+  nonisolated public init<S: Sequence>(_ elements: S) where S.Element: Hashable { _elements = elements.map(AnyHashable.init) }
   public var count: Int { _elements.count }
   public var isEmpty: Bool { _elements.isEmpty }
   public mutating func append<V: Hashable>(_ value: V) { _elements.append(AnyHashable(value)) }
@@ -294,11 +294,11 @@ public struct NavigationPath: Equatable {
 public struct NavigationStack<Data, Root: View>: View {
   internal var root: Root
 
-  public init(@ViewBuilder root: () -> Root) where Data == NavigationPath { self.root = root() }
-  public init(path: Binding<NavigationPath>, @ViewBuilder root: () -> Root) where Data == NavigationPath {
+  nonisolated public init(@ViewBuilder root: () -> Root) where Data == NavigationPath { self.root = root() }
+  nonisolated public init(path: Binding<NavigationPath>, @ViewBuilder root: () -> Root) where Data == NavigationPath {
     self.root = root()
   }
-  public init(path: Binding<Data>, @ViewBuilder root: () -> Root)
+  nonisolated public init(path: Binding<Data>, @ViewBuilder root: () -> Root)
   where Data: MutableCollection, Data: RandomAccessCollection, Data: RangeReplaceableCollection,
         Data.Element: Hashable {
     self.root = root()
@@ -314,22 +314,22 @@ public struct NavigationLink<Label: View, Destination: View>: View {
   internal var label: Label
   internal var destination: Destination?
 
-  public init(@ViewBuilder destination: () -> Destination, @ViewBuilder label: () -> Label) {
+  nonisolated public init(@ViewBuilder destination: () -> Destination, @ViewBuilder label: () -> Label) {
     self.label = label()
     self.destination = destination()
   }
 
-  public init(destination: Destination, @ViewBuilder label: () -> Label) {
+  nonisolated public init(destination: Destination, @ViewBuilder label: () -> Label) {
     self.label = label()
     self.destination = destination
   }
 
-  public init(destination: Destination, isActive: Binding<Bool>, @ViewBuilder label: () -> Label) {
+  nonisolated public init(destination: Destination, isActive: Binding<Bool>, @ViewBuilder label: () -> Label) {
     self.label = label()
     self.destination = destination
   }
 
-  public init(isActive: Binding<Bool>, @ViewBuilder destination: () -> Destination,
+  nonisolated public init(isActive: Binding<Bool>, @ViewBuilder destination: () -> Destination,
               @ViewBuilder label: () -> Label) {
     self.label = label()
     self.destination = destination()
@@ -341,18 +341,18 @@ public struct NavigationLink<Label: View, Destination: View>: View {
 
 @available(iOS 13.0, *)
 extension NavigationLink where Label == Text {
-  public init(_ titleKey: LocalizedStringKey, @ViewBuilder destination: () -> Destination) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, @ViewBuilder destination: () -> Destination) {
     self.label = Text(titleKey)
     self.destination = destination()
   }
 
-  public init(_ titleKey: LocalizedStringKey, destination: Destination) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, destination: Destination) {
     self.label = Text(titleKey)
     self.destination = destination
   }
 
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ title: S, @ViewBuilder destination: () -> Destination) {
+  nonisolated public init<S: StringProtocol>(_ title: S, @ViewBuilder destination: () -> Destination) {
     self.label = Text(title)
     self.destination = destination()
   }
@@ -360,7 +360,7 @@ extension NavigationLink where Label == Text {
 
 @available(iOS 16.0, *)
 extension NavigationLink where Destination == Never {
-  public init<P: Hashable>(value: P?, @ViewBuilder label: () -> Label) {
+  nonisolated public init<P: Hashable>(value: P?, @ViewBuilder label: () -> Label) {
     self.label = label()
     self.destination = nil
   }
@@ -372,7 +372,7 @@ extension NavigationLink where Destination == Never {
 public struct TabView<SelectionValue: Hashable, Content: View>: View {
   internal var content: Content
 
-  public init(selection: Binding<SelectionValue>?, @ViewBuilder content: () -> Content) {
+  nonisolated public init(selection: Binding<SelectionValue>?, @ViewBuilder content: () -> Content) {
     self.content = content()
   }
 
@@ -382,7 +382,7 @@ public struct TabView<SelectionValue: Hashable, Content: View>: View {
 
 @available(iOS 13.0, *)
 extension TabView where SelectionValue == Int {
-  public init(@ViewBuilder content: () -> Content) { self.content = content() }
+  nonisolated public init(@ViewBuilder content: () -> Content) { self.content = content() }
 }
 
 // MARK: - Lazy stacks and grids
@@ -391,7 +391,7 @@ extension TabView where SelectionValue == Int {
 @available(iOS 14.0, *)
 public struct PinnedScrollableViews: OptionSet, Sendable {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) { self.rawValue = rawValue }
+  nonisolated public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let sectionHeaders = PinnedScrollableViews(rawValue: 1 << 0)
   public static let sectionFooters = PinnedScrollableViews(rawValue: 1 << 1)
 }
@@ -404,7 +404,7 @@ public struct LazyVStack<Content: View>: View {
   internal var spacing: CGFloat?
   internal var content: Content
 
-  public init(alignment: HorizontalAlignment = .center, spacing: CGFloat? = nil,
+  nonisolated public init(alignment: HorizontalAlignment = .center, spacing: CGFloat? = nil,
               pinnedViews: PinnedScrollableViews = .init(), @ViewBuilder content: () -> Content) {
     self.alignment = alignment
     self.spacing = spacing
@@ -423,7 +423,7 @@ public struct LazyHStack<Content: View>: View {
   internal var spacing: CGFloat?
   internal var content: Content
 
-  public init(alignment: VerticalAlignment = .center, spacing: CGFloat? = nil,
+  nonisolated public init(alignment: VerticalAlignment = .center, spacing: CGFloat? = nil,
               pinnedViews: PinnedScrollableViews = .init(), @ViewBuilder content: () -> Content) {
     self.alignment = alignment
     self.spacing = spacing
@@ -448,7 +448,7 @@ public struct GridItem: Sendable {
   public var spacing: CGFloat?
   public var alignment: Alignment?
 
-  public init(_ size: GridItem.Size = .flexible(), spacing: CGFloat? = nil, alignment: Alignment? = nil) {
+  nonisolated public init(_ size: GridItem.Size = .flexible(), spacing: CGFloat? = nil, alignment: Alignment? = nil) {
     self.size = size
     self.spacing = spacing
     self.alignment = alignment
@@ -463,7 +463,7 @@ public struct LazyVGrid<Content: View>: View {
   internal var spacing: CGFloat?
   internal var content: Content
 
-  public init(columns: [GridItem], alignment: HorizontalAlignment = .center, spacing: CGFloat? = nil,
+  nonisolated public init(columns: [GridItem], alignment: HorizontalAlignment = .center, spacing: CGFloat? = nil,
               pinnedViews: PinnedScrollableViews = .init(), @ViewBuilder content: () -> Content) {
     self.columns = columns
     self.spacing = spacing
@@ -482,7 +482,7 @@ public struct LazyHGrid<Content: View>: View {
   internal var spacing: CGFloat?
   internal var content: Content
 
-  public init(rows: [GridItem], alignment: VerticalAlignment = .center, spacing: CGFloat? = nil,
+  nonisolated public init(rows: [GridItem], alignment: VerticalAlignment = .center, spacing: CGFloat? = nil,
               pinnedViews: PinnedScrollableViews = .init(), @ViewBuilder content: () -> Content) {
     self.rows = rows
     self.spacing = spacing
@@ -502,7 +502,7 @@ public struct LazyHGrid<Content: View>: View {
 public struct GeometryReader<Content: View>: View {
   public var content: (GeometryProxy) -> Content
 
-  @inlinable public init(@ViewBuilder content: @escaping (GeometryProxy) -> Content) {
+  @inlinable nonisolated public init(@ViewBuilder content: @escaping (GeometryProxy) -> Content) {
     self.content = content
   }
 
@@ -536,14 +536,14 @@ public protocol CoordinateSpaceProtocol {
 /// The global coordinate space.
 @available(iOS 17.0, *)
 public struct GlobalCoordinateSpace: CoordinateSpaceProtocol {
-  public init() {}
+  nonisolated public init() {}
   public var coordinateSpace: CoordinateSpace { .global }
 }
 
 /// The local coordinate space.
 @available(iOS 17.0, *)
 public struct LocalCoordinateSpace: CoordinateSpaceProtocol {
-  public init() {}
+  nonisolated public init() {}
   public var coordinateSpace: CoordinateSpace { .local }
 }
 
@@ -585,7 +585,7 @@ public enum _TimelineScheduleMode: Hashable, Sendable {
 public struct PeriodicTimelineSchedule: TimelineSchedule, Sendable {
   internal var start: Date
   internal var interval: TimeInterval
-  public init(from startDate: Date, by interval: TimeInterval) {
+  nonisolated public init(from startDate: Date, by interval: TimeInterval) {
     self.start = startDate
     self.interval = interval
   }
@@ -595,14 +595,14 @@ public struct PeriodicTimelineSchedule: TimelineSchedule, Sendable {
 /// A schedule that updates every minute.
 @available(iOS 15.0, *)
 public struct EveryMinuteTimelineSchedule: TimelineSchedule, Sendable {
-  public init() {}
+  nonisolated public init() {}
   public func entries(from startDate: Date, mode: Mode) -> [Date] { [startDate] }
 }
 
 /// A schedule for animations.
 @available(iOS 15.0, *)
 public struct AnimationTimelineSchedule: TimelineSchedule, Sendable {
-  public init(minimumInterval: Double? = nil, paused: Bool = false) {}
+  nonisolated public init(minimumInterval: Double? = nil, paused: Bool = false) {}
   public func entries(from startDate: Date, mode: Mode) -> [Date] { [startDate] }
 }
 
@@ -645,12 +645,18 @@ public struct TimelineView<Schedule: TimelineSchedule, Content> {
   }
 
   internal var schedule: Schedule
-  internal var content: (Context) -> Content
+  internal var content: (TimelineViewDefaultContext) -> Content
 }
+
+/// The context type a timeline view's content closure receives. It doesn't
+/// depend on the view's own generic parameters, so `Content` can be inferred
+/// from the closure.
+@available(iOS 15.0, *)
+public typealias TimelineViewDefaultContext = TimelineView<EveryMinuteTimelineSchedule, Never>.Context
 
 @available(iOS 15.0, *)
 extension TimelineView: View where Content: View {
-  public init(_ schedule: Schedule, @ViewBuilder content: @escaping (Context) -> Content) {
+  nonisolated public init(_ schedule: Schedule, @ViewBuilder content: @escaping (TimelineViewDefaultContext) -> Content) {
     self.schedule = schedule
     self.content = content
   }
@@ -893,6 +899,6 @@ extension GeometryReader: _PrimitiveView {
 @available(iOS 15.0, *)
 extension TimelineView: _PrimitiveView where Content: View {
   func _nodes(_ ctx: _BuildContext) -> [_Node] {
-    _buildNodes(content(Context(date: Date(), cadence: .live)), ctx)
+    _buildNodes(content(TimelineViewDefaultContext(date: Date(), cadence: .live)), ctx)
   }
 }

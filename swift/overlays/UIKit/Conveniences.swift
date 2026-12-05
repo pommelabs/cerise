@@ -73,6 +73,7 @@ extension UILayoutPriority {
 // From Apple's public documentation of UIButton.init(configuration:primaryAction:),
 // UISlider.TrackConfiguration and UITabBarController.Sidebar.Delegate.
 extension UIButton {
+  @available(iOS 15.0, *)
   @_alwaysEmitIntoClient
   public convenience init(configuration: UIButton.Configuration) {
     self.init(configuration: configuration, primaryAction: nil)

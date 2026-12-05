@@ -1,0 +1,86 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name NaturalLanguage
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+public struct NLLanguage : Swift::RawRepresentable, Swift::Hashable, Swift::Sendable {
+  public let rawValue: Swift::String
+  public init(rawValue: Swift::String)
+  public init(_ rawValue: Swift::String)
+  public static let undetermined: NaturalLanguage::NLLanguage
+  public static let amharic: NaturalLanguage::NLLanguage
+  public static let arabic: NaturalLanguage::NLLanguage
+  public static let armenian: NaturalLanguage::NLLanguage
+  public static let bengali: NaturalLanguage::NLLanguage
+  public static let bulgarian: NaturalLanguage::NLLanguage
+  public static let burmese: NaturalLanguage::NLLanguage
+  public static let catalan: NaturalLanguage::NLLanguage
+  public static let cherokee: NaturalLanguage::NLLanguage
+  public static let croatian: NaturalLanguage::NLLanguage
+  public static let czech: NaturalLanguage::NLLanguage
+  public static let danish: NaturalLanguage::NLLanguage
+  public static let dutch: NaturalLanguage::NLLanguage
+  public static let english: NaturalLanguage::NLLanguage
+  public static let finnish: NaturalLanguage::NLLanguage
+  public static let french: NaturalLanguage::NLLanguage
+  public static let georgian: NaturalLanguage::NLLanguage
+  public static let german: NaturalLanguage::NLLanguage
+  public static let greek: NaturalLanguage::NLLanguage
+  public static let gujarati: NaturalLanguage::NLLanguage
+  public static let hebrew: NaturalLanguage::NLLanguage
+  public static let hindi: NaturalLanguage::NLLanguage
+  public static let hungarian: NaturalLanguage::NLLanguage
+  public static let icelandic: NaturalLanguage::NLLanguage
+  public static let indonesian: NaturalLanguage::NLLanguage
+  public static let italian: NaturalLanguage::NLLanguage
+  public static let japanese: NaturalLanguage::NLLanguage
+  public static let kannada: NaturalLanguage::NLLanguage
+  public static let kazakh: NaturalLanguage::NLLanguage
+  public static let khmer: NaturalLanguage::NLLanguage
+  public static let korean: NaturalLanguage::NLLanguage
+  public static let lao: NaturalLanguage::NLLanguage
+  public static let malay: NaturalLanguage::NLLanguage
+  public static let malayalam: NaturalLanguage::NLLanguage
+  public static let marathi: NaturalLanguage::NLLanguage
+  public static let mongolian: NaturalLanguage::NLLanguage
+  public static let norwegian: NaturalLanguage::NLLanguage
+  public static let oriya: NaturalLanguage::NLLanguage
+  public static let persian: NaturalLanguage::NLLanguage
+  public static let polish: NaturalLanguage::NLLanguage
+  public static let portuguese: NaturalLanguage::NLLanguage
+  public static let punjabi: NaturalLanguage::NLLanguage
+  public static let romanian: NaturalLanguage::NLLanguage
+  public static let russian: NaturalLanguage::NLLanguage
+  public static let simplifiedChinese: NaturalLanguage::NLLanguage
+  public static let sinhalese: NaturalLanguage::NLLanguage
+  public static let slovak: NaturalLanguage::NLLanguage
+  public static let spanish: NaturalLanguage::NLLanguage
+  public static let swedish: NaturalLanguage::NLLanguage
+  public static let tamil: NaturalLanguage::NLLanguage
+  public static let telugu: NaturalLanguage::NLLanguage
+  public static let thai: NaturalLanguage::NLLanguage
+  public static let tibetan: NaturalLanguage::NLLanguage
+  public static let traditionalChinese: NaturalLanguage::NLLanguage
+  public static let turkish: NaturalLanguage::NLLanguage
+  public static let ukrainian: NaturalLanguage::NLLanguage
+  public static let urdu: NaturalLanguage::NLLanguage
+  public static let vietnamese: NaturalLanguage::NLLanguage
+  public typealias RawValue = Swift::String
+}
+@objc @_inheritsConvenienceInitializers open class NLLanguageRecognizer : ObjectiveC::NSObject {
+  open var languageHints: [NaturalLanguage::NLLanguage : Swift::Double]
+  open var languageConstraints: [NaturalLanguage::NLLanguage]
+  @objc override dynamic public init()
+  open class func dominantLanguage(for string: Swift::String) -> NaturalLanguage::NLLanguage?
+  open func processString(_ string: Swift::String)
+  open func reset()
+  open var dominantLanguage: NaturalLanguage::NLLanguage? {
+    get
+  }
+  open func languageHypotheses(withMaximum maxHypotheses: Swift::Int) -> [NaturalLanguage::NLLanguage : Swift::Double]
+  @objc deinit
+}

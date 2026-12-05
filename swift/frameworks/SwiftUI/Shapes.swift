@@ -16,7 +16,7 @@ public struct HStack<Content: View>: View {
   internal var content: Content
   internal var alignment: VerticalAlignment
   internal var spacing: CGFloat?
-  public init(
+  nonisolated public init(
     alignment: VerticalAlignment = .center, spacing: CGFloat? = nil,
     @ViewBuilder content: () -> Content
   ) {
@@ -33,7 +33,7 @@ public struct HStack<Content: View>: View {
 public struct ZStack<Content: View>: View {
   internal var content: Content
   internal var alignment: Alignment
-  public init(alignment: Alignment = .center, @ViewBuilder content: () -> Content) {
+  nonisolated public init(alignment: Alignment = .center, @ViewBuilder content: () -> Content) {
     self.content = content()
     self.alignment = alignment
   }
@@ -53,7 +53,7 @@ public struct EdgeInsets: Equatable, Sendable {
   public var trailing: CGFloat
 
   @inlinable
-  public init(top: CGFloat, leading: CGFloat, bottom: CGFloat, trailing: CGFloat) {
+  nonisolated public init(top: CGFloat, leading: CGFloat, bottom: CGFloat, trailing: CGFloat) {
     self.top = top
     self.leading = leading
     self.bottom = bottom
@@ -61,7 +61,7 @@ public struct EdgeInsets: Equatable, Sendable {
   }
 
   @inlinable
-  public init() { self.init(top: 0, leading: 0, bottom: 0, trailing: 0) }
+  nonisolated public init() { self.init(top: 0, leading: 0, bottom: 0, trailing: 0) }
 }
 
 /// Ways to fit a view into a space with a different aspect ratio.
@@ -88,15 +88,15 @@ public enum TextAlignment: Hashable, CaseIterable, Sendable {
 public struct Path: Equatable, @unchecked Sendable {
   internal var _cgPath: CGPath
 
-  public init() { _cgPath = CGMutablePath() }
+  nonisolated public init() { _cgPath = CGMutablePath() }
 
-  public init(_ rect: CGRect) {
+  nonisolated public init(_ rect: CGRect) {
     let p = CGMutablePath()
     p.addRect(rect)
     _cgPath = p
   }
 
-  public init(roundedRect rect: CGRect, cornerRadius: CGFloat) {
+  nonisolated public init(roundedRect rect: CGRect, cornerRadius: CGFloat) {
     let p = CGMutablePath()
     let r = min(cornerRadius, rect.width / 2, rect.height / 2)
     p.addRoundedRect(in: rect, cornerWidth: r, cornerHeight: r)
@@ -119,7 +119,7 @@ public protocol Shape: Sendable, View {
 @available(iOS 13.0, *)
 @frozen
 public struct Rectangle: Shape {
-  public init() {}
+  nonisolated public init() {}
   public func path(in rect: CGRect) -> Path { Path(rect) }
   public typealias Body = Never
   public var body: Never { _unimplemented() }
@@ -130,7 +130,7 @@ public struct Rectangle: Shape {
 @available(iOS 14.0, *)
 @frozen
 public struct ContainerRelativeShape: Shape {
-  @inlinable public init() {}
+  @inlinable nonisolated public init() {}
   public func path(in rect: CGRect) -> Path { Path(rect) }
   public typealias Body = Never
   public var body: Never { _unimplemented() }
@@ -158,7 +158,7 @@ public struct FillStyle: Equatable, Sendable {
   public var isAntialiased: Bool
 
   @inlinable
-  public init(eoFill: Bool = false, antialiased: Bool = true) {
+  nonisolated public init(eoFill: Bool = false, antialiased: Bool = true) {
     self.isEOFilled = eoFill
     self.isAntialiased = antialiased
   }
@@ -206,7 +206,7 @@ public struct Environment<Value>: DynamicProperty {
   internal var keyPath: KeyPath<EnvironmentValues, Value>
   internal var values: EnvironmentValues?
 
-  public init(_ keyPath: KeyPath<EnvironmentValues, Value>) {
+  nonisolated public init(_ keyPath: KeyPath<EnvironmentValues, Value>) {
     self.keyPath = keyPath
   }
 

@@ -213,13 +213,13 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)tintColorDidChange;
 @end
 @interface UIView (UIViewAnimationWithBlocks)
-+ (void)animateWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay options:(UIViewAnimationOptions)options animations:(void (^)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion;
-+ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (^)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion;
-+ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (^)(void))animations;
++ (void)animateWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay options:(UIViewAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
++ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
++ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations;
 + (void)animateWithOptions:(UIViewAnimationOptions)options animations:(void (^)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion API_AVAILABLE(ios(26.0));
-+ (void)animateWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay usingSpringWithDamping:(CGFloat)dampingRatio initialSpringVelocity:(CGFloat)velocity options:(UIViewAnimationOptions)options animations:(void (^)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion;
-+ (void)transitionWithView:(UIView *)view duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options animations:(void (^ _Nullable)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion;
-+ (void)transitionFromView:(UIView *)fromView toView:(UIView *)toView duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options completion:(void (^ _Nullable)(BOOL finished))completion;
++ (void)animateWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay usingSpringWithDamping:(CGFloat)dampingRatio initialSpringVelocity:(CGFloat)velocity options:(UIViewAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
++ (void)transitionWithView:(UIView *)view duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
++ (void)transitionFromView:(UIView *)fromView toView:(UIView *)toView duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
 + (void)performSystemAnimation:(UISystemAnimation)animation onViews:(NSArray<__kindof UIView *> *)views options:(UIViewAnimationOptions)options animations:(void (^ _Nullable)(void))parallelAnimations completion:(void (^ _Nullable)(BOOL finished))completion;
 + (void)performWithoutAnimation:(void (NS_NOESCAPE ^)(void))actionsWithoutAnimation;
 + (void)setAnimationsEnabled:(BOOL)enabled;
@@ -227,7 +227,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (class, nonatomic, readonly) NSTimeInterval inheritedAnimationDuration;
 @end
 @interface UIView (UIViewKeyframeAnimations)
-+ (void)animateKeyframesWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay options:(UIViewKeyframeAnimationOptions)options animations:(void (^)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion;
++ (void)animateKeyframesWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay options:(UIViewKeyframeAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
 + (void)addKeyframeWithRelativeStartTime:(double)frameStartTime relativeDuration:(double)frameDuration animations:(void (^)(void))animations;
 @end
 @interface UIView (UIViewGestureRecognizers)
@@ -323,6 +323,10 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR NS_SWIFT_SENDABLE
 + (instancetype)safeAreaLayoutRegionWithCornerAdaptation:(UIViewLayoutRegionAdaptivityAxis)adaptivityAxis;
 + (instancetype)marginsLayoutRegionWithCornerAdaptation:(UIViewLayoutRegionAdaptivityAxis)adaptivityAxis;
 + (instancetype)readableContentLayoutRegion;
++ (instancetype)layoutRegionForBarOnEdge:(UIRectEdge)edge NS_SWIFT_NAME(bar(onEdge:)) API_AVAILABLE(ios(27.1));
++ (instancetype)layoutRegionForBarOnEdge:(UIRectEdge)edge extent:(CGFloat)extent NS_SWIFT_NAME(bar(onEdge:extent:)) API_AVAILABLE(ios(27.1));
++ (instancetype)layoutRegionForBarOnDirectionalEdge:(NSDirectionalRectEdge)edge NS_SWIFT_NAME(bar(onDirectionalEdge:)) API_AVAILABLE(ios(27.1));
++ (instancetype)layoutRegionForBarOnDirectionalEdge:(NSDirectionalRectEdge)edge extent:(CGFloat)extent NS_SWIFT_NAME(bar(onDirectionalEdge:extent:)) API_AVAILABLE(ios(27.1));
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 @end
@@ -333,5 +337,38 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR NS_SWIFT_SENDABLE
 @end
 @interface UIView (UserInterfaceStyle)
 @property (nonatomic) UIUserInterfaceStyle overrideUserInterfaceStyle;
+@end
+/* Reserved regions (iOS 27.1): parts of a view that system bars cover
+   (occlusion) or divide off (division). Swift sees them through the
+   overlay's UIView.ReservedRegion value type. */
+typedef NS_OPTIONS(NSUInteger, UIViewReservedRegionQueryOptions) {
+    UIViewReservedRegionQueryOptionsNone = 0,
+    UIViewReservedRegionQueryOptionsIncludeInactive = 1 << 0,
+} NS_REFINED_FOR_SWIFT API_AVAILABLE(ios(27.1));
+UIKIT_EXTERN API_AVAILABLE(ios(27.1)) NS_REFINED_FOR_SWIFT NS_SWIFT_SENDABLE
+@interface UIViewReservedRegionKind : NSObject <NSCopying>
++ (instancetype)occlusionRegionKind;
++ (instancetype)divisionRegionKind;
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@end
+UIKIT_EXTERN API_AVAILABLE(ios(27.1)) NS_REFINED_FOR_SWIFT NS_SWIFT_SENDABLE
+@interface UIViewReservedRegionIdentifier : NSObject <NSCopying>
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@end
+UIKIT_EXTERN API_AVAILABLE(ios(27.1)) NS_REFINED_FOR_SWIFT NS_SWIFT_SENDABLE
+@interface UIViewReservedRegion : NSObject <NSCopying>
+@property (nonatomic, readonly) UIViewReservedRegionIdentifier *identifier;
+@property (nonatomic, readonly) UIViewReservedRegionKind *kind;
+@property (nonatomic, readonly) CGRect frame;
+@property (nonatomic, readonly) UIEdgeInsets margins;
+@property (nonatomic, readonly, getter=isActive) BOOL active;
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@end
+@interface UIView (UIViewReservedRegion)
+- (NSArray<UIViewReservedRegion *> *)reservedRegionsOfKind:(UIViewReservedRegionKind *)kind NS_REFINED_FOR_SWIFT API_AVAILABLE(ios(27.1));
+- (NSArray<UIViewReservedRegion *> *)reservedRegionsOfKind:(UIViewReservedRegionKind *)kind options:(UIViewReservedRegionQueryOptions)options NS_REFINED_FOR_SWIFT API_AVAILABLE(ios(27.1));
 @end
 NS_ASSUME_NONNULL_END

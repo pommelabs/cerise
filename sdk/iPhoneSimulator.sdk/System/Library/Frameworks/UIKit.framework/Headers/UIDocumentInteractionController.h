@@ -8,9 +8,9 @@ NS_ASSUME_NONNULL_BEGIN
 NS_SWIFT_UI_ACTOR
 @protocol UIDocumentInteractionControllerDelegate <NSObject>
 @optional
-- (UIViewController *)documentInteractionControllerViewControllerForPreview:(UIDocumentInteractionController *)controller;
-- (CGRect)documentInteractionControllerRectForPreview:(UIDocumentInteractionController *)controller;
-- (nullable UIView *)documentInteractionControllerViewForPreview:(UIDocumentInteractionController *)controller;
+- (UIViewController *)documentInteractionControllerViewControllerForPreview:(UIDocumentInteractionController *)controller NS_SWIFT_NAME(documentInteractionControllerViewControllerForPreview(_:));
+- (CGRect)documentInteractionControllerRectForPreview:(UIDocumentInteractionController *)controller NS_SWIFT_NAME(documentInteractionControllerRectForPreview(_:));
+- (nullable UIView *)documentInteractionControllerViewForPreview:(UIDocumentInteractionController *)controller NS_SWIFT_NAME(documentInteractionControllerViewForPreview(_:));
 - (void)documentInteractionControllerWillBeginPreview:(UIDocumentInteractionController *)controller;
 - (void)documentInteractionControllerDidEndPreview:(UIDocumentInteractionController *)controller;
 - (void)documentInteractionControllerWillPresentOptionsMenu:(UIDocumentInteractionController *)controller;

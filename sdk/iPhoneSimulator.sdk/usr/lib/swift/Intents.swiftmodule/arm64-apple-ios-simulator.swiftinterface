@@ -36,3 +36,55 @@ extension Intents::INPlayMediaIntent {
     get
   }
 }
+@available(iOS 12.0, watchOS 5.0, *)
+public enum INShortcut : Foundation::ReferenceConvertible {
+  public typealias ReferenceType = Intents::INShortcutReference
+  case intent(Intents::INIntent)
+  case userActivity(Foundation::NSUserActivity)
+}
+@available(iOS 12.0, watchOS 5.0, *)
+extension Intents::INShortcut {
+  public init?(intent: Intents::INIntent)
+  public init(userActivity: Foundation::NSUserActivity)
+}
+@available(iOS 12.0, watchOS 5.0, *)
+extension Intents::INShortcut {
+  public var intent: Intents::INIntent? {
+    get
+  }
+  public var userActivity: Foundation::NSUserActivity? {
+    get
+  }
+}
+@available(iOS 12.0, watchOS 5.0, *)
+extension Intents::INShortcut : Swift::CustomStringConvertible {
+  public var description: Swift::String {
+    get
+  }
+}
+@available(iOS 12.0, watchOS 5.0, *)
+extension Intents::INShortcut : Swift::CustomDebugStringConvertible {
+  public var debugDescription: Swift::String {
+    get
+  }
+}
+@available(iOS 12.0, watchOS 5.0, *)
+extension Intents::INShortcut : Swift::Hashable {
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 12.0, watchOS 5.0, *)
+extension Intents::INShortcut : Swift::Equatable {
+  public static func == (a: Intents::INShortcut, b: Intents::INShortcut) -> Swift::Bool
+}
+@available(iOS 12.0, watchOS 5.0, *)
+extension Intents::INShortcut : Swift::_ObjectiveCBridgeable {
+  @_semantics("convertToObjectiveC") public func _bridgeToObjectiveC() -> Intents::INShortcutReference
+  public static func _forceBridgeFromObjectiveC(_ source: Intents::INShortcutReference, result: inout Intents::INShortcut?)
+  public static func _conditionallyBridgeFromObjectiveC(_ source: Intents::INShortcutReference, result: inout Intents::INShortcut?) -> Swift::Bool
+  @_effects(readonly) public static func _unconditionallyBridgeFromObjectiveC(_ source: Intents::INShortcutReference?) -> Intents::INShortcut
+  @available(iOS 12.0, watchOS 5.0, *)
+  public typealias _ObjectiveCType = Intents::INShortcutReference
+}

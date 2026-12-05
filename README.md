@@ -100,6 +100,22 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
   controller, Apple ID provider, request and credential, and the button),
   AVFoundation's capture devices, discovery session and media types,
   `UIImagePickerController`, and `NSNumberFormatter`'s formatter behaviour
+- what Firefox for iOS (conformance's `firefox-ios`) adds: NaturalLanguage's
+  `NLLanguageRecognizer`, written in Swift as a small script and common-word
+  heuristic rather than a trained model, Safari's `SSReadingList`, vImage's
+  tent blur and matrix multiply, `CFSocket`, and Bonjour service
+  registration in CFNetwork (`CFNetService`), and the Swift names and
+  overlays its UIKit code expects: notification names, key commands and
+  menu identifiers, reserved regions and vertical bars, table view drag and
+  drop, number and date format styles, and UserNotifications and ImageIO
+  arriving with UIKit as they do on Apple's SDK; then camera capture and
+  QR code metadata in AVFoundation, Wallet passes, SKAdNetwork, cellular
+  data restrictions, Spotlight people, photo creation requests, preview
+  traits, `presentationMode` and diffable reordering
+
+Headers record when each API arrived on iOS (`API_AVAILABLE(ios(...))`
+becomes a clang availability attribute), so an app's `@available` overrides
+and `#available` checks behave as they do against Apple's SDK.
 
 The surface grows as apps in `pommelabs/conformance` hit gaps.
 

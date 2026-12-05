@@ -1,23 +1,60 @@
 /* cerise: AVCaptureSession, AVCaptureInput and AVCaptureOutput. */
 #import <Foundation/Foundation.h>
+#import <AVFoundation/AVCaptureDevice.h>
 NS_ASSUME_NONNULL_BEGIN
-typedef NSString *AVCaptureSessionPreset NS_TYPED_ENUM;
+typedef NSString *AVCaptureSessionPreset NS_TYPED_ENUM NS_SWIFT_NAME(AVCaptureSession.Preset);
 FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetPhoto;
 FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetHigh;
 FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetMedium;
 FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetLow;
-FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPreset1280x720;
-FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPreset1920x1080;
+FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPreset1280x720 NS_SWIFT_NAME(hd1280x720);
+FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPreset1920x1080 NS_SWIFT_NAME(hd1920x1080);
 FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetInputPriority;
 API_AVAILABLE(ios(4.0))
 @interface AVCaptureInput : NSObject
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 @end
+
+/* An input that delivers media from a capture device. */
+API_AVAILABLE(ios(4.0))
+@interface AVCaptureDeviceInput : AVCaptureInput
++ (nullable instancetype)deviceInputWithDevice:(AVCaptureDevice *)device error:(NSError *_Nullable *_Nullable)outError;
+- (nullable instancetype)initWithDevice:(AVCaptureDevice *)device error:(NSError *_Nullable *_Nullable)outError;
+@property (nonatomic, readonly) AVCaptureDevice *device;
+@end
 API_AVAILABLE(ios(4.0))
 @interface AVCaptureOutput : NSObject
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
+@end
+
+/* How video from a connection is turned. */
+typedef NS_ENUM(NSInteger, AVCaptureVideoOrientation) {
+    AVCaptureVideoOrientationPortrait = 1,
+    AVCaptureVideoOrientationPortraitUpsideDown = 2,
+    AVCaptureVideoOrientationLandscapeRight = 3,
+    AVCaptureVideoOrientationLandscapeLeft = 4,
+} API_DEPRECATED("Use videoRotationAngle instead", ios(4.0, 17.0));
+
+@class AVCaptureVideoPreviewLayer;
+
+/* A link between capture inputs and an output or a preview layer. */
+API_AVAILABLE(ios(4.0))
+@interface AVCaptureConnection : NSObject
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@property (nonatomic, readonly, nullable) AVCaptureOutput *output;
+@property (nonatomic, readonly, nullable) AVCaptureVideoPreviewLayer *videoPreviewLayer API_AVAILABLE(ios(6.0));
+@property (nonatomic, getter=isEnabled) BOOL enabled;
+@property (nonatomic, readonly, getter=isActive) BOOL active;
+@property (nonatomic, readonly, getter=isVideoMirroringSupported) BOOL supportsVideoMirroring;
+@property (nonatomic) BOOL automaticallyAdjustsVideoMirroring;
+@property (nonatomic, getter=isVideoMirrored) BOOL videoMirrored;
+@property (nonatomic, readonly, getter=isVideoOrientationSupported) BOOL supportsVideoOrientation API_DEPRECATED("Use isVideoRotationAngleSupported: instead", ios(4.0, 17.0));
+@property (nonatomic) AVCaptureVideoOrientation videoOrientation API_DEPRECATED("Use videoRotationAngle instead", ios(4.0, 17.0));
+- (BOOL)isVideoRotationAngleSupported:(CGFloat)videoRotationAngle API_AVAILABLE(ios(17.0));
+@property (nonatomic) CGFloat videoRotationAngle API_AVAILABLE(ios(17.0));
 @end
 API_AVAILABLE(ios(4.0))
 @interface AVCaptureSession : NSObject
@@ -38,9 +75,9 @@ API_AVAILABLE(ios(4.0))
 - (void)startRunning;
 - (void)stopRunning;
 @end
-FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionRuntimeErrorNotification;
-FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionDidStartRunningNotification;
-FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionDidStopRunningNotification;
-FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionWasInterruptedNotification;
-FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionInterruptionEndedNotification;
+FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionRuntimeErrorNotification NS_SWIFT_NAME(AVCaptureSession.runtimeErrorNotification);
+FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionDidStartRunningNotification NS_SWIFT_NAME(AVCaptureSession.didStartRunningNotification);
+FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionDidStopRunningNotification NS_SWIFT_NAME(AVCaptureSession.didStopRunningNotification);
+FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionWasInterruptedNotification NS_SWIFT_NAME(AVCaptureSession.wasInterruptedNotification);
+FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionInterruptionEndedNotification NS_SWIFT_NAME(AVCaptureSession.interruptionEndedNotification);
 NS_ASSUME_NONNULL_END

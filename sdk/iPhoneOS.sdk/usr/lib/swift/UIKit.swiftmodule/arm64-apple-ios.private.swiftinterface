@@ -2,7 +2,7 @@
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
 // swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -module-link-name swiftUIKit -language-mode 5 -O -library-level api -user-module-version 9126.2 -module-name UIKit
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
-import DeveloperToolsSupport
+@_spi(Cerise) import DeveloperToolsSupport
 import Foundation
 import Swift
 import Symbols
@@ -113,11 +113,349 @@ public enum UIAccessibility {
     NSNotification.Name.UIAccessibilityDarkerSystemColorsStatusDidChange
   }
   }
+  @_alwaysEmitIntoClient public static var announcementStringValueUserInfoKey: Swift::String {
+    get {
+    UIAccessibilityAnnouncementKeyStringValue
+  }
+  }
+  @_alwaysEmitIntoClient public static var announcementWasSuccessfulUserInfoKey: Swift::String {
+    get {
+    UIAccessibilityAnnouncementKeyWasSuccessful
+  }
+  }
   @_alwaysEmitIntoClient public static var announcementDidFinishNotification: Foundation::NSNotification.Foundation::Name {
     get {
     NSNotification.Name.UIAccessibilityAnnouncementDidFinish
   }
   }
+}
+@available(iOS 14.0, *)
+public struct UICellAccessory : Swift::Equatable {
+  public enum DisplayedState : Swift::Hashable, Swift::Sendable {
+    case always
+    case whenEditing
+    case whenNotEditing
+    public static func == (a: UIKit::UICellAccessory.UIKit::DisplayedState, b: UIKit::UICellAccessory.UIKit::DisplayedState) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum LayoutDimension : Swift::Equatable, Swift::Sendable {
+    case standard
+    case actual
+    case custom(CoreFoundation::CGFloat)
+    public static func == (a: UIKit::UICellAccessory.UIKit::LayoutDimension, b: UIKit::UICellAccessory.UIKit::LayoutDimension) -> Swift::Bool
+  }
+  public enum Placement : Swift::Equatable, Swift::Sendable {
+    case leading(displayed: UIKit::UICellAccessory.UIKit::DisplayedState = .always, at: @Sendable ([UIKit::UICellAccessory]) -> Swift::Int = { _ in 0 })
+    case trailing(displayed: UIKit::UICellAccessory.UIKit::DisplayedState = .always, at: @Sendable ([UIKit::UICellAccessory]) -> Swift::Int = { _ in 0 })
+    public static func == (lhs: UIKit::UICellAccessory.UIKit::Placement, rhs: UIKit::UICellAccessory.UIKit::Placement) -> Swift::Bool
+  }
+  public struct DisclosureIndicatorOptions : Swift::Equatable {
+    public var isHidden: Swift::Bool?
+    public var reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension?
+    public var tintColor: UIKit::UIColor?
+    public init(isHidden: Swift::Bool? = nil, reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension? = nil, tintColor: UIKit::UIColor? = nil)
+    public static func == (a: UIKit::UICellAccessory.UIKit::DisclosureIndicatorOptions, b: UIKit::UICellAccessory.UIKit::DisclosureIndicatorOptions) -> Swift::Bool
+  }
+  public struct DetailOptions : Swift::Equatable {
+    public var isHidden: Swift::Bool?
+    public var reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension?
+    public var tintColor: UIKit::UIColor?
+    public init(isHidden: Swift::Bool? = nil, reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension? = nil, tintColor: UIKit::UIColor? = nil)
+    public static func == (a: UIKit::UICellAccessory.UIKit::DetailOptions, b: UIKit::UICellAccessory.UIKit::DetailOptions) -> Swift::Bool
+  }
+  public struct CheckmarkOptions : Swift::Equatable {
+    public var isHidden: Swift::Bool?
+    public var reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension?
+    public var tintColor: UIKit::UIColor?
+    public init(isHidden: Swift::Bool? = nil, reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension? = nil, tintColor: UIKit::UIColor? = nil)
+    public static func == (a: UIKit::UICellAccessory.UIKit::CheckmarkOptions, b: UIKit::UICellAccessory.UIKit::CheckmarkOptions) -> Swift::Bool
+  }
+  public struct DeleteOptions : Swift::Equatable {
+    public var isHidden: Swift::Bool?
+    public var reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension?
+    public var tintColor: UIKit::UIColor?
+    public var backgroundColor: UIKit::UIColor?
+    public init(isHidden: Swift::Bool? = nil, reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension? = nil, tintColor: UIKit::UIColor? = nil, backgroundColor: UIKit::UIColor? = nil)
+    public static func == (a: UIKit::UICellAccessory.UIKit::DeleteOptions, b: UIKit::UICellAccessory.UIKit::DeleteOptions) -> Swift::Bool
+  }
+  public struct InsertOptions : Swift::Equatable {
+    public var isHidden: Swift::Bool?
+    public var reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension?
+    public var tintColor: UIKit::UIColor?
+    public var backgroundColor: UIKit::UIColor?
+    public init(isHidden: Swift::Bool? = nil, reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension? = nil, tintColor: UIKit::UIColor? = nil, backgroundColor: UIKit::UIColor? = nil)
+    public static func == (a: UIKit::UICellAccessory.UIKit::InsertOptions, b: UIKit::UICellAccessory.UIKit::InsertOptions) -> Swift::Bool
+  }
+  public struct ReorderOptions : Swift::Equatable {
+    public var isHidden: Swift::Bool?
+    public var reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension?
+    public var tintColor: UIKit::UIColor?
+    public var showsVerticalSeparator: Swift::Bool
+    public init(isHidden: Swift::Bool? = nil, reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension? = nil, tintColor: UIKit::UIColor? = nil, showsVerticalSeparator: Swift::Bool = true)
+    public static func == (a: UIKit::UICellAccessory.UIKit::ReorderOptions, b: UIKit::UICellAccessory.UIKit::ReorderOptions) -> Swift::Bool
+  }
+  public struct MultiselectOptions : Swift::Equatable {
+    public var isHidden: Swift::Bool?
+    public var reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension?
+    public var tintColor: UIKit::UIColor?
+    public var backgroundColor: UIKit::UIColor?
+    public init(isHidden: Swift::Bool? = nil, reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension? = nil, tintColor: UIKit::UIColor? = nil, backgroundColor: UIKit::UIColor? = nil)
+    public static func == (a: UIKit::UICellAccessory.UIKit::MultiselectOptions, b: UIKit::UICellAccessory.UIKit::MultiselectOptions) -> Swift::Bool
+  }
+  public struct OutlineDisclosureOptions : Swift::Equatable {
+    public enum Style : Swift::Sendable {
+      case automatic
+      case header
+      case cell
+      public static func == (a: UIKit::UICellAccessory.UIKit::OutlineDisclosureOptions.UIKit::Style, b: UIKit::UICellAccessory.UIKit::OutlineDisclosureOptions.UIKit::Style) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    public var style: UIKit::UICellAccessory.UIKit::OutlineDisclosureOptions.UIKit::Style
+    public var isHidden: Swift::Bool?
+    public var reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension?
+    public var tintColor: UIKit::UIColor?
+    public init(style: UIKit::UICellAccessory.UIKit::OutlineDisclosureOptions.UIKit::Style = .automatic, isHidden: Swift::Bool? = nil, reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension? = nil, tintColor: UIKit::UIColor? = nil)
+    public static func == (a: UIKit::UICellAccessory.UIKit::OutlineDisclosureOptions, b: UIKit::UICellAccessory.UIKit::OutlineDisclosureOptions) -> Swift::Bool
+  }
+  public struct LabelOptions : Swift::Equatable {
+    public var isHidden: Swift::Bool?
+    public var reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension?
+    public var tintColor: UIKit::UIColor?
+    public var font: UIKit::UIFont?
+    public var adjustsFontForContentSizeCategory: Swift::Bool
+    public init(isHidden: Swift::Bool? = nil, reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension? = nil, tintColor: UIKit::UIColor? = nil, font: UIKit::UIFont? = nil, adjustsFontForContentSizeCategory: Swift::Bool = true)
+    public static func == (a: UIKit::UICellAccessory.UIKit::LabelOptions, b: UIKit::UICellAccessory.UIKit::LabelOptions) -> Swift::Bool
+  }
+  public struct CustomViewConfiguration : Swift::Equatable {
+    public var customView: UIKit::UIView
+    public var placement: UIKit::UICellAccessory.UIKit::Placement
+    public var isHidden: Swift::Bool?
+    public var reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension
+    public var tintColor: UIKit::UIColor?
+    public var maintainsFixedSize: Swift::Bool
+    public init(customView: UIKit::UIView, placement: UIKit::UICellAccessory.UIKit::Placement, isHidden: Swift::Bool? = nil, reservedLayoutWidth: UIKit::UICellAccessory.UIKit::LayoutDimension = .standard, tintColor: UIKit::UIColor? = nil, maintainsFixedSize: Swift::Bool = false)
+    public static func == (a: UIKit::UICellAccessory.UIKit::CustomViewConfiguration, b: UIKit::UICellAccessory.UIKit::CustomViewConfiguration) -> Swift::Bool
+  }
+  public enum AccessoryType : Swift::Equatable {
+    case disclosureIndicator
+    case detail
+    case checkmark
+    case delete
+    case insert
+    case reorder
+    case multiselect
+    case outlineDisclosure
+    case label
+    case customView
+    public static func == (a: UIKit::UICellAccessory.UIKit::AccessoryType, b: UIKit::UICellAccessory.UIKit::AccessoryType) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public let accessoryType: UIKit::UICellAccessory.UIKit::AccessoryType
+  public let displayedState: UIKit::UICellAccessory.UIKit::DisplayedState
+  public static func == (lhs: UIKit::UICellAccessory, rhs: UIKit::UICellAccessory) -> Swift::Bool
+  public static func disclosureIndicator(displayed: UIKit::UICellAccessory.UIKit::DisplayedState = .always, options: UIKit::UICellAccessory.UIKit::DisclosureIndicatorOptions = DisclosureIndicatorOptions()) -> UIKit::UICellAccessory
+  public static func detail(displayed: UIKit::UICellAccessory.UIKit::DisplayedState = .whenNotEditing, options: UIKit::UICellAccessory.UIKit::DetailOptions = DetailOptions(), actionHandler: (() -> Swift::Void)? = nil) -> UIKit::UICellAccessory
+  public static func checkmark(displayed: UIKit::UICellAccessory.UIKit::DisplayedState = .always, options: UIKit::UICellAccessory.UIKit::CheckmarkOptions = CheckmarkOptions()) -> UIKit::UICellAccessory
+  public static func delete(displayed: UIKit::UICellAccessory.UIKit::DisplayedState = .whenEditing, options: UIKit::UICellAccessory.UIKit::DeleteOptions = DeleteOptions(), actionHandler: (() -> Swift::Void)? = nil) -> UIKit::UICellAccessory
+  public static func insert(displayed: UIKit::UICellAccessory.UIKit::DisplayedState = .whenEditing, options: UIKit::UICellAccessory.UIKit::InsertOptions = InsertOptions(), actionHandler: (() -> Swift::Void)? = nil) -> UIKit::UICellAccessory
+  public static func reorder(displayed: UIKit::UICellAccessory.UIKit::DisplayedState = .whenEditing, options: UIKit::UICellAccessory.UIKit::ReorderOptions = ReorderOptions()) -> UIKit::UICellAccessory
+  public static func multiselect(displayed: UIKit::UICellAccessory.UIKit::DisplayedState = .whenEditing, options: UIKit::UICellAccessory.UIKit::MultiselectOptions = MultiselectOptions()) -> UIKit::UICellAccessory
+  public static func outlineDisclosure(displayed: UIKit::UICellAccessory.UIKit::DisplayedState = .always, options: UIKit::UICellAccessory.UIKit::OutlineDisclosureOptions = OutlineDisclosureOptions(), actionHandler: (() -> Swift::Void)? = nil) -> UIKit::UICellAccessory
+  public static func label(text: Swift::String, displayed: UIKit::UICellAccessory.UIKit::DisplayedState = .always, options: UIKit::UICellAccessory.UIKit::LabelOptions = LabelOptions()) -> UIKit::UICellAccessory
+  public static func customView(configuration: UIKit::UICellAccessory.UIKit::CustomViewConfiguration) -> UIKit::UICellAccessory
+}
+@available(iOS 14.0, *)
+extension UIKit::UICollectionViewListCell {
+  @_Concurrency::MainActor @preconcurrency public var accessories: [UIKit::UICellAccessory] {
+    get
+    set
+  }
+}
+@available(iOS 14.0, *)
+extension UIKit::UICollectionView {
+  @_Concurrency::MainActor public struct CellRegistration<Cell, Item> where Cell : UIKit::UICollectionViewCell {
+    public typealias Handler = (Cell, Foundation::IndexPath, Item) -> Swift::Void
+    @_Concurrency::MainActor public init(handler: @escaping UIKit::UICollectionView.UIKit::CellRegistration<Cell, Item>.UIKit::Handler)
+    @_Concurrency::MainActor public init(cellNib: UIKit::UINib, handler: @escaping UIKit::UICollectionView.UIKit::CellRegistration<Cell, Item>.UIKit::Handler)
+  }
+  @_Concurrency::MainActor public struct SupplementaryRegistration<Supplementary> where Supplementary : UIKit::UICollectionReusableView {
+    public typealias Handler = (Supplementary, Swift::String, Foundation::IndexPath) -> Swift::Void
+    @_Concurrency::MainActor public init(elementKind: Swift::String, handler: @escaping UIKit::UICollectionView.UIKit::SupplementaryRegistration<Supplementary>.UIKit::Handler)
+    @_Concurrency::MainActor public init(supplementaryNib: UIKit::UINib, elementKind: Swift::String, handler: @escaping UIKit::UICollectionView.UIKit::SupplementaryRegistration<Supplementary>.UIKit::Handler)
+  }
+  @_Concurrency::MainActor @preconcurrency public func dequeueConfiguredReusableCell<Cell, Item>(using registration: UIKit::UICollectionView.UIKit::CellRegistration<Cell, Item>, for indexPath: Foundation::IndexPath, item: Item?) -> Cell where Cell : UIKit::UICollectionViewCell
+  @_Concurrency::MainActor @preconcurrency public func dequeueConfiguredReusableSupplementary<Supplementary>(using registration: UIKit::UICollectionView.UIKit::SupplementaryRegistration<Supplementary>, for indexPath: Foundation::IndexPath) -> Supplementary where Supplementary : UIKit::UICollectionReusableView
+}
+@available(iOS 13.0, *)
+public struct NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType> : Swift::Sendable where SectionIdentifierType : Swift::Hashable, SectionIdentifierType : Swift::Sendable, ItemIdentifierType : Swift::Hashable, ItemIdentifierType : Swift::Sendable {
+  public var reloadedSectionIdentifiers: [SectionIdentifierType] {
+    get
+  }
+  public var reloadedItemIdentifiers: [ItemIdentifierType] {
+    get
+  }
+  public var reconfiguredItemIdentifiers: [ItemIdentifierType] {
+    get
+  }
+  public init()
+  public var numberOfItems: Swift::Int {
+    get
+  }
+  public var numberOfSections: Swift::Int {
+    get
+  }
+  public var sectionIdentifiers: [SectionIdentifierType] {
+    get
+  }
+  public var itemIdentifiers: [ItemIdentifierType] {
+    get
+  }
+  public func numberOfItems(inSection identifier: SectionIdentifierType) -> Swift::Int
+  public func itemIdentifiers(inSection identifier: SectionIdentifierType) -> [ItemIdentifierType]
+  public func sectionIdentifier(containingItem identifier: ItemIdentifierType) -> SectionIdentifierType?
+  public func indexOfItem(_ identifier: ItemIdentifierType) -> Swift::Int?
+  public func indexOfSection(_ identifier: SectionIdentifierType) -> Swift::Int?
+  public mutating func appendItems(_ identifiers: [ItemIdentifierType], toSection sectionIdentifier: SectionIdentifierType? = nil)
+  public mutating func insertItems(_ identifiers: [ItemIdentifierType], beforeItem beforeIdentifier: ItemIdentifierType)
+  public mutating func insertItems(_ identifiers: [ItemIdentifierType], afterItem afterIdentifier: ItemIdentifierType)
+  public mutating func deleteItems(_ identifiers: [ItemIdentifierType])
+  public mutating func deleteAllItems()
+  public mutating func moveItem(_ identifier: ItemIdentifierType, beforeItem toIdentifier: ItemIdentifierType)
+  public mutating func moveItem(_ identifier: ItemIdentifierType, afterItem toIdentifier: ItemIdentifierType)
+  public mutating func reloadItems(_ identifiers: [ItemIdentifierType])
+  @available(iOS 15.0, *)
+  public mutating func reconfigureItems(_ identifiers: [ItemIdentifierType])
+  public mutating func appendSections(_ identifiers: [SectionIdentifierType])
+  public mutating func insertSections(_ identifiers: [SectionIdentifierType], beforeSection toIdentifier: SectionIdentifierType)
+  public mutating func insertSections(_ identifiers: [SectionIdentifierType], afterSection toIdentifier: SectionIdentifierType)
+  public mutating func deleteSections(_ identifiers: [SectionIdentifierType])
+  public mutating func moveSection(_ identifier: SectionIdentifierType, beforeSection toIdentifier: SectionIdentifierType)
+  public mutating func moveSection(_ identifier: SectionIdentifierType, afterSection toIdentifier: SectionIdentifierType)
+  public mutating func reloadSections(_ identifiers: [SectionIdentifierType])
+  @available(iOS 15.0, *)
+  public mutating func reconfigureSections(_ identifiers: [SectionIdentifierType])
+}
+@available(iOS 14.0, *)
+public struct NSDiffableDataSourceSectionSnapshot<ItemIdentifierType> : Swift::Sendable where ItemIdentifierType : Swift::Hashable, ItemIdentifierType : Swift::Sendable {
+  public init()
+  public var items: [ItemIdentifierType] {
+    get
+  }
+  public var rootItems: [ItemIdentifierType] {
+    get
+  }
+  public var visibleItems: [ItemIdentifierType] {
+    get
+  }
+  public func contains(_ item: ItemIdentifierType) -> Swift::Bool
+  public func index(of item: ItemIdentifierType) -> Swift::Int?
+  public func level(of item: ItemIdentifierType) -> Swift::Int
+  public func parent(of child: ItemIdentifierType) -> ItemIdentifierType?
+  public func isExpanded(_ item: ItemIdentifierType) -> Swift::Bool
+  public func isVisible(_ item: ItemIdentifierType) -> Swift::Bool
+  public mutating func append(_ items: [ItemIdentifierType], to parent: ItemIdentifierType? = nil)
+  public mutating func insert(_ items: [ItemIdentifierType], before item: ItemIdentifierType)
+  public mutating func insert(_ items: [ItemIdentifierType], after item: ItemIdentifierType)
+  public mutating func delete(_ items: [ItemIdentifierType])
+  public mutating func deleteAll()
+  public mutating func expand(_ items: [ItemIdentifierType])
+  public mutating func collapse(_ items: [ItemIdentifierType])
+  public func snapshot(of parent: ItemIdentifierType, includingParent: Swift::Bool = false) -> UIKit::NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>
+  public func visualDescription() -> Swift::String
+}
+@available(iOS 14.0, *)
+public struct NSDiffableDataSourceTransaction<SectionIdentifierType, ItemIdentifierType> where SectionIdentifierType : Swift::Hashable, SectionIdentifierType : Swift::Sendable, ItemIdentifierType : Swift::Hashable, ItemIdentifierType : Swift::Sendable {
+  public let initialSnapshot: UIKit::NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>
+  public let finalSnapshot: UIKit::NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>
+  public let difference: Swift::CollectionDifference<ItemIdentifierType>
+  public let sectionTransactions: [UIKit::NSDiffableDataSourceSectionTransaction<SectionIdentifierType, ItemIdentifierType>]
+}
+@available(iOS 14.0, *)
+public struct NSDiffableDataSourceSectionTransaction<SectionIdentifierType, ItemIdentifierType> where SectionIdentifierType : Swift::Hashable, SectionIdentifierType : Swift::Sendable, ItemIdentifierType : Swift::Hashable, ItemIdentifierType : Swift::Sendable {
+  public let sectionIdentifier: SectionIdentifierType
+  public let initialSnapshot: UIKit::NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>
+  public let finalSnapshot: UIKit::NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>
+  public let difference: Swift::CollectionDifference<ItemIdentifierType>
+}
+@available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency open class UICollectionViewDiffableDataSource<SectionIdentifierType, ItemIdentifierType> : ObjectiveC::NSObject, UIKit::UICollectionViewDataSource where SectionIdentifierType : Swift::Hashable, SectionIdentifierType : Swift::Sendable, ItemIdentifierType : Swift::Hashable, ItemIdentifierType : Swift::Sendable {
+  public typealias CellProvider = (UIKit::UICollectionView, Foundation::IndexPath, ItemIdentifierType) -> UIKit::UICollectionViewCell?
+  public typealias SupplementaryViewProvider = (UIKit::UICollectionView, Swift::String, Foundation::IndexPath) -> UIKit::UICollectionReusableView?
+  @_Concurrency::MainActor @preconcurrency public var supplementaryViewProvider: UIKit::UICollectionViewDiffableDataSource<SectionIdentifierType, ItemIdentifierType>.UIKit::SupplementaryViewProvider?
+  @_Concurrency::MainActor @preconcurrency public init(collectionView: UIKit::UICollectionView, cellProvider: @escaping UIKit::UICollectionViewDiffableDataSource<SectionIdentifierType, ItemIdentifierType>.UIKit::CellProvider)
+  @_Concurrency::MainActor @preconcurrency open func apply(_ snapshot: UIKit::NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>, animatingDifferences: Swift::Bool = true, completion: (() -> Swift::Void)? = nil)
+  @available(iOS 15.0, *)
+  @_Concurrency::MainActor @preconcurrency open func apply(_ snapshot: UIKit::NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>, animatingDifferences: Swift::Bool = true) async
+  @available(iOS 15.0, *)
+  @_Concurrency::MainActor @preconcurrency open func applySnapshotUsingReloadData(_ snapshot: UIKit::NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>, completion: (() -> Swift::Void)? = nil)
+  @available(iOS 15.0, *)
+  @_Concurrency::MainActor @preconcurrency open func applySnapshotUsingReloadData(_ snapshot: UIKit::NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>) async
+  @available(iOS 14.0, *)
+  @_Concurrency::MainActor @preconcurrency open func apply(_ snapshot: UIKit::NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>, to section: SectionIdentifierType, animatingDifferences: Swift::Bool = true, completion: (() -> Swift::Void)? = nil)
+  @available(iOS 15.0, *)
+  @_Concurrency::MainActor @preconcurrency open func apply(_ snapshot: UIKit::NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>, to section: SectionIdentifierType, animatingDifferences: Swift::Bool = true) async
+  @_Concurrency::MainActor @preconcurrency open func snapshot() -> UIKit::NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>
+  @available(iOS 14.0, *)
+  @_Concurrency::MainActor @preconcurrency open func snapshot(for section: SectionIdentifierType) -> UIKit::NSDiffableDataSourceSectionSnapshot<ItemIdentifierType>
+  @_Concurrency::MainActor @preconcurrency open func itemIdentifier(for indexPath: Foundation::IndexPath) -> ItemIdentifierType?
+  @_Concurrency::MainActor @preconcurrency open func indexPath(for itemIdentifier: ItemIdentifierType) -> Foundation::IndexPath?
+  @available(iOS 15.0, *)
+  @_Concurrency::MainActor @preconcurrency open func sectionIdentifier(for index: Swift::Int) -> SectionIdentifierType?
+  @available(iOS 15.0, *)
+  @_Concurrency::MainActor @preconcurrency open func index(for sectionIdentifier: SectionIdentifierType) -> Swift::Int?
+  @_Concurrency::MainActor @preconcurrency @objc open func numberOfSections(in collectionView: UIKit::UICollectionView) -> Swift::Int
+  @_Concurrency::MainActor @preconcurrency @objc open func collectionView(_ collectionView: UIKit::UICollectionView, numberOfItemsInSection section: Swift::Int) -> Swift::Int
+  @_Concurrency::MainActor @preconcurrency @objc open func collectionView(_ collectionView: UIKit::UICollectionView, cellForItemAt indexPath: Foundation::IndexPath) -> UIKit::UICollectionViewCell
+  @_Concurrency::MainActor @preconcurrency @objc open func collectionView(_ collectionView: UIKit::UICollectionView, viewForSupplementaryElementOfKind kind: Swift::String, at indexPath: Foundation::IndexPath) -> UIKit::UICollectionReusableView
+  @_Concurrency::MainActor @preconcurrency @objc open func collectionView(_ collectionView: UIKit::UICollectionView, canMoveItemAt indexPath: Foundation::IndexPath) -> Swift::Bool
+  @_Concurrency::MainActor @preconcurrency @objc open func collectionView(_ collectionView: UIKit::UICollectionView, moveItemAt sourceIndexPath: Foundation::IndexPath, to destinationIndexPath: Foundation::IndexPath)
+  @available(iOS 14.0, *)
+  @_Concurrency::MainActor @preconcurrency public var reorderingHandlers: UIKit::UICollectionViewDiffableDataSource<SectionIdentifierType, ItemIdentifierType>.UIKit::ReorderingHandlers
+  @available(iOS 14.0, *)
+  public struct ReorderingHandlers {
+    public var canReorderItem: ((ItemIdentifierType) -> Swift::Bool)?
+    public var willReorder: ((UIKit::NSDiffableDataSourceTransaction<SectionIdentifierType, ItemIdentifierType>) -> Swift::Void)?
+    public var didReorder: ((UIKit::NSDiffableDataSourceTransaction<SectionIdentifierType, ItemIdentifierType>) -> Swift::Void)?
+    public init()
+  }
+  @objc deinit
+}
+@available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency open class UITableViewDiffableDataSource<SectionIdentifierType, ItemIdentifierType> : ObjectiveC::NSObject, UIKit::UITableViewDataSource where SectionIdentifierType : Swift::Hashable, SectionIdentifierType : Swift::Sendable, ItemIdentifierType : Swift::Hashable, ItemIdentifierType : Swift::Sendable {
+  public typealias CellProvider = (UIKit::UITableView, Foundation::IndexPath, ItemIdentifierType) -> UIKit::UITableViewCell?
+  @_Concurrency::MainActor @preconcurrency public var defaultRowAnimation: UIKit::UITableView.UIKit::RowAnimation
+  @_Concurrency::MainActor @preconcurrency public init(tableView: UIKit::UITableView, cellProvider: @escaping UIKit::UITableViewDiffableDataSource<SectionIdentifierType, ItemIdentifierType>.UIKit::CellProvider)
+  @_Concurrency::MainActor @preconcurrency open func apply(_ snapshot: UIKit::NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>, animatingDifferences: Swift::Bool = true, completion: (() -> Swift::Void)? = nil)
+  @available(iOS 15.0, *)
+  @_Concurrency::MainActor @preconcurrency open func apply(_ snapshot: UIKit::NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>, animatingDifferences: Swift::Bool = true) async
+  @available(iOS 15.0, *)
+  @_Concurrency::MainActor @preconcurrency open func applySnapshotUsingReloadData(_ snapshot: UIKit::NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>, completion: (() -> Swift::Void)? = nil)
+  @_Concurrency::MainActor @preconcurrency open func snapshot() -> UIKit::NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>
+  @_Concurrency::MainActor @preconcurrency open func itemIdentifier(for indexPath: Foundation::IndexPath) -> ItemIdentifierType?
+  @_Concurrency::MainActor @preconcurrency open func indexPath(for itemIdentifier: ItemIdentifierType) -> Foundation::IndexPath?
+  @available(iOS 15.0, *)
+  @_Concurrency::MainActor @preconcurrency open func sectionIdentifier(for index: Swift::Int) -> SectionIdentifierType?
+  @available(iOS 15.0, *)
+  @_Concurrency::MainActor @preconcurrency open func index(for sectionIdentifier: SectionIdentifierType) -> Swift::Int?
+  @_Concurrency::MainActor @preconcurrency @objc open func numberOfSections(in tableView: UIKit::UITableView) -> Swift::Int
+  @_Concurrency::MainActor @preconcurrency @objc open func tableView(_ tableView: UIKit::UITableView, numberOfRowsInSection section: Swift::Int) -> Swift::Int
+  @_Concurrency::MainActor @preconcurrency @objc open func tableView(_ tableView: UIKit::UITableView, cellForRowAt indexPath: Foundation::IndexPath) -> UIKit::UITableViewCell
+  @_Concurrency::MainActor @preconcurrency @objc open func tableView(_ tableView: UIKit::UITableView, titleForHeaderInSection section: Swift::Int) -> Swift::String?
+  @_Concurrency::MainActor @preconcurrency @objc open func tableView(_ tableView: UIKit::UITableView, titleForFooterInSection section: Swift::Int) -> Swift::String?
+  @_Concurrency::MainActor @preconcurrency @objc open func tableView(_ tableView: UIKit::UITableView, canEditRowAt indexPath: Foundation::IndexPath) -> Swift::Bool
+  @_Concurrency::MainActor @preconcurrency @objc open func tableView(_ tableView: UIKit::UITableView, canMoveRowAt indexPath: Foundation::IndexPath) -> Swift::Bool
+  @_Concurrency::MainActor @preconcurrency @objc open func tableView(_ tableView: UIKit::UITableView, commit editingStyle: UIKit::UITableViewCell.UIKit::EditingStyle, forRowAt indexPath: Foundation::IndexPath)
+  @_Concurrency::MainActor @preconcurrency @objc open func tableView(_ tableView: UIKit::UITableView, moveRowAt sourceIndexPath: Foundation::IndexPath, to destinationIndexPath: Foundation::IndexPath)
+  @objc deinit
 }
 public struct UIConfigurationColorTransformer {
   public let transform: (UIKit::UIColor) -> UIKit::UIColor
@@ -206,6 +544,7 @@ extension UIKit::UIButton.UIKit::Configuration {
     get { __activityIndicatorColorTransformer.map { .init(_block: $0) } }
     set { __activityIndicatorColorTransformer = newValue?._block }
   }
+  @available(iOS 16.0, *)
   @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public var indicatorColorTransformer: UIKit::UIConfigurationColorTransformer? {
     get { __indicatorColorTransformer.map { .init(_block: $0) } }
     set { __indicatorColorTransformer = newValue?._block }
@@ -280,6 +619,7 @@ extension UIKit::UILayoutPriority {
   }
 }
 extension UIKit::UIButton {
+  @available(iOS 15.0, *)
   @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(configuration: UIKit::UIButton.UIKit::Configuration) {
     self.init(configuration: configuration, primaryAction: nil)
   }
@@ -419,6 +759,148 @@ extension Foundation::IndexPath {
     set
   }
 }
+extension UIKit::UIKeyCommand {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String = "", image: UIKit::UIImage? = nil, action: ObjectiveC::Selector, input: Swift::String, modifierFlags: UIKit::UIKeyModifierFlags = [], propertyList: Any? = nil, alternates: [UIKit::UICommandAlternate] = [], discoverabilityTitle: Swift::String? = nil, attributes: UIKit::UIMenuElement.UIKit::Attributes = [], state: UIKit::UIMenuElement.UIKit::State = .off) {
+    self.init(
+      __title: title, image: image, action: action, input: input, modifierFlags: modifierFlags,
+      propertyList: propertyList, alternates: alternates)
+    self.discoverabilityTitle = discoverabilityTitle
+    self.attributes = attributes
+    self.state = state
+  }
+}
+extension UIKit::UICommand {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String = "", image: UIKit::UIImage? = nil, action: ObjectiveC::Selector, propertyList: Any? = nil, alternates: [UIKit::UICommandAlternate] = [], discoverabilityTitle: Swift::String? = nil, attributes: UIKit::UIMenuElement.UIKit::Attributes = [], state: UIKit::UIMenuElement.UIKit::State = .off) {
+    self.init(
+      __title: title, image: image, action: action, propertyList: propertyList,
+      alternates: alternates)
+    self.discoverabilityTitle = discoverabilityTitle
+    self.attributes = attributes
+    self.state = state
+  }
+}
+@available(iOS 17.0, *)
+extension UIKit::UITraitChangeObservable {
+  @discardableResult
+  @_alwaysEmitIntoClient @_Concurrency::MainActor public func registerForTraitChanges<Self>(_ traits: [UIKit::UITrait], handler: @escaping (Self, UIKit::UITraitCollection) -> Swift::Void) -> any UIKit::UITraitChangeRegistration where Self : UIKit::UITraitEnvironment {
+    return __register(forTraitChanges: traits, withHandler: { environment, previous in
+      handler(environment as! Self, previous)
+    })
+  }
+}
+@available(iOS 27.1, *)
+extension UIKit::UIView {
+  @frozen public struct ReservedRegion : Swift::Hashable, Swift::Sendable {
+    @frozen public struct Kind : Swift::Hashable, Swift::Sendable {
+      @usableFromInline
+      internal let objc: UIKit::__UIViewReservedRegionKind
+      @inlinable internal init(_ objc: UIKit::__UIViewReservedRegionKind) { self.objc = objc }
+      @_alwaysEmitIntoClient public static var occlusion: UIKit::UIView.UIKit::ReservedRegion.UIKit::Kind {
+        get { Kind(.occlusion()) }
+      }
+      @_alwaysEmitIntoClient public static var division: UIKit::UIView.UIKit::ReservedRegion.UIKit::Kind {
+        get { Kind(.division()) }
+      }
+      public static func == (a: UIKit::UIView.UIKit::ReservedRegion.UIKit::Kind, b: UIKit::UIView.UIKit::ReservedRegion.UIKit::Kind) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    @frozen public struct QueryOptions : Swift::OptionSet, Swift::Sendable {
+      public let rawValue: Swift::UInt
+      @_alwaysEmitIntoClient public init(rawValue: Swift::UInt) { self.rawValue = rawValue }
+      @_alwaysEmitIntoClient public static var includeInactive: UIKit::UIView.UIKit::ReservedRegion.UIKit::QueryOptions {
+        get { QueryOptions(rawValue: 1) }
+      }
+      @available(iOS 27.1, *)
+      public typealias ArrayLiteralElement = UIKit::UIView.UIKit::ReservedRegion.UIKit::QueryOptions
+      @available(iOS 27.1, *)
+      public typealias Element = UIKit::UIView.UIKit::ReservedRegion.UIKit::QueryOptions
+      @available(iOS 27.1, *)
+      public typealias RawValue = Swift::UInt
+    }
+    public let frame: CoreFoundation::CGRect
+    public let isActive: Swift::Bool
+    public let kind: UIKit::UIView.UIKit::ReservedRegion.UIKit::Kind
+    public let margins: UIKit::UIEdgeInsets
+    @inlinable internal init(_ region: UIKit::__UIViewReservedRegion) {
+      frame = region.frame
+      isActive = region.isActive
+      kind = Kind(region.kind)
+      margins = region.margins
+    }
+    public static func == (a: UIKit::UIView.UIKit::ReservedRegion, b: UIKit::UIView.UIKit::ReservedRegion) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public func reservedRegions(kind: UIKit::UIView.UIKit::ReservedRegion.UIKit::Kind, options: UIKit::UIView.UIKit::ReservedRegion.UIKit::QueryOptions = []) -> [UIKit::UIView.UIKit::ReservedRegion] {
+    return __reservedRegions(
+      of: kind.objc, options: __UIViewReservedRegionQueryOptions(rawValue: options.rawValue)
+    ).map(ReservedRegion.init)
+  }
+}
+extension UIKit::UIDeviceOrientation {
+  @_alwaysEmitIntoClient public var isLandscape: Swift::Bool {
+    get { self == .landscapeLeft || self == .landscapeRight }
+  }
+  @_alwaysEmitIntoClient public var isPortrait: Swift::Bool {
+    get { self == .portrait || self == .portraitUpsideDown }
+  }
+  @_alwaysEmitIntoClient public var isFlat: Swift::Bool {
+    get { self == .faceUp || self == .faceDown }
+  }
+  @_alwaysEmitIntoClient public var isValidInterfaceOrientation: Swift::Bool {
+    get { isLandscape || isPortrait }
+  }
+}
+extension UIKit::UIInterfaceOrientation {
+  @_alwaysEmitIntoClient public var isLandscape: Swift::Bool {
+    get { self == .landscapeLeft || self == .landscapeRight }
+  }
+  @_alwaysEmitIntoClient public var isPortrait: Swift::Bool {
+    get { self == .portrait || self == .portraitUpsideDown }
+  }
+}
+extension UIKit::UIWindow.UIKit::Level {
+  @_alwaysEmitIntoClient public static func + (lhs: UIKit::UIWindow.UIKit::Level, rhs: CoreFoundation::CGFloat) -> UIKit::UIWindow.UIKit::Level {
+    UIWindow.Level(rawValue: lhs.rawValue + rhs)
+  }
+  @_alwaysEmitIntoClient public static func + (lhs: CoreFoundation::CGFloat, rhs: UIKit::UIWindow.UIKit::Level) -> UIKit::UIWindow.UIKit::Level {
+    UIWindow.Level(rawValue: lhs + rhs.rawValue)
+  }
+  @_alwaysEmitIntoClient public static func - (lhs: UIKit::UIWindow.UIKit::Level, rhs: CoreFoundation::CGFloat) -> UIKit::UIWindow.UIKit::Level {
+    UIWindow.Level(rawValue: lhs.rawValue - rhs)
+  }
+}
+extension UIKit::UIDragDropSession {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public func canLoadObjects<T>(ofClass: T.Type) -> Swift::Bool where T : Swift::_ObjectiveCBridgeable, T._ObjectiveCType : Foundation::NSItemProviderReading {
+    return canLoadObjects(ofClass: T._ObjectiveCType.self)
+  }
+}
+extension UIKit::UIDropSession {
+  @discardableResult
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public func loadObjects<T>(ofClass: T.Type, completion: @escaping ([T]) -> Swift::Void) -> Foundation::Progress where T : Swift::_ObjectiveCBridgeable, T._ObjectiveCType : Foundation::NSItemProviderReading {
+    return loadObjects(ofClass: T._ObjectiveCType.self) { objects in
+      completion(objects.compactMap { object in
+        guard let object = object as? T._ObjectiveCType else { return nil }
+        var result: T? = nil
+        T._forceBridgeFromObjectiveC(object, result: &result)
+        return result
+      })
+    }
+  }
+}
+extension UIKit::UIColor : Swift::_ExpressibleByColorLiteral {
+  @nonobjc required convenience public init(_colorLiteralRed red: Swift::Float, green: Swift::Float, blue: Swift::Float, alpha: Swift::Float)
+}
+public typealias _ColorLiteralType = UIKit::UIColor
+extension UIKit::UIImage : Swift::_ExpressibleByImageLiteral {
+  required convenience public init(imageLiteralResourceName name: Swift::String)
+}
+public typealias _ImageLiteralType = UIKit::UIImage
 extension UIKit::UIMenu {
   @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String = "", image: UIKit::UIImage? = nil, identifier: UIKit::UIMenu.UIKit::Identifier? = nil, options: UIKit::UIMenu.UIKit::Options = [], children: [UIKit::UIMenuElement] = []) {
     self.init(__title: title, image: image, identifier: identifier, options: options, children: children)
@@ -455,6 +937,23 @@ extension UIKit::UIBarButtonItem {
 }
 extension UIKit::UIContextMenuConfiguration {
   @_Concurrency::MainActor @preconcurrency convenience public init(identifier: (any Foundation::NSCopying)? = nil, previewProvider: UIKit::UIContextMenuContentPreviewProvider? = nil, actionProvider: UIKit::UIContextMenuActionProvider? = nil)
+}
+@available(iOS 13.0, *)
+@_functionBuilder public enum _UIViewControllerPreviewBuilder {
+  @_alwaysEmitIntoClient public static func buildBlock(_ component: UIKit::UIViewController) -> UIKit::UIViewController { component }
+}
+@available(iOS 13.0, *)
+@_functionBuilder public enum _UIViewPreviewBuilder {
+  @_alwaysEmitIntoClient public static func buildBlock(_ component: UIKit::UIView) -> UIKit::UIView { component }
+}
+@available(iOS 13.0, *)
+@freestanding(declaration) public macro Preview(_ name: Swift::String? = nil, @UIKit::_UIViewControllerPreviewBuilder body: @escaping @_Concurrency::MainActor () -> UIKit::UIViewController) = #externalMacro(module: "BananePreviewMacros", type: "UIKitPreviewMacro")
+@available(iOS 13.0, *)
+@freestanding(declaration) public macro Preview(_ name: Swift::String? = nil, @UIKit::_UIViewPreviewBuilder body: @escaping @_Concurrency::MainActor () -> UIKit::UIView) = #externalMacro(module: "BananePreviewMacros", type: "UIKitPreviewMacro")
+@available(iOS 17.0, *)
+extension DeveloperToolsSupport::Preview {
+  public init(_ name: Swift::String? = nil, traits: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits>..., body: @escaping @_Concurrency::MainActor () -> UIKit::UIViewController)
+  public init(_ name: Swift::String? = nil, traits: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits>..., body: @escaping @_Concurrency::MainActor () -> UIKit::UIView)
 }
 @available(iOS 17.0, *)
 extension UIKit::UIColor {
@@ -520,5 +1019,21 @@ extension UIKit::UIApplicationDelegate {
       CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(self))
   }
 }
+@available(iOS 14.0, *)
+extension UIKit::UICellAccessory.UIKit::OutlineDisclosureOptions.UIKit::Style : Swift::Equatable {}
+@available(iOS 14.0, *)
+extension UIKit::UICellAccessory.UIKit::OutlineDisclosureOptions.UIKit::Style : Swift::Hashable {}
+@available(iOS 14.0, *)
+extension UIKit::UICellAccessory.UIKit::AccessoryType : Swift::Hashable {}
+@available(iOS 14.0, *)
+extension UIKit::UICollectionView.UIKit::CellRegistration : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension UIKit::UICollectionView.UIKit::SupplementaryRegistration : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension UIKit::UICollectionViewDiffableDataSource : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension UIKit::UITableViewDiffableDataSource : Swift::Sendable {}
+@available(iOS 27.1, *)
+extension UIKit::UIView.UIKit::ReservedRegion.UIKit::QueryOptions : Swift::BitwiseCopyable {}
 @available(iOS 17.0, *)
 extension UIKit::UISymbolEffectCompletionContext : Swift::Sendable {}

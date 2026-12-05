@@ -5,8 +5,18 @@ install-name:    '/System/Library/Frameworks/UserNotifications.framework/UserNot
 current-version: 27.2
 exports:
   - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
-    symbols:         [ _UNNotificationDefaultActionIdentifier,
+    symbols:         [ _UNErrorDomain, _UNNotificationAttachmentOptionsThumbnailClippingRectKey,
+                       _UNNotificationAttachmentOptionsThumbnailHiddenKey,
+                       _UNNotificationAttachmentOptionsThumbnailTimeKey,
+                       _UNNotificationAttachmentOptionsTypeHintKey,
+                       _UNNotificationDefaultActionIdentifier,
                        _UNNotificationDismissActionIdentifier ]
-    objc-classes:    [ UNNotification, UNNotificationResponse, UNNotificationSettings,
+    objc-classes:    [ UNCalendarNotificationTrigger, UNMutableNotificationContent,
+                       UNNotification, UNNotificationAction, UNNotificationActionIcon,
+                       UNNotificationAttachment, UNNotificationCategory, UNNotificationContent,
+                       UNNotificationRequest, UNNotificationResponse,
+                       UNNotificationServiceExtension, UNNotificationSettings,
+                       UNNotificationSound, UNNotificationTrigger, UNPushNotificationTrigger,
+                       UNTextInputNotificationAction, UNTimeIntervalNotificationTrigger,
                        UNUserNotificationCenter ]
 ...

@@ -707,7 +707,7 @@ extension Dispatch::DispatchSourceUserDataOr {
 extension Dispatch::DispatchSourceUserDataReplace {
   public func replace(data: Swift::UInt)
 }
-public struct DispatchTime : Swift::Comparable {
+public struct DispatchTime : Swift::Comparable, Swift::Sendable {
   public let rawValue: Dispatch::dispatch_time_t
   public static func now() -> Dispatch::DispatchTime
   public static let distantFuture: Dispatch::DispatchTime
@@ -720,7 +720,7 @@ extension Dispatch::DispatchTime {
   public static func < (a: Dispatch::DispatchTime, b: Dispatch::DispatchTime) -> Swift::Bool
   public static func == (a: Dispatch::DispatchTime, b: Dispatch::DispatchTime) -> Swift::Bool
 }
-public struct DispatchWallTime : Swift::Comparable {
+public struct DispatchWallTime : Swift::Comparable, Swift::Sendable {
   public let rawValue: Dispatch::dispatch_time_t
   public static func now() -> Dispatch::DispatchWallTime
   public static let distantFuture: Dispatch::DispatchWallTime
@@ -730,7 +730,7 @@ extension Dispatch::DispatchWallTime {
   public static func < (a: Dispatch::DispatchWallTime, b: Dispatch::DispatchWallTime) -> Swift::Bool
   public static func == (a: Dispatch::DispatchWallTime, b: Dispatch::DispatchWallTime) -> Swift::Bool
 }
-public enum DispatchTimeInterval : Swift::Equatable {
+public enum DispatchTimeInterval : Swift::Equatable, Swift::Sendable {
   case seconds(Swift::Int)
   case milliseconds(Swift::Int)
   case microseconds(Swift::Int)

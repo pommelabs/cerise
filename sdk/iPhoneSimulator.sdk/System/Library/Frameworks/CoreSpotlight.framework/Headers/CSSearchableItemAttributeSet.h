@@ -51,6 +51,23 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nullable, copy) NSArray<NSString *> *languages;
 @property (nullable, strong, getter=isLocal) NSNumber *local;
 @end
+/* A person an item is by or for. */
+API_AVAILABLE(ios(9.0))
+@interface CSPerson : NSObject <NSSecureCoding, NSCopying>
+- (instancetype)initWithDisplayName:(nullable NSString *)displayName handles:(NSArray<NSString *> *)handles handleIdentifier:(NSString *)handleIdentifier;
+@property (nonatomic, readonly, copy, nullable) NSString *displayName;
+@property (nonatomic, readonly, copy) NSArray<NSString *> *handles;
+@property (nonatomic, readonly) NSString *handleIdentifier;
+@property (nonatomic, copy, nullable) NSString *contactIdentifier;
+@end
+@interface CSSearchableItemAttributeSet (CSDocuments)
+@property (nullable, copy) NSData *HTMLContentData NS_SWIFT_NAME(htmlContentData);
+@property (nullable, copy) NSArray<CSPerson *> *authors;
+@property (nullable, copy) NSArray<NSString *> *authorNames;
+@property (nullable, copy) NSArray<NSString *> *editors;
+@property (nullable, copy) NSString *subject;
+@property (nullable, copy) NSString *theme;
+@end
 @interface CSSearchableItemAttributeSet (CSImages)
 @property (nullable, strong) NSNumber *pixelWidth;
 @property (nullable, strong) NSNumber *pixelHeight;

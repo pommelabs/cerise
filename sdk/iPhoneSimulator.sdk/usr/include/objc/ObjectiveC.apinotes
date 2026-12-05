@@ -2,7 +2,9 @@
 #
 # -[NSObject init] has no nullability in Objective-C, so a subclass may
 # declare its own init nullable; Swift sees it as a non-failable init(),
-# as Apple documents NSObject.init().
+# as Apple documents NSObject.init(). NSObjectProtocol's description and
+# debugDescription are non-optional Strings, as Apple documents them, so
+# NSObject is CustomStringConvertible (swift/overlays/Foundation).
 ---
 Name: ObjectiveC
 Classes:
@@ -11,3 +13,15 @@ Classes:
   - Selector: init
     MethodKind: Instance
     NullabilityOfRet: N
+  - Selector: description
+    MethodKind: Class
+    NullabilityOfRet: N
+Protocols:
+- Name: NSObject
+  Properties:
+  - Name: description
+    PropertyKind: Instance
+    Nullability: N
+  - Name: debugDescription
+    PropertyKind: Instance
+    Nullability: N

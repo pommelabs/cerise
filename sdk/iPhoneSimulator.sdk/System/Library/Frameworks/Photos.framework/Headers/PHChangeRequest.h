@@ -23,4 +23,21 @@ API_AVAILABLE(ios(8))
 @property (nonatomic, assign, getter=isFavorite) BOOL favorite;
 @property (nonatomic, assign, getter=isHidden) BOOL hidden;
 @end
+
+/* Options for a resource added to a new asset. */
+API_AVAILABLE(ios(9))
+@interface PHAssetResourceCreationOptions : NSObject <NSCopying>
+@property (nonatomic, copy, nullable) NSString *originalFilename;
+@property (nonatomic, copy, nullable) NSString *uniformTypeIdentifier;
+@property (nonatomic, assign) BOOL shouldMoveFile;
+@end
+
+/* Builds a new asset from data or files, one resource at a time. */
+API_AVAILABLE(ios(9))
+@interface PHAssetCreationRequest : PHAssetChangeRequest
++ (instancetype)creationRequestForAsset NS_SWIFT_NAME(forAsset());
++ (BOOL)supportsAssetResourceTypes:(NSArray<NSNumber *> *)types;
+- (void)addResourceWithType:(PHAssetResourceType)type fileURL:(NSURL *)fileURL options:(nullable PHAssetResourceCreationOptions *)options;
+- (void)addResourceWithType:(PHAssetResourceType)type data:(NSData *)data options:(nullable PHAssetResourceCreationOptions *)options;
+@end
 NS_ASSUME_NONNULL_END

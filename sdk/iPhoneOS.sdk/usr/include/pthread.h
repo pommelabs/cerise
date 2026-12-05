@@ -105,7 +105,7 @@ int pthread_getconcurrency(void);
 int pthread_getschedparam(pthread_t, int *__restrict, struct sched_param *__restrict);
 void *pthread_getspecific(pthread_key_t);
 int pthread_join(pthread_t, void **);
-int pthread_key_create(pthread_key_t *, void (*)(void *));
+int pthread_key_create(pthread_key_t * _Nonnull, void (* _Nullable)(void * _Nonnull));
 int pthread_key_delete(pthread_key_t);
 int pthread_mutex_destroy(pthread_mutex_t *);
 int pthread_mutex_getprioceiling(const pthread_mutex_t *__restrict, int *__restrict);

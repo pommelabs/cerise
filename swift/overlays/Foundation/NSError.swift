@@ -573,7 +573,7 @@ public struct CocoaError : _BridgedStoredNSError {
   }
 
   /// The error code itself.
-  public struct Code : RawRepresentable, Hashable, _ErrorCodeProtocol {
+  public struct Code : RawRepresentable, Hashable, Sendable, _ErrorCodeProtocol {
     public typealias _ErrorType = CocoaError
 
     public let rawValue: Int
@@ -1804,7 +1804,7 @@ public struct URLError : _BridgedStoredNSError {
   }
 
   /// The error code itself.
-  public struct Code : RawRepresentable, Hashable, _ErrorCodeProtocol {
+  public struct Code : RawRepresentable, Hashable, Sendable, _ErrorCodeProtocol {
     public typealias _ErrorType = URLError
 
     public let rawValue: Int

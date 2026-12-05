@@ -475,13 +475,17 @@ func _buildContent(_ ctx: _BuildContext) -> [_Node] {
 struct _CerisePadding: ViewModifier, _PrimitiveModifier {
   var edges: Edge.Set
   var length: CGFloat?
+  /// `padding(_ insets:)`'s own amount for each edge.
+  var edgeInsets: EdgeInsets? = nil
   typealias Body = Never
   func body(content: Content) -> Never { _unimplemented() }
 
   func _apply(_ ctx: _BuildContext, content: (_BuildContext) -> [_Node]) -> [_Node] {
     // Apple's default padding is 16 points on iPhone.
     let l = length ?? 16
-    let insets = UIEdgeInsets(
+    let insets = edgeInsets.map {
+      UIEdgeInsets(top: $0.top, left: $0.leading, bottom: $0.bottom, right: $0.trailing)
+    } ?? UIEdgeInsets(
       top: edges.contains(.top) ? l : 0, left: edges.contains(.leading) ? l : 0,
       bottom: edges.contains(.bottom) ? l : 0, right: edges.contains(.trailing) ? l : 0)
     return [_PaddingNode(insets: insets, child: _single(content(ctx)))]

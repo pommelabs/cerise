@@ -1,4 +1,5 @@
-/* cerise: vImage. A subset: the box blur React Native uses, buffers,
+/* cerise: vImage. A subset: the box and tent blurs and matrix multiply
+   React Native and Firefox use, buffers,
    conversion to and from CGImage and between Core Graphics formats,
    scaling, channel and Y'CbCr conversions, and colour spaces built from
    primaries and transfer functions.
@@ -125,6 +126,11 @@ typedef enum {
     kvImageARGB16Q12 = 2,
 } vImageARGBType;
 extern vImage_Error vImageBoxConvolve_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, void *tempBuffer, vImagePixelCount srcOffsetToROI_X, vImagePixelCount srcOffsetToROI_Y, uint32_t kernel_height, uint32_t kernel_width, const Pixel_8888 backgroundColor, vImage_Flags flags);
+/* A tent (triangle) blur, as vImageBoxConvolve_ARGB8888 takes it. */
+extern vImage_Error vImageTentConvolve_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, void *tempBuffer, vImagePixelCount srcOffsetToROI_X, vImagePixelCount srcOffsetToROI_Y, uint32_t kernel_height, uint32_t kernel_width, const Pixel_8888 backgroundColor, vImage_Flags flags);
+/* Each pixel's four channels times a 4x4 matrix, divided by divisor, with
+   optional biases before and after. */
+extern vImage_Error vImageMatrixMultiply_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, const int16_t matrix[16], int32_t divisor, const int16_t *pre_bias, const int32_t *post_bias, vImage_Flags flags);
 
 /* Buffers and CGImage. */
 extern vImage_Error vImageBuffer_Init(vImage_Buffer *buf, vImagePixelCount height, vImagePixelCount width, uint32_t pixelBits, vImage_Flags flags);

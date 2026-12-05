@@ -78,7 +78,7 @@ public struct EmptyView: View {
 @available(iOS 13.0, *)
 public struct TupleView<T>: View {
   public var value: T
-  public init(_ value: T) { self.value = value }
+  nonisolated public init(_ value: T) { self.value = value }
   public typealias Body = Never
   public var body: Never { _unimplemented() }
 }
@@ -168,8 +168,8 @@ public enum Edge: Int8, CaseIterable, Hashable, Sendable {
   public struct Set: OptionSet, Sendable {
     public typealias Element = Edge.Set
     public let rawValue: Int8
-    public init(rawValue: Int8) { self.rawValue = rawValue }
-    public init(_ e: Edge) { self.init(rawValue: 1 << e.rawValue) }
+    nonisolated public init(rawValue: Int8) { self.rawValue = rawValue }
+    nonisolated public init(_ e: Edge) { self.init(rawValue: 1 << e.rawValue) }
 
     public static let top = Edge.Set(.top)
     public static let leading = Edge.Set(.leading)
@@ -214,7 +214,7 @@ public struct Alignment: Equatable {
   public var horizontal: HorizontalAlignment
   public var vertical: VerticalAlignment
 
-  public init(horizontal: HorizontalAlignment, vertical: VerticalAlignment) {
+  nonisolated public init(horizontal: HorizontalAlignment, vertical: VerticalAlignment) {
     self.horizontal = horizontal
     self.vertical = vertical
   }
@@ -238,7 +238,7 @@ public struct VStack<Content: View>: View {
   internal var content: Content
   internal var alignment: HorizontalAlignment
   internal var spacing: CGFloat?
-  public init(
+  nonisolated public init(
     alignment: HorizontalAlignment = .center, spacing: CGFloat? = nil,
     @ViewBuilder content: () -> Content
   ) {
@@ -272,9 +272,9 @@ public struct LocalizedStringKey: Equatable, ExpressibleByStringInterpolation {
       && a.arguments.map { "\($0)" } == b.arguments.map { "\($0)" }
   }
 
-  public init(_ value: String) { self.key = value }
-  public init(stringLiteral value: String) { self.key = value }
-  public init(stringInterpolation: StringInterpolation) {
+  nonisolated public init(_ value: String) { self.key = value }
+  nonisolated public init(stringLiteral value: String) { self.key = value }
+  nonisolated public init(stringInterpolation: StringInterpolation) {
     self.key = stringInterpolation.key
     self.hasFormatting = !stringInterpolation.arguments.isEmpty
     self.arguments = stringInterpolation.arguments
@@ -285,7 +285,7 @@ public struct LocalizedStringKey: Equatable, ExpressibleByStringInterpolation {
     internal var key: String
     internal var arguments: [Any] = []
 
-    public init(literalCapacity: Int, interpolationCount: Int) { self.key = "" }
+    nonisolated public init(literalCapacity: Int, interpolationCount: Int) { self.key = "" }
 
     public mutating func appendLiteral(_ literal: String) {
       for c in literal { key += c == "%" ? "%%" : String(c) }
@@ -483,7 +483,7 @@ public struct Text: Equatable, @unchecked Sendable {
     a.storage == b.storage && a.style == b.style
   }
 
-  public init(
+  nonisolated public init(
     _ key: LocalizedStringKey, tableName: String? = nil, bundle: Bundle? = nil,
     comment: StaticString? = nil
   ) {
@@ -491,12 +491,12 @@ public struct Text: Equatable, @unchecked Sendable {
     self._storage = .verbatim(_format(format, key.arguments))
   }
 
-  public init(verbatim content: String) {
+  nonisolated public init(verbatim content: String) {
     self._storage = .verbatim(content)
   }
 
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ content: S) {
+  nonisolated public init<S: StringProtocol>(_ content: S) {
     self._storage = .verbatim(String(content))
   }
 
@@ -634,14 +634,19 @@ public struct Image: Equatable, Sendable {
   }
 
   /// An image made from a UIKit image.
-  public init(uiImage: UIImage) { self.init(source: .uiImage(uiImage)) }
+  nonisolated public init(uiImage: UIImage) { self.init(source: .uiImage(uiImage)) }
 
-  public init(systemName: String) { self.init(source: .system(systemName)) }
+  nonisolated public init(systemName: String) { self.init(source: .system(systemName)) }
 
-  public init(_ name: String, bundle: Bundle? = nil) { self.init(source: .named(name, bundle)) }
+  nonisolated public init(_ name: String, bundle: Bundle? = nil) { self.init(source: .named(name, bundle)) }
+
+  /// An image from the asset catalog that accessibility ignores.
+  nonisolated public init(decorative name: String, bundle: Bundle? = nil) {
+    self.init(source: .named(name, bundle))
+  }
 
   @available(iOS 17.0, *)
-  public init(_ resource: ImageResource) { self.init(source: .named(resource._name, resource._bundle)) }
+  nonisolated public init(_ resource: ImageResource) { self.init(source: .named(resource._name, resource._bundle)) }
 
   /// The size of an image relative to the text around it.
   public enum Scale: Hashable, Sendable {
@@ -670,7 +675,7 @@ extension Color: View {
 /// The app's tint color.
 @available(iOS 15.0, *)
 public struct TintShapeStyle: ShapeStyle {
-  public init() {}
+  nonisolated public init() {}
 }
 
 @available(iOS 15.0, *)
@@ -711,7 +716,7 @@ public struct Button<Label: View>: View {
   internal var action: @MainActor () -> Void
 
   @preconcurrency
-  public init(action: @escaping @MainActor () -> Void, @ViewBuilder label: () -> Label) {
+  nonisolated public init(action: @escaping @MainActor () -> Void, @ViewBuilder label: () -> Label) {
     self.label = label()
     self.action = action
   }
@@ -723,7 +728,7 @@ public struct Button<Label: View>: View {
 @available(iOS 13.0, *)
 extension Button where Label == Text {
   @preconcurrency
-  public init(_ titleKey: LocalizedStringKey, action: @escaping @MainActor () -> Void) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, action: @escaping @MainActor () -> Void) {
     self.label = Text(titleKey)
     self.action = action
   }
@@ -736,7 +741,7 @@ public struct BorderedProminentButtonStyle: PrimitiveButtonStyle, _CeriseBuiltin
   public func makeBody(configuration: Configuration) -> some View {
     Button(action: configuration.trigger) { configuration.label }
   }
-  public init() {}
+  nonisolated public init() {}
 }
 
 @available(iOS 15.0, *)
@@ -757,6 +762,11 @@ extension View {
 
   nonisolated public func padding(_ length: CGFloat) -> some View {
     modifier(_CerisePadding(edges: .all, length: length))
+  }
+
+  /// Pads each edge by its own amount.
+  nonisolated public func padding(_ insets: EdgeInsets) -> some View {
+    modifier(_CerisePadding(edges: .all, length: nil, edgeInsets: insets))
   }
 
   nonisolated public func frame(
@@ -841,7 +851,7 @@ public struct ModifiedContent<Content, Modifier> {
   public var modifier: Modifier
 
   @inlinable
-  public init(content: Content, modifier: Modifier) {
+  nonisolated public init(content: Content, modifier: Modifier) {
     self.content = content
     self.modifier = modifier
   }
@@ -865,7 +875,7 @@ extension View {
 @available(iOS 14.0, *)
 public struct SafeAreaRegions: OptionSet, Sendable {
   public let rawValue: UInt
-  public init(rawValue: UInt) { self.rawValue = rawValue }
+  nonisolated public init(rawValue: UInt) { self.rawValue = rawValue }
   public static var container: SafeAreaRegions { SafeAreaRegions(rawValue: 1 << 0) }
   public static var keyboard: SafeAreaRegions { SafeAreaRegions(rawValue: 1 << 1) }
   public static var all: SafeAreaRegions { SafeAreaRegions(rawValue: .max) }
@@ -880,7 +890,7 @@ public struct _SafeAreaRegionsIgnoringLayout: ViewModifier {
   public var edges: Edge.Set
 
   @inlinable
-  public init(regions: SafeAreaRegions, edges: Edge.Set) {
+  nonisolated public init(regions: SafeAreaRegions, edges: Edge.Set) {
     self.regions = regions
     self.edges = edges
   }
@@ -906,11 +916,11 @@ extension View {
 public struct ProposedViewSize: Equatable, Sendable {
   public var width: CGFloat?
   public var height: CGFloat?
-  public init(width: CGFloat?, height: CGFloat?) {
+  nonisolated public init(width: CGFloat?, height: CGFloat?) {
     self.width = width
     self.height = height
   }
-  public init(_ size: CGSize) { self.init(width: size.width, height: size.height) }
+  nonisolated public init(_ size: CGSize) { self.init(width: size.width, height: size.height) }
   public static var zero: ProposedViewSize { ProposedViewSize(width: 0, height: 0) }
   public static var unspecified: ProposedViewSize { ProposedViewSize(width: nil, height: nil) }
   public static var infinity: ProposedViewSize {
@@ -923,7 +933,7 @@ public struct ProposedViewSize: Equatable, Sendable {
 @available(iOS 13.0, *)
 public struct _PlatformViewRepresentableLayoutOptions: OptionSet, Sendable {
   public let rawValue: Int
-  public init(rawValue: Int) { self.rawValue = rawValue }
+  nonisolated public init(rawValue: Int) { self.rawValue = rawValue }
 }
 
 /// A description of a platform view's tree, for testing. Private to
@@ -1003,7 +1013,7 @@ extension UIViewControllerRepresentable {
 @MainActor @preconcurrency
 @propertyWrapper
 public struct UIApplicationDelegateAdaptor<DelegateType: NSObject & UIApplicationDelegate>: DynamicProperty {
-  public init(_ delegateType: DelegateType.Type = DelegateType.self) { _unimplemented() }
+  nonisolated public init(_ delegateType: DelegateType.Type = DelegateType.self) { _unimplemented() }
   public var wrappedValue: DelegateType { _unimplemented() }
 }
 
@@ -1016,8 +1026,8 @@ public struct UIApplicationDelegateAdaptor<DelegateType: NSObject & UIApplicatio
 public struct State<Value>: DynamicProperty {
   internal var _box: _StateBox<Value>
 
-  public init(wrappedValue value: Value) { self._box = _StateBox(value) }
-  public init(initialValue value: Value) { self._box = _StateBox(value) }
+  nonisolated public init(wrappedValue value: Value) { self._box = _StateBox(value) }
+  nonisolated public init(initialValue value: Value) { self._box = _StateBox(value) }
 
   public var wrappedValue: Value {
     get { _box.value }
@@ -1032,7 +1042,7 @@ public struct State<Value>: DynamicProperty {
 
 @available(iOS 13.0, *)
 extension State where Value: ExpressibleByNilLiteral {
-  public init() { self._box = _StateBox(nil) }
+  nonisolated public init() { self._box = _StateBox(nil) }
 }
 
 @available(iOS 13.0, *)
@@ -1052,7 +1062,7 @@ extension Never: Scene {}
 public struct WindowGroup<Content: View>: Scene {
   internal var content: Content
 
-  public init(@ViewBuilder content: () -> Content) {
+  nonisolated public init(@ViewBuilder content: () -> Content) {
     self.content = content()
   }
 
@@ -1081,7 +1091,7 @@ extension App {
 
 @available(iOS 17.0, *)
 extension Preview {
-  public init(
+  nonisolated public init(
     _ name: String? = nil, traits: PreviewTrait<Preview.ViewTraits>...,
     body: @escaping @MainActor () -> any View
   ) {
@@ -1099,7 +1109,16 @@ extension Preview {
 @available(iOS 13.0, *)
 @freestanding(declaration)
 public macro Preview(
-  _ name: String? = nil, body: @escaping @MainActor () -> any View
+  _ name: String? = nil, @ViewBuilder body: @escaping @MainActor () -> any View
+) = #externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")
+
+/// A preview with traits, such as `.sizeThatFitsLayout` or `.landscapeLeft`.
+@available(iOS 17.0, *)
+@freestanding(declaration)
+public macro Preview(
+  _ name: String? = nil, traits: PreviewTrait<Preview.ViewTraits>,
+  _ additionalTraits: PreviewTrait<Preview.ViewTraits>...,
+  @ViewBuilder body: @escaping @MainActor () -> any View
 ) = #externalMacro(module: "BananePreviewMacros", type: "PreviewMacro")
 
 /// Makes a property in an extension of `EnvironmentValues` (or
@@ -1131,7 +1150,7 @@ extension ForEach: View where Content: View {
 extension ForEach where Content: View {
   /// Creates an instance that computes views on demand over a given
   /// constant range.
-  public init(_ data: Data, id: KeyPath<Data.Element, ID>,
+  nonisolated public init(_ data: Data, id: KeyPath<Data.Element, ID>,
               @ViewBuilder content: @escaping (Data.Element) -> Content) {
     self.init(_data: data, content: content)
   }
@@ -1141,7 +1160,7 @@ extension ForEach where Content: View {
 extension ForEach where Data == Range<Int>, ID == Int, Content: View {
   /// Creates an instance that computes views on demand over a given
   /// constant range.
-  public init(_ data: Range<Int>, @ViewBuilder content: @escaping (Int) -> Content) {
+  nonisolated public init(_ data: Range<Int>, @ViewBuilder content: @escaping (Int) -> Content) {
     self.init(_data: data, content: content)
   }
 }
@@ -1150,7 +1169,7 @@ extension ForEach where Data == Range<Int>, ID == Int, Content: View {
 extension ForEach where ID == Data.Element.ID, Content: View, Data.Element: Identifiable {
   /// Creates an instance that uniquely identifies and creates views across
   /// updates based on the identity of the underlying data.
-  public init(_ data: Data, @ViewBuilder content: @escaping (Data.Element) -> Content) {
+  nonisolated public init(_ data: Data, @ViewBuilder content: @escaping (Data.Element) -> Content) {
     self.init(_data: data, content: content)
   }
 }
@@ -1168,7 +1187,7 @@ extension Group: View where Content: View {
   public var body: Never { _unimplemented() }
 
   /// Creates a group of views.
-  public init(@ViewBuilder content: () -> Content) {
+  nonisolated public init(@ViewBuilder content: () -> Content) {
     self.content = content()
   }
 }
@@ -1235,7 +1254,7 @@ extension Optional: View where Wrapped: View {
 @available(iOS 13.0, *)
 @frozen
 public struct _HiddenModifier: ViewModifier {
-  @inlinable public init() {}
+  @inlinable nonisolated public init() {}
   public typealias Body = Never
   public func body(content: Content) -> Never { _unimplemented() }
 }
@@ -1248,7 +1267,7 @@ public struct _FixedSizeLayout: ViewModifier {
   @usableFromInline internal var vertical: Bool
 
   @inlinable
-  public init(horizontal: Bool = true, vertical: Bool = true) {
+  nonisolated public init(horizontal: Bool = true, vertical: Bool = true) {
     self.horizontal = horizontal
     self.vertical = vertical
   }
@@ -1265,7 +1284,7 @@ public struct _OverlayModifier<Overlay: View>: ViewModifier {
   public var alignment: Alignment
 
   @inlinable
-  public init(overlay: Overlay, alignment: Alignment = .center) {
+  nonisolated public init(overlay: Overlay, alignment: Alignment = .center) {
     self.overlay = overlay
     self.alignment = alignment
   }
@@ -1282,7 +1301,7 @@ public struct _AppearanceActionModifier: ViewModifier {
   public var disappear: (() -> Void)?
 
   @inlinable
-  public init(appear: (() -> Void)? = nil, disappear: (() -> Void)? = nil) {
+  nonisolated public init(appear: (() -> Void)? = nil, disappear: (() -> Void)? = nil) {
     self.appear = appear
     self.disappear = disappear
   }
@@ -1296,7 +1315,7 @@ public struct _AppearanceActionModifier: ViewModifier {
 @available(iOS 13.0, *)
 public struct EnvironmentValues {
   internal var objects: [ObjectIdentifier: AnyObject] = [:]
-  public init() {}
+  nonisolated public init() {}
 }
 
 /// A modifier that writes a value into the environment.
@@ -1307,7 +1326,7 @@ public struct _EnvironmentKeyWritingModifier<Value>: ViewModifier {
   public var value: Value
 
   @inlinable
-  public init(keyPath: WritableKeyPath<EnvironmentValues, Value>, value: Value) {
+  nonisolated public init(keyPath: WritableKeyPath<EnvironmentValues, Value>, value: Value) {
     self.keyPath = keyPath
     self.value = value
   }
@@ -1333,7 +1352,7 @@ public struct _GeometryActionModifier<Value: Equatable>: ViewModifier {
   internal var value: (GeometryProxy) -> Value
   internal var action: (Value) -> Void
 
-  public init(value: @escaping (GeometryProxy) -> Value, action: @escaping (Value) -> Void) {
+  nonisolated public init(value: @escaping (GeometryProxy) -> Value, action: @escaping (Value) -> Void) {
     self.value = value
     self.action = action
   }
@@ -1415,7 +1434,7 @@ extension EnvironmentValues {
 @available(iOS 13.0, *)
 public struct UIHostingControllerSizingOptions: OptionSet, Sendable {
   public let rawValue: Int
-  public init(rawValue: Int) { self.rawValue = rawValue }
+  nonisolated public init(rawValue: Int) { self.rawValue = rawValue }
 
   /// The controller tracks its content's ideal size in its preferred
   /// content size.
@@ -1438,14 +1457,14 @@ open class UIHostingController<Content: View>: UIViewController {
 
   /// Creates a hosting controller object that wraps the specified SwiftUI
   /// view.
-  public init(rootView: Content) {
+  nonisolated public init(rootView: Content) {
     self.rootView = rootView
     super.init(nibName: nil, bundle: nil)
   }
 
   /// Creates a hosting controller object from an archive and the specified
   /// SwiftUI view.
-  public init?(coder aDecoder: NSCoder, rootView: Content) {
+  nonisolated public init?(coder aDecoder: NSCoder, rootView: Content) {
     self.rootView = rootView
     super.init(coder: aDecoder)
   }

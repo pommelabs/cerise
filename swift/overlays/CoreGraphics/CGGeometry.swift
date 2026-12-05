@@ -12,8 +12,9 @@
 // The computed properties (width, midY, ...) are the C functions themselves,
 // renamed by CoreGraphics.apinotes.
 //
-// The Equatable conformances are in Equatable.swift. Not here yet: the Codable
-// and CustomDebugStringConvertible conformances, which also live in the OS's
+// The Equatable conformances are in Equatable.swift; the
+// CustomDebugStringConvertible ones are at the end of this file. Not here
+// yet: the Codable conformances, which also live in the OS's
 // libswiftCoreGraphics.
 
 @_exported import CoreGraphics // Clang module
@@ -86,5 +87,23 @@ extension CGRect {
   @_transparent
   public init(x: Double, y: Double, width: Double, height: Double) {
     self.init(origin: CGPoint(x: x, y: y), size: CGSize(width: width, height: height))
+  }
+}
+
+extension CGPoint: CustomDebugStringConvertible {
+  public var debugDescription: String { "(\(x), \(y))" }
+}
+
+extension CGSize: CustomDebugStringConvertible {
+  public var debugDescription: String { "(\(width), \(height))" }
+}
+
+extension CGVector: CustomDebugStringConvertible {
+  public var debugDescription: String { "(\(dx), \(dy))" }
+}
+
+extension CGRect: CustomDebugStringConvertible {
+  public var debugDescription: String {
+    "(\(origin.x), \(origin.y), \(size.width), \(size.height))"
   }
 }

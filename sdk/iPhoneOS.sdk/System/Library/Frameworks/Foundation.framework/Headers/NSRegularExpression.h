@@ -27,6 +27,7 @@ typedef NS_OPTIONS(NSUInteger, NSMatchingFlags) {
     NSMatchingRequiredEnd = 8,
     NSMatchingInternalError = 16,
 };
+NS_SWIFT_SENDABLE
 @interface NSRegularExpression : NSObject <NSCopying, NSSecureCoding>
 + (nullable NSRegularExpression *)regularExpressionWithPattern:(NSString *)pattern options:(NSRegularExpressionOptions)options error:(NSError **)error;
 - (nullable instancetype)initWithPattern:(NSString *)pattern options:(NSRegularExpressionOptions)options error:(NSError **)error NS_DESIGNATED_INITIALIZER;

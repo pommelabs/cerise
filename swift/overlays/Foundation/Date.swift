@@ -294,3 +294,27 @@ extension Date : Codable {
         try container.encode(self.timeIntervalSinceReferenceDate)
     }
 }
+
+// Distance between dates (iOS 13). Written for cerise from Apple's public
+// documentation (developer.apple.com/documentation/foundation/date).
+extension Date {
+    /// The time interval from this date to `other`.
+    @available(iOS 13.0, *)
+    public func distance(to other: Date) -> TimeInterval {
+        return other.timeIntervalSinceReferenceDate - self.timeIntervalSinceReferenceDate
+    }
+
+    /// The date `n` seconds after this one.
+    @available(iOS 13.0, *)
+    public func advanced(by n: TimeInterval) -> Date {
+        return self + n
+    }
+}
+
+// The current date as a property (iOS 15). Written for cerise from Apple's
+// public documentation (developer.apple.com/documentation/foundation/date/now).
+extension Date {
+    /// The current date and time.
+    @available(iOS 15.0, *)
+    public static var now: Date { Date() }
+}

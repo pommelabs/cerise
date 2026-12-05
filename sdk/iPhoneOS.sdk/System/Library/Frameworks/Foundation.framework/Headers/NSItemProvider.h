@@ -1,6 +1,8 @@
 /* cerise: NSItemProvider. */
 #import <Foundation/NSObject.h>
 #import <Foundation/NSProgress.h>
+#import <Foundation/NSString.h>
+#import <Foundation/NSURL.h>
 @class NSArray<ObjectType>, NSData, NSError, NSString, NSURL, NSDictionary<KeyType, ObjectType>;
 NS_ASSUME_NONNULL_BEGIN
 typedef NS_ENUM(NSInteger, NSItemProviderRepresentationVisibility) {
@@ -43,4 +45,8 @@ typedef void (^NSItemProviderLoadHandler)(__null_unspecified NSItemProviderCompl
 - (void)loadItemForTypeIdentifier:(NSString *)typeIdentifier options:(nullable NSDictionary *)options completionHandler:(nullable NSItemProviderCompletionHandler)completionHandler;
 @end
 FOUNDATION_EXPORT NSString * const NSItemProviderPreferredImageSizeKey;
+@interface NSString (NSItemProvider) <NSItemProviderReading, NSItemProviderWriting>
+@end
+@interface NSURL (NSItemProvider) <NSItemProviderReading, NSItemProviderWriting>
+@end
 NS_ASSUME_NONNULL_END

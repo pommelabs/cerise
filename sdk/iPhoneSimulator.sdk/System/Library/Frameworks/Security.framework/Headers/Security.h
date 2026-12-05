@@ -1,6 +1,7 @@
 /* cerise: Security umbrella. */
 #include <Security/SecBase.h>
 #include <Security/SecItem.h>
+#include <Security/SecAccessControl.h>
 #include <Security/SecRandom.h>
 #include <Security/SecCertificate.h>
 #include <Security/SecIdentity.h>

@@ -1,11 +1,8 @@
 /* cerise: AVCaptureVideoPreviewLayer. */
 #import <QuartzCore/QuartzCore.h>
+#import <AVFoundation/AVAnimation.h>
 #import <AVFoundation/AVCaptureSession.h>
 NS_ASSUME_NONNULL_BEGIN
-typedef NSString *AVLayerVideoGravity NS_TYPED_ENUM;
-FOUNDATION_EXPORT AVLayerVideoGravity const AVLayerVideoGravityResizeAspect;
-FOUNDATION_EXPORT AVLayerVideoGravity const AVLayerVideoGravityResizeAspectFill;
-FOUNDATION_EXPORT AVLayerVideoGravity const AVLayerVideoGravityResize;
 API_AVAILABLE(ios(4.0))
 @interface AVCaptureVideoPreviewLayer : CALayer
 + (instancetype)layerWithSession:(AVCaptureSession *)session;
@@ -14,6 +11,7 @@ API_AVAILABLE(ios(4.0))
 - (instancetype)initWithSessionWithNoConnection:(AVCaptureSession *)session;
 @property (nonatomic, retain, nullable) AVCaptureSession *session;
 - (void)setSessionWithNoConnection:(AVCaptureSession *)session;
+@property (nonatomic, readonly, nullable) AVCaptureConnection *connection API_AVAILABLE(ios(6.0));
 @property (copy) AVLayerVideoGravity videoGravity;
 @property (nonatomic, readonly, getter=isPreviewing) BOOL previewing API_AVAILABLE(ios(13.0));
 - (CGPoint)captureDevicePointOfInterestForPoint:(CGPoint)pointInLayer;

@@ -57,5 +57,6 @@ WK_SWIFT_UI_ACTOR API_AVAILABLE(ios(8.0))
 - (nullable WKNavigation *)loadSimulatedRequest:(NSURLRequest *)request response:(NSURLResponse *)response responseData:(NSData *)data API_AVAILABLE(ios(15.0));
 - (nullable WKNavigation *)loadSimulatedRequest:(NSURLRequest *)request responseHTMLString:(NSString *)string API_AVAILABLE(ios(15.0));
 + (BOOL)handlesURLScheme:(NSString *)urlScheme API_AVAILABLE(ios(11.0));
+@property (nonatomic) UIEdgeInsets obscuredContentInsets API_AVAILABLE(ios(26.0));
 @end
 NS_ASSUME_NONNULL_END

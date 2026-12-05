@@ -27,7 +27,7 @@ public protocol InsettableShape: Shape {
 @available(iOS 13.0, *)
 public struct Circle: InsettableShape {
   internal var _inset: CGFloat = 0
-  public init() {}
+  nonisolated public init() {}
   public func path(in rect: CGRect) -> Path {
     let side = min(rect.width, rect.height) - 2 * _inset
     let r = CGRect(x: rect.midX - side / 2, y: rect.midY - side / 2, width: max(0, side), height: max(0, side))
@@ -42,7 +42,7 @@ public struct Circle: InsettableShape {
 @available(iOS 13.0, *)
 public struct Ellipse: InsettableShape {
   internal var _inset: CGFloat = 0
-  public init() {}
+  nonisolated public init() {}
   public func path(in rect: CGRect) -> Path { Path(ellipseIn: rect.insetBy(dx: _inset, dy: _inset)) }
   public func inset(by amount: CGFloat) -> Ellipse { var e = self; e._inset += amount; return e }
   public typealias Body = Never
@@ -54,7 +54,7 @@ public struct Ellipse: InsettableShape {
 public struct Capsule: InsettableShape {
   public var style: RoundedCornerStyle
   internal var _inset: CGFloat = 0
-  public init(style: RoundedCornerStyle = .continuous) { self.style = style }
+  nonisolated public init(style: RoundedCornerStyle = .continuous) { self.style = style }
   public func path(in rect: CGRect) -> Path {
     let r = rect.insetBy(dx: _inset, dy: _inset)
     return Path(roundedRect: r, cornerRadius: min(r.width, r.height) / 2)
@@ -71,12 +71,12 @@ public struct RoundedRectangle: InsettableShape {
   public var style: RoundedCornerStyle
   internal var _inset: CGFloat = 0
 
-  public init(cornerSize: CGSize, style: RoundedCornerStyle = .continuous) {
+  nonisolated public init(cornerSize: CGSize, style: RoundedCornerStyle = .continuous) {
     self.cornerSize = cornerSize
     self.style = style
   }
 
-  public init(cornerRadius: CGFloat, style: RoundedCornerStyle = .continuous) {
+  nonisolated public init(cornerRadius: CGFloat, style: RoundedCornerStyle = .continuous) {
     self.init(cornerSize: CGSize(width: cornerRadius, height: cornerRadius), style: style)
   }
 
@@ -96,7 +96,7 @@ public struct RectangleCornerRadii: Equatable, Sendable {
   public var bottomLeading: CGFloat
   public var bottomTrailing: CGFloat
   public var topTrailing: CGFloat
-  public init(topLeading: CGFloat = 0, bottomLeading: CGFloat = 0, bottomTrailing: CGFloat = 0,
+  nonisolated public init(topLeading: CGFloat = 0, bottomLeading: CGFloat = 0, bottomTrailing: CGFloat = 0,
               topTrailing: CGFloat = 0) {
     self.topLeading = topLeading
     self.bottomLeading = bottomLeading
@@ -112,12 +112,12 @@ public struct UnevenRoundedRectangle: InsettableShape {
   public var style: RoundedCornerStyle
   internal var _inset: CGFloat = 0
 
-  public init(cornerRadii: RectangleCornerRadii, style: RoundedCornerStyle = .continuous) {
+  nonisolated public init(cornerRadii: RectangleCornerRadii, style: RoundedCornerStyle = .continuous) {
     self.cornerRadii = cornerRadii
     self.style = style
   }
 
-  public init(topLeadingRadius: CGFloat = 0, bottomLeadingRadius: CGFloat = 0,
+  nonisolated public init(topLeadingRadius: CGFloat = 0, bottomLeadingRadius: CGFloat = 0,
               bottomTrailingRadius: CGFloat = 0, topTrailingRadius: CGFloat = 0,
               style: RoundedCornerStyle = .continuous) {
     self.init(cornerRadii: RectangleCornerRadii(
@@ -206,7 +206,7 @@ public struct StrokeStyle: Equatable, Sendable {
   public var dash: [CGFloat]
   public var dashPhase: CGFloat
 
-  public init(lineWidth: CGFloat = 1, lineCap: CGLineCap = .butt, lineJoin: CGLineJoin = .miter,
+  nonisolated public init(lineWidth: CGFloat = 1, lineCap: CGLineCap = .butt, lineJoin: CGLineJoin = .miter,
               miterLimit: CGFloat = 10, dash: [CGFloat] = [CGFloat](), dashPhase: CGFloat = 0) {
     self.lineWidth = lineWidth
     self.lineCap = lineCap
@@ -228,7 +228,7 @@ public struct _ShapeView<Content: Shape, Style: ShapeStyle>: View {
   internal var stroke: StrokeStyle?
   internal var inside = false
 
-  public init(shape: Content, style: Style, fillStyle: FillStyle = FillStyle()) {
+  nonisolated public init(shape: Content, style: Style, fillStyle: FillStyle = FillStyle()) {
     self.shape = shape
     self.style = style
     self.fillStyle = fillStyle
@@ -245,7 +245,7 @@ public struct _TrimmedShape<S: Shape>: Shape {
   public var startFraction: CGFloat
   public var endFraction: CGFloat
 
-  public init(shape: S, startFraction: CGFloat = 0, endFraction: CGFloat = 1) {
+  nonisolated public init(shape: S, startFraction: CGFloat = 0, endFraction: CGFloat = 1) {
     self.shape = shape
     self.startFraction = startFraction
     self.endFraction = endFraction
@@ -336,18 +336,18 @@ public struct RadialGradient: ShapeStyle, View {
   internal var startRadius: CGFloat
   internal var endRadius: CGFloat
 
-  public init(gradient: Gradient, center: UnitPoint, startRadius: CGFloat, endRadius: CGFloat) {
+  nonisolated public init(gradient: Gradient, center: UnitPoint, startRadius: CGFloat, endRadius: CGFloat) {
     self.gradient = gradient
     self.center = center
     self.startRadius = startRadius
     self.endRadius = endRadius
   }
 
-  public init(colors: [Color], center: UnitPoint, startRadius: CGFloat, endRadius: CGFloat) {
+  nonisolated public init(colors: [Color], center: UnitPoint, startRadius: CGFloat, endRadius: CGFloat) {
     self.init(gradient: Gradient(colors: colors), center: center, startRadius: startRadius, endRadius: endRadius)
   }
 
-  public init(stops: [Gradient.Stop], center: UnitPoint, startRadius: CGFloat, endRadius: CGFloat) {
+  nonisolated public init(stops: [Gradient.Stop], center: UnitPoint, startRadius: CGFloat, endRadius: CGFloat) {
     self.init(gradient: Gradient(stops: stops), center: center, startRadius: startRadius, endRadius: endRadius)
   }
 
@@ -361,18 +361,18 @@ public struct EllipticalGradient: ShapeStyle, View {
   internal var gradient: Gradient
   internal var center: UnitPoint
 
-  public init(gradient: Gradient, center: UnitPoint = .center, startRadiusFraction: CGFloat = 0,
+  nonisolated public init(gradient: Gradient, center: UnitPoint = .center, startRadiusFraction: CGFloat = 0,
               endRadiusFraction: CGFloat = 0.5) {
     self.gradient = gradient
     self.center = center
   }
 
-  public init(colors: [Color], center: UnitPoint = .center, startRadiusFraction: CGFloat = 0,
+  nonisolated public init(colors: [Color], center: UnitPoint = .center, startRadiusFraction: CGFloat = 0,
               endRadiusFraction: CGFloat = 0.5) {
     self.init(gradient: Gradient(colors: colors), center: center)
   }
 
-  public init(stops: [Gradient.Stop], center: UnitPoint = .center, startRadiusFraction: CGFloat = 0,
+  nonisolated public init(stops: [Gradient.Stop], center: UnitPoint = .center, startRadiusFraction: CGFloat = 0,
               endRadiusFraction: CGFloat = 0.5) {
     self.init(gradient: Gradient(stops: stops), center: center)
   }
@@ -387,16 +387,16 @@ public struct AngularGradient: ShapeStyle, View {
   internal var gradient: Gradient
   internal var center: UnitPoint
 
-  public init(gradient: Gradient, center: UnitPoint, startAngle: Angle = .zero, endAngle: Angle = .zero) {
+  nonisolated public init(gradient: Gradient, center: UnitPoint, startAngle: Angle = .zero, endAngle: Angle = .zero) {
     self.gradient = gradient
     self.center = center
   }
 
-  public init(colors: [Color], center: UnitPoint, startAngle: Angle, endAngle: Angle) {
+  nonisolated public init(colors: [Color], center: UnitPoint, startAngle: Angle, endAngle: Angle) {
     self.init(gradient: Gradient(colors: colors), center: center, startAngle: startAngle, endAngle: endAngle)
   }
 
-  public init(gradient: Gradient, center: UnitPoint, angle: Angle = .zero) {
+  nonisolated public init(gradient: Gradient, center: UnitPoint, angle: Angle = .zero) {
     self.init(gradient: gradient, center: center, startAngle: angle, endAngle: angle)
   }
 
@@ -407,19 +407,19 @@ public struct AngularGradient: ShapeStyle, View {
 @available(iOS 13.0, *)
 extension Path {
   /// An ellipse inscribed in a rectangle.
-  public init(ellipseIn rect: CGRect) {
+  nonisolated public init(ellipseIn rect: CGRect) {
     let p = CGMutablePath()
     p.addEllipse(in: rect)
     _cgPath = p
   }
 
   /// A path from a Core Graphics path.
-  public init(_ path: CGPath) {
+  nonisolated public init(_ path: CGPath) {
     _cgPath = path
   }
 
   /// A path built by `callback`.
-  public init(_ callback: (inout Path) -> ()) {
+  nonisolated public init(_ callback: (inout Path) -> ()) {
     var p = Path()
     callback(&p)
     self = p

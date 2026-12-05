@@ -16,6 +16,8 @@ extension CoreGraphics::CGColor {
   }
   }
 }
+extension CoreGraphics::CGColor : @unchecked Swift::Sendable {
+}
 extension CoreGraphics::CGContext {
   @_alwaysEmitIntoClient public func setLineDash(phase: CoreFoundation::CGFloat, lengths: [CoreFoundation::CGFloat]) {
     self.__setLineDash(phase: phase, lengths: lengths, count: lengths.count)
@@ -141,6 +143,26 @@ extension CoreFoundation::CGRect {
   }
   @_transparent public init(x: Swift::Double, y: Swift::Double, width: Swift::Double, height: Swift::Double) {
     self.init(origin: CGPoint(x: x, y: y), size: CGSize(width: width, height: height))
+  }
+}
+extension CoreFoundation::CGPoint : Swift::CustomDebugStringConvertible {
+  public var debugDescription: Swift::String {
+    get
+  }
+}
+extension CoreFoundation::CGSize : Swift::CustomDebugStringConvertible {
+  public var debugDescription: Swift::String {
+    get
+  }
+}
+extension CoreFoundation::CGVector : Swift::CustomDebugStringConvertible {
+  public var debugDescription: Swift::String {
+    get
+  }
+}
+extension CoreFoundation::CGRect : Swift::CustomDebugStringConvertible {
+  public var debugDescription: Swift::String {
+    get
   }
 }
 extension CoreGraphics::CGPath {

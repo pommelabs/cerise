@@ -15,7 +15,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(14.0))
 + (instancetype)listPlainCellConfiguration API_DEPRECATED_WITH_REPLACEMENT("listCellConfiguration", ios(14.0, 18.0));
 + (instancetype)listGroupedCellConfiguration API_DEPRECATED_WITH_REPLACEMENT("listCellConfiguration", ios(14.0, 18.0));
 + (instancetype)listSidebarCellConfiguration API_DEPRECATED_WITH_REPLACEMENT("listCellConfiguration", ios(14.0, 18.0));
-- (instancetype)updatedConfigurationForState:(id<UIConfigurationState>)state;
+- (instancetype)updatedConfigurationForState:(id<UIConfigurationState>)state NS_SWIFT_NAME(updated(for:));
 @property (nonatomic, strong, nullable) UIView *customView;
 @property (nonatomic) CGFloat cornerRadius;
 @property (nonatomic) NSDirectionalEdgeInsets backgroundInsets;

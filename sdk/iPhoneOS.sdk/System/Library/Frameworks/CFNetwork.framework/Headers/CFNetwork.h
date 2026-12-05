@@ -6,4 +6,5 @@
 #include <CFNetwork/CFHTTPMessage.h>
 #include <CFNetwork/CFNetworkErrors.h>
 #include <CFNetwork/CFSocketStream.h>
+#include <CFNetwork/CFNetServices.h>
 #endif

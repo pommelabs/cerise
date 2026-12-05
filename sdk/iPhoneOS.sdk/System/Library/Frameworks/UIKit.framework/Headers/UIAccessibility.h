@@ -9,48 +9,48 @@
 NS_ASSUME_NONNULL_BEGIN
 @class UIView, UIBezierPath, UIAccessibilityCustomRotor;
 @interface NSObject (UIAccessibility)
-@property (nonatomic) BOOL isAccessibilityElement;
-@property (nullable, nonatomic, copy) NSString *accessibilityLabel;
-@property (nullable, nonatomic, copy) NSAttributedString *accessibilityAttributedLabel;
-@property (nullable, nonatomic, copy) NSString *accessibilityHint;
-@property (nullable, nonatomic, copy) NSAttributedString *accessibilityAttributedHint;
-@property (nullable, nonatomic, copy) NSString *accessibilityValue;
-@property (nullable, nonatomic, copy) NSAttributedString *accessibilityAttributedValue;
-@property (nonatomic) UIAccessibilityTraits accessibilityTraits;
-@property (nonatomic) CGRect accessibilityFrame;
-@property (nullable, nonatomic, copy) UIBezierPath *accessibilityPath;
-@property (nonatomic) CGPoint accessibilityActivationPoint;
-@property (nullable, nonatomic, strong) NSString *accessibilityLanguage;
-@property (nonatomic) BOOL accessibilityElementsHidden;
-@property (nonatomic) BOOL accessibilityViewIsModal;
-@property (nonatomic) BOOL shouldGroupAccessibilityChildren;
-@property (nonatomic) UIAccessibilityNavigationStyle accessibilityNavigationStyle;
-@property (nonatomic) BOOL accessibilityRespondsToUserInteraction;
-@property (null_resettable, nonatomic, strong) NSArray<NSString *> *accessibilityUserInputLabels;
-@property (nullable, nonatomic, copy) UIAccessibilityTextualContext accessibilityTextualContext;
+@property (nonatomic) BOOL isAccessibilityElement NS_SWIFT_UI_ACTOR;
+@property (nullable, nonatomic, copy) NSString *accessibilityLabel NS_SWIFT_UI_ACTOR;
+@property (nullable, nonatomic, copy) NSAttributedString *accessibilityAttributedLabel NS_SWIFT_UI_ACTOR;
+@property (nullable, nonatomic, copy) NSString *accessibilityHint NS_SWIFT_UI_ACTOR;
+@property (nullable, nonatomic, copy) NSAttributedString *accessibilityAttributedHint NS_SWIFT_UI_ACTOR;
+@property (nullable, nonatomic, copy) NSString *accessibilityValue NS_SWIFT_UI_ACTOR;
+@property (nullable, nonatomic, copy) NSAttributedString *accessibilityAttributedValue NS_SWIFT_UI_ACTOR;
+@property (nonatomic) UIAccessibilityTraits accessibilityTraits NS_SWIFT_UI_ACTOR;
+@property (nonatomic) CGRect accessibilityFrame NS_SWIFT_UI_ACTOR;
+@property (nullable, nonatomic, copy) UIBezierPath *accessibilityPath NS_SWIFT_UI_ACTOR;
+@property (nonatomic) CGPoint accessibilityActivationPoint NS_SWIFT_UI_ACTOR;
+@property (nullable, nonatomic, strong) NSString *accessibilityLanguage NS_SWIFT_UI_ACTOR;
+@property (nonatomic) BOOL accessibilityElementsHidden NS_SWIFT_UI_ACTOR;
+@property (nonatomic) BOOL accessibilityViewIsModal NS_SWIFT_UI_ACTOR;
+@property (nonatomic) BOOL shouldGroupAccessibilityChildren NS_SWIFT_UI_ACTOR;
+@property (nonatomic) UIAccessibilityNavigationStyle accessibilityNavigationStyle NS_SWIFT_UI_ACTOR;
+@property (nonatomic) BOOL accessibilityRespondsToUserInteraction NS_SWIFT_UI_ACTOR;
+@property (null_resettable, nonatomic, strong) NSArray<NSString *> *accessibilityUserInputLabels NS_SWIFT_UI_ACTOR;
+@property (nullable, nonatomic, copy) UIAccessibilityTextualContext accessibilityTextualContext NS_SWIFT_UI_ACTOR;
 @end
 UIKIT_EXTERN CGRect UIAccessibilityConvertFrameToScreenCoordinates(CGRect rect, UIView *view);
 UIKIT_EXTERN UIBezierPath *UIAccessibilityConvertPathToScreenCoordinates(UIBezierPath *path, UIView *view);
 @interface NSObject (UIAccessibilityFocus)
-- (void)accessibilityElementDidBecomeFocused;
-- (void)accessibilityElementDidLoseFocus;
-- (BOOL)accessibilityElementIsFocused;
+- (void)accessibilityElementDidBecomeFocused NS_SWIFT_UI_ACTOR;
+- (void)accessibilityElementDidLoseFocus NS_SWIFT_UI_ACTOR;
+- (BOOL)accessibilityElementIsFocused NS_SWIFT_UI_ACTOR;
 @end
 @interface NSObject (UIAccessibilityAction)
-- (BOOL)accessibilityActivate;
-- (void)accessibilityIncrement;
-- (void)accessibilityDecrement;
-- (BOOL)accessibilityScroll:(UIAccessibilityScrollDirection)direction;
-- (BOOL)accessibilityPerformEscape;
-- (BOOL)accessibilityPerformMagicTap;
-@property (nullable, nonatomic, strong) NSArray<UIAccessibilityCustomAction *> *accessibilityCustomActions;
+- (BOOL)accessibilityActivate NS_SWIFT_UI_ACTOR;
+- (void)accessibilityIncrement NS_SWIFT_UI_ACTOR;
+- (void)accessibilityDecrement NS_SWIFT_UI_ACTOR;
+- (BOOL)accessibilityScroll:(UIAccessibilityScrollDirection)direction NS_SWIFT_UI_ACTOR;
+- (BOOL)accessibilityPerformEscape NS_SWIFT_UI_ACTOR;
+- (BOOL)accessibilityPerformMagicTap NS_SWIFT_UI_ACTOR;
+@property (nullable, nonatomic, strong) NSArray<UIAccessibilityCustomAction *> *accessibilityCustomActions NS_SWIFT_UI_ACTOR;
 @end
 @interface NSObject (UIAccessibilityContainer)
-- (NSInteger)accessibilityElementCount;
-- (nullable id)accessibilityElementAtIndex:(NSInteger)index;
-- (NSInteger)indexOfAccessibilityElement:(id)element;
-@property (nullable, nonatomic, strong) NSArray *accessibilityElements;
-@property (nonatomic) UIAccessibilityContainerType accessibilityContainerType;
+- (NSInteger)accessibilityElementCount NS_SWIFT_UI_ACTOR;
+- (nullable id)accessibilityElementAtIndex:(NSInteger)index NS_SWIFT_UI_ACTOR;
+- (NSInteger)indexOfAccessibilityElement:(id)element NS_SWIFT_UI_ACTOR;
+@property (nullable, nonatomic, strong) NSArray *accessibilityElements NS_SWIFT_UI_ACTOR;
+@property (nonatomic) UIAccessibilityContainerType accessibilityContainerType NS_SWIFT_UI_ACTOR;
 @end
 @protocol UIAccessibilityIdentification <NSObject>
 @required

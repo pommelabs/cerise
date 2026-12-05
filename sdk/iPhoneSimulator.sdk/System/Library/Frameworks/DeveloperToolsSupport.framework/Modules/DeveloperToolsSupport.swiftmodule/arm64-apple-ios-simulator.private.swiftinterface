@@ -47,6 +47,28 @@ public struct Preview {
 public struct PreviewTrait<T> {
 }
 @available(iOS 17.0, *)
+extension DeveloperToolsSupport::PreviewTrait where T == DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits {
+  public static var defaultLayout: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits> {
+    get
+  }
+  public static var sizeThatFitsLayout: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits> {
+    get
+  }
+  public static func fixedLayout(width: CoreFoundation::CGFloat, height: CoreFoundation::CGFloat) -> DeveloperToolsSupport::PreviewTrait<T>
+  public static var portrait: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits> {
+    get
+  }
+  public static var portraitUpsideDown: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits> {
+    get
+  }
+  public static var landscapeLeft: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits> {
+    get
+  }
+  public static var landscapeRight: DeveloperToolsSupport::PreviewTrait<DeveloperToolsSupport::Preview.DeveloperToolsSupport::ViewTraits> {
+    get
+  }
+}
+@available(iOS 17.0, *)
 public protocol PreviewRegistry {
   static var fileID: Swift::String { get }
   static var line: Swift::Int { get }

@@ -22,7 +22,7 @@ typedef CF_ENUM(int, CGLineCap) {
 typedef CF_ENUM(int32_t, CGPathFillRule) {
     kCGPathFillRuleWinding,
     kCGPathFillRuleEvenOdd,
-} API_AVAILABLE(ios(11.0));
+} API_AVAILABLE(ios(7.0));
 typedef CF_ENUM(int, CGPathElementType) {
     kCGPathElementMoveToPoint = 0,
     kCGPathElementAddLineToPoint = 1,

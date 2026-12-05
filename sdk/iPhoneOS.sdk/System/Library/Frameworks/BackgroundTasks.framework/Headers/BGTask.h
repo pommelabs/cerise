@@ -7,7 +7,7 @@ API_AVAILABLE(ios(13.0))
 @interface BGTask : NSObject
 @property (copy, readonly) NSString *identifier;
 @property (nullable, strong) void (^expirationHandler)(void);
-- (void)setTaskCompletedWithSuccess:(BOOL)success;
+- (void)setTaskCompletedWithSuccess:(BOOL)success NS_SWIFT_NAME(setTaskCompleted(success:));
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 @end

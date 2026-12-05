@@ -107,6 +107,24 @@ extension NSAttributedString {
   public convenience init(_ attrStr: AttributedString) {
     self.init(attributedString: attrStr._storage)
   }
+
+  /// Reads Markdown into an attributed string.
+  @available(iOS 15.0, *)
+  public convenience init(markdown: String,
+                          options: AttributedString.MarkdownParsingOptions = .init(),
+                          baseURL: URL? = nil) throws {
+    let parsed = try AttributedString(markdown: markdown, options: options, baseURL: baseURL)
+    self.init(attributedString: parsed._storage)
+  }
+
+  /// Reads Markdown data, in UTF-8, into an attributed string.
+  @available(iOS 15.0, *)
+  public convenience init(markdown: Data,
+                          options: AttributedString.MarkdownParsingOptions = .init(),
+                          baseURL: URL? = nil) throws {
+    let parsed = try AttributedString(markdown: markdown, options: options, baseURL: baseURL)
+    self.init(attributedString: parsed._storage)
+  }
 }
 
 /// Reads inline Markdown, character by character.

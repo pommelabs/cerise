@@ -9,7 +9,7 @@ typedef NS_ENUM(NSUInteger, AVAudioCommonFormat) {
     AVAudioPCMFormatInt16 = 3,
     AVAudioPCMFormatInt32 = 4,
 } API_AVAILABLE(ios(8.0));
-API_AVAILABLE(ios(8.0))
+API_AVAILABLE(ios(8.0)) NS_SWIFT_SENDABLE
 @interface AVAudioFormat : NSObject <NSSecureCoding>
 - (nullable instancetype)initWithStreamDescription:(const AudioStreamBasicDescription *)asbd;
 - (nullable instancetype)initStandardFormatWithSampleRate:(double)sampleRate channels:(AVAudioChannelCount)channels;

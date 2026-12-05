@@ -3,6 +3,8 @@
 #import <UserNotifications/UNNotification.h>
 #import <UserNotifications/UNNotificationResponse.h>
 #import <UserNotifications/UNNotificationSettings.h>
+#import <UserNotifications/UNNotificationRequest.h>
+#import <UserNotifications/UNNotificationCategory.h>
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_OPTIONS(NSUInteger, UNAuthorizationOptions) {
@@ -36,6 +38,16 @@ API_AVAILABLE(ios(10.0))
 - (void)getNotificationSettingsWithCompletionHandler:(void (^)(UNNotificationSettings *settings))completionHandler;
 - (void)setBadgeCount:(NSInteger)newBadgeCount
 withCompletionHandler:(nullable void (^)(NSError *_Nullable error))completionHandler API_AVAILABLE(ios(16.0));
+@property (NS_NONATOMIC_IOSONLY, readonly) BOOL supportsContentExtensions;
+- (void)setNotificationCategories:(NSSet<UNNotificationCategory *> *)categories;
+- (void)getNotificationCategoriesWithCompletionHandler:(void (^)(NSSet<UNNotificationCategory *> *categories))completionHandler;
+- (void)addNotificationRequest:(UNNotificationRequest *)request withCompletionHandler:(nullable void (^)(NSError *_Nullable error))completionHandler;
+- (void)getPendingNotificationRequestsWithCompletionHandler:(void (^)(NSArray<UNNotificationRequest *> *requests))completionHandler;
+- (void)removePendingNotificationRequestsWithIdentifiers:(NSArray<NSString *> *)identifiers;
+- (void)removeAllPendingNotificationRequests;
+- (void)getDeliveredNotificationsWithCompletionHandler:(void (^)(NSArray<UNNotification *> *notifications))completionHandler;
+- (void)removeDeliveredNotificationsWithIdentifiers:(NSArray<NSString *> *)identifiers;
+- (void)removeAllDeliveredNotifications;
 - (instancetype)init NS_UNAVAILABLE;
 @end
 

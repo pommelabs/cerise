@@ -327,7 +327,30 @@
 #define __API_DEPRECATED_WITH_REPLACEMENT(...)
 #define __SPI_AVAILABLE(...)
 
-#define API_AVAILABLE(...)
+/* API_AVAILABLE records when an API arrived on iOS, as Apple's SDK does, so
+   that Swift sees the same availability: an override or a conformance
+   marked @available(iOS N, *) must match what it overrides. Only the iOS
+   version is kept; the other platforms expand to nothing. */
+#define __CERISE_AV_ios(v) __attribute__((availability(ios, introduced = v)))
+#define __CERISE_AV_macos(...)
+#define __CERISE_AV_macosx(...)
+#define __CERISE_AV_macCatalyst(...)
+#define __CERISE_AV_tvos(...)
+#define __CERISE_AV_watchos(...)
+#define __CERISE_AV_visionos(...)
+#define __CERISE_AV_xros(...)
+#define __CERISE_AV_driverkit(...)
+#define __CERISE_AV_bridgeos(...)
+#define __CERISE_AV1(a) __CERISE_AV_##a
+#define __CERISE_AV2(a, ...) __CERISE_AV_##a __CERISE_AV1(__VA_ARGS__)
+#define __CERISE_AV3(a, ...) __CERISE_AV_##a __CERISE_AV2(__VA_ARGS__)
+#define __CERISE_AV4(a, ...) __CERISE_AV_##a __CERISE_AV3(__VA_ARGS__)
+#define __CERISE_AV5(a, ...) __CERISE_AV_##a __CERISE_AV4(__VA_ARGS__)
+#define __CERISE_AV6(a, ...) __CERISE_AV_##a __CERISE_AV5(__VA_ARGS__)
+#define __CERISE_AV7(a, ...) __CERISE_AV_##a __CERISE_AV6(__VA_ARGS__)
+#define __CERISE_AV8(a, ...) __CERISE_AV_##a __CERISE_AV7(__VA_ARGS__)
+#define __CERISE_AV_PICK(_1, _2, _3, _4, _5, _6, _7, _8, NAME, ...) NAME
+#define API_AVAILABLE(...) __CERISE_AV_PICK(__VA_ARGS__, __CERISE_AV8, __CERISE_AV7, __CERISE_AV6, __CERISE_AV5, __CERISE_AV4, __CERISE_AV3, __CERISE_AV2, __CERISE_AV1, ~)(__VA_ARGS__)
 #define API_AVAILABLE_BEGIN(...)
 #define API_AVAILABLE_END
 #define API_UNAVAILABLE(...)

@@ -35,6 +35,13 @@ in, so people who build apps never need to run it.
   `_RegexParser`, is compiled for the build only: `_StringProcessing`
   imports it internally, so it is not in the SDK.
 
+  `Observation` (`@Observable`, `withObservationTracking`) is the Swift
+  project's library at the same tag (stdlib/public/Observation), built with
+  the overlays after `os`: its lock comes from cerise's `os.lock` module
+  (Apple's SDK has it as `Darwin.os.lock`). Its thread-local slot is
+  cerise's own C (swift/overlays/Observation/tls.c); its macros are the
+  toolchain's ObservationMacros plugin.
+
   `Cxx` and `CxxStdlib` (C++ interoperability, such as `String(std.string)`)
   are built from `stdlib/public/Cxx` at the same tag. Their code is inlinable,
   so they ship as interfaces only. The `libcxxshim` module map and header they
@@ -69,7 +76,8 @@ in, so people who build apps never need to run it.
   `URLQueryItem`, `IndexSet`, `Decimal`), `NSError`'s Swift side
   (`CocoaError`, `URLError`, `POSIXError`, `MachError`, ...), `NSRange`,
   `String.Encoding`, the number bridging (`Int` and the other numeric types
-  to `NSNumber`), `JSONEncoder` and `JSONDecoder`, the `String` methods that
+  to `NSNumber`), `JSONEncoder` and `JSONDecoder`, `PropertyListEncoder` and
+  `PropertyListDecoder`, the `String` methods that
   call `NSString` (`NSStringAPI.swift`, without the linguistic tagging ones),
   `NSArray`'s and `NSDictionary`'s `Sequence` conformances, KVO's
   `observe(_:options:changeHandler:)`, and `URL`'s resource values. Its
@@ -112,7 +120,7 @@ in, so people who build apps never need to run it.
   `UIColor(resource:)`, which needs DeveloperToolsSupport) sit behind it, so
   they reach the interface but not `swift/build-runtime.py`'s libraries.
 - **Swift-only frameworks** (`Combine`, `DeveloperToolsSupport`,
-  `SwiftUICore`, `SwiftUI`, `_QuickLook_SwiftUI`, `Network`, `AppIntents`, `WidgetKit`, `VisionKit`) are written here, in `swift/frameworks/<Module>/`, from Apple's
+  `SwiftUICore`, `SwiftUI`, `_QuickLook_SwiftUI`, `Network`, `AppIntents`, `ActivityKit`, `WidgetKit`, `TipKit`, `VisionKit`) are written here, in `swift/frameworks/<Module>/`, from Apple's
   public documentation. `CryptoKit` is built from
   [swift-crypto](https://github.com/apple/swift-crypto) (Apache 2.0), the
   open-source implementation of its API, with BoringSSL in its library; see
@@ -133,10 +141,19 @@ in, so people who build apps never need to run it.
   modules use, `ObservableObject` and `@Published`; Foundation re-exports it
   in the interface, as on iOS. `CryptoKit` has swift-crypto's whole API:
   digests, HMAC, HKDF, AES-GCM, ChaChaPoly, the NIST curves, Curve25519,
-  HPKE and the rest (not the Secure Enclave). `_QuickLook_SwiftUI` has the
+  HPKE and the rest. Its `SecureEnclave` is cerise's
+  (`swift/frameworks/CryptoKit/`): cerise has no enclave, so
+  `SecureEnclave.isAvailable` is false and its keys are ordinary P-256 keys.
+  `ActivityKit` has Live Activities' API; cerise can't show one, so
+  `Activity.request` throws `.unsupported`. `WidgetKit` also has static and
+  SiriKit-intent configurations and the Live Activity and Dynamic Island
+  configurations widget extensions declare. `_QuickLook_SwiftUI` has the
   `quickLookPreview` modifiers. `VisionKit` has the image analysis API
   expo-image uses (`ImageAnalyzer`, `ImageAnalysisInteraction`); analysis
-  is never supported, so `ImageAnalyzer.isSupported` is false.
+  is never supported, so `ImageAnalyzer.isSupported` is false. `TipKit`
+  keeps tips' state in memory: a tip is pending until `Tips.configure()`,
+  then available until it is invalidated or shown its maximum number of
+  times; `TipUIPopoverViewController` shows the title and message.
 
   SwiftUI covers Xcode's app template so far (conformance's
   `apps/hello-swiftui`). Its `#Preview` macro is
@@ -191,7 +208,7 @@ laid out like the device's root file system:
 | `usr/lib/swift/libswiftCore.dylib` | The Swift runtime and standard library (`Runtimes/Core` at the pinned tag) |
 | `usr/lib/swift/libswift_Concurrency.dylib` | The concurrency runtime (`Runtimes/Core/Concurrency`), on libdispatch's executors. Xcode's app template (default main-actor isolation) links it. It calls a few private libSystem functions (`dispatch_async_swift_job`, vouchers, `os_unfair_recursive_lock`), which cerise implements as host code and dyld binds |
 | `usr/lib/swift/libswift{ObjectiveC,Foundation,UIKit}.dylib` | The overlays in `swift/overlays/`, with their bodies |
-| `System/Library/Frameworks/{SwiftUI,DeveloperToolsSupport,Network,WidgetKit,AppIntents,Combine,CryptoKit,VisionKit}.framework` | The Swift-only frameworks in `swift/frameworks/`, with their bodies. SwiftUI's library holds SwiftUICore too |
+| `System/Library/Frameworks/{SwiftUI,DeveloperToolsSupport,Network,WidgetKit,ActivityKit,TipKit,AppIntents,Combine,CryptoKit,VisionKit}.framework` | The Swift-only frameworks in `swift/frameworks/`, with their bodies. SwiftUI's library holds SwiftUICore too |
 | `usr/lib/libc++.1.dylib`, `usr/lib/libc++abi.dylib` | libc++ and libc++abi from LLVM (`llvmorg-21.1.8`) |
 
 ```sh
@@ -215,7 +232,7 @@ cerise implements as host code (`runtime/cerise-runtime/src/libsystem/`).
   `Selector`, `NSObject`'s `Equatable` and `Hashable` conformances,
   String/Array/Dictionary/Set/AnyHashable bridging, Foundation's value types
   listed above, `CGFloat`, and `UIApplicationMain`/`@main`. Not yet:
-  `Calendar`, `TimeZone`, `IndexPath`, `PropertyListEncoder`, Combine's
+  `Calendar`, `TimeZone`, `IndexPath`, Combine's
   `TopLevelEncoder` conformances and the rest of the 5.2.5 Foundation overlay.
 - SwiftUI's runtime (`swift/frameworks/SwiftUI/{Graph,Layout,Hosting}.swift`)
   covers Xcode's app template: `App` and `WindowGroup`, `VStack`, `Text`,

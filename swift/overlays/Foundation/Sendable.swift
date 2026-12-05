@@ -27,3 +27,7 @@ extension Bundle: @unchecked Sendable {}
 extension Formatter: @unchecked Sendable {}
 extension URLProtectionSpace: @unchecked Sendable {}
 extension URLCredential: @unchecked Sendable {}
+
+// Apple's SDK marks KVO observation tokens Sendable, so apps invalidate them
+// from a nonisolated deinit.
+extension NSKeyValueObservation: @unchecked Sendable {}

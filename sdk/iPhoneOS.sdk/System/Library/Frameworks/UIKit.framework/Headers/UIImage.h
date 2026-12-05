@@ -161,4 +161,9 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 - (instancetype)configurationWithoutPointSizeAndWeight;
 - (BOOL)isEqualToConfiguration:(nullable UIImageSymbolConfiguration *)otherConfiguration;
 @end
+/* Core Image images from UIKit images (Apple's CIImage documentation). */
+@interface CIImage (UIKitAdditions)
+- (nullable instancetype)initWithImage:(UIImage *)image API_AVAILABLE(ios(5.0));
+- (nullable instancetype)initWithImage:(UIImage *)image options:(nullable NSDictionary<CIImageOption, id> *)options API_AVAILABLE(ios(5.0));
+@end
 NS_ASSUME_NONNULL_END
