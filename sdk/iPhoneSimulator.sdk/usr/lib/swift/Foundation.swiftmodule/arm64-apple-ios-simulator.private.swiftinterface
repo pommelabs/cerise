@@ -6952,6 +6952,8 @@ extension Foundation::URLProtectionSpace : @unchecked Swift::Sendable {
 }
 extension Foundation::URLCredential : @unchecked Swift::Sendable {
 }
+extension Foundation::NSKeyValueObservation : @unchecked Swift::Sendable {
+}
 public struct TimeZone : Swift::Hashable, Swift::Equatable, Foundation::ReferenceConvertible {
   public typealias ReferenceType = Foundation::NSTimeZone
   public static var current: Foundation::TimeZone {

@@ -36,7 +36,7 @@ public struct Glass: Equatable, Sendable {
 /// The shape a glass effect takes when none is given: a capsule.
 @available(iOS 26.0, *)
 public struct DefaultGlassEffectShape: Shape {
-  public init() {}
+  nonisolated public init() {}
   nonisolated public func path(in rect: CGRect) -> Path { Capsule().path(in: rect) }
   public typealias Body = Never
   public var body: Never { _unimplemented() }
@@ -55,7 +55,7 @@ extension View {
 @available(iOS 26.0, *)
 public struct GlassEffectContainer<Content: View>: View {
   let content: Content
-  public init(spacing: CGFloat? = nil, @ViewBuilder content: () -> Content) {
+  nonisolated public init(spacing: CGFloat? = nil, @ViewBuilder content: () -> Content) {
     self.content = content()
   }
   public var body: some View { content }

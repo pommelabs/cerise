@@ -13,7 +13,7 @@ import UIKit
 @available(iOS 15.0, *)
 extension Button {
   @preconcurrency
-  public init(role: ButtonRole?, action: @escaping @MainActor () -> Void, @ViewBuilder label: () -> Label) {
+  nonisolated public init(role: ButtonRole?, action: @escaping @MainActor () -> Void, @ViewBuilder label: () -> Label) {
     self.init(action: action, label: label)
   }
 }
@@ -21,13 +21,13 @@ extension Button {
 @available(iOS 15.0, *)
 extension Button where Label == Text {
   @preconcurrency
-  public init(_ titleKey: LocalizedStringKey, role: ButtonRole?, action: @escaping @MainActor () -> Void) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, role: ButtonRole?, action: @escaping @MainActor () -> Void) {
     self.init(titleKey, action: action)
   }
 
   @_disfavoredOverload
   @preconcurrency
-  public init<S: StringProtocol>(_ title: S, role: ButtonRole? = nil, action: @escaping @MainActor () -> Void) {
+  nonisolated public init<S: StringProtocol>(_ title: S, role: ButtonRole? = nil, action: @escaping @MainActor () -> Void) {
     self.init(action: action) { Text(title) }
   }
 }
@@ -70,7 +70,7 @@ extension View {
 /// A button style that doesn't style or decorate its content while idle.
 @available(iOS 13.0, *)
 public struct PlainButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
-  public init() {}
+  nonisolated public init() {}
   public func makeBody(configuration: Configuration) -> some View {
     Button(action: configuration.trigger) { configuration.label }
   }
@@ -79,7 +79,7 @@ public struct PlainButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle 
 /// A button style that doesn't apply a border.
 @available(iOS 13.0, *)
 public struct BorderlessButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
-  public init() {}
+  nonisolated public init() {}
   public func makeBody(configuration: Configuration) -> some View {
     Button(action: configuration.trigger) { configuration.label }
   }
@@ -88,7 +88,7 @@ public struct BorderlessButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonS
 /// A button style that applies standard border artwork.
 @available(iOS 15.0, *)
 public struct BorderedButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
-  public init() {}
+  nonisolated public init() {}
   public func makeBody(configuration: Configuration) -> some View {
     Button(action: configuration.trigger) { configuration.label }
   }
@@ -97,7 +97,7 @@ public struct BorderedButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonSty
 /// The default button style.
 @available(iOS 13.0, *)
 public struct DefaultButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
-  public init() {}
+  nonisolated public init() {}
   public func makeBody(configuration: Configuration) -> some View {
     Button(action: configuration.trigger) { configuration.label }
   }
@@ -109,7 +109,7 @@ protocol _CeriseBuiltinButtonStyle {}
 /// The glass styles of iOS 26. (cerise draws them as bordered buttons.)
 @available(iOS 26.0, *)
 public struct GlassButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
-  public init() {}
+  nonisolated public init() {}
   public func makeBody(configuration: Configuration) -> some View {
     Button(action: configuration.trigger) { configuration.label }
   }
@@ -117,7 +117,7 @@ public struct GlassButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle 
 
 @available(iOS 26.0, *)
 public struct GlassProminentButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
-  public init() {}
+  nonisolated public init() {}
   public func makeBody(configuration: Configuration) -> some View {
     Button(action: configuration.trigger) { configuration.label }
   }
@@ -182,7 +182,7 @@ public struct Toggle<Label: View>: View {
   internal var isOn: Binding<Bool>
   internal var label: Label
 
-  public init(isOn: Binding<Bool>, @ViewBuilder label: () -> Label) {
+  nonisolated public init(isOn: Binding<Bool>, @ViewBuilder label: () -> Label) {
     self.isOn = isOn
     self.label = label()
   }
@@ -193,13 +193,13 @@ public struct Toggle<Label: View>: View {
 
 @available(iOS 13.0, *)
 extension Toggle where Label == Text {
-  public init(_ titleKey: LocalizedStringKey, isOn: Binding<Bool>) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, isOn: Binding<Bool>) {
     self.isOn = isOn
     self.label = Text(titleKey)
   }
 
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ title: S, isOn: Binding<Bool>) {
+  nonisolated public init<S: StringProtocol>(_ title: S, isOn: Binding<Bool>) {
     self.isOn = isOn
     self.label = Text(title)
   }
@@ -234,8 +234,8 @@ public protocol ToggleStyle {
 @available(iOS 13.0, *)
 public struct SwitchToggleStyle: ToggleStyle {
   internal var tint: Color?
-  public init() {}
-  public init(tint: Color) { self.tint = tint }
+  nonisolated public init() {}
+  nonisolated public init(tint: Color) { self.tint = tint }
   public func makeBody(configuration: Configuration) -> some View {
     Toggle(isOn: configuration.$isOn) { configuration.label }
   }
@@ -244,7 +244,7 @@ public struct SwitchToggleStyle: ToggleStyle {
 /// The default toggle style.
 @available(iOS 13.0, *)
 public struct DefaultToggleStyle: ToggleStyle {
-  public init() {}
+  nonisolated public init() {}
   public func makeBody(configuration: Configuration) -> some View {
     Toggle(isOn: configuration.$isOn) { configuration.label }
   }
@@ -253,7 +253,7 @@ public struct DefaultToggleStyle: ToggleStyle {
 /// A toggle style that displays as a button.
 @available(iOS 15.0, *)
 public struct ButtonToggleStyle: ToggleStyle {
-  public init() {}
+  nonisolated public init() {}
   public func makeBody(configuration: Configuration) -> some View {
     Button { configuration.isOn.toggle() } label: { configuration.label }
   }
@@ -292,14 +292,14 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View>: View
   internal var selection: Binding<SelectionValue>
   internal var content: Content
 
-  public init(selection: Binding<SelectionValue>, @ViewBuilder content: () -> Content,
+  nonisolated public init(selection: Binding<SelectionValue>, @ViewBuilder content: () -> Content,
               @ViewBuilder label: () -> Label) {
     self.selection = selection
     self.content = content()
     self.label = label()
   }
 
-  public init(selection: Binding<SelectionValue>, label: Label, @ViewBuilder content: () -> Content) {
+  nonisolated public init(selection: Binding<SelectionValue>, label: Label, @ViewBuilder content: () -> Content) {
     self.selection = selection
     self.content = content()
     self.label = label
@@ -311,7 +311,7 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View>: View
 
 @available(iOS 13.0, *)
 extension Picker where Label == Text {
-  public init(_ titleKey: LocalizedStringKey, selection: Binding<SelectionValue>,
+  nonisolated public init(_ titleKey: LocalizedStringKey, selection: Binding<SelectionValue>,
               @ViewBuilder content: () -> Content) {
     self.selection = selection
     self.content = content()
@@ -319,7 +319,7 @@ extension Picker where Label == Text {
   }
 
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ title: S, selection: Binding<SelectionValue>,
+  nonisolated public init<S: StringProtocol>(_ title: S, selection: Binding<SelectionValue>,
                                  @ViewBuilder content: () -> Content) {
     self.selection = selection
     self.content = content()
@@ -341,60 +341,60 @@ public struct TextField<Label: View>: View {
 
 @available(iOS 13.0, *)
 extension TextField where Label == Text {
-  public init(_ titleKey: LocalizedStringKey, text: Binding<String>) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, text: Binding<String>) {
     self.text = text
     self.label = Text(titleKey)
     self.placeholder = Text(titleKey)._string
   }
 
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ title: S, text: Binding<String>) {
+  nonisolated public init<S: StringProtocol>(_ title: S, text: Binding<String>) {
     self.text = text
     self.label = Text(title)
     self.placeholder = String(title)
   }
 
   @available(iOS 15.0, *)
-  public init(_ titleKey: LocalizedStringKey, text: Binding<String>, prompt: Text?) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, text: Binding<String>, prompt: Text?) {
     self.init(titleKey, text: text)
   }
 
   @available(iOS 16.0, *)
-  public init(_ titleKey: LocalizedStringKey, text: Binding<String>, axis: Axis) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, text: Binding<String>, axis: Axis) {
     self.init(titleKey, text: text)
   }
 
   @available(iOS 16.0, *)
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ title: S, text: Binding<String>, axis: Axis) {
+  nonisolated public init<S: StringProtocol>(_ title: S, text: Binding<String>, axis: Axis) {
     self.init(title, text: text)
   }
 
-  public init(_ titleKey: LocalizedStringKey, text: Binding<String>,
+  nonisolated public init(_ titleKey: LocalizedStringKey, text: Binding<String>,
               onEditingChanged: @escaping (Bool) -> Void, onCommit: @escaping () -> Void = {}) {
     self.init(titleKey, text: text)
   }
 
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ title: S, text: Binding<String>,
+  nonisolated public init<S: StringProtocol>(_ title: S, text: Binding<String>,
                                  onEditingChanged: @escaping (Bool) -> Void,
                                  onCommit: @escaping () -> Void = {}) {
     self.init(title, text: text)
   }
 
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ title: S, text: Binding<String>, onCommit: @escaping () -> Void) {
+  nonisolated public init<S: StringProtocol>(_ title: S, text: Binding<String>, onCommit: @escaping () -> Void) {
     self.init(title, text: text)
   }
 
-  public init(_ titleKey: LocalizedStringKey, text: Binding<String>, onCommit: @escaping () -> Void) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, text: Binding<String>, onCommit: @escaping () -> Void) {
     self.init(titleKey, text: text)
   }
 }
 
 @available(iOS 15.0, *)
 extension TextField {
-  public init(text: Binding<String>, prompt: Text? = nil, @ViewBuilder label: () -> Label) {
+  nonisolated public init(text: Binding<String>, prompt: Text? = nil, @ViewBuilder label: () -> Label) {
     self.text = text
     self.label = label()
     self.placeholder = prompt?._string ?? ""
@@ -412,13 +412,13 @@ public struct SecureField<Label: View>: View {
 
 @available(iOS 13.0, *)
 extension SecureField where Label == Text {
-  public init(_ titleKey: LocalizedStringKey, text: Binding<String>) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, text: Binding<String>) {
     field = TextField(titleKey, text: text)
     field.secure = true
   }
 
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ title: S, text: Binding<String>) {
+  nonisolated public init<S: StringProtocol>(_ title: S, text: Binding<String>) {
     field = TextField(title, text: text)
     field.secure = true
   }
@@ -430,7 +430,7 @@ public struct Link<Label: View>: View {
   internal var destination: URL
   internal var label: Label
 
-  public init(destination: URL, @ViewBuilder label: () -> Label) {
+  nonisolated public init(destination: URL, @ViewBuilder label: () -> Label) {
     self.destination = destination
     self.label = label()
   }
@@ -441,13 +441,13 @@ public struct Link<Label: View>: View {
 
 @available(iOS 14.0, *)
 extension Link where Label == Text {
-  public init(_ titleKey: LocalizedStringKey, destination: URL) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, destination: URL) {
     self.destination = destination
     self.label = Text(titleKey)
   }
 
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ title: S, destination: URL) {
+  nonisolated public init<S: StringProtocol>(_ title: S, destination: URL) {
     self.destination = destination
     self.label = Text(title)
   }
@@ -459,12 +459,12 @@ public struct Menu<Label: View, Content: View>: View {
   internal var label: Label
   internal var content: Content
 
-  public init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label) {
+  nonisolated public init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label) {
     self.content = content()
     self.label = label()
   }
 
-  public init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label,
+  nonisolated public init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label,
               primaryAction: @escaping () -> Void) {
     self.content = content()
     self.label = label()
@@ -476,13 +476,13 @@ public struct Menu<Label: View, Content: View>: View {
 
 @available(iOS 14.0, *)
 extension Menu where Label == Text {
-  public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
     self.content = content()
     self.label = Text(titleKey)
   }
 
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ title: S, @ViewBuilder content: () -> Content) {
+  nonisolated public init<S: StringProtocol>(_ title: S, @ViewBuilder content: () -> Content) {
     self.content = content()
     self.label = Text(title)
   }
@@ -495,7 +495,7 @@ public struct Label<Title: View, Icon: View>: View {
   internal var title: Title
   internal var icon: Icon
 
-  public init(@ViewBuilder title: () -> Title, @ViewBuilder icon: () -> Icon) {
+  nonisolated public init(@ViewBuilder title: () -> Title, @ViewBuilder icon: () -> Icon) {
     self.title = title()
     self.icon = icon()
   }
@@ -506,24 +506,24 @@ public struct Label<Title: View, Icon: View>: View {
 
 @available(iOS 14.0, *)
 extension Label where Title == Text, Icon == Image {
-  public init(_ titleKey: LocalizedStringKey, image name: String) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, image name: String) {
     self.title = Text(titleKey)
     self.icon = Image(name)
   }
 
-  public init(_ titleKey: LocalizedStringKey, systemImage name: String) {
+  nonisolated public init(_ titleKey: LocalizedStringKey, systemImage name: String) {
     self.title = Text(titleKey)
     self.icon = Image(systemName: name)
   }
 
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ title: S, image name: String) {
+  nonisolated public init<S: StringProtocol>(_ title: S, image name: String) {
     self.title = Text(title)
     self.icon = Image(name)
   }
 
   @_disfavoredOverload
-  public init<S: StringProtocol>(_ title: S, systemImage name: String) {
+  nonisolated public init<S: StringProtocol>(_ title: S, systemImage name: String) {
     self.title = Text(title)
     self.icon = Image(systemName: name)
   }
@@ -622,7 +622,7 @@ public struct PageTabViewStyle: TabViewStyle {
     public static let always = IndexDisplayMode(_id: 1)
     public static let never = IndexDisplayMode(_id: 2)
   }
-  public init(indexDisplayMode: IndexDisplayMode = .automatic) {}
+  nonisolated public init(indexDisplayMode: IndexDisplayMode = .automatic) {}
 }
 
 @available(iOS 14.0, *)
@@ -662,12 +662,12 @@ public protocol ProgressViewStyle {}
 
 @available(iOS 14.0, *) public struct DefaultProgressViewStyle: ProgressViewStyle { public init() {} }
 @available(iOS 14.0, *) public struct LinearProgressViewStyle: ProgressViewStyle {
-  public init() {}
-  public init(tint: Color) {}
+  nonisolated public init() {}
+  nonisolated public init(tint: Color) {}
 }
 @available(iOS 14.0, *) public struct CircularProgressViewStyle: ProgressViewStyle {
-  public init() {}
-  public init(tint: Color) {}
+  nonisolated public init() {}
+  nonisolated public init(tint: Color) {}
 }
 
 @available(iOS 14.0, *)

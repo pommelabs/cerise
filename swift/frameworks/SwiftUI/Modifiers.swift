@@ -20,7 +20,7 @@ import Combine
 public struct AccessibilityTraits: SetAlgebra, Sendable {
   internal var rawValue: UInt64
   internal init(rawValue: UInt64) { self.rawValue = rawValue }
-  public init() { rawValue = 0 }
+  nonisolated public init() { rawValue = 0 }
 
   public static let isButton = AccessibilityTraits(rawValue: 1 << 0)
   public static let isHeader = AccessibilityTraits(rawValue: 1 << 1)
@@ -86,7 +86,7 @@ public struct AccessibilityActionKind: Equatable, Sendable {
   public static let delete = AccessibilityActionKind(_id: 3)
   public static let showMenu = AccessibilityActionKind(_id: 4)
   internal init(_id: Int) { self._id = _id }
-  public init(named name: Text) { _id = 5 }
+  nonisolated public init(named name: Text) { _id = 5 }
 }
 
 /// The directions of an accessibility scroll action.
@@ -191,8 +191,8 @@ public struct AccessibilityFocusState<Value: Hashable>: DynamicProperty {
 
   public var projectedValue: AccessibilityFocusState<Value>.Binding { Binding(box: box) }
 
-  public init() where Value == Bool { box = _FocusBox(false) }
-  public init<T: Hashable>() where Value == T? { box = _FocusBox(nil) }
+  nonisolated public init() where Value == Bool { box = _FocusBox(false) }
+  nonisolated public init<T: Hashable>() where Value == T? { box = _FocusBox(nil) }
   public mutating func update() {}
 }
 
@@ -228,8 +228,8 @@ public struct FocusState<Value: Hashable>: DynamicProperty {
 
   public var projectedValue: FocusState<Value>.Binding { Binding(box: box) }
 
-  public init() where Value == Bool { box = _FocusBox(false) }
-  public init<T: Hashable>() where Value == T? { box = _FocusBox(nil) }
+  nonisolated public init() where Value == Bool { box = _FocusBox(false) }
+  nonisolated public init<T: Hashable>() where Value == T? { box = _FocusBox(nil) }
   public mutating func update() {}
 }
 
@@ -264,7 +264,7 @@ extension Text {
     public enum Pattern: Hashable, Sendable {
       case solid, dot, dash, dashDot, dashDotDot
     }
-    public init(pattern: Pattern = .solid, color: Color? = nil) {}
+    nonisolated public init(pattern: Pattern = .solid, color: Color? = nil) {}
     public static let single = LineStyle()
   }
 }
@@ -390,7 +390,7 @@ public struct SubmitLabel: Sendable {
 @available(iOS 15.0, *)
 public struct SubmitTriggers: OptionSet, Sendable {
   public let rawValue: Int
-  public init(rawValue: Int) { self.rawValue = rawValue }
+  nonisolated public init(rawValue: Int) { self.rawValue = rawValue }
   public static let text = SubmitTriggers(rawValue: 1 << 0)
   public static let search = SubmitTriggers(rawValue: 1 << 1)
 }
@@ -605,7 +605,7 @@ public struct SymbolRenderingMode: Sendable {
 @available(iOS 14.0, *)
 public struct RedactionReasons: OptionSet, Sendable {
   public let rawValue: Int
-  public init(rawValue: Int) { self.rawValue = rawValue }
+  nonisolated public init(rawValue: Int) { self.rawValue = rawValue }
   public static let placeholder = RedactionReasons(rawValue: 1 << 0)
   @available(iOS 15.0, *) public static let privacy = RedactionReasons(rawValue: 1 << 1)
   @available(iOS 16.0, *) public static let invalidated = RedactionReasons(rawValue: 1 << 2)
@@ -677,7 +677,7 @@ public struct ToolbarItem<ID, Content: View>: ToolbarContent {
 
 @available(iOS 14.0, *)
 extension ToolbarItem where ID == () {
-  public init(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> Content) {
+  nonisolated public init(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> Content) {
     self.content = content()
   }
 }
@@ -686,7 +686,7 @@ extension ToolbarItem where ID == () {
 @available(iOS 14.0, *)
 public struct ToolbarItemGroup<Content: View>: ToolbarContent {
   internal var content: Content
-  public init(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> Content) {
+  nonisolated public init(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> Content) {
     self.content = content()
   }
   public typealias Body = Never
@@ -822,12 +822,12 @@ public struct Alert {
   internal var title: Text
   internal var message: Text?
 
-  public init(title: Text, message: Text? = nil, dismissButton: Alert.Button? = nil) {
+  nonisolated public init(title: Text, message: Text? = nil, dismissButton: Alert.Button? = nil) {
     self.title = title
     self.message = message
   }
 
-  public init(title: Text, message: Text? = nil, primaryButton: Alert.Button, secondaryButton: Alert.Button) {
+  nonisolated public init(title: Text, message: Text? = nil, primaryButton: Alert.Button, secondaryButton: Alert.Button) {
     self.title = title
     self.message = message
   }
@@ -924,7 +924,7 @@ extension Never: Gesture {
 @available(iOS 13.0, *)
 public struct TapGesture: Gesture {
   public var count: Int
-  public init(count: Int = 1) { self.count = count }
+  nonisolated public init(count: Int = 1) { self.count = count }
   public typealias Value = ()
   public typealias Body = Never
   public var body: Never { _unimplemented() }
@@ -935,7 +935,7 @@ public struct TapGesture: Gesture {
 public struct LongPressGesture: Gesture {
   public var minimumDuration: Double
   public var maximumDistance: CGFloat
-  public init(minimumDuration: Double = 0.5, maximumDistance: CGFloat = 10) {
+  nonisolated public init(minimumDuration: Double = 0.5, maximumDistance: CGFloat = 10) {
     self.minimumDuration = minimumDuration
     self.maximumDistance = maximumDistance
   }
@@ -964,13 +964,13 @@ public struct DragGesture: Gesture {
   public var minimumDistance: CGFloat
   public var coordinateSpace: CoordinateSpace
 
-  public init(minimumDistance: CGFloat = 10, coordinateSpace: CoordinateSpace = .local) {
+  nonisolated public init(minimumDistance: CGFloat = 10, coordinateSpace: CoordinateSpace = .local) {
     self.minimumDistance = minimumDistance
     self.coordinateSpace = coordinateSpace
   }
 
   @available(iOS 17.0, *)
-  public init(minimumDistance: CGFloat = 10, coordinateSpace: some CoordinateSpaceProtocol = .local) {
+  nonisolated public init(minimumDistance: CGFloat = 10, coordinateSpace: some CoordinateSpaceProtocol = .local) {
     self.minimumDistance = minimumDistance
     self.coordinateSpace = coordinateSpace.coordinateSpace
   }
@@ -995,7 +995,7 @@ public struct _ChangedGesture<Content: Gesture>: Gesture {
 public struct SimultaneousGesture<First: Gesture, Second: Gesture>: Gesture {
   public var first: First
   public var second: Second
-  public init(_ first: First, _ second: Second) {
+  nonisolated public init(_ first: First, _ second: Second) {
     self.first = first
     self.second = second
   }
@@ -1050,9 +1050,9 @@ extension _ChangedGesture {
 @propertyWrapper
 public struct GestureState<Value>: DynamicProperty {
   internal var initial: Value
-  public init(wrappedValue: Value) { self.initial = wrappedValue }
-  public init(initialValue: Value) { self.initial = initialValue }
-  public init(wrappedValue: Value, resetTransaction: Transaction) { self.initial = wrappedValue }
+  nonisolated public init(wrappedValue: Value) { self.initial = wrappedValue }
+  nonisolated public init(initialValue: Value) { self.initial = initialValue }
+  nonisolated public init(wrappedValue: Value, resetTransaction: Transaction) { self.initial = wrappedValue }
   public var wrappedValue: Value { initial }
   public var projectedValue: GestureState<Value> { self }
   public mutating func update() {}
@@ -1063,7 +1063,7 @@ public struct GestureState<Value>: DynamicProperty {
 @available(iOS 13.0, *)
 public struct GestureMask: OptionSet, Sendable {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) { self.rawValue = rawValue }
+  nonisolated public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let none = GestureMask([])
   public static let gesture = GestureMask(rawValue: 1 << 0)
   public static let subviews = GestureMask(rawValue: 1 << 1)
@@ -1163,7 +1163,7 @@ public struct EnvironmentObject<ObjectType: ObservableObject>: DynamicProperty {
 
   internal var _values: EnvironmentValues?
 
-  public init() {}
+  nonisolated public init() {}
 
   public var wrappedValue: ObjectType {
     guard let object = _values?[_object: ObjectIdentifier(ObjectType.self)] as? ObjectType else {
@@ -1189,8 +1189,8 @@ extension EnvironmentObject: _EnvironmentReading {
 @propertyWrapper
 public struct ScaledMetric<Value: BinaryFloatingPoint>: DynamicProperty {
   internal var value: Value
-  public init(wrappedValue: Value) { self.value = wrappedValue }
-  public init(wrappedValue: Value, relativeTo textStyle: Font.TextStyle) { self.value = wrappedValue }
+  nonisolated public init(wrappedValue: Value) { self.value = wrappedValue }
+  nonisolated public init(wrappedValue: Value, relativeTo textStyle: Font.TextStyle) { self.value = wrappedValue }
   public var wrappedValue: Value { value }
   public mutating func update() {}
 }

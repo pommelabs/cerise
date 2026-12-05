@@ -107,9 +107,9 @@ public struct Transaction {
   public var disablesAnimations: Bool = false
   public var isContinuous: Bool = false
 
-  public init() {}
+  nonisolated public init() {}
 
-  public init(animation: Animation?) {
+  nonisolated public init(animation: Animation?) {
     self.animation = animation
   }
 }
@@ -209,7 +209,7 @@ public struct AnyTransition {
   }
 
   @available(iOS 17.0, *)
-  public init<T: Transition>(_ transition: T) {
+  nonisolated public init<T: Transition>(_ transition: T) {
     self.init(_kind: .identity)
   }
 }
@@ -238,7 +238,7 @@ public enum TransitionPhase: Hashable, Sendable {
 @available(iOS 17.0, *)
 public struct TransitionProperties: Sendable {
   public var hasMotion: Bool
-  public init(hasMotion: Bool = true) { self.hasMotion = hasMotion }
+  nonisolated public init(hasMotion: Bool = true) { self.hasMotion = hasMotion }
 }
 
 /// A description of how a view changes as it is inserted and removed.
@@ -272,14 +272,14 @@ public struct PlaceholderContentView<Value>: View {
 /// A transition that leaves the view as it is.
 @available(iOS 17.0, *)
 public struct IdentityTransition: Transition {
-  public init() {}
+  nonisolated public init() {}
   public func body(content: Content, phase: TransitionPhase) -> Content { content }
 }
 
 /// A transition that fades the view in and out.
 @available(iOS 17.0, *)
 public struct OpacityTransition: Transition {
-  public init() {}
+  nonisolated public init() {}
   public func body(content: Content, phase: TransitionPhase) -> some View {
     content.opacity(phase.isIdentity ? 1 : 0)
   }

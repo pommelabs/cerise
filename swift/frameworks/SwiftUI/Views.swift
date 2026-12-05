@@ -74,7 +74,7 @@ extension Font {
   }
 
   /// A font made from a Core Text font.
-  public init(_ font: CTFont) {
+  nonisolated public init(_ font: CTFont) {
     // CTFont and UIFont are toll-free bridged.
     self.init(style: -1, size: unsafeBitCast(font, to: UIFont.self).pointSize)
   }
@@ -130,7 +130,7 @@ extension Image {
     case right = 7
     case rightMirrored = 5
 
-    public init(_ orientation: UIImage.Orientation) {
+    nonisolated public init(_ orientation: UIImage.Orientation) {
       switch orientation {
       case .up: self = .up
       case .down: self = .down
@@ -146,12 +146,12 @@ extension Image {
   }
 
   /// An image made from a Core Graphics image.
-  public init(decorative cgImage: CGImage, scale: CGFloat, orientation: Image.Orientation = .up) {
+  nonisolated public init(decorative cgImage: CGImage, scale: CGFloat, orientation: Image.Orientation = .up) {
     self.init(uiImage: UIImage(cgImage: cgImage, scale: scale, orientation: .up))
   }
 
   /// An image made from a Core Graphics image, with an accessibility label.
-  public init(_ cgImage: CGImage, scale: CGFloat, orientation: Image.Orientation = .up, label: Text) {
+  nonisolated public init(_ cgImage: CGImage, scale: CGFloat, orientation: Image.Orientation = .up, label: Text) {
     self.init(uiImage: UIImage(cgImage: cgImage, scale: scale, orientation: .up))
   }
 
@@ -172,7 +172,7 @@ public struct Gradient: Hashable, Sendable {
     public var color: Color
     public var location: CGFloat
 
-    public init(color: Color, location: CGFloat) {
+    nonisolated public init(color: Color, location: CGFloat) {
       self.color = color
       self.location = location
     }
@@ -180,9 +180,9 @@ public struct Gradient: Hashable, Sendable {
 
   public var stops: [Gradient.Stop]
 
-  public init(stops: [Gradient.Stop]) { self.stops = stops }
+  nonisolated public init(stops: [Gradient.Stop]) { self.stops = stops }
 
-  public init(colors: [Color]) {
+  nonisolated public init(colors: [Color]) {
     let last = CGFloat(max(colors.count - 1, 1))
     self.stops = colors.enumerated().map { Stop(color: $1, location: CGFloat($0) / last) }
   }
@@ -195,17 +195,17 @@ public struct LinearGradient: ShapeStyle, View {
   internal var startPoint: UnitPoint
   internal var endPoint: UnitPoint
 
-  public init(gradient: Gradient, startPoint: UnitPoint, endPoint: UnitPoint) {
+  nonisolated public init(gradient: Gradient, startPoint: UnitPoint, endPoint: UnitPoint) {
     self.gradient = gradient
     self.startPoint = startPoint
     self.endPoint = endPoint
   }
 
-  public init(colors: [Color], startPoint: UnitPoint, endPoint: UnitPoint) {
+  nonisolated public init(colors: [Color], startPoint: UnitPoint, endPoint: UnitPoint) {
     self.init(gradient: Gradient(colors: colors), startPoint: startPoint, endPoint: endPoint)
   }
 
-  public init(stops: [Gradient.Stop], startPoint: UnitPoint, endPoint: UnitPoint) {
+  nonisolated public init(stops: [Gradient.Stop], startPoint: UnitPoint, endPoint: UnitPoint) {
     self.init(gradient: Gradient(stops: stops), startPoint: startPoint, endPoint: endPoint)
   }
 
@@ -232,7 +232,7 @@ extension LinearGradient: _ResolvableStyle {
 /// The style of the view's foreground (`foregroundStyle`), as a style.
 @available(iOS 15.0, *)
 public struct ForegroundStyle: ShapeStyle {
-  public init() {}
+  nonisolated public init() {}
 }
 
 @available(iOS 15.0, *)
@@ -297,7 +297,7 @@ internal func _alignmentKey(_ id: any AlignmentID.Type) -> Int {
 @available(iOS 13.0, *)
 extension HorizontalAlignment {
   /// A custom alignment. cerise lines such views up at their centers.
-  public init(_ id: any AlignmentID.Type) {
+  nonisolated public init(_ id: any AlignmentID.Type) {
     self.init(key: _alignmentKey(id))
   }
 }
@@ -305,7 +305,7 @@ extension HorizontalAlignment {
 @available(iOS 13.0, *)
 extension VerticalAlignment {
   /// A custom alignment. cerise lines such views up at their centers.
-  public init(_ id: any AlignmentID.Type) {
+  nonisolated public init(_ id: any AlignmentID.Type) {
     self.init(key: _alignmentKey(id))
   }
 }
@@ -335,7 +335,7 @@ public struct _ValueActionModifier<Value: Equatable>: ViewModifier {
   public var action: (Value, Value) -> Void
   public var initial: Bool
 
-  public init(value: Value, initial: Bool, action: @escaping (Value, Value) -> Void) {
+  nonisolated public init(value: Value, initial: Bool, action: @escaping (Value, Value) -> Void) {
     self.value = value
     self.initial = initial
     self.action = action
@@ -378,7 +378,7 @@ public struct _ReceiveModifier<P: Publisher>: ViewModifier where P.Failure == Ne
   public var publisher: P
   public var action: (P.Output) -> Void
 
-  public init(publisher: P, action: @escaping (P.Output) -> Void) {
+  nonisolated public init(publisher: P, action: @escaping (P.Output) -> Void) {
     self.publisher = publisher
     self.action = action
   }
@@ -438,14 +438,14 @@ extension View {
   /// Runs `action` when the view appears.
   @available(iOS 15.0, *)
   public func task(priority: TaskPriority = .userInitiated,
-                   _ action: @escaping @isolated(any) @Sendable () async -> Void) -> some View {
+                   @_inheritActorContext _ action: @escaping @Sendable () async -> Void) -> some View {
     onAppear { Task(priority: priority) { await action() } }
   }
 
   /// Runs `action` when the view appears and whenever `id` changes.
   @available(iOS 15.0, *)
   public func task<T: Equatable>(id value: T, priority: TaskPriority = .userInitiated,
-                                 _ action: @escaping @isolated(any) @Sendable () async -> Void) -> some View {
+                                 @_inheritActorContext _ action: @escaping @Sendable () async -> Void) -> some View {
     onAppear { Task(priority: priority) { await action() } }
   }
 
@@ -477,16 +477,16 @@ public struct ProgressView<Label: View, CurrentValueLabel: View>: View {
 @available(iOS 14.0, *)
 extension ProgressView where Label == EmptyView, CurrentValueLabel == EmptyView {
   /// A spinning indicator.
-  public init() { self.fractionCompleted = nil }
+  nonisolated public init() { self.fractionCompleted = nil }
 
   /// A bar filled to `value` out of `total`.
-  public init<V: BinaryFloatingPoint>(value: V?, total: V = 1.0) {
+  nonisolated public init<V: BinaryFloatingPoint>(value: V?, total: V = 1.0) {
     self.fractionCompleted = value.map { Double($0 / total) }
   }
 
   /// A bar showing how far a `Progress` has come. (cerise reads the
   /// fraction when the view is made.)
-  public init(_ progress: Progress) {
+  nonisolated public init(_ progress: Progress) {
     self.fractionCompleted = progress.isIndeterminate ? nil : progress.fractionCompleted
   }
 }
@@ -494,16 +494,16 @@ extension ProgressView where Label == EmptyView, CurrentValueLabel == EmptyView 
 @available(iOS 14.0, *)
 extension ProgressView where CurrentValueLabel == EmptyView {
   /// A spinning indicator with a label.
-  public init(@ViewBuilder label: () -> Label) { self.fractionCompleted = nil }
+  nonisolated public init(@ViewBuilder label: () -> Label) { self.fractionCompleted = nil }
 }
 
 @available(iOS 14.0, *)
 extension ProgressView where Label == Text, CurrentValueLabel == EmptyView {
   /// A spinning indicator with a title.
-  public init<S: StringProtocol>(_ title: S) { self.fractionCompleted = nil }
+  nonisolated public init<S: StringProtocol>(_ title: S) { self.fractionCompleted = nil }
 
   /// A bar with a title.
-  public init<S: StringProtocol, V: BinaryFloatingPoint>(_ title: S, value: V?, total: V = 1.0) {
+  nonisolated public init<S: StringProtocol, V: BinaryFloatingPoint>(_ title: S, value: V?, total: V = 1.0) {
     self.fractionCompleted = value.map { Double($0 / total) }
   }
 }
@@ -551,7 +551,7 @@ public struct StateObject<ObjectType: ObservableObject>: DynamicProperty {
 
   internal var _box: _Box
 
-  public init(wrappedValue thunk: @autoclosure @escaping () -> ObjectType) {
+  nonisolated public init(wrappedValue thunk: @autoclosure @escaping () -> ObjectType) {
     _box = _Box(thunk)
   }
 
@@ -651,8 +651,8 @@ public protocol PreviewContextKey {
 @available(iOS 13.0, *)
 public struct PreviewDevice: RawRepresentable, ExpressibleByStringLiteral, Sendable {
   public let rawValue: String
-  public init(rawValue: String) { self.rawValue = rawValue }
-  public init(stringLiteral: String) { self.rawValue = stringLiteral }
+  nonisolated public init(rawValue: String) { self.rawValue = rawValue }
+  nonisolated public init(stringLiteral: String) { self.rawValue = stringLiteral }
 }
 
 /// The size of a preview.
@@ -718,7 +718,7 @@ public struct Canvas<Symbols: View>: View {
 
 @available(iOS 15.0, *)
 extension Canvas where Symbols == EmptyView {
-  public init(opaque: Bool = false, colorMode: ColorRenderingMode = .nonLinear,
+  nonisolated public init(opaque: Bool = false, colorMode: ColorRenderingMode = .nonLinear,
               rendersAsynchronously: Bool = false,
               renderer: @escaping (inout GraphicsContext, CGSize) -> Void) {
     self.renderer = renderer

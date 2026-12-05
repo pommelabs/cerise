@@ -37,7 +37,7 @@ extension GraphicsContext {
   /// Options for `clipToLayer` and `clip(to:)`.
   public struct ClipOptions: OptionSet, Sendable {
     public let rawValue: UInt32
-    public init(rawValue: UInt32) { self.rawValue = rawValue }
+    nonisolated public init(rawValue: UInt32) { self.rawValue = rawValue }
     /// Clips to the outside of the shape or layer instead of the inside.
     public static var inverse: ClipOptions { ClipOptions(rawValue: 1) }
   }
