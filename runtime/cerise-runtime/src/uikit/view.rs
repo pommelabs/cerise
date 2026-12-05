@@ -999,6 +999,9 @@ struct LabelStyle {
     /// Attributed runs over `text`'s characters: `(start, end, colour,
     /// underlined)`, from an attributed string.
     runs: Vec<TextRun>,
+    /// Extra space between lines (not after the last), from an attributed
+    /// string's paragraph style.
+    line_spacing: f64,
 }
 
 /// A run of attributed characters, `start..end`, with its own colour (if
@@ -1064,11 +1067,37 @@ fn label_style(obj: Id) -> LabelStyle {
         alignment,
         lines: lines.max(0) as usize,
         runs: text_runs(attributed),
+        line_spacing: line_spacing(attributed),
     }
 }
 
+/// The `lineSpacing` of the paragraph style an attributed string starts
+/// with: UILabel lays its text out with one paragraph style.
+fn line_spacing(attributed: Id) -> f64 {
+    let Some(d) = foundation::attributed::data(attributed) else {
+        return 0.0;
+    };
+    let Some((_, _, attrs)) = d.spans().into_iter().next() else {
+        return 0.0;
+    };
+    foundation::collections::entries(attrs)
+        .into_iter()
+        .find(|&(k, _)| foundation::string_value(k).as_deref() == Some("NSParagraphStyle"))
+        .map_or(0.0, |(_, ps)| {
+            if ps == 0 {
+                0.0
+            } else {
+                foundation::props::get_f64(ps, "lineSpacing").max(0.0)
+            }
+        })
+}
+
 fn label_size(obj: Id, limit: Size) -> Size {
-    let s = label_style(obj);
+    style_size(&label_style(obj), limit)
+}
+
+/// The size `s`'s text takes up within `limit`.
+fn style_size(s: &LabelStyle, limit: Size) -> Size {
     if s.text.is_empty() {
         return Size::default();
     }
@@ -1077,7 +1106,13 @@ fn label_size(obj: Id, limit: Size) -> Size {
     } else {
         f64::INFINITY
     };
-    text::measure(s.face, s.size, &s.text, max_width, s.lines)
+    let mut size = text::measure(s.face, s.size, &s.text, max_width, s.lines);
+    if s.line_spacing > 0.0 {
+        let line_height = text::line_metrics(s.face, s.size).line_height;
+        let lines = (size.height / line_height).round().max(1.0);
+        size.height = (line_height * lines + s.line_spacing * (lines - 1.0)).ceil();
+    }
+    size
 }
 
 /// Shortens a single line with a trailing ellipsis until it fits.
@@ -1143,6 +1178,7 @@ fn text_field_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
         alignment,
         lines: 1,
         runs: Vec::new(),
+        line_spacing: 0.0,
     };
     text_ops(&s, text_rect(obj, rect), alpha, clip, ops);
 }
@@ -1157,7 +1193,8 @@ fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mu
         text::wrap(s.face, s.size, &s.text, rect.width, s.lines)
     };
     let metrics = text::line_metrics(s.face, s.size);
-    let total = metrics.line_height * lines.len() as f64;
+    let pitch = metrics.line_height + s.line_spacing;
+    let total = pitch * lines.len() as f64 - s.line_spacing;
     let top = rect.y + (rect.height - total) / 2.0;
     let starts = line_starts(&s.text, &lines);
     // Each glyph with its character index and where it ends.
@@ -1168,7 +1205,7 @@ fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mu
             ALIGN_RIGHT => rect.max_x() - line.width,
             _ => rect.x,
         };
-        let baseline = top + metrics.ascent + metrics.line_height * i as f64;
+        let baseline = top + metrics.ascent + pitch * i as f64;
         let first = starts[i];
         glyphs.extend(line.glyphs.iter().enumerate().map(|(k, g)| {
             (
@@ -2104,6 +2141,31 @@ mod tests {
             let first = crate::text::shape_line(Face::REGULAR, 12.0, &chars[start].to_string());
             assert_eq!(line.glyphs[0].id, first.glyphs[0].id);
         }
+    }
+
+    #[test]
+    fn line_spacing_goes_between_lines_only() {
+        use crate::graphics::{Color, Size};
+        use crate::text::{line_metrics, Face};
+        let style = |line_spacing| super::LabelStyle {
+            text: "Firefox cares about your privacy. Read more in our Privacy Notice".into(),
+            face: Face::REGULAR,
+            size: 12.0,
+            color: Color::rgba(0.0, 0.0, 0.0, 1.0),
+            alignment: 0,
+            lines: 0,
+            runs: Vec::new(),
+            line_spacing,
+        };
+        let limit = Size {
+            width: 300.0,
+            height: 0.0,
+        };
+        let plain = super::style_size(&style(0.0), limit);
+        let spaced = super::style_size(&style(1.7), limit);
+        let line_height = line_metrics(Face::REGULAR, 12.0).line_height;
+        assert_eq!(plain.height, (2.0 * line_height).ceil());
+        assert_eq!(spaced.height, (2.0 * line_height + 1.7).ceil());
     }
 
     #[test]
