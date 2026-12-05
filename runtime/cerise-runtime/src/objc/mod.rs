@@ -1221,6 +1221,7 @@ fn destruct(m: &mut dyn Machine, obj: Id) -> Result<Vec<Id>> {
         .unwrap_or_default();
     crate::foundation::free_string_storage(obj);
     let props = crate::foundation::props::take(obj);
+    let constraints = crate::uikit::autolayout::forget(obj);
     let associated = with(|s| {
         s.extra_retains.remove(&obj);
         let keys: Vec<_> = s
@@ -1234,7 +1235,12 @@ fn destruct(m: &mut dyn Machine, obj: Id) -> Result<Vec<Id>> {
             .filter_map(|(v, retained)| retained.then_some(v))
             .collect::<Vec<_>>()
     });
-    Ok(refs.into_iter().chain(props).chain(associated).collect())
+    Ok(refs
+        .into_iter()
+        .chain(props)
+        .chain(constraints)
+        .chain(associated)
+        .collect())
 }
 
 // ---- Messaging from the runtime ------------------------------------------

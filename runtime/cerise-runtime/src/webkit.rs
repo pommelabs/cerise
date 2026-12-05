@@ -1251,6 +1251,246 @@ pub(crate) fn setup() {
             message,
         }))
     });
+    setup_content_worlds(nsobject);
+    setup_rule_lists(nsobject);
+}
+
+// ---- WKContentRuleListStore, WKContentRuleList ------------------------------
+
+const ERROR_COMPILE_FAILED: i64 = 6;
+const ERROR_LOOK_UP_FAILED: i64 = 7;
+const ERROR_REMOVE_FAILED: i64 = 8;
+const RULE_LIST_PREFIX: &str = "ContentRuleList-";
+
+/// A rule list's file name: its identifier with every byte outside
+/// letters, digits, `.`, `_` and `-` written as `%XX`.
+fn rule_list_file(identifier: &str) -> String {
+    let mut out = String::from(RULE_LIST_PREFIX);
+    for b in identifier.bytes() {
+        if b.is_ascii_alphanumeric() || b"._-".contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+fn rule_list_identifier(file: &str) -> Option<String> {
+    let rest = file.strip_prefix(RULE_LIST_PREFIX)?;
+    let mut bytes = Vec::new();
+    let mut it = rest.bytes();
+    while let Some(b) = it.next() {
+        if b == b'%' {
+            let hex = [it.next()?, it.next()?];
+            bytes.push(u8::from_str_radix(std::str::from_utf8(&hex).ok()?, 16).ok()?);
+        } else {
+            bytes.push(b);
+        }
+    }
+    String::from_utf8(bytes).ok()
+}
+
+/// Whether `source` is a list of rules, each with a trigger and an
+/// action, as WebKit's content blocker format describes.
+fn valid_rules(m: &mut dyn Machine, source: &str) -> Result<bool> {
+    let Some(list) = foundation::json::object_from_text(m, source)? else {
+        return Ok(false);
+    };
+    if !objc::is_kind_of(list, "NSArray") {
+        return Ok(false);
+    }
+    for rule in collections::items(list) {
+        if !objc::is_kind_of(rule, "NSDictionary") {
+            return Ok(false);
+        }
+        for key in ["trigger", "action"] {
+            let v = objc::send(m, rule, "objectForKey:", &[string(key)])?;
+            if v == 0 || !objc::is_kind_of(v, "NSDictionary") {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
+}
+
+fn store_dir(store: Id) -> std::path::PathBuf {
+    std::path::PathBuf::from(string_value(props::get(store, "_path")).unwrap_or_default())
+}
+
+fn new_rule_list(m: &mut dyn Machine, identifier: &str, source: &str) -> Result<Id> {
+    let cls = objc::class_named("WKContentRuleList").unwrap_or(0);
+    let list = objc::send(m, cls, "new", &[])?;
+    props::set_object(m, list, "identifier", string(identifier))?;
+    props::set_object(m, list, "_source", string(source))?;
+    Ok(objc::autorelease(list))
+}
+
+/// Calls a completion handler on the main queue after the current work,
+/// as WebKit does, keeping the block and its arguments alive until then.
+fn reply_later<const N: usize>(m: &mut dyn Machine, handler: Id, args: [Id; N]) -> Result<()> {
+    if handler == 0 {
+        return Ok(());
+    }
+    let block = crate::blocks::copy(m, handler)?;
+    for &a in &args {
+        objc::retain(a);
+    }
+    let job: crate::dispatch::HostJob = Box::new(move |m| {
+        let r = crate::blocks::invoke(m, block, &args);
+        for a in args {
+            objc::release(m, a)?;
+        }
+        objc::release(m, block)?;
+        r
+    });
+    crate::dispatch::async_host(crate::dispatch::main_queue(), job)
+}
+
+fn store_error(m: &mut dyn Machine, code: i64, what: &str) -> Result<Id> {
+    foundation::error::error(m, ERROR_DOMAIN, code, Some(what))
+}
+
+/// Content rule lists, kept as their JSON source in a folder: the app's
+/// `Library/WebKit/ContentRuleLists` for the default store. Lists can be
+/// added to a user content controller; the web engine does not apply
+/// them yet.
+fn setup_rule_lists(nsobject: Class) {
+    use objc::{add_class_method as cm, add_method as im, define_class};
+    let list = define_class("WKContentRuleList", Some(nsobject), true);
+    props::copies(list, &["identifier"]);
+    props::objects(list, &["_source"]);
+    let store = define_class("WKContentRuleListStore", Some(nsobject), true);
+    props::objects(store, &["_path"]);
+    fn store_at(m: &mut dyn Machine, path: &str) -> Result<Id> {
+        let cls = m.x(0);
+        let s = objc::send(m, cls, "new", &[])?;
+        props::set_object(m, s, "_path", string(path))?;
+        Ok(objc::autorelease(s))
+    }
+    cm(store, "defaultStore", |m| {
+        crate::process_local! {
+            static DEFAULT: crate::process::Cell<Id> = crate::process::Cell::new(0);
+        }
+        let mut s = DEFAULT.with(|d| d.get());
+        if s == 0 {
+            let home = crate::libsystem::process::env_var("HOME").unwrap_or_else(|| "/".into());
+            let path = format!(
+                "{}/Library/WebKit/ContentRuleLists",
+                home.trim_end_matches('/')
+            );
+            s = objc::retain(store_at(m, &path)?);
+            DEFAULT.with(|d| d.set(s));
+        }
+        ret(m, s)
+    });
+    cm(store, "storeWithURL:", |m| {
+        let path = foundation::url::file_path(m.x(2)).unwrap_or_default();
+        let s = store_at(m, &path)?;
+        ret(m, s)
+    });
+    for (sel, f) in [
+        (
+            "compileContentRuleListForIdentifier:encodedContentRuleList:completionHandler:",
+            (|m: &mut dyn Machine| {
+                let (obj, id, source, handler) = (m.x(0), m.x(2), m.x(3), m.x(4));
+                let (id, source) = (string_value(id), string_value(source));
+                let (Some(id), Some(source)) = (id, source) else {
+                    let e = store_error(m, ERROR_COMPILE_FAILED, "Missing identifier or rules")?;
+                    return reply_later(m, handler, [0, e]);
+                };
+                if !valid_rules(m, &source)? {
+                    let e = store_error(m, ERROR_COMPILE_FAILED, "Rule list compilation failed")?;
+                    return reply_later(m, handler, [0, e]);
+                }
+                let dir = store_dir(obj);
+                let path = dir.join(rule_list_file(&id));
+                let written =
+                    std::fs::create_dir_all(crate::host::names::to_host(&dir)).and_then(|()| {
+                        std::fs::write(crate::host::names::to_host(&path), source.as_bytes())
+                    });
+                if written.is_err() {
+                    let e = store_error(m, ERROR_COMPILE_FAILED, "Could not store the rule list")?;
+                    return reply_later(m, handler, [0, e]);
+                }
+                let list = new_rule_list(m, &id, &source)?;
+                reply_later(m, handler, [list, 0])
+            }) as HostFn,
+        ),
+        (
+            "lookUpContentRuleListForIdentifier:completionHandler:",
+            |m| {
+                let (obj, id, handler) = (m.x(0), m.x(2), m.x(3));
+                let id = string_value(id).unwrap_or_default();
+                let path = store_dir(obj).join(rule_list_file(&id));
+                match std::fs::read_to_string(crate::host::names::to_host(&path)) {
+                    Ok(source) => {
+                        let list = new_rule_list(m, &id, &source)?;
+                        reply_later(m, handler, [list, 0])
+                    }
+                    Err(_) => {
+                        let e = store_error(m, ERROR_LOOK_UP_FAILED, "Rule list lookup failed")?;
+                        reply_later(m, handler, [0, e])
+                    }
+                }
+            },
+        ),
+        (
+            "removeContentRuleListForIdentifier:completionHandler:",
+            |m| {
+                let (obj, id, handler) = (m.x(0), m.x(2), m.x(3));
+                let id = string_value(id).unwrap_or_default();
+                let path = store_dir(obj).join(rule_list_file(&id));
+                let error = match std::fs::remove_file(crate::host::names::to_host(&path)) {
+                    Ok(()) => 0,
+                    Err(_) => store_error(m, ERROR_REMOVE_FAILED, "Rule list removal failed")?,
+                };
+                reply_later(m, handler, [error])
+            },
+        ),
+        ("getAvailableContentRuleListIdentifiers:", |m| {
+            let (obj, handler) = (m.x(0), m.x(2));
+            let dir = store_dir(obj);
+            let mut ids: Vec<String> = std::fs::read_dir(crate::host::names::to_host(&dir))
+                .map(|rd| {
+                    rd.filter_map(|e| e.ok())
+                        .filter_map(|e| rule_list_identifier(&e.file_name().to_string_lossy()))
+                        .collect()
+                })
+                .unwrap_or_default();
+            ids.sort();
+            let strings: Vec<Id> = ids.iter().map(|s| string(s)).collect();
+            let arr = collections::array(&strings);
+            reply_later(m, handler, [arr])
+        }),
+    ] {
+        im(store, sel, f);
+    }
+
+    let content = classes().content;
+    props::objects(content, &["_ruleLists"]);
+    fn set_lists(m: &mut dyn Machine, obj: Id, lists: &[Id]) -> Result<()> {
+        let arr = collections::array(lists);
+        props::set_object(m, obj, "_ruleLists", arr)
+    }
+    im(content, "addContentRuleList:", |m| {
+        let (obj, list) = (m.x(0), m.x(2));
+        let mut lists = collections::items(props::get(obj, "_ruleLists"));
+        if list != 0 && !lists.contains(&list) {
+            lists.push(list);
+        }
+        set_lists(m, obj, &lists)
+    });
+    im(content, "removeContentRuleList:", |m| {
+        let (obj, list) = (m.x(0), m.x(2));
+        let mut lists = collections::items(props::get(obj, "_ruleLists"));
+        lists.retain(|&l| l != list);
+        set_lists(m, obj, &lists)
+    });
+    im(content, "removeAllContentRuleLists", |m| {
+        let obj = m.x(0);
+        set_lists(m, obj, &[])
+    });
 }
 
 // ---- WKWebsiteDataStore, WKHTTPCookieStore ------------------------------------
@@ -1300,6 +1540,88 @@ fn complete(m: &mut dyn Machine, handler: Id) -> Result<()> {
 /// Website data stores. Pages keep their data in the engine pomme runs
 /// them in; the store's cookie store shares the app's cookie storage, and
 /// it lists no other data records.
+/// `WKContentWorld`: one object per world, so that worlds compare by
+/// identity as in WebKit. The page world and the default client world have
+/// no name; named worlds are made once per name. The web engine runs every
+/// world's scripts in the page's own world, so the world arguments of
+/// `WKUserScript`, `WKUserContentController` and `WKWebView` are kept but
+/// do not yet separate scripts.
+fn setup_content_worlds(nsobject: Class) {
+    use objc::{add_class_method as cm, add_method as im, define_class};
+    let world = define_class("WKContentWorld", Some(nsobject), true);
+    props::copies(world, &["name"]);
+    fn named(m: &mut dyn Machine, key: &str, name: Option<&str>) -> Result<()> {
+        crate::process_local! {
+            static WORLDS: std::sync::Mutex<HashMap<String, Id>> =
+                std::sync::Mutex::new(HashMap::new());
+        }
+        let cls = m.x(0);
+        if let Some(w) = WORLDS.with(|t| t.lock().unwrap().get(key).copied()) {
+            return ret(m, w);
+        }
+        let w = objc::create_instance(cls);
+        if let Some(n) = name {
+            props::set_object(m, w, "name", string(n))?;
+        }
+        WORLDS.with(|t| t.lock().unwrap().insert(key.to_string(), w));
+        ret(m, w)
+    }
+    cm(world, "pageWorld", |m| named(m, "\0page", None));
+    cm(world, "defaultClientWorld", |m| named(m, "\0client", None));
+    cm(world, "worldWithName:", |m| {
+        let name = string_value(m.x(2)).unwrap_or_default();
+        named(m, &format!("name:{name}"), Some(&name))
+    });
+
+    let script = objc::class_named("WKUserScript").unwrap_or(0);
+    im(
+        script,
+        "initWithSource:injectionTime:forMainFrameOnly:inContentWorld:",
+        |m| {
+            let world = m.x(5);
+            let obj = m.x(0);
+            props::set_object(m, obj, "_contentWorld", world)?;
+            user_script_init(m)
+        },
+    );
+    let content = classes().content;
+    im(content, "addScriptMessageHandler:contentWorld:name:", |m| {
+        let name = m.x(4);
+        m.set_x(3, name);
+        content_add_handler(m)
+    });
+    im(
+        content,
+        "addScriptMessageHandlerWithReply:contentWorld:name:",
+        |m| {
+            let name = m.x(4);
+            m.set_x(3, name);
+            content_add_handler(m)
+        },
+    );
+    im(
+        content,
+        "removeScriptMessageHandlerForName:contentWorld:",
+        content_remove_handler,
+    );
+    im(
+        content,
+        "removeAllScriptMessageHandlersFromContentWorld:",
+        content_remove_all_handlers,
+    );
+    if let Some(view) = objc::class_named("WKWebView") {
+        im(
+            view,
+            "evaluateJavaScript:inFrame:inContentWorld:completionHandler:",
+            |m| {
+                let handler = m.x(5);
+                m.set_x(3, handler);
+                evaluate(m)
+            },
+        );
+    }
+}
+
 fn setup_data_store(nsobject: Class) {
     use objc::{add_class_method as cm, add_method as im, define_class};
     let cookies = define_class("WKHTTPCookieStore", Some(nsobject), true);
@@ -1425,5 +1747,20 @@ fn setup_data_store(nsobject: Class) {
         }),
     ] {
         im(store, sel, f);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rule_list_names_round_trip() {
+        for id in ["blocker", "ads/strict list", "café"] {
+            let file = rule_list_file(id);
+            assert!(!file.contains('/') && !file.contains(' '));
+            assert_eq!(rule_list_identifier(&file).as_deref(), Some(id));
+        }
+        assert_eq!(rule_list_identifier("other"), None);
     }
 }

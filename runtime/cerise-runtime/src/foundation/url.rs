@@ -148,6 +148,151 @@ fn url_init_with_string(m: &mut dyn Machine) -> Result<()> {
     }
 }
 
+/// The five parts of a URI reference (RFC 3986, appendix B).
+struct Reference<'a> {
+    scheme: Option<&'a str>,
+    authority: Option<&'a str>,
+    path: &'a str,
+    query: Option<&'a str>,
+    fragment: Option<&'a str>,
+}
+
+fn split_reference(s: &str) -> Reference<'_> {
+    let (rest, fragment) = match s.find('#') {
+        Some(i) => (&s[..i], Some(&s[i + 1..])),
+        None => (s, None),
+    };
+    let (rest, query) = match rest.find('?') {
+        Some(i) => (&rest[..i], Some(&rest[i + 1..])),
+        None => (rest, None),
+    };
+    let scheme_end = rest.find(':').filter(|&i| {
+        i > 0
+            && rest[..i].starts_with(|c: char| c.is_ascii_alphabetic())
+            && rest[..i]
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+    });
+    let (scheme, rest) = match scheme_end {
+        Some(i) => (Some(&rest[..i]), &rest[i + 1..]),
+        None => (None, rest),
+    };
+    let (authority, path) = match rest.strip_prefix("//") {
+        Some(r) => {
+            let end = r.find('/').unwrap_or(r.len());
+            (Some(&r[..end]), &r[end..])
+        }
+        None => (None, rest),
+    };
+    Reference {
+        scheme,
+        authority,
+        path,
+        query,
+        fragment,
+    }
+}
+
+/// RFC 3986 section 5.2.4.
+fn remove_dot_segments(path: &str) -> String {
+    let mut input = path.to_string();
+    let mut out = String::new();
+    while !input.is_empty() {
+        if let Some(r) = input.strip_prefix("../") {
+            input = r.to_string();
+        } else if let Some(r) = input.strip_prefix("./") {
+            input = r.to_string();
+        } else if input.starts_with("/./") {
+            input = input[2..].to_string();
+        } else if input == "/." {
+            input = "/".into();
+        } else if input.starts_with("/../") || input == "/.." {
+            input = format!("/{}", &input[if input == "/.." { 3 } else { 4 }..]);
+            match out.rfind('/') {
+                Some(i) => out.truncate(i),
+                None => out.clear(),
+            }
+        } else if input == "." || input == ".." {
+            input.clear();
+        } else {
+            let start = usize::from(input.starts_with('/'));
+            let end = input[start..].find('/').map_or(input.len(), |i| i + start);
+            out.push_str(&input[..end]);
+            input = input[end..].to_string();
+        }
+    }
+    out
+}
+
+/// Resolves a URL string against a base URL string (RFC 3986, section 5.2).
+pub(crate) fn resolve_reference(reference: &str, base: &str) -> String {
+    let r = split_reference(reference);
+    let b = split_reference(base);
+    let (scheme, authority, path, query);
+    if r.scheme.is_some() {
+        scheme = r.scheme;
+        authority = r.authority;
+        path = remove_dot_segments(r.path);
+        query = r.query;
+    } else {
+        scheme = b.scheme;
+        if r.authority.is_some() {
+            authority = r.authority;
+            path = remove_dot_segments(r.path);
+            query = r.query;
+        } else {
+            authority = b.authority;
+            if r.path.is_empty() {
+                path = b.path.to_string();
+                query = r.query.or(b.query);
+            } else {
+                let merged = if r.path.starts_with('/') {
+                    r.path.to_string()
+                } else if b.authority.is_some() && b.path.is_empty() {
+                    format!("/{}", r.path)
+                } else {
+                    match b.path.rfind('/') {
+                        Some(i) => format!("{}{}", &b.path[..=i], r.path),
+                        None => r.path.to_string(),
+                    }
+                };
+                path = remove_dot_segments(&merged);
+                query = r.query;
+            }
+        }
+    }
+    let mut out = String::new();
+    if let Some(s) = scheme {
+        out.push_str(s);
+        out.push(':');
+    }
+    if let Some(a) = authority {
+        out.push_str("//");
+        out.push_str(a);
+    }
+    out.push_str(&path);
+    if let Some(q) = query {
+        out.push('?');
+        out.push_str(q);
+    }
+    if let Some(f) = r.fragment {
+        out.push('#');
+        out.push_str(f);
+    }
+    out
+}
+
+/// `URLWithString:relativeToURL:` and `initWithString:relativeToURL:`: the
+/// string resolved against the base, or `None` for no string.
+fn relative_string(m: &dyn Machine) -> Option<String> {
+    let s = string_value(m.x(2))?;
+    let base = m.x(3);
+    if base == 0 {
+        return (!s.is_empty()).then_some(s);
+    }
+    Some(resolve_reference(&s, &url_string(base)))
+}
+
 fn file_url_with_path(m: &mut dyn Machine) -> Result<()> {
     let path = string_value(m.x(2)).unwrap_or_default();
     ret(m, url(&file_url_string(&path, false)))
@@ -670,6 +815,12 @@ pub(super) fn setup(nsobject: Class) {
     let url_cls = define_class("NSURL", Some(nsobject), true);
     for (sel, f) in [
         ("URLWithString:", url_with_string as cerise_abi::HostFn),
+        ("URLWithString:relativeToURL:", |m| {
+            match relative_string(m) {
+                Some(s) => ret(m, url(&s)),
+                None => ret(m, 0),
+            }
+        }),
         ("fileURLWithPath:", file_url_with_path),
         ("fileURLWithPath:isDirectory:", file_url_with_path_is_dir),
         ("fileURLWithPath:relativeToURL:", |m| {
@@ -688,6 +839,19 @@ pub(super) fn setup(nsobject: Class) {
             "initWithString:",
             url_init_with_string as cerise_abi::HostFn,
         ),
+        ("initWithString:relativeToURL:", |m| {
+            let obj = m.x(0);
+            match relative_string(m) {
+                Some(s) => {
+                    objc::payload(obj, |u: &mut UrlData| u.string = s);
+                    ret(m, obj)
+                }
+                None => {
+                    objc::release(m, obj)?;
+                    ret(m, 0)
+                }
+            }
+        }),
         ("initFileURLWithPath:", init_file_url_with_path),
         (
             "initFileURLWithPath:isDirectory:",
@@ -876,6 +1040,37 @@ pub(super) fn setup(nsobject: Class) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resolves_rfc3986_examples() {
+        // RFC 3986, section 5.4.
+        let base = "http://a/b/c/d;p?q";
+        for (r, want) in [
+            ("g:h", "g:h"),
+            ("g", "http://a/b/c/g"),
+            ("./g", "http://a/b/c/g"),
+            ("g/", "http://a/b/c/g/"),
+            ("/g", "http://a/g"),
+            ("//g", "http://g"),
+            ("?y", "http://a/b/c/d;p?y"),
+            ("g?y", "http://a/b/c/g?y"),
+            ("#s", "http://a/b/c/d;p?q#s"),
+            ("", "http://a/b/c/d;p?q"),
+            (".", "http://a/b/c/"),
+            ("..", "http://a/b/"),
+            ("../g", "http://a/b/g"),
+            ("../..", "http://a/"),
+            ("../../../g", "http://a/g"),
+            ("/./g", "http://a/g"),
+            ("g;x=1/../y", "http://a/b/c/y"),
+        ] {
+            assert_eq!(resolve_reference(r, base), want, "{r}");
+        }
+        assert_eq!(
+            resolve_reference("about:home", "internal://local/"),
+            "about:home"
+        );
+    }
 
     #[test]
     fn parses_urls() {

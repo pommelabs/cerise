@@ -279,6 +279,9 @@ fn view_frame(m: &mut dyn Machine) -> Result<()> {
 pub(crate) fn set_frame(m: &mut dyn Machine, obj: Id, frame: Rect) -> Result<()> {
     let (old, subviews) = view(obj, |v| {
         let old = v.frame;
+        if old != frame {
+            super::autolayout::frame_changed();
+        }
         v.frame = frame;
         if old.width != frame.width || old.height != frame.height {
             v.needs_layout = true;
@@ -318,7 +321,7 @@ pub(crate) fn set_frame(m: &mut dyn Machine, obj: Id, frame: Rect) -> Result<()>
 
 /// Springs and struts along one axis: the change in the superview's length
 /// is shared among the flexible parts in proportion to their current sizes.
-fn resize_axis(
+pub(crate) fn resize_axis(
     pos: f64,
     len: f64,
     old: f64,
@@ -481,6 +484,7 @@ fn view_translates(m: &mut dyn Machine) -> Result<()> {
 
 fn view_set_translates(m: &mut dyn Machine) -> Result<()> {
     let t = bool_arg(m, 2);
+    super::autolayout::invalidate();
     view(m.x(0), |v| v.translates_autoresizing = t);
     Ok(())
 }
@@ -625,6 +629,7 @@ pub(crate) fn remove_from_superview(m: &mut dyn Machine, obj: Id) -> Result<()> 
         return Ok(());
     }
     objc::send(m, obj, "willMoveToSuperview:", &[0])?;
+    super::autolayout::view_removed(m, obj)?;
     view(sup, |v| {
         v.subviews.retain(|&s| s != obj);
         v.needs_layout = true;
@@ -649,8 +654,31 @@ fn view_layout_if_needed(m: &mut dyn Machine) -> Result<()> {
     layout(m, obj)
 }
 
-/// Lays out `obj` and its subviews, top-down, where needed.
+/// Lays out `obj` and its subviews. The outermost pass first gives the
+/// views that use Auto Layout their frames, and solves again if the pass
+/// moved what the constraints depend on.
 pub(crate) fn layout(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    use super::autolayout;
+    if !autolayout::enter() {
+        let r = layout_tree(m, obj);
+        autolayout::leave();
+        return r;
+    }
+    let r = (|| {
+        autolayout::update(m, obj, false)?;
+        layout_tree(m, obj)?;
+        if autolayout::take_dirty() {
+            autolayout::update(m, obj, true)?;
+            layout_tree(m, obj)?;
+        }
+        Ok(())
+    })();
+    autolayout::leave();
+    r
+}
+
+/// Lays out `obj` and its subviews, top-down, where needed.
+fn layout_tree(m: &mut dyn Machine, obj: Id) -> Result<()> {
     let (needed, controller) = view(obj, |v| {
         (std::mem::take(&mut v.needs_layout), v.view_controller)
     });
@@ -664,7 +692,7 @@ pub(crate) fn layout(m: &mut dyn Machine, obj: Id) -> Result<()> {
         }
     }
     for sub in view(obj, |v| v.subviews.clone()) {
-        layout(m, sub)?;
+        layout_tree(m, sub)?;
     }
     Ok(())
 }
@@ -783,6 +811,30 @@ fn view_size_that_fits(m: &mut dyn Machine) -> Result<()> {
     ret_size(m, size)
 }
 
+/// A label's natural size: its text on as many lines as it allows,
+/// wrapped at `preferredMaxLayoutWidth` or, for a multi-line label without
+/// one, at its current width, rounded up to whole points as UIKit does.
+fn label_intrinsic_size(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let lines = label_style(obj).lines;
+    let preferred = foundation::props::get_f64(obj, "preferredMaxLayoutWidth");
+    let width = if preferred > 0.0 {
+        preferred
+    } else if lines != 1 {
+        view(obj, |v| v.frame.width)
+    } else {
+        0.0
+    };
+    let s = label_size(obj, Size { width, height: 0.0 });
+    ret_size(
+        m,
+        Size {
+            width: s.width.ceil(),
+            height: s.height.ceil(),
+        },
+    )
+}
+
 fn view_size_to_fit(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     let f = view(obj, |v| v.frame);
@@ -826,6 +878,7 @@ fn label_text(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn label_set_text(m: &mut dyn Machine) -> Result<()> {
+    super::autolayout::invalidate();
     let (obj, text) = (m.x(0), m.x(2));
     let copy = if text == 0 {
         0
@@ -859,6 +912,7 @@ fn label_attributed_text(m: &mut dyn Machine) -> Result<()> {
 /// its run's foreground colour, underlined where its run says so, in the
 /// label's font.
 fn label_set_attributed_text(m: &mut dyn Machine) -> Result<()> {
+    super::autolayout::invalidate();
     let (obj, attributed) = (m.x(0), m.x(2));
     let (copy, text) = if attributed == 0 {
         (0, 0)
@@ -890,6 +944,7 @@ fn label_font(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn label_set_font(m: &mut dyn Machine) -> Result<()> {
+    super::autolayout::invalidate();
     let (obj, font) = (m.x(0), m.x(2));
     let old = label(obj, |l| store_strong(&mut l.font, font));
     objc::release(m, old)
@@ -928,6 +983,7 @@ fn label_lines(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn label_set_lines(m: &mut dyn Machine) -> Result<()> {
+    super::autolayout::invalidate();
     let n = m.x(2) as i64;
     label(m.x(0), |l| l.lines = n);
     Ok(())
@@ -1698,7 +1754,6 @@ pub(crate) fn setup() {
             let l = crate::quartzcore::layer::layer_of(m, obj)?;
             super::ret(m, l)
         }),
-        ("invalidateIntrinsicContentSize", |_| Ok(())),
         ("setMultipleTouchEnabled:", |m| {
             let v = super::bool_arg(m, 2) as u64;
             crate::foundation::props::set_raw(m.x(0), "isMultipleTouchEnabled", v);
@@ -1839,6 +1894,7 @@ pub(crate) fn setup() {
         ("setTextAlignment:", label_set_alignment),
         ("numberOfLines", label_lines),
         ("setNumberOfLines:", label_set_lines),
+        ("intrinsicContentSize", label_intrinsic_size),
     ] {
         im(label_cls, sel, f);
     }
