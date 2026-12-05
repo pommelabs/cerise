@@ -148,11 +148,27 @@ fn deliver_one(m: &mut dyn Machine, t: Touch) -> Result<()> {
             if let Some(old) = LIVE.with(|l| l.lock().unwrap().insert(t.id, obj)) {
                 objc::release(m, old)?;
             }
+            super::presentation::touch_began(m, &t, hit)?;
             obj
         }
-        _ => match LIVE.with(|l| l.lock().unwrap().get(&t.id).copied()) {
-            Some(obj) => obj,
-            None => return Ok(()),
+        _ => match super::presentation::touch_moved(m, &t)? {
+            super::presentation::DragStep::Taken => return Ok(()),
+            super::presentation::DragStep::TakeAndCancel => {
+                // The sheet has the touch now: the view under it loses it.
+                return deliver_one(
+                    m,
+                    Touch {
+                        phase: TouchPhase::Cancelled,
+                        ..t
+                    },
+                );
+            }
+            super::presentation::DragStep::Pass => {
+                match LIVE.with(|l| l.lock().unwrap().get(&t.id).copied()) {
+                    Some(obj) => obj,
+                    None => return Ok(()),
+                }
+            }
         },
     };
     let phase = match t.phase {

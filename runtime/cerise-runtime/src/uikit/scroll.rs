@@ -41,7 +41,7 @@ fn ret_insets(m: &mut dyn Machine, i: [f64; 4]) -> Result<()> {
 /// The content inset plus the parts of the safe area the adjustment
 /// behaviour adds. Automatic and scrollable-axes behaviour add the top and
 /// bottom safe area, which is what they do for a vertically scrolling view.
-fn adjusted_insets(m: &mut dyn Machine, obj: Id) -> Result<[f64; 4]> {
+pub(crate) fn adjusted_insets(m: &mut dyn Machine, obj: Id) -> Result<[f64; 4]> {
     let mut i = insets(obj);
     let behavior = props::get(obj, "contentInsetAdjustmentBehavior");
     if behavior == ADJUST_NEVER {
@@ -57,7 +57,7 @@ fn adjusted_insets(m: &mut dyn Machine, obj: Id) -> Result<[f64; 4]> {
     Ok(i)
 }
 
-fn offset(obj: Id) -> Point {
+pub(crate) fn offset(obj: Id) -> Point {
     view::view(obj, |v| v.bounds_origin)
 }
 
