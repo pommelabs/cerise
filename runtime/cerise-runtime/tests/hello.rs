@@ -109,6 +109,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     empty_attributed_string(m)?;
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
+    typed_text(m)?;
     label_color_over_attributed(m)?;
     navigation_bar_content(m)?;
     cell_labels_return(m)?;
@@ -666,6 +667,36 @@ fn label_color_over_attributed(m: &mut dyn Machine) -> Result<()> {
     );
     objc::release(m, label)?;
     objc::release(m, s)
+}
+
+/// A text field takes typed text through UIKeyInput, as from a keyboard.
+fn typed_text(m: &mut dyn Machine) -> Result<()> {
+    let field = objc::send(m, objc::class_named("UITextField").unwrap(), "new", &[])?;
+    assert_eq!(objc::send(m, field, "hasText", &[])? & 0xff, 0);
+    objc::send(m, field, "becomeFirstResponder", &[])?;
+    objc::send(
+        m,
+        field,
+        "insertText:",
+        &[foundation::string("example.con")],
+    )?;
+    objc::send(m, field, "deleteBackward", &[])?;
+    objc::send(m, field, "insertText:", &[foundation::string("m")])?;
+    let text = objc::send(m, field, "text", &[])?;
+    assert_eq!(
+        foundation::string_value(text).as_deref(),
+        Some("example.com")
+    );
+    assert_eq!(objc::send(m, field, "hasText", &[])? & 0xff, 1);
+    // Return doesn't add a line to a field.
+    objc::send(m, field, "insertText:", &[foundation::string("\n")])?;
+    let text = objc::send(m, field, "text", &[])?;
+    assert_eq!(
+        foundation::string_value(text).as_deref(),
+        Some("example.com")
+    );
+    objc::send(m, field, "resignFirstResponder", &[])?;
+    objc::release(m, field)
 }
 
 /// A navigation controller's bars and a controller's additional insets

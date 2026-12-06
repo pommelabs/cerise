@@ -752,6 +752,9 @@ pub fn run_loop_turn(m: &mut dyn Machine, refresh: std::time::Instant) -> Result
         return Err(trap);
     }
     super::touch::deliver(m, env::take_touches())?;
+    for text in env::take_text() {
+        super::textinput::type_text(m, &text)?;
+    }
     let token = objc::pool_push();
     let windows = visible_windows();
     let controllers: Vec<Id> = windows
