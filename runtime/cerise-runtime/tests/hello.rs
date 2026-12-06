@@ -109,6 +109,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     empty_attributed_string(m)?;
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
+    alternate_icons(m)?;
     pattern_color(m)?;
     scroll_inset_offset(m)?;
     objc::send(m, view, "bounds", &[])?;
@@ -547,6 +548,25 @@ fn nested_layout_solves(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, v, "layoutIfNeeded", &[])?;
     assert_eq!(NESTED_HEIGHT.with(|h| h.get()), 24.0);
     objc::release(m, v)
+}
+
+/// The app can change its icon, but only to one its Info.plist declares.
+fn alternate_icons(m: &mut dyn Machine) -> Result<()> {
+    let app = objc::send(
+        m,
+        objc::class_named("UIApplication").unwrap(),
+        "sharedApplication",
+        &[],
+    )?;
+    assert_eq!(objc::send(m, app, "supportsAlternateIcons", &[])? & 0xff, 1);
+    objc::send(
+        m,
+        app,
+        "setAlternateIconName:completionHandler:",
+        &[foundation::string("Undeclared"), 0],
+    )?;
+    assert_eq!(objc::send(m, app, "alternateIconName", &[])?, 0);
+    Ok(())
 }
 
 /// A navigation controller's bars and a controller's additional insets
