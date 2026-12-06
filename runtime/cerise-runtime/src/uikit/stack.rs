@@ -149,11 +149,21 @@ fn intrinsic(m: &mut dyn Machine, v: Id) -> Result<Size> {
     })
 }
 
-fn items(m: &mut dyn Machine, obj: Id, views: &[Id]) -> Result<Vec<Item>> {
+/// The items' sizes along and across the stack. In a vertical stack a
+/// multi-line label wraps at `width`, the room across it (0 for no limit).
+fn items(m: &mut dyn Machine, obj: Id, views: &[Id], width: f64) -> Result<Vec<Item>> {
     let vertical = props::get(obj, "axis") == VERTICAL;
     let mut out = Vec::new();
     for &v in views {
-        let s = intrinsic(m, v)?;
+        let wrapped = if vertical && !super::autolayout::constrains(v) {
+            view::wrapping_label_size(v, width)
+        } else {
+            None
+        };
+        let s = match wrapped {
+            Some(s) => s,
+            None => intrinsic(m, v)?,
+        };
         out.push(if vertical {
             Item {
                 main: s.height,
@@ -194,9 +204,9 @@ fn margins(m: &mut dyn Machine, obj: Id) -> Result<[f64; 4]> {
 
 fn layout_stack(m: &mut dyn Machine, obj: Id) -> Result<()> {
     let views = visible(m, obj)?;
-    let list = items(m, obj, &views)?;
     let frame = view::view(obj, |v| v.frame);
     let [t, l, b, r] = margins(m, obj)?;
+    let list = items(m, obj, &views, (frame.width - l - r).max(0.0))?;
     let inner = Rect::new(
         l,
         t,
@@ -230,14 +240,16 @@ fn layout_stack(m: &mut dyn Machine, obj: Id) -> Result<()> {
 
 fn stack_size(m: &mut dyn Machine, obj: Id) -> Result<Size> {
     let views = visible(m, obj)?;
-    let list = items(m, obj, &views)?;
+    let [t, l, b, r] = margins(m, obj)?;
+    // Labels wrap at the width the stack has, once it has one.
+    let width = view::view(obj, |v| v.frame.width) - l - r;
+    let list = items(m, obj, &views, width.max(0.0))?;
     let gap_total: f64 = gaps(obj, &views)
         .iter()
         .take(views.len().saturating_sub(1))
         .sum();
     let main: f64 = list.iter().map(|i| i.main.max(0.0)).sum::<f64>() + gap_total;
     let cross = list.iter().map(|i| i.cross).fold(0.0, f64::max);
-    let [t, l, b, r] = margins(m, obj)?;
     Ok(if props::get(obj, "axis") == VERTICAL {
         Size {
             width: cross + l + r,

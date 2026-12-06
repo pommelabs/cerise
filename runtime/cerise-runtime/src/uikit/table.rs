@@ -1339,12 +1339,21 @@ fn standard_height(cell: Id, default: f64) -> f64 {
     }
 }
 
+/// A label's width on one line. A multi-line label is measured unwrapped,
+/// not at its old frame's width.
 fn label_width(m: &mut dyn Machine, label: Id) -> Result<f64> {
+    if let Some(s) = view::wrapping_label_size(label, 0.0) {
+        return Ok(s.width);
+    }
     objc::send(m, label, "intrinsicContentSize", &[])?;
     Ok(m.d(0).max(0.0).ceil())
 }
 
-fn label_height(m: &mut dyn Machine, label: Id) -> Result<f64> {
+/// A label's height when it wraps at `width`.
+fn label_height(m: &mut dyn Machine, label: Id, width: f64) -> Result<f64> {
+    if let Some(s) = view::wrapping_label_size(label, width) {
+        return Ok(s.height);
+    }
     objc::send(m, label, "intrinsicContentSize", &[])?;
     Ok(m.d(1).max(0.0).ceil())
 }
@@ -1415,12 +1424,13 @@ fn cell_layout_subviews(m: &mut dyn Machine) -> Result<()> {
     let style = props::get(cell, "_cellStyle");
     match style {
         CELL_SUBTITLE if detail_shown => {
+            let width = (right - x).max(0.0);
             let th = if text != 0 {
-                label_height(m, text)?
+                label_height(m, text, width)?
             } else {
                 0.0
             };
-            let dh = label_height(m, detail)?;
+            let dh = label_height(m, detail, width)?;
             let top = ((f.height - th - dh) / 2.0).round();
             if text != 0 {
                 view::set_frame(m, text, Rect::new(x, top, (right - x).max(0.0), th))?;
