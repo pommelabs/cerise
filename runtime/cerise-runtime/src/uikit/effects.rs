@@ -49,13 +49,28 @@ fn blur_fill(style: u64) -> Fill {
     }
 }
 
-/// The fill of a `UIGlassEffectStyle` (regular, then clear).
-fn glass_fill(style: u64, tinted: bool) -> Fill {
-    let alpha = if style == 1 { 0.2 } else { 0.7 };
-    if tinted {
-        Fill::Tint(alpha)
+/// How Liquid Glass blurs what is behind it, by `UIGlassEffectStyle`
+/// (regular, then clear): the blur's standard deviation in points and the
+/// saturation it multiplies the backdrop's by. Regular glass hides text
+/// behind it; clear glass leaves its shapes visible. Matched by eye to
+/// the iOS 27.2 Simulator (conformance's hello-glass).
+pub(crate) fn glass_backdrop(style: u64) -> (f64, f64) {
+    if style == 1 {
+        (2.5, 1.3)
     } else {
-        Fill::Grey(1.0, alpha)
+        (7.0, 1.5)
+    }
+}
+
+/// The fill of a `UIGlassEffectStyle` (regular, then clear), over the
+/// blurred backdrop.
+fn glass_fill(style: u64, tinted: bool) -> Fill {
+    // A tint shows almost solid on regular glass, as in the Simulator.
+    let clear = style == 1;
+    if tinted {
+        Fill::Tint(if clear { 0.5 } else { 0.85 })
+    } else {
+        Fill::Grey(1.0, if clear { 0.08 } else { 0.3 })
     }
 }
 
@@ -82,6 +97,18 @@ fn fill_of(effect: Id) -> Fill {
 
 /// Fills `view` to look like `effect`.
 fn apply(m: &mut dyn Machine, view: Id, effect: Id) -> Result<()> {
+    // Glass blurs what is behind it; other effects keep their flat fill.
+    let layer = objc::send(m, view, "layer", &[])?;
+    if layer != 0 {
+        let glass = effect != 0 && objc::class_name(objc::isa(effect)) == "UIGlassEffect";
+        let (blur, saturation) = if glass {
+            glass_backdrop(props::get(effect, "style"))
+        } else {
+            (0.0, 1.0)
+        };
+        props::set_raw(layer, "_backdropBlur", blur.to_bits());
+        props::set_raw(layer, "_backdropSaturation", saturation.to_bits());
+    }
     let color = match fill_of(effect) {
         Fill::None => 0,
         Fill::Grey(w, a) => new_color(Color::rgba(w, w, w, a)),
@@ -260,8 +287,15 @@ mod tests {
         assert!(alpha(6) < alpha(7));
         assert!(alpha(7) < alpha(8));
         assert!(alpha(8) < alpha(9));
-        assert_eq!(glass_fill(1, false), Fill::Grey(1.0, 0.2));
-        assert_eq!(glass_fill(0, true), Fill::Tint(0.7));
+        assert_eq!(glass_fill(1, false), Fill::Grey(1.0, 0.08));
+        assert_eq!(glass_fill(0, true), Fill::Tint(0.85));
+    }
+
+    #[test]
+    fn regular_glass_blurs_more_than_clear() {
+        let (regular, clear) = (glass_backdrop(0), glass_backdrop(1));
+        assert!(regular.0 > clear.0);
+        assert!(regular.1 >= 1.0 && clear.1 >= 1.0);
     }
 
     #[test]

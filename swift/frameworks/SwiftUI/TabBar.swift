@@ -180,19 +180,8 @@ final class _TabBarNode: _Node {
     inner.safeBounds = safeAboveBar(host.safeBounds, bounds: host.bounds)
     content.render(into: inner)
 
-    // The bar: glass over the content, with a hairline edge and a soft
-    // shadow. cerise has no blur yet, so the glass is translucent white.
-    let capsule = UIView(frame: bar)
-    capsule.backgroundColor = UIColor(red: 1, green: 1, blue: 1, alpha: 0.55)
-    capsule.layer.cornerRadius = bar.height / 2
-    capsule.layer.borderWidth = 2 / 3
-    capsule.layer.borderColor = UIColor(red: 0, green: 0, blue: 0, alpha: 0.12).cgColor
-    capsule.layer.shadowColor = UIColor(red: 0, green: 0, blue: 0, alpha: 1).cgColor
-    capsule.layer.shadowOpacity = 0.08
-    capsule.layer.shadowRadius = 10
-    capsule.layer.shadowOffset = .zero
-    capsule.isUserInteractionEnabled = false
-    host.view.addSubview(capsule)
+    // The bar: regular glass over the content.
+    host.view.addSubview(_glassView(bar, cornerRadius: bar.height / 2))
 
     if items.indices.contains(selected) {
       let r = slot(selected)

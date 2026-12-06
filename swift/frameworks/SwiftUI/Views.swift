@@ -220,9 +220,8 @@ public struct LinearGradient: ShapeStyle, View {
 @available(iOS 13.0, *)
 extension LinearGradient: _PrimitiveView {
   func _nodes(_ ctx: _BuildContext) -> [_Node] {
-    // Drawn as its first color until gradients are drawn.
-    let color = gradient.stops.first?.color ?? Color(white: 0, opacity: 0)
-    return color._nodes(ctx)
+    [_GradientNode(stops: gradient.stops.map { ($0.color._resolve(ctx.env), $0.location) },
+                   start: startPoint, end: endPoint)]
   }
 }
 

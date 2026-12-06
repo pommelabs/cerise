@@ -234,6 +234,21 @@ fn draw_box(
             ops.push(op);
         }
     }
+    // A glass or material view's layer blurs what is behind it first.
+    if layer != 0 && alpha > 0.0 {
+        let blur = f(layer, "_backdropBlur");
+        if blur > 0.0 {
+            ops.push(DrawOp::Backdrop {
+                path: rounded_rect(rect, radii),
+                blur,
+                saturation: match f(layer, "_backdropSaturation") {
+                    s if s > 0.0 => s,
+                    _ => 1.0,
+                },
+                clip,
+            });
+        }
+    }
     if let Some(c) = background.filter(|c| c.a > 0.0) {
         let color = c.with_alpha_scaled(alpha);
         if rounded {
@@ -427,6 +442,23 @@ pub(crate) fn draw_view_background(
             draw_box(layer, rect, None, alpha, clip, ops)
         }
         _ => draw_box(layer, rect, cg(background), alpha, clip, ops),
+    }
+    // A view whose `layerClass` is CAGradientLayer draws its gradient over
+    // the background, inside the layer's rounded corners.
+    if layer != 0 && objc::is_kind_of(layer, "CAGradientLayer") {
+        if let Some(op) = gradient::draw(layer, rect, alpha, clip) {
+            let round = rounded_clip(layer, rect);
+            if let Some(path) = &round {
+                ops.push(DrawOp::PushClip {
+                    path: path.clone(),
+                    even_odd: false,
+                });
+            }
+            ops.push(op);
+            if round.is_some() {
+                ops.push(DrawOp::PopClip);
+            }
+        }
     }
 }
 

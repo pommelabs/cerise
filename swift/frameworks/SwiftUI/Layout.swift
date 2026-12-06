@@ -252,6 +252,38 @@ final class _ColorNode: _Node {
   }
 }
 
+/// A `LinearGradient` view: fills what it is offered, drawn by a
+/// `CAGradientLayer`.
+@available(iOS 13.0, *)
+final class _GradientNode: _Node {
+  let stops: [(UIColor, CGFloat)]
+  let start: UnitPoint
+  let end: UnitPoint
+
+  init(stops: [(UIColor, CGFloat)], start: UnitPoint, end: UnitPoint) {
+    self.stops = stops
+    self.start = start
+    self.end = end
+  }
+
+  override func size(_ p: _Proposal) -> CGSize {
+    CGSize(width: p.width ?? 10, height: p.height ?? 10)
+  }
+
+  override func render(into host: _RenderTarget) {
+    let view = UIView(frame: frame)
+    let layer = CAGradientLayer()
+    layer.frame = CGRect(origin: .zero, size: frame.size)
+    layer.colors = stops.map { $0.0.cgColor }
+    layer.locations = stops.map { NSNumber(value: Double($0.1)) }
+    layer.startPoint = CGPoint(x: start.x, y: start.y)
+    layer.endPoint = CGPoint(x: end.x, y: end.y)
+    view.layer.addSublayer(layer)
+    view.isUserInteractionEnabled = false
+    host.view.addSubview(view)
+  }
+}
+
 // MARK: - Containers
 
 @available(iOS 13.0, *)
