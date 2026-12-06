@@ -110,6 +110,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
     alternate_icons(m)?;
+    label_color_over_attributed(m)?;
     navigation_bar_content(m)?;
     cell_labels_return(m)?;
     pattern_color(m)?;
@@ -631,6 +632,41 @@ fn cell_labels_return(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, cell, "layoutIfNeeded", &[])?;
     assert_eq!(objc::send(m, label, "superview", &[])?, content);
     objc::release(m, cell)
+}
+
+/// Setting a label's text colour colours the whole of its attributed
+/// text, as UIKit documents.
+fn label_color_over_attributed(m: &mut dyn Machine) -> Result<()> {
+    let color_cls = objc::class_named("UIColor").unwrap();
+    let red = objc::send(m, color_cls, "redColor", &[])?;
+    let black = objc::send(m, color_cls, "blackColor", &[])?;
+    let key = foundation::string("NSColor");
+    let attrs = foundation::collections::dictionary(m, &[(key, red)])?;
+    let s = objc::send(
+        m,
+        objc::class_named("NSAttributedString").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let s = objc::send(
+        m,
+        s,
+        "initWithString:attributes:",
+        &[foundation::string("Set as Default Browser"), attrs],
+    )?;
+    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "new", &[])?;
+    objc::send(m, label, "setAttributedText:", &[s])?;
+    objc::send(m, label, "setTextColor:", &[black])?;
+    let shown = objc::send(m, label, "attributedText", &[])?;
+    let color = objc::send(m, shown, "attribute:atIndex:effectiveRange:", &[key, 5, 0])?;
+    assert_eq!(color, black);
+    let text = objc::send(m, label, "text", &[])?;
+    assert_eq!(
+        foundation::string_value(text).as_deref(),
+        Some("Set as Default Browser")
+    );
+    objc::release(m, label)?;
+    objc::release(m, s)
 }
 
 /// The app can change its icon, but only to one its Info.plist declares.
