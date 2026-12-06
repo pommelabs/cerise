@@ -1,6 +1,7 @@
 //! Bitmap contexts: a CGContext whose drawing fills pixels in a buffer,
 //! as `CGBitmapContextCreate` makes. Fills and glyphs are rasterised with
-//! exact area coverage into the buffer; strokes and images aren't drawn.
+//! exact area coverage into the buffer, and images are sampled into it;
+//! strokes aren't drawn.
 //!
 //! A bitmap context's output space is its pixel grid with the origin at
 //! the bottom left, y up, as in Core Graphics.
@@ -177,6 +178,135 @@ impl Target {
                 }
             }
         }
+    }
+
+    /// Draws `src` (straight RGBA) filling `rect` in output space (y up),
+    /// upright as Core Graphics draws an image, at `alpha`, sampling the
+    /// nearest source pixel, clipped to `clip` and the buffer.
+    pub fn draw_bitmap(
+        &self,
+        src: &crate::graphics::Bitmap,
+        rect: Rect,
+        alpha: f64,
+        clip: Option<Rect>,
+    ) {
+        let Some(l) = self.layout() else {
+            return;
+        };
+        let r = rect.standardized();
+        if self.data == 0 || src.width == 0 || src.height == 0 || r.width <= 0.0 || r.height <= 0.0
+        {
+            return;
+        }
+        let area = match clip {
+            Some(c) => match intersect(r, c.standardized()) {
+                Some(a) => a,
+                None => return,
+            },
+            None => r,
+        };
+        let h = self.height as f64;
+        let x0 = area.x.floor().max(0.0) as usize;
+        let x1 = (area.max_x().ceil().max(0.0) as usize).min(self.width);
+        let y0 = (h - area.max_y()).floor().max(0.0) as usize;
+        let y1 = ((h - area.y).ceil().max(0.0) as usize).min(self.height);
+        let top = h - r.max_y();
+        let premultiplied = matches!(self.alpha_info(), 1 | 2);
+        for y in y0..y1 {
+            let v = ((y as f64 + 0.5 - top) / r.height * src.height as f64).floor();
+            if v < 0.0 || v >= src.height as f64 {
+                continue;
+            }
+            for x in x0..x1 {
+                let u = ((x as f64 + 0.5 - r.x) / r.width * src.width as f64).floor();
+                if u < 0.0 || u >= src.width as f64 {
+                    continue;
+                }
+                let i = (v as usize * src.width as usize + u as usize) * 4;
+                let a = src.rgba[i + 3] as f64 / 255.0 * alpha;
+                if a <= 0.0 {
+                    continue;
+                }
+                let rgb = [0, 1, 2].map(|k| src.rgba[i + k] as f64 / 255.0);
+                let px: Vec<f64> = if self.components == 1 {
+                    vec![0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]]
+                } else {
+                    rgb.to_vec()
+                };
+                self.composite(&l, x, y, &px, a, premultiplied);
+            }
+        }
+    }
+
+    /// Source-over `src` at alpha `a` onto the pixel at `x`, `y` (rows
+    /// from the top).
+    fn composite(&self, l: &Layout, x: usize, y: usize, src: &[f64], a: f64, premultiplied: bool) {
+        let p = self.data + (y * self.bytes_per_row + x * l.bytes) as u64;
+        // SAFETY: `x` and `y` are inside the buffer.
+        unsafe {
+            let dst_a = match l.alpha {
+                Some(i) => mem::read::<u8>(p + i as u64) as f64 / 255.0,
+                None => 1.0,
+            };
+            let out_a = a + dst_a * (1.0 - a);
+            for (c, &i) in l.color.iter().enumerate() {
+                let d = mem::read::<u8>(p + i as u64) as f64 / 255.0;
+                let v = if premultiplied || l.alpha.is_none() {
+                    src[c] * a + d * (1.0 - a)
+                } else if out_a > 0.0 {
+                    (src[c] * a + d * dst_a * (1.0 - a)) / out_a
+                } else {
+                    0.0
+                };
+                mem::write(p + i as u64, (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+            }
+            if let Some(i) = l.alpha {
+                mem::write(p + i as u64, (out_a.clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+            }
+        }
+    }
+
+    /// The buffer's pixels as straight RGBA, as `CGBitmapContextCreateImage`
+    /// copies them.
+    pub fn to_bitmap(&self) -> Option<crate::graphics::Bitmap> {
+        let l = self.layout()?;
+        if self.data == 0 {
+            return None;
+        }
+        let premultiplied = matches!(self.alpha_info(), 1 | 2);
+        let mut rgba = Vec::with_capacity(self.width * self.height * 4);
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let p = self.data + (y * self.bytes_per_row + x * l.bytes) as u64;
+                // SAFETY: inside the buffer.
+                let (a, c) = unsafe {
+                    let a = match l.alpha {
+                        Some(i) => mem::read::<u8>(p + i as u64),
+                        None => 255,
+                    };
+                    let c: Vec<u8> = l
+                        .color
+                        .iter()
+                        .map(|&i| mem::read::<u8>(p + i as u64))
+                        .collect();
+                    (a, c)
+                };
+                let mut rgb = match c.len() {
+                    0 => [0, 0, 0],
+                    1 | 2 => [c[0]; 3],
+                    _ => [c[0], c[1], c[2]],
+                };
+                if premultiplied && a > 0 && a < 255 {
+                    rgb = rgb.map(|v| ((v as u32 * 255 + a as u32 / 2) / a as u32).min(255) as u8);
+                }
+                rgba.extend_from_slice(&[rgb[0], rgb[1], rgb[2], a]);
+            }
+        }
+        Some(crate::graphics::Bitmap {
+            width: self.width as u32,
+            height: self.height as u32,
+            rgba,
+        })
     }
 
     /// Fills polygons given in output space (y up).
@@ -413,6 +543,13 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
         ("_CGBitmapContextCreate", create),
         ("_CGBitmapContextCreateWithData", create),
+        // The pixels so far, copied into a new image (owned by the caller).
+        ("_CGBitmapContextCreateImage", |m| {
+            let img = target(m.x(0), |t| t.to_bitmap()).flatten().map_or(0, |b| {
+                crate::uikit::image::new_bitmap_image(std::sync::Arc::new(b), 1.0, None)
+            });
+            ret(m, img)
+        }),
         ("_CGBitmapContextGetData", |m| {
             let v = target(m.x(0), |t| t.data).unwrap_or(0);
             ret(m, v)
@@ -448,6 +585,15 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     ]
 }
 
+/// The overlap of two rectangles, if they overlap.
+fn intersect(a: Rect, b: Rect) -> Option<Rect> {
+    let x0 = a.x.max(b.x);
+    let y0 = a.y.max(b.y);
+    let x1 = a.max_x().min(b.max_x());
+    let y1 = a.max_y().min(b.max_y());
+    (x1 > x0 && y1 > y0).then(|| Rect::new(x0, y0, x1 - x0, y1 - y0))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -459,6 +605,36 @@ mod tests {
             Point { x: x1, y: y1 },
             Point { x: x0, y: y1 },
         ]
+    }
+
+    #[test]
+    fn draws_images_upright_and_reads_back() {
+        let mut buf = vec![0u8; 4 * 4 * 4];
+        let t = Target {
+            data: buf.as_mut_ptr() as u64,
+            width: 4,
+            height: 4,
+            bytes_per_row: 16,
+            bits_per_component: 8,
+            components: 3,
+            // kCGImageAlphaPremultipliedLast.
+            info: 1,
+            owned: false,
+        };
+        // A red top row over a blue bottom row, drawn into the left half.
+        let src = crate::graphics::Bitmap {
+            width: 1,
+            height: 2,
+            rgba: vec![255, 0, 0, 255, 0, 0, 255, 255],
+        };
+        t.draw_bitmap(&src, Rect::new(0.0, 0.0, 2.0, 4.0), 1.0, None);
+        let out = t.to_bitmap().unwrap();
+        let px = |x: usize, y: usize| out.rgba[(y * 4 + x) * 4..][..4].to_vec();
+        assert_eq!(px(0, 0), [255, 0, 0, 255], "top row is the image's top");
+        assert_eq!(px(1, 3), [0, 0, 255, 255]);
+        assert_eq!(px(3, 0), [0, 0, 0, 0], "right half untouched");
+        drop(t);
+        drop(buf);
     }
 
     #[test]

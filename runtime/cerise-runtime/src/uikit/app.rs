@@ -787,7 +787,9 @@ pub fn current_frame() -> Frame {
         view::draw(w, Point::default(), 1.0, Some(screen), &mut ops);
         windows.push(view::snapshot(w, Point::default()));
     }
-    // The system's status bar, over the app.
+    // The keyboard while a field is being edited, then the system's
+    // status bar, over the app.
+    ops.extend(super::keyboard::ops(d.width, d.height));
     ops.extend(super::statusbar::ops(d.width, d.safe_area[0]));
     Frame {
         size: Size {

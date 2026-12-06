@@ -639,6 +639,13 @@ fn safe_rect(obj: Id) -> Rect {
         }
         let f = frame_on_screen(v);
         let mut i = insets_within(f, r);
+        // A floating sheet keeps the screen's bottom safe area inside its
+        // own bottom edge: its detent leaves that much out, and the sheet
+        // adds it (Firefox's VPN sheet puts its button 33pt above the
+        // sheet's bottom in the iOS 27.2 Simulator).
+        if crate::foundation::props::get(v, "_sheetOf") != 0 && f.max_y() < d.height - 0.5 {
+            i[2] = i[2].max(bottom);
+        }
         let container = controller_insets(c, CONTAINER_INSET_KEYS);
         let extra = controller_insets(c, ADDITIONAL_INSET_KEYS);
         for n in 0..4 {
@@ -1023,7 +1030,27 @@ fn label_set_attributed_text(m: &mut dyn Machine) -> Result<()> {
         )
     });
     objc::release(m, old_text)?;
-    objc::release(m, old)
+    objc::release(m, old)?;
+    // The label takes on the font and alignment its text starts with, as
+    // UIKit's does: its `font` and `textAlignment` read them back.
+    if copy == 0 || objc::send(m, copy, "length", &[])? == 0 {
+        return Ok(());
+    }
+    let attribute = |m: &mut dyn Machine, key: &str| {
+        let key = foundation::static_string(key);
+        objc::send(m, copy, "attribute:atIndex:effectiveRange:", &[key, 0, 0])
+    };
+    let font = attribute(m, "NSFont")?;
+    if font != 0 {
+        let old = label(obj, |l| store_strong(&mut l.font, font));
+        objc::release(m, old)?;
+    }
+    let paragraph = attribute(m, "NSParagraphStyle")?;
+    if paragraph != 0 {
+        let a = objc::send(m, paragraph, "alignment", &[])? as i64;
+        label(obj, |l| l.alignment = a);
+    }
+    Ok(())
 }
 
 fn label_font(m: &mut dyn Machine) -> Result<()> {
@@ -2046,6 +2073,11 @@ pub(crate) fn setup() {
     ] {
         im(responder, sel, f);
     }
+    // The activity a responder (or scene) advertises; UIKit asks it to
+    // update its state, which a subclass does in `updateUserActivityState:`.
+    crate::foundation::props::objects(responder, &["userActivity"]);
+    im(responder, "updateUserActivityState:", |_| Ok(()));
+    im(responder, "restoreUserActivityState:", |_| Ok(()));
 
     let view_cls = define_class("UIView", Some(responder), true);
     crate::foundation::props::scalars(

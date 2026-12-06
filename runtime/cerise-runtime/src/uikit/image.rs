@@ -92,6 +92,9 @@ fn template_color(img: Id, view_obj: Id, auto_template: bool) -> Option<crate::g
 /// `tintColor` as a view inherits it: its own, or its nearest
 /// superview's, or the system blue.
 pub(crate) fn view_tint(mut v: Id) -> crate::graphics::Color {
+    if tint_dimmed(v) {
+        return dimmed_tint();
+    }
     while v != 0 {
         let c = foundation::props::get(v, "_tintColor");
         if let Some(c) = super::style::color_value(c) {
@@ -100,6 +103,25 @@ pub(crate) fn view_tint(mut v: Id) -> crate::graphics::Color {
         v = view::view(v, |d| d.superview);
     }
     crate::graphics::Color::rgba(0.0, 122.0 / 255.0, 1.0, 1.0)
+}
+
+/// Whether `v` shows its tint dimmed: the nearest view (itself or a
+/// superview) whose `tintAdjustmentMode` is not automatic decides.
+pub(crate) fn tint_dimmed(mut v: Id) -> bool {
+    while v != 0 {
+        match foundation::props::get(v, "tintAdjustmentMode") {
+            0 => v = view::view(v, |d| d.superview),
+            mode => return mode == 2,
+        }
+    }
+    false
+}
+
+/// The grey a dimmed tint becomes: desaturated and darkened, measured
+/// from the iOS 27.2 Simulator (Firefox's purple shield behind its menu
+/// sheet reads 112 before the sheet's dimming).
+pub(crate) fn dimmed_tint() -> crate::graphics::Color {
+    crate::graphics::Color::rgba(0.44, 0.44, 0.44, 1.0)
 }
 
 /// `bitmap`'s shape filled with `color`: each pixel takes the colour, at
@@ -194,6 +216,50 @@ pub fn new_bitmap_image(bitmap: Arc<Bitmap>, scale: f64, name: Option<String>) -
         d.name = name;
     });
     obj
+}
+
+/// An image's pixels and their scale, for one made of pixels.
+pub(crate) fn bitmap_of(img: Id) -> Option<Arc<Bitmap>> {
+    objc::try_payload(img, |d: &mut ImageData| d.bitmap.clone()).flatten()
+}
+
+/// The scale a `...CGImage:scale:orientation:` message gives, else 1.
+fn cgimage_scale(m: &dyn Machine) -> f64 {
+    if objc::sel_name(m.x(1)).contains("scale") {
+        m.d(0)
+    } else {
+        1.0
+    }
+}
+
+/// A new image (retain count one) of `src`'s pixels or drawing at
+/// `scale`, or nil.
+fn from_cgimage(src: Id, scale: f64) -> Id {
+    let parts = objc::try_payload(src, |d: &mut ImageData| {
+        (d.bitmap.clone(), d.vector.clone(), d.scale)
+    });
+    match parts {
+        Some((Some(b), _, _)) => new_bitmap_image(b, scale, None),
+        Some((None, Some((size, ops)), s)) => {
+            // A recording keeps its size in points at its own scale.
+            let k = s / scale.max(f64::MIN_POSITIVE);
+            let p = crate::graphics::Placement {
+                sx: k,
+                sy: k,
+                dx: 0.0,
+                dy: 0.0,
+            };
+            new_vector_image(
+                Size {
+                    width: size.width * k,
+                    height: size.height * k,
+                },
+                scale,
+                ops.iter().map(|op| op.placed(&p, 1.0, None)).collect(),
+            )
+        }
+        _ => 0,
+    }
 }
 
 /// The ops that draw `img` filling `rect`.
@@ -898,41 +964,16 @@ pub(crate) fn setup() {
     });
     for sel in ["imageWithCGImage:", "imageWithCGImage:scale:orientation:"] {
         cm(image, sel, |m| {
-            let (src, sel) = (m.x(2), objc::sel_name(m.x(1)));
-            let scale = if sel.contains("scale") { m.d(0) } else { 1.0 };
-            let parts = objc::try_payload(src, |d: &mut ImageData| {
-                (d.bitmap.clone(), d.vector.clone(), d.scale)
-            });
-            let img = match parts {
-                Some((Some(b), _, _)) => new_bitmap_image(b, scale, None),
-                Some((None, Some((size, ops)), s)) => {
-                    // A recording keeps its size in points at its own scale.
-                    let k = s / scale.max(f64::MIN_POSITIVE);
-                    new_vector_image(
-                        Size {
-                            width: size.width * k,
-                            height: size.height * k,
-                        },
-                        scale,
-                        ops.iter()
-                            .map(|op| {
-                                op.placed(
-                                    &crate::graphics::Placement {
-                                        sx: k,
-                                        sy: k,
-                                        dx: 0.0,
-                                        dy: 0.0,
-                                    },
-                                    1.0,
-                                    None,
-                                )
-                            })
-                            .collect(),
-                    )
-                }
-                _ => return ret(m, 0),
-            };
+            let img = from_cgimage(m.x(2), cgimage_scale(m));
             ret(m, objc::autorelease(img))
+        });
+    }
+    // An init answers a new image in place of the one allocated.
+    for sel in ["initWithCGImage:", "initWithCGImage:scale:orientation:"] {
+        im(image, sel, |m| {
+            let (obj, img) = (m.x(0), from_cgimage(m.x(2), cgimage_scale(m)));
+            objc::release(m, obj)?;
+            ret(m, img)
         });
     }
     // An animated image shows its first frame wherever it is drawn; it

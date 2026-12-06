@@ -52,3 +52,18 @@ extension NSMutableString {
     }
   }
 }
+
+// As in the Swift project's Foundation overlay
+// (stdlib/public/Darwin/Foundation/String.swift): an NSString in an
+// AnyHashable is a String, so a dictionary bridged from Objective-C with
+// NSString keys finds them by Swift String keys (a notification's
+// userInfo looked up with UIResponder.keyboardFrameEndUserInfoKey).
+extension NSString : _HasCustomAnyHashableRepresentation {
+  // Must be @nonobjc to prevent infinite recursion trying to bridge
+  // AnyHashable to NSObject.
+  @nonobjc
+  public func _toCustomAnyHashable() -> AnyHashable? {
+    // Consistently use Swift equality and hashing semantics for all strings.
+    return AnyHashable(self as String)
+  }
+}

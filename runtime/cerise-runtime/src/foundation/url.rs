@@ -843,6 +843,125 @@ fn set_resource_value(m: &mut dyn Machine) -> Result<()> {
     ret_bool(m, true)
 }
 
+/// The value of one resource key for the file at `path`, or nil when the
+/// key is unknown or the file is missing. The keys' string values are their
+/// names, as in Foundation (`NSURLIsDirectoryKey` is @"NSURLIsDirectoryKey").
+fn resource_value(m: &mut dyn Machine, path: &str, key: &str) -> Result<Id> {
+    use super::value::{boolean, number, Number};
+    use crate::host::files::Kind;
+    let p = std::path::Path::new(path);
+    let name = p
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "/".to_owned());
+    let is_volume_key = key.starts_with("NSURLVolume");
+    let st = crate::host::files().stat(p).ok();
+    let Some(st) = st else {
+        // Volume figures still make sense for a path that isn't there yet.
+        return Ok(if is_volume_key {
+            volume_value(m, key)
+        } else {
+            0
+        });
+    };
+    let date = |t: crate::host::files::Time| {
+        super::date::date(t.0 as f64 + t.1 as f64 / 1e9 - super::date::UNIX_TO_REFERENCE)
+    };
+    let n = |v: u64| number(Number::int(v as i64));
+    // Sizes on disk round up to 4 KiB blocks, as APFS reports them.
+    let allocated = st.len.div_ceil(4096) * 4096;
+    Ok(match key {
+        "NSURLIsDirectoryKey" => boolean(st.kind == Kind::Directory),
+        "NSURLIsRegularFileKey" => boolean(st.kind == Kind::File),
+        "NSURLIsSymbolicLinkKey" => boolean(st.kind == Kind::Symlink),
+        "NSURLIsPackageKey" | "NSURLIsAliasFileKey" | "NSURLIsVolumeKey" => boolean(false),
+        "NSURLIsHiddenKey" => boolean(name.starts_with('.')),
+        "NSURLIsReadableKey" | "NSURLIsWritableKey" => boolean(true),
+        "NSURLIsExecutableKey" => boolean(st.mode & 0o111 != 0),
+        "NSURLIsExcludedFromBackupKey" => boolean(false),
+        "NSURLNameKey" | "NSURLLocalizedNameKey" => string(&name),
+        "NSURLPathKey" | "NSURLCanonicalPathKey" => string(path),
+        "NSURLFileSizeKey" => n(st.len),
+        "NSURLFileAllocatedSizeKey"
+        | "NSURLTotalFileSizeKey"
+        | "NSURLTotalFileAllocatedSizeKey" => n(allocated),
+        "NSURLContentModificationDateKey" | "NSURLAttributeModificationDateKey" => {
+            date(st.modified)
+        }
+        "NSURLCreationDateKey" => date(st.changed),
+        "NSURLContentAccessDateKey" => date(st.accessed),
+        "NSURLLinkCountKey" => n(st.links as u64),
+        "NSURLFileResourceTypeKey" => string(match st.kind {
+            Kind::Directory => "NSURLFileResourceTypeDirectory",
+            Kind::Symlink => "NSURLFileResourceTypeSymbolicLink",
+            _ => "NSURLFileResourceTypeRegular",
+        }),
+        k if k.starts_with("NSURLVolume") => volume_value(m, k),
+        _ => 0,
+    })
+}
+
+/// The simulated device's storage: 128 GB, of which 64 GB is free.
+fn volume_value(_m: &mut dyn Machine, key: &str) -> Id {
+    use super::value::{boolean, number, Number};
+    const TOTAL: i64 = 128_000_000_000;
+    const FREE: i64 = 64_000_000_000;
+    match key {
+        "NSURLVolumeTotalCapacityKey" => number(Number::int(TOTAL)),
+        "NSURLVolumeAvailableCapacityKey"
+        | "NSURLVolumeAvailableCapacityForImportantUsageKey"
+        | "NSURLVolumeAvailableCapacityForOpportunisticUsageKey" => number(Number::int(FREE)),
+        "NSURLVolumeNameKey" | "NSURLVolumeLocalizedNameKey" => string("Data"),
+        "NSURLVolumeIsLocalKey" | "NSURLVolumeIsInternalKey" => boolean(true),
+        "NSURLVolumeIsReadOnlyKey" | "NSURLVolumeIsRemovableKey" | "NSURLVolumeIsEjectableKey" => {
+            boolean(false)
+        }
+        _ => 0,
+    }
+}
+
+/// `-resourceValuesForKeys:error:`: a dictionary with a value for each key
+/// that has one, or nil for a URL that isn't a file URL.
+fn resource_values_for_keys(m: &mut dyn Machine) -> Result<()> {
+    let (url, keys) = (m.x(0), m.x(2));
+    let s = url_string(url);
+    if !s.starts_with("file:") {
+        return ret(m, 0);
+    }
+    let Some(path) = file_path(url) else {
+        return ret(m, 0);
+    };
+    let mut pairs = Vec::new();
+    for key in super::collections::items(keys) {
+        let Some(k) = string_value(key) else { continue };
+        let v = resource_value(m, &path, &k)?;
+        if v != 0 {
+            pairs.push((key, v));
+        }
+    }
+    let d = super::collections::dictionary(m, &pairs)?;
+    ret(m, d)
+}
+
+/// `-getResourceValue:forKey:error:`: stores the value (nil when there is
+/// none) and succeeds for any file URL.
+fn get_resource_value(m: &mut dyn Machine) -> Result<()> {
+    let (url, out, key) = (m.x(0), m.x(2), m.x(3));
+    let s = url_string(url);
+    let (Some(path), Some(k)) = (
+        file_path(url).filter(|_| s.starts_with("file:")),
+        string_value(key),
+    ) else {
+        return ret_bool(m, false);
+    };
+    let v = resource_value(m, &path, &k)?;
+    if out != 0 {
+        // SAFETY: the caller passes an `id *` (autoreleasing) out-parameter.
+        unsafe { mem::write::<u64>(out, v) };
+    }
+    ret_bool(m, true)
+}
+
 pub(super) fn setup(nsobject: Class) {
     use objc::{add_class_method as cm, add_method as im, define_class};
     let url_cls = define_class("NSURL", Some(nsobject), true);
@@ -933,6 +1052,11 @@ pub(super) fn setup(nsobject: Class) {
         ("hash", url_hash),
         ("copyWithZone:", super::obj_retain),
         ("setResourceValue:forKey:error:", set_resource_value),
+        ("setResourceValues:error:", set_resource_value),
+        ("resourceValuesForKeys:error:", resource_values_for_keys),
+        ("getResourceValue:forKey:error:", get_resource_value),
+        ("removeAllCachedResourceValues", |m| ret(m, 0)),
+        ("removeCachedResourceValueForKey:", |m| ret(m, 0)),
     ] {
         im(url_cls, sel, f);
     }

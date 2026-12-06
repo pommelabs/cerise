@@ -626,6 +626,7 @@ pub(crate) fn setup() {
         ("copyWithZone:", returns_self),
         ("initialize", |_: &mut dyn Machine| Ok(())),
         ("load", |_: &mut dyn Machine| Ok(())),
+        ("classForKeyedUnarchiver", returns_self),
     ] {
         cm(nsobject, sel, f);
     }
@@ -653,6 +654,12 @@ pub(crate) fn setup() {
         ("performSelector:", obj_perform),
         ("performSelector:withObject:", obj_perform),
         ("performSelector:withObject:withObject:", obj_perform),
+        // NSCoding's defaults (NSObject+NSCoderMethods): an object codes
+        // as its own class, and as itself.
+        ("classForCoder", obj_class),
+        ("classForKeyedArchiver", obj_class),
+        ("replacementObjectForCoder:", returns_self),
+        ("replacementObjectForKeyedArchiver:", returns_self),
     ] {
         im(nsobject, sel, f);
     }

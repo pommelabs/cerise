@@ -513,7 +513,7 @@ public struct GeometryReader<Content: View>: View {
 @available(iOS 13.0, *)
 extension GeometryProxy {
   /// The safe area inset of the container view.
-  public var safeAreaInsets: EdgeInsets { EdgeInsets() }
+  public var safeAreaInsets: EdgeInsets { _safeAreaInsets }
 
   /// The container view's bounds rectangle, in a coordinate space.
   public func frame(in coordinateSpace: CoordinateSpace) -> CGRect { CGRect(origin: .zero, size: size) }
@@ -749,10 +749,10 @@ final class _ScrollNode: _Node {
 /// A view whose content is built once its size is known.
 @available(iOS 13.0, *)
 final class _DeferredNode: _Node {
-  let build: (CGSize) -> _Node
+  let build: (CGRect) -> _Node
   private var child: _Node?
 
-  init(build: @escaping (CGSize) -> _Node) { self.build = build }
+  init(build: @escaping (CGRect) -> _Node) { self.build = build }
 
   override var children: [_Node] { child.map { [$0] } ?? [] }
 
@@ -762,7 +762,7 @@ final class _DeferredNode: _Node {
 
   override func place(_ rect: CGRect) {
     frame = rect
-    let c = build(rect.size)
+    let c = build(rect)
     child = c
     let s = c.size(_Proposal(width: rect.width, height: rect.height))
     c.place(CGRect(origin: rect.origin, size: CGSize(width: min(s.width, rect.width), height: min(s.height, rect.height))))
@@ -828,12 +828,24 @@ extension Section: _PrimitiveView where Parent: View, Content: View, Footer: Vie
 
 @available(iOS 13.0, *)
 extension NavigationView: _PrimitiveView {
-  func _nodes(_ ctx: _BuildContext) -> [_Node] { _buildNodes(content, ctx) }
+  func _nodes(_ ctx: _BuildContext) -> [_Node] { _navigationNodes(content, ctx) }
 }
 
 @available(iOS 16.0, *)
 extension NavigationStack: _PrimitiveView {
-  func _nodes(_ ctx: _BuildContext) -> [_Node] { _buildNodes(root, ctx) }
+  func _nodes(_ ctx: _BuildContext) -> [_Node] { _navigationNodes(root, ctx) }
+}
+
+/// A navigation view's root under its bar, with the items the root's
+/// `toolbar(_:)` modifiers give the bar.
+@available(iOS 13.0, *)
+@MainActor
+func _navigationNodes<V: View>(_ root: V, _ ctx: _BuildContext) -> [_Node] {
+  var c = ctx
+  let items = _ToolbarItems()
+  c.toolbar = items
+  let content = _single(_buildNodes(root, c))
+  return [_NavigationNode(content: content, leading: items.leading, trailing: items.trailing)]
 }
 
 @available(iOS 13.0, *)
@@ -890,8 +902,11 @@ extension LazyHGrid: _PrimitiveView {
 extension GeometryReader: _PrimitiveView {
   func _nodes(_ ctx: _BuildContext) -> [_Node] {
     let content = self.content
-    return [_DeferredNode { size in
-      MainActor.assumeIsolated { _single(_buildNodes(content(GeometryProxy(_size: size)), ctx)) }
+    return [_DeferredNode { rect in
+      MainActor.assumeIsolated {
+        let proxy = GeometryProxy(_size: rect.size, _safeAreaInsets: _SafeArea.insets(of: rect))
+        return _single(_buildNodes(content(proxy), ctx))
+      }
     }]
   }
 }

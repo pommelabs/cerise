@@ -133,6 +133,9 @@ pub(crate) fn deliver(m: &mut dyn Machine, touches: Vec<Touch>) -> Result<()> {
 }
 
 fn deliver_one(m: &mut dyn Machine, t: Touch) -> Result<()> {
+    if super::keyboard::take_touch(m, &t)? {
+        return Ok(());
+    }
     let p = Point { x: t.x, y: t.y };
     let now = crate::libsystem::uptime_seconds();
     let obj = match t.phase {

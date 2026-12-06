@@ -58,6 +58,7 @@ pub(crate) const FITTING_PRIORITY: f64 = 50.0;
 /// resistance unless a view's code sets them.
 const DEFAULT_HUGGING: f64 = 250.0;
 const DEFAULT_RESISTANCE: f64 = 750.0;
+const REQUIRED: f64 = 1000.0;
 /// How strongly a view keeps its current frame where nothing else decides
 /// it: below every priority an app can give.
 const STAY: f64 = 1e-3;
@@ -616,12 +617,23 @@ impl Engine<'_> {
     fn intrinsic(&mut self, m: &mut dyn Machine, v: Id, x: Vars) -> Result<()> {
         objc::send(m, v, "intrinsicContentSize", &[])?;
         let size = [m.d(0), m.d(1)];
+        let arranged = if objc::is_kind_of(v, "UIStackView") {
+            super::stack::visible(m, v)?
+        } else {
+            Vec::new()
+        };
         for (axis, (len, s)) in [(x.w, size[0]), (x.h, size[1])].into_iter().enumerate() {
             if s < 0.0 {
                 continue;
             }
-            let hug = priority_of(v, "_hug", axis, DEFAULT_HUGGING);
-            let resist = priority_of(v, "_resist", axis, DEFAULT_RESISTANCE);
+            let (hug, resist) = if arranged.is_empty() {
+                (
+                    priority_of(v, "_hug", axis, DEFAULT_HUGGING),
+                    priority_of(v, "_resist", axis, DEFAULT_RESISTANCE),
+                )
+            } else {
+                stack_priorities(&arranged, axis)
+            };
             self.add(Lin::var(len), Op::LessOrEqual, Self::konst(s), hug);
             self.add(Lin::var(len), Op::GreaterOrEqual, Self::konst(s), resist);
         }
@@ -799,6 +811,39 @@ impl Engine<'_> {
     }
 }
 
+/// Whether a required constraint fixes `v`'s width (axis 0) or height.
+fn fixed_size(v: Id, axis: usize) -> bool {
+    let attr = if axis == 0 { WIDTH } else { HEIGHT };
+    with(|s| {
+        s.active.iter().any(|&c| {
+            let [a, b] = items_of(c);
+            a == v
+                && (b == 0 || props::get(c, "secondAttribute") == 0)
+                && props::get(c, "firstAttribute") == attr
+                && props::get(c, "relation") == 0
+                && props::get_f64(c, "priority") >= 1000.0
+        })
+    })
+}
+
+/// A stack view's hugging and compression resistance along an axis. In
+/// UIKit its size comes from required constraints to its arranged
+/// subviews, so it grows or shrinks only as far as one of them does: at
+/// the lowest priority among them, and not at all when each has a fixed
+/// size.
+fn stack_priorities(arranged: &[Id], axis: usize) -> (f64, f64) {
+    let mut hug = REQUIRED;
+    let mut resist = REQUIRED;
+    for &v in arranged {
+        if fixed_size(v, axis) {
+            continue;
+        }
+        hug = hug.min(priority_of(v, "_hug", axis, DEFAULT_HUGGING));
+        resist = resist.min(priority_of(v, "_resist", axis, DEFAULT_RESISTANCE));
+    }
+    (hug, resist)
+}
+
 fn priority_of(v: Id, key: &str, axis: usize, default: f64) -> f64 {
     match props::get(v, &format!("{key}{axis}")) {
         0 => default,
@@ -937,17 +982,42 @@ pub(crate) fn fitting_size(
     priorities: [f64; 2],
 ) -> Result<Size> {
     let tree = Tree::of(v);
-    let mut e = build(m, &tree, None)?;
-    let x = e.vars[&v];
-    for (len, t, p) in [
-        (x.w, target.width, priorities[0]),
-        (x.h, target.height, priorities[1]),
-    ] {
-        // UILayoutFittingExpandedSize asks for as large as allowed.
-        let t = if t >= 1e5 { 1e5 } else { t.max(0.0) };
-        e.eq(Lin::var(len), Engine::konst(t), p);
+    let solve = |m: &mut dyn Machine| -> Result<Engine> {
+        let mut e = build(m, &tree, None)?;
+        let x = e.vars[&v];
+        for (len, t, p) in [
+            (x.w, target.width, priorities[0]),
+            (x.h, target.height, priorities[1]),
+        ] {
+            // UILayoutFittingExpandedSize asks for as large as allowed.
+            let t = if t >= 1e5 { 1e5 } else { t.max(0.0) };
+            e.eq(Lin::var(len), Engine::konst(t), p);
+        }
+        e.solve();
+        Ok(e)
+    };
+    let mut e = solve(m)?;
+    // A multi-line label is as tall as its text at the width it gets, so
+    // give the labels their solved widths and solve again, as UIKit's
+    // labels take their widths for their preferred layout width.
+    let mut rewrapped = false;
+    for &item in &tree.order {
+        if item == v
+            || !objc::is_kind_of(item, "UILabel")
+            || objc::send(m, item, "numberOfLines", &[])? == 1
+        {
+            continue;
+        }
+        let Some(r) = e.rect(item) else { continue };
+        let f = view::view(item, |d| d.frame);
+        if r.width > 0.0 && (r.width - f.width).abs() > 0.5 {
+            view::view(item, |d| d.frame.width = r.width);
+            rewrapped = true;
+        }
     }
-    e.solve();
+    if rewrapped {
+        e = solve(m)?;
+    }
     let r = e.rect(v).unwrap_or_default();
     Ok(Size {
         width: r.width.max(0.0).ceil(),

@@ -125,10 +125,18 @@ final class _ImageNode: _Node {
   /// Whether the image fills what it is offered (`resizable()`), rather
   /// than keeping its own size.
   let resizable: Bool
+  /// The colour a template image is drawn in.
+  let tint: UIColor?
+  /// The gradient a template image is drawn in instead, for a
+  /// `LinearGradient` foreground style: its stops and end points.
+  let gradient: (stops: [(UIColor, CGFloat)], start: UnitPoint, end: UnitPoint)?
 
-  init(image: UIImage?, resizable: Bool = false) {
+  init(image: UIImage?, resizable: Bool = false, tint: UIColor? = nil,
+       gradient: (stops: [(UIColor, CGFloat)], start: UnitPoint, end: UnitPoint)? = nil) {
     self.image = image
     self.resizable = resizable
+    self.tint = tint
+    self.gradient = gradient
   }
 
   override func size(_ p: _Proposal) -> CGSize {
@@ -138,10 +146,66 @@ final class _ImageNode: _Node {
   }
 
   override func render(into host: _RenderTarget) {
-    let view = UIImageView(image: image)
+    let view: UIImageView
+    if let gradient, let image, let filled = Self.fill(image, with: gradient) {
+      view = UIImageView(image: filled)
+    } else if let tint, let image {
+      view = UIImageView(image: image.withRenderingMode(.alwaysTemplate))
+      view.tintColor = tint
+    } else {
+      view = UIImageView(image: image)
+    }
     view.contentMode = .scaleToFill
     view.frame = frame
     host.view.addSubview(view)
+  }
+}
+
+extension _ImageNode {
+  /// `image`'s shape filled with `gradient`: each pixel keeps its alpha
+  /// and takes the gradient's colour where it falls between the end points.
+  static func fill(_ image: UIImage,
+                   with gradient: (stops: [(UIColor, CGFloat)], start: UnitPoint, end: UnitPoint)) -> UIImage? {
+    guard let cg = image.cgImage, !gradient.stops.isEmpty else { return nil }
+    let w = cg.width, h = cg.height
+    guard w > 0, h > 0,
+          let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                              space: CGColorSpaceCreateDeviceRGB(),
+                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+    ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+    guard let data = ctx.data else { return nil }
+    let px = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
+    let stops: [(r: CGFloat, g: CGFloat, b: CGFloat, a: CGFloat, at: CGFloat)] = gradient.stops.map { c, at in
+      var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+      c.getRed(&r, green: &g, blue: &b, alpha: &a)
+      return (r, g, b, a, at)
+    }.sorted { $0.at < $1.at }
+    let dx = gradient.end.x - gradient.start.x, dy = gradient.end.y - gradient.start.y
+    let len2 = max(dx * dx + dy * dy, 1e-9)
+    for y in 0..<h {
+      for x in 0..<w {
+        let i = (y * w + x) * 4
+        let alpha = CGFloat(px[i + 3]) / 255
+        if alpha == 0 { continue }
+        let u = (CGFloat(x) + 0.5) / CGFloat(w), v = (CGFloat(y) + 0.5) / CGFloat(h)
+        let t = min(max(((u - gradient.start.x) * dx + (v - gradient.start.y) * dy) / len2, 0), 1)
+        var lo = stops[0], hi = stops[stops.count - 1]
+        for (k, s) in stops.enumerated() where s.at >= t {
+          hi = s
+          lo = k > 0 ? stops[k - 1] : s
+          break
+        }
+        let span = hi.at - lo.at
+        let f = span > 0 ? (t - lo.at) / span : 0
+        let a = (lo.a + (hi.a - lo.a) * f) * alpha
+        px[i] = UInt8(max(0, min(255, (lo.r + (hi.r - lo.r) * f) * a * 255)))
+        px[i + 1] = UInt8(max(0, min(255, (lo.g + (hi.g - lo.g) * f) * a * 255)))
+        px[i + 2] = UInt8(max(0, min(255, (lo.b + (hi.b - lo.b) * f) * a * 255)))
+        px[i + 3] = UInt8(max(0, min(255, a * 255)))
+      }
+    }
+    guard let out = ctx.makeImage() else { return nil }
+    return UIImage(cgImage: out, scale: image.scale, orientation: .up)
   }
 }
 
@@ -491,6 +555,27 @@ final class _BackgroundNode: _Node {
   }
 }
 
+/// The host's bounds and safe area while a tree is placed, so a
+/// `GeometryReader` can tell how far the safe area reaches into it. A
+/// navigation bar moves the top of the safe area down to its bottom.
+@available(iOS 13.0, *)
+@MainActor
+enum _SafeArea {
+  static var bounds: CGRect = .zero
+  static var safe: CGRect = .zero
+
+  /// The insets of the safe area for a view at `rect`: on each edge it
+  /// touches, the distance from the safe area's edge to the host's.
+  static func insets(of rect: CGRect) -> EdgeInsets {
+    guard !bounds.isEmpty else { return EdgeInsets() }
+    return EdgeInsets(
+      top: rect.minY <= safe.minY + 0.5 ? max(0, safe.minY - bounds.minY) : 0,
+      leading: rect.minX <= safe.minX + 0.5 ? max(0, safe.minX - bounds.minX) : 0,
+      bottom: rect.maxY >= safe.maxY - 0.5 ? max(0, bounds.maxY - safe.maxY) : 0,
+      trailing: rect.maxX >= safe.maxX - 0.5 ? max(0, bounds.maxX - safe.maxX) : 0)
+  }
+}
+
 /// `rect` extended into the safe area on the `edges` where it touches it.
 @available(iOS 13.0, *)
 @MainActor
@@ -804,5 +889,114 @@ final class _ButtonControl: UIControl {
   @objc func tapped() {
     action?()
     _GraphHost.flushAll()
+  }
+}
+
+// MARK: - Navigation bars
+
+/// A navigation view: its root below the bar, which shows the toolbar's
+/// items as glass circles at its sides. Measured from a Simulator
+/// screenshot of iOS 26 on an iPhone 16 Pro, a navigation view in a sheet:
+/// the bar is 73 points tall, its items 44-point circles 15.33 points
+/// from its top and 14.67 from its sides, 8 points apart.
+@available(iOS 13.0, *)
+final class _NavigationNode: _Node {
+  /// Measured in the iOS 27.2 Simulator: content below an inline bar in
+  /// a sheet starts 62pt down.
+  static let barHeight: CGFloat = 62
+  static let itemTop: CGFloat = 15.33
+  static let itemSide: CGFloat = 14.67
+  static let itemSpacing: CGFloat = 8
+
+  let content: _Node
+  let leading: [_Node]
+  let trailing: [_Node]
+
+  init(content: _Node, leading: [_Node], trailing: [_Node]) {
+    self.content = content
+    self.leading = leading
+    self.trailing = trailing
+  }
+
+  override var children: [_Node] { [content] + leading + trailing }
+
+  override func size(_ p: _Proposal) -> CGSize {
+    let bar = Self.barHeight
+    let s = content.size(_Proposal(width: p.width, height: p.height.map { max(0, $0 - bar) }))
+    return CGSize(width: p.width ?? s.width, height: p.height ?? (s.height + bar))
+  }
+
+  /// The safe area of what the bar sits over: below the bar, when the bar
+  /// is at the top of the safe area.
+  private func safeBelowBar(_ safe: CGRect) -> CGRect {
+    guard frame.minY <= safe.minY + 0.5 else { return safe }
+    let top = frame.minY + Self.barHeight
+    return CGRect(x: safe.minX, y: top, width: safe.width, height: max(0, safe.maxY - top))
+  }
+
+  override func place(_ rect: CGRect) {
+    frame = rect
+    let bar = Self.barHeight
+    let outer = _SafeArea.safe
+    _SafeArea.safe = safeBelowBar(outer)
+    content.place(CGRect(x: rect.minX, y: rect.minY + bar, width: rect.width,
+                         height: max(0, rect.height - bar)))
+    _SafeArea.safe = outer
+    var x = rect.minX + Self.itemSide
+    for item in leading {
+      let s = item.size(_Proposal(width: nil, height: nil))
+      item.place(CGRect(x: x, y: rect.minY + Self.itemTop, width: s.width, height: s.height))
+      x += s.width + Self.itemSpacing
+    }
+    var right = rect.maxX - Self.itemSide
+    for item in trailing.reversed() {
+      let s = item.size(_Proposal(width: nil, height: nil))
+      right -= s.width
+      item.place(CGRect(x: right, y: rect.minY + Self.itemTop, width: s.width, height: s.height))
+      right -= Self.itemSpacing
+    }
+  }
+
+  override func render(into host: _RenderTarget) {
+    // Content that ignores the safe area reaches up under the bar.
+    var inner = host
+    inner.safeBounds = safeBelowBar(host.safeBounds)
+    content.render(into: inner)
+    for item in leading + trailing { item.render(into: host) }
+  }
+}
+
+/// A toolbar item: its view centred in a 44-point glass circle, white
+/// with a hairline edge, as iOS 26 draws bar buttons.
+@available(iOS 13.0, *)
+final class _GlassCircleNode: _Node {
+  static let side: CGFloat = 44
+  let child: _Node
+
+  init(child: _Node) { self.child = child }
+
+  override var children: [_Node] { [child] }
+
+  override func size(_ p: _Proposal) -> CGSize {
+    let s = child.size(_Proposal(width: nil, height: Self.side))
+    return CGSize(width: max(Self.side, s.width + 24), height: Self.side)
+  }
+
+  override func place(_ rect: CGRect) {
+    frame = rect
+    let s = child.size(_Proposal(width: rect.width, height: rect.height))
+    child.place(CGRect(x: rect.midX - s.width / 2, y: rect.midY - s.height / 2,
+                       width: s.width, height: s.height))
+  }
+
+  override func render(into host: _RenderTarget) {
+    let circle = UIView(frame: frame)
+    circle.backgroundColor = UIColor(red: 250 / 255, green: 249 / 255, blue: 253 / 255, alpha: 1)
+    circle.layer.cornerRadius = frame.height / 2
+    circle.layer.borderWidth = 1 / 3
+    circle.layer.borderColor = UIColor(red: 167 / 255, green: 166 / 255, blue: 172 / 255, alpha: 1).cgColor
+    circle.isUserInteractionEnabled = false
+    host.view.addSubview(circle)
+    child.render(into: host)
   }
 }

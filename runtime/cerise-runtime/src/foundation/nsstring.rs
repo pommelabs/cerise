@@ -1001,6 +1001,11 @@ enum SetKind {
     Builtin(fn(char) -> bool),
     Chars(std::collections::BTreeSet<char>),
     Ranges(Vec<(u32, u32)>),
+    /// Members of any of the sets, from the mutable set's union methods.
+    Union(Vec<CharSet>),
+    /// Members of all of the sets, from its intersection and removal
+    /// methods.
+    Intersection(Vec<CharSet>),
 }
 
 impl Payload for CharSet {
@@ -1016,9 +1021,55 @@ impl CharSet {
             SetKind::Builtin(f) => f(c),
             SetKind::Chars(s) => s.contains(&c),
             SetKind::Ranges(r) => r.iter().any(|&(lo, hi)| (lo..hi).contains(&(c as u32))),
+            SetKind::Union(sets) => sets.iter().any(|s| s.contains(c)),
+            SetKind::Intersection(sets) => sets.iter().all(|s| s.contains(c)),
         };
         r != self.inverted
     }
+}
+
+fn union(a: CharSet, b: CharSet) -> CharSet {
+    CharSet {
+        kind: SetKind::Union(vec![a, b]),
+        inverted: false,
+    }
+}
+
+fn intersection(a: CharSet, b: CharSet) -> CharSet {
+    CharSet {
+        kind: SetKind::Intersection(vec![a, b]),
+        inverted: false,
+    }
+}
+
+/// The set another character set object holds, or the empty set.
+fn char_set_of(set: Id) -> CharSet {
+    if set == 0 {
+        return CharSet::default();
+    }
+    objc::try_payload(set, |s: &mut CharSet| s.clone()).unwrap_or_default()
+}
+
+fn chars_in(s: &str) -> CharSet {
+    CharSet {
+        kind: SetKind::Chars(s.chars().collect()),
+        inverted: false,
+    }
+}
+
+fn range_set(loc: u32, len: u32) -> CharSet {
+    CharSet {
+        kind: SetKind::Ranges(vec![(loc, loc.saturating_add(len))]),
+        inverted: false,
+    }
+}
+
+/// Replaces a mutable set's contents with `f` of them.
+fn update_set(obj: Id, f: impl FnOnce(CharSet) -> CharSet) {
+    objc::payload(obj, |set: &mut CharSet| {
+        let old = std::mem::take(set);
+        *set = f(old);
+    });
 }
 
 fn char_set_contains(set: Id, c: char) -> bool {
@@ -1144,20 +1195,58 @@ fn setup_character_set(nsobject: Class) {
     }
     im(mutable, "addCharactersInString:", |m| {
         let (obj, s) = (m.x(0), text(m.x(2)));
-        objc::payload(obj, |set: &mut CharSet| {
-            let old = std::mem::take(set);
-            let mut chars: std::collections::BTreeSet<char> = s.chars().collect();
-            // Only plain character lists can grow; others become the union
-            // through a predicate over the old set's members we can list.
-            if let SetKind::Chars(c) = &old.kind {
-                if !old.inverted {
-                    chars.extend(c.iter().copied());
+        update_set(obj, |old| match old.kind {
+            // A plain list of characters just grows.
+            SetKind::Chars(mut c) if !old.inverted => {
+                c.extend(s.chars());
+                CharSet {
+                    kind: SetKind::Chars(c),
+                    inverted: false,
                 }
             }
-            *set = CharSet {
-                kind: SetKind::Chars(chars),
-                inverted: false,
-            };
+            kind => union(
+                CharSet {
+                    kind,
+                    inverted: old.inverted,
+                },
+                chars_in(&s),
+            ),
+        });
+        Ok(())
+    });
+    im(mutable, "removeCharactersInString:", |m| {
+        let (obj, s) = (m.x(0), text(m.x(2)));
+        let mut gone = chars_in(&s);
+        gone.inverted = true;
+        update_set(obj, |old| intersection(old, gone));
+        Ok(())
+    });
+    im(mutable, "addCharactersInRange:", |m| {
+        let (obj, loc, len) = (m.x(0), m.x(2) as u32, m.x(3) as u32);
+        update_set(obj, |old| union(old, range_set(loc, len)));
+        Ok(())
+    });
+    im(mutable, "removeCharactersInRange:", |m| {
+        let (obj, loc, len) = (m.x(0), m.x(2) as u32, m.x(3) as u32);
+        let mut gone = range_set(loc, len);
+        gone.inverted = true;
+        update_set(obj, |old| intersection(old, gone));
+        Ok(())
+    });
+    im(mutable, "formUnionWithCharacterSet:", |m| {
+        let (obj, other) = (m.x(0), char_set_of(m.x(2)));
+        update_set(obj, |old| union(old, other));
+        Ok(())
+    });
+    im(mutable, "formIntersectionWithCharacterSet:", |m| {
+        let (obj, other) = (m.x(0), char_set_of(m.x(2)));
+        update_set(obj, |old| intersection(old, other));
+        Ok(())
+    });
+    im(mutable, "invert", |m| {
+        update_set(m.x(0), |mut old| {
+            old.inverted = !old.inverted;
+            old
         });
         Ok(())
     });
@@ -1577,6 +1666,31 @@ mod tests {
         assert_eq!(find(&u("hello"), &u("l"), BACKWARDS, 0, 5), Some(3));
         let (out, n) = replace_units(&u("a.b.c"), &u("."), &u("/"), 0, 0, 5);
         assert_eq!((from_units(&out).as_str(), n), ("a/b/c", 2));
+    }
+
+    #[test]
+    fn character_set_algebra() {
+        let digits = CharSet {
+            kind: SetKind::Builtin(|c| c.is_ascii_digit()),
+            inverted: false,
+        };
+        // URL-allowed characters plus braces, less the ampersand, as
+        // OpenSearch templates build theirs.
+        let mut amp = chars_in("&");
+        amp.inverted = true;
+        let set = intersection(
+            union(union(digits, chars_in("{}")), range_set(0x61, 3)),
+            amp,
+        );
+        for c in ['5', '{', '}', 'a', 'c'] {
+            assert!(set.contains(c), "{c}");
+        }
+        for c in ['&', 'd', ' '] {
+            assert!(!set.contains(c), "{c}");
+        }
+        let mut inverted = set.clone();
+        inverted.inverted = true;
+        assert!(inverted.contains('&') && !inverted.contains('5'));
     }
 
     #[test]

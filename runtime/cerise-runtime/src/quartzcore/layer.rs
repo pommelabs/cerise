@@ -192,8 +192,15 @@ fn insert_sublayer(
 /// bottom-left. On iOS the MinY corners of `maskedCorners` are the top ones.
 fn radii(layer: Id) -> [f64; 4] {
     let r = f(layer, "cornerRadius").max(0.0);
+    // A floating sheet's bottom corners follow the screen's, rounder than
+    // its top ones.
+    let bottom = match props::get(layer, "_bottomCornerRadius") {
+        0 => r,
+        bits => f64::from_bits(bits),
+    };
     let mask = props::get(layer, "maskedCorners");
-    [1u64, 2, 8, 4].map(|bit| if mask & bit != 0 { r } else { 0.0 })
+    [(1u64, r), (2, r), (8, bottom), (4, bottom)]
+        .map(|(bit, r)| if mask & bit != 0 { r } else { 0.0 })
 }
 
 fn cg(obj: Id) -> Option<Color> {

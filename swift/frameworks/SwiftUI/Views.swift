@@ -155,7 +155,11 @@ extension Image {
     self.init(uiImage: UIImage(cgImage: cgImage, scale: scale, orientation: .up))
   }
 
-  public func renderingMode(_ renderingMode: Image.TemplateRenderingMode?) -> Image { self }
+  public func renderingMode(_ renderingMode: Image.TemplateRenderingMode?) -> Image {
+    var i = self
+    i._template = renderingMode.map { $0 == .template }
+    return i
+  }
 
   public func interpolation(_ interpolation: Image.Interpolation) -> Image { self }
 
