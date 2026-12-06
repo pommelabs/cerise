@@ -200,6 +200,12 @@ func _buildNodes<V: View>(_ view: V, _ ctx: _BuildContext) -> [_Node] {
   if let p = view as? any _PrimitiveView {
     return p._nodes(ctx)
   }
+  if let r = view as? any UIViewRepresentable {
+    return [_platformNode(r, ctx)]
+  }
+  if let r = view as? any UIViewControllerRepresentable {
+    return [_platformNode(r, ctx)]
+  }
   if V.Body.self == Never.self {
     _unimplemented("\(V.self) (a view without a body)")
   }

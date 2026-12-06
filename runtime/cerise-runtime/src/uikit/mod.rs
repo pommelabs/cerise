@@ -18,6 +18,7 @@ pub(crate) mod collection;
 mod collection_compositional;
 pub mod containers;
 pub mod controls;
+pub(crate) mod corners;
 pub mod device;
 pub mod drawing;
 mod effects;
@@ -121,6 +122,7 @@ pub(crate) fn setup() {
     containers::setup_page_view_controller();
     presentation::setup();
     effects::setup();
+    corners::setup();
     accessibility::setup();
     accessibility::setup_custom_action();
     controls::setup();
