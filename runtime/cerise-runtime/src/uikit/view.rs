@@ -1421,6 +1421,67 @@ fn line_starts(text: &str, lines: &[text::Line]) -> Vec<usize> {
 
 /// Appends the drawing for `obj` and its subviews, whose superview's
 /// coordinate origin is at `origin` on screen.
+/// What `obj` and its subviews draw, with the top left of `area` (in its
+/// bounds) at the origin and nothing outside `area`.
+pub(crate) fn snapshot_ops(obj: Id, area: Rect) -> Vec<DrawOp> {
+    let (f, o) = view(obj, |v| (v.frame, v.bounds_origin));
+    let mut ops = Vec::new();
+    let origin = Point {
+        x: -f.x - (area.x - o.x),
+        y: -f.y - (area.y - o.y),
+    };
+    let clip = Rect::new(0.0, 0.0, area.width, area.height);
+    draw(obj, origin, 1.0, Some(clip), &mut ops);
+    ops
+}
+
+/// `drawViewHierarchyInRect:afterScreenUpdates:`: draws the view's
+/// snapshot into the current context, scaled to `rect`.
+fn view_draw_hierarchy(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let rect = super::rect_arg(m, 0);
+    let ctx = crate::coregraphics::context::current();
+    if ctx == 0 {
+        return ret(m, 0);
+    }
+    let f = view(obj, |v| v.frame);
+    let ops = snapshot_ops(
+        obj,
+        Rect::new(
+            view(obj, |v| v.bounds_origin.x),
+            view(obj, |v| v.bounds_origin.y),
+            f.width,
+            f.height,
+        ),
+    );
+    let size = Size {
+        width: f.width,
+        height: f.height,
+    };
+    crate::coregraphics::context::with(ctx, |d| d.draw_ops(&ops, size, rect));
+    ret(m, 1)
+}
+
+/// A new view (autoreleased) showing what `area` (in `obj`'s bounds) of
+/// `obj` draws now.
+fn snapshot_view(m: &mut dyn Machine, obj: Id, area: Rect) -> Result<Id> {
+    let ops = snapshot_ops(obj, area);
+    let v = objc::send(m, view_class(), "alloc", &[])?;
+    let v = objc::send_f(
+        m,
+        v,
+        "initWithFrame:",
+        &[],
+        &[0.0, 0.0, area.width, area.height],
+    )?;
+    let size = Size {
+        width: area.width,
+        height: area.height,
+    };
+    view(v, |d| d.content = Some((size, ops)));
+    Ok(objc::autorelease(v))
+}
+
 pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
     let (frame, bounds_origin, background, own_alpha, hidden, clips, subviews, is_label, is_image) =
         view(obj, |v| {
@@ -2017,6 +2078,26 @@ pub(crate) fn setup() {
         ("setNeedsLayout", view_set_needs_layout),
         ("layoutIfNeeded", view_layout_if_needed),
         ("layoutSubviews", nothing),
+        (
+            "drawViewHierarchyInRect:afterScreenUpdates:",
+            view_draw_hierarchy,
+        ),
+        ("snapshotViewAfterScreenUpdates:", |m| {
+            let obj = m.x(0);
+            let (f, o) = view(obj, |v| (v.frame, v.bounds_origin));
+            let r = Rect::new(o.x, o.y, f.width, f.height);
+            let v = snapshot_view(m, obj, r)?;
+            ret(m, v)
+        }),
+        (
+            "resizableSnapshotViewFromRect:afterScreenUpdates:withCapInsets:",
+            |m| {
+                let obj = m.x(0);
+                let r = super::rect_arg(m, 0);
+                let v = snapshot_view(m, obj, r)?;
+                ret(m, v)
+            },
+        ),
         ("setNeedsDisplay", view_set_needs_display),
         ("setNeedsDisplayInRect:", view_set_needs_display),
         ("drawRect:", nothing),
