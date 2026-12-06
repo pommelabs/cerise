@@ -11,7 +11,7 @@ use cerise_abi::{HostFn, Machine, Result};
 
 use super::view;
 use crate::foundation::{self, collections, props};
-use crate::graphics::{rounded_rect, Color, DrawOp, Glyph, Rect, Size, Stroke};
+use crate::graphics::{rounded_rect, Color, DrawOp, Glyph, PathEl, Point, Rect, Size, Stroke};
 use crate::objc::{self, Id};
 use crate::text::{self, Face, Weight};
 
@@ -82,28 +82,34 @@ fn title_face(item: Id) -> Face {
     )
 }
 
-/// The size of the view drawing an item: a circle round an image (or an
-/// empty system item), or a capsule round a title.
-fn item_size(item: Id) -> Size {
+/// The size of the view drawing an item in a bar `height` tall: a circle
+/// round an image (or an empty system item), or a capsule round a title.
+pub(crate) fn item_size(item: Id, height: f64) -> Size {
+    if props::get(item, "_isBack") != 0 {
+        return Size {
+            width: height,
+            height,
+        };
+    }
     let image = props::get(item, "image");
     if image == 0 {
         if let Some(t) = item_title(item) {
             let w = text::shape_line(title_face(item), TITLE_SIZE, &t).width;
             return Size {
-                width: (w + 2.0 * TITLE_PADDING).max(ITEM_SIZE).ceil(),
-                height: ITEM_SIZE,
+                width: (w + 2.0 * TITLE_PADDING).max(height).ceil(),
+                height,
             };
         }
     }
     let s = super::image::image_size(image);
     Size {
-        width: ITEM_SIZE.max(s.width + 16.0),
-        height: ITEM_SIZE,
+        width: height.max(s.width + 16.0),
+        height,
     }
 }
 
 /// A custom view's size: its frame's, or what it says fits.
-fn custom_size(m: &mut dyn Machine, v: Id) -> Result<Size> {
+fn custom_size(m: &mut dyn Machine, v: Id, height: f64) -> Result<Size> {
     let f = view::view(v, |d| d.frame);
     if f.width > 0.0 && f.height > 0.0 {
         return Ok(Size {
@@ -115,32 +121,17 @@ fn custom_size(m: &mut dyn Machine, v: Id) -> Result<Size> {
     let (w, h) = (m.d(0), m.d(1));
     Ok(Size {
         width: if w > 0.0 { w } else { f.width },
-        height: if h > 0.0 { h } else { f.height.max(ITEM_SIZE) },
+        height: if h > 0.0 { h } else { f.height.max(height) },
     })
 }
 
-/// Puts the toolbar's items in a row: views for the items, fixed spaces at
-/// their width, and what's left shared between flexible spaces.
-pub(crate) fn layout(m: &mut dyn Machine, bar: Id) -> Result<()> {
-    let items: Vec<Id> = collections::items(props::get(bar, "items"))
-        .into_iter()
-        .filter(|&i| props::get(i, "isHidden") & 0xff == 0)
-        .collect();
+/// The views showing `items` in `bar`: each item's custom view, or a
+/// `_CeriseBarItemView` (reused from the last call when the item is the
+/// same). Views no longer shown leave the bar and new ones join it.
+pub(crate) fn sync_views(m: &mut dyn Machine, bar: Id, items: &[Id]) -> Result<Vec<Id>> {
     let old = ITEM_VIEWS.with(|v| v.lock().unwrap().remove(&bar).unwrap_or_default());
     let mut views: Vec<(Id, Id)> = Vec::new();
-    let mut slots = Vec::new();
-    for &item in &items {
-        match system_item(item) {
-            Some(SYSTEM_FLEXIBLE) => {
-                slots.push(Slot::Flexible);
-                continue;
-            }
-            Some(SYSTEM_FIXED) => {
-                slots.push(Slot::Fixed(props::get_f64(item, "width").max(0.0)));
-                continue;
-            }
-            _ => {}
-        }
+    for &item in items {
         let custom = props::get(item, "customView");
         let v = if custom != 0 {
             objc::retain(custom)
@@ -157,7 +148,6 @@ pub(crate) fn layout(m: &mut dyn Machine, bar: Id) -> Result<()> {
             v
         };
         views.push((item, v));
-        slots.push(Slot::View(v));
     }
     for &(_, v) in &old {
         if !views.iter().any(|&(_, n)| n == v) && view::view(v, |d| d.superview) == bar {
@@ -169,13 +159,51 @@ pub(crate) fn layout(m: &mut dyn Machine, bar: Id) -> Result<()> {
             view::add_subview(m, bar, v)?;
         }
     }
+    let shown = views.iter().map(|&(_, v)| v).collect();
+    ITEM_VIEWS.with(|v| v.lock().unwrap().insert(bar, views));
+    for (_, v) in old {
+        objc::release(m, v)?;
+    }
+    Ok(shown)
+}
+
+/// The size of the view showing `item` in a bar `height` tall.
+pub(crate) fn view_size(m: &mut dyn Machine, item: Id, v: Id, height: f64) -> Result<Size> {
+    if props::get(item, "customView") == v {
+        custom_size(m, v, height)
+    } else {
+        Ok(item_size(item, height))
+    }
+}
+
+/// Puts the toolbar's items in a row: views for the items, fixed spaces at
+/// their width, and what's left shared between flexible spaces.
+pub(crate) fn layout(m: &mut dyn Machine, bar: Id) -> Result<()> {
+    let items: Vec<Id> = collections::items(props::get(bar, "items"))
+        .into_iter()
+        .filter(|&i| props::get(i, "isHidden") & 0xff == 0)
+        .collect();
+    let shown: Vec<Id> = items
+        .iter()
+        .copied()
+        .filter(|&i| !matches!(system_item(i), Some(SYSTEM_FLEXIBLE | SYSTEM_FIXED)))
+        .collect();
+    let views = sync_views(m, bar, &shown)?;
+    let mut next = views.into_iter();
+    let mut slots = Vec::new();
+    for &item in &items {
+        slots.push(match system_item(item) {
+            Some(SYSTEM_FLEXIBLE) => Slot::Flexible,
+            Some(SYSTEM_FIXED) => Slot::Fixed(props::get_f64(item, "width").max(0.0)),
+            _ => Slot::View(next.next().unwrap_or(0)),
+        });
+    }
 
     let (w, h) = view::view(bar, |d| (d.frame.width, d.frame.height));
     let mut sizes = Vec::with_capacity(slots.len());
     for (slot, item) in slots.iter().zip(&items) {
         sizes.push(match slot {
-            Slot::View(v) if props::get(*item, "customView") == *v => Some(custom_size(m, *v)?),
-            Slot::View(_) => Some(item_size(*item)),
+            Slot::View(v) => Some(view_size(m, *item, *v, ITEM_SIZE)?),
             _ => None,
         });
     }
@@ -215,11 +243,6 @@ pub(crate) fn layout(m: &mut dyn Machine, bar: Id) -> Result<()> {
             }
         }
     }
-    let replaced: Vec<Id> = old.iter().map(|&(_, v)| v).collect();
-    ITEM_VIEWS.with(|v| v.lock().unwrap().insert(bar, views));
-    for v in replaced {
-        objc::release(m, v)?;
-    }
     Ok(())
 }
 
@@ -238,6 +261,9 @@ pub(crate) fn tapped(m: &mut dyn Machine, obj: Id) -> Result<()> {
     let item = props::get(obj, "_item");
     if item == 0 || props::get(item, "isEnabled") & 0xff == 0 {
         return Ok(());
+    }
+    if props::get(item, "_isBack") != 0 {
+        return super::navbar::back_tapped(m, item);
     }
     let primary = props::get(item, "primaryAction");
     if primary != 0 {
@@ -301,7 +327,31 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
     };
     let fg_alpha = if enabled { alpha } else { alpha * 0.35 };
     let image = props::get(item, "image");
-    if image != 0 {
+    if props::get(item, "_isBack") != 0 {
+        // A chevron pointing back, like SF Symbols' chevron.backward.
+        let (cx, cy) = (rect.x + rect.width / 2.0 - 1.0, rect.y + rect.height / 2.0);
+        let path = vec![
+            PathEl::MoveTo(Point {
+                x: cx + 4.0,
+                y: cy - 8.5,
+            }),
+            PathEl::LineTo(Point { x: cx - 4.5, y: cy }),
+            PathEl::LineTo(Point {
+                x: cx + 4.0,
+                y: cy + 8.5,
+            }),
+        ];
+        ops.push(DrawOp::Path {
+            path,
+            color: fg.with_alpha_scaled(fg_alpha),
+            stroke: Some(Stroke {
+                width: 2.5,
+                dash: None,
+                round_cap: true,
+            }),
+            clip,
+        });
+    } else if image != 0 {
         let s = super::image::image_size(image);
         let at = Rect::new(
             rect.x + (rect.width - s.width) / 2.0,
@@ -342,7 +392,10 @@ pub(crate) fn setup() {
     let cls = define_class("_CeriseBarItemView", Some(control), false);
     props::objects(cls, &["_item"]);
     im(cls, "intrinsicContentSize", |m| {
-        let s = item_size(props::get(m.x(0), "_item"));
+        let obj = m.x(0);
+        let height = view::view(obj, |d| d.frame.height);
+        let height = if height > 0.0 { height } else { ITEM_SIZE };
+        let s = item_size(props::get(obj, "_item"), height);
         super::ret_size(m, s)
     });
 
