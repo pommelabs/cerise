@@ -8,7 +8,8 @@ use cerise_abi::{Machine, Result, Trap};
 use cerise_runtime::env::{Control, Device, Environment, FrontEnd};
 use cerise_runtime::graphics::{Bitmap, DrawOp, Frame};
 use cerise_runtime::host::web::{
-    NavigationPhase, PageOptions, Web, WebError, WebEvent, WebEvents, WebPage, WebTouchPhase,
+    NavigationPhase, PageOptions, SchemeResponse, Web, WebError, WebEvent, WebEvents, WebPage,
+    WebTouchPhase,
 };
 use cerise_runtime::host::{self, Host};
 use cerise_runtime::{exports, foundation, objc};
@@ -127,6 +128,20 @@ impl WebPage for FakePage {
     fn load_url(&self, url: &str) -> u64 {
         let id = self.id();
         log(format!("load {url}"));
+        // The engine asks the app for URLs in its schemes.
+        if url.starts_with("page:") {
+            let events = self.events.clone();
+            let url = url.to_owned();
+            std::thread::spawn(move || {
+                events(WebEvent::SchemeRequest {
+                    id: 1000 + id,
+                    url,
+                    method: "GET".into(),
+                    headers: vec![("Accept".into(), "text/html".into())],
+                })
+            });
+            return id;
+        }
         // A host with nothing on https fails there.
         if url.contains("fail") || (url.starts_with("https:") && url.contains("nohttps")) {
             let events = self.events.clone();
@@ -208,6 +223,28 @@ impl WebPage for FakePage {
     fn scroll(&self, _: f64, _: f64, _: f64, _: f64) {}
     fn key(&self, _: u32, _: bool) {}
     fn insert_text(&self, _: &str) {}
+    fn register_scheme(&self, scheme: &str) -> bool {
+        log(format!("scheme {scheme}"));
+        scheme == "page"
+    }
+    fn finish_scheme_request(&self, id: u64, r: SchemeResponse) {
+        log(format!(
+            "answer {id} {} {} {:?} {}",
+            r.status,
+            r.mime_type.as_deref().unwrap_or("-"),
+            r.headers,
+            String::from_utf8_lossy(&r.body)
+        ));
+        self.play_load(id - 1000, "page://local/home");
+    }
+    fn fail_scheme_request(&self, id: u64, e: WebError) {
+        log(format!(
+            "refused {id} {} {} {}",
+            e.domain.as_deref().unwrap_or("-"),
+            e.code,
+            e.message
+        ));
+    }
 }
 
 struct FakeWeb;
@@ -438,6 +475,33 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     let nav = objc::send(m, own, "loadRequest:", &[req])?;
     assert_ne!(nav, 0, "a handled load returns a WKNavigation");
     objc::send(m, root, "addSubview:", &[own])?;
+
+    // A fourth whose `page:` URLs the engine asks the app for itself.
+    let config = objc::send(m, class("WKWebViewConfiguration"), "new", &[])?;
+    objc::send(
+        m,
+        config,
+        "setURLSchemeHandler:forURLScheme:",
+        &[schemes, foundation::string("page")],
+    )?;
+    let engine = objc::send(m, class("WKWebView"), "alloc", &[])?;
+    let engine = objc::send_f(
+        m,
+        engine,
+        "initWithFrame:configuration:",
+        &[config],
+        &[0.0, 0.0, 10.0, 10.0],
+    )?;
+    for url in ["page://local/home", "page://local/missing"] {
+        let req = objc::send(
+            m,
+            class("NSURLRequest"),
+            "requestWithURL:",
+            &[foundation::url::url(url)],
+        )?;
+        assert_ne!(objc::send(m, engine, "loadRequest:", &[req])?, 0);
+    }
+    objc::send(m, root, "addSubview:", &[engine])?;
     Ok(())
 }
 
@@ -446,6 +510,30 @@ fn start_scheme_task(m: &mut dyn Machine) -> Result<()> {
     let task = m.x(3);
     let request = objc::send(m, task, "request", &[])?;
     let url = objc::send(m, request, "URL", &[])?;
+    let method = objc::send(m, request, "HTTPMethod", &[])?;
+    let accept = objc::send(
+        m,
+        request,
+        "valueForHTTPHeaderField:",
+        &[foundation::string("Accept")],
+    )?;
+    let abs = objc::send(m, url, "absoluteString", &[])?;
+    let path = foundation::string_value(abs).unwrap_or_default();
+    log(format!(
+        "task {} {path} {}",
+        foundation::string_value(method).unwrap_or_default(),
+        foundation::string_value(accept).unwrap_or_else(|| "-".into())
+    ));
+    if path.ends_with("/missing") {
+        let error = objc::send(
+            m,
+            class("NSError"),
+            "errorWithDomain:code:userInfo:",
+            &[foundation::string("NSURLErrorDomain"), -1100i64 as u64, 0],
+        )?;
+        objc::send(m, task, "didFailWithError:", &[error])?;
+        return Ok(());
+    }
     let response = objc::send(m, class("NSURLResponse"), "alloc", &[])?;
     let response = objc::send(
         m,
@@ -610,6 +698,24 @@ fn a_web_view_loads_draws_and_talks_to_the_app() {
         "{log:?}"
     );
     assert!(!log.iter().any(|l| l == "load app://local/home"), "{log:?}");
+    // An engine that takes the app's scheme loads its URLs itself, asks
+    // the app for them with the request's method and headers, and gets
+    // the answer back; a failed task fails the engine's request.
+    assert!(has("scheme app"), "{log:?}");
+    assert!(has("scheme page"), "{log:?}");
+    assert!(has("load page://local/home"), "{log:?}");
+    assert!(has("task GET page://local/home text/html"), "{log:?}");
+    assert!(
+        log.iter().any(|l| l.starts_with("answer ")
+            && l.ends_with(" 200 text/html; charset=utf-8 [] <p>app</p>")),
+        "{log:?}"
+    );
+    assert!(has("task GET page://local/missing text/html"), "{log:?}");
+    assert!(
+        log.iter()
+            .any(|l| l.starts_with("refused ") && l.contains(" NSURLErrorDomain -1100 ")),
+        "{log:?}"
+    );
     assert!(has("load https://upgrade.example/"), "{log:?}");
     assert!(!has("load http://upgrade.example/"), "{log:?}");
     let https = log

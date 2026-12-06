@@ -16,7 +16,8 @@ use cerise_abi::{HostFn, Machine, Result};
 use crate::foundation::{self, collections, kvo, props, string, string_value};
 use crate::graphics::{Bitmap, DrawOp, Rect};
 use crate::host::web::{
-    NavigationPhase, PageOptions, WebError, WebEvent, WebEvents, WebPage, WebTouchPhase,
+    NavigationPhase, PageOptions, SchemeResponse, WebError, WebEvent, WebEvents, WebPage,
+    WebTouchPhase,
 };
 use crate::objc::{self, Class, Id, Payload};
 use crate::uikit::{bool_arg, rect_arg, ret, ret_bool, ret_f, view};
@@ -90,6 +91,11 @@ struct WebView {
     scripts: HashMap<u64, u64>,
     /// `shared.frames` and the time when the last navigation finished.
     frames_at_finish: Option<(u64, std::time::Instant)>,
+    /// The app's schemes the engine hands back to us as requests.
+    schemes: Vec<String>,
+    /// `WKURLSchemeTask`s the app hasn't answered yet, by the engine's
+    /// request id (retained).
+    scheme_tasks: HashMap<u64, Id>,
 }
 
 crate::process_local! {
@@ -372,6 +378,21 @@ fn open(m: &mut dyn Machine, obj: Id, config: Id) -> Result<()> {
     if ucc != 0 {
         content(ucc, |c| c.views.push(obj));
     }
+    // The app's URL schemes: where the engine can, it asks for their URLs
+    // as it would over the network, so their pages join the history.
+    let mut schemes = Vec::new();
+    if let Some(p) = &page {
+        let dict = props::get(config, "urlSchemeHandlers");
+        if dict != 0 {
+            for (key, _) in collections::entries(dict) {
+                if let Some(scheme) = string_value(key) {
+                    if p.register_scheme(&scheme) {
+                        schemes.push(scheme);
+                    }
+                }
+            }
+        }
+    }
     let w = WebView {
         page,
         shared,
@@ -380,6 +401,8 @@ fn open(m: &mut dyn Machine, obj: Id, config: Id) -> Result<()> {
         navigations: HashMap::new(),
         scripts: HashMap::new(),
         frames_at_finish: None,
+        schemes,
+        scheme_tasks: HashMap::new(),
     };
     VIEWS.with(|v| v.lock().unwrap().insert(obj, Arc::new(Mutex::new(w))));
     Ok(())
@@ -464,16 +487,21 @@ fn init_with_coder(m: &mut dyn Machine) -> Result<()> {
 fn dealloc(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     if let Some(w) = VIEWS.with(|v| v.lock().unwrap().remove(&obj)) {
-        let (navigations, scripts) = {
+        let (navigations, scripts, tasks) = {
             let mut w = w.lock().unwrap();
             w.page = None;
             (
                 std::mem::take(&mut w.navigations),
                 std::mem::take(&mut w.scripts),
+                std::mem::take(&mut w.scheme_tasks),
             )
         };
         for n in navigations.into_values() {
             objc::release(m, n.object)?;
+        }
+        for task in tasks.into_values() {
+            props::set_raw(task, "_webView", 0);
+            objc::release(m, task)?;
         }
         for block in scripts.into_values().filter(|&b| b != 0) {
             crate::blocks::release(m, block)?;
@@ -541,6 +569,9 @@ fn load_request(m: &mut dyn Machine) -> Result<()> {
     let url = request_url(m, request)?.unwrap_or_else(|| "about:blank".into());
     let handler = scheme_handler(m, obj, &url)?;
     if handler != 0 {
+        if engine_scheme(obj, &url) {
+            return navigate(m, obj, |p| p.load_url(&url));
+        }
         return start_scheme_task(m, obj, handler, request);
     }
     // The configuration's HTTPS policy (iOS 18.2): anything but
@@ -604,6 +635,117 @@ fn scheme_handler(m: &mut dyn Machine, obj: Id, url: &str) -> Result<Id> {
     )
 }
 
+/// Whether the engine asks for `url`'s scheme itself.
+fn engine_scheme(obj: Id, url: &str) -> bool {
+    let Some((scheme, _)) = url.split_once(':') else {
+        return false;
+    };
+    web_view(obj).is_some_and(|w| {
+        w.lock()
+            .unwrap()
+            .schemes
+            .iter()
+            .any(|s| s.eq_ignore_ascii_case(scheme))
+    })
+}
+
+/// The engine asks for `url`, in one of the app's schemes: the app's
+/// handler gets a `WKURLSchemeTask` for it, and its answer goes back to
+/// the engine (see [`scheme_task_finish`]).
+fn scheme_request(
+    m: &mut dyn Machine,
+    obj: Id,
+    id: u64,
+    url: &str,
+    method: &str,
+    headers: &[(String, String)],
+) -> Result<()> {
+    let handler = scheme_handler(m, obj, url)?;
+    let page_fail = |e: WebError| {
+        if let Some(w) = web_view(obj) {
+            if let Some(p) = &w.lock().unwrap().page {
+                p.fail_scheme_request(id, e);
+            }
+        }
+    };
+    if handler == 0 || !objc::responds_to(handler, objc::sel("webView:startURLSchemeTask:")) {
+        // NSURLErrorUnsupportedURL, as for a scheme nobody handles.
+        page_fail(WebError {
+            domain: Some("NSURLErrorDomain".into()),
+            code: -1002,
+            message: "unsupported URL".into(),
+        });
+        return Ok(());
+    }
+    let cls = objc::class_named("NSMutableURLRequest").expect("NSMutableURLRequest");
+    let request = objc::send(m, cls, "requestWithURL:", &[foundation::url::url(url)])?;
+    objc::send(m, request, "setHTTPMethod:", &[string(method)])?;
+    for (name, value) in headers {
+        objc::send(
+            m,
+            request,
+            "setValue:forHTTPHeaderField:",
+            &[string(value), string(name)],
+        )?;
+    }
+    let task = objc::create_instance(classes().scheme_task);
+    let copy = objc::send(m, request, "copy", &[])?;
+    props::set_object(m, task, "request", copy)?;
+    objc::release(m, copy)?;
+    props::set_raw(task, "_webView", obj);
+    props::set_raw(task, "_requestId", id);
+    if let Some(w) = web_view(obj) {
+        // Kept until the app answers.
+        w.lock().unwrap().scheme_tasks.insert(id, task);
+    }
+    objc::send(m, handler, "webView:startURLSchemeTask:", &[obj, task])?;
+    Ok(())
+}
+
+/// The response a scheme task got, as the engine wants it.
+fn scheme_response(m: &mut dyn Machine, task: Id, body: Vec<u8>) -> Result<SchemeResponse> {
+    let mut r = SchemeResponse {
+        status: 200,
+        body,
+        ..Default::default()
+    };
+    let response = props::get(task, "_response");
+    if response == 0 {
+        return Ok(r);
+    }
+    let mime = objc::send(m, response, "MIMEType", &[])?;
+    let encoding = objc::send(m, response, "textEncodingName", &[])?;
+    r.mime_type = string_value(mime).map(|t| match string_value(encoding) {
+        Some(e) if !e.is_empty() => format!("{t}; charset={e}"),
+        _ => t,
+    });
+    if objc::responds_to(response, objc::sel("statusCode")) {
+        let code = objc::send(m, response, "statusCode", &[])?;
+        if (100..1000).contains(&code) {
+            r.status = code as u16;
+        }
+        let fields = objc::send(m, response, "allHeaderFields", &[])?;
+        if fields != 0 {
+            for (k, v) in collections::entries(fields) {
+                if let (Some(k), Some(v)) = (string_value(k), string_value(v)) {
+                    r.headers.push((k, v));
+                }
+            }
+        }
+    }
+    Ok(r)
+}
+
+/// Takes the task for engine request `id` out of web view `obj`'s, and
+/// lets it go once the current call is done.
+fn forget_scheme_task(obj: Id, id: u64) {
+    if let Some(w) = web_view(obj) {
+        if let Some(task) = w.lock().unwrap().scheme_tasks.remove(&id) {
+            objc::autorelease(task);
+        }
+    }
+}
+
 /// Loads `request` through the app's `WKURLSchemeHandler`: the handler
 /// gets a `WKURLSchemeTask`, and what it answers with is loaded as the
 /// page, at the request's URL, once it finishes. Returns the navigation.
@@ -655,6 +797,18 @@ fn scheme_task_finish(m: &mut dyn Machine) -> Result<()> {
     if obj == 0 {
         return Ok(());
     }
+    let id = props::get(task, "_requestId");
+    if id != 0 {
+        // The engine asked: answer it.
+        let response = scheme_response(m, task, bytes)?;
+        if let Some(w) = web_view(obj) {
+            if let Some(p) = &w.lock().unwrap().page {
+                p.finish_scheme_request(id, response);
+            }
+        }
+        forget_scheme_task(obj, id);
+        return Ok(());
+    }
     open(m, obj, 0)?;
     let Some(w) = web_view(obj) else {
         return Ok(());
@@ -687,6 +841,25 @@ fn scheme_task_fail(m: &mut dyn Machine) -> Result<()> {
     }
     props::set_raw(task, "_done", 1);
     let obj = props::get(task, "_webView");
+    let id = props::get(task, "_requestId");
+    if id != 0 {
+        // The engine fails the load, and the delegate hears of it then.
+        let domain = objc::send(m, error, "domain", &[])?;
+        let code = objc::send(m, error, "code", &[])? as i64;
+        let message = objc::send(m, error, "localizedDescription", &[])?;
+        let e = WebError {
+            domain: string_value(domain),
+            code,
+            message: string_value(message).unwrap_or_default(),
+        };
+        if let Some(w) = web_view(obj) {
+            if let Some(p) = &w.lock().unwrap().page {
+                p.fail_scheme_request(id, e);
+            }
+        }
+        forget_scheme_task(obj, id);
+        return Ok(());
+    }
     let d = if obj == 0 { 0 } else { delegate(obj) };
     let sel = "webView:didFailProvisionalNavigation:withError:";
     if d != 0 && objc::responds_to(d, objc::sel(sel)) {
@@ -1101,6 +1274,12 @@ fn deliver_one(m: &mut dyn Machine, obj: Id, w: &Arc<Mutex<WebView>>, e: WebEven
             )?;
             Ok(())
         }
+        WebEvent::SchemeRequest {
+            id,
+            url,
+            method,
+            headers,
+        } => scheme_request(m, obj, id, &url, &method, &headers),
         WebEvent::ProcessTerminated => objc::send_if_responds(
             m,
             delegate(obj),
