@@ -764,6 +764,41 @@ pub fn place(mode: i64, bounds: Rect, size: Size) -> Rect {
 }
 
 /// The drawing for an image view whose bounds are at `rect` on screen.
+/// `img` drawn in `rect`, filled with `color` unless it is an original
+/// image or has a tint of its own: for controls that draw their images
+/// as templates in their text colour.
+pub(crate) fn tinted_image_ops(
+    img: Id,
+    rect: Rect,
+    color: crate::graphics::Color,
+    alpha: f64,
+    clip: Option<Rect>,
+) -> Vec<DrawOp> {
+    let color = objc::try_payload(img, |d: &mut ImageData| (d.rendering, d.tint))
+        .and_then(|(r, t)| (r != ORIGINAL).then(|| t.unwrap_or(color)));
+    let p = crate::graphics::Placement::translate(0.0, 0.0);
+    image_ops(img, rect)
+        .iter()
+        .map(|op| match (op.placed(&p, alpha, clip), color) {
+            (
+                DrawOp::Image {
+                    rect,
+                    bitmap,
+                    alpha,
+                    clip,
+                },
+                Some(c),
+            ) => DrawOp::Image {
+                rect,
+                bitmap: tinted(&bitmap, c),
+                alpha,
+                clip,
+            },
+            (op, _) => op,
+        })
+        .collect()
+}
+
 pub(crate) fn image_view_ops(
     obj: Id,
     rect: Rect,
