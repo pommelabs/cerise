@@ -582,20 +582,84 @@ fn view_convert_rect(m: &mut dyn Machine, to: bool) -> Result<()> {
     super::ret_rect(m, r.offset(dx, dy))
 }
 
+/// Keys of a view controller's insets from its container (a navigation
+/// controller's bars) and of its `additionalSafeAreaInsets`, top, left,
+/// bottom, right.
+pub(crate) const CONTAINER_INSET_KEYS: [&str; 4] = [
+    "_containerTop",
+    "_containerLeft",
+    "_containerBottom",
+    "_containerRight",
+];
+pub(crate) const ADDITIONAL_INSET_KEYS: [&str; 4] = [
+    "_additionalTop",
+    "_additionalLeft",
+    "_additionalBottom",
+    "_additionalRight",
+];
+
+fn controller_insets(c: Id, keys: [&str; 4]) -> [f64; 4] {
+    keys.map(|k| foundation::props::get_f64(c, k))
+}
+
+/// How far `r` (on screen) lies inside `f` from each edge, top, left,
+/// bottom, right.
+fn insets_within(f: Rect, r: Rect) -> [f64; 4] {
+    [
+        (r.y - f.y).clamp(0.0, f.height),
+        (r.x - f.x).clamp(0.0, f.width),
+        (f.max_y() - r.max_y()).clamp(0.0, f.height),
+        (f.max_x() - r.max_x()).clamp(0.0, f.width),
+    ]
+}
+
+/// The safe area of `obj` on screen: the screen less the device's insets,
+/// narrowed at each view controller's view on the way down. A controller
+/// takes the larger of what it inherits and what its container gives it
+/// (a navigation bar or toolbar), then adds its additional insets.
+fn safe_rect(obj: Id) -> Rect {
+    let d = crate::env::device();
+    let [top, left, bottom, right] = d.safe_area;
+    let mut r = Rect {
+        x: left,
+        y: top,
+        width: d.width - left - right,
+        height: d.height - top - bottom,
+    };
+    let mut chain = Vec::new();
+    let mut v = obj;
+    while v != 0 {
+        chain.push(v);
+        v = view(v, |d| d.superview);
+    }
+    for v in chain.into_iter().rev() {
+        let c = view(v, |d| d.view_controller);
+        if c == 0 {
+            continue;
+        }
+        let f = frame_on_screen(v);
+        let mut i = insets_within(f, r);
+        let container = controller_insets(c, CONTAINER_INSET_KEYS);
+        let extra = controller_insets(c, ADDITIONAL_INSET_KEYS);
+        for n in 0..4 {
+            i[n] = i[n].max(container[n]) + extra[n];
+        }
+        r = Rect {
+            x: f.x + i[1],
+            y: f.y + i[0],
+            width: (f.width - i[1] - i[3]).max(0.0),
+            height: (f.height - i[0] - i[2]).max(0.0),
+        };
+    }
+    r
+}
+
 fn view_safe_area_insets(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     let insets = if window_of(obj) == 0 {
         [0.0; 4]
     } else {
-        let d = crate::env::device();
-        let f = frame_on_screen(obj);
-        let [top, left, bottom, right] = d.safe_area;
-        [
-            (top - f.y).clamp(0.0, f.height),
-            (left - f.x).clamp(0.0, f.width),
-            (f.max_y() - (d.height - bottom)).clamp(0.0, f.height),
-            (f.max_x() - (d.width - right)).clamp(0.0, f.width),
-        ]
+        insets_within(frame_on_screen(obj), safe_rect(obj))
     };
     for (i, v) in insets.into_iter().enumerate() {
         m.set_d(i, v);
@@ -2078,6 +2142,7 @@ pub(crate) fn setup() {
         ("clipsToBounds", view_clips),
         ("setClipsToBounds:", view_set_clips),
         ("safeAreaInsets", view_safe_area_insets),
+        ("safeAreaInsetsDidChange", nothing),
         ("addSubview:", view_add_subview),
         ("removeFromSuperview", view_remove_from_superview),
         ("willMoveToSuperview:", nothing),
