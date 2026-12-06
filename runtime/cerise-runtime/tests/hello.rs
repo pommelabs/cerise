@@ -109,6 +109,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     empty_attributed_string(m)?;
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
+    stack_wraps_labels(m)?;
     pattern_color(m)?;
     scroll_inset_offset(m)?;
     objc::send(m, view, "bounds", &[])?;
@@ -547,6 +548,31 @@ fn nested_layout_solves(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, v, "layoutIfNeeded", &[])?;
     assert_eq!(NESTED_HEIGHT.with(|h| h.get()), 24.0);
     objc::release(m, v)
+}
+
+/// A vertical stack wraps a multi-line label at the stack's width, not at
+/// the label's old, narrower frame.
+fn stack_wraps_labels(m: &mut dyn Machine) -> Result<()> {
+    let stack = objc::send(m, objc::class_named("UIStackView").unwrap(), "alloc", &[])?;
+    let stack = objc::send_f(m, stack, "initWithFrame:", &[], &[0.0, 0.0, 300.0, 200.0])?;
+    objc::send(m, stack, "setAxis:", &[1])?;
+    // UIStackViewAlignmentLeading.
+    objc::send(m, stack, "setAlignment:", &[1])?;
+    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "alloc", &[])?;
+    let label = objc::send_f(m, label, "initWithFrame:", &[], &[0.0, 0.0, 40.0, 20.0])?;
+    objc::send(m, label, "setNumberOfLines:", &[0])?;
+    let text = "Sign in to sync tabs, bookmarks, passwords, and more.";
+    objc::send(m, label, "setText:", &[foundation::string(text)])?;
+    objc::send(m, stack, "addArrangedSubview:", &[label])?;
+    objc::send(m, stack, "layoutIfNeeded", &[])?;
+    objc::send(m, label, "frame", &[])?;
+    let w = m.d(2);
+    assert!(w > 200.0 && w <= 300.0, "wraps at the stack's width: {w}");
+    objc::send(m, stack, "intrinsicContentSize", &[])?;
+    let h = m.d(1);
+    assert!(h > 30.0 && h < 60.0, "two lines: {h}");
+    objc::release(m, label)?;
+    objc::release(m, stack)
 }
 
 /// A navigation controller's bars and a controller's additional insets
