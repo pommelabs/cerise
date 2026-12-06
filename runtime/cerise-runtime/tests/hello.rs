@@ -148,6 +148,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     user_activity(m)?;
     tint_dimming(m)?;
     preferred_content_size(m)?;
+    popover(m)?;
     image_from_cgimage(m)?;
     regular_expressions(m)?;
     segmented_control(m)?;
@@ -618,6 +619,121 @@ fn preferred_content_size(m: &mut dyn Machine) -> Result<()> {
     assert_eq!(TOLD.load(std::sync::atomic::Ordering::SeqCst), 1);
     objc::release(m, child)?;
     objc::release(m, parent)
+}
+
+/// A popover whose delegate keeps it one sits at its preferred size by
+/// its source, with its arrow pointing at it, and a tap outside it
+/// dismisses it.
+fn popover(m: &mut dyn Machine) -> Result<()> {
+    use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+    static DISMISSED: AtomicUsize = AtomicUsize::new(0);
+    let delegate_cls = objc::define_class("PopoverKeeper", objc::class_named("NSObject"), false);
+    objc::add_method(
+        delegate_cls,
+        "adaptivePresentationStyleForPresentationController:traitCollection:",
+        |m| {
+            // `.none`.
+            m.set_x(0, u64::MAX);
+            Ok(())
+        },
+    );
+    objc::add_method(
+        delegate_cls,
+        "popoverPresentationControllerDidDismissPopover:",
+        |_| {
+            DISMISSED.fetch_add(1, SeqCst);
+            Ok(())
+        },
+    );
+    let window = objc::send(m, objc::class_named("UIWindow").unwrap(), "alloc", &[])?;
+    let window = objc::send_f(m, window, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 874.0])?;
+    let vc_cls = objc::class_named("UIViewController").unwrap();
+    let root = objc::send(m, vc_cls, "new", &[])?;
+    let root_view = objc::send(m, root, "view", &[])?;
+    objc::send(m, window, "addSubview:", &[root_view])?;
+    let button = objc::send(m, objc::class_named("UIView").unwrap(), "alloc", &[])?;
+    let button = objc::send_f(
+        m,
+        button,
+        "initWithFrame:",
+        &[],
+        &[300.0, 780.0, 44.0, 44.0],
+    )?;
+    objc::send(m, root_view, "addSubview:", &[button])?;
+
+    let hint = objc::send(m, vc_cls, "new", &[])?;
+    objc::send(m, hint, "setModalPresentationStyle:", &[7])?;
+    let pc = objc::send(m, hint, "popoverPresentationController", &[])?;
+    assert!(objc::is_kind_of(pc, "UIPopoverPresentationController"));
+    let delegate = objc::send(m, delegate_cls, "new", &[])?;
+    objc::send(m, pc, "setDelegate:", &[delegate])?;
+    objc::send(m, pc, "setSourceView:", &[button])?;
+    // Down only.
+    objc::send(m, pc, "setPermittedArrowDirections:", &[2])?;
+    objc::send_f(m, hint, "setPreferredContentSize:", &[], &[300.0, 100.0])?;
+    objc::send(
+        m,
+        root,
+        "presentViewController:animated:completion:",
+        &[hint, 0, 0],
+    )?;
+    let view = objc::send(m, hint, "view", &[])?;
+    objc::send_f(
+        m,
+        view,
+        "convertRect:toView:",
+        &[0],
+        &[0.0, 0.0, 300.0, 100.0],
+    )?;
+    // Above the button, its arrow between, kept 10pt from the right edge.
+    assert_eq!(
+        (m.d(0), m.d(1), m.d(2), m.d(3)),
+        (92.0, 780.0 - 13.0 - 100.0, 300.0, 100.0)
+    );
+    assert_eq!(objc::send(m, pc, "arrowDirection", &[])?, 2);
+    // It follows a new preferred size.
+    objc::send_f(m, hint, "setPreferredContentSize:", &[], &[300.0, 120.0])?;
+    objc::send_f(
+        m,
+        view,
+        "convertRect:toView:",
+        &[0],
+        &[0.0, 0.0, 300.0, 120.0],
+    )?;
+    assert_eq!(m.d(1), 780.0 - 13.0 - 120.0);
+
+    // A tap outside it lands on what dismisses it.
+    objc::send(m, window, "setHidden:", &[0])?;
+    let outside = objc::send_f(m, window, "hitTest:withEvent:", &[0], &[20.0, 300.0])?;
+    assert!(objc::is_kind_of(outside, "_UIPopoverDismissingView"));
+    objc::send(m, outside, "touchesEnded:withEvent:", &[0, 0])?;
+    assert_eq!(objc::send(m, root, "presentedViewController", &[])?, 0);
+    assert_eq!(DISMISSED.load(SeqCst), 1);
+    assert_eq!(objc::send(m, view, "superview", &[])?, 0);
+
+    // Without a delegate keeping it, it adapts to a sheet.
+    let plain = objc::send(m, vc_cls, "new", &[])?;
+    objc::send(m, plain, "setModalPresentationStyle:", &[7])?;
+    objc::send(
+        m,
+        root,
+        "presentViewController:animated:completion:",
+        &[plain, 0, 0],
+    )?;
+    let plain_view = objc::send(m, plain, "view", &[])?;
+    objc::send(m, plain_view, "frame", &[])?;
+    assert_eq!(m.d(1), 62.0);
+    objc::send(
+        m,
+        root,
+        "dismissViewControllerAnimated:completion:",
+        &[0, 0],
+    )?;
+    objc::send(m, root_view, "removeFromSuperview", &[])?;
+    for o in [plain, delegate, hint, button, root, window] {
+        objc::release(m, o)?;
+    }
+    Ok(())
 }
 
 /// An activity keeps its type and merges user info; a responder holds one.

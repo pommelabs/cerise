@@ -570,6 +570,7 @@ pub(crate) fn setup() {
         if old == (w, h) {
             return Ok(());
         }
+        super::presentation::preferred_size_changed(m, obj)?;
         let parent = objc::send(m, obj, "parentViewController", &[])?;
         if parent != 0 {
             objc::send_if_responds(
