@@ -110,6 +110,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
     typed_text(m)?;
+    sheet_geometry(m)?;
     alternate_icons(m)?;
     value_cell_detail_fits(m)?;
     stack_wraps_labels(m)?;
@@ -739,6 +740,40 @@ fn alternate_icons(m: &mut dyn Machine) -> Result<()> {
         &[foundation::string("Undeclared"), 0],
     )?;
     assert_eq!(objc::send(m, app, "alternateIconName", &[])?, 0);
+    Ok(())
+}
+
+/// A sheet starts at the top of the safe area, with round corners.
+fn sheet_geometry(m: &mut dyn Machine) -> Result<()> {
+    let window = objc::send(m, objc::class_named("UIWindow").unwrap(), "alloc", &[])?;
+    let window = objc::send_f(m, window, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 874.0])?;
+    let vc_cls = objc::class_named("UIViewController").unwrap();
+    let root = objc::send(m, vc_cls, "new", &[])?;
+    let root_view = objc::send(m, root, "view", &[])?;
+    objc::send(m, window, "addSubview:", &[root_view])?;
+    let sheet = objc::send(m, vc_cls, "new", &[])?;
+    objc::send(
+        m,
+        root,
+        "presentViewController:animated:completion:",
+        &[sheet, 0, 0],
+    )?;
+    let view = objc::send(m, sheet, "view", &[])?;
+    objc::send(m, view, "frame", &[])?;
+    assert_eq!((m.d(1), m.d(3)), (62.0, 874.0 - 62.0));
+    let layer = objc::send(m, view, "layer", &[])?;
+    objc::send(m, layer, "cornerRadius", &[])?;
+    assert_eq!(m.d(0), 38.0);
+    objc::send(
+        m,
+        root,
+        "dismissViewControllerAnimated:completion:",
+        &[0, 0],
+    )?;
+    objc::send(m, root_view, "removeFromSuperview", &[])?;
+    for o in [sheet, root, window] {
+        objc::release(m, o)?;
+    }
     Ok(())
 }
 
