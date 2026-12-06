@@ -110,6 +110,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
     stack_wraps_labels(m)?;
+    cell_labels_return(m)?;
     pattern_color(m)?;
     scroll_inset_offset(m)?;
     objc::send(m, view, "bounds", &[])?;
@@ -573,6 +574,27 @@ fn stack_wraps_labels(m: &mut dyn Machine) -> Result<()> {
     assert!(h > 30.0 && h < 60.0, "two lines: {h}");
     objc::release(m, label)?;
     objc::release(m, stack)
+}
+
+/// A cell's own label goes back into its content view at its next layout
+/// after the app takes it out.
+fn cell_labels_return(m: &mut dyn Machine) -> Result<()> {
+    let cell = objc::send(
+        m,
+        objc::class_named("UITableViewCell").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let cell = objc::send(m, cell, "initWithStyle:reuseIdentifier:", &[1, 0])?;
+    let label = objc::send(m, cell, "textLabel", &[])?;
+    objc::send(m, label, "setText:", &[foundation::string("General")])?;
+    let content = objc::send(m, cell, "contentView", &[])?;
+    assert_eq!(objc::send(m, label, "superview", &[])?, content);
+    objc::send(m, label, "removeFromSuperview", &[])?;
+    objc::send(m, cell, "setNeedsLayout", &[])?;
+    objc::send(m, cell, "layoutIfNeeded", &[])?;
+    assert_eq!(objc::send(m, label, "superview", &[])?, content);
+    objc::release(m, cell)
 }
 
 /// A navigation controller's bars and a controller's additional insets
