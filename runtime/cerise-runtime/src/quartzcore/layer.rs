@@ -412,6 +412,23 @@ pub(crate) fn draw_view_background(
         }
         _ => draw_box(layer, rect, cg(background), alpha, clip, ops),
     }
+    // A view whose `layerClass` is CAGradientLayer draws its gradient over
+    // the background, inside the layer's rounded corners.
+    if layer != 0 && objc::is_kind_of(layer, "CAGradientLayer") {
+        if let Some(op) = gradient::draw(layer, rect, alpha, clip) {
+            let round = rounded_clip(layer, rect);
+            if let Some(path) = &round {
+                ops.push(DrawOp::PushClip {
+                    path: path.clone(),
+                    even_odd: false,
+                });
+            }
+            ops.push(op);
+            if round.is_some() {
+                ops.push(DrawOp::PopClip);
+            }
+        }
+    }
 }
 
 /// The most tiles a pattern background draws; more falls back to its
