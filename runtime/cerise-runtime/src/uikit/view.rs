@@ -1040,6 +1040,26 @@ fn label_set_font(m: &mut dyn Machine) -> Result<()> {
     super::autolayout::invalidate();
     let (obj, font) = (m.x(0), m.x(2));
     let old = label(obj, |l| store_strong(&mut l.font, font));
+    objc::release(m, old)?;
+    restyle_attributed(m, obj, "NSFont", font)
+}
+
+/// Gives the whole of a label's attributed text one attribute (or takes it
+/// away, for nil), as UIKit does when the label's font or colour is set.
+fn restyle_attributed(m: &mut dyn Machine, obj: Id, key: &str, value: Id) -> Result<()> {
+    let attributed = label(obj, |l| l.attributed);
+    if attributed == 0 {
+        return Ok(());
+    }
+    let copy = objc::send(m, attributed, "mutableCopy", &[])?;
+    let len = objc::send(m, copy, "length", &[])?;
+    let key = foundation::static_string(key);
+    if value != 0 {
+        objc::send(m, copy, "addAttribute:value:range:", &[key, value, 0, len])?;
+    } else {
+        objc::send(m, copy, "removeAttribute:range:", &[key, 0, len])?;
+    }
+    let old = label(obj, |l| std::mem::replace(&mut l.attributed, copy));
     objc::release(m, old)
 }
 
@@ -1056,7 +1076,8 @@ fn label_text_color(m: &mut dyn Machine) -> Result<()> {
 fn label_set_text_color(m: &mut dyn Machine) -> Result<()> {
     let (obj, color) = (m.x(0), m.x(2));
     let old = label(obj, |l| store_strong(&mut l.color, color));
-    objc::release(m, old)
+    objc::release(m, old)?;
+    restyle_attributed(m, obj, "NSColor", color)
 }
 
 fn label_alignment(m: &mut dyn Machine) -> Result<()> {

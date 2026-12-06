@@ -109,6 +109,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     empty_attributed_string(m)?;
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
+    label_color_over_attributed(m)?;
     pattern_color(m)?;
     scroll_inset_offset(m)?;
     objc::send(m, view, "bounds", &[])?;
@@ -547,6 +548,41 @@ fn nested_layout_solves(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, v, "layoutIfNeeded", &[])?;
     assert_eq!(NESTED_HEIGHT.with(|h| h.get()), 24.0);
     objc::release(m, v)
+}
+
+/// Setting a label's text colour colours the whole of its attributed
+/// text, as UIKit documents.
+fn label_color_over_attributed(m: &mut dyn Machine) -> Result<()> {
+    let color_cls = objc::class_named("UIColor").unwrap();
+    let red = objc::send(m, color_cls, "redColor", &[])?;
+    let black = objc::send(m, color_cls, "blackColor", &[])?;
+    let key = foundation::string("NSColor");
+    let attrs = foundation::collections::dictionary(m, &[(key, red)])?;
+    let s = objc::send(
+        m,
+        objc::class_named("NSAttributedString").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let s = objc::send(
+        m,
+        s,
+        "initWithString:attributes:",
+        &[foundation::string("Set as Default Browser"), attrs],
+    )?;
+    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "new", &[])?;
+    objc::send(m, label, "setAttributedText:", &[s])?;
+    objc::send(m, label, "setTextColor:", &[black])?;
+    let shown = objc::send(m, label, "attributedText", &[])?;
+    let color = objc::send(m, shown, "attribute:atIndex:effectiveRange:", &[key, 5, 0])?;
+    assert_eq!(color, black);
+    let text = objc::send(m, label, "text", &[])?;
+    assert_eq!(
+        foundation::string_value(text).as_deref(),
+        Some("Set as Default Browser")
+    );
+    objc::release(m, label)?;
+    objc::release(m, s)
 }
 
 /// A navigation controller's bars and a controller's additional insets
