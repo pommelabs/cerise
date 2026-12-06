@@ -743,7 +743,8 @@ fn alternate_icons(m: &mut dyn Machine) -> Result<()> {
     Ok(())
 }
 
-/// A sheet starts at the top of the safe area, with round corners.
+/// A sheet starts at the top of the safe area, with round corners, and a
+/// navigation bar in it starts a little below its top edge.
 fn sheet_geometry(m: &mut dyn Machine) -> Result<()> {
     let window = objc::send(m, objc::class_named("UIWindow").unwrap(), "alloc", &[])?;
     let window = objc::send_f(m, window, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 874.0])?;
@@ -770,8 +771,34 @@ fn sheet_geometry(m: &mut dyn Machine) -> Result<()> {
         "dismissViewControllerAnimated:completion:",
         &[0, 0],
     )?;
+
+    // A navigation controller in a sheet keeps its bar clear of the
+    // sheet's round top corners.
+    let child = objc::send(m, vc_cls, "new", &[])?;
+    let nav = objc::send(
+        m,
+        objc::class_named("UINavigationController").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let nav = objc::send(m, nav, "initWithRootViewController:", &[child])?;
+    objc::send(
+        m,
+        root,
+        "presentViewController:animated:completion:",
+        &[nav, 0, 0],
+    )?;
+    let bar = objc::send(m, nav, "navigationBar", &[])?;
+    objc::send(m, bar, "frame", &[])?;
+    assert_eq!((m.d(1), m.d(3)), (16.0, 44.0));
+    objc::send(
+        m,
+        root,
+        "dismissViewControllerAnimated:completion:",
+        &[0, 0],
+    )?;
     objc::send(m, root_view, "removeFromSuperview", &[])?;
-    for o in [sheet, root, window] {
+    for o in [nav, child, sheet, root, window] {
         objc::release(m, o)?;
     }
     Ok(())
