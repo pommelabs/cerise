@@ -149,6 +149,13 @@ pub(crate) fn setup() {
         ] {
             im(field, sel, f);
         }
+        im(field, "insertText:", field_insert_text);
+        im(field, "deleteBackward", field_delete_backward);
+        im(field, "hasText", |m| {
+            let t = props::get(m.x(0), "text");
+            let has = crate::foundation::string_value(t).is_some_and(|t| !t.is_empty());
+            ret_bool(m, has)
+        });
         im(field, "canBecomeFirstResponder", |m| ret(m, 1));
         im(field, "becomeFirstResponder", field_begin_editing);
         im(field, "resignFirstResponder", field_end_editing);
@@ -702,9 +709,114 @@ crate::process_local! {
     static EDITING: std::sync::Mutex<Id> = std::sync::Mutex::new(0);
 }
 
-/// `UIControlEventEditingDidBegin` and `UIControlEventEditingDidEnd`.
+/// `UIControlEventEditingDidBegin`, `...EditingChanged`,
+/// `...EditingDidEnd` and `...EditingDidEndOnExit`.
 const EDITING_DID_BEGIN: u64 = 1 << 16;
+const EDITING_CHANGED: u64 = 1 << 17;
 const EDITING_DID_END: u64 = 1 << 18;
+const EDITING_DID_END_ON_EXIT: u64 = 1 << 19;
+
+/// Text typed on the host's keyboard: each line goes to the field being
+/// edited as `insertText:`, and each line break as the return key.
+pub(crate) fn type_text(m: &mut dyn Machine, text: &str) -> Result<()> {
+    let mut parts = text.split('\n').peekable();
+    while let Some(part) = parts.next() {
+        let newline = parts.peek().is_some();
+        let keys = [
+            (!part.is_empty()).then(|| crate::foundation::string(part)),
+            newline.then(|| crate::foundation::static_string("\n")),
+        ];
+        // Return usually ends editing, so the field is looked up per key.
+        for s in keys.into_iter().flatten() {
+            let field = EDITING.with(|e| *e.lock().unwrap());
+            if field == 0 {
+                crate::env::log("UIKit: typed text with no text field being edited");
+                return Ok(());
+            }
+            objc::send(m, field, "insertText:", &[s])?;
+        }
+    }
+    Ok(())
+}
+
+/// The UTF-16 length of a field's text.
+fn text_len(m: &mut dyn Machine, field: Id) -> Result<(Id, u64)> {
+    let t = objc::send(m, field, "text", &[])?;
+    let len = if t == 0 {
+        0
+    } else {
+        objc::send(m, t, "length", &[])?
+    };
+    Ok((t, len))
+}
+
+/// Replaces `len` UTF-16 units at `at` with `with`, if the delegate
+/// agrees, then tells the field's targets and observers it changed.
+fn replace_in_field(m: &mut dyn Machine, field: Id, at: u64, len: u64, with: Id) -> Result<()> {
+    let delegate = props::get(field, "delegate");
+    if let Some(v) = objc::send_if_responds(
+        m,
+        delegate,
+        "textField:shouldChangeCharactersInRange:replacementString:",
+        &[field, at, len, with],
+    )? {
+        if v & 0xff == 0 {
+            return Ok(());
+        }
+    }
+    let (old, _) = text_len(m, field)?;
+    let new = objc::send(
+        m,
+        old,
+        "stringByReplacingCharactersInRange:withString:",
+        &[at, len, with],
+    )?;
+    objc::send(m, field, "setText:", &[new])?;
+    objc::send(m, field, "sendActionsForControlEvents:", &[EDITING_CHANGED])?;
+    let center = objc::class_named("NSNotificationCenter").unwrap_or(0);
+    let center = objc::send(m, center, "defaultCenter", &[])?;
+    let name = crate::foundation::static_string("UITextFieldTextDidChangeNotification");
+    objc::send(m, center, "postNotificationName:object:", &[name, field])?;
+    Ok(())
+}
+
+/// `-[UITextField insertText:]` (UIKeyInput): adds the text at the end, or
+/// for a line break asks the delegate whether to return and sends
+/// `UIControlEventEditingDidEndOnExit`.
+fn field_insert_text(m: &mut dyn Machine) -> Result<()> {
+    let (obj, text) = (m.x(0), m.x(2));
+    if crate::foundation::string_value(text).as_deref() == Some("\n") {
+        let delegate = props::get(obj, "delegate");
+        if let Some(v) = objc::send_if_responds(m, delegate, "textFieldShouldReturn:", &[obj])? {
+            if v & 0xff == 0 {
+                return Ok(());
+            }
+        }
+        return objc::send(
+            m,
+            obj,
+            "sendActionsForControlEvents:",
+            &[EDITING_DID_END_ON_EXIT],
+        )
+        .map(drop);
+    }
+    let (_, len) = text_len(m, obj)?;
+    replace_in_field(m, obj, len, 0, text)
+}
+
+/// `-[UITextField deleteBackward]` (UIKeyInput): removes the last
+/// character.
+fn field_delete_backward(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let (t, len) = text_len(m, obj)?;
+    if len == 0 {
+        return Ok(());
+    }
+    let s = crate::foundation::string_value(t).unwrap_or_default();
+    let last = s.chars().last().map_or(1, |c| c.len_utf16() as u64);
+    let empty = crate::foundation::static_string("");
+    replace_in_field(m, obj, len - last, last, empty)
+}
 
 /// `-[UITextField becomeFirstResponder]`: ends editing in another field,
 /// asks the delegate, then tells it and the control's targets that editing

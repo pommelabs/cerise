@@ -65,6 +65,12 @@ pub trait Input: Send {
     fn touches(&mut self) -> Vec<Touch> {
         Vec::new()
     }
+    /// Called once per run-loop turn, after the touches, for text typed
+    /// since the last turn, as a hardware keyboard would type it: each
+    /// string goes to the first responder, and "\n" is the return key.
+    fn text(&mut self) -> Vec<String> {
+        Vec::new()
+    }
 }
 
 /// A display, input and log in one, as front ends were written before
@@ -76,6 +82,11 @@ pub trait FrontEnd: Send {
     /// Called once per run-loop turn, before layout, for the touches that
     /// changed since the last turn, in order.
     fn touches(&mut self) -> Vec<Touch> {
+        Vec::new()
+    }
+    /// Called once per run-loop turn, after the touches, for text typed
+    /// since the last turn (see [`Input::text`]).
+    fn text(&mut self) -> Vec<String> {
         Vec::new()
     }
     /// Receives `NSLog` output and runtime warnings. The default passes
@@ -135,6 +146,10 @@ impl Input for Shared {
     fn touches(&mut self) -> Vec<Touch> {
         self.0.lock().unwrap().touches()
     }
+
+    fn text(&mut self) -> Vec<String> {
+        self.0.lock().unwrap().text()
+    }
 }
 
 crate::process_local! {
@@ -179,6 +194,10 @@ pub fn log(line: &str) {
 
 pub(crate) fn take_touches() -> Vec<Touch> {
     with(|e| e.input.touches())
+}
+
+pub(crate) fn take_text() -> Vec<String> {
+    with(|e| e.input.text())
 }
 
 pub(crate) fn present(frame: &Frame) -> Control {
