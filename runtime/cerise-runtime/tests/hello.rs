@@ -139,6 +139,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     text_field_sizes(m)?;
     page_view_controller(m)?;
     table_view(m)?;
+    table_header_views(m)?;
     segmented_control(m)?;
     toolbar_items(m)
 }
@@ -275,6 +276,92 @@ fn table_view(m: &mut dyn Machine) -> Result<()> {
     let hl = objc::send(m, header, "textLabel", &[])?;
     let ht = objc::send(m, hl, "text", &[])?;
     assert_eq!(foundation::string_value(ht).as_deref(), Some("GENERAL"));
+    objc::release(m, table)?;
+    objc::release(m, ds)
+}
+
+static HEADER_ASKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn header_view(m: &mut dyn Machine) -> Result<()> {
+    HEADER_ASKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let (table, section) = (m.x(2), m.x(3));
+    let id = foundation::string("Header");
+    let v = objc::send(
+        m,
+        table,
+        "dequeueReusableHeaderFooterViewWithIdentifier:",
+        &[id],
+    )?;
+    let label = objc::send(m, v, "textLabel", &[])?;
+    let text = if section == 0 { "FIRST" } else { "SECOND" };
+    objc::send(m, label, "setText:", &[foundation::string(text)])?;
+    m.set_x(0, v);
+    Ok(())
+}
+
+/// A header view the delegate gives stays with its section across
+/// layouts, as in UIKit, until the table reloads.
+fn table_header_views(m: &mut dyn Machine) -> Result<()> {
+    let nsobject = objc::class_named("NSObject");
+    let cls = objc::define_class("HeaderSource", nsobject, false);
+    objc::add_method(cls, "numberOfSectionsInTableView:", sections);
+    objc::add_method(cls, "tableView:numberOfRowsInSection:", rows);
+    objc::add_method(cls, "tableView:cellForRowAtIndexPath:", cell);
+    objc::add_method(cls, "tableView:viewForHeaderInSection:", header_view);
+    let ds = objc::send(m, cls, "new", &[])?;
+    let table = objc::send(m, objc::class_named("UITableView").unwrap(), "alloc", &[])?;
+    let table = objc::send_f(
+        m,
+        table,
+        "initWithFrame:style:",
+        &[2],
+        &[0.0, 0.0, 402.0, 800.0],
+    )?;
+    let cell_cls = objc::class_named("UITableViewCell").unwrap();
+    objc::send(
+        m,
+        table,
+        "registerClass:forCellReuseIdentifier:",
+        &[cell_cls, foundation::string("Cell")],
+    )?;
+    let header_cls = objc::class_named("UITableViewHeaderFooterView").unwrap();
+    objc::send(
+        m,
+        table,
+        "registerClass:forHeaderFooterViewReuseIdentifier:",
+        &[header_cls, foundation::string("Header")],
+    )?;
+    objc::send(m, table, "setDataSource:", &[ds])?;
+    objc::send(m, table, "setDelegate:", &[ds])?;
+    objc::send(m, table, "layoutIfNeeded", &[])?;
+    let first = [
+        objc::send(m, table, "headerViewForSection:", &[0])?,
+        objc::send(m, table, "headerViewForSection:", &[1])?,
+    ];
+    assert_ne!(first[0], 0);
+    assert_ne!(first[0], first[1]);
+    let asked = HEADER_ASKS.load(std::sync::atomic::Ordering::Relaxed);
+    assert_eq!(asked, 2);
+    for _ in 0..2 {
+        objc::send(m, table, "setNeedsLayout", &[])?;
+        objc::send(m, table, "layoutIfNeeded", &[])?;
+    }
+    assert_eq!(
+        HEADER_ASKS.load(std::sync::atomic::Ordering::Relaxed),
+        asked
+    );
+    for (s, v) in first.iter().enumerate() {
+        assert_eq!(
+            objc::send(m, table, "headerViewForSection:", &[s as u64])?,
+            *v
+        );
+    }
+    objc::send(m, table, "reloadData", &[])?;
+    objc::send(m, table, "layoutIfNeeded", &[])?;
+    assert_eq!(
+        HEADER_ASKS.load(std::sync::atomic::Ordering::Relaxed),
+        asked + 2
+    );
     objc::release(m, table)?;
     objc::release(m, ds)
 }
