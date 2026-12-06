@@ -25,6 +25,7 @@ pub mod gestures;
 pub mod image;
 mod interactions;
 pub mod layout;
+mod navbar;
 pub mod nib;
 pub mod paragraph;
 pub(crate) mod pasteboard;
@@ -124,6 +125,7 @@ pub(crate) fn setup() {
     controls::setup();
     segmented::setup();
     toolbar::setup();
+    navbar::setup();
     button::setup();
     stack::setup();
     interactions::setup();

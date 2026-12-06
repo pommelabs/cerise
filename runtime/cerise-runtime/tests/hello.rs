@@ -109,6 +109,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     empty_attributed_string(m)?;
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
+    navigation_bar_content(m)?;
     pattern_color(m)?;
     scroll_inset_offset(m)?;
     objc::send(m, view, "bounds", &[])?;
@@ -547,6 +548,61 @@ fn nested_layout_solves(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, v, "layoutIfNeeded", &[])?;
     assert_eq!(NESTED_HEIGHT.with(|h| h.get()), 24.0);
     objc::release(m, v)
+}
+
+/// A navigation bar shows the top controller's title and right item, and
+/// a back button once there is a controller to go back to.
+fn navigation_bar_content(m: &mut dyn Machine) -> Result<()> {
+    let window = objc::send(m, objc::class_named("UIWindow").unwrap(), "alloc", &[])?;
+    let window = objc::send_f(m, window, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 874.0])?;
+    let vc_cls = objc::class_named("UIViewController").unwrap();
+    let root = objc::send(m, vc_cls, "new", &[])?;
+    objc::send(m, root, "setTitle:", &[foundation::string("Settings")])?;
+    let item = objc::send(m, root, "navigationItem", &[])?;
+    let title = objc::send(m, item, "title", &[])?;
+    assert_eq!(foundation::string_value(title).as_deref(), Some("Settings"));
+    let done = objc::send(m, objc::class_named("UIBarButtonItem").unwrap(), "alloc", &[])?;
+    let done = objc::send(
+        m,
+        done,
+        "initWithTitle:style:target:action:",
+        &[foundation::string("Done"), 0, 0, 0],
+    )?;
+    objc::send(m, item, "setRightBarButtonItem:", &[done])?;
+    let nav = objc::send(
+        m,
+        objc::class_named("UINavigationController").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let nav = objc::send(m, nav, "initWithRootViewController:", &[root])?;
+    let nav_view = objc::send(m, nav, "view", &[])?;
+    objc::send(m, window, "addSubview:", &[nav_view])?;
+    objc::send(m, nav_view, "layoutIfNeeded", &[])?;
+    let bar = objc::send(m, nav, "navigationBar", &[])?;
+    let frames = |m: &mut dyn Machine| -> Result<Vec<[f64; 4]>> {
+        let subviews = objc::send(m, bar, "subviews", &[])?;
+        let mut out = vec![];
+        for v in foundation::collections::items(subviews) {
+            objc::send(m, v, "frame", &[])?;
+            out.push([m.d(0), m.d(1), m.d(2), m.d(3)]);
+        }
+        Ok(out)
+    };
+    let shown = frames(m)?;
+    assert_eq!(shown.len(), 1, "{shown:?}");
+    let [x, y, w, h] = shown[0];
+    assert_eq!((x + w, y, h), (386.0, 0.0, 44.0));
+    let next = objc::send(m, vc_cls, "new", &[])?;
+    objc::send(m, nav, "pushViewController:animated:", &[next, 0])?;
+    objc::send(m, nav_view, "layoutIfNeeded", &[])?;
+    let shown = frames(m)?;
+    assert_eq!(shown, vec![[16.0, 0.0, 44.0, 44.0]]);
+    objc::send(m, nav_view, "removeFromSuperview", &[])?;
+    for o in [next, done, root, nav, window] {
+        objc::release(m, o)?;
+    }
+    Ok(())
 }
 
 /// A navigation controller's bars and a controller's additional insets
