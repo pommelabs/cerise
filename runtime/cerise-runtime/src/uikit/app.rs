@@ -660,6 +660,63 @@ fn storyboard_window(m: &mut dyn Machine, scene: Id, delegate: Id, name: &str) -
     Ok(window)
 }
 
+/// The view controller that decides the status bar's `key` (style or
+/// hidden): from the top window's root, the one it presents full screen,
+/// then the child it names for `key`, as UIKit asks them.
+fn status_bar_controller(m: &mut dyn Machine, root: Id, key: &str) -> Result<Id> {
+    let mut vc = root;
+    for _ in 0..32 {
+        let presented = objc::send(m, vc, "presentedViewController", &[])?;
+        if presented != 0 {
+            // Full screen (0) and over full screen (5) take it over, as
+            // do others that ask to capture it.
+            let style = objc::send(m, presented, "modalPresentationStyle", &[])?;
+            let captures = objc::send_if_responds(
+                m,
+                presented,
+                "modalPresentationCapturesStatusBarAppearance",
+                &[],
+            )?
+            .unwrap_or(0)
+                & 0xff
+                != 0;
+            if style == 0 || style == 5 || captures {
+                vc = presented;
+                continue;
+            }
+        }
+        let child = objc::send(m, vc, &format!("childViewControllerForStatusBar{key}"), &[])?;
+        if child == 0 || child == vc {
+            return Ok(vc);
+        }
+        vc = child;
+    }
+    Ok(vc)
+}
+
+/// Asks the app's view controllers how the status bar should look.
+fn update_status_bar(m: &mut dyn Machine, windows: &[Id]) -> Result<()> {
+    use super::statusbar::{appearance_for_style, set_appearance, Appearance};
+    let Some(root) = windows
+        .iter()
+        .rev()
+        .map(|&w| view::window_root_controller(w))
+        .find(|&c| c != 0)
+    else {
+        set_appearance(Appearance::Dark);
+        return Ok(());
+    };
+    let hider = status_bar_controller(m, root, "Hidden")?;
+    if objc::send(m, hider, "prefersStatusBarHidden", &[])? & 0xff != 0 {
+        set_appearance(Appearance::Hidden);
+        return Ok(());
+    }
+    let styler = status_bar_controller(m, root, "Style")?;
+    let style = objc::send(m, styler, "preferredStatusBarStyle", &[])?;
+    set_appearance(appearance_for_style(style));
+    Ok(())
+}
+
 /// Builds what the screen shows now.
 pub fn current_frame() -> Frame {
     let d = env::device();
@@ -670,6 +727,8 @@ pub fn current_frame() -> Frame {
         view::draw(w, Point::default(), 1.0, Some(screen), &mut ops);
         windows.push(view::snapshot(w, Point::default()));
     }
+    // The system's status bar, over the app.
+    ops.extend(super::statusbar::ops(d.width, d.safe_area[0]));
     Frame {
         size: Size {
             width: d.width,
@@ -709,6 +768,7 @@ pub fn run_loop_turn(m: &mut dyn Machine, refresh: std::time::Instant) -> Result
     for &w in &windows {
         view::display(m, w)?;
     }
+    update_status_bar(m, &windows)?;
     let frame = current_frame();
     objc::pool_pop(m, token)?;
     let control = env::present(&frame);
