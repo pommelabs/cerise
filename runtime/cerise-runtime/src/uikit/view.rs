@@ -739,7 +739,15 @@ fn view_layout_if_needed(m: &mut dyn Machine) -> Result<()> {
 pub(crate) fn layout(m: &mut dyn Machine, obj: Id) -> Result<()> {
     use super::autolayout;
     if !autolayout::enter() {
-        let r = layout_tree(m, obj);
+        // A layoutIfNeeded inside another view's layoutSubviews: as in
+        // UIKit, constraints added or changed since the last solve take
+        // effect first, so the caller can read the frames afterwards.
+        let r = (|| {
+            if autolayout::take_dirty() {
+                autolayout::update(m, obj, true)?;
+            }
+            layout_tree(m, obj)
+        })();
         autolayout::leave();
         return r;
     }

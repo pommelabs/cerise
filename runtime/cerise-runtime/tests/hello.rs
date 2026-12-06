@@ -106,6 +106,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     let white = objc::send(m, objc::class_named("UIColor").unwrap(), "whiteColor", &[])?;
     objc::send(m, view, "setBackgroundColor:", &[white])?;
     snapshot(m)?;
+    nested_layout_solves(m)?;
     controller_safe_area(m)?;
     pattern_color(m)?;
     scroll_inset_offset(m)?;
@@ -488,6 +489,63 @@ fn snapshot(m: &mut dyn Machine) -> Result<()> {
     assert_eq!((m.d(2), m.d(3)), (10.0, 10.0));
     objc::release(m, inner)?;
     objc::release(m, outer)
+}
+
+thread_local! {
+    static NESTED_HEIGHT: std::cell::Cell<f64> = const { std::cell::Cell::new(-1.0) };
+}
+
+/// Adds a constrained subview during its own layoutSubviews, as a
+/// collection view's cell does, then lays out again and records the
+/// subview's height.
+fn nested_layout_subviews(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    if NESTED_HEIGHT.with(|h| h.replace(0.0)) >= 0.0 {
+        return Ok(());
+    }
+    let view_cls = objc::class_named("UIView").unwrap();
+    let holder = objc::send(m, view_cls, "alloc", &[])?;
+    let holder = objc::send_f(m, holder, "initWithFrame:", &[], &[0.0, 0.0, 100.0, 100.0])?;
+    objc::send(m, obj, "addSubview:", &[holder])?;
+    let inner = objc::send(m, view_cls, "new", &[])?;
+    objc::send(
+        m,
+        inner,
+        "setTranslatesAutoresizingMaskIntoConstraints:",
+        &[0],
+    )?;
+    objc::send(m, holder, "addSubview:", &[inner])?;
+    for anchor in ["topAnchor", "leadingAnchor"] {
+        let a = objc::send(m, inner, anchor, &[])?;
+        let b = objc::send(m, holder, anchor, &[])?;
+        let c = objc::send(m, a, "constraintEqualToAnchor:", &[b])?;
+        objc::send(m, c, "setActive:", &[1])?;
+    }
+    for anchor in ["widthAnchor", "heightAnchor"] {
+        let a = objc::send(m, inner, anchor, &[])?;
+        let c = objc::send_f(m, a, "constraintEqualToConstant:", &[], &[24.0])?;
+        objc::send(m, c, "setActive:", &[1])?;
+    }
+    objc::send(m, holder, "layoutIfNeeded", &[])?;
+    objc::send(m, inner, "frame", &[])?;
+    let h = m.d(3);
+    NESTED_HEIGHT.with(|c| c.set(h));
+    objc::release(m, inner)?;
+    objc::release(m, holder)
+}
+
+/// A layoutIfNeeded inside layoutSubviews solves the constraints added
+/// since the last solve, so the frames it reads are current.
+fn nested_layout_solves(m: &mut dyn Machine) -> Result<()> {
+    let view_cls = objc::class_named("UIView").unwrap();
+    let cls = objc::define_class("NestedLayoutView", Some(view_cls), false);
+    objc::add_method(cls, "layoutSubviews", nested_layout_subviews);
+    let v = objc::send(m, cls, "alloc", &[])?;
+    let v = objc::send_f(m, v, "initWithFrame:", &[], &[0.0, 0.0, 100.0, 100.0])?;
+    objc::send(m, v, "setNeedsLayout", &[])?;
+    objc::send(m, v, "layoutIfNeeded", &[])?;
+    assert_eq!(NESTED_HEIGHT.with(|h| h.get()), 24.0);
+    objc::release(m, v)
 }
 
 /// A navigation controller's bars and a controller's additional insets
