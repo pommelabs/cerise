@@ -332,7 +332,27 @@ fn text_field_sizes(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, field, "setBorderStyle:", &[3])?;
     let (rounded, rounded_height) = width(m)?;
     assert_eq!((rounded, rounded_height), (with_text + 14.0, line + 13.0));
-    objc::release(m, field)
+    objc::release(m, field)?;
+    custom_action(m)
+}
+
+/// An accessibility custom action keeps its name, target and selector.
+fn custom_action(m: &mut dyn Machine) -> Result<()> {
+    let cls = objc::class_named("UIAccessibilityCustomAction").unwrap();
+    let action = objc::send(m, cls, "alloc", &[])?;
+    let name = foundation::string("Close Tab");
+    let sel = objc::sel("closeTab:");
+    let action = objc::send(
+        m,
+        action,
+        "initWithName:target:selector:",
+        &[name, cls, sel],
+    )?;
+    let got = objc::send(m, action, "name", &[])?;
+    assert_eq!(foundation::string_value(got).as_deref(), Some("Close Tab"));
+    assert_eq!(objc::send(m, action, "target", &[])?, cls);
+    assert_eq!(objc::send(m, action, "selector", &[])?, sel);
+    objc::release(m, action)
 }
 
 const INFO: &[u8] = br#"<?xml version="1.0" encoding="UTF-8"?>

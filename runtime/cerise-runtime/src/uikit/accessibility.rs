@@ -128,3 +128,88 @@ pub(crate) fn setup() {
         Ok(())
     });
 }
+
+/// `UIAccessibilityCustomAction`: a named action, with a target and
+/// selector or a handler block, that assistive technology offers on an
+/// element. Nothing performs them yet, but apps make them as they
+/// configure cells.
+pub(crate) fn setup_custom_action() {
+    use crate::foundation::props;
+    use crate::objc::{self, add_method as im};
+    let nsobject = crate::foundation::nsobject();
+    let cls = objc::class_named("UIAccessibilityCustomAction")
+        .unwrap_or_else(|| objc::define_class("UIAccessibilityCustomAction", Some(nsobject), true));
+    props::copies(cls, &["name", "actionHandler"]);
+    props::objects(cls, &["attributedName", "image", "category"]);
+    // The target is weak, like UIKit's.
+    props::scalars(cls, &[("target", 0), ("selector", 0)]);
+    /// Sets up a new action from its name (plain or attributed), image,
+    /// target and selector, or handler.
+    fn init(
+        m: &mut dyn Machine,
+        name: u64,
+        attributed: bool,
+        image: u64,
+        target: u64,
+        selector: u64,
+        handler: u64,
+    ) -> Result<()> {
+        let obj = m.x(0);
+        let obj = objc::send(m, obj, "init", &[])?;
+        if attributed {
+            props::set_object(m, obj, "attributedName", name)?;
+            let plain = objc::send(m, name, "string", &[])?;
+            let copy = objc::send(m, plain, "copy", &[])?;
+            props::set_object(m, obj, "name", copy)?;
+            objc::release(m, copy)?;
+        } else if name != 0 {
+            let copy = objc::send(m, name, "copy", &[])?;
+            props::set_object(m, obj, "name", copy)?;
+            objc::release(m, copy)?;
+        }
+        props::set_object(m, obj, "image", image)?;
+        props::set_raw(obj, "target", target);
+        props::set_raw(obj, "selector", selector);
+        if handler != 0 {
+            let copy = objc::send(m, handler, "copy", &[])?;
+            props::set_object(m, obj, "actionHandler", copy)?;
+            objc::release(m, copy)?;
+        }
+        ret(m, obj)
+    }
+    for (sel, f) in [
+        (
+            "initWithName:target:selector:",
+            (|m: &mut dyn Machine| {
+                let (n, t, s) = (m.x(2), m.x(3), m.x(4));
+                init(m, n, false, 0, t, s, 0)
+            }) as HostFn,
+        ),
+        ("initWithAttributedName:target:selector:", |m| {
+            let (n, t, s) = (m.x(2), m.x(3), m.x(4));
+            init(m, n, true, 0, t, s, 0)
+        }),
+        ("initWithName:image:target:selector:", |m| {
+            let (n, i, t, s) = (m.x(2), m.x(3), m.x(4), m.x(5));
+            init(m, n, false, i, t, s, 0)
+        }),
+        ("initWithName:actionHandler:", |m| {
+            let (n, h) = (m.x(2), m.x(3));
+            init(m, n, false, 0, 0, 0, h)
+        }),
+        ("initWithAttributedName:actionHandler:", |m| {
+            let (n, h) = (m.x(2), m.x(3));
+            init(m, n, true, 0, 0, 0, h)
+        }),
+        ("initWithName:image:actionHandler:", |m| {
+            let (n, i, h) = (m.x(2), m.x(3), m.x(4));
+            init(m, n, false, i, 0, 0, h)
+        }),
+        ("initWithAttributedName:image:actionHandler:", |m| {
+            let (n, i, h) = (m.x(2), m.x(3), m.x(4));
+            init(m, n, true, i, 0, 0, h)
+        }),
+    ] {
+        im(cls, sel, f);
+    }
+}
