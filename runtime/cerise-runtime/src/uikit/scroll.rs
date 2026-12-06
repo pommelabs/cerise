@@ -76,6 +76,33 @@ fn set_offset(m: &mut dyn Machine, obj: Id, p: Point) -> Result<()> {
     Ok(())
 }
 
+/// Lays out the scroll view. When its adjusted content inset has changed,
+/// as it does once the view first learns its safe area, a scroll view that
+/// rests at the top-left of its content moves with the inset, so content
+/// starts below bars and the status bar. Then it tells itself the inset
+/// changed, as UIKit does.
+fn scroll_layout_subviews(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let sup = objc::superclass(objc::class_named("UIScrollView").unwrap_or(0));
+    objc::send_super(m, obj, sup, "layoutSubviews", &[], &[])?;
+    let adjusted = adjusted_insets(m, obj)?;
+    let (top, left) = (adjusted[0], adjusted[1]);
+    let (last_top, last_left) = (f(obj, "_adjustedTop"), f(obj, "_adjustedLeft"));
+    if top == last_top && left == last_left {
+        return Ok(());
+    }
+    set_f(obj, "_adjustedTop", top);
+    set_f(obj, "_adjustedLeft", left);
+    let p = offset(obj);
+    let moved = Point {
+        x: if p.x == -last_left { -left } else { p.x },
+        y: if p.y == -last_top { -top } else { p.y },
+    };
+    set_offset(m, obj, moved)?;
+    objc::send(m, obj, "adjustedContentInsetDidChange", &[])?;
+    Ok(())
+}
+
 fn pan_recognizer(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     let mut gr = props::get(obj, "_pan");
@@ -205,6 +232,7 @@ pub(crate) fn setup() {
         ("isDecelerating", |m| ret_bool(m, false)),
         ("isZooming", |m| ret_bool(m, false)),
         ("isZoomBouncing", |m| ret_bool(m, false)),
+        ("layoutSubviews", scroll_layout_subviews),
         ("panGestureRecognizer", pan_recognizer),
         // Zooming is off unless the minimum and maximum scales differ.
         ("pinchGestureRecognizer", |m| ret(m, 0)),
