@@ -106,6 +106,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     let white = objc::send(m, objc::class_named("UIColor").unwrap(), "whiteColor", &[])?;
     objc::send(m, view, "setBackgroundColor:", &[white])?;
     snapshot(m)?;
+    controller_safe_area(m)?;
     pattern_color(m)?;
     scroll_inset_offset(m)?;
     objc::send(m, view, "bounds", &[])?;
@@ -487,6 +488,54 @@ fn snapshot(m: &mut dyn Machine) -> Result<()> {
     assert_eq!((m.d(2), m.d(3)), (10.0, 10.0));
     objc::release(m, inner)?;
     objc::release(m, outer)
+}
+
+/// A navigation controller's bars and a controller's additional insets
+/// narrow the safe area of the controller's view and what is inside it.
+fn controller_safe_area(m: &mut dyn Machine) -> Result<()> {
+    let window = objc::send(m, objc::class_named("UIWindow").unwrap(), "alloc", &[])?;
+    let window = objc::send_f(m, window, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 874.0])?;
+    let child = objc::send(
+        m,
+        objc::class_named("UIViewController").unwrap(),
+        "new",
+        &[],
+    )?;
+    let nav = objc::send(
+        m,
+        objc::class_named("UINavigationController").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let nav = objc::send(m, nav, "initWithRootViewController:", &[child])?;
+    objc::send(m, nav, "setToolbarHidden:", &[0])?;
+    let nav_view = objc::send(m, nav, "view", &[])?;
+    objc::send(m, window, "addSubview:", &[nav_view])?;
+    objc::send(m, nav_view, "setNeedsLayout", &[])?;
+    objc::send(m, nav_view, "layoutIfNeeded", &[])?;
+    let view = objc::send(m, child, "view", &[])?;
+    let insets = |m: &mut dyn Machine, v: u64| -> Result<[f64; 4]> {
+        objc::send(m, v, "safeAreaInsets", &[])?;
+        Ok([m.d(0), m.d(1), m.d(2), m.d(3)])
+    };
+    assert_eq!(insets(m, view)?, [106.0, 0.0, 86.0, 0.0]);
+    objc::send_f(
+        m,
+        child,
+        "setAdditionalSafeAreaInsets:",
+        &[],
+        &[0.0, 8.0, 10.0, 0.0],
+    )?;
+    assert_eq!(insets(m, view)?, [106.0, 8.0, 96.0, 0.0]);
+    let sub = objc::send(m, objc::class_named("UIView").unwrap(), "alloc", &[])?;
+    let sub = objc::send_f(m, sub, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 100.0])?;
+    objc::send(m, view, "addSubview:", &[sub])?;
+    assert_eq!(insets(m, sub)?, [100.0, 8.0, 0.0, 0.0]);
+    objc::send(m, nav_view, "removeFromSuperview", &[])?;
+    objc::release(m, sub)?;
+    objc::release(m, child)?;
+    objc::release(m, nav)?;
+    objc::release(m, window)
 }
 
 const INFO: &[u8] = br#"<?xml version="1.0" encoding="UTF-8"?>

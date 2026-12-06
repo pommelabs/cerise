@@ -23,6 +23,34 @@ const BAR_HEIGHT: f64 = 44.0;
 const TOOLBAR_HEIGHT: f64 = 44.0;
 /// How far the toolbar row sits into the bottom safe area.
 const TOOLBAR_DROP: f64 = 4.0;
+/// How far above the bottom safe area a shown toolbar ends its child's
+/// safe area (measured from the iOS 26 Simulator: a toolbar takes 52pt
+/// above the home indicator's 34).
+const TOOLBAR_SAFE_HEIGHT: f64 = 52.0;
+
+/// Sets what `nav`'s bars take from its top controller's safe area.
+fn set_container_insets(m: &mut dyn Machine, c: Id, insets: [f64; 4]) -> Result<()> {
+    let old = view::CONTAINER_INSET_KEYS.map(|k| props::get_f64(c, k));
+    if old == insets {
+        return Ok(());
+    }
+    for (k, v) in view::CONTAINER_INSET_KEYS.into_iter().zip(insets) {
+        props::set_raw(c, k, v.to_bits());
+    }
+    safe_area_changed(m, c)
+}
+
+/// Tells a controller its view's safe area changed and lays the view out
+/// again.
+fn safe_area_changed(m: &mut dyn Machine, c: Id) -> Result<()> {
+    let v = vc(c, |d| d.view);
+    if v != 0 {
+        view(v, |d| d.needs_layout = true);
+        objc::send(m, c, "viewSafeAreaInsetsDidChange", &[])?;
+        objc::send(m, v, "safeAreaInsetsDidChange", &[])?;
+    }
+    Ok(())
+}
 
 fn nothing(_: &mut dyn Machine) -> Result<()> {
     Ok(())
@@ -267,26 +295,28 @@ fn layout_stack(m: &mut dyn Machine, nav: Id) -> Result<()> {
         return Ok(());
     }
     let (w, h) = view(nav_view, |v| (v.frame.width, v.frame.height));
+    objc::send(m, nav_view, "safeAreaInsets", &[])?;
+    let (top_inset, bottom) = (m.d(0), m.d(2));
+    let mut child_insets = [0.0; 4];
+    if !bar_hidden(nav) {
+        let bar = bar(m, nav)?;
+        objc::send_f(m, bar, "setFrame:", &[], &[0.0, top_inset, w, BAR_HEIGHT])?;
+        child_insets[0] = top_inset + BAR_HEIGHT;
+    }
+    if !toolbar_hidden(nav) {
+        let tb = toolbar(m, nav)?;
+        // On iOS 26 the toolbar's row sits a little into the bottom safe
+        // area (measured from the Simulator).
+        let y = h - bottom - TOOLBAR_HEIGHT + TOOLBAR_DROP.min(bottom);
+        objc::send_f(m, tb, "setFrame:", &[], &[0.0, y, w, TOOLBAR_HEIGHT])?;
+        child_insets[2] = bottom + TOOLBAR_SAFE_HEIGHT;
+    }
     if let Some(&top) = children(nav).last() {
         let v = vc(top, |d| d.view);
         if v != 0 {
             objc::send_f(m, v, "setFrame:", &[], &[0.0, 0.0, w, h])?;
         }
-    }
-    if !bar_hidden(nav) {
-        let bar = bar(m, nav)?;
-        objc::send(m, nav_view, "safeAreaInsets", &[])?;
-        let top_inset = m.d(0);
-        objc::send_f(m, bar, "setFrame:", &[], &[0.0, top_inset, w, BAR_HEIGHT])?;
-    }
-    if !toolbar_hidden(nav) {
-        let tb = toolbar(m, nav)?;
-        objc::send(m, nav_view, "safeAreaInsets", &[])?;
-        let bottom = m.d(2);
-        // On iOS 26 the toolbar's row sits a little into the bottom safe
-        // area (measured from the Simulator).
-        let y = h - bottom - TOOLBAR_HEIGHT + TOOLBAR_DROP.min(bottom);
-        objc::send_f(m, tb, "setFrame:", &[], &[0.0, y, w, TOOLBAR_HEIGHT])?;
+        set_container_insets(m, top, child_insets)?;
     }
     view(nav_view, |v| v.needs_layout = true);
     Ok(())
@@ -488,6 +518,22 @@ pub(crate) fn setup() {
         ],
     );
     props::objects(vc_cls, &["_toolbarItems"]);
+    im(vc_cls, "additionalSafeAreaInsets", |m| {
+        let obj = m.x(0);
+        for (n, k) in view::ADDITIONAL_INSET_KEYS.into_iter().enumerate() {
+            m.set_d(n, props::get_f64(obj, k));
+        }
+        Ok(())
+    });
+    im(vc_cls, "setAdditionalSafeAreaInsets:", |m| {
+        let obj = m.x(0);
+        let insets = [m.d(0), m.d(1), m.d(2), m.d(3)];
+        for (k, v) in view::ADDITIONAL_INSET_KEYS.into_iter().zip(insets) {
+            props::set_raw(obj, k, v.to_bits());
+        }
+        safe_area_changed(m, obj)
+    });
+    im(vc_cls, "viewSafeAreaInsetsDidChange", nothing);
     im(vc_cls, "toolbarItems", |m| {
         let v = props::get(m.x(0), "_toolbarItems");
         ret(m, v)
