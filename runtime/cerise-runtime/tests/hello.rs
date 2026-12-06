@@ -561,7 +561,12 @@ fn navigation_bar_content(m: &mut dyn Machine) -> Result<()> {
     let item = objc::send(m, root, "navigationItem", &[])?;
     let title = objc::send(m, item, "title", &[])?;
     assert_eq!(foundation::string_value(title).as_deref(), Some("Settings"));
-    let done = objc::send(m, objc::class_named("UIBarButtonItem").unwrap(), "alloc", &[])?;
+    let done = objc::send(
+        m,
+        objc::class_named("UIBarButtonItem").unwrap(),
+        "alloc",
+        &[],
+    )?;
     let done = objc::send(
         m,
         done,
