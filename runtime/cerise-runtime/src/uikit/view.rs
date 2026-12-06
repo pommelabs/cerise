@@ -1206,6 +1206,24 @@ fn line_spacing(attributed: Id) -> f64 {
         })
 }
 
+/// A multi-line label's size when it wraps at `width` (0 for no limit),
+/// or `None` for any other view or a label with a preferred wrap width.
+/// Its intrinsic size wraps at its own frame's width, which a container
+/// sizing it from that size would never widen.
+pub(crate) fn wrapping_label_size(obj: Id, width: f64) -> Option<Size> {
+    if !objc::is_kind_of(obj, "UILabel")
+        || label_style(obj).lines == 1
+        || foundation::props::get_f64(obj, "preferredMaxLayoutWidth") > 0.0
+    {
+        return None;
+    }
+    let s = label_size(obj, Size { width, height: 0.0 });
+    Some(Size {
+        width: s.width.ceil(),
+        height: s.height.ceil(),
+    })
+}
+
 fn label_size(obj: Id, limit: Size) -> Size {
     style_size(&label_style(obj), limit)
 }
