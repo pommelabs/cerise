@@ -94,9 +94,18 @@ fn nav_init_with_nib(m: &mut dyn Machine) -> Result<()> {
     ret(m, obj)
 }
 
+/// UINavigationController's own `initWithNibName:bundle:`, called
+/// directly as UIKit's other initializers do: a Swift subclass that only
+/// overrides `init(rootViewController:)` traps if the nib initializer is
+/// sent to it.
+fn base_init(m: &mut dyn Machine, obj: Id) -> Result<Id> {
+    let cls = objc::class_named("UINavigationController").unwrap_or(0);
+    objc::send_super(m, obj, cls, "initWithNibName:bundle:", &[0, 0], &[])
+}
+
 fn nav_init_with_bar_class(m: &mut dyn Machine) -> Result<()> {
     let (obj, bar_cls, toolbar_cls) = (m.x(0), m.x(2), m.x(3));
-    let obj = objc::send(m, obj, "initWithNibName:bundle:", &[0, 0])?;
+    let obj = base_init(m, obj)?;
     if bar_cls != 0 {
         let bar = objc::send(m, bar_cls, "alloc", &[])?;
         let bar = objc::send_f(m, bar, "initWithFrame:", &[], &[0.0; 4])?;
@@ -109,7 +118,7 @@ fn nav_init_with_bar_class(m: &mut dyn Machine) -> Result<()> {
 
 fn nav_init_with_root(m: &mut dyn Machine) -> Result<()> {
     let (obj, root) = (m.x(0), m.x(2));
-    let obj = objc::send(m, obj, "initWithNibName:bundle:", &[0, 0])?;
+    let obj = base_init(m, obj)?;
     set_stack(m, obj, &[root])?;
     ret(m, obj)
 }
