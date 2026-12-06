@@ -106,6 +106,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     let white = objc::send(m, objc::class_named("UIColor").unwrap(), "whiteColor", &[])?;
     objc::send(m, view, "setBackgroundColor:", &[white])?;
     pattern_color(m)?;
+    scroll_inset_offset(m)?;
     objc::send(m, view, "bounds", &[])?;
     let bounds = [m.d(0), m.d(1), m.d(2), m.d(3)];
     let label = objc::send(m, objc::class_named("UILabel").unwrap(), "alloc", &[])?;
@@ -415,6 +416,26 @@ fn pattern_color(m: &mut dyn Machine) -> Result<()> {
     let v = cerise_runtime::uikit::style::color_value(c).unwrap();
     assert_eq!((v.r, v.g, v.b, v.a), (1.0, 0.0, 0.0, 0.5));
     objc::release(m, img)
+}
+
+/// A scroll view resting at the top moves with its adjusted inset when
+/// it lays out; one the app has scrolled stays where it is.
+fn scroll_inset_offset(m: &mut dyn Machine) -> Result<()> {
+    let cls = objc::class_named("UIScrollView").unwrap();
+    let sv = objc::send(m, cls, "alloc", &[])?;
+    let sv = objc::send_f(m, sv, "initWithFrame:", &[], &[0.0, 0.0, 100.0, 100.0])?;
+    let relayout = |m: &mut dyn Machine, top: f64| -> Result<f64> {
+        objc::send_f(m, sv, "setContentInset:", &[], &[top, 0.0, 0.0, 0.0])?;
+        objc::send(m, sv, "setNeedsLayout", &[])?;
+        objc::send(m, sv, "layoutIfNeeded", &[])?;
+        objc::send(m, sv, "contentOffset", &[])?;
+        Ok(m.d(1))
+    };
+    assert_eq!(relayout(m, 10.0)?, -10.0);
+    assert_eq!(relayout(m, 30.0)?, -30.0);
+    objc::send_f(m, sv, "setContentOffset:", &[], &[0.0, 50.0])?;
+    assert_eq!(relayout(m, 40.0)?, 50.0);
+    objc::release(m, sv)
 }
 
 const INFO: &[u8] = br#"<?xml version="1.0" encoding="UTF-8"?>

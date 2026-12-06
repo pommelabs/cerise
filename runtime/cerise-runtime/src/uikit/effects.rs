@@ -10,7 +10,7 @@
 use cerise_abi::{HostFn, Machine, Result};
 
 use super::ret;
-use super::style::new_color;
+use super::style::{self, new_color};
 use crate::foundation::props;
 use crate::graphics::Color;
 use crate::objc::{self, Id};
@@ -59,6 +59,14 @@ fn glass_fill(style: u64, tinted: bool) -> Fill {
     }
 }
 
+/// Tinted glass: the glass keeps its opacity, and its colour runs from
+/// the glass's white to the tint as the tint grows opaque. A clear tint
+/// gives plain glass; an opaque one gives the tint at the glass opacity.
+fn tinted_glass(tint: Color, glass: f64) -> Color {
+    let mix = |c: f64| tint.a * c + (1.0 - tint.a);
+    Color::rgba(mix(tint.r), mix(tint.g), mix(tint.b), glass)
+}
+
 fn fill_of(effect: Id) -> Fill {
     if effect == 0 {
         return Fill::None;
@@ -79,11 +87,18 @@ fn apply(m: &mut dyn Machine, view: Id, effect: Id) -> Result<()> {
         Fill::Grey(w, a) => new_color(Color::rgba(w, w, w, a)),
         Fill::Tint(a) => {
             let tint = props::get(effect, "tintColor");
-            objc::send_f(m, tint, "colorWithAlphaComponent:", &[], &[a])?
+            match style::color_value(tint) {
+                Some(c) => new_color(tinted_glass(c, a)),
+                None => {
+                    let c = objc::send_f(m, tint, "colorWithAlphaComponent:", &[], &[a])?;
+                    objc::send(m, view, "setBackgroundColor:", &[c])?;
+                    return Ok(());
+                }
+            }
         }
     };
     objc::send(m, view, "setBackgroundColor:", &[color])?;
-    if matches!(fill_of(effect), Fill::Grey(..)) {
+    if color != 0 {
         objc::release(m, color)?;
     }
     Ok(())
@@ -247,5 +262,15 @@ mod tests {
         assert!(alpha(8) < alpha(9));
         assert_eq!(glass_fill(1, false), Fill::Grey(1.0, 0.2));
         assert_eq!(glass_fill(0, true), Fill::Tint(0.7));
+    }
+
+    #[test]
+    fn a_clear_tint_leaves_plain_glass() {
+        let clear = tinted_glass(Color::rgba(0.0, 0.0, 0.0, 0.0), 0.7);
+        assert_eq!((clear.r, clear.g, clear.b, clear.a), (1.0, 1.0, 1.0, 0.7));
+        let red = tinted_glass(Color::rgba(1.0, 0.0, 0.0, 1.0), 0.7);
+        assert_eq!((red.r, red.g, red.b, red.a), (1.0, 0.0, 0.0, 0.7));
+        let half = tinted_glass(Color::rgba(0.0, 0.0, 0.0, 0.5), 0.2);
+        assert_eq!((half.r, half.a), (0.5, 0.2));
     }
 }
