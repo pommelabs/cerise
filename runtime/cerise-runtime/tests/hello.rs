@@ -272,6 +272,30 @@ fn table_view(m: &mut dyn Machine) -> Result<()> {
     let label = objc::send(m, c, "textLabel", &[])?;
     let text = objc::send(m, label, "text", &[])?;
     assert_eq!(foundation::string_value(text).as_deref(), Some("Row"));
+    // A cell above another in its section draws a one-point separator
+    // along its bottom edge, inset under its text.
+    let path = objc::send(m, ipc, "indexPathForRow:inSection:", &[0, 1])?;
+    let above = objc::send(m, table, "cellForRowAtIndexPath:", &[path])?;
+    let begin = exports::lookup("_UIGraphicsBeginImageContextWithOptions").unwrap();
+    m.call(begin.address(), &[0], &[370.0, 52.0, 1.0])?;
+    objc::send_f(
+        m,
+        above,
+        "drawViewHierarchyInRect:afterScreenUpdates:",
+        &[1],
+        &[0.0, 0.0, 370.0, 52.0],
+    )?;
+    let img = call(m, "_UIGraphicsGetImageFromCurrentImageContext", &[])?;
+    call(m, "_UIGraphicsEndImageContext", &[])?;
+    let ops = cerise_runtime::uikit::image::image_ops(img, Rect::new(0.0, 0.0, 370.0, 52.0));
+    let lines: Vec<Rect> = ops
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Fill { rect, .. } if rect.height < 2.0 => Some(*rect),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lines, vec![Rect::new(16.0, 51.0, 338.0, 1.0)]);
     let header = objc::send(m, table, "headerViewForSection:", &[1])?;
     let hl = objc::send(m, header, "textLabel", &[])?;
     let ht = objc::send(m, hl, "text", &[])?;

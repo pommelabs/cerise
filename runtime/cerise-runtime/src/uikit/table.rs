@@ -67,6 +67,9 @@ const FOOTER_TITLE_TOP: f64 = 6.5;
 /// A plain table's titled headers.
 const PLAIN_HEADER_HEIGHT: f64 = 28.0;
 const TITLE_FONT_SIZE: f64 = 13.0;
+/// A cell separator's thickness: one point, three pixels at 3x, as
+/// measured in Firefox's Settings on the iOS 27.2 Simulator.
+const SEPARATOR_WEIGHT: f64 = 1.0;
 
 const FLEXIBLE_SIZE: u64 = 2 | 16;
 
@@ -1617,7 +1620,7 @@ pub(crate) fn cell_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
         };
         let c = super::style::color_value(props::get(obj, "_separatorColor"))
             .unwrap_or(Color::rgba(0.235, 0.235, 0.263, 0.29));
-        let h = 1.0 / 3.0;
+        let h = SEPARATOR_WEIGHT;
         let line = Rect::new(
             rect.x + left,
             rect.max_y() - h,
