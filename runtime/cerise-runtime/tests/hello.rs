@@ -145,6 +145,8 @@ fn page_view_controller(m: &mut dyn Machine) -> Result<()> {
     let vc_cls = objc::class_named("UIViewController").unwrap();
     let a = objc::send(m, vc_cls, "new", &[])?;
     let b = objc::send(m, vc_cls, "new", &[])?;
+    objc::send(m, b, "loadViewIfNeeded", &[])?;
+    assert_eq!(objc::send(m, b, "isViewLoaded", &[])? & 0xff, 1);
     for (page, other) in [(a, b), (b, a)] {
         let list = foundation::collections::array(&[page]);
         objc::send(

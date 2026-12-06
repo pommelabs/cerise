@@ -2139,6 +2139,10 @@ pub(crate) fn setup() {
         ("view", vc_view),
         ("setView:", vc_set_view),
         ("viewIfLoaded", vc_view_if_loaded),
+        ("loadViewIfNeeded", |m| {
+            let obj = m.x(0);
+            load_view(m, obj).map(drop)
+        }),
         ("isViewLoaded", vc_is_view_loaded),
         ("loadView", vc_load_view),
         ("title", vc_title),
