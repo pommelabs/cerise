@@ -1155,26 +1155,31 @@ fn label_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<
 }
 
 /// What a `UITextField` shows: its text, or its placeholder in a light
-/// grey while it has none, on one line centred vertically. Its text and
-/// editing rects (React Native's padding) aren't applied yet.
+/// grey while it has none, on one line centred vertically. An attributed
+/// text or placeholder draws in its runs' colours. Its text and editing
+/// rects (React Native's padding) aren't applied yet.
 fn text_field_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
     let string_of = |name: &str| {
         let v = foundation::props::get(obj, name);
         foundation::string_value(v).filter(|t| !t.is_empty())
     };
+    // The attributed form's text, and the string itself for its runs.
     let attributed = |name: &str| {
         let v = foundation::props::get(obj, name);
         foundation::attributed::data(v)
             .map(|d| String::from_utf16_lossy(&d.text))
             .filter(|t| !t.is_empty())
+            .map(|t| (t, v))
     };
-    let (text, placeholder) = match string_of("text").or_else(|| attributed("attributedText")) {
-        Some(t) => (t, false),
-        None => match string_of("placeholder").or_else(|| attributed("attributedPlaceholder")) {
-            Some(t) => (t, true),
-            None => return,
-        },
-    };
+    let plain = |name: &str| string_of(name).map(|t| (t, 0));
+    let ((text, runs_of), placeholder) =
+        match attributed("attributedText").or_else(|| plain("text")) {
+            Some(t) => (t, false),
+            None => match attributed("attributedPlaceholder").or_else(|| plain("placeholder")) {
+                Some(t) => (t, true),
+                None => return,
+            },
+        };
     let (face, size) = style::font_value(foundation::props::get(obj, "font"))
         .unwrap_or((text::Face::REGULAR, style::DEFAULT_FONT_SIZE));
     let color = if placeholder {
@@ -1192,7 +1197,7 @@ fn text_field_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
         color,
         alignment,
         lines: 1,
-        runs: Vec::new(),
+        runs: text_runs(runs_of),
         line_spacing: 0.0,
     };
     text_ops(&s, text_rect(obj, rect), alpha, clip, ops);
