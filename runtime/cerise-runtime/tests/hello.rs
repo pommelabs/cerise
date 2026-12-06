@@ -109,6 +109,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     empty_attributed_string(m)?;
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
+    sheet_geometry(m)?;
     cell_labels_return(m)?;
     pattern_color(m)?;
     scroll_inset_offset(m)?;
@@ -569,6 +570,41 @@ fn cell_labels_return(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, cell, "layoutIfNeeded", &[])?;
     assert_eq!(objc::send(m, label, "superview", &[])?, content);
     objc::release(m, cell)
+}
+
+/// A sheet starts at the top of the safe area, with iOS 26's round
+/// corners.
+fn sheet_geometry(m: &mut dyn Machine) -> Result<()> {
+    let window = objc::send(m, objc::class_named("UIWindow").unwrap(), "alloc", &[])?;
+    let window = objc::send_f(m, window, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 874.0])?;
+    let vc_cls = objc::class_named("UIViewController").unwrap();
+    let root = objc::send(m, vc_cls, "new", &[])?;
+    let root_view = objc::send(m, root, "view", &[])?;
+    objc::send(m, window, "addSubview:", &[root_view])?;
+    let sheet = objc::send(m, vc_cls, "new", &[])?;
+    objc::send(
+        m,
+        root,
+        "presentViewController:animated:completion:",
+        &[sheet, 0, 0],
+    )?;
+    let view = objc::send(m, sheet, "view", &[])?;
+    objc::send(m, view, "frame", &[])?;
+    assert_eq!((m.d(1), m.d(3)), (62.0, 874.0 - 62.0));
+    let layer = objc::send(m, view, "layer", &[])?;
+    objc::send(m, layer, "cornerRadius", &[])?;
+    assert_eq!(m.d(0), 38.0);
+    objc::send(
+        m,
+        root,
+        "dismissViewControllerAnimated:completion:",
+        &[0, 0],
+    )?;
+    objc::send(m, root_view, "removeFromSuperview", &[])?;
+    for o in [sheet, root, window] {
+        objc::release(m, o)?;
+    }
+    Ok(())
 }
 
 /// A navigation controller's bars and a controller's additional insets
