@@ -113,6 +113,7 @@ pub(crate) fn setup() {
     layout::setup();
     containers::setup();
     containers::setup_animations();
+    containers::setup_page_view_controller();
     presentation::setup();
     effects::setup();
     accessibility::setup();
