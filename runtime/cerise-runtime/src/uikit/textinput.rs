@@ -721,18 +721,19 @@ const EDITING_DID_END_ON_EXIT: u64 = 1 << 19;
 pub(crate) fn type_text(m: &mut dyn Machine, text: &str) -> Result<()> {
     let mut parts = text.split('\n').peekable();
     while let Some(part) = parts.next() {
-        let field = EDITING.with(|e| *e.lock().unwrap());
-        if field == 0 {
-            crate::env::log("UIKit: typed text with no text field being edited");
-            return Ok(());
-        }
-        if !part.is_empty() {
-            let s = crate::foundation::string(part);
+        let newline = parts.peek().is_some();
+        let keys = [
+            (!part.is_empty()).then(|| crate::foundation::string(part)),
+            newline.then(|| crate::foundation::static_string("\n")),
+        ];
+        // Return usually ends editing, so the field is looked up per key.
+        for s in keys.into_iter().flatten() {
+            let field = EDITING.with(|e| *e.lock().unwrap());
+            if field == 0 {
+                crate::env::log("UIKit: typed text with no text field being edited");
+                return Ok(());
+            }
             objc::send(m, field, "insertText:", &[s])?;
-        }
-        if parts.peek().is_some() {
-            let newline = crate::foundation::static_string("\n");
-            objc::send(m, field, "insertText:", &[newline])?;
         }
     }
     Ok(())
