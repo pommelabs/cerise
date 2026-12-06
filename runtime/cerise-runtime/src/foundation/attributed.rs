@@ -237,8 +237,20 @@ fn copy_as(m: &mut dyn Machine, mutable: bool) -> Result<()> {
 
 // ---- Reading ------------------------------------------------------------------------
 
+/// Whether `i` is index 0 of an empty string, where iOS answers with no
+/// attributes over an empty range instead of raising: Firefox for iOS
+/// reads the attributes at 0 of its settings' empty status strings.
+fn empty_at_start(obj: Id, i: usize) -> bool {
+    i == 0 && edit(obj, |d| d.text.is_empty())
+}
+
 fn attributes_at(m: &mut dyn Machine) -> Result<()> {
     let (obj, i, out) = (m.x(0), m.x(2) as usize, m.x(3));
+    if empty_at_start(obj, i) {
+        write_range(out, 0, 0);
+        let none = collections::dictionary(m, &[])?;
+        return ret(m, none);
+    }
     match edit(obj, |d| d.at(i)) {
         Some((a, s, e)) => {
             write_range(out, s, e);
@@ -253,6 +265,10 @@ fn attributes_at(m: &mut dyn Machine) -> Result<()> {
 
 fn attribute_at(m: &mut dyn Machine) -> Result<()> {
     let (obj, key, i, out) = (m.x(0), m.x(2), m.x(3) as usize, m.x(4));
+    if empty_at_start(obj, i) {
+        write_range(out, 0, 0);
+        return ret(m, 0);
+    }
     let Some((_, _, _)) = edit(obj, |d| d.at(i)) else {
         check_range(m, obj, i as u64, 1)?;
         return ret(m, 0);
