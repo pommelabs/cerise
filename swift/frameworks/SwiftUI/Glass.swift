@@ -58,10 +58,81 @@ extension View {
 @available(iOS 26.0, *)
 public struct GlassEffectContainer<Content: View>: View {
   let content: Content
+  let spacing: CGFloat?
   nonisolated public init(spacing: CGFloat? = nil, @ViewBuilder content: () -> Content) {
     self.content = content()
+    self.spacing = spacing
   }
   public var body: some View { content }
+}
+
+@available(iOS 26.0, *)
+extension GlassEffectContainer: _PrimitiveView {
+  func _nodes(_ ctx: _BuildContext) -> [_Node] {
+    [_GlassContainerNode(child: _single(_buildNodes(content, ctx.child("content"))), spacing: spacing ?? 0)]
+  }
+}
+
+/// A `GlassEffectContainer`: glass shapes in it that are within `spacing`
+/// of each other blend into one. cerise joins each such pair with a
+/// band of glass behind them, which reads as the neck between the
+/// shapes that iOS draws.
+@available(iOS 13.0, *)
+final class _GlassContainerNode: _Node {
+  let child: _Node
+  let spacing: CGFloat
+
+  init(child: _Node, spacing: CGFloat) {
+    self.child = child
+    self.spacing = spacing
+  }
+
+  override var children: [_Node] { [child] }
+  override func size(_ p: _Proposal) -> CGSize { child.size(p) }
+  override func place(_ rect: CGRect) {
+    frame = rect
+    child.place(rect)
+  }
+
+  /// The share of the smaller shape's thickness that the neck between
+  /// two blended shapes keeps.
+  static let neck: CGFloat = 0.6
+
+  override func render(into host: _RenderTarget) {
+    var shapes: [_GlassNode] = []
+    func collect(_ node: _Node) {
+      if let glass = node as? _GlassNode { shapes.append(glass); return }
+      node.children.forEach(collect)
+    }
+    collect(child)
+    for (i, a) in shapes.enumerated() {
+      for b in shapes[(i + 1)...] {
+        guard let band = bridge(a.frame, b.frame) else { continue }
+        host.view.addSubview(_glassView(band, clear: a.clear, tint: a.tint, cornerRadius: min(band.width, band.height) / 2,
+                                        edged: false))
+      }
+    }
+    child.render(into: host)
+  }
+
+  /// The band joining two shapes side by side or one above the other,
+  /// if they are within `spacing` of each other.
+  private func bridge(_ a: CGRect, _ b: CGRect) -> CGRect? {
+    let (l, r) = a.midX <= b.midX ? (a, b) : (b, a)
+    let (t, u) = a.midY <= b.midY ? (a, b) : (b, a)
+    let gapX = r.minX - l.maxX, gapY = u.minY - t.maxY
+    if gapX >= gapY, gapX <= spacing, l.maxY > r.minY, r.maxY > l.minY {
+      let h = min(l.height, r.height) * Self.neck
+      let mid = (max(l.minY, r.minY) + min(l.maxY, r.maxY)) / 2
+      return CGRect(x: l.midX, y: mid - h / 2, width: r.midX - l.midX, height: h)
+    }
+    if gapY > gapX, gapY <= spacing, t.maxX > u.minX, u.maxX > t.minX {
+      let w = min(t.width, u.width) * Self.neck
+      let mid = (max(t.minX, u.minX) + min(t.maxX, u.maxX)) / 2
+      return CGRect(x: mid - w / 2, y: t.midY, width: w, height: u.midY - t.midY)
+    }
+    return nil
+  }
 }
 
 /// The shape of a bordered button.
@@ -86,7 +157,7 @@ public struct ButtonBorderShape: Equatable, Sendable {
 extension View {
   /// The shape of bordered buttons in this view.
   nonisolated public func buttonBorderShape(_ shape: ButtonBorderShape) -> some View {
-    self
+    modifier(_CeriseEnvironmentModifier { $0.buttonBorderShape = shape.kind })
   }
 }
 
@@ -154,7 +225,8 @@ final class _GlassNode: _Node {
 /// effect, with a hairline edge and a soft shadow, as iOS 26 draws it.
 @available(iOS 13.0, *)
 @MainActor
-func _glassView(_ frame: CGRect, clear: Bool = false, tint: UIColor? = nil, cornerRadius: CGFloat) -> UIView {
+func _glassView(_ frame: CGRect, clear: Bool = false, tint: UIColor? = nil, cornerRadius: CGFloat,
+                edged: Bool = true) -> UIView {
   let view: UIView
   if #available(iOS 26.0, *) {
     let effect = UIGlassEffect(style: clear ? .clear : .regular)
@@ -166,12 +238,14 @@ func _glassView(_ frame: CGRect, clear: Bool = false, tint: UIColor? = nil, corn
   }
   view.frame = frame
   view.layer.cornerRadius = cornerRadius
-  view.layer.borderWidth = 1 / 3
-  view.layer.borderColor = UIColor(white: 0, alpha: 0.12).cgColor
-  view.layer.shadowColor = UIColor(white: 0, alpha: 1).cgColor
-  view.layer.shadowOpacity = 0.08
-  view.layer.shadowRadius = 8
-  view.layer.shadowOffset = .zero
+  if edged {
+    view.layer.borderWidth = 1 / 3
+    view.layer.borderColor = UIColor(white: 0, alpha: 0.12).cgColor
+    view.layer.shadowColor = UIColor(white: 0, alpha: 1).cgColor
+    view.layer.shadowOpacity = 0.08
+    view.layer.shadowRadius = 8
+    view.layer.shadowOffset = .zero
+  }
   view.isUserInteractionEnabled = false
   return view
 }

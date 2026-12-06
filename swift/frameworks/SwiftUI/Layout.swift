@@ -862,38 +862,75 @@ final class _ButtonNode: _Node {
   let action: () -> Void
   /// The fill of a `.borderedProminent` button; nil for a plain one.
   let prominent: UIColor?
+  /// How a `.glass` or `.glassProminent` button is drawn.
+  struct Glass {
+    /// The prominent style's tint; nil for `.glass`.
+    var tint: UIColor?
+    /// `controlSize(.large)` or larger.
+    var large: Bool
+    var shape: ButtonBorderShape.Kind
+  }
+  let glass: Glass?
 
-  init(label: _Node, action: @escaping () -> Void, prominent: UIColor?) {
+  init(label: _Node, action: @escaping () -> Void, prominent: UIColor?, glass: Glass? = nil) {
     self.label = label
     self.action = action
     self.prominent = prominent
+    self.glass = glass
   }
 
   override var children: [_Node] { [label] }
 
+  /// A large glass button's height and a large circular one's side,
+  /// measured from the iOS 26 Simulator.
+  static let largeGlassHeight: CGFloat = 50.33
+  static let largeGlassCircle: CGFloat = 46.67
+
   /// A bordered button's label sits in a capsule, 7 points from its top
-  /// and bottom and 14 from its sides, as Apple's does on iPhone.
+  /// and bottom and 14 from its sides, as Apple's does on iPhone. A large
+  /// glass button's is 20 points from its sides.
   private var insets: UIEdgeInsets {
-    prominent == nil ? .zero : UIEdgeInsets(top: 7, left: 14, bottom: 7, right: 14)
+    if let glass {
+      return glass.large ? UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 20)
+        : UIEdgeInsets(top: 7, left: 14, bottom: 7, right: 14)
+    }
+    return prominent == nil ? .zero : UIEdgeInsets(top: 7, left: 14, bottom: 7, right: 14)
   }
 
   override func size(_ p: _Proposal) -> CGSize {
     let i = insets
     let s = label.size(p.inset(by: i))
-    return CGSize(width: s.width + i.left + i.right, height: s.height + i.top + i.bottom)
+    guard let glass else {
+      return CGSize(width: s.width + i.left + i.right, height: s.height + i.top + i.bottom)
+    }
+    var size = CGSize(width: s.width + i.left + i.right, height: s.height + i.top + i.bottom)
+    if glass.large { size.height = max(s.height, Self.largeGlassHeight) }
+    if glass.shape == .circle {
+      let side = glass.large ? Self.largeGlassCircle : max(s.width, s.height) + i.top + i.bottom
+      size = CGSize(width: side, height: side)
+    }
+    return size
   }
 
   override func place(_ rect: CGRect) {
     frame = rect
     // A button given more room than its label, such as a bar button's
     // whole glass circle, keeps its label's size, centred.
-    let inner = _inset(rect, insets)
+    // A circular glass button's label is centred in the whole circle.
+    let inner = glass?.shape == .circle ? rect : _inset(rect, insets)
     let s = label.size(_Proposal(width: inner.width, height: inner.height))
     label.place(_align(CGSize(width: min(s.width, inner.width), height: min(s.height, inner.height)),
                        in: inner, .center))
   }
 
   override func render(into host: _RenderTarget) {
+    if let glass {
+      let radius: CGFloat = switch glass.shape {
+      case .roundedRectangle(let r): r ?? 12
+      default: frame.height / 2
+      }
+      host.view.addSubview(_glassView(frame, tint: glass.tint, cornerRadius: radius))
+    }
     let control = _ButtonControl(frame: frame)
     control.action = action
     if let prominent {
@@ -1079,17 +1116,11 @@ final class _GlassCircleNode: _Node {
   }
 }
 
-/// A bar's glass: white with a hairline edge, as iOS 26 draws bar buttons.
+/// A bar button's glass capsule, as iOS 26 draws bar buttons.
 @available(iOS 13.0, *)
 @MainActor
 func _glassCapsule(_ frame: CGRect) -> UIView {
-  let capsule = UIView(frame: frame)
-  capsule.backgroundColor = UIColor(red: 250 / 255, green: 249 / 255, blue: 253 / 255, alpha: 1)
-  capsule.layer.cornerRadius = frame.height / 2
-  capsule.layer.borderWidth = 1 / 3
-  capsule.layer.borderColor = UIColor(red: 167 / 255, green: 166 / 255, blue: 172 / 255, alpha: 1).cgColor
-  capsule.isUserInteractionEnabled = false
-  return capsule
+  _glassView(frame, cornerRadius: frame.height / 2)
 }
 
 /// A toolbar group's items side by side in one 44-point glass capsule,
