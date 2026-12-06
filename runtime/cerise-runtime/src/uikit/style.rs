@@ -189,6 +189,23 @@ fn color_init_rgba(m: &mut dyn Machine) -> Result<()> {
     ret(m, obj)
 }
 
+/// `initWithPatternImage:`: a colour that tiles `image`. Where a single
+/// colour is needed it is the image's average.
+fn color_init_pattern(m: &mut dyn Machine) -> Result<()> {
+    let (obj, img) = (m.x(0), m.x(2));
+    foundation::props::set_object(m, obj, "_patternImage", img)?;
+    let c = super::image::average_color(img).unwrap_or(Color::rgba(0.0, 0.0, 0.0, 0.0));
+    objc::payload(obj, |d: &mut ColorData| d.0 = c);
+    ret(m, obj)
+}
+
+/// The image a pattern colour tiles, if `obj` is one.
+pub(crate) fn pattern_image(obj: Id) -> Option<Id> {
+    color_value(obj)?;
+    let img = foundation::props::get(obj, "_patternImage");
+    (img != 0).then_some(img)
+}
+
 fn named(c: Color) -> impl Fn(&mut dyn Machine) -> Result<()> {
     move |m| ret(m, objc::autorelease(new_color(c)))
 }
@@ -287,6 +304,14 @@ pub(crate) fn setup() {
         color_named,
     );
     objc::add_method(color, "initWithRed:green:blue:alpha:", color_init_rgba);
+    foundation::props::objects(color, &["_patternImage"]);
+    objc::add_method(color, "initWithPatternImage:", color_init_pattern);
+    objc::add_class_method(color, "colorWithPatternImage:", |m| {
+        let (cls, img) = (m.x(0), m.x(2));
+        let obj = objc::send(m, cls, "alloc", &[])?;
+        let obj = objc::send(m, obj, "initWithPatternImage:", &[img])?;
+        ret(m, objc::autorelease(obj))
+    });
     objc::add_method(color, "copyWithZone:", immutable_copy);
     for (sel, c) in [
         ("blackColor", Color::rgba(0.0, 0.0, 0.0, 1.0)),

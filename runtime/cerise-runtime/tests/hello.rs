@@ -106,6 +106,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     let white = objc::send(m, objc::class_named("UIColor").unwrap(), "whiteColor", &[])?;
     objc::send(m, view, "setBackgroundColor:", &[white])?;
     snapshot(m)?;
+    pattern_color(m)?;
     objc::send(m, view, "bounds", &[])?;
     let bounds = [m.d(0), m.d(1), m.d(2), m.d(3)];
     let label = objc::send(m, objc::class_named("UILabel").unwrap(), "alloc", &[])?;
@@ -378,7 +379,43 @@ fn text_field_sizes(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, field, "setBorderStyle:", &[3])?;
     let (rounded, rounded_height) = width(m)?;
     assert_eq!((rounded, rounded_height), (with_text + 14.0, line + 13.0));
-    objc::release(m, field)
+    objc::release(m, field)?;
+    custom_action(m)
+}
+
+/// An accessibility custom action keeps its name, target and selector.
+fn custom_action(m: &mut dyn Machine) -> Result<()> {
+    let cls = objc::class_named("UIAccessibilityCustomAction").unwrap();
+    let action = objc::send(m, cls, "alloc", &[])?;
+    let name = foundation::string("Close Tab");
+    let sel = objc::sel("closeTab:");
+    let action = objc::send(
+        m,
+        action,
+        "initWithName:target:selector:",
+        &[name, cls, sel],
+    )?;
+    let got = objc::send(m, action, "name", &[])?;
+    assert_eq!(foundation::string_value(got).as_deref(), Some("Close Tab"));
+    assert_eq!(objc::send(m, action, "target", &[])?, cls);
+    assert_eq!(objc::send(m, action, "selector", &[])?, sel);
+    objc::release(m, action)
+}
+
+/// A pattern colour keeps its image and, as a single colour, is the
+/// image's average.
+fn pattern_color(m: &mut dyn Machine) -> Result<()> {
+    let bitmap = cerise_runtime::graphics::Bitmap {
+        width: 2,
+        height: 1,
+        rgba: vec![255, 0, 0, 255, 0, 0, 0, 0],
+    };
+    let img = cerise_runtime::uikit::image::new_bitmap_image(Rc::new(bitmap), 1.0, None);
+    let cls = objc::class_named("UIColor").unwrap();
+    let c = objc::send(m, cls, "colorWithPatternImage:", &[img])?;
+    let v = cerise_runtime::uikit::style::color_value(c).unwrap();
+    assert_eq!((v.r, v.g, v.b, v.a), (1.0, 0.0, 0.0, 0.5));
+    objc::release(m, img)
 }
 
 /// A view hierarchy drawn into an image context shows the view and its

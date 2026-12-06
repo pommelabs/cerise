@@ -197,6 +197,41 @@ pub fn new_bitmap_image(bitmap: Arc<Bitmap>, scale: f64, name: Option<String>) -
 }
 
 /// The ops that draw `img` filling `rect`.
+/// An image's average colour, its pixels weighted by their alpha: what a
+/// pattern colour made from it looks like from a distance. A vector
+/// image gives its first filled colour.
+pub(crate) fn average_color(img: Id) -> Option<crate::graphics::Color> {
+    let s = image_size(img);
+    let rect = Rect::new(0.0, 0.0, s.width.max(1.0), s.height.max(1.0));
+    for op in image_ops(img, rect) {
+        match op {
+            DrawOp::Image { bitmap, .. } => {
+                let (mut r, mut g, mut b, mut a) = (0.0, 0.0, 0.0, 0.0);
+                for px in bitmap.rgba.as_chunks::<4>().0 {
+                    let w = px[3] as f64 / 255.0;
+                    r += px[0] as f64 / 255.0 * w;
+                    g += px[1] as f64 / 255.0 * w;
+                    b += px[2] as f64 / 255.0 * w;
+                    a += w;
+                }
+                let n = (bitmap.width * bitmap.height).max(1) as f64;
+                if a <= 0.0 {
+                    return Some(crate::graphics::Color::rgba(0.0, 0.0, 0.0, 0.0));
+                }
+                return Some(crate::graphics::Color::rgba(r / a, g / a, b / a, a / n));
+            }
+            DrawOp::Path {
+                color,
+                stroke: None,
+                ..
+            }
+            | DrawOp::Fill { color, .. } => return Some(color),
+            _ => {}
+        }
+    }
+    None
+}
+
 pub fn image_ops(img: Id, rect: Rect) -> Vec<DrawOp> {
     let parts = objc::try_payload(img, |d: &mut ImageData| {
         (d.bitmap.clone(), d.vector.clone())
