@@ -550,6 +550,43 @@ pub(crate) fn setup() {
         safe_area_changed(m, obj)
     });
     im(vc_cls, "viewSafeAreaInsetsDidChange", nothing);
+    // `preferredContentSize`: the size a popover or a container should
+    // give the controller's view. Setting it tells the parent, as
+    // UIKit's `UIContentContainer` does.
+    im(vc_cls, "preferredContentSize", |m| {
+        let obj = m.x(0);
+        m.set_d(0, props::get_f64(obj, "_preferredContentW"));
+        m.set_d(1, props::get_f64(obj, "_preferredContentH"));
+        Ok(())
+    });
+    im(vc_cls, "setPreferredContentSize:", |m| {
+        let (obj, w, h) = (m.x(0), m.d(0), m.d(1));
+        let old = (
+            props::get_f64(obj, "_preferredContentW"),
+            props::get_f64(obj, "_preferredContentH"),
+        );
+        props::set_raw(obj, "_preferredContentW", w.to_bits());
+        props::set_raw(obj, "_preferredContentH", h.to_bits());
+        if old == (w, h) {
+            return Ok(());
+        }
+        let parent = objc::send(m, obj, "parentViewController", &[])?;
+        if parent != 0 {
+            objc::send_if_responds(
+                m,
+                parent,
+                "preferredContentSizeDidChangeForChildContentContainer:",
+                &[obj],
+            )?;
+        }
+        Ok(())
+    });
+    for sel in [
+        "preferredContentSizeDidChangeForChildContentContainer:",
+        "systemLayoutFittingSizeDidChangeForChildContentContainer:",
+    ] {
+        im(vc_cls, sel, nothing);
+    }
     im(vc_cls, "toolbarItems", |m| {
         let v = props::get(m.x(0), "_toolbarItems");
         ret(m, v)

@@ -371,7 +371,7 @@ crate::process_local! {
 /// The outline of a stroke `width` wide: one closed rectangle around each
 /// straight piece of the flattened path. Joins and caps are left out, so
 /// the area is slightly smaller than the real stroke's at corners and ends.
-fn stroked(d: &PathData, width: f64) -> PathData {
+pub(crate) fn stroked(d: &PathData, width: f64) -> PathData {
     let mut out = PathData::default();
     let h = width / 2.0;
     for line in d.flatten() {

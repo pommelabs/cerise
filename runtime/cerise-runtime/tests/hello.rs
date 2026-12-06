@@ -147,6 +147,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     coder_and_request_defaults(m)?;
     user_activity(m)?;
     tint_dimming(m)?;
+    preferred_content_size(m)?;
     image_from_cgimage(m)?;
     regular_expressions(m)?;
     segmented_control(m)?;
@@ -584,6 +585,41 @@ fn tint_dimming(m: &mut dyn Machine) -> Result<()> {
     objc::release(m, outer)
 }
 
+/// A view controller keeps its preferred content size and tells its
+/// parent when it changes (Firefox's contextual hints set it).
+fn preferred_content_size(m: &mut dyn Machine) -> Result<()> {
+    static TOLD: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let parent_cls = objc::define_class(
+        "ContentSizeParent",
+        objc::class_named("UIViewController"),
+        false,
+    );
+    objc::add_method(
+        parent_cls,
+        "preferredContentSizeDidChangeForChildContentContainer:",
+        |_| {
+            TOLD.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Ok(())
+        },
+    );
+    let parent = objc::send(m, parent_cls, "new", &[])?;
+    let child = objc::send(
+        m,
+        objc::class_named("UIViewController").unwrap(),
+        "new",
+        &[],
+    )?;
+    objc::send(m, parent, "addChildViewController:", &[child])?;
+    objc::send_f(m, child, "setPreferredContentSize:", &[], &[300.0, 120.0])?;
+    objc::send(m, child, "preferredContentSize", &[])?;
+    assert_eq!((m.d(0), m.d(1)), (300.0, 120.0));
+    // The same size again changes nothing.
+    objc::send_f(m, child, "setPreferredContentSize:", &[], &[300.0, 120.0])?;
+    assert_eq!(TOLD.load(std::sync::atomic::Ordering::SeqCst), 1);
+    objc::release(m, child)?;
+    objc::release(m, parent)
+}
+
 /// An activity keeps its type and merges user info; a responder holds one.
 fn user_activity(m: &mut dyn Machine) -> Result<()> {
     let cls = objc::class_named("NSUserActivity").unwrap();
@@ -870,6 +906,103 @@ fn pattern_color(m: &mut dyn Machine) -> Result<()> {
     let c = objc::send(m, cls, "colorWithPatternImage:", &[img])?;
     let v = cerise_runtime::uikit::style::color_value(c).unwrap();
     assert_eq!((v.r, v.g, v.b, v.a), (1.0, 0.0, 0.0, 0.5));
+
+    // As a layer's border, it shows the image through the border's band
+    // (Firefox draws its selected tab's gradient border this way).
+    let view = objc::send(m, objc::class_named("UIView").unwrap(), "alloc", &[])?;
+    let view = objc::send_f(m, view, "initWithFrame:", &[], &[0.0, 0.0, 10.0, 10.0])?;
+    let layer = objc::send(m, view, "layer", &[])?;
+    let cg = objc::send(m, c, "CGColor", &[])?;
+    objc::send(m, layer, "setBorderColor:", &[cg])?;
+    objc::send_f(m, layer, "setBorderWidth:", &[], &[2.0])?;
+    let begin = exports::lookup("_UIGraphicsBeginImageContextWithOptions").unwrap();
+    m.call(begin.address(), &[0], &[10.0, 10.0, 1.0])?;
+    objc::send_f(
+        m,
+        view,
+        "drawViewHierarchyInRect:afterScreenUpdates:",
+        &[1],
+        &[0.0, 0.0, 10.0, 10.0],
+    )?;
+    let snap = call(m, "_UIGraphicsGetImageFromCurrentImageContext", &[])?;
+    call(m, "_UIGraphicsEndImageContext", &[])?;
+    let ops = cerise_runtime::uikit::image::image_ops(snap, Rect::new(0.0, 0.0, 10.0, 10.0));
+    let clip = ops
+        .iter()
+        .position(|op| matches!(op, DrawOp::PushClip { even_odd: true, .. }))
+        .expect("the border's band clips");
+    // Core Animation draws a pattern CGColor with Core Graphics' y axis,
+    // so each tile is drawn upside down.
+    assert!(
+        matches!(
+            ops[clip + 1],
+            DrawOp::PushTransform {
+                matrix: [1.0, 0.0, 0.0, -1.0, _, _]
+            }
+        ) && matches!(ops[clip + 2], DrawOp::Image { .. }),
+        "the pattern is drawn inside it, flipped: {ops:?}"
+    );
+    assert!(
+        !ops.iter().any(|op| matches!(
+            op,
+            DrawOp::Path {
+                stroke: Some(_),
+                ..
+            }
+        )),
+        "no flat border: {ops:?}"
+    );
+
+    // A shape layer's stroke in it shows the image along the path, even
+    // where the stroke reaches outside the layer.
+    objc::send_f(m, layer, "setBorderWidth:", &[], &[0.0])?;
+    let shape = objc::send(m, objc::class_named("CAShapeLayer").unwrap(), "new", &[])?;
+    objc::send_f(m, shape, "setFrame:", &[], &[0.0, 0.0, 10.0, 10.0])?;
+    let path = call(m, "_CGPathCreateWithRect", &[0])?;
+    objc::send(m, shape, "setPath:", &[path])?;
+    objc::send(m, shape, "setFillColor:", &[0])?;
+    objc::send(m, shape, "setStrokeColor:", &[cg])?;
+    objc::send_f(m, shape, "setLineWidth:", &[], &[2.0])?;
+    objc::send(m, layer, "addSublayer:", &[shape])?;
+    m.call(begin.address(), &[0], &[10.0, 10.0, 1.0])?;
+    objc::send_f(
+        m,
+        view,
+        "drawViewHierarchyInRect:afterScreenUpdates:",
+        &[1],
+        &[0.0, 0.0, 10.0, 10.0],
+    )?;
+    let snap = call(m, "_UIGraphicsGetImageFromCurrentImageContext", &[])?;
+    call(m, "_UIGraphicsEndImageContext", &[])?;
+    let ops = cerise_runtime::uikit::image::image_ops(snap, Rect::new(0.0, 0.0, 10.0, 10.0));
+    let clip = ops
+        .iter()
+        .position(|op| {
+            matches!(
+                op,
+                DrawOp::PushClip {
+                    even_odd: false,
+                    ..
+                }
+            )
+        })
+        .expect("the stroke's area clips: {ops:?}");
+    // The stroke reaches a point past each edge, so tiles start one row
+    // up, in step with the layer's origin (the snapshot keeps those that
+    // reach into its 10x10 points).
+    let tiles: Vec<Rect> = ops[clip + 1..]
+        .iter()
+        .take_while(|op| !matches!(op, DrawOp::PopClip))
+        .filter_map(|op| match op {
+            DrawOp::Image { rect, .. } => Some(*rect),
+            _ => None,
+        })
+        .collect();
+    assert!(tiles.iter().any(|r| r.x == 0.0 && r.y == -1.0), "{tiles:?}");
+    assert!(tiles.iter().any(|r| r.x == 0.0 && r.y == 0.0), "{tiles:?}");
+    call(m, "_CGPathRelease", &[path])?;
+    objc::release(m, shape)?;
+    objc::release(m, view)?;
     objc::release(m, img)
 }
 

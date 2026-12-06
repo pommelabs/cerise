@@ -273,6 +273,37 @@ fn draw_box(
     } else {
         cg(border).unwrap_or_default()
     };
+    // A pattern colour's border shows its image, tiled from the layer's
+    // top left, through the band the border covers.
+    let pattern = if border == 0 {
+        0
+    } else {
+        props::get(border, "_patternImage")
+    };
+    if width > 0.0 && pattern != 0 {
+        let inner = Rect::new(
+            rect.x + width,
+            rect.y + width,
+            (rect.width - 2.0 * width).max(0.0),
+            (rect.height - 2.0 * width).max(0.0),
+        );
+        let mut band = rounded_rect(rect, radii);
+        band.extend(rounded_rect(inner, radii.map(|r| (r - width).max(0.0))));
+        let mut tiles = Vec::new();
+        let origin = Point {
+            x: rect.x,
+            y: rect.y + rect.height,
+        };
+        if tile_pattern_from(pattern, origin, rect, alpha, clip, true, &mut tiles) {
+            ops.push(DrawOp::PushClip {
+                path: band,
+                even_odd: true,
+            });
+            ops.extend(tiles);
+            ops.push(DrawOp::PopClip);
+            return;
+        }
+    }
     if width > 0.0 && color.a > 0.0 {
         // Core Animation draws the border inside the bounds.
         let inset = Rect::new(
@@ -413,32 +444,66 @@ fn tile_pattern(
     clip: Option<Rect>,
     ops: &mut Vec<DrawOp>,
 ) -> bool {
+    let origin = Point {
+        x: rect.x,
+        y: rect.y,
+    };
+    tile_pattern_from(img, origin, rect, alpha, clip, false, ops)
+}
+
+/// Tiles `img` across `area`, with tiles placed from `origin` (the
+/// pattern's phase, which may lie outside `area`). `flipped` draws each
+/// tile upside down: Core Animation draws a pattern `CGColor` in Core
+/// Graphics' space, whose y axis points up, so a layer's border or stroke
+/// in one shows its image mirrored, with `origin` at the layer's bottom.
+fn tile_pattern_from(
+    img: Id,
+    origin: Point,
+    area: Rect,
+    alpha: f64,
+    clip: Option<Rect>,
+    flipped: bool,
+    ops: &mut Vec<DrawOp>,
+) -> bool {
     let s = uikit::image::image_size(img);
     if s.width <= 0.0 || s.height <= 0.0 {
         return false;
     }
-    let (cols, rows) = (
-        (rect.width / s.width).ceil(),
-        (rect.height / s.height).ceil(),
+    let (col0, row0) = (
+        ((area.x - origin.x) / s.width).floor(),
+        ((area.y - origin.y) / s.height).floor(),
     );
+    let (col1, row1) = (
+        ((area.x + area.width - origin.x) / s.width).ceil(),
+        ((area.y + area.height - origin.y) / s.height).ceil(),
+    );
+    let (cols, rows) = (col1 - col0, row1 - row0);
     if cols * rows > MAX_TILES {
         return false;
     }
-    let clip = Some(clip.map_or(rect, |c| c.intersection(&rect).unwrap_or_default()));
+    let clip = Some(clip.map_or(area, |c| c.intersection(&area).unwrap_or_default()));
     let p = crate::graphics::Placement::translate(0.0, 0.0);
     for row in 0..rows as usize {
         for col in 0..cols as usize {
             let tile = Rect::new(
-                rect.x + col as f64 * s.width,
-                rect.y + row as f64 * s.height,
+                origin.x + (col0 + col as f64) * s.width,
+                origin.y + (row0 + row as f64) * s.height,
                 s.width,
                 s.height,
             );
+            if flipped {
+                ops.push(DrawOp::PushTransform {
+                    matrix: [1.0, 0.0, 0.0, -1.0, 0.0, 2.0 * tile.y + tile.height],
+                });
+            }
             ops.extend(
                 uikit::image::image_ops(img, tile)
                     .iter()
                     .map(|op| op.placed(&p, alpha, clip)),
             );
+            if flipped {
+                ops.push(DrawOp::PopTransform);
+            }
         }
     }
     true
@@ -567,7 +632,40 @@ fn draw_shape(layer: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut V
         });
     }
     let width = f(layer, "lineWidth");
-    if let Some(color) = cg(props::get(layer, "strokeColor")).filter(|_| width > 0.0) {
+    let stroke_color = props::get(layer, "strokeColor");
+    let pattern = if stroke_color == 0 {
+        0
+    } else {
+        props::get(stroke_color, "_patternImage")
+    };
+    let dashed = props::get(layer, "lineDashPattern") != 0;
+    if width > 0.0 && pattern != 0 && !dashed {
+        // A pattern colour's stroke shows its image, tiled from the
+        // layer's origin, through the area the stroke covers.
+        let data = crate::coregraphics::path::PathData {
+            els: els.clone(),
+            ..Default::default()
+        };
+        let outline = crate::coregraphics::path::stroked(&data, width);
+        let points: Vec<Point> = outline.flatten().into_iter().flatten().collect();
+        if let Some(area) = bounds_of(&points) {
+            let origin = Point {
+                x: rect.x - g.bounds.x,
+                y: rect.y - g.bounds.y + g.bounds.height,
+            };
+            let mut tiles = Vec::new();
+            if tile_pattern_from(pattern, origin, area, alpha, clip, true, &mut tiles) {
+                ops.push(DrawOp::PushClip {
+                    path: outline.els,
+                    even_odd: false,
+                });
+                ops.extend(tiles);
+                ops.push(DrawOp::PopClip);
+                return;
+            }
+        }
+    }
+    if let Some(color) = cg(stroke_color).filter(|_| width > 0.0) {
         let mut stroke = Stroke::solid(width);
         stroke.round_cap =
             foundation::string_value(props::get(layer, "lineCap")).as_deref() == Some("round");
@@ -592,6 +690,19 @@ fn draw_shape(layer: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut V
             clip,
         });
     }
+}
+
+/// The smallest rectangle holding `points`.
+fn bounds_of(points: &[Point]) -> Option<Rect> {
+    let first = points.first()?;
+    let (mut x0, mut y0, mut x1, mut y1) = (first.x, first.y, first.x, first.y);
+    for p in points {
+        x0 = x0.min(p.x);
+        y0 = y0.min(p.y);
+        x1 = x1.max(p.x);
+        y1 = y1.max(p.y);
+    }
+    Some(Rect::new(x0, y0, x1 - x0, y1 - y0))
 }
 
 /// The clip for a layer whose `mask` is a `CAShapeLayer`: the shape's path,

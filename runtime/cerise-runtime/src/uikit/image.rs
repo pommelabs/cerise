@@ -960,8 +960,11 @@ pub(crate) fn tinted_image_ops(
     alpha: f64,
     clip: Option<Rect>,
 ) -> Vec<DrawOp> {
+    // An image given a tint colour is drawn in it whatever its mode, as
+    // `imageWithTintColor:renderingMode:` with always-original does;
+    // otherwise only a non-original image takes `color`.
     let color = objc::try_payload(img, |d: &mut ImageData| (d.rendering, d.tint))
-        .and_then(|(r, t)| (r != ORIGINAL).then(|| t.unwrap_or(color)));
+        .and_then(|(r, t)| t.or((r != ORIGINAL).then_some(color)));
     let p = crate::graphics::Placement::translate(0.0, 0.0);
     image_ops(img, rect)
         .iter()

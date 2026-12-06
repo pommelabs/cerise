@@ -571,6 +571,11 @@ pub(crate) fn setup_color(color: Class) {
                 let mut cg = crate::foundation::props::get(obj, "_cgColor");
                 if cg == 0 {
                     cg = crate::coregraphics::color::new(this(m));
+                    // A pattern colour's CGColor is a pattern too: layers
+                    // tile its image where they draw it.
+                    if let Some(img) = pattern_image(obj) {
+                        crate::foundation::props::set_object(m, cg, "_patternImage", img)?;
+                    }
                     crate::foundation::props::set_object(m, obj, "_cgColor", cg)?;
                     objc::release(m, cg)?;
                 }
