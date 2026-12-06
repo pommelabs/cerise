@@ -770,6 +770,9 @@ fn page_scroll_view(m: &mut dyn Machine, obj: Id) -> Result<Id> {
     objc::send_if_responds(m, s, "setPagingEnabled:", &[1])?;
     objc::send_if_responds(m, s, "setShowsHorizontalScrollIndicator:", &[0])?;
     objc::send_if_responds(m, s, "setShowsVerticalScrollIndicator:", &[0])?;
+    // The pages lay out their own safe areas; the pager itself never
+    // shifts them (UIContentInsetAdjustmentNever).
+    objc::send_if_responds(m, s, "setContentInsetAdjustmentBehavior:", &[2])?;
     props::set_object(m, obj, "_pageScrollView", s)?;
     objc::release(m, s)?;
     view::add_subview(m, v, s)?;
