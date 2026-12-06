@@ -44,6 +44,7 @@ pub mod operation;
 pub mod processinfo;
 pub mod props;
 pub mod proxy;
+pub mod regex;
 pub mod runloop;
 pub mod thread;
 pub mod url;
@@ -744,6 +745,7 @@ pub(crate) fn setup() {
     nsstring::setup(nsobject);
     processinfo::setup();
     misc::setup(nsobject);
+    regex::setup(nsobject);
 }
 
 #[cfg(test)]

@@ -148,6 +148,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     user_activity(m)?;
     tint_dimming(m)?;
     image_from_cgimage(m)?;
+    regular_expressions(m)?;
     segmented_control(m)?;
     toolbar_items(m)
 }
@@ -488,6 +489,55 @@ fn designated_request_init(m: &mut dyn Machine) -> Result<()> {
 
 /// NSObject's coding defaults, and NSURLRequest's convenience
 /// initializers going through the designated one a subclass overrides.
+/// NSRegularExpression matches and reports groups; NSString searches with
+/// `NSRegularExpressionSearch`; a bad pattern gives nil and an error.
+fn regular_expressions(m: &mut dyn Machine) -> Result<()> {
+    let cls = objc::class_named("NSRegularExpression").unwrap();
+    let re = objc::send(
+        m,
+        cls,
+        "regularExpressionWithPattern:options:error:",
+        &[foundation::string("(\\w+)\\.org"), 1, 0],
+    )?;
+    assert_ne!(re, 0);
+    let s = foundation::string("see WIKIPEDIA.org now");
+    let r = objc::send(m, re, "firstMatchInString:options:range:", &[s, 0, 0, 21])?;
+    assert_ne!(r, 0);
+    objc::send(m, r, "rangeAtIndex:", &[1])?;
+    assert_eq!((m.x(0), m.x(1)), (4, 9));
+    assert_eq!(
+        objc::send(
+            m,
+            re,
+            "numberOfMatchesInString:options:range:",
+            &[s, 0, 0, 21]
+        )?,
+        1
+    );
+    let host = foundation::string("www.wikipedia.org");
+    objc::send(
+        m,
+        host,
+        "rangeOfString:options:",
+        &[foundation::string("^(www|mobile|m)\\."), 1024],
+    )?;
+    assert_eq!((m.x(0), m.x(1)), (0, 4));
+    let err = cerise_runtime::mem::alloc(8);
+    // SAFETY: just allocated.
+    unsafe { cerise_runtime::mem::write::<u64>(err, 0) };
+    let bad = objc::send(
+        m,
+        cls,
+        "regularExpressionWithPattern:options:error:",
+        &[foundation::string("("), 0, err],
+    )?;
+    assert_eq!(bad, 0);
+    // SAFETY: written by the failed init.
+    assert_ne!(unsafe { cerise_runtime::mem::read::<u64>(err) }, 0);
+    cerise_runtime::mem::free(err);
+    Ok(())
+}
+
 /// `initWithCGImage:scale:orientation:` makes an image of the same
 /// pixels at the given scale.
 fn image_from_cgimage(m: &mut dyn Machine) -> Result<()> {
