@@ -106,7 +106,7 @@ public struct DefaultButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyl
 /// The styles cerise draws itself, without calling `makeBody`.
 protocol _CeriseBuiltinButtonStyle {}
 
-/// The glass styles of iOS 26. (cerise draws them as bordered buttons.)
+/// The glass styles of iOS 26, drawn over glass by `_ButtonNode`.
 @available(iOS 26.0, *)
 public struct GlassButtonStyle: PrimitiveButtonStyle, _CeriseBuiltinButtonStyle {
   nonisolated public init() {}

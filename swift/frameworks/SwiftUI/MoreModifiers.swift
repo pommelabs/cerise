@@ -997,7 +997,9 @@ extension View {
   @available(iOS 17.0, *)
   nonisolated public func badgeProminence(_ prominence: BadgeProminence) -> some View { self }
   @available(iOS 15.0, *)
-  nonisolated public func controlSize(_ controlSize: ControlSize) -> some View { self }
+  nonisolated public func controlSize(_ controlSize: ControlSize) -> some View {
+    modifier(_CeriseEnvironmentModifier { $0.controlSize = controlSize })
+  }
   @available(iOS 16.0, *)
   nonisolated public func menuOrder(_ order: MenuOrder) -> some View { self }
   @available(iOS 15.0, *)

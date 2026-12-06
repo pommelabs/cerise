@@ -842,9 +842,12 @@ extension View {
       return modifier(_CeriseEnvironmentModifier { $0.primitiveButtonStyle = style; $0.buttonStyle = nil })
     }
     var prominent = style is BorderedProminentButtonStyle
-    if #available(iOS 26.0, *), style is GlassProminentButtonStyle { prominent = true }
+    var glass = false
+    if #available(iOS 26.0, *), style is GlassProminentButtonStyle { prominent = true; glass = true }
+    if #available(iOS 26.0, *), style is GlassButtonStyle { glass = true }
     return modifier(_CeriseEnvironmentModifier {
-      $0.prominentButtons = prominent; $0.buttonStyle = nil; $0.primitiveButtonStyle = nil
+      $0.prominentButtons = prominent; $0.glassButtons = glass
+      $0.buttonStyle = nil; $0.primitiveButtonStyle = nil
     })
   }
 }

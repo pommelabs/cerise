@@ -23,6 +23,12 @@ struct _Environment {
   var foreground: (any _ResolvableStyle)? = nil
   var imageScale: Image.Scale = .medium
   var prominentButtons = false
+  /// Whether buttons are drawn as glass (`.glass`, `.glassProminent`).
+  var glassButtons = false
+  /// `controlSize(_:)`.
+  var controlSize: ControlSize = .regular
+  /// `buttonBorderShape(_:)`, for bordered and glass buttons.
+  var buttonBorderShape: ButtonBorderShape.Kind = .automatic
   var bold = false
   var textAlignment: TextAlignment = .leading
   var values = EnvironmentValues()
@@ -490,13 +496,23 @@ extension Button: _PrimitiveView {
     // otherwise, as `.foregroundStyle` on the button does in SwiftUI.
     if prominent, env.foreground == nil {
       env.foreground = Color(UIColor(red: 1, green: 1, blue: 1, alpha: 1))
+    } else if env.foreground == nil, env.glassButtons {
+      env.foreground = Color(UIColor(red: 0, green: 0, blue: 0, alpha: 1))
     } else if env.foreground == nil {
       env.foreground = TintShapeStyle()
     }
     var inner = ctx
     inner.env = env
     let label = _buildNode(self.label, inner.child("label"))
-    return [_ButtonNode(label: label, action: action, prominent: prominent ? ctx.env.tint : nil)]
+    guard env.glassButtons else {
+      return [_ButtonNode(label: label, action: action, prominent: prominent ? ctx.env.tint : nil)]
+    }
+    return [_ButtonNode(label: label, action: action, prominent: nil,
+                        glass: _ButtonNode.Glass(tint: prominent ? ctx.env.tint : nil,
+                                                 large: ctx.env.controlSize != .regular
+                                                   && ctx.env.controlSize != .small
+                                                   && ctx.env.controlSize != .mini,
+                                                 shape: ctx.env.buttonBorderShape))]
   }
 }
 
