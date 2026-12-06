@@ -296,6 +296,17 @@ pub enum DrawOp {
         blur: f64,
         clip: Option<Rect>,
     },
+    /// Liquid Glass and materials: replaces what is already drawn inside
+    /// `path` with itself blurred by a Gaussian whose standard deviation
+    /// is `blur` points, its saturation multiplied by `saturation` (1
+    /// keeps it). The glass's tint and edges are drawn over it by the ops
+    /// that follow.
+    Backdrop {
+        path: Vec<PathEl>,
+        blur: f64,
+        saturation: f64,
+        clip: Option<Rect>,
+    },
     /// Draws the ops up to the matching [`DrawOp::PopTransform`] through
     /// the affine `matrix` `[a, b, c, d, tx, ty]`, in screen points:
     /// `(x, y) -> (a x + c y + tx, b x + d y + ty)`. The ops inside are
@@ -473,6 +484,17 @@ impl DrawOp {
                 path: path.iter().map(|el| el.placed(p)).collect(),
                 color: color.with_alpha_scaled(alpha),
                 blur: blur * ((p.sx.abs() + p.sy.abs()) / 2.0),
+                clip: own(clip),
+            },
+            DrawOp::Backdrop {
+                path,
+                blur,
+                saturation,
+                clip,
+            } => DrawOp::Backdrop {
+                path: path.iter().map(|el| el.placed(p)).collect(),
+                blur: blur * ((p.sx.abs() + p.sy.abs()) / 2.0),
+                saturation: *saturation,
                 clip: own(clip),
             },
             DrawOp::PushTransform {

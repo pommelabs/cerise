@@ -234,6 +234,21 @@ fn draw_box(
             ops.push(op);
         }
     }
+    // A glass or material view's layer blurs what is behind it first.
+    if layer != 0 && alpha > 0.0 {
+        let blur = f(layer, "_backdropBlur");
+        if blur > 0.0 {
+            ops.push(DrawOp::Backdrop {
+                path: rounded_rect(rect, radii),
+                blur,
+                saturation: match f(layer, "_backdropSaturation") {
+                    s if s > 0.0 => s,
+                    _ => 1.0,
+                },
+                clip,
+            });
+        }
+    }
     if let Some(c) = background.filter(|c| c.a > 0.0) {
         let color = c.with_alpha_scaled(alpha);
         if rounded {

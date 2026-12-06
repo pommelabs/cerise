@@ -3,8 +3,9 @@
 // Written for cerise from Apple's public documentation
 // (developer.apple.com/documentation/swiftui/glass,
 // View.glassEffect(_:in:), GlassEffectContainer, ButtonBorderShape and
-// View.buttonBorderShape(_:)). cerise has no glass material: a glass effect
-// draws its tint, or a faint fill, in the shape behind the view.
+// View.buttonBorderShape(_:)). A glass effect draws UIKit's glass (a
+// UIVisualEffectView with a UIGlassEffect) in the shape behind the view,
+// so SwiftUI's and UIKit's glass look the same.
 
 import Foundation
 import CoreGraphics
@@ -16,8 +17,10 @@ public struct Glass: Equatable, Sendable {
   var isInteractive: Bool
   var isIdentity: Bool
 
+  var isClear = false
+
   public static var regular: Glass { Glass(tintColor: nil, isInteractive: false, isIdentity: false) }
-  public static var clear: Glass { Glass(tintColor: nil, isInteractive: false, isIdentity: false) }
+  public static var clear: Glass { Glass(tintColor: nil, isInteractive: false, isIdentity: false, isClear: true) }
   public static var identity: Glass { Glass(tintColor: nil, isInteractive: false, isIdentity: true) }
 
   public func tint(_ color: Color?) -> Glass {
@@ -46,7 +49,7 @@ public struct DefaultGlassEffectShape: Shape {
 extension View {
   /// Puts glass behind the view, in a shape.
   nonisolated public func glassEffect(_ glass: Glass = .regular, in shape: some Shape = DefaultGlassEffectShape()) -> some View {
-    background(glass.isIdentity ? Color.clear : (glass.tintColor ?? Color.white.opacity(0.2)), in: shape)
+    modifier(_GlassEffectModifier(glass: glass, cornerRadius: _glassCornerRadius(shape)))
   }
 
 }
@@ -85,4 +88,90 @@ extension View {
   nonisolated public func buttonBorderShape(_ shape: ButtonBorderShape) -> some View {
     self
   }
+}
+
+// MARK: - Drawing glass
+
+/// The corner radius a glass shape has in a frame of `size`: half the
+/// short side for capsules, circles and the default shape, a rounded
+/// rectangle's own radius, and none for a rectangle. Other shapes are
+/// drawn as capsules.
+@available(iOS 13.0, *)
+func _glassCornerRadius<S: Shape>(_ shape: S) -> @Sendable (CGSize) -> CGFloat {
+  if let r = shape as? RoundedRectangle {
+    let radius = r.cornerSize.width
+    return { size in min(radius, min(size.width, size.height) / 2) }
+  }
+  if shape is Rectangle { return { _ in 0 } }
+  return { size in min(size.width, size.height) / 2 }
+}
+
+/// `glassEffect(_:in:)`: the content over glass in its frame.
+@available(iOS 26.0, *)
+struct _GlassEffectModifier: ViewModifier, _PrimitiveModifier {
+  let glass: Glass
+  let cornerRadius: @Sendable (CGSize) -> CGFloat
+  typealias Body = Never
+  func body(content: Content) -> Never { _unimplemented() }
+
+  func _apply(_ ctx: _BuildContext, content: (_BuildContext) -> [_Node]) -> [_Node] {
+    let child = _single(content(ctx))
+    if glass.isIdentity { return [child] }
+    let tint = glass.tintColor.map { $0._resolve(ctx.env) }
+    return [_GlassNode(child: child, clear: glass.isClear, tint: tint, cornerRadius: cornerRadius)]
+  }
+}
+
+/// A view drawn over glass that fills its frame.
+@available(iOS 13.0, *)
+final class _GlassNode: _Node {
+  let child: _Node
+  let clear: Bool
+  let tint: UIColor?
+  let cornerRadius: (CGSize) -> CGFloat
+
+  init(child: _Node, clear: Bool, tint: UIColor?, cornerRadius: @escaping (CGSize) -> CGFloat) {
+    self.child = child
+    self.clear = clear
+    self.tint = tint
+    self.cornerRadius = cornerRadius
+  }
+
+  override var children: [_Node] { [child] }
+  override func size(_ p: _Proposal) -> CGSize { child.size(p) }
+  override func place(_ rect: CGRect) {
+    frame = rect
+    child.place(rect)
+  }
+
+  override func render(into host: _RenderTarget) {
+    host.view.addSubview(_glassView(frame, clear: clear, tint: tint, cornerRadius: cornerRadius(frame.size)))
+    child.render(into: host)
+  }
+}
+
+/// UIKit's Liquid Glass in `frame`: a visual effect view with a glass
+/// effect, with a hairline edge and a soft shadow, as iOS 26 draws it.
+@available(iOS 13.0, *)
+@MainActor
+func _glassView(_ frame: CGRect, clear: Bool = false, tint: UIColor? = nil, cornerRadius: CGFloat) -> UIView {
+  let view: UIView
+  if #available(iOS 26.0, *) {
+    let effect = UIGlassEffect(style: clear ? .clear : .regular)
+    effect.tintColor = tint
+    view = UIVisualEffectView(effect: effect)
+  } else {
+    view = UIView()
+    view.backgroundColor = tint ?? UIColor(white: 1, alpha: 0.7)
+  }
+  view.frame = frame
+  view.layer.cornerRadius = cornerRadius
+  view.layer.borderWidth = 1 / 3
+  view.layer.borderColor = UIColor(white: 0, alpha: 0.12).cgColor
+  view.layer.shadowColor = UIColor(white: 0, alpha: 1).cgColor
+  view.layer.shadowOpacity = 0.08
+  view.layer.shadowRadius = 8
+  view.layer.shadowOffset = .zero
+  view.isUserInteractionEnabled = false
+  return view
 }
