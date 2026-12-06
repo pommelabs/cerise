@@ -110,6 +110,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
     stack_wraps_labels(m)?;
+    value_cell_detail_fits(m)?;
     navigation_bar_content(m)?;
     cell_labels_return(m)?;
     pattern_color(m)?;
@@ -656,6 +657,32 @@ fn stack_wraps_labels(m: &mut dyn Machine) -> Result<()> {
     assert!(h > 30.0 && h < 60.0, "two lines: {h}");
     objc::release(m, label)?;
     objc::release(m, stack)
+}
+
+/// A value cell's multi-line detail label stays on one line when there is
+/// room, however narrow its frame was before.
+fn value_cell_detail_fits(m: &mut dyn Machine) -> Result<()> {
+    let cell = objc::send(
+        m,
+        objc::class_named("UITableViewCell").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    // UITableViewCellStyleValue1.
+    let cell = objc::send(m, cell, "initWithStyle:reuseIdentifier:", &[1, 0])?;
+    objc::send_f(m, cell, "setFrame:", &[], &[0.0, 0.0, 370.0, 52.0])?;
+    let text = objc::send(m, cell, "textLabel", &[])?;
+    objc::send(m, text, "setText:", &[foundation::string("New Tab")])?;
+    let detail = objc::send(m, cell, "detailTextLabel", &[])?;
+    objc::send(m, detail, "setNumberOfLines:", &[0])?;
+    objc::send(m, detail, "setText:", &[foundation::string("Firefox Home")])?;
+    objc::send_f(m, detail, "setFrame:", &[], &[0.0, 0.0, 40.0, 52.0])?;
+    objc::send(m, cell, "setNeedsLayout", &[])?;
+    objc::send(m, cell, "layoutIfNeeded", &[])?;
+    objc::send(m, detail, "frame", &[])?;
+    let w = m.d(2);
+    assert!(w > 80.0, "one line wide: {w}");
+    objc::release(m, cell)
 }
 
 /// A navigation controller's bars and a controller's additional insets
