@@ -120,6 +120,7 @@ pub(crate) fn setup() {
     presentation::setup();
     effects::setup();
     accessibility::setup();
+    accessibility::setup_custom_action();
     controls::setup();
     segmented::setup();
     toolbar::setup();
