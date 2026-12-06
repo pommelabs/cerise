@@ -127,7 +127,7 @@ fn tinted(bitmap: &Arc<Bitmap>, color: crate::graphics::Color) -> Arc<Bitmap> {
     let to8 = |x: f64| (x.clamp(0.0, 1.0) * 255.0).round() as u8;
     let (r, g, b) = (to8(color.r), to8(color.g), to8(color.b));
     let mut rgba = bitmap.rgba.clone();
-    for px in rgba.chunks_exact_mut(4) {
+    for px in rgba.as_chunks_mut::<4>().0 {
         px[0] = r;
         px[1] = g;
         px[2] = b;
