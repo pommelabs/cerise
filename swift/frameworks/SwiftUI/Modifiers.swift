@@ -863,10 +863,20 @@ public struct Alert {
 @available(iOS 13.0, *)
 extension View {
   nonisolated public func sheet<Content: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil,
-                                               @ViewBuilder content: @escaping () -> Content) -> some View { self }
+                                               @ViewBuilder content: @escaping () -> Content) -> some View {
+    modifier(_SheetModifier(isPresented: { isPresented.wrappedValue }, dismissed: {
+      isPresented.wrappedValue = false
+      onDismiss?()
+    }, content: content))
+  }
   nonisolated public func sheet<Item: Identifiable, Content: View>(
     item: Binding<Item?>, onDismiss: (() -> Void)? = nil,
-    @ViewBuilder content: @escaping (Item) -> Content) -> some View { self }
+    @ViewBuilder content: @escaping (Item) -> Content) -> some View {
+    modifier(_SheetModifier(isPresented: { item.wrappedValue != nil }, dismissed: {
+      item.wrappedValue = nil
+      onDismiss?()
+    }, content: { item.wrappedValue.map(content) }))
+  }
   @available(iOS 14.0, *)
   nonisolated public func fullScreenCover<Content: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil,
                                                          @ViewBuilder content: @escaping () -> Content) -> some View { self }
@@ -878,7 +888,9 @@ extension View {
                                                  arrowEdge: Edge = .top,
                                                  @ViewBuilder content: @escaping () -> Content) -> some View { self }
   @available(iOS 16.0, *)
-  nonisolated public func presentationDetents(_ detents: Set<PresentationDetent>) -> some View { self }
+  nonisolated public func presentationDetents(_ detents: Set<PresentationDetent>) -> some View {
+    modifier(_PresentationDetentsModifier(detents: detents))
+  }
   @available(iOS 16.0, *)
   nonisolated public func presentationDragIndicator(_ visibility: Visibility) -> some View { self }
   @available(iOS 15.0, *)

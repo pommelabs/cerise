@@ -853,7 +853,12 @@ final class _ButtonNode: _Node {
 
   override func place(_ rect: CGRect) {
     frame = rect
-    label.place(_inset(rect, insets))
+    // A button given more room than its label, such as a bar button's
+    // whole glass circle, keeps its label's size, centred.
+    let inner = _inset(rect, insets)
+    let s = label.size(_Proposal(width: inner.width, height: inner.height))
+    label.place(_align(CGSize(width: min(s.width, inner.width), height: min(s.height, inner.height)),
+                       in: inner, .center))
   }
 
   override func render(into host: _RenderTarget) {
@@ -908,17 +913,28 @@ final class _NavigationNode: _Node {
   static let itemSide: CGFloat = 14.67
   static let itemSpacing: CGFloat = 8
 
+  /// A bottom toolbar's items: 48-point glass circles whose bottoms are
+  /// 28 points above the screen's, 27.67 points from its sides (measured
+  /// in the iOS 27.2 Simulator, iPhone 17 Pro).
+  static let bottomGap: CGFloat = 28
+  static let bottomSide: CGFloat = 27.67
+
   let content: _Node
   let leading: [_Node]
   let trailing: [_Node]
+  let bottomLeading: [_Node]
+  let bottomTrailing: [_Node]
 
-  init(content: _Node, leading: [_Node], trailing: [_Node]) {
+  init(content: _Node, leading: [_Node], trailing: [_Node],
+       bottomLeading: [_Node] = [], bottomTrailing: [_Node] = []) {
     self.content = content
     self.leading = leading
     self.trailing = trailing
+    self.bottomLeading = bottomLeading
+    self.bottomTrailing = bottomTrailing
   }
 
-  override var children: [_Node] { [content] + leading + trailing }
+  override var children: [_Node] { [content] + leading + trailing + bottomLeading + bottomTrailing }
 
   override func size(_ p: _Proposal) -> CGSize {
     let bar = Self.barHeight
@@ -939,20 +955,45 @@ final class _NavigationNode: _Node {
     let bar = Self.barHeight
     let outer = _SafeArea.safe
     _SafeArea.safe = safeBelowBar(outer)
-    content.place(CGRect(x: rect.minX, y: rect.minY + bar, width: rect.width,
-                         height: max(0, rect.height - bar)))
+    // The root is centred below the bar, as a window centres its root.
+    let area = CGRect(x: rect.minX, y: rect.minY + bar, width: rect.width, height: max(0, rect.height - bar))
+    let fit = content.size(_Proposal(width: area.width, height: area.height))
+    content.place(_align(CGSize(width: min(fit.width, area.width), height: min(fit.height, area.height)),
+                         in: area, .center))
     _SafeArea.safe = outer
+    // Under the status bar, a bar's items start at the top of the safe
+    // area (measured in the iOS 27.2 Simulator, iPhone 17 Pro); in a sheet,
+    // which has no status bar, they start lower.
+    let underStatusBar = !_SafeArea.bounds.isEmpty && rect.minY > _SafeArea.bounds.minY + 0.5
+    let itemTop = underStatusBar ? 0 : Self.itemTop
     var x = rect.minX + Self.itemSide
     for item in leading {
       let s = item.size(_Proposal(width: nil, height: nil))
-      item.place(CGRect(x: x, y: rect.minY + Self.itemTop, width: s.width, height: s.height))
+      item.place(CGRect(x: x, y: rect.minY + itemTop, width: s.width, height: s.height))
       x += s.width + Self.itemSpacing
     }
     var right = rect.maxX - Self.itemSide
     for item in trailing.reversed() {
       let s = item.size(_Proposal(width: nil, height: nil))
       right -= s.width
-      item.place(CGRect(x: right, y: rect.minY + Self.itemTop, width: s.width, height: s.height))
+      item.place(CGRect(x: right, y: rect.minY + itemTop, width: s.width, height: s.height))
+      right -= Self.itemSpacing
+    }
+    // The bottom toolbar sits at the bottom of the screen, over whatever
+    // is there (a tab bar's content area ends above it).
+    let screen = _SafeArea.bounds.isEmpty ? rect : _SafeArea.bounds
+    let bottom = screen.maxY - Self.bottomGap
+    x = screen.minX + Self.bottomSide
+    for item in bottomLeading {
+      let s = item.size(_Proposal(width: nil, height: nil))
+      item.place(CGRect(x: x, y: bottom - s.height, width: s.width, height: s.height))
+      x += s.width + Self.itemSpacing
+    }
+    right = screen.maxX - Self.bottomSide
+    for item in bottomTrailing.reversed() {
+      let s = item.size(_Proposal(width: nil, height: nil))
+      right -= s.width
+      item.place(CGRect(x: right, y: bottom - s.height, width: s.width, height: s.height))
       right -= Self.itemSpacing
     }
   }
@@ -962,7 +1003,7 @@ final class _NavigationNode: _Node {
     var inner = host
     inner.safeBounds = safeBelowBar(host.safeBounds)
     content.render(into: inner)
-    for item in leading + trailing { item.render(into: host) }
+    for item in leading + trailing + bottomLeading + bottomTrailing { item.render(into: host) }
   }
 }
 
@@ -971,32 +1012,91 @@ final class _NavigationNode: _Node {
 @available(iOS 13.0, *)
 final class _GlassCircleNode: _Node {
   static let side: CGFloat = 44
+  /// A bottom toolbar's circles are larger.
+  static let bottomSide: CGFloat = 48
   let child: _Node
+  let side: CGFloat
 
-  init(child: _Node) { self.child = child }
+  init(child: _Node, side: CGFloat = _GlassCircleNode.side) {
+    self.child = child
+    self.side = side
+  }
 
   override var children: [_Node] { [child] }
 
   override func size(_ p: _Proposal) -> CGSize {
-    let s = child.size(_Proposal(width: nil, height: Self.side))
-    return CGSize(width: max(Self.side, s.width + 24), height: Self.side)
+    let s = child.size(_Proposal(width: nil, height: side))
+    return CGSize(width: max(side, s.width + 24), height: side)
   }
 
   override func place(_ rect: CGRect) {
     frame = rect
+    // A button takes the whole circle, so a tap anywhere in it counts.
+    if child is _ButtonNode {
+      child.place(rect)
+      return
+    }
     let s = child.size(_Proposal(width: rect.width, height: rect.height))
     child.place(CGRect(x: rect.midX - s.width / 2, y: rect.midY - s.height / 2,
                        width: s.width, height: s.height))
   }
 
   override func render(into host: _RenderTarget) {
-    let circle = UIView(frame: frame)
-    circle.backgroundColor = UIColor(red: 250 / 255, green: 249 / 255, blue: 253 / 255, alpha: 1)
-    circle.layer.cornerRadius = frame.height / 2
-    circle.layer.borderWidth = 1 / 3
-    circle.layer.borderColor = UIColor(red: 167 / 255, green: 166 / 255, blue: 172 / 255, alpha: 1).cgColor
-    circle.isUserInteractionEnabled = false
-    host.view.addSubview(circle)
+    host.view.addSubview(_glassCapsule(frame))
     child.render(into: host)
+  }
+}
+
+/// A bar's glass: white with a hairline edge, as iOS 26 draws bar buttons.
+@available(iOS 13.0, *)
+@MainActor
+func _glassCapsule(_ frame: CGRect) -> UIView {
+  let capsule = UIView(frame: frame)
+  capsule.backgroundColor = UIColor(red: 250 / 255, green: 249 / 255, blue: 253 / 255, alpha: 1)
+  capsule.layer.cornerRadius = frame.height / 2
+  capsule.layer.borderWidth = 1 / 3
+  capsule.layer.borderColor = UIColor(red: 167 / 255, green: 166 / 255, blue: 172 / 255, alpha: 1).cgColor
+  capsule.isUserInteractionEnabled = false
+  return capsule
+}
+
+/// A toolbar group's items side by side in one 44-point glass capsule,
+/// each in a slot 49.67 points wide (measured in the iOS 27.2 Simulator:
+/// two buttons make a capsule 99.33 points wide).
+@available(iOS 13.0, *)
+final class _GlassGroupNode: _Node {
+  static let slot: CGFloat = 49.67
+  let items: [_Node]
+
+  init(items: [_Node]) { self.items = items }
+
+  override var children: [_Node] { items }
+
+  private func slotWidth(_ item: _Node) -> CGFloat {
+    max(Self.slot, item.size(_Proposal(width: nil, height: _GlassCircleNode.side)).width + 24)
+  }
+
+  override func size(_ p: _Proposal) -> CGSize {
+    CGSize(width: items.map(slotWidth).reduce(0, +), height: _GlassCircleNode.side)
+  }
+
+  override func place(_ rect: CGRect) {
+    frame = rect
+    var x = rect.minX
+    for item in items {
+      let w = slotWidth(item)
+      if item is _ButtonNode {
+        item.place(CGRect(x: x, y: rect.minY, width: w, height: rect.height))
+      } else {
+        let s = item.size(_Proposal(width: w, height: rect.height))
+        item.place(CGRect(x: x + (w - s.width) / 2, y: rect.midY - s.height / 2, width: s.width, height: s.height))
+      }
+      x += w
+    }
+  }
+
+  override func render(into host: _RenderTarget) {
+    host.view.addSubview(_glassCapsule(frame))
+    for item in items { item.render(into: host) }
   }
 }
