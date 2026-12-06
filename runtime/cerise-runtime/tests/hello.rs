@@ -602,17 +602,33 @@ fn coder_and_request_defaults(m: &mut dyn Machine) -> Result<()> {
     assert_eq!(objc::isa(r2), cls);
     objc::release(m, r)?;
 
-    // A file URL answers resource values from the file it names.
-    let dir = std::env::temp_dir().join(format!("cerise-res-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("data.bin");
-    std::fs::write(&file, [0u8; 5000]).unwrap();
+    // A file URL answers resource values from the file it names. The
+    // file is made through Foundation, so its path is the app's on every
+    // host.
+    let fm = objc::send(
+        m,
+        objc::class_named("NSFileManager").unwrap(),
+        "defaultManager",
+        &[],
+    )?;
+    let dir_url = objc::send(m, fm, "temporaryDirectory", &[])?;
+    let name = format!("cerise-res-{}.bin", std::process::id());
     let furl = objc::send(
         m,
-        url_cls,
-        "fileURLWithPath:",
-        &[foundation::string(&file.to_string_lossy())],
+        dir_url,
+        "URLByAppendingPathComponent:",
+        &[foundation::string(&name)],
     )?;
+    let data = objc::send(
+        m,
+        objc::class_named("NSMutableData").unwrap(),
+        "dataWithLength:",
+        &[5000],
+    )?;
+    assert_eq!(
+        objc::send(m, data, "writeToURL:atomically:", &[furl, 0])? & 0xff,
+        1
+    );
     let keys: Vec<u64> = [
         "NSURLIsDirectoryKey",
         "NSURLFileSizeKey",
@@ -635,14 +651,11 @@ fn coder_and_request_defaults(m: &mut dyn Machine) -> Result<()> {
     assert_eq!(objc::send(m, alloc, "longLongValue", &[])?, 8192);
     let is_dir = get(m, "NSURLIsDirectoryKey")?;
     assert_eq!(objc::send(m, is_dir, "boolValue", &[])? & 0xff, 0);
-    let name = get(m, "NSURLNameKey")?;
-    assert_eq!(foundation::string_value(name).as_deref(), Some("data.bin"));
-    let dir_url = objc::send(
-        m,
-        url_cls,
-        "fileURLWithPath:",
-        &[foundation::string(&dir.to_string_lossy())],
-    )?;
+    let name_value = get(m, "NSURLNameKey")?;
+    assert_eq!(
+        foundation::string_value(name_value).as_deref(),
+        Some(name.as_str())
+    );
     let out = cerise_runtime::mem::alloc(8);
     let ok = objc::send(
         m,
@@ -655,7 +668,7 @@ fn coder_and_request_defaults(m: &mut dyn Machine) -> Result<()> {
     let v = unsafe { cerise_runtime::mem::read::<u64>(out) };
     assert_eq!(objc::send(m, v, "boolValue", &[])? & 0xff, 1);
     cerise_runtime::mem::free(out);
-    std::fs::remove_dir_all(&dir).unwrap();
+    objc::send(m, fm, "removeItemAtURL:error:", &[furl, 0])?;
     Ok(())
 }
 
