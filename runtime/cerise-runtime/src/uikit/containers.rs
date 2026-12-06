@@ -19,6 +19,10 @@ use crate::objc::{self, Class, Id};
 
 /// The height of a navigation bar's content, below the status bar.
 const BAR_HEIGHT: f64 = 44.0;
+/// How far below a sheet's top edge its navigation bar starts, so the
+/// title and buttons clear the sheet's round corners (measured from the
+/// iOS 26 Simulator: a sheet's title sits about 38 pt below its top edge).
+const SHEET_BAR_TOP: f64 = 16.0;
 /// A navigation controller's toolbar row.
 const TOOLBAR_HEIGHT: f64 = 44.0;
 /// How far the toolbar row sits into the bottom safe area.
@@ -297,7 +301,10 @@ fn layout_stack(m: &mut dyn Machine, nav: Id) -> Result<()> {
     }
     let (w, h) = view(nav_view, |v| (v.frame.width, v.frame.height));
     objc::send(m, nav_view, "safeAreaInsets", &[])?;
-    let (top_inset, bottom) = (m.d(0), m.d(2));
+    let (mut top_inset, bottom) = (m.d(0), m.d(2));
+    if top_inset < 1.0 && props::get(nav_view, "_sheetOf") != 0 {
+        top_inset = SHEET_BAR_TOP;
+    }
     let mut child_insets = [0.0; 4];
     if !bar_hidden(nav) {
         let bar = bar(m, nav)?;
