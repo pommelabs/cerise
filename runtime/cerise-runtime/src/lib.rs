@@ -37,6 +37,7 @@ pub mod process;
 pub mod quartzcore;
 mod securetransport;
 mod services;
+mod systemconfiguration;
 pub mod text;
 pub mod uikit;
 pub mod webkit;
