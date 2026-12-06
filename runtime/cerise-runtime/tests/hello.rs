@@ -106,6 +106,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     let white = objc::send(m, objc::class_named("UIColor").unwrap(), "whiteColor", &[])?;
     objc::send(m, view, "setBackgroundColor:", &[white])?;
     snapshot(m)?;
+    empty_attributed_string(m)?;
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
     pattern_color(m)?;
@@ -594,6 +595,23 @@ fn controller_safe_area(m: &mut dyn Machine) -> Result<()> {
     objc::release(m, child)?;
     objc::release(m, nav)?;
     objc::release(m, window)
+}
+
+/// An empty attributed string has no attributes at index 0, rather than
+/// raising, as Firefox for iOS's settings rely on.
+fn empty_attributed_string(m: &mut dyn Machine) -> Result<()> {
+    let cls = objc::class_named("NSAttributedString").unwrap();
+    let s = objc::send(m, cls, "alloc", &[])?;
+    let s = objc::send(m, s, "initWithString:", &[foundation::string("")])?;
+    let attrs = objc::send(m, s, "attributesAtIndex:effectiveRange:", &[0, 0])?;
+    assert_ne!(attrs, 0);
+    assert_eq!(objc::send(m, attrs, "count", &[])?, 0);
+    let key = foundation::string("NSColor");
+    assert_eq!(
+        objc::send(m, s, "attribute:atIndex:effectiveRange:", &[key, 0, 0])?,
+        0
+    );
+    objc::release(m, s)
 }
 
 const INFO: &[u8] = br#"<?xml version="1.0" encoding="UTF-8"?>
