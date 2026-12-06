@@ -127,7 +127,8 @@ impl WebPage for FakePage {
     fn load_url(&self, url: &str) -> u64 {
         let id = self.id();
         log(format!("load {url}"));
-        if url.contains("fail") {
+        // A host with nothing on https fails there.
+        if url.contains("fail") || (url.starts_with("https:") && url.contains("nohttps")) {
             let events = self.events.clone();
             std::thread::spawn(move || {
                 events(WebEvent::Navigation {
@@ -387,6 +388,30 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, failing, "loadRequest:", &[req])?;
     objc::send(m, root, "addSubview:", &[failing])?;
 
+    // Two that load http URLs with automaticFallbackToHTTP: upgraded to
+    // https, and back to http where https fails.
+    let config = objc::send(m, class("WKWebViewConfiguration"), "new", &[])?;
+    let prefs = objc::send(m, config, "defaultWebpagePreferences", &[])?;
+    objc::send(m, prefs, "setPreferredHTTPSNavigationPolicy:", &[1])?;
+    for target in ["http://upgrade.example/", "http://nohttps.example/"] {
+        let v = objc::send(m, class("WKWebView"), "alloc", &[])?;
+        let v = objc::send_f(
+            m,
+            v,
+            "initWithFrame:configuration:",
+            &[config],
+            &[0.0, 0.0, 10.0, 10.0],
+        )?;
+        let req = objc::send(
+            m,
+            class("NSURLRequest"),
+            "requestWithURL:",
+            &[foundation::url::url(target)],
+        )?;
+        assert_ne!(objc::send(m, v, "loadRequest:", &[req])?, 0);
+        objc::send(m, root, "addSubview:", &[v])?;
+    }
+
     // A third whose page comes from the app's handler for `app:` URLs.
     let config = objc::send(m, class("WKWebViewConfiguration"), "new", &[])?;
     let schemes = objc::send(m, class("SchemeHandler"), "new", &[])?;
@@ -585,6 +610,16 @@ fn a_web_view_loads_draws_and_talks_to_the_app() {
         "{log:?}"
     );
     assert!(!log.iter().any(|l| l == "load app://local/home"), "{log:?}");
+    assert!(has("load https://upgrade.example/"), "{log:?}");
+    assert!(!has("load http://upgrade.example/"), "{log:?}");
+    let https = log
+        .iter()
+        .position(|l| l == "load https://nohttps.example/");
+    let http = log.iter().position(|l| l == "load http://nohttps.example/");
+    assert!(
+        https.is_some() && http > https,
+        "falls back to http: {log:?}"
+    );
     assert_eq!(
         log.iter().filter(|l| l.starts_with("data ")).count(),
         1,

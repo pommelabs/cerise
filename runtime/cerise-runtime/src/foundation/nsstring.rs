@@ -17,6 +17,8 @@ pub const NOT_FOUND: u64 = i64::MAX as u64;
 const CASE_INSENSITIVE: u64 = 1;
 const BACKWARDS: u64 = 4;
 const ANCHORED: u64 = 8;
+/// `NSRegularExpressionSearch`: the target is an ICU pattern.
+const REGULAR_EXPRESSION: u64 = 1024;
 const NUMERIC: u64 = 64;
 
 // NSStringEncoding.
@@ -491,6 +493,25 @@ fn range_of_string(m: &mut dyn Machine) -> Result<()> {
             "-[NSString rangeOfString:]: nil argument".into(),
         ));
     }
+    if options & REGULAR_EXPRESSION != 0 {
+        let pattern = text(other);
+        let ci = if options & CASE_INSENSITIVE != 0 {
+            1
+        } else {
+            0
+        };
+        let found = super::regex::compile(&pattern, ci)
+            .and_then(|re| {
+                super::regex::matches(&re, &hay, start, end, options & ANCHORED != 0, 1)
+                    .into_iter()
+                    .next()
+            })
+            .and_then(|g| g[0]);
+        return match found {
+            Some((l, n)) => ret_range(m, l as u64, n as u64),
+            None => ret_range(m, NOT_FOUND, 0),
+        };
+    }
     let needle = units(other);
     match find(&hay, &needle, options, start, end) {
         Some(i) => ret_range(m, i as u64, needle.len() as u64),
@@ -568,7 +589,21 @@ fn replacing(m: &mut dyn Machine) -> Result<()> {
     } else {
         (0, hay.len())
     };
-    let out = replace_units(&hay, &units(target), &units(with), options, start, end);
+    let out = if options & REGULAR_EXPRESSION != 0 {
+        let ci = if options & CASE_INSENSITIVE != 0 {
+            1
+        } else {
+            0
+        };
+        match super::regex::compile(&text(target), ci) {
+            Some(re) => {
+                super::regex::replace(&re, &hay, start, end, options & ANCHORED != 0, &units(with))
+            }
+            None => (hay.clone(), 0),
+        }
+    } else {
+        replace_units(&hay, &units(target), &units(with), options, start, end)
+    };
     ret(m, string(&from_units(&out.0)))
 }
 
@@ -974,6 +1009,26 @@ fn replace_occurrences(m: &mut dyn Machine) -> Result<()> {
     );
     let hay = units(obj);
     let end = (loc + len).min(hay.len());
+    if options & REGULAR_EXPRESSION != 0 {
+        let ci = if options & CASE_INSENSITIVE != 0 {
+            1
+        } else {
+            0
+        };
+        let Some(re) = super::regex::compile(&text(target), ci) else {
+            return ret(m, 0);
+        };
+        let (out, n) = super::regex::replace(
+            &re,
+            &hay,
+            loc.min(end),
+            end,
+            options & ANCHORED != 0,
+            &units(with),
+        );
+        set_units(obj, &out);
+        return ret(m, n as u64);
+    }
     let (out, n) = replace_units(
         &hay,
         &units(target),

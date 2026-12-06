@@ -103,8 +103,16 @@ final class _HostingView: UIView {
 
   required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+  /// The bounds and safe area of the last update.
+  private var laidOut: (CGRect, UIEdgeInsets)?
+
   override func layoutSubviews() {
     super.layoutSubviews()
+    // The views stay as they are until the state, size or safe area
+    // changes: replacing them under a finger would lose its touch.
+    let now = (bounds, safeAreaInsets)
+    if !host.needsUpdate, let last = laidOut, last.0 == now.0, last.1 == now.1 { return }
+    laidOut = now
     host.update(in: self)
   }
 }

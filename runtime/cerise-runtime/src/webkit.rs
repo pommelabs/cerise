@@ -74,6 +74,9 @@ struct PageState {
 struct Navigation {
     object: Id,
     committed: bool,
+    /// The `http:` URL to load instead if this navigation, upgraded to
+    /// `https:`, fails before it commits.
+    fallback: Option<String>,
 }
 
 struct WebView {
@@ -500,6 +503,7 @@ fn track(w: &mut WebView, id: u64) -> Id {
         Navigation {
             object: nav,
             committed: false,
+            fallback: None,
         },
     );
     objc::retain(nav);
@@ -539,7 +543,41 @@ fn load_request(m: &mut dyn Machine) -> Result<()> {
     if handler != 0 {
         return start_scheme_task(m, obj, handler, request);
     }
+    // The configuration's HTTPS policy (iOS 18.2): anything but
+    // keepAsRequested loads an `http:` URL over `https:` first; with
+    // automaticFallbackToHTTP it falls back if that fails.
+    let policy = https_policy(m, obj)?;
+    if policy != 0 && url.len() > 7 && url[..7].eq_ignore_ascii_case("http://") {
+        let upgraded = format!("https://{}", &url[7..]);
+        navigate(m, obj, |p| p.load_url(&upgraded))?;
+        if policy == HTTPS_FALLBACK {
+            if let Some(w) = web_view(obj) {
+                let nav = m.x(0);
+                let mut w = w.lock().unwrap();
+                if let Some(n) = w.navigations.values_mut().find(|n| n.object == nav) {
+                    n.fallback = Some(url);
+                }
+            }
+        }
+        return Ok(());
+    }
     navigate(m, obj, |p| p.load_url(&url))
+}
+
+/// `WKWebpagePreferences.UpgradeToHTTPSPolicy.automaticFallbackToHTTP`.
+const HTTPS_FALLBACK: u64 = 1;
+
+/// The web view's `defaultWebpagePreferences.preferredHTTPSNavigationPolicy`.
+fn https_policy(m: &mut dyn Machine, obj: Id) -> Result<u64> {
+    let config = objc::send(m, obj, "configuration", &[])?;
+    if config == 0 {
+        return Ok(0);
+    }
+    let prefs = objc::send(m, config, "defaultWebpagePreferences", &[])?;
+    if prefs == 0 {
+        return Ok(0);
+    }
+    objc::send(m, prefs, "preferredHTTPSNavigationPolicy", &[])
 }
 
 // ---- WKWebView: custom URL schemes --------------------------------------------------
@@ -634,6 +672,7 @@ fn scheme_task_finish(m: &mut dyn Machine) -> Result<()> {
         Navigation {
             object: nav,
             committed: false,
+            fallback: None,
         },
     );
     Ok(())
@@ -927,6 +966,26 @@ fn deliver_one(m: &mut dyn Machine, obj: Id, w: &Arc<Mutex<WebView>>, e: WebEven
                     track(&mut w, id);
                 }
                 let n = w.navigations.get_mut(&id).expect("tracked");
+                // An upgraded load that failed before committing loads
+                // its `http:` URL instead, as the same navigation.
+                if phase == NavigationPhase::Failed && !n.committed {
+                    if let Some(url) = n.fallback.take() {
+                        let object = n.object;
+                        w.navigations.remove(&id);
+                        if let Some(page) = &w.page {
+                            let next = page.load_url(&url);
+                            w.navigations.insert(
+                                next,
+                                Navigation {
+                                    object,
+                                    committed: false,
+                                    fallback: None,
+                                },
+                            );
+                        }
+                        return Ok(());
+                    }
+                }
                 let committed = n.committed;
                 if phase == NavigationPhase::Committed {
                     n.committed = true;
