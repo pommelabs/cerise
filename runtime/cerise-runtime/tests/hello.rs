@@ -110,6 +110,8 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
     sheet_geometry(m)?;
+    value_cell_detail_fits(m)?;
+    stack_wraps_labels(m)?;
     label_color_over_attributed(m)?;
     navigation_bar_content(m)?;
     cell_labels_return(m)?;
@@ -667,6 +669,57 @@ fn label_color_over_attributed(m: &mut dyn Machine) -> Result<()> {
     );
     objc::release(m, label)?;
     objc::release(m, s)
+}
+
+/// A vertical stack wraps a multi-line label at the stack's width, not at
+/// the label's old, narrower frame.
+fn stack_wraps_labels(m: &mut dyn Machine) -> Result<()> {
+    let stack = objc::send(m, objc::class_named("UIStackView").unwrap(), "alloc", &[])?;
+    let stack = objc::send_f(m, stack, "initWithFrame:", &[], &[0.0, 0.0, 300.0, 200.0])?;
+    objc::send(m, stack, "setAxis:", &[1])?;
+    // UIStackViewAlignmentLeading.
+    objc::send(m, stack, "setAlignment:", &[1])?;
+    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "alloc", &[])?;
+    let label = objc::send_f(m, label, "initWithFrame:", &[], &[0.0, 0.0, 40.0, 20.0])?;
+    objc::send(m, label, "setNumberOfLines:", &[0])?;
+    let text = "Sign in to sync tabs, bookmarks, passwords, and more.";
+    objc::send(m, label, "setText:", &[foundation::string(text)])?;
+    objc::send(m, stack, "addArrangedSubview:", &[label])?;
+    objc::send(m, stack, "layoutIfNeeded", &[])?;
+    objc::send(m, label, "frame", &[])?;
+    let w = m.d(2);
+    assert!(w > 200.0 && w <= 300.0, "wraps at the stack's width: {w}");
+    objc::send(m, stack, "intrinsicContentSize", &[])?;
+    let h = m.d(1);
+    assert!(h > 30.0 && h < 60.0, "two lines: {h}");
+    objc::release(m, label)?;
+    objc::release(m, stack)
+}
+
+/// A value cell's multi-line detail label stays on one line when there is
+/// room, however narrow its frame was before.
+fn value_cell_detail_fits(m: &mut dyn Machine) -> Result<()> {
+    let cell = objc::send(
+        m,
+        objc::class_named("UITableViewCell").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    // UITableViewCellStyleValue1.
+    let cell = objc::send(m, cell, "initWithStyle:reuseIdentifier:", &[1, 0])?;
+    objc::send_f(m, cell, "setFrame:", &[], &[0.0, 0.0, 370.0, 52.0])?;
+    let text = objc::send(m, cell, "textLabel", &[])?;
+    objc::send(m, text, "setText:", &[foundation::string("New Tab")])?;
+    let detail = objc::send(m, cell, "detailTextLabel", &[])?;
+    objc::send(m, detail, "setNumberOfLines:", &[0])?;
+    objc::send(m, detail, "setText:", &[foundation::string("Firefox Home")])?;
+    objc::send_f(m, detail, "setFrame:", &[], &[0.0, 0.0, 40.0, 52.0])?;
+    objc::send(m, cell, "setNeedsLayout", &[])?;
+    objc::send(m, cell, "layoutIfNeeded", &[])?;
+    objc::send(m, detail, "frame", &[])?;
+    let w = m.d(2);
+    assert!(w > 80.0, "one line wide: {w}");
+    objc::release(m, cell)
 }
 
 /// A sheet starts at the top of the safe area, with round corners.
