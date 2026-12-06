@@ -17,11 +17,11 @@ use sha2::Digest;
 use super::ret;
 use crate::mem;
 
-type Hasher = Box<dyn digest::DynDigest + Send>;
+pub(super) type Hasher = Box<dyn digest::DynDigest + Send>;
 
 static HASHERS: Mutex<Option<(u64, HashMap<u64, Hasher>)>> = Mutex::new(None);
 
-fn new_hasher(alg: &str) -> Hasher {
+pub(super) fn new_hasher(alg: &str) -> Hasher {
     match alg {
         "MD5" => Box::new(md5::Md5::new()),
         "SHA1" => Box::new(sha1::Sha1::new()),
@@ -32,7 +32,7 @@ fn new_hasher(alg: &str) -> Hasher {
     }
 }
 
-fn input(data: u64, len: u64) -> Vec<u8> {
+pub(super) fn input(data: u64, len: u64) -> Vec<u8> {
     if len == 0 {
         return Vec::new();
     }
@@ -40,7 +40,7 @@ fn input(data: u64, len: u64) -> Vec<u8> {
     unsafe { mem::bytes(data, len as usize) }
 }
 
-fn write_out(md: u64, digest: &[u8]) {
+pub(super) fn write_out(md: u64, digest: &[u8]) {
     for (i, &b) in digest.iter().enumerate() {
         // SAFETY: the caller passes room for the digest at `md`.
         unsafe { mem::write::<u8>(md + i as u64, b) };
