@@ -363,6 +363,29 @@ fn depends_on_group_size(spec: &Spec) -> bool {
     })
 }
 
+/// Where a supplementary item of size `s` sits on `item` at an anchor's
+/// edges (NSDirectionalRectEdge: top 1, leading 2, bottom 4, trailing 8),
+/// before its offset: inside the item, flush with each named edge and
+/// centred along the others. An offset of half its size outward (as in
+/// a badge's (0.5, -0.5) on the top trailing corner) centres it on them.
+fn anchored(item: Rect, s: Size, edges: u64) -> (f64, f64) {
+    let x = if edges & 2 != 0 {
+        item.x
+    } else if edges & 8 != 0 {
+        item.x + item.width - s.width
+    } else {
+        item.x + (item.width - s.width) / 2.0
+    };
+    let y = if edges & 1 != 0 {
+        item.y
+    } else if edges & 4 != 0 {
+        item.y + item.height - s.height
+    } else {
+        item.y + (item.height - s.height) / 2.0
+    };
+    (x, y)
+}
+
 /// Attached supplementary items, at their anchors on the item.
 fn place_attached(run: &mut Run, spec: &Spec, item: Rect) {
     for a in &spec.attached {
@@ -370,21 +393,7 @@ fn place_attached(run: &mut Run, spec: &Spec, item: Rect) {
             width: item.width,
             height: item.height,
         });
-        // NSDirectionalRectEdge: top 1, leading 2, bottom 4, trailing 8.
-        let x = if a.edges & 2 != 0 {
-            item.x - s.width / 2.0
-        } else if a.edges & 8 != 0 {
-            item.x + item.width - s.width / 2.0
-        } else {
-            item.x + (item.width - s.width) / 2.0
-        };
-        let y = if a.edges & 1 != 0 {
-            item.y - s.height / 2.0
-        } else if a.edges & 4 != 0 {
-            item.y + item.height - s.height / 2.0
-        } else {
-            item.y + (item.height - s.height) / 2.0
-        };
+        let (x, y) = anchored(item, s, a.edges);
         let (dx, dy) = if a.fractional {
             (a.offset.x * s.width, a.offset.y * s.height)
         } else {
@@ -1360,6 +1369,25 @@ mod tests {
         assert_eq!(Dim::Abs(44.0).resolve(c), 44.0);
         assert_eq!(Dim::Est(60.0).resolve(c), 60.0);
         assert!(Dim::Est(1.0).estimated() && !Dim::Abs(1.0).estimated());
+    }
+
+    #[test]
+    fn anchors_sit_inside_their_edges() {
+        let item = Rect::new(10.0, 20.0, 100.0, 200.0);
+        let s = Size {
+            width: 100.0,
+            height: 20.0,
+        };
+        // Firefox's tab title, anchored to the bottom.
+        assert_eq!(anchored(item, s, 4), (10.0, 200.0));
+        let badge = Size {
+            width: 20.0,
+            height: 20.0,
+        };
+        // Top trailing corner.
+        assert_eq!(anchored(item, badge, 1 | 8), (90.0, 20.0));
+        // Leading, centred vertically.
+        assert_eq!(anchored(item, badge, 2), (10.0, 110.0));
     }
 
     #[test]
