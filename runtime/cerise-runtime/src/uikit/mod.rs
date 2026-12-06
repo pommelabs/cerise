@@ -31,6 +31,7 @@ pub(crate) mod pasteboard;
 pub mod presentation;
 pub mod scroll;
 mod stack;
+mod statusbar;
 pub mod style;
 pub mod textinput;
 pub mod textkit;
