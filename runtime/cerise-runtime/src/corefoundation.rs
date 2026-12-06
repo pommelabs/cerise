@@ -35,6 +35,8 @@ pub(crate) const TYPE_CT_FONT: u64 = 300;
 pub(crate) const TYPE_CT_FONT_DESCRIPTOR: u64 = 301;
 pub(crate) const TYPE_CT_FONT_COLLECTION: u64 = 302;
 pub(crate) const TYPE_CG_FONT: u64 = 303;
+/// SystemConfiguration's `SCNetworkReachability`.
+pub(crate) const TYPE_SC_REACHABILITY: u64 = 304;
 
 /// `CFGetTypeID`.
 pub(crate) fn type_id(obj: Id) -> u64 {
@@ -70,6 +72,8 @@ pub(crate) fn type_id(obj: Id) -> u64 {
         TYPE_LOCALE
     } else if kind("NSError") {
         TYPE_ERROR
+    } else if crate::systemconfiguration::is_reachability(obj) {
+        TYPE_SC_REACHABILITY
     } else {
         1
     }

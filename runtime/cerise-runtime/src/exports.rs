@@ -180,6 +180,7 @@ fn build() -> HashMap<String, Export> {
             .chain(crate::libsystem::functions())
             .chain(crate::keychain::functions())
             .chain(crate::securetransport::functions())
+            .chain(crate::systemconfiguration::functions())
             .chain(crate::blocks::functions())
             .chain(crate::dispatch::functions())
             .chain(foundation::runloop::functions())
