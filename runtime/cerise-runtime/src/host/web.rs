@@ -87,6 +87,26 @@ pub enum WebEvent {
     ScriptMessage { name: String, body: String },
     /// The engine's content process went away.
     ProcessTerminated,
+    /// The page asked for a URL in a scheme handed to the app with
+    /// [`WebPage::register_scheme`], for itself or for something in it.
+    /// Answer with [`WebPage::finish_scheme_request`] or
+    /// [`WebPage::fail_scheme_request`].
+    SchemeRequest {
+        id: u64,
+        url: String,
+        method: String,
+        headers: Vec<(String, String)>,
+    },
+}
+
+/// The app's answer to a [`WebEvent::SchemeRequest`].
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SchemeResponse {
+    /// The HTTP status; 200 for a plain `NSURLResponse`.
+    pub status: u16,
+    pub mime_type: Option<String>,
+    pub headers: Vec<(String, String)>,
+    pub body: Vec<u8>,
 }
 
 /// Where a page's events go. Called on the engine's threads.
@@ -134,6 +154,21 @@ pub trait WebPage: Send + Sync {
     /// `keyval` is an XKB keysym.
     fn key(&self, keyval: u32, pressed: bool);
     fn insert_text(&self, text: &str);
+    /// Hands every URL in `scheme` that the page loads to the app, as a
+    /// [`WebEvent::SchemeRequest`], the way a `WKURLSchemeHandler` gets
+    /// them: such pages load as from the network and so have history
+    /// entries. Returns false for an engine that can't; cerise then loads
+    /// the app's answer with [`WebPage::load_data`].
+    fn register_scheme(&self, scheme: &str) -> bool {
+        let _ = scheme;
+        false
+    }
+    fn finish_scheme_request(&self, id: u64, response: SchemeResponse) {
+        let _ = (id, response);
+    }
+    fn fail_scheme_request(&self, id: u64, error: WebError) {
+        let _ = (id, error);
+    }
 }
 
 /// A web engine.
