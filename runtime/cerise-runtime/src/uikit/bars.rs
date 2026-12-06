@@ -507,8 +507,28 @@ pub(crate) fn setup_navigation_bar() {
         objc::send(m, obj, "tintColorDidChange", &[]).map(|_| ())
     });
     im(view_cls, "tintColorDidChange", nothing);
+    // Changing the mode tells the view and everything in it that the
+    // tint it shows has changed.
+    im(view_cls, "setTintAdjustmentMode:", |m| {
+        let (obj, mode) = (m.x(0), m.x(2));
+        props::set_raw(obj, "tintAdjustmentMode", mode);
+        tint_changed(m, obj)
+    });
+    fn tint_changed(m: &mut dyn Machine, v: crate::objc::Id) -> Result<()> {
+        objc::send(m, v, "tintColorDidChange", &[])?;
+        for s in super::view::view(v, |d| d.subviews.clone()) {
+            tint_changed(m, s)?;
+        }
+        Ok(())
+    }
     im(view_cls, "tintColor", |m| {
         let mut v = m.x(0);
+        if super::image::tint_dimmed(v) {
+            let g = super::image::dimmed_tint();
+            let color = objc::class_named("UIColor").unwrap_or(0);
+            let c = objc::send_f(m, color, "colorWithWhite:alpha:", &[], &[g.r, 1.0])?;
+            return ret(m, c);
+        }
         while v != 0 {
             let c = props::get(v, "_tintColor");
             if c != 0 {

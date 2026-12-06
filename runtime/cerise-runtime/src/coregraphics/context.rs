@@ -935,6 +935,22 @@ pub fn recorded_ops(ctx: Id) -> Vec<DrawOp> {
 /// user-space rectangle. Core Graphics would draw it upside down in a
 /// UIKit context; the recording draws it upright.
 pub fn draw_image(ctx: Id, r: Rect, img: Id) {
+    // A bitmap context samples the image's pixels into its buffer.
+    let drawn = with(ctx, |d| {
+        let Some(b) = &d.bitmap else {
+            return false;
+        };
+        if let Some(src) = crate::uikit::image::bitmap_of(img) {
+            let mut p = PathData::default();
+            p.add_rect(&d.gs.ctm, r.standardized());
+            b.draw_bitmap(&src, p.bounds(true), d.gs.alpha, d.gs.clip);
+        }
+        true
+    })
+    .unwrap_or(false);
+    if drawn {
+        return;
+    }
     let ops = crate::uikit::image::image_ops(img, r.standardized());
     with(ctx, |d| {
         let [a, _, _, dd, tx, ty] = d.gs.ctm.0;

@@ -241,6 +241,21 @@ pub(crate) fn setup() {
         im(switch, sel, f);
     }
 
+    // UIRefreshControl: the spinner a scroll view shows while pulled down
+    // past its top. Nothing pulls it here, so it only keeps its state and
+    // draws nothing until an app begins refreshing.
+    let refresh = define_class("UIRefreshControl", Some(control), true);
+    props::scalars(refresh, &[("isRefreshing", 0)]);
+    props::objects(refresh, &["attributedTitle"]);
+    im(refresh, "beginRefreshing", |m| {
+        props::set_raw(m.x(0), "isRefreshing", 1);
+        Ok(())
+    });
+    im(refresh, "endRefreshing", |m| {
+        props::set_raw(m.x(0), "isRefreshing", 0);
+        Ok(())
+    });
+
     // UIProgressView: a track with the finished part filled in.
     let progress = define_class("UIProgressView", Some(view::view_class()), true);
     props::scalars(progress, &[("progressViewStyle", 0)]);
@@ -271,13 +286,14 @@ pub(crate) fn setup() {
                 ret(m, obj)
             }) as HostFn,
         ),
+        // `progress` is a float: its bits are the low half of s0.
         ("setProgress:", |m| {
-            let (obj, v) = (m.x(0), m.d(0));
+            let (obj, v) = (m.x(0), props::float_bits(m.d(0)));
             set_progress(obj, v);
             Ok(())
         }),
         ("setProgress:animated:", |m| {
-            let (obj, v) = (m.x(0), m.d(0));
+            let (obj, v) = (m.x(0), props::float_bits(m.d(0)));
             set_progress(obj, v);
             Ok(())
         }),

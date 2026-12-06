@@ -411,7 +411,22 @@ fn table_layout_subviews(m: &mut dyn Machine) -> Result<()> {
                             let content = objc::send(m, cell, "contentView", &[])?;
                             let cw = w - accessory_width(cell);
                             let fallback = standard_height(cell, row_default);
-                            fitting_height(m, content, cw, fallback)?.max(fallback.min(44.0))
+                            let mut fit = fitting_height(m, content, cw, fallback)?;
+                            // Some cells hang their views from the cell
+                            // itself rather than its content view; UIKit
+                            // fits the whole cell, so they size it too.
+                            let own =
+                                view::view(cell, |d| d.subviews.clone())
+                                    .into_iter()
+                                    .any(|v| {
+                                        v != content
+                                            && !view::view(v, |d| d.translates_autoresizing)
+                                    });
+                            if own {
+                                let cf = fitting_height(m, cell, w, 0.0)?;
+                                fit = fit.max(cf);
+                            }
+                            fit.max(fallback.min(44.0))
                         } else {
                             row_default
                         };
@@ -584,6 +599,8 @@ fn configure_cell(
             "setMaskedCorners:",
             &[if corners != 0 { corners } else { 15 }],
         )?;
+        // A rounded row clips what it holds to its corners, as a card.
+        objc::send(m, layer, "setMasksToBounds:", &[(corners != 0) as u64])?;
     }
     let selected = tv(obj, |t| t.selected.contains(&(s, r)));
     if selected != (props::get(cell, "isSelected") & 0xff != 0) {

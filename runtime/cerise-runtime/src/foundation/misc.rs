@@ -912,6 +912,111 @@ pub(crate) fn setup(nsobject: Class) {
     setup_uuid(nsobject);
     setup_file_manager(nsobject);
     setup_extras(nsobject);
+    setup_user_activity(nsobject);
+}
+
+/// `NSUserActivity`: a record of what the user is doing, for Handoff,
+/// Spotlight and state restoration. There is no other device or index
+/// here, so the activity keeps its properties and becoming current only
+/// marks it; `invalidate` ends that.
+fn setup_user_activity(nsobject: Class) {
+    use objc::{add_method as im, define_class};
+    let cls = objc::class_named("NSUserActivity")
+        .unwrap_or_else(|| define_class("NSUserActivity", Some(nsobject), true));
+    props::copies(
+        cls,
+        &[
+            "activityType",
+            "title",
+            "userInfo",
+            "requiredUserInfoKeys",
+            "keywords",
+            "targetContentIdentifier",
+            "persistentIdentifier",
+        ],
+    );
+    props::objects(
+        cls,
+        &[
+            "webpageURL",
+            "referrerURL",
+            "expirationDate",
+            "contentAttributeSet",
+        ],
+    );
+    props::scalars(
+        cls,
+        &[
+            ("delegate", 0),
+            ("needsSave", 0),
+            ("isEligibleForHandoff", 1),
+            ("isEligibleForSearch", 0),
+            ("isEligibleForPublicIndexing", 0),
+            ("isEligibleForPrediction", 0),
+            ("supportsContinuationStreams", 0),
+            ("_current", 0),
+        ],
+    );
+    for (sel, f) in [
+        (
+            "initWithActivityType:",
+            (|m: &mut dyn Machine| {
+                let (obj, ty) = (m.x(0), m.x(2));
+                let ty = objc::send(m, ty, "copy", &[])?;
+                props::set_object(m, obj, "activityType", ty)?;
+                objc::release(m, ty)?;
+                ret(m, obj)
+            }) as HostFn,
+        ),
+        ("becomeCurrent", |m| {
+            props::set_raw(m.x(0), "_current", 1);
+            Ok(())
+        }),
+        ("resignCurrent", |m| {
+            props::set_raw(m.x(0), "_current", 0);
+            Ok(())
+        }),
+        ("invalidate", |m| {
+            props::set_raw(m.x(0), "_current", 0);
+            Ok(())
+        }),
+        ("addUserInfoEntriesFromDictionary:", |m| {
+            let (obj, extra) = (m.x(0), m.x(2));
+            let cls = objc::class_named("NSMutableDictionary").unwrap();
+            let merged = objc::send(m, cls, "new", &[])?;
+            let old = props::get(obj, "userInfo");
+            if old != 0 {
+                objc::send(m, merged, "addEntriesFromDictionary:", &[old])?;
+            }
+            if extra != 0 {
+                objc::send(m, merged, "addEntriesFromDictionary:", &[extra])?;
+            }
+            let copy = objc::send(m, merged, "copy", &[])?;
+            objc::release(m, merged)?;
+            props::set_object(m, obj, "userInfo", copy)?;
+            objc::release(m, copy)
+        }),
+    ] {
+        im(cls, sel, f);
+    }
+    // Spotlight is not here, so there is nothing saved to delete.
+    objc::add_class_method(
+        cls,
+        "deleteAllSavedUserActivitiesWithCompletionHandler:",
+        |m| done(m, 2),
+    );
+    objc::add_class_method(
+        cls,
+        "deleteSavedUserActivitiesWithPersistentIdentifiers:completionHandler:",
+        |m| done(m, 3),
+    );
+    fn done(m: &mut dyn Machine, reg: usize) -> Result<()> {
+        let block = m.x(reg);
+        if block != 0 {
+            crate::blocks::invoke(m, block, &[])?;
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

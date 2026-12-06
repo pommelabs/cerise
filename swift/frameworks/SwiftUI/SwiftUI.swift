@@ -631,9 +631,13 @@ public struct Image: Equatable, Sendable {
   internal final class _Box: @unchecked Sendable {
     let source: Source
     let resizable: Bool
-    init(source: Source, resizable: Bool) {
+    /// `renderingMode(_:)`: drawn as a template (in the foreground style)
+    /// or as the original; nil for the image's own mode.
+    let template: Bool?
+    init(source: Source, resizable: Bool, template: Bool? = nil) {
       self.source = source
       self.resizable = resizable
+      self.template = template
     }
   }
 
@@ -645,11 +649,16 @@ public struct Image: Equatable, Sendable {
   /// Whether the image fills the space it is offered (`resizable()`).
   internal var _resizable: Bool {
     get { _box.resizable }
-    set { _box = _Box(source: source, resizable: newValue) }
+    set { _box = _Box(source: source, resizable: newValue, template: _box.template) }
+  }
+  /// Whether the image is drawn as a template, if `renderingMode(_:)` said.
+  internal var _template: Bool? {
+    get { _box.template }
+    set { _box = _Box(source: source, resizable: _box.resizable, template: newValue) }
   }
 
   public static func == (a: Image, b: Image) -> Bool {
-    a.source == b.source && a._resizable == b._resizable
+    a.source == b.source && a._resizable == b._resizable && a._template == b._template
   }
 
   /// An image made from a UIKit image.
@@ -1363,6 +1372,8 @@ public struct _EnvironmentKeyWritingModifier<Value>: ViewModifier {
 @available(iOS 13.0, *)
 public struct GeometryProxy {
   internal var _size: CGSize
+  /// How far the safe area reaches into the container on each edge.
+  internal var _safeAreaInsets = EdgeInsets()
 
   /// The size of the container view.
   public var size: CGSize { _size }

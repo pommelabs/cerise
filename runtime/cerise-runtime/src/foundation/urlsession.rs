@@ -820,15 +820,21 @@ pub(crate) fn setup(nsobject: Class) {
             "requestWithURL:",
             (|m| {
                 let (cls, url) = (m.x(0), m.x(2));
-                let obj = objc::create_instance(cls);
-                request_init(m, obj, url, 0, 60.0)?;
+                let obj = objc::send(m, cls, "alloc", &[])?;
+                let obj = objc::send(m, obj, "initWithURL:", &[url])?;
                 ret(m, objc::autorelease(obj))
             }) as HostFn,
         ),
         ("requestWithURL:cachePolicy:timeoutInterval:", |m| {
             let (cls, url, policy, t) = (m.x(0), m.x(2), m.x(3), m.d(0));
-            let obj = objc::create_instance(cls);
-            request_init(m, obj, url, policy, t)?;
+            let obj = objc::send(m, cls, "alloc", &[])?;
+            let obj = objc::send_f(
+                m,
+                obj,
+                "initWithURL:cachePolicy:timeoutInterval:",
+                &[url, policy],
+                &[t],
+            )?;
             ret(m, objc::autorelease(obj))
         }),
     ] {
@@ -837,9 +843,18 @@ pub(crate) fn setup(nsobject: Class) {
     for (sel, f) in [
         (
             "initWithURL:",
+            // As in Foundation, through the designated initializer, so a
+            // subclass that overrides it (Firefox's PrivilegedRequest)
+            // runs its own.
             (|m| {
                 let (obj, url) = (m.x(0), m.x(2));
-                let v = request_init(m, obj, url, 0, 60.0)?;
+                let v = objc::send_f(
+                    m,
+                    obj,
+                    "initWithURL:cachePolicy:timeoutInterval:",
+                    &[url, 0],
+                    &[60.0],
+                )?;
                 ret(m, v)
             }) as HostFn,
         ),

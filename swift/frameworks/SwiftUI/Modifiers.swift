@@ -690,6 +690,7 @@ public protocol ToolbarContent {
 @available(iOS 14.0, *)
 public struct ToolbarItem<ID, Content: View>: ToolbarContent {
   internal var content: Content
+  internal var placement: ToolbarItemPlacement = .automatic
   public typealias Body = Never
   public var body: Never { _unimplemented() }
 }
@@ -698,6 +699,7 @@ public struct ToolbarItem<ID, Content: View>: ToolbarContent {
 extension ToolbarItem where ID == () {
   nonisolated public init(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> Content) {
     self.content = content()
+    self.placement = placement
   }
 }
 
@@ -705,8 +707,10 @@ extension ToolbarItem where ID == () {
 @available(iOS 14.0, *)
 public struct ToolbarItemGroup<Content: View>: ToolbarContent {
   internal var content: Content
+  internal var placement: ToolbarItemPlacement
   nonisolated public init(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> Content) {
     self.content = content()
+    self.placement = placement
   }
   public typealias Body = Never
   public var body: Never { _unimplemented() }
@@ -789,9 +793,13 @@ extension View {
     isPresented: Binding<Bool>, @ViewBuilder destination: () -> V) -> some View { self }
 
   @available(iOS 14.0, *)
-  nonisolated public func toolbar<Content: View>(@ViewBuilder content: () -> Content) -> some View { self }
+  nonisolated public func toolbar<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    modifier(_CeriseToolbar(content: ToolbarItemGroup(placement: .automatic) { content() }))
+  }
   @available(iOS 14.0, *)
-  nonisolated public func toolbar<Content: ToolbarContent>(@ToolbarContentBuilder content: () -> Content) -> some View { self }
+  nonisolated public func toolbar<Content: ToolbarContent>(@ToolbarContentBuilder content: () -> Content) -> some View {
+    modifier(_CeriseToolbar(content: content()))
+  }
   @available(iOS 16.0, *)
   nonisolated public func toolbar(_ visibility: Visibility, for bars: ToolbarPlacement...) -> some View { self }
   @available(iOS 16.0, *)

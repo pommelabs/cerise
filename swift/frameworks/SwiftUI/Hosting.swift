@@ -74,6 +74,8 @@ final class _GraphHost {
     let bounds = view.bounds
     let safe = _inset(bounds, view.safeAreaInsets)
     let size = root.size(_Proposal(width: safe.width, height: safe.height))
+    _SafeArea.bounds = bounds
+    _SafeArea.safe = safe
     root.place(_align(size, in: safe, .center))
     for sub in view.subviews { sub.removeFromSuperview() }
     root.render(into: _RenderTarget(view: view, bounds: bounds, safeBounds: safe))

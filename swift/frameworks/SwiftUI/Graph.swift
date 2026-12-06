@@ -182,6 +182,9 @@ struct _BuildContext {
   /// styles) being built, innermost last: `_ViewModifier_Content` and the
   /// styles' configuration labels build the last one.
   var contents: [(_BuildContext) -> [_Node]] = []
+  /// Where `toolbar(_:)` puts its items: the bar of the navigation view
+  /// being built, if any.
+  var toolbar: _ToolbarItems? = nil
 
   func child(_ component: String) -> _BuildContext {
     var c = self
@@ -429,11 +432,22 @@ extension Text: _PrimitiveView {
 @available(iOS 13.0, *)
 extension Image: _PrimitiveView {
   func _nodes(_ ctx: _BuildContext) -> [_Node] {
+    // A template image is drawn in the foreground style, as SwiftUI does
+    // for `renderingMode(.template)` and for template images.
+    func node(_ image: UIImage?) -> _Node {
+      let template = _template ?? (image?.renderingMode == .alwaysTemplate)
+      let tint = template ? ctx.env.foregroundColor : nil
+      var gradient: (stops: [(UIColor, CGFloat)], start: UnitPoint, end: UnitPoint)?
+      if template, let g = ctx.env.foreground as? LinearGradient {
+        gradient = (g.gradient.stops.map { ($0.color._resolve(ctx.env), $0.location) }, g.startPoint, g.endPoint)
+      }
+      return _ImageNode(image: image, resizable: _resizable, tint: tint, gradient: gradient)
+    }
     switch source {
     case .named(let name, let bundle):
-      return [_ImageNode(image: UIImage(named: name, in: bundle, compatibleWith: nil), resizable: _resizable)]
+      return [node(UIImage(named: name, in: bundle, compatibleWith: nil))]
     case .uiImage(let image):
-      return [_ImageNode(image: image, resizable: _resizable)]
+      return [node(image)]
     case .system(let name):
       // SF Symbols are Apple's, so cerise draws a stand-in the size of a
       // symbol in the current font: a circle in the foreground color.
@@ -708,5 +722,109 @@ extension _AppearanceActionModifier: _PrimitiveModifier {
   func _apply(_ ctx: _BuildContext, content: (_BuildContext) -> [_Node]) -> [_Node] {
     if let appear { ctx.host.onAppear(path: ctx.path, appear) }
     return content(ctx)
+  }
+}
+
+// MARK: - Toolbars
+
+/// The items a navigation view's bar shows, as `toolbar(_:)` modifiers
+/// inside it give them.
+@available(iOS 13.0, *)
+@MainActor
+final class _ToolbarItems {
+  var leading: [_Node] = []
+  var trailing: [_Node] = []
+}
+
+/// Toolbar content that cerise lays out itself.
+@available(iOS 14.0, *)
+protocol _PrimitiveToolbarContent {
+  @MainActor func _collect(into items: _ToolbarItems, _ ctx: _BuildContext)
+}
+
+/// Adds `content`'s items to `items`.
+@available(iOS 14.0, *)
+@MainActor
+func _collectToolbar<C: ToolbarContent>(_ content: C, into items: _ToolbarItems, _ ctx: _BuildContext) {
+  if let p = content as? any _PrimitiveToolbarContent {
+    p._collect(into: items, ctx)
+  } else if C.Body.self != Never.self {
+    _collectToolbar(content.body, into: items, ctx.child("\(C.Body.self)"))
+  }
+}
+
+/// Adds the nodes of an item's views to the side of the bar `placement`
+/// puts them on: the leading side for navigation and cancellation, the
+/// trailing side otherwise.
+@available(iOS 14.0, *)
+@MainActor
+func _addToolbarViews<V: View>(_ view: V, _ placement: ToolbarItemPlacement, into items: _ToolbarItems,
+                               _ ctx: _BuildContext) {
+  var c = ctx
+  c.toolbar = nil
+  let nodes = _buildNodes(view, c).map { _GlassCircleNode(child: $0) as _Node }
+  switch placement._id {
+  case ToolbarItemPlacement.navigation._id, ToolbarItemPlacement.cancellationAction._id,
+       ToolbarItemPlacement.navigationBarLeading._id:
+    items.leading += nodes
+  default:
+    items.trailing += nodes
+  }
+}
+
+@available(iOS 14.0, *)
+extension ToolbarItem: _PrimitiveToolbarContent {
+  func _collect(into items: _ToolbarItems, _ ctx: _BuildContext) {
+    _addToolbarViews(content, placement, into: items, ctx.child("item"))
+  }
+}
+
+@available(iOS 14.0, *)
+extension ToolbarItemGroup: _PrimitiveToolbarContent {
+  func _collect(into items: _ToolbarItems, _ ctx: _BuildContext) {
+    _addToolbarViews(content, placement, into: items, ctx.child("group"))
+  }
+}
+
+@available(iOS 14.0, *)
+extension _TupleToolbarContent: _PrimitiveToolbarContent {
+  func _collect(into items: _ToolbarItems, _ ctx: _BuildContext) {
+    for (i, child) in Mirror(reflecting: value).children.enumerated() {
+      guard let c = child.value as? any ToolbarContent else { continue }
+      _collectToolbar(c, into: items, ctx.child("\(i)"))
+    }
+  }
+}
+
+@available(iOS 14.0, *)
+extension _ConditionalToolbarContent: _PrimitiveToolbarContent {
+  func _collect(into items: _ToolbarItems, _ ctx: _BuildContext) {
+    switch storage {
+    case .first(let c): _collectToolbar(c, into: items, ctx.child("true"))
+    case .second(let c): _collectToolbar(c, into: items, ctx.child("false"))
+    }
+  }
+}
+
+@available(iOS 14.0, *)
+extension Optional: _PrimitiveToolbarContent where Wrapped: ToolbarContent {
+  func _collect(into items: _ToolbarItems, _ ctx: _BuildContext) {
+    if let c = self { _collectToolbar(c, into: items, ctx) }
+  }
+}
+
+/// `toolbar(content:)`: its items go to the enclosing navigation view's
+/// bar; the view itself is unchanged.
+@available(iOS 14.0, *)
+struct _CeriseToolbar<C: ToolbarContent>: ViewModifier, _PrimitiveModifier {
+  var content: C
+  typealias Body = Never
+  func body(content: Content) -> Never { _unimplemented() }
+
+  func _apply(_ ctx: _BuildContext, content build: (_BuildContext) -> [_Node]) -> [_Node] {
+    if let items = ctx.toolbar {
+      _collectToolbar(content, into: items, ctx.child("toolbar"))
+    }
+    return build(ctx)
   }
 }

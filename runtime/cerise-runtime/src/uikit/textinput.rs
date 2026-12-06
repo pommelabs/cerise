@@ -739,6 +739,15 @@ pub(crate) fn type_text(m: &mut dyn Machine, text: &str) -> Result<()> {
     Ok(())
 }
 
+/// The keyboard's delete key: `deleteBackward` to the field being edited.
+pub(crate) fn delete_backward(m: &mut dyn Machine) -> Result<()> {
+    let field = EDITING.with(|e| *e.lock().unwrap());
+    if field != 0 {
+        objc::send(m, field, "deleteBackward", &[])?;
+    }
+    Ok(())
+}
+
 /// The UTF-16 length of a field's text.
 fn text_len(m: &mut dyn Machine, field: Id) -> Result<(Id, u64)> {
     let t = objc::send(m, field, "text", &[])?;
@@ -839,6 +848,7 @@ fn field_begin_editing(m: &mut dyn Machine) -> Result<()> {
     EDITING.with(|e| *e.lock().unwrap() = obj);
     objc::send_if_responds(m, delegate, "textFieldDidBeginEditing:", &[obj])?;
     objc::send(m, obj, "sendActionsForControlEvents:", &[EDITING_DID_BEGIN])?;
+    super::keyboard::show(m, obj)?;
     ret(m, 1)
 }
 
@@ -867,6 +877,10 @@ fn end_field(m: &mut dyn Machine, obj: Id, force: bool) -> Result<bool> {
     EDITING.with(|e| *e.lock().unwrap() = 0);
     objc::send_if_responds(m, delegate, "textFieldDidEndEditing:", &[obj])?;
     objc::send(m, obj, "sendActionsForControlEvents:", &[EDITING_DID_END])?;
+    // Another field may have begun editing in the meantime.
+    if EDITING.with(|e| *e.lock().unwrap()) == 0 {
+        super::keyboard::hide(m)?;
+    }
     Ok(true)
 }
 

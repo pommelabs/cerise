@@ -110,6 +110,8 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
     typed_text(m)?;
+    keyboard(m)?;
+    menu_cell_fits(m)?;
     sheet_geometry(m)?;
     alternate_icons(m)?;
     value_cell_detail_fits(m)?;
@@ -140,6 +142,12 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     page_view_controller(m)?;
     table_view(m)?;
     table_header_views(m)?;
+    progress_view(m)?;
+    stack_keeps_fixed_widths(m)?;
+    coder_and_request_defaults(m)?;
+    user_activity(m)?;
+    tint_dimming(m)?;
+    image_from_cgimage(m)?;
     segmented_control(m)?;
     toolbar_items(m)
 }
@@ -388,6 +396,267 @@ fn table_header_views(m: &mut dyn Machine) -> Result<()> {
     );
     objc::release(m, table)?;
     objc::release(m, ds)
+}
+
+/// A progress view keeps the float it is given, as its setter and its
+/// `progress` property see it.
+fn progress_view(m: &mut dyn Machine) -> Result<()> {
+    use foundation::props::{as_float_reg, float_bits};
+    let cls = objc::class_named("UIProgressView").unwrap();
+    let bar = objc::send(m, cls, "new", &[])?;
+    objc::send_f(m, bar, "setProgress:animated:", &[0], &[as_float_reg(1.0)])?;
+    objc::send(m, bar, "progress", &[])?;
+    assert_eq!(float_bits(m.d(0)), 1.0);
+    objc::send_f(m, bar, "setProgress:", &[], &[as_float_reg(0.25)])?;
+    objc::send(m, bar, "progress", &[])?;
+    assert_eq!(float_bits(m.d(0)), 0.25);
+    objc::release(m, bar)
+}
+
+/// A stack view of fixed-width buttons is as wide as they are, even
+/// when a weaker constraint asks for it to be narrower: in UIKit its
+/// size comes from required constraints to them (Firefox's address bar
+/// pins its button stacks to zero width at 750).
+fn stack_keeps_fixed_widths(m: &mut dyn Machine) -> Result<()> {
+    use foundation::props::as_float_reg;
+    let view_cls = objc::class_named("UIView").unwrap();
+    let container = objc::send(m, view_cls, "alloc", &[])?;
+    let container = objc::send_f(
+        m,
+        container,
+        "initWithFrame:",
+        &[],
+        &[0.0, 0.0, 402.0, 44.0],
+    )?;
+    let stack = objc::send(m, objc::class_named("UIStackView").unwrap(), "new", &[])?;
+    objc::send(
+        m,
+        stack,
+        "setTranslatesAutoresizingMaskIntoConstraints:",
+        &[0],
+    )?;
+    objc::send(m, container, "addSubview:", &[stack])?;
+    let activate = |m: &mut dyn Machine, c: u64| -> Result<()> {
+        objc::send(m, c, "setActive:", &[1]).map(drop)
+    };
+    for _ in 0..2 {
+        let b = objc::send(m, view_cls, "new", &[])?;
+        objc::send(m, b, "setTranslatesAutoresizingMaskIntoConstraints:", &[0])?;
+        let w = objc::send(m, b, "widthAnchor", &[])?;
+        let c = objc::send_f(m, w, "constraintEqualToConstant:", &[], &[44.0])?;
+        activate(m, c)?;
+        let h = objc::send(m, b, "heightAnchor", &[])?;
+        let c = objc::send_f(m, h, "constraintEqualToConstant:", &[], &[44.0])?;
+        activate(m, c)?;
+        objc::send(m, stack, "addArrangedSubview:", &[b])?;
+        objc::release(m, b)?;
+    }
+    for sel in ["leadingAnchor", "topAnchor"] {
+        let a = objc::send(m, stack, sel, &[])?;
+        let b = objc::send(m, container, sel, &[])?;
+        let c = objc::send(m, a, "constraintEqualToAnchor:", &[b])?;
+        activate(m, c)?;
+    }
+    let w = objc::send(m, stack, "widthAnchor", &[])?;
+    let zero = objc::send_f(m, w, "constraintEqualToConstant:", &[], &[0.0])?;
+    activate(m, zero)?;
+    objc::send_f(m, zero, "setPriority:", &[], &[as_float_reg(750.0)])?;
+    objc::send(m, container, "layoutIfNeeded", &[])?;
+    objc::send(m, stack, "frame", &[])?;
+    assert_eq!((m.d(2), m.d(3)), (88.0, 44.0));
+    objc::release(m, stack)?;
+    objc::release(m, container)
+}
+
+static DESIGNATED_INITS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn designated_request_init(m: &mut dyn Machine) -> Result<()> {
+    DESIGNATED_INITS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let (obj, url, policy, t) = (m.x(0), m.x(2), m.x(3), m.d(0));
+    let sup = objc::class_named("NSMutableURLRequest").unwrap();
+    let v = objc::send_super(
+        m,
+        obj,
+        sup,
+        "initWithURL:cachePolicy:timeoutInterval:",
+        &[url, policy],
+        &[t],
+    )?;
+    m.set_x(0, v);
+    Ok(())
+}
+
+/// NSObject's coding defaults, and NSURLRequest's convenience
+/// initializers going through the designated one a subclass overrides.
+/// `initWithCGImage:scale:orientation:` makes an image of the same
+/// pixels at the given scale.
+fn image_from_cgimage(m: &mut dyn Machine) -> Result<()> {
+    let bitmap = std::sync::Arc::new(cerise_runtime::graphics::Bitmap {
+        width: 6,
+        height: 3,
+        rgba: vec![255; 6 * 3 * 4],
+    });
+    let src = cerise_runtime::uikit::image::new_bitmap_image(bitmap, 1.0, None);
+    let cls = objc::class_named("UIImage").unwrap();
+    let img = objc::send(m, cls, "alloc", &[])?;
+    let img = objc::send_f(
+        m,
+        img,
+        "initWithCGImage:scale:orientation:",
+        &[src, 0],
+        &[3.0],
+    )?;
+    assert_ne!(img, 0);
+    objc::send(m, img, "size", &[])?;
+    assert_eq!((m.d(0), m.d(1)), (2.0, 1.0));
+    objc::release(m, img)?;
+    objc::release(m, src)
+}
+
+/// A dimmed view's subviews show a grey tint until it is automatic again.
+fn tint_dimming(m: &mut dyn Machine) -> Result<()> {
+    let cls = objc::class_named("UIView").unwrap();
+    let (outer, inner) = (
+        objc::send(m, cls, "new", &[])?,
+        objc::send(m, cls, "new", &[])?,
+    );
+    objc::send(m, outer, "addSubview:", &[inner])?;
+    let tint = |m: &mut dyn Machine| -> Result<f64> {
+        let c = objc::send(m, inner, "tintColor", &[])?;
+        Ok(cerise_runtime::uikit::style::color_value(c).unwrap().b)
+    };
+    assert!(tint(m)? > 0.9, "system blue");
+    objc::send(m, outer, "setTintAdjustmentMode:", &[2])?;
+    assert!((tint(m)? - 0.44).abs() < 0.01, "dimmed grey");
+    objc::send(m, outer, "setTintAdjustmentMode:", &[0])?;
+    assert!(tint(m)? > 0.9);
+    objc::release(m, inner)?;
+    objc::release(m, outer)
+}
+
+/// An activity keeps its type and merges user info; a responder holds one.
+fn user_activity(m: &mut dyn Machine) -> Result<()> {
+    let cls = objc::class_named("NSUserActivity").unwrap();
+    let a = objc::send(m, cls, "alloc", &[])?;
+    let a = objc::send(
+        m,
+        a,
+        "initWithActivityType:",
+        &[foundation::string("NSUserActivityTypeBrowsingWeb")],
+    )?;
+    let ty = objc::send(m, a, "activityType", &[])?;
+    assert_eq!(
+        foundation::string_value(ty).as_deref(),
+        Some("NSUserActivityTypeBrowsingWeb")
+    );
+    assert_eq!(objc::send(m, a, "isEligibleForHandoff", &[])? & 1, 1);
+    let dict_cls = objc::class_named("NSDictionary").unwrap();
+    for (k, v) in [("a", "1"), ("b", "2")] {
+        let d = objc::send(
+            m,
+            dict_cls,
+            "dictionaryWithObject:forKey:",
+            &[foundation::string(v), foundation::string(k)],
+        )?;
+        objc::send(m, a, "addUserInfoEntriesFromDictionary:", &[d])?;
+    }
+    let info = objc::send(m, a, "userInfo", &[])?;
+    assert_eq!(objc::send(m, info, "count", &[])?, 2);
+    objc::send(m, a, "becomeCurrent", &[])?;
+    objc::send(m, a, "invalidate", &[])?;
+    let r = objc::send(m, objc::class_named("UIResponder").unwrap(), "new", &[])?;
+    objc::send(m, r, "setUserActivity:", &[a])?;
+    assert_eq!(objc::send(m, r, "userActivity", &[])?, a);
+    objc::release(m, r)?;
+    objc::release(m, a)
+}
+
+fn coder_and_request_defaults(m: &mut dyn Machine) -> Result<()> {
+    let view_cls = objc::class_named("UIView").unwrap();
+    let v = objc::send(m, view_cls, "new", &[])?;
+    assert_eq!(objc::send(m, v, "classForCoder", &[])?, view_cls);
+    assert_eq!(objc::send(m, v, "classForKeyedArchiver", &[])?, view_cls);
+    objc::release(m, v)?;
+    let sup = objc::class_named("NSMutableURLRequest");
+    let cls = objc::define_class("PrivilegedTestRequest", sup, false);
+    objc::add_method(
+        cls,
+        "initWithURL:cachePolicy:timeoutInterval:",
+        designated_request_init,
+    );
+    let url_cls = objc::class_named("NSURL").unwrap();
+    let url = objc::send(
+        m,
+        url_cls,
+        "URLWithString:",
+        &[foundation::string("internal://local/about/home")],
+    )?;
+    let r = objc::send(m, cls, "alloc", &[])?;
+    let r = objc::send(m, r, "initWithURL:", &[url])?;
+    let r2 = objc::send(m, cls, "requestWithURL:", &[url])?;
+    assert_eq!(
+        DESIGNATED_INITS.load(std::sync::atomic::Ordering::Relaxed),
+        2
+    );
+    assert_eq!(objc::send(m, r, "URL", &[])?, url);
+    assert_eq!(objc::isa(r2), cls);
+    objc::release(m, r)?;
+
+    // A file URL answers resource values from the file it names.
+    let dir = std::env::temp_dir().join(format!("cerise-res-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("data.bin");
+    std::fs::write(&file, [0u8; 5000]).unwrap();
+    let furl = objc::send(
+        m,
+        url_cls,
+        "fileURLWithPath:",
+        &[foundation::string(&file.to_string_lossy())],
+    )?;
+    let keys: Vec<u64> = [
+        "NSURLIsDirectoryKey",
+        "NSURLFileSizeKey",
+        "NSURLTotalFileAllocatedSizeKey",
+        "NSURLNameKey",
+        "NSURLSomethingUnknownKey",
+    ]
+    .iter()
+    .map(|k| foundation::string(k))
+    .collect();
+    let keys = foundation::collections::array(&keys);
+    let values = objc::send(m, furl, "resourceValuesForKeys:error:", &[keys, 0])?;
+    assert_eq!(objc::send(m, values, "count", &[])?, 4);
+    let get = |m: &mut dyn Machine, k: &str| {
+        objc::send(m, values, "objectForKey:", &[foundation::string(k)])
+    };
+    let size = get(m, "NSURLFileSizeKey")?;
+    assert_eq!(objc::send(m, size, "longLongValue", &[])?, 5000);
+    let alloc = get(m, "NSURLTotalFileAllocatedSizeKey")?;
+    assert_eq!(objc::send(m, alloc, "longLongValue", &[])?, 8192);
+    let is_dir = get(m, "NSURLIsDirectoryKey")?;
+    assert_eq!(objc::send(m, is_dir, "boolValue", &[])? & 0xff, 0);
+    let name = get(m, "NSURLNameKey")?;
+    assert_eq!(foundation::string_value(name).as_deref(), Some("data.bin"));
+    let dir_url = objc::send(
+        m,
+        url_cls,
+        "fileURLWithPath:",
+        &[foundation::string(&dir.to_string_lossy())],
+    )?;
+    let out = cerise_runtime::mem::alloc(8);
+    let ok = objc::send(
+        m,
+        dir_url,
+        "getResourceValue:forKey:error:",
+        &[out, foundation::string("NSURLIsDirectoryKey"), 0],
+    )?;
+    assert_eq!(ok & 0xff, 1);
+    // SAFETY: the out-parameter was just written.
+    let v = unsafe { cerise_runtime::mem::read::<u64>(out) };
+    assert_eq!(objc::send(m, v, "boolValue", &[])? & 0xff, 1);
+    cerise_runtime::mem::free(out);
+    std::fs::remove_dir_all(&dir).unwrap();
+    Ok(())
 }
 
 /// A segmented control keeps its segments and selection, and the
@@ -781,6 +1050,42 @@ fn label_color_over_attributed(m: &mut dyn Machine) -> Result<()> {
         Some("Set as Default Browser")
     );
     objc::release(m, label)?;
+    objc::release(m, s)?;
+
+    // A colour set over an attributed text with its own font keeps the
+    // font, as a menu's small captions do.
+    let font_cls = objc::class_named("UIFont").unwrap();
+    let small = objc::send_f(m, font_cls, "systemFontOfSize:", &[], &[11.0])?;
+    let font_key = foundation::string("NSFont");
+    let attrs = foundation::collections::dictionary(m, &[(font_key, small)])?;
+    let s = objc::send(
+        m,
+        objc::class_named("NSAttributedString").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let s = objc::send(
+        m,
+        s,
+        "initWithString:attributes:",
+        &[foundation::string("Bookmarks"), attrs],
+    )?;
+    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "new", &[])?;
+    objc::send(m, label, "setNumberOfLines:", &[0])?;
+    objc::send(m, label, "setAttributedText:", &[s])?;
+    objc::send(m, label, "setTextColor:", &[black])?;
+    let shown = objc::send(m, label, "attributedText", &[])?;
+    let font = objc::send(
+        m,
+        shown,
+        "attribute:atIndex:effectiveRange:",
+        &[font_key, 0, 0],
+    )?;
+    objc::send(m, font, "pointSize", &[])?;
+    assert_eq!(m.d(0), 11.0);
+    objc::send(m, label, "intrinsicContentSize", &[])?;
+    assert!(m.d(1) < 15.0, "an 11pt line, not {}", m.d(1));
+    objc::release(m, label)?;
     objc::release(m, s)
 }
 
@@ -915,8 +1220,39 @@ fn sheet_geometry(m: &mut dyn Machine) -> Result<()> {
         "dismissViewControllerAnimated:completion:",
         &[0, 0],
     )?;
+    // A sheet that stops at a medium detent floats above the screen's
+    // edges, every corner round, half as tall as the largest it can be.
+    let half = objc::send(m, vc_cls, "new", &[])?;
+    let spc = objc::send(m, half, "sheetPresentationController", &[])?;
+    let detent_cls = objc::class_named("UISheetPresentationControllerDetent").unwrap();
+    let medium = objc::send(m, detent_cls, "mediumDetent", &[])?;
+    let detents = foundation::collections::array(&[medium]);
+    objc::send(m, spc, "setDetents:", &[detents])?;
+    objc::send(
+        m,
+        root,
+        "presentViewController:animated:completion:",
+        &[half, 0, 0],
+    )?;
+    let half_view = objc::send(m, half, "view", &[])?;
+    objc::send(m, half_view, "frame", &[])?;
+    // The detent leaves out the 34pt bottom safe area; the sheet adds it.
+    let max = 874.0 - 62.0 - 34.0 - 21.33;
+    let tall = (max / 2.0_f64).round() + 34.0;
+    assert_eq!(
+        (m.d(0), m.d(1), m.d(2), m.d(3)),
+        (8.0, 874.0 - tall, 402.0 - 16.0, tall - 8.0)
+    );
+    let half_layer = objc::send(m, half_view, "layer", &[])?;
+    assert_eq!(objc::send(m, half_layer, "maskedCorners", &[])?, 15);
+    objc::send(
+        m,
+        root,
+        "dismissViewControllerAnimated:completion:",
+        &[0, 0],
+    )?;
     objc::send(m, root_view, "removeFromSuperview", &[])?;
-    for o in [nav, child, sheet, root, window] {
+    for o in [half, nav, child, sheet, root, window] {
         objc::release(m, o)?;
     }
     Ok(())
@@ -950,6 +1286,188 @@ fn typed_text(m: &mut dyn Machine) -> Result<()> {
     );
     objc::send(m, field, "resignFirstResponder", &[])?;
     objc::release(m, field)
+}
+
+static KEYBOARD_NOTES: std::sync::Mutex<Vec<(String, f64)>> = std::sync::Mutex::new(Vec::new());
+
+fn keyboard_note(m: &mut dyn Machine) -> Result<()> {
+    let note = m.x(2);
+    let name = objc::send(m, note, "name", &[])?;
+    let info = objc::send(m, note, "userInfo", &[])?;
+    let key = foundation::string("UIKeyboardFrameEndUserInfoKey");
+    let end = objc::send(m, info, "objectForKey:", &[key])?;
+    objc::send(m, end, "CGRectValue", &[])?;
+    let y = m.d(1);
+    KEYBOARD_NOTES
+        .lock()
+        .unwrap()
+        .push((foundation::string_value(name).unwrap_or_default(), y));
+    Ok(())
+}
+
+/// Editing a field brings the keyboard up, telling observers where it
+/// will be, and draws it with the return key the field asks for; ending
+/// editing takes it down.
+fn keyboard(m: &mut dyn Machine) -> Result<()> {
+    let blue = cerise_runtime::graphics::Color {
+        r: 0.0,
+        g: 122.0 / 255.0,
+        b: 1.0,
+        a: 1.0,
+    };
+    let has_blue = || {
+        cerise_runtime::uikit::app::current_frame()
+            .ops
+            .iter()
+            .any(|op| matches!(op, DrawOp::Path { color, stroke: None, .. } if *color == blue))
+    };
+    let cls = objc::define_class("KeyboardTestObserver", objc::class_named("NSObject"), false);
+    objc::add_method(cls, "note:", keyboard_note);
+    let observer = objc::send(m, cls, "new", &[])?;
+    let center = objc::class_named("NSNotificationCenter").unwrap();
+    let center = objc::send(m, center, "defaultCenter", &[])?;
+    for name in [
+        "UIKeyboardWillShowNotification",
+        "UIKeyboardWillHideNotification",
+    ] {
+        objc::send(
+            m,
+            center,
+            "addObserver:selector:name:object:",
+            &[observer, objc::sel("note:"), foundation::string(name), 0],
+        )?;
+    }
+    let field = objc::send(m, objc::class_named("UITextField").unwrap(), "new", &[])?;
+    // UIReturnKeyGo and UIKeyboardTypeWebSearch, as a browser's address
+    // bar has.
+    objc::send(m, field, "setReturnKeyType:", &[1])?;
+    objc::send(m, field, "setKeyboardType:", &[10])?;
+    assert!(!has_blue());
+    objc::send(m, field, "becomeFirstResponder", &[])?;
+    let h = cerise_runtime::env::device().height;
+    assert_eq!(
+        KEYBOARD_NOTES.lock().unwrap().clone(),
+        vec![("UIKeyboardWillShowNotification".to_owned(), h - 301.33)]
+    );
+    assert!(has_blue(), "the go key is blue");
+    objc::send(m, field, "resignFirstResponder", &[])?;
+    assert_eq!(
+        KEYBOARD_NOTES.lock().unwrap().last().cloned(),
+        Some(("UIKeyboardWillHideNotification".to_owned(), h))
+    );
+    assert!(!has_blue());
+    objc::send(m, center, "removeObserver:", &[observer])?;
+    objc::release(m, field)?;
+    objc::release(m, observer)
+}
+
+static MENU_CELL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Pins `a`'s anchor `ka` to `b`'s `kb` with `constant`, and activates it.
+fn pin(m: &mut dyn Machine, a: u64, ka: &str, b: u64, kb: &str, constant: f64) -> Result<()> {
+    let x = objc::send(m, a, ka, &[])?;
+    let y = objc::send(m, b, kb, &[])?;
+    let c = objc::send_f(m, x, "constraintEqualToAnchor:constant:", &[y], &[constant])?;
+    objc::send(m, c, "setActive:", &[1])?;
+    Ok(())
+}
+
+/// A table cell whose constraints hang a stack of a title and a wrapping
+/// description from its own edges (as a browser menu's rows do) fits both
+/// labels.
+fn menu_cell_fits(m: &mut dyn Machine) -> Result<()> {
+    let cell = objc::send(
+        m,
+        objc::class_named("UITableViewCell").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let cell = objc::send(
+        m,
+        cell,
+        "initWithStyle:reuseIdentifier:",
+        &[0, foundation::string("menu")],
+    )?;
+    let stack = objc::send(m, objc::class_named("UIStackView").unwrap(), "new", &[])?;
+    objc::send(m, stack, "setAxis:", &[1])?;
+    objc::send(
+        m,
+        stack,
+        "setTranslatesAutoresizingMaskIntoConstraints:",
+        &[0],
+    )?;
+    let label_cls = objc::class_named("UILabel").unwrap();
+    let title = objc::send(m, label_cls, "new", &[])?;
+    let detail = objc::send(m, label_cls, "new", &[])?;
+    let font_cls = objc::class_named("UIFont").unwrap();
+    let small = objc::send_f(m, font_cls, "systemFontOfSize:", &[], &[13.0])?;
+    objc::send(m, detail, "setFont:", &[small])?;
+    for (l, t) in [(title, "Sign In"), (detail, "Sync your data")] {
+        objc::send(m, l, "setNumberOfLines:", &[0])?;
+        objc::send(m, l, "setText:", &[foundation::string(t)])?;
+        objc::send(m, stack, "addArrangedSubview:", &[l])?;
+    }
+    let icon = objc::send(m, objc::class_named("UIImageView").unwrap(), "new", &[])?;
+    objc::send(
+        m,
+        icon,
+        "setTranslatesAutoresizingMaskIntoConstraints:",
+        &[0],
+    )?;
+    objc::send(m, cell, "addSubview:", &[stack])?;
+    objc::send(m, cell, "addSubview:", &[icon])?;
+    pin(m, stack, "leadingAnchor", cell, "leadingAnchor", 24.0)?;
+    pin(m, stack, "topAnchor", cell, "topAnchor", 16.0)?;
+    pin(m, stack, "bottomAnchor", cell, "bottomAnchor", -16.0)?;
+    pin(m, icon, "leadingAnchor", stack, "trailingAnchor", 16.0)?;
+    pin(m, icon, "trailingAnchor", cell, "trailingAnchor", -24.0)?;
+    pin(m, icon, "centerYAnchor", cell, "centerYAnchor", 0.0)?;
+    for k in ["widthAnchor", "heightAnchor"] {
+        let a = objc::send(m, icon, k, &[])?;
+        let c = objc::send_f(m, a, "constraintEqualToConstant:", &[], &[24.0])?;
+        objc::send(m, c, "setActive:", &[1])?;
+    }
+    objc::send_f(
+        m,
+        cell,
+        "systemLayoutSizeFittingSize:withHorizontalFittingPriority:verticalFittingPriority:",
+        &[],
+        &[354.0, 0.0, 1000.0, 50.0],
+    )?;
+    let h = m.d(1);
+    assert!(h > 66.0 && h < 80.0, "title, detail and margins: {h}");
+    // A table sizes such a row to fit it too.
+    MENU_CELL.store(cell, std::sync::atomic::Ordering::Relaxed);
+    let ds_cls = objc::define_class("MenuCellTestSource", objc::class_named("NSObject"), false);
+    objc::add_method(ds_cls, "tableView:numberOfRowsInSection:", |m| {
+        m.set_x(0, 1);
+        Ok(())
+    });
+    objc::add_method(ds_cls, "tableView:cellForRowAtIndexPath:", |m| {
+        m.set_x(0, MENU_CELL.load(std::sync::atomic::Ordering::Relaxed));
+        Ok(())
+    });
+    let ds = objc::send(m, ds_cls, "new", &[])?;
+    let table = objc::send(m, objc::class_named("UITableView").unwrap(), "alloc", &[])?;
+    let table = objc::send_f(
+        m,
+        table,
+        "initWithFrame:style:",
+        &[0],
+        &[0.0, 0.0, 354.0, 400.0],
+    )?;
+    objc::send(m, table, "setDataSource:", &[ds])?;
+    objc::send(m, table, "layoutIfNeeded", &[])?;
+    objc::send(m, cell, "frame", &[])?;
+    let row = m.d(3);
+    assert!(row > 66.0 && row < 80.0, "the row fits its cell: {row}");
+    objc::send(m, table, "setDataSource:", &[0])?;
+    objc::release(m, table)?;
+    objc::release(m, ds)?;
+    for o in [icon, detail, title, stack, cell] {
+        objc::release(m, o)?;
+    }
+    Ok(())
 }
 
 /// A navigation controller's bars and a controller's additional insets

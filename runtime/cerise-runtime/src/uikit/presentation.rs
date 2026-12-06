@@ -38,6 +38,25 @@ const SHEET_CORNER_RADIUS: f64 = 38.0;
 const SHEET_DIMMING: f64 = 0.2;
 /// kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner.
 const SHEET_TOP_CORNERS: u64 = 1 | 2;
+/// All four corners.
+const ALL_CORNERS: u64 = 1 | 2 | 4 | 8;
+/// How far below the safe area's top a detent's largest height reaches.
+/// A detent's height leaves out the bottom safe area, which the sheet adds
+/// below it. Fitted to two iOS 27.2 Simulator screenshots on an 874pt
+/// screen with 62pt and 34pt safe areas: Firefox's VPN sheet, a custom
+/// detent of 0.75 of `maximumDetentValue`, has its top at 273pt, and its
+/// menu, a custom detent of its content's height (311pt), at 529pt.
+const DETENT_TOP_GAP: f64 = 21.33;
+/// A sheet below its largest height floats: inset this far from the
+/// screen's sides and bottom, with every corner round and the bottom ones
+/// following the screen's (measured from the same screenshot).
+const FLOATING_INSET: f64 = 8.0;
+const FLOATING_BOTTOM_RADIUS: f64 = 55.0;
+/// The grabber: a capsule centred at the sheet's top, measured from the
+/// same Simulator's menu sheet.
+const GRABBER_SIZE: (f64, f64) = (56.0, 5.0);
+const GRABBER_TOP: f64 = 5.5;
+const GRABBER_RGB: [f64; 3] = [186.0 / 255.0, 184.0 / 255.0, 192.0 / 255.0];
 
 /// The root of a controller's containment hierarchy.
 fn root(mut obj: Id) -> Id {
@@ -144,22 +163,23 @@ fn present(m: &mut dyn Machine) -> Result<()> {
             &[0.0, SHEET_DIMMING],
         )?;
         objc::send(m, dim, "setBackgroundColor:", &[color])?;
+        // What the sheet dims shows its tint dimmed too.
+        for v in view::view(window, |d| d.subviews.clone()) {
+            if props::get(v, "tintAdjustmentMode") == 0 && props::get(v, "_sheetOf") == 0 {
+                props::set_raw(v, "_tintDimmedBy", target);
+                objc::send(m, v, "setTintAdjustmentMode:", &[2])?;
+            }
+        }
         objc::send(m, window, "addSubview:", &[dim])?;
         props::set_object(m, target, "_dimmingView", dim)?;
         objc::release(m, dim)?;
-        let top = crate::env::device().safe_area[0] + SHEET_GAP;
-        objc::send_f(m, content, "setFrame:", &[], &[0.0, top, w, h - top])?;
         props::set_raw(content, "_sheetOf", target);
-        let layer = objc::send(m, content, "layer", &[])?;
-        if layer != 0 {
-            objc::send_f(m, layer, "setCornerRadius:", &[], &[SHEET_CORNER_RADIUS])?;
-            // Only the top corners round; the sheet runs off the bottom of
-            // the screen.
-            objc::send(m, layer, "setMaskedCorners:", &[SHEET_TOP_CORNERS])?;
-            objc::send(m, layer, "setMasksToBounds:", &[1])?;
-        }
+        objc::send(m, window, "addSubview:", &[content])?;
+        size_sheet(m, target, content, w, h)?;
     }
-    objc::send(m, window, "addSubview:", &[content])?;
+    if is_full_screen(style) {
+        objc::send(m, window, "addSubview:", &[content])?;
+    }
     objc::send(m, content, "setNeedsLayout", &[])?;
     objc::send(m, content, "layoutIfNeeded", &[])?;
     view::will_appear(m, target)?;
@@ -168,6 +188,236 @@ fn present(m: &mut dyn Machine) -> Result<()> {
         crate::blocks::invoke(m, completion, &[])?;
     }
     Ok(())
+}
+
+/// Sizes a sheet's view `content` on a `w` × `h` screen for its
+/// controller `target`'s detents: the full sheet below the status bar, or
+/// floating above the screen's edges when a detent stops it lower.
+fn size_sheet(m: &mut dyn Machine, target: Id, content: Id, w: f64, h: f64) -> Result<()> {
+    let safe = crate::env::device().safe_area;
+    let (safe_top, safe_bottom) = (safe[0], safe[2]);
+    let top = safe_top + SHEET_GAP;
+    let detent = first_detent_height(m, target, h - safe_top - safe_bottom - DETENT_TOP_GAP)?;
+    // The sheet reaches the detent's height above the bottom safe area.
+    let floating = detent
+        .map(|d| d + safe_bottom)
+        .filter(|&d| d < h - top - 0.5);
+    match floating {
+        Some(d) => objc::send_f(
+            m,
+            content,
+            "setFrame:",
+            &[],
+            &[
+                FLOATING_INSET,
+                h - d,
+                w - 2.0 * FLOATING_INSET,
+                d - FLOATING_INSET,
+            ],
+        )?,
+        None => objc::send_f(m, content, "setFrame:", &[], &[0.0, top, w, h - top])?,
+    };
+    let layer = objc::send(m, content, "layer", &[])?;
+    if layer != 0 {
+        objc::send_f(m, layer, "setCornerRadius:", &[], &[SHEET_CORNER_RADIUS])?;
+        if floating.is_some() {
+            objc::send(m, layer, "setMaskedCorners:", &[ALL_CORNERS])?;
+            props::set_raw(
+                layer,
+                "_bottomCornerRadius",
+                FLOATING_BOTTOM_RADIUS.to_bits(),
+            );
+        } else {
+            // Only the top corners round; the sheet runs off the
+            // bottom of the screen.
+            objc::send(m, layer, "setMaskedCorners:", &[SHEET_TOP_CORNERS])?;
+        }
+        objc::send(m, layer, "setMasksToBounds:", &[1])?;
+    }
+    decorate_sheet(m, target, content, floating.is_some())
+}
+
+/// The sheet's own backdrop, behind the app's view (iOS draws the sheet
+/// on a light glass material, which an app's translucent background lets
+/// through), and its grabber when the controller asks for one: views of
+/// the window that follow the sheet's frame.
+fn decorate_sheet(m: &mut dyn Machine, target: Id, content: Id, floating: bool) -> Result<()> {
+    let window = view::view(content, |d| d.superview);
+    let f = view::view(content, |d| d.frame);
+    let view_cls = objc::class_named("UIView").unwrap_or(0);
+    let color_cls = objc::class_named("UIColor").unwrap_or(0);
+    let mut backdrop = props::get(target, "_sheetBackdrop");
+    if backdrop == 0 {
+        backdrop = objc::send(m, view_cls, "new", &[])?;
+        let white = objc::send_f(m, color_cls, "colorWithWhite:alpha:", &[], &[1.0, 1.0])?;
+        objc::send(m, backdrop, "setBackgroundColor:", &[white])?;
+        objc::send(m, backdrop, "setUserInteractionEnabled:", &[0])?;
+        props::set_object(m, target, "_sheetBackdrop", backdrop)?;
+        objc::release(m, backdrop)?;
+    }
+    objc::send_f(
+        m,
+        backdrop,
+        "setFrame:",
+        &[],
+        &[f.x, f.y, f.width, f.height],
+    )?;
+    let layer = objc::send(m, backdrop, "layer", &[])?;
+    objc::send_f(m, layer, "setCornerRadius:", &[], &[SHEET_CORNER_RADIUS])?;
+    if floating {
+        objc::send(m, layer, "setMaskedCorners:", &[ALL_CORNERS])?;
+        props::set_raw(
+            layer,
+            "_bottomCornerRadius",
+            FLOATING_BOTTOM_RADIUS.to_bits(),
+        );
+    } else {
+        objc::send(m, layer, "setMaskedCorners:", &[SHEET_TOP_CORNERS])?;
+        props::set_raw(layer, "_bottomCornerRadius", 0);
+    }
+    objc::send(m, layer, "setMasksToBounds:", &[1])?;
+    if window != 0 {
+        objc::send(
+            m,
+            window,
+            "insertSubview:belowSubview:",
+            &[backdrop, content],
+        )?;
+    }
+
+    let pc = props::get(target, "_presentationController");
+    let wants_grabber = pc != 0
+        && objc::is_kind_of(pc, "UISheetPresentationController")
+        && props::get(pc, "prefersGrabberVisible") & 0xff != 0;
+    let mut grabber = props::get(target, "_sheetGrabber");
+    if !wants_grabber {
+        if grabber != 0 {
+            objc::send(m, grabber, "removeFromSuperview", &[])?;
+            props::set_object(m, target, "_sheetGrabber", 0)?;
+        }
+        return Ok(());
+    }
+    if grabber == 0 {
+        grabber = objc::send(m, view_cls, "new", &[])?;
+        let grey = objc::send_f(
+            m,
+            color_cls,
+            "colorWithRed:green:blue:alpha:",
+            &[],
+            &[GRABBER_RGB[0], GRABBER_RGB[1], GRABBER_RGB[2], 1.0],
+        )?;
+        objc::send(m, grabber, "setBackgroundColor:", &[grey])?;
+        objc::send(m, grabber, "setUserInteractionEnabled:", &[0])?;
+        let gl = objc::send(m, grabber, "layer", &[])?;
+        objc::send_f(m, gl, "setCornerRadius:", &[], &[GRABBER_SIZE.1 / 2.0])?;
+        props::set_object(m, target, "_sheetGrabber", grabber)?;
+        objc::release(m, grabber)?;
+    }
+    let (gw, gh) = GRABBER_SIZE;
+    objc::send_f(
+        m,
+        grabber,
+        "setFrame:",
+        &[],
+        &[f.x + (f.width - gw) / 2.0, f.y + GRABBER_TOP, gw, gh],
+    )?;
+    if window != 0 {
+        objc::send(
+            m,
+            window,
+            "insertSubview:aboveSubview:",
+            &[grabber, content],
+        )?;
+    }
+    Ok(())
+}
+
+/// Takes a sheet's backdrop and grabber off screen.
+fn remove_decorations(m: &mut dyn Machine, target: Id) -> Result<()> {
+    for key in ["_sheetBackdrop", "_sheetGrabber"] {
+        let v = props::get(target, key);
+        if v != 0 {
+            objc::send(m, v, "removeFromSuperview", &[])?;
+            props::set_object(m, target, key, 0)?;
+        }
+    }
+    Ok(())
+}
+
+/// Sizes the sheet `pc` presents again, if it is on screen.
+fn resize_presented_sheet(m: &mut dyn Machine, pc: Id) -> Result<()> {
+    let target = props::get(pc, "_presented");
+    if target == 0 || props::get(target, "_presenting") == 0 {
+        return Ok(());
+    }
+    let style = props::get(target, "modalPresentationStyle") as i64;
+    if is_full_screen(style) {
+        return Ok(());
+    }
+    let content = vc(target, |c| c.view);
+    if content == 0 || props::get(content, "_sheetOf") != target {
+        return Ok(());
+    }
+    let window = view::view(content, |d| d.superview);
+    if window == 0 {
+        return Ok(());
+    }
+    let frame = view::view(window, |v| v.frame);
+    size_sheet(m, target, content, frame.width, frame.height)?;
+    objc::send(m, content, "setNeedsLayout", &[])?;
+    Ok(())
+}
+
+/// The height a sheet starts at: its selected detent, or else its
+/// smallest, resolved against `max`, the largest height a detent can
+/// have. `None` when its controller has no detents.
+fn first_detent_height(m: &mut dyn Machine, target: Id, max: f64) -> Result<Option<f64>> {
+    let pc = props::get(target, "_presentationController");
+    if pc == 0 || !objc::is_kind_of(pc, "UISheetPresentationController") {
+        return Ok(None);
+    }
+    let detents = props::get(pc, "detents");
+    if detents == 0 {
+        return Ok(None);
+    }
+    let selected = foundation::string_value(props::get(pc, "selectedDetentIdentifier"));
+    let mut heights = Vec::new();
+    for d in foundation::collections::items(detents) {
+        let height = detent_height(m, d, max)?;
+        let id = foundation::string_value(props::get(d, "identifier"));
+        if selected.is_some() && id == selected {
+            return Ok(Some(height));
+        }
+        heights.push(height);
+    }
+    Ok(heights.into_iter().reduce(f64::min))
+}
+
+/// A detent's height: large is the most a sheet gets, medium about half
+/// of it, and a custom one what its resolver answers.
+fn detent_height(m: &mut dyn Machine, detent: Id, max: f64) -> Result<f64> {
+    let resolver = props::get(detent, "_resolver");
+    if resolver != 0 {
+        let cls =
+            objc::class_named("_UISheetPresentationControllerDetentResolutionContext").unwrap_or(0);
+        let ctx = objc::create_instance(cls);
+        props::set_raw(ctx, "maximumDetentValue", max.to_bits());
+        crate::blocks::invoke(m, resolver, &[ctx])?;
+        let v = m.d(0);
+        objc::release(m, ctx)?;
+        // A resolver may answer nil (as NaN) to leave the detent out.
+        return Ok(if v.is_finite() {
+            v.clamp(0.0, max)
+        } else {
+            max
+        });
+    }
+    let id = foundation::string_value(props::get(detent, "identifier"));
+    Ok(if id.as_deref() == Some("com.apple.UIKit.medium") {
+        (max / 2.0).round()
+    } else {
+        max
+    })
 }
 
 /// Takes `target` (and anything it presents) off screen.
@@ -182,8 +432,16 @@ fn dismiss_presented(m: &mut dyn Machine, presenter: Id, target: Id) -> Result<(
         props::set_raw(content, "_sheetOf", 0);
         objc::send(m, content, "removeFromSuperview", &[])?;
     }
+    remove_decorations(m, target)?;
     let dim = props::get(target, "_dimmingView");
     if dim != 0 {
+        let window = view::view(dim, |d| d.superview);
+        for v in view::view(window, |d| d.subviews.clone()) {
+            if props::get(v, "_tintDimmedBy") == target {
+                props::set_raw(v, "_tintDimmedBy", 0);
+                objc::send(m, v, "setTintAdjustmentMode:", &[0])?;
+            }
+        }
         objc::send(m, dim, "removeFromSuperview", &[])?;
         props::set_object(m, target, "_dimmingView", 0)?;
     }
@@ -436,6 +694,20 @@ pub(crate) fn touch_moved(m: &mut dyn Machine, t: &Touch) -> Result<DragStep> {
 fn place_sheet(m: &mut dyn Machine, sheet: Id, y: f64) -> Result<()> {
     let f = view::view(sheet, |d| d.frame);
     objc::send_f(m, sheet, "setFrame:", &[], &[f.x, y, f.width, f.height])?;
+    // Its backdrop and grabber go with it.
+    let target = props::get(sheet, "_sheetOf");
+    for key in ["_sheetBackdrop", "_sheetGrabber"] {
+        let v = if target != 0 {
+            props::get(target, key)
+        } else {
+            0
+        };
+        if v != 0 {
+            let g = view::view(v, |d| d.frame);
+            let gy = g.y + (y - f.y);
+            objc::send_f(m, v, "setFrame:", &[], &[g.x, gy, g.width, g.height])?;
+        }
+    }
     Ok(())
 }
 
@@ -522,7 +794,26 @@ fn setup_controllers() {
         }
         Ok(())
     });
-    objc::add_method(sheet, "invalidateDetents", |_| Ok(()));
+    objc::add_method(sheet, "invalidateDetents", |m| {
+        let pc = m.x(0);
+        resize_presented_sheet(m, pc)
+    });
+    // A sheet on screen moves to its new detents, as apps that size their
+    // menus to fit after laying them out expect.
+    objc::add_method(sheet, "setDetents:", |m| {
+        let (pc, v) = (m.x(0), m.x(2));
+        let copy = objc::send(m, v, "copy", &[])?;
+        props::set_object(m, pc, "detents", copy)?;
+        objc::release(m, copy)?;
+        resize_presented_sheet(m, pc)
+    });
+    objc::add_method(sheet, "setSelectedDetentIdentifier:", |m| {
+        let (pc, v) = (m.x(0), m.x(2));
+        let copy = objc::send(m, v, "copy", &[])?;
+        props::set_object(m, pc, "selectedDetentIdentifier", copy)?;
+        objc::release(m, copy)?;
+        resize_presented_sheet(m, pc)
+    });
 
     let detent = objc::class_named("UISheetPresentationControllerDetent").unwrap_or_else(|| {
         objc::define_class("UISheetPresentationControllerDetent", Some(nsobject), true)
@@ -542,9 +833,25 @@ fn setup_controllers() {
         make_detent(m, cls, "com.apple.UIKit.large")
     });
     objc::add_class_method(detent, "customDetentWithIdentifier:resolver:", |m| {
-        let (cls, id) = (m.x(0), m.x(2));
+        let (cls, id, resolver) = (m.x(0), m.x(2), m.x(3));
         let name = foundation::string_value(id).unwrap_or_default();
-        make_detent(m, cls, &name)
+        make_detent(m, cls, &name)?;
+        let d = m.x(0);
+        let block = crate::blocks::copy(m, resolver)?;
+        props::set_raw(d, "_resolver", block);
+        ret(m, d)
+    });
+    // What a custom detent's resolver is given.
+    let context = objc::define_class(
+        "_UISheetPresentationControllerDetentResolutionContext",
+        Some(nsobject),
+        true,
+    );
+    props::doubles(context, &[("maximumDetentValue", 0.0)]);
+    objc::add_method(context, "traitCollection", |m| {
+        let cls = objc::class_named("UITraitCollection").unwrap_or(0);
+        let t = objc::send(m, cls, "currentTraitCollection", &[])?;
+        ret(m, t)
     });
 }
 

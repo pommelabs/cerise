@@ -24,6 +24,7 @@ mod effects;
 pub mod gestures;
 pub mod image;
 mod interactions;
+pub(crate) mod keyboard;
 pub mod layout;
 mod navbar;
 pub mod nib;

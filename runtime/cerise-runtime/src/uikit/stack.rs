@@ -102,7 +102,7 @@ fn arranged(obj: Id) -> Vec<Id> {
     collections::items(props::get(obj, "_arranged"))
 }
 
-fn visible(m: &mut dyn Machine, obj: Id) -> Result<Vec<Id>> {
+pub(crate) fn visible(m: &mut dyn Machine, obj: Id) -> Result<Vec<Id>> {
     let mut out = Vec::new();
     for v in arranged(obj) {
         if objc::send(m, v, "isHidden", &[])? & 0xff == 0 {
