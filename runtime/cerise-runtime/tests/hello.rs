@@ -7,7 +7,7 @@ use std::sync::Mutex as RefCell;
 
 use cerise_abi::{Machine, Result, Trap};
 use cerise_runtime::env::{Control, Device, Environment, FrontEnd};
-use cerise_runtime::graphics::{DrawOp, Frame};
+use cerise_runtime::graphics::{DrawOp, Frame, Rect};
 use cerise_runtime::{exports, foundation, objc};
 
 /// A machine that can only call host functions.
@@ -105,6 +105,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     let view = objc::send(m, this, "view", &[])?;
     let white = objc::send(m, objc::class_named("UIColor").unwrap(), "whiteColor", &[])?;
     objc::send(m, view, "setBackgroundColor:", &[white])?;
+    snapshot(m)?;
     pattern_color(m)?;
     scroll_inset_offset(m)?;
     objc::send(m, view, "bounds", &[])?;
@@ -436,6 +437,56 @@ fn scroll_inset_offset(m: &mut dyn Machine) -> Result<()> {
     objc::send_f(m, sv, "setContentOffset:", &[], &[0.0, 50.0])?;
     assert_eq!(relayout(m, 40.0)?, 50.0);
     objc::release(m, sv)
+}
+
+/// A view hierarchy drawn into an image context shows the view and its
+/// subviews where they are.
+fn snapshot(m: &mut dyn Machine) -> Result<()> {
+    let color = objc::class_named("UIColor").unwrap();
+    let make = |m: &mut dyn Machine, frame: [f64; 4], sel: &str| -> Result<u64> {
+        let v = objc::send(m, objc::class_named("UIView").unwrap(), "alloc", &[])?;
+        let v = objc::send_f(m, v, "initWithFrame:", &[], &frame)?;
+        let c = objc::send(m, color, sel, &[])?;
+        objc::send(m, v, "setBackgroundColor:", &[c])?;
+        Ok(v)
+    };
+    let outer = make(m, [40.0, 40.0, 10.0, 10.0], "redColor")?;
+    let inner = make(m, [5.0, 5.0, 5.0, 5.0], "blueColor")?;
+    objc::send(m, outer, "addSubview:", &[inner])?;
+    let begin = exports::lookup("_UIGraphicsBeginImageContextWithOptions").unwrap();
+    m.call(begin.address(), &[0], &[10.0, 10.0, 1.0])?;
+    objc::send_f(
+        m,
+        outer,
+        "drawViewHierarchyInRect:afterScreenUpdates:",
+        &[1],
+        &[0.0, 0.0, 10.0, 10.0],
+    )?;
+    assert_eq!(m.x(0) & 0xff, 1);
+    let img = call(m, "_UIGraphicsGetImageFromCurrentImageContext", &[])?;
+    call(m, "_UIGraphicsEndImageContext", &[])?;
+    // The image holds what was drawn: the red view, then the blue one
+    // inside it.
+    let ops = cerise_runtime::uikit::image::image_ops(img, Rect::new(0.0, 0.0, 10.0, 10.0));
+    let fills: Vec<(Rect, [f64; 3])> = ops
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Fill { rect, color, .. } => Some((*rect, [color.r, color.g, color.b])),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        fills,
+        vec![
+            (Rect::new(0.0, 0.0, 10.0, 10.0), [1.0, 0.0, 0.0]),
+            (Rect::new(5.0, 5.0, 5.0, 5.0), [0.0, 0.0, 1.0]),
+        ]
+    );
+    let snap = objc::send(m, outer, "snapshotViewAfterScreenUpdates:", &[0])?;
+    objc::send(m, snap, "frame", &[])?;
+    assert_eq!((m.d(2), m.d(3)), (10.0, 10.0));
+    objc::release(m, inner)?;
+    objc::release(m, outer)
 }
 
 const INFO: &[u8] = br#"<?xml version="1.0" encoding="UTF-8"?>
