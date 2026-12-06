@@ -372,7 +372,58 @@ pub(crate) fn draw_view_background(
     ops: &mut Vec<DrawOp>,
 ) {
     let layer = props::get(view, "_layer");
-    draw_box(layer, rect, cg(background), alpha, clip, ops);
+    match style::pattern_image(background) {
+        // The tiles, then the layer's contents and border over them.
+        Some(img) if tile_pattern(img, rect, alpha, clip, ops) => {
+            draw_box(layer, rect, None, alpha, clip, ops)
+        }
+        _ => draw_box(layer, rect, cg(background), alpha, clip, ops),
+    }
+}
+
+/// The most tiles a pattern background draws; more falls back to its
+/// average colour.
+const MAX_TILES: f64 = 4096.0;
+
+/// Tiles `img` across `rect` from its top left, as a pattern colour
+/// fills. Returns false, drawing nothing, when there would be too many
+/// tiles.
+fn tile_pattern(
+    img: Id,
+    rect: Rect,
+    alpha: f64,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+) -> bool {
+    let s = uikit::image::image_size(img);
+    if s.width <= 0.0 || s.height <= 0.0 {
+        return false;
+    }
+    let (cols, rows) = (
+        (rect.width / s.width).ceil(),
+        (rect.height / s.height).ceil(),
+    );
+    if cols * rows > MAX_TILES {
+        return false;
+    }
+    let clip = Some(clip.map_or(rect, |c| c.intersection(&rect).unwrap_or_default()));
+    let p = crate::graphics::Placement::translate(0.0, 0.0);
+    for row in 0..rows as usize {
+        for col in 0..cols as usize {
+            let tile = Rect::new(
+                rect.x + col as f64 * s.width,
+                rect.y + row as f64 * s.height,
+                s.width,
+                s.height,
+            );
+            ops.extend(
+                uikit::image::image_ops(img, tile)
+                    .iter()
+                    .map(|op| op.placed(&p, alpha, clip)),
+            );
+        }
+    }
+    true
 }
 
 /// Draws the sublayers added to a view's layer, in the view's bounds
