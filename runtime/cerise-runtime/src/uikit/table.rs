@@ -1361,6 +1361,15 @@ fn cell_layout_subviews(m: &mut dyn Machine) -> Result<()> {
         content,
         Rect::new(0.0, 0.0, (f.width - acc).max(0.0), f.height),
     )?;
+    // UIKit puts its own labels and image view back in the content view
+    // when an app has taken them out (Firefox empties the content view in
+    // prepareForReuse and still shows the labels).
+    for key in ["_imageView", "_textLabel", "_detailTextLabel"] {
+        let v = props::get(cell, key);
+        if v != 0 && view::view(v, |d| d.superview) == 0 {
+            view::add_subview(m, content, v)?;
+        }
+    }
     for key in ["backgroundView", "selectedBackgroundView"] {
         let bg = props::get(cell, key);
         if bg != 0 {
