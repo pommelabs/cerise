@@ -263,6 +263,7 @@ fn show_top(m: &mut dyn Machine, nav: Id) -> Result<()> {
         view::add_subview(m, nav_view, v)?;
     }
     let bar = bar(m, nav)?;
+    super::navbar::show_items(m, bar, nav, &stack)?;
     if bar_hidden(nav) {
         view::remove_from_superview(m, bar)?;
     } else {

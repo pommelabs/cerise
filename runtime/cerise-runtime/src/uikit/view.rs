@@ -1626,6 +1626,9 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if objc::is_kind_of(obj, "_CeriseBarItemView") {
         super::toolbar::item_ops(obj, rect, alpha, clip, ops);
     }
+    if objc::is_kind_of(obj, "UINavigationBar") {
+        super::navbar::ops(obj, rect, alpha, clip, ops);
+    }
     if objc::is_kind_of(obj, "UISegmentedControl") {
         super::segmented::ops(obj, rect, alpha, clip, ops);
     }
@@ -1913,7 +1916,13 @@ fn vc_set_title(m: &mut dyn Machine) -> Result<()> {
         objc::send(m, title, "copy", &[])?
     };
     let old = vc(obj, |c| std::mem::replace(&mut c.title, copy));
-    objc::release(m, old)
+    objc::release(m, old)?;
+    // The controller's navigation item shows the same title.
+    let item = objc::send(m, obj, "navigationItem", &[])?;
+    if item != 0 {
+        objc::send(m, item, "setTitle:", &[title])?;
+    }
+    Ok(())
 }
 
 /// Sends `viewWillAppear:` once, before the controller's first frame.
