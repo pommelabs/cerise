@@ -44,6 +44,15 @@ final class _GraphHost {
     }
   }
 
+  /// Storage that cerise's own views keep between updates, such as a tab
+  /// view's selected tab, by `key`.
+  func box<Value>(_ key: String, _ initial: Value) -> _StateBox<Value> {
+    let box = (kept[key] as? _StateBox<Value>) ?? _StateBox(initial)
+    box.host = self
+    keptNow[key] = box
+    return box
+  }
+
   func onAppear(path: String, _ action: @escaping () -> Void) {
     if appeared.insert(path).inserted { appearActions.append(action) }
   }

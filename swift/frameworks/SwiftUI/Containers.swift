@@ -855,7 +855,13 @@ extension NavigationLink: _PrimitiveView {
 
 @available(iOS 13.0, *)
 extension TabView: _PrimitiveView {
-  func _nodes(_ ctx: _BuildContext) -> [_Node] { Array(_buildNodes(content, ctx).prefix(1)) }
+  func _nodes(_ ctx: _BuildContext) -> [_Node] {
+    // Tabs (iOS 18's Tab API) show in the floating glass tab bar.
+    if #available(iOS 18.0, *), let tabs = (content as? any _TabViewContent)?._tabs(), !tabs.isEmpty {
+      return [_tabBar(tabs, ctx)]
+    }
+    return Array(_buildNodes(content, ctx).prefix(1))
+  }
 }
 
 @available(iOS 14.0, *)
