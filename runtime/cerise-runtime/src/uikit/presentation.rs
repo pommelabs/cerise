@@ -28,8 +28,11 @@ use crate::env::{Touch, TouchPhase};
 use crate::foundation::{self, props};
 use crate::objc::{self, Id};
 
-/// How far a sheet's top sits below the safe area's top.
-const SHEET_GAP: f64 = 10.0;
+/// How far a sheet's top sits below the safe area's top: a large sheet
+/// starts right at it (measured from iOS 27.2 Simulator screenshots).
+const SHEET_GAP: f64 = 0.0;
+/// The radius of a sheet's corners (measured likewise).
+const SHEET_CORNER_RADIUS: f64 = 38.0;
 
 /// The root of a controller's containment hierarchy.
 fn root(mut obj: Id) -> Id {
@@ -138,7 +141,7 @@ fn present(m: &mut dyn Machine) -> Result<()> {
         props::set_raw(content, "_sheetOf", target);
         let layer = objc::send(m, content, "layer", &[])?;
         if layer != 0 {
-            objc::send_f(m, layer, "setCornerRadius:", &[], &[10.0])?;
+            objc::send_f(m, layer, "setCornerRadius:", &[], &[SHEET_CORNER_RADIUS])?;
             objc::send(m, layer, "setMasksToBounds:", &[1])?;
         }
     }
