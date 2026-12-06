@@ -246,7 +246,7 @@ fn in_background<T: Send + 'static>(
     work: impl FnOnce() -> T + Send + 'static,
     done: impl FnOnce(&mut dyn Machine, T) -> Result<()> + Send + 'static,
 ) {
-    std::thread::spawn(move || {
+    crate::host::platform::spawn("com.apple.LinkPresentation", move || {
         let v = work();
         let job: crate::dispatch::HostJob = Box::new(move |m| done(m, v));
         if let Err(e) = crate::dispatch::async_host(crate::dispatch::main_queue(), job) {
