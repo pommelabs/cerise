@@ -226,6 +226,31 @@ extension Foundation::NSAttributedString {
   @available(iOS 15.0, *)
   convenience public init(markdown: Foundation::Data, options: Foundation::AttributedString.Foundation::MarkdownParsingOptions = .init(), baseURL: Foundation::URL? = nil) throws
 }
+@available(iOS 26.0, *)
+extension Foundation::AttributedString {
+  public struct LineHeight : Swift::Hashable, Swift::Sendable {
+    public static var variable: Foundation::AttributedString.Foundation::LineHeight {
+      get
+    }
+    public static var tight: Foundation::AttributedString.Foundation::LineHeight {
+      get
+    }
+    public static var normal: Foundation::AttributedString.Foundation::LineHeight {
+      get
+    }
+    public static var loose: Foundation::AttributedString.Foundation::LineHeight {
+      get
+    }
+    public static func exact(points: CoreFoundation::CGFloat) -> Foundation::AttributedString.Foundation::LineHeight
+    public static func leading(increase: CoreFoundation::CGFloat) -> Foundation::AttributedString.Foundation::LineHeight
+    public static func multiple(factor: CoreFoundation::CGFloat) -> Foundation::AttributedString.Foundation::LineHeight
+    public static func == (a: Foundation::AttributedString.Foundation::LineHeight, b: Foundation::AttributedString.Foundation::LineHeight) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+}
 @usableFromInline
 internal func _cerisePlaceholder(_ function: Swift::StaticString = #function) -> Swift::Never
 extension Swift::String {
@@ -741,7 +766,7 @@ extension Swift::Array : Foundation::MutableDataProtocol where Element == Swift:
 extension Swift::ContiguousArray : Foundation::MutableDataProtocol where Element == Swift::UInt8 {
 }
 public typealias ObservableObject = Combine::ObservableObject
-public typealias Published<Value> = Combine::Published<Value>
+public typealias Published = Combine::Published
 public typealias AnyCancellable = Combine::AnyCancellable
 public typealias Cancellable = Combine::Cancellable
 public protocol ContiguousBytes {

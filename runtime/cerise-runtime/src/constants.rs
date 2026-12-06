@@ -552,6 +552,10 @@ const VALUED: &[(&str, &str)] = &[
     ("_UITextContentTypeAddressCityAndState", "address-level1+2"),
     ("_UITextContentTypeAddressState", "address-level1"),
     ("_UITextContentTypeCountryName", "country-name"),
+    (
+        "_UITextContentTypeCreditCardMiddleName",
+        "cc-additional-name",
+    ),
     ("_UITextContentTypeCreditCardNumber", "cc-number"),
     ("_UITextContentTypeDateTime", "date-time"),
     ("_UITextContentTypeEmailAddress", "email"),

@@ -42,6 +42,31 @@ public struct SymbolEffectOptions: Hashable, @unchecked Sendable {
   public var nonRepeating: SymbolEffectOptions { SymbolEffectOptions(_options.withNonRepeating()) }
   public func `repeat`(_ count: Int) -> SymbolEffectOptions { SymbolEffectOptions(_options.withRepeatCount(count)) }
   public func speed(_ speed: Double) -> SymbolEffectOptions { SymbolEffectOptions(_options.withSpeed(speed)) }
+
+  /// How an effect repeats: continuously, or in periodic bursts.
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  public struct RepeatBehavior: Hashable, Sendable {
+    internal let _count: Int?
+    internal let _delay: Double?
+    internal let _continuous: Bool
+
+    public static var continuous: RepeatBehavior { RepeatBehavior(_count: nil, _delay: nil, _continuous: true) }
+    public static var periodic: RepeatBehavior { periodic() }
+    public static func periodic(_ count: Int? = nil, delay: Double? = nil) -> RepeatBehavior {
+      RepeatBehavior(_count: count, _delay: delay, _continuous: false)
+    }
+  }
+
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  public static func `repeat`(_ behavior: RepeatBehavior) -> SymbolEffectOptions {
+    SymbolEffectOptions.default.repeat(behavior)
+  }
+
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  public func `repeat`(_ behavior: RepeatBehavior) -> SymbolEffectOptions {
+    if let count = behavior._count { return self.repeat(count) }
+    return repeating
+  }
 }
 
 /// Replaces one symbol with another, animating the layers in and out.
@@ -87,11 +112,19 @@ public struct AutomaticContentTransition: SymbolEffect, ContentTransitionSymbolE
   }
 }
 
-@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
-extension SymbolEffect where Self == AutomaticContentTransition {
-  /// The automatic content transition.
+/// A type that applies the default animation to a symbol-based image in a
+/// context-sensitive manner.
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
+public struct AutomaticSymbolEffect: SymbolEffect, ContentTransitionSymbolEffect, TransitionSymbolEffect, Sendable {
+  public init() {}
+}
+
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
+extension SymbolEffect where Self == AutomaticSymbolEffect {
+  /// A transition that applies the default animation to a symbol-based
+  /// image in a context-sensitive manner.
   @_alwaysEmitIntoClient
-  public static var automatic: AutomaticContentTransition { AutomaticContentTransition() }
+  public static var automatic: AutomaticSymbolEffect { AutomaticSymbolEffect() }
 }
 
 /// An effect that can play once, such as a bounce.

@@ -5,10 +5,13 @@
 import Combine
 @_exported import CoreGraphics
 import CoreText
+@_exported import CoreTransferable
 @_exported import DeveloperToolsSupport
 import Foundation
+@_exported import Observation
 import Swift
 @_exported import SwiftUICore
+@_exported import Symbols
 @_exported import UIKit
 import _Concurrency
 import _StringProcessing
@@ -29,31 +32,31 @@ public struct Animation : Swift::Equatable, Swift::Sendable, Swift::CustomString
   public static func easeInOut(duration: Swift::Double) -> SwiftUI::Animation
   public static func spring(response: Swift::Double = 0.55, dampingFraction: Swift::Double = 0.825, blendDuration: Swift::Double = 0) -> SwiftUI::Animation
   public static func interactiveSpring(response: Swift::Double = 0.15, dampingFraction: Swift::Double = 0.86, blendDuration: Swift::Double = 0.25) -> SwiftUI::Animation
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static var spring: SwiftUI::Animation {
     get
   }
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static var interactiveSpring: SwiftUI::Animation {
     get
   }
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static var smooth: SwiftUI::Animation {
     get
   }
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static func smooth(duration: Foundation::TimeInterval = 0.5, extraBounce: Swift::Double = 0) -> SwiftUI::Animation
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static var snappy: SwiftUI::Animation {
     get
   }
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static func snappy(duration: Foundation::TimeInterval = 0.5, extraBounce: Swift::Double = 0) -> SwiftUI::Animation
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static var bouncy: SwiftUI::Animation {
     get
   }
-  @available(iOS 17.0, *)
+  @available(iOS 13.0, *)
   public static func bouncy(duration: Foundation::TimeInterval = 0.5, extraBounce: Swift::Double = 0) -> SwiftUI::Animation
   public func delay(_ delay: Swift::Double) -> SwiftUI::Animation
   public func speed(_ speed: Swift::Double) -> SwiftUI::Animation
@@ -1596,6 +1599,285 @@ extension SwiftUICore::View {
   nonisolated public func buttonBorderShape(_ shape: SwiftUI::ButtonBorderShape) -> some SwiftUICore::View
   
 }
+@available(iOS 13.0, *)
+public protocol VectorArithmetic : Swift::AdditiveArithmetic {
+  mutating func scale(by rhs: Swift::Double)
+  var magnitudeSquared: Swift::Double { get }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::VectorArithmetic {
+  public func scaled(by rhs: Swift::Double) -> Self
+}
+@available(iOS 13.0, *)
+extension Swift::Double : SwiftUI::VectorArithmetic {
+  public mutating func scale(by rhs: Swift::Double)
+  public var magnitudeSquared: Swift::Double {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension Swift::Float : SwiftUI::VectorArithmetic {
+  public mutating func scale(by rhs: Swift::Double)
+  public var magnitudeSquared: Swift::Double {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension CoreFoundation::CGFloat : SwiftUI::VectorArithmetic {
+  public mutating func scale(by rhs: Swift::Double)
+  public var magnitudeSquared: Swift::Double {
+    get
+  }
+}
+@available(iOS 13.0, *)
+public struct EmptyAnimatableData : SwiftUI::VectorArithmetic {
+  public init()
+  public static var zero: SwiftUI::EmptyAnimatableData {
+    get
+  }
+  public static func + (lhs: SwiftUI::EmptyAnimatableData, rhs: SwiftUI::EmptyAnimatableData) -> SwiftUI::EmptyAnimatableData
+  public static func - (lhs: SwiftUI::EmptyAnimatableData, rhs: SwiftUI::EmptyAnimatableData) -> SwiftUI::EmptyAnimatableData
+  public mutating func scale(by rhs: Swift::Double)
+  public var magnitudeSquared: Swift::Double {
+    get
+  }
+  public static func == (a: SwiftUI::EmptyAnimatableData, b: SwiftUI::EmptyAnimatableData) -> Swift::Bool
+}
+@available(iOS 13.0, *)
+public struct AnimatablePair<First, Second> : SwiftUI::VectorArithmetic where First : SwiftUI::VectorArithmetic, Second : SwiftUI::VectorArithmetic {
+  public var first: First
+  public var second: Second
+  public init(_ first: First, _ second: Second)
+  public static var zero: SwiftUI::AnimatablePair<First, Second> {
+    get
+  }
+  public static func + (lhs: SwiftUI::AnimatablePair<First, Second>, rhs: SwiftUI::AnimatablePair<First, Second>) -> SwiftUI::AnimatablePair<First, Second>
+  public static func - (lhs: SwiftUI::AnimatablePair<First, Second>, rhs: SwiftUI::AnimatablePair<First, Second>) -> SwiftUI::AnimatablePair<First, Second>
+  public mutating func scale(by rhs: Swift::Double)
+  public var magnitudeSquared: Swift::Double {
+    get
+  }
+  public static func == (a: SwiftUI::AnimatablePair<First, Second>, b: SwiftUI::AnimatablePair<First, Second>) -> Swift::Bool
+}
+@available(iOS 13.0, *)
+public protocol Animatable {
+  associatedtype AnimatableData : SwiftUI::VectorArithmetic
+  var animatableData: Self.AnimatableData { get set }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Animatable where Self.AnimatableData == SwiftUI::EmptyAnimatableData {
+  public var animatableData: SwiftUI::EmptyAnimatableData {
+    get
+    set
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Animatable where Self : SwiftUI::VectorArithmetic {
+  public var animatableData: Self {
+    get
+    set
+  }
+}
+@available(iOS 13.0, *)
+extension CoreFoundation::CGPoint : SwiftUI::Animatable {
+  public var animatableData: SwiftUI::AnimatablePair<CoreFoundation::CGFloat, CoreFoundation::CGFloat> {
+    get
+    set
+  }
+  @available(iOS 13.0, *)
+  public typealias AnimatableData = SwiftUI::AnimatablePair<CoreFoundation::CGFloat, CoreFoundation::CGFloat>
+}
+@available(iOS 13.0, *)
+extension CoreFoundation::CGSize : SwiftUI::Animatable {
+  public var animatableData: SwiftUI::AnimatablePair<CoreFoundation::CGFloat, CoreFoundation::CGFloat> {
+    get
+    set
+  }
+  @available(iOS 13.0, *)
+  public typealias AnimatableData = SwiftUI::AnimatablePair<CoreFoundation::CGFloat, CoreFoundation::CGFloat>
+}
+@available(iOS 13.0, *)
+extension CoreFoundation::CGRect : SwiftUI::Animatable {
+  public var animatableData: SwiftUI::AnimatablePair<CoreFoundation::CGPoint.SwiftUI::AnimatableData, CoreFoundation::CGSize.SwiftUI::AnimatableData> {
+    get
+    set
+  }
+  @available(iOS 13.0, *)
+  public typealias AnimatableData = SwiftUI::AnimatablePair<CoreFoundation::CGPoint.SwiftUI::AnimatableData, CoreFoundation::CGSize.SwiftUI::AnimatableData>
+}
+@available(iOS 16.0, *)
+extension SwiftUI::ProposedViewSize : Swift::Hashable {
+  public func hash(into hasher: inout Swift::Hasher)
+  public func replacingUnspecifiedDimensions(by size: CoreFoundation::CGSize = CGSize(width: 10, height: 10)) -> CoreFoundation::CGSize
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 16.0, *)
+public struct LayoutProperties : Swift::Sendable {
+  public init()
+  public var stackOrientation: SwiftUI::Axis?
+}
+@available(iOS 16.0, *)
+public struct ViewSpacing : Swift::Sendable {
+  public init()
+  public static let zero: SwiftUI::ViewSpacing
+  public mutating func formUnion(_ other: SwiftUI::ViewSpacing, edges: SwiftUI::Edge.SwiftUI::Set = .all)
+  public func union(_ other: SwiftUI::ViewSpacing, edges: SwiftUI::Edge.SwiftUI::Set = .all) -> SwiftUI::ViewSpacing
+  public func distance(to next: SwiftUI::ViewSpacing, along axis: SwiftUI::Axis) -> CoreFoundation::CGFloat
+}
+@available(iOS 16.0, *)
+public protocol LayoutValueKey {
+  associatedtype Value
+  static var defaultValue: Self.Value { get }
+}
+@available(iOS 16.0, *)
+public struct LayoutSubview : Swift::Equatable {
+  public static func == (lhs: SwiftUI::LayoutSubview, rhs: SwiftUI::LayoutSubview) -> Swift::Bool
+  public subscript<K>(key: K.Type) -> K.Value where K : SwiftUI::LayoutValueKey {
+    get
+  }
+  public var priority: Swift::Double {
+    get
+  }
+  public var spacing: SwiftUI::ViewSpacing {
+    get
+  }
+  public func sizeThatFits(_ proposal: SwiftUI::ProposedViewSize) -> CoreFoundation::CGSize
+  public func dimensions(in proposal: SwiftUI::ProposedViewSize) -> SwiftUI::ViewDimensions
+  public func place(at position: CoreFoundation::CGPoint, anchor: SwiftUICore::UnitPoint = .topLeading, proposal: SwiftUI::ProposedViewSize)
+  @available(iOS 18.0, *)
+  public var containerValues: SwiftUI::ContainerValues {
+    get
+  }
+}
+@available(iOS 18.0, *)
+public struct ContainerValues {
+}
+@available(iOS 16.0, *)
+public struct LayoutSubviews : Swift::Equatable, Swift::RandomAccessCollection, Swift::Sendable {
+  public typealias SubSequence = SwiftUI::LayoutSubviews
+  public typealias Element = SwiftUI::LayoutSubview
+  public typealias Index = Swift::Int
+  public var layoutDirection: SwiftUI::LayoutDirection {
+    get
+  }
+  public var startIndex: Swift::Int {
+    get
+  }
+  public var endIndex: Swift::Int {
+    get
+  }
+  public subscript(index: Swift::Int) -> SwiftUI::LayoutSubview {
+    get
+  }
+  public subscript(bounds: Swift::Range<Swift::Int>) -> SwiftUI::LayoutSubviews {
+    get
+  }
+  public subscript<S>(indices: S) -> [SwiftUI::LayoutSubview] where S : Swift::Sequence, S.Element == Swift::Int {
+    get
+  }
+  public static func == (lhs: SwiftUI::LayoutSubviews, rhs: SwiftUI::LayoutSubviews) -> Swift::Bool
+  @available(iOS 16.0, *)
+  public typealias Indices = Swift::Range<SwiftUI::LayoutSubviews.SwiftUI::Index>
+  @available(iOS 16.0, *)
+  public typealias Iterator = Swift::IndexingIterator<SwiftUI::LayoutSubviews>
+}
+@available(iOS 16.0, *)
+extension SwiftUI::LayoutSubviews : @unchecked Swift::Sendable {
+}
+@available(iOS 16.0, *)
+public protocol Layout : SwiftUI::Animatable {
+  static var layoutProperties: SwiftUI::LayoutProperties { get }
+  associatedtype Cache = Swift::Void
+  typealias Subviews = SwiftUI::LayoutSubviews
+  func makeCache(subviews: Self.Subviews) -> Self.Cache
+  func updateCache(_ cache: inout Self.Cache, subviews: Self.Subviews)
+  func spacing(subviews: Self.Subviews, cache: inout Self.Cache) -> SwiftUI::ViewSpacing
+  func sizeThatFits(proposal: SwiftUI::ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> CoreFoundation::CGSize
+  func placeSubviews(in bounds: CoreFoundation::CGRect, proposal: SwiftUI::ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache)
+  func explicitAlignment(of guide: SwiftUI::HorizontalAlignment, in bounds: CoreFoundation::CGRect, proposal: SwiftUI::ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> CoreFoundation::CGFloat?
+  func explicitAlignment(of guide: SwiftUI::VerticalAlignment, in bounds: CoreFoundation::CGRect, proposal: SwiftUI::ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> CoreFoundation::CGFloat?
+}
+@available(iOS 16.0, *)
+extension SwiftUI::Layout {
+  public static var layoutProperties: SwiftUI::LayoutProperties {
+    get
+  }
+  public func updateCache(_ cache: inout Self.Cache, subviews: Self.Subviews)
+  public func spacing(subviews: Self.Subviews, cache: inout Self.Cache) -> SwiftUI::ViewSpacing
+  public func explicitAlignment(of guide: SwiftUI::HorizontalAlignment, in bounds: CoreFoundation::CGRect, proposal: SwiftUI::ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> CoreFoundation::CGFloat?
+  public func explicitAlignment(of guide: SwiftUI::VerticalAlignment, in bounds: CoreFoundation::CGRect, proposal: SwiftUI::ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> CoreFoundation::CGFloat?
+  public func callAsFunction<V>(@SwiftUICore::ViewBuilder _ content: () -> V) -> some SwiftUICore::View where V : SwiftUICore::View
+  
+}
+@available(iOS 16.0, *)
+extension SwiftUI::Layout where Self.Cache == () {
+  public func makeCache(subviews: Self.Subviews) -> Self.Cache
+}
+@available(iOS 16.0, *)
+@_Concurrency::MainActor @preconcurrency public struct _LayoutRoot<Content> : SwiftUICore::View where Content : SwiftUICore::View {
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 16.0, *)
+public struct AnyLayout : SwiftUI::Layout {
+  public init<L>(_ layout: L) where L : SwiftUI::Layout
+  public struct Cache {
+  }
+  public func makeCache(subviews: SwiftUI::AnyLayout.SwiftUI::Subviews) -> SwiftUI::AnyLayout.SwiftUI::Cache
+  public func sizeThatFits(proposal: SwiftUI::ProposedViewSize, subviews: SwiftUI::AnyLayout.SwiftUI::Subviews, cache: inout SwiftUI::AnyLayout.SwiftUI::Cache) -> CoreFoundation::CGSize
+  public func placeSubviews(in bounds: CoreFoundation::CGRect, proposal: SwiftUI::ProposedViewSize, subviews: SwiftUI::AnyLayout.SwiftUI::Subviews, cache: inout SwiftUI::AnyLayout.SwiftUI::Cache)
+  public typealias AnimatableData = SwiftUI::EmptyAnimatableData
+}
+@available(iOS 16.0, *)
+public struct HStackLayout : SwiftUI::Layout {
+  public var alignment: SwiftUI::VerticalAlignment
+  public var spacing: CoreFoundation::CGFloat?
+  public init(alignment: SwiftUI::VerticalAlignment = .center, spacing: CoreFoundation::CGFloat? = nil)
+  public static var layoutProperties: SwiftUI::LayoutProperties {
+    get
+  }
+  public func sizeThatFits(proposal: SwiftUI::ProposedViewSize, subviews: SwiftUI::HStackLayout.SwiftUI::Subviews, cache: inout ()) -> CoreFoundation::CGSize
+  public func placeSubviews(in bounds: CoreFoundation::CGRect, proposal: SwiftUI::ProposedViewSize, subviews: SwiftUI::HStackLayout.SwiftUI::Subviews, cache: inout ())
+  @available(iOS 16.0, *)
+  public typealias AnimatableData = SwiftUI::EmptyAnimatableData
+  @available(iOS 16.0, *)
+  public typealias Cache = ()
+}
+@available(iOS 16.0, *)
+public struct VStackLayout : SwiftUI::Layout {
+  public var alignment: SwiftUI::HorizontalAlignment
+  public var spacing: CoreFoundation::CGFloat?
+  public init(alignment: SwiftUI::HorizontalAlignment = .center, spacing: CoreFoundation::CGFloat? = nil)
+  public static var layoutProperties: SwiftUI::LayoutProperties {
+    get
+  }
+  public func sizeThatFits(proposal: SwiftUI::ProposedViewSize, subviews: SwiftUI::VStackLayout.SwiftUI::Subviews, cache: inout ()) -> CoreFoundation::CGSize
+  public func placeSubviews(in bounds: CoreFoundation::CGRect, proposal: SwiftUI::ProposedViewSize, subviews: SwiftUI::VStackLayout.SwiftUI::Subviews, cache: inout ())
+  @available(iOS 16.0, *)
+  public typealias AnimatableData = SwiftUI::EmptyAnimatableData
+  @available(iOS 16.0, *)
+  public typealias Cache = ()
+}
+@available(iOS 16.0, *)
+public struct ZStackLayout : SwiftUI::Layout {
+  public var alignment: SwiftUI::Alignment
+  public init(alignment: SwiftUI::Alignment = .center)
+  public func sizeThatFits(proposal: SwiftUI::ProposedViewSize, subviews: SwiftUI::ZStackLayout.SwiftUI::Subviews, cache: inout ()) -> CoreFoundation::CGSize
+  public func placeSubviews(in bounds: CoreFoundation::CGRect, proposal: SwiftUI::ProposedViewSize, subviews: SwiftUI::ZStackLayout.SwiftUI::Subviews, cache: inout ())
+  @available(iOS 16.0, *)
+  public typealias AnimatableData = SwiftUI::EmptyAnimatableData
+  @available(iOS 16.0, *)
+  public typealias Cache = ()
+}
+@available(iOS 16.0, *)
+extension SwiftUICore::View {
+  nonisolated public func layoutValue<K>(key: K.Type, value: K.Value) -> some SwiftUICore::View where K : SwiftUI::LayoutValueKey
+  
+}
 @available(iOS 14.0, *)
 public struct AccessibilityTraits : Swift::SetAlgebra, Swift::Sendable {
   nonisolated public init()
@@ -2020,7 +2302,21 @@ public struct ScrollEdgeEffectStyle : Swift::Hashable, Swift::Sendable {
   }
 }
 @available(iOS 16.0, *)
-public typealias ScrollIndicatorVisibility = SwiftUI::Visibility
+public struct ScrollIndicatorVisibility : Swift::Equatable, Swift::Sendable {
+  public static var automatic: SwiftUI::ScrollIndicatorVisibility {
+    get
+  }
+  public static var visible: SwiftUI::ScrollIndicatorVisibility {
+    get
+  }
+  public static var hidden: SwiftUI::ScrollIndicatorVisibility {
+    get
+  }
+  public static var never: SwiftUI::ScrollIndicatorVisibility {
+    get
+  }
+  public static func == (a: SwiftUI::ScrollIndicatorVisibility, b: SwiftUI::ScrollIndicatorVisibility) -> Swift::Bool
+}
 @available(iOS 13.0, *)
 extension SwiftUICore::View {
   nonisolated public func scaledToFit() -> some SwiftUICore::View
@@ -2223,9 +2519,9 @@ public struct ToolbarItemPlacement : Swift::Sendable {
   public static let navigationBarLeading: SwiftUI::ToolbarItemPlacement
   public static let navigationBarTrailing: SwiftUI::ToolbarItemPlacement
   public static let bottomBar: SwiftUI::ToolbarItemPlacement
-  @available(iOS 17.0, *)
+  @available(iOS 14.0, *)
   public static let topBarLeading: SwiftUI::ToolbarItemPlacement
-  @available(iOS 17.0, *)
+  @available(iOS 14.0, *)
   public static let topBarTrailing: SwiftUI::ToolbarItemPlacement
 }
 @available(iOS 16.0, *)
@@ -2639,6 +2935,1678 @@ extension SwiftUI::DynamicViewContent {
   
 }
 @available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency public struct Slider<Label, ValueLabel> : SwiftUICore::View where Label : SwiftUICore::View, ValueLabel : SwiftUICore::View {
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Slider {
+  nonisolated public init<V>(value: SwiftUICore::Binding<V>, in bounds: Swift::ClosedRange<V> = 0...1, @SwiftUICore::ViewBuilder label: () -> Label, @SwiftUICore::ViewBuilder minimumValueLabel: () -> ValueLabel, @SwiftUICore::ViewBuilder maximumValueLabel: () -> ValueLabel, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void = { _ in }) where V : Swift::BinaryFloatingPoint, V.Stride : Swift::BinaryFloatingPoint
+  nonisolated public init<V>(value: SwiftUICore::Binding<V>, in bounds: Swift::ClosedRange<V>, step: V.Stride = 1, @SwiftUICore::ViewBuilder label: () -> Label, @SwiftUICore::ViewBuilder minimumValueLabel: () -> ValueLabel, @SwiftUICore::ViewBuilder maximumValueLabel: () -> ValueLabel, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void = { _ in }) where V : Swift::BinaryFloatingPoint, V.Stride : Swift::BinaryFloatingPoint
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Slider where ValueLabel == SwiftUI::EmptyView {
+  nonisolated public init<V>(value: SwiftUICore::Binding<V>, in bounds: Swift::ClosedRange<V> = 0...1, @SwiftUICore::ViewBuilder label: () -> Label, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void = { _ in }) where V : Swift::BinaryFloatingPoint, V.Stride : Swift::BinaryFloatingPoint
+  nonisolated public init<V>(value: SwiftUICore::Binding<V>, in bounds: Swift::ClosedRange<V>, step: V.Stride = 1, @SwiftUICore::ViewBuilder label: () -> Label, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void = { _ in }) where V : Swift::BinaryFloatingPoint, V.Stride : Swift::BinaryFloatingPoint
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Slider where Label == SwiftUI::EmptyView, ValueLabel == SwiftUI::EmptyView {
+  nonisolated public init<V>(value: SwiftUICore::Binding<V>, in bounds: Swift::ClosedRange<V> = 0...1, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void = { _ in }) where V : Swift::BinaryFloatingPoint, V.Stride : Swift::BinaryFloatingPoint
+  nonisolated public init<V>(value: SwiftUICore::Binding<V>, in bounds: Swift::ClosedRange<V>, step: V.Stride = 1, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void = { _ in }) where V : Swift::BinaryFloatingPoint, V.Stride : Swift::BinaryFloatingPoint
+}
+@available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency public struct Stepper<Label> : SwiftUICore::View where Label : SwiftUICore::View {
+  nonisolated public init(@SwiftUICore::ViewBuilder label: () -> Label, onIncrement: (() -> Swift::Void)?, onDecrement: (() -> Swift::Void)?, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void = { _ in })
+  nonisolated public init<V>(value: SwiftUICore::Binding<V>, in bounds: Swift::ClosedRange<V>, step: V.Stride = 1, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void = { _ in }, @SwiftUICore::ViewBuilder label: () -> Label) where V : Swift::Strideable
+  nonisolated public init<V>(value: SwiftUICore::Binding<V>, step: V.Stride = 1, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void = { _ in }, @SwiftUICore::ViewBuilder label: () -> Label) where V : Swift::Strideable
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Stepper where Label == SwiftUI::Text {
+  nonisolated public init<V>(_ titleKey: SwiftUI::LocalizedStringKey, value: SwiftUICore::Binding<V>, in bounds: Swift::ClosedRange<V>, step: V.Stride = 1, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void = { _ in }) where V : Swift::Strideable
+  @_disfavoredOverload nonisolated public init<S, V>(_ title: S, value: SwiftUICore::Binding<V>, in bounds: Swift::ClosedRange<V>, step: V.Stride = 1, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void = { _ in }) where S : Swift::StringProtocol, V : Swift::Strideable
+  nonisolated public init<V>(_ titleKey: SwiftUI::LocalizedStringKey, value: SwiftUICore::Binding<V>, step: V.Stride = 1, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void = { _ in }) where V : Swift::Strideable
+  @_disfavoredOverload nonisolated public init<S, V>(_ title: S, value: SwiftUICore::Binding<V>, step: V.Stride = 1, onEditingChanged: @escaping (Swift::Bool) -> Swift::Void = { _ in }) where S : Swift::StringProtocol, V : Swift::Strideable
+}
+@available(iOS 13.0, *)
+public struct DatePickerComponents : Swift::OptionSet, Swift::Sendable {
+  public let rawValue: Swift::UInt
+  public init(rawValue: Swift::UInt)
+  public static let hourAndMinute: SwiftUI::DatePickerComponents
+  public static let date: SwiftUI::DatePickerComponents
+  @available(iOS, unavailable)
+  public static let hourMinuteAndSecond: SwiftUI::DatePickerComponents
+  @available(iOS 13.0, *)
+  public typealias ArrayLiteralElement = SwiftUI::DatePickerComponents
+  @available(iOS 13.0, *)
+  public typealias Element = SwiftUI::DatePickerComponents
+  @available(iOS 13.0, *)
+  public typealias RawValue = Swift::UInt
+}
+@available(iOS 13.0, *)
+@_Concurrency::MainActor @preconcurrency public struct DatePicker<Label> : SwiftUICore::View where Label : SwiftUICore::View {
+  public typealias Components = SwiftUI::DatePickerComponents
+  nonisolated public init(selection: SwiftUICore::Binding<Foundation::Date>, displayedComponents: SwiftUI::DatePicker<Label>.SwiftUI::Components = [.hourAndMinute, .date], @SwiftUICore::ViewBuilder label: () -> Label)
+  nonisolated public init(selection: SwiftUICore::Binding<Foundation::Date>, in range: Swift::ClosedRange<Foundation::Date>, displayedComponents: SwiftUI::DatePicker<Label>.SwiftUI::Components = [.hourAndMinute, .date], @SwiftUICore::ViewBuilder label: () -> Label)
+  nonisolated public init(selection: SwiftUICore::Binding<Foundation::Date>, in range: Swift::PartialRangeFrom<Foundation::Date>, displayedComponents: SwiftUI::DatePicker<Label>.SwiftUI::Components = [.hourAndMinute, .date], @SwiftUICore::ViewBuilder label: () -> Label)
+  nonisolated public init(selection: SwiftUICore::Binding<Foundation::Date>, in range: Swift::PartialRangeThrough<Foundation::Date>, displayedComponents: SwiftUI::DatePicker<Label>.SwiftUI::Components = [.hourAndMinute, .date], @SwiftUICore::ViewBuilder label: () -> Label)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::DatePicker where Label == SwiftUI::Text {
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, selection: SwiftUICore::Binding<Foundation::Date>, displayedComponents: SwiftUI::DatePicker<Label>.SwiftUI::Components = [.hourAndMinute, .date])
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, selection: SwiftUICore::Binding<Foundation::Date>, in range: Swift::ClosedRange<Foundation::Date>, displayedComponents: SwiftUI::DatePicker<Label>.SwiftUI::Components = [.hourAndMinute, .date])
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, selection: SwiftUICore::Binding<Foundation::Date>, in range: Swift::PartialRangeFrom<Foundation::Date>, displayedComponents: SwiftUI::DatePicker<Label>.SwiftUI::Components = [.hourAndMinute, .date])
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, selection: SwiftUICore::Binding<Foundation::Date>, in range: Swift::PartialRangeThrough<Foundation::Date>, displayedComponents: SwiftUI::DatePicker<Label>.SwiftUI::Components = [.hourAndMinute, .date])
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, selection: SwiftUICore::Binding<Foundation::Date>, displayedComponents: SwiftUI::DatePicker<Label>.SwiftUI::Components = [.hourAndMinute, .date]) where S : Swift::StringProtocol
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, selection: SwiftUICore::Binding<Foundation::Date>, in range: Swift::ClosedRange<Foundation::Date>, displayedComponents: SwiftUI::DatePicker<Label>.SwiftUI::Components = [.hourAndMinute, .date]) where S : Swift::StringProtocol
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, selection: SwiftUICore::Binding<Foundation::Date>, in range: Swift::PartialRangeFrom<Foundation::Date>, displayedComponents: SwiftUI::DatePicker<Label>.SwiftUI::Components = [.hourAndMinute, .date]) where S : Swift::StringProtocol
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, selection: SwiftUICore::Binding<Foundation::Date>, in range: Swift::PartialRangeThrough<Foundation::Date>, displayedComponents: SwiftUI::DatePicker<Label>.SwiftUI::Components = [.hourAndMinute, .date]) where S : Swift::StringProtocol
+}
+@available(iOS 13.0, *)
+public protocol DatePickerStyle {
+}
+@available(iOS 13.0, *)
+public struct DefaultDatePickerStyle : SwiftUI::DatePickerStyle {
+  public init()
+}
+@available(iOS 14.0, *)
+public struct CompactDatePickerStyle : SwiftUI::DatePickerStyle {
+  public init()
+}
+@available(iOS 14.0, *)
+public struct GraphicalDatePickerStyle : SwiftUI::DatePickerStyle {
+  public init()
+}
+@available(iOS 13.0, *)
+public struct WheelDatePickerStyle : SwiftUI::DatePickerStyle {
+  public init()
+}
+@available(iOS 13.0, *)
+extension SwiftUI::DatePickerStyle where Self == SwiftUI::DefaultDatePickerStyle {
+  public static var automatic: SwiftUI::DefaultDatePickerStyle {
+    get
+  }
+}
+@available(iOS 14.0, *)
+extension SwiftUI::DatePickerStyle where Self == SwiftUI::CompactDatePickerStyle {
+  public static var compact: SwiftUI::CompactDatePickerStyle {
+    get
+  }
+}
+@available(iOS 14.0, *)
+extension SwiftUI::DatePickerStyle where Self == SwiftUI::GraphicalDatePickerStyle {
+  public static var graphical: SwiftUI::GraphicalDatePickerStyle {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::DatePickerStyle where Self == SwiftUI::WheelDatePickerStyle {
+  public static var wheel: SwiftUI::WheelDatePickerStyle {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::View {
+  nonisolated public func datePickerStyle<S>(_ style: S) -> some SwiftUICore::View where S : SwiftUI::DatePickerStyle
+  
+}
+@available(iOS 14.0, *)
+@_Concurrency::MainActor @preconcurrency public struct ColorPicker<Label> : SwiftUICore::View where Label : SwiftUICore::View {
+  nonisolated public init(selection: SwiftUICore::Binding<SwiftUICore::Color>, supportsOpacity: Swift::Bool = true, @SwiftUICore::ViewBuilder label: () -> Label)
+  nonisolated public init(selection: SwiftUICore::Binding<CoreGraphics::CGColor>, supportsOpacity: Swift::Bool = true, @SwiftUICore::ViewBuilder label: () -> Label)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 14.0, *)
+extension SwiftUI::ColorPicker where Label == SwiftUI::Text {
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, selection: SwiftUICore::Binding<SwiftUICore::Color>, supportsOpacity: Swift::Bool = true)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, selection: SwiftUICore::Binding<SwiftUICore::Color>, supportsOpacity: Swift::Bool = true) where S : Swift::StringProtocol
+}
+@available(iOS 16.0, *)
+@_Concurrency::MainActor @preconcurrency public struct Gauge<Label, CurrentValueLabel, BoundsLabel, MarkedValueLabels> : SwiftUICore::View where Label : SwiftUICore::View, CurrentValueLabel : SwiftUICore::View, BoundsLabel : SwiftUICore::View, MarkedValueLabels : SwiftUICore::View {
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::Gauge where MarkedValueLabels == SwiftUI::EmptyView {
+  nonisolated public init<V>(value: V, in bounds: Swift::ClosedRange<V> = 0...1, @SwiftUICore::ViewBuilder label: () -> Label, @SwiftUICore::ViewBuilder currentValueLabel: () -> CurrentValueLabel, @SwiftUICore::ViewBuilder minimumValueLabel: () -> BoundsLabel, @SwiftUICore::ViewBuilder maximumValueLabel: () -> BoundsLabel) where V : Swift::BinaryFloatingPoint
+}
+@available(iOS 16.0, *)
+extension SwiftUI::Gauge where BoundsLabel == SwiftUI::EmptyView, MarkedValueLabels == SwiftUI::EmptyView {
+  nonisolated public init<V>(value: V, in bounds: Swift::ClosedRange<V> = 0...1, @SwiftUICore::ViewBuilder label: () -> Label, @SwiftUICore::ViewBuilder currentValueLabel: () -> CurrentValueLabel) where V : Swift::BinaryFloatingPoint
+}
+@available(iOS 16.0, *)
+extension SwiftUI::Gauge where CurrentValueLabel == SwiftUI::EmptyView, BoundsLabel == SwiftUI::EmptyView, MarkedValueLabels == SwiftUI::EmptyView {
+  nonisolated public init<V>(value: V, in bounds: Swift::ClosedRange<V> = 0...1, @SwiftUICore::ViewBuilder label: () -> Label) where V : Swift::BinaryFloatingPoint
+}
+@available(iOS 16.0, *)
+public protocol GaugeStyle {
+}
+@available(iOS 16.0, *)
+public struct DefaultGaugeStyle : SwiftUI::GaugeStyle {
+  public init()
+}
+@available(iOS 16.0, *)
+public struct LinearCapacityGaugeStyle : SwiftUI::GaugeStyle {
+  public init()
+}
+@available(iOS 16.0, *)
+public struct AccessoryLinearGaugeStyle : SwiftUI::GaugeStyle {
+  public init()
+}
+@available(iOS 16.0, *)
+public struct AccessoryLinearCapacityGaugeStyle : SwiftUI::GaugeStyle {
+  public init()
+}
+@available(iOS 16.0, *)
+public struct AccessoryCircularGaugeStyle : SwiftUI::GaugeStyle {
+  public init()
+}
+@available(iOS 16.0, *)
+public struct AccessoryCircularCapacityGaugeStyle : SwiftUI::GaugeStyle {
+  public init()
+}
+@available(iOS 16.0, *)
+extension SwiftUI::GaugeStyle where Self == SwiftUI::DefaultGaugeStyle {
+  public static var automatic: SwiftUI::DefaultGaugeStyle {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::GaugeStyle where Self == SwiftUI::LinearCapacityGaugeStyle {
+  public static var linearCapacity: SwiftUI::LinearCapacityGaugeStyle {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::GaugeStyle where Self == SwiftUI::AccessoryLinearGaugeStyle {
+  public static var accessoryLinear: SwiftUI::AccessoryLinearGaugeStyle {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::GaugeStyle where Self == SwiftUI::AccessoryLinearCapacityGaugeStyle {
+  public static var accessoryLinearCapacity: SwiftUI::AccessoryLinearCapacityGaugeStyle {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::GaugeStyle where Self == SwiftUI::AccessoryCircularGaugeStyle {
+  public static var accessoryCircular: SwiftUI::AccessoryCircularGaugeStyle {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::GaugeStyle where Self == SwiftUI::AccessoryCircularCapacityGaugeStyle {
+  public static var accessoryCircularCapacity: SwiftUI::AccessoryCircularCapacityGaugeStyle {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUICore::View {
+  nonisolated public func gaugeStyle<S>(_ style: S) -> some SwiftUICore::View where S : SwiftUI::GaugeStyle
+  
+}
+@available(iOS 16.0, *)
+@_Concurrency::MainActor @preconcurrency public struct Grid<Content> : SwiftUICore::View where Content : SwiftUICore::View {
+  nonisolated public init(alignment: SwiftUI::Alignment = .center, horizontalSpacing: CoreFoundation::CGFloat? = nil, verticalSpacing: CoreFoundation::CGFloat? = nil, @SwiftUICore::ViewBuilder content: () -> Content)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 16.0, *)
+@_Concurrency::MainActor @preconcurrency public struct GridRow<Content> : SwiftUICore::View where Content : SwiftUICore::View {
+  nonisolated public init(alignment: SwiftUI::VerticalAlignment? = nil, @SwiftUICore::ViewBuilder content: () -> Content)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUICore::View {
+  nonisolated public func gridCellColumns(_ count: Swift::Int) -> some SwiftUICore::View
+  
+  nonisolated public func gridCellAnchor(_ anchor: SwiftUICore::UnitPoint) -> some SwiftUICore::View
+  
+  nonisolated public func gridCellUnsizedAxes(_ axes: SwiftUI::Axis.SwiftUI::Set) -> some SwiftUICore::View
+  
+  nonisolated public func gridColumnAlignment(_ guide: SwiftUI::HorizontalAlignment) -> some SwiftUICore::View
+  
+}
+@available(iOS 14.0, *)
+@_Concurrency::MainActor @preconcurrency public struct DisclosureGroup<Label, Content> : SwiftUICore::View where Label : SwiftUICore::View, Content : SwiftUICore::View {
+  nonisolated public init(@SwiftUICore::ViewBuilder content: @escaping () -> Content, @SwiftUICore::ViewBuilder label: () -> Label)
+  nonisolated public init(isExpanded: SwiftUICore::Binding<Swift::Bool>, @SwiftUICore::ViewBuilder content: @escaping () -> Content, @SwiftUICore::ViewBuilder label: () -> Label)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 14.0, *)
+extension SwiftUI::DisclosureGroup where Label == SwiftUI::Text {
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, @SwiftUICore::ViewBuilder content: @escaping () -> Content)
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, isExpanded: SwiftUICore::Binding<Swift::Bool>, @SwiftUICore::ViewBuilder content: @escaping () -> Content)
+  @_disfavoredOverload nonisolated public init<S>(_ label: S, @SwiftUICore::ViewBuilder content: @escaping () -> Content) where S : Swift::StringProtocol
+  @_disfavoredOverload nonisolated public init<S>(_ label: S, isExpanded: SwiftUICore::Binding<Swift::Bool>, @SwiftUICore::ViewBuilder content: @escaping () -> Content) where S : Swift::StringProtocol
+}
+@available(iOS 15.0, *)
+@_Concurrency::MainActor @preconcurrency public struct ControlGroup<Content> : SwiftUICore::View where Content : SwiftUICore::View {
+  nonisolated public init(@SwiftUICore::ViewBuilder content: () -> Content)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::ControlGroup {
+  nonisolated public init<C, L>(@SwiftUICore::ViewBuilder content: () -> C, @SwiftUICore::ViewBuilder label: () -> L) where Content == SwiftUI::LabeledControlGroupContent<C, L>, C : SwiftUICore::View, L : SwiftUICore::View
+  nonisolated public init<C>(_ titleKey: SwiftUI::LocalizedStringKey, @SwiftUICore::ViewBuilder content: () -> C) where Content == SwiftUI::LabeledControlGroupContent<C, SwiftUI::Text>, C : SwiftUICore::View
+  @_disfavoredOverload nonisolated public init<C, S>(_ title: S, @SwiftUICore::ViewBuilder content: () -> C) where Content == SwiftUI::LabeledControlGroupContent<C, SwiftUI::Text>, C : SwiftUICore::View, S : Swift::StringProtocol
+  nonisolated public init<C>(_ titleKey: SwiftUI::LocalizedStringKey, systemImage: Swift::String, @SwiftUICore::ViewBuilder content: () -> C) where Content == SwiftUI::LabeledControlGroupContent<C, SwiftUI::Label<SwiftUI::Text, SwiftUI::Image>>, C : SwiftUICore::View
+  @_disfavoredOverload nonisolated public init<C, S>(_ title: S, systemImage: Swift::String, @SwiftUICore::ViewBuilder content: () -> C) where Content == SwiftUI::LabeledControlGroupContent<C, SwiftUI::Label<SwiftUI::Text, SwiftUI::Image>>, C : SwiftUICore::View, S : Swift::StringProtocol
+}
+@available(iOS 16.0, *)
+@_Concurrency::MainActor @preconcurrency public struct LabeledControlGroupContent<Content, Label> : SwiftUICore::View where Content : SwiftUICore::View, Label : SwiftUICore::View {
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 15.0, *)
+public protocol ControlGroupStyle {
+}
+@available(iOS 15.0, *)
+public struct AutomaticControlGroupStyle : SwiftUI::ControlGroupStyle {
+  public init()
+}
+@available(iOS 15.0, *)
+public struct NavigationControlGroupStyle : SwiftUI::ControlGroupStyle {
+  public init()
+}
+@available(iOS 16.4, *)
+public struct CompactMenuControlGroupStyle : SwiftUI::ControlGroupStyle {
+  public init()
+}
+@available(iOS 16.4, *)
+public struct PaletteControlGroupStyle : SwiftUI::ControlGroupStyle {
+  public init()
+}
+@available(iOS 16.4, *)
+public struct MenuControlGroupStyle : SwiftUI::ControlGroupStyle {
+  public init()
+}
+@available(iOS 15.0, *)
+extension SwiftUI::ControlGroupStyle where Self == SwiftUI::AutomaticControlGroupStyle {
+  public static var automatic: SwiftUI::AutomaticControlGroupStyle {
+    get
+  }
+}
+@available(iOS 15.0, *)
+extension SwiftUI::ControlGroupStyle where Self == SwiftUI::NavigationControlGroupStyle {
+  public static var navigation: SwiftUI::NavigationControlGroupStyle {
+    get
+  }
+}
+@available(iOS 16.4, *)
+extension SwiftUI::ControlGroupStyle where Self == SwiftUI::CompactMenuControlGroupStyle {
+  public static var compactMenu: SwiftUI::CompactMenuControlGroupStyle {
+    get
+  }
+}
+@available(iOS 16.4, *)
+extension SwiftUI::ControlGroupStyle where Self == SwiftUI::PaletteControlGroupStyle {
+  public static var palette: SwiftUI::PaletteControlGroupStyle {
+    get
+  }
+}
+@available(iOS 16.4, *)
+extension SwiftUI::ControlGroupStyle where Self == SwiftUI::MenuControlGroupStyle {
+  public static var menu: SwiftUI::MenuControlGroupStyle {
+    get
+  }
+}
+@available(iOS 15.0, *)
+extension SwiftUICore::View {
+  nonisolated public func controlGroupStyle<S>(_ style: S) -> some SwiftUICore::View where S : SwiftUI::ControlGroupStyle
+  
+}
+@available(iOS 16.0, *)
+@_Concurrency::MainActor @preconcurrency public struct LabeledContent<Label, Content> : SwiftUICore::View where Label : SwiftUICore::View, Content : SwiftUICore::View {
+  nonisolated public init(@SwiftUICore::ViewBuilder content: () -> Content, @SwiftUICore::ViewBuilder label: () -> Label)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::LabeledContent where Label == SwiftUI::Text {
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, @SwiftUICore::ViewBuilder content: () -> Content)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, @SwiftUICore::ViewBuilder content: () -> Content) where S : Swift::StringProtocol
+}
+@available(iOS 16.0, *)
+extension SwiftUI::LabeledContent where Label == SwiftUI::Text, Content == SwiftUI::Text {
+  @_disfavoredOverload nonisolated public init<S1, S2>(_ title: S1, value: S2) where S1 : Swift::StringProtocol, S2 : Swift::StringProtocol
+}
+@available(iOS 17.0, *)
+@_Concurrency::MainActor @preconcurrency public struct ContentUnavailableView<Label, Description, Actions> : SwiftUICore::View where Label : SwiftUICore::View, Description : SwiftUICore::View, Actions : SwiftUICore::View {
+  nonisolated public init(@SwiftUICore::ViewBuilder label: () -> Label, @SwiftUICore::ViewBuilder description: () -> Description = { EmptyView() }, @SwiftUICore::ViewBuilder actions: () -> Actions = { EmptyView() })
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 17.0, *)
+extension SwiftUI::ContentUnavailableView where Label == SwiftUI::Label<SwiftUI::Text, SwiftUI::Image>, Description == SwiftUI::Text?, Actions == SwiftUI::EmptyView {
+  nonisolated public init(_ title: SwiftUI::LocalizedStringKey, systemImage name: Swift::String, description: SwiftUI::Text? = nil)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, systemImage name: Swift::String, description: SwiftUI::Text? = nil) where S : Swift::StringProtocol
+}
+@available(iOS 16.0, *)
+public struct NavigationSplitViewVisibility : Swift::Equatable, Swift::Codable, Swift::Sendable {
+  public static var detailOnly: SwiftUI::NavigationSplitViewVisibility {
+    get
+  }
+  public static var doubleColumn: SwiftUI::NavigationSplitViewVisibility {
+    get
+  }
+  public static var all: SwiftUI::NavigationSplitViewVisibility {
+    get
+  }
+  public static var automatic: SwiftUI::NavigationSplitViewVisibility {
+    get
+  }
+  public static func == (a: SwiftUI::NavigationSplitViewVisibility, b: SwiftUI::NavigationSplitViewVisibility) -> Swift::Bool
+  public func encode(to encoder: any Swift::Encoder) throws
+  public init(from decoder: any Swift::Decoder) throws
+}
+@available(iOS 17.0, *)
+public struct NavigationSplitViewColumn : Swift::Hashable, Swift::Sendable {
+  public static var sidebar: SwiftUI::NavigationSplitViewColumn {
+    get
+  }
+  public static var content: SwiftUI::NavigationSplitViewColumn {
+    get
+  }
+  public static var detail: SwiftUI::NavigationSplitViewColumn {
+    get
+  }
+  public static func == (a: SwiftUI::NavigationSplitViewColumn, b: SwiftUI::NavigationSplitViewColumn) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 16.0, *)
+@_Concurrency::MainActor @preconcurrency public struct NavigationSplitView<Sidebar, Content, Detail> : SwiftUICore::View where Sidebar : SwiftUICore::View, Content : SwiftUICore::View, Detail : SwiftUICore::View {
+  nonisolated public init(@SwiftUICore::ViewBuilder sidebar: () -> Sidebar, @SwiftUICore::ViewBuilder content: () -> Content, @SwiftUICore::ViewBuilder detail: () -> Detail)
+  nonisolated public init(columnVisibility: SwiftUICore::Binding<SwiftUI::NavigationSplitViewVisibility>, @SwiftUICore::ViewBuilder sidebar: () -> Sidebar, @SwiftUICore::ViewBuilder content: () -> Content, @SwiftUICore::ViewBuilder detail: () -> Detail)
+  @available(iOS 17.0, *)
+  nonisolated public init(columnVisibility: SwiftUICore::Binding<SwiftUI::NavigationSplitViewVisibility>, preferredCompactColumn: SwiftUICore::Binding<SwiftUI::NavigationSplitViewColumn>, @SwiftUICore::ViewBuilder sidebar: () -> Sidebar, @SwiftUICore::ViewBuilder content: () -> Content, @SwiftUICore::ViewBuilder detail: () -> Detail)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::NavigationSplitView where Content == SwiftUI::EmptyView {
+  nonisolated public init(@SwiftUICore::ViewBuilder sidebar: () -> Sidebar, @SwiftUICore::ViewBuilder detail: () -> Detail)
+  nonisolated public init(columnVisibility: SwiftUICore::Binding<SwiftUI::NavigationSplitViewVisibility>, @SwiftUICore::ViewBuilder sidebar: () -> Sidebar, @SwiftUICore::ViewBuilder detail: () -> Detail)
+  @available(iOS 17.0, *)
+  nonisolated public init(columnVisibility: SwiftUICore::Binding<SwiftUI::NavigationSplitViewVisibility>, preferredCompactColumn: SwiftUICore::Binding<SwiftUI::NavigationSplitViewColumn>, @SwiftUICore::ViewBuilder sidebar: () -> Sidebar, @SwiftUICore::ViewBuilder detail: () -> Detail)
+}
+@available(iOS 16.0, *)
+public protocol NavigationSplitViewStyle {
+}
+@available(iOS 16.0, *)
+public struct AutomaticNavigationSplitViewStyle : SwiftUI::NavigationSplitViewStyle {
+  public init()
+}
+@available(iOS 16.0, *)
+public struct BalancedNavigationSplitViewStyle : SwiftUI::NavigationSplitViewStyle {
+  public init()
+}
+@available(iOS 16.0, *)
+public struct ProminentDetailNavigationSplitViewStyle : SwiftUI::NavigationSplitViewStyle {
+  public init()
+}
+@available(iOS 16.0, *)
+extension SwiftUI::NavigationSplitViewStyle where Self == SwiftUI::AutomaticNavigationSplitViewStyle {
+  public static var automatic: SwiftUI::AutomaticNavigationSplitViewStyle {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::NavigationSplitViewStyle where Self == SwiftUI::BalancedNavigationSplitViewStyle {
+  public static var balanced: SwiftUI::BalancedNavigationSplitViewStyle {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::NavigationSplitViewStyle where Self == SwiftUI::ProminentDetailNavigationSplitViewStyle {
+  public static var prominentDetail: SwiftUI::ProminentDetailNavigationSplitViewStyle {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUICore::View {
+  nonisolated public func navigationSplitViewStyle<S>(_ style: S) -> some SwiftUICore::View where S : SwiftUI::NavigationSplitViewStyle
+  
+  nonisolated public func navigationSplitViewColumnWidth(_ width: CoreFoundation::CGFloat) -> some SwiftUICore::View
+  
+  nonisolated public func navigationSplitViewColumnWidth(min: CoreFoundation::CGFloat? = nil, ideal: CoreFoundation::CGFloat, max: CoreFoundation::CGFloat? = nil) -> some SwiftUICore::View
+  
+}
+@available(iOS 13.0, *)
+extension SwiftUI::VerticalAlignment {
+  public static let firstTextBaseline: SwiftUI::VerticalAlignment
+  public static let lastTextBaseline: SwiftUI::VerticalAlignment
+}
+@available(iOS 16.0, *)
+extension SwiftUI::HorizontalAlignment {
+  public static let listRowSeparatorLeading: SwiftUI::HorizontalAlignment
+  public static let listRowSeparatorTrailing: SwiftUI::HorizontalAlignment
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Alignment {
+  public static let centerFirstTextBaseline: SwiftUI::Alignment
+  public static let centerLastTextBaseline: SwiftUI::Alignment
+  public static let leadingFirstTextBaseline: SwiftUI::Alignment
+  public static let leadingLastTextBaseline: SwiftUI::Alignment
+  public static let trailingFirstTextBaseline: SwiftUI::Alignment
+  public static let trailingLastTextBaseline: SwiftUI::Alignment
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Animation {
+  @_disfavoredOverload public static func spring(duration: Foundation::TimeInterval = 0.5, bounce: Swift::Double = 0, blendDuration: Swift::Double = 0) -> SwiftUI::Animation
+  public static func spring(blendDuration: Swift::Double) -> SwiftUI::Animation
+  public static func interpolatingSpring(mass: Swift::Double = 1.0, stiffness: Swift::Double, damping: Swift::Double, initialVelocity: Swift::Double = 0.0) -> SwiftUI::Animation
+  public static func interpolatingSpring(duration: Foundation::TimeInterval = 0.5, bounce: Swift::Double = 0.0, initialVelocity: Swift::Double = 0.0) -> SwiftUI::Animation
+  public static var interpolatingSpring: SwiftUI::Animation {
+    get
+  }
+}
+@available(iOS 15.0, *)
+public struct AnyShapeStyle : SwiftUICore::ShapeStyle {
+  public init<S>(_ style: S) where S : SwiftUICore::ShapeStyle
+}
+@available(iOS 16.0, *)
+extension SwiftUI::HierarchicalShapeStyle {
+  public static let quinary: SwiftUI::HierarchicalShapeStyle
+}
+@available(iOS 15.0, *)
+extension SwiftUI::Material {
+  public static var bar: SwiftUI::Material {
+    get
+  }
+}
+@available(iOS 17.0, *)
+extension SwiftUI::ContainerBackgroundPlacement {
+  public static var navigation: SwiftUI::ContainerBackgroundPlacement {
+    get
+  }
+  @available(iOS 18.0, *)
+  public static var navigationSplitView: SwiftUI::ContainerBackgroundPlacement {
+    get
+  }
+}
+@available(iOS 14.0, *)
+extension SwiftUI::ContainerRelativeShape : SwiftUI::InsettableShape {
+  @_Concurrency::MainActor @preconcurrency public func inset(by amount: CoreFoundation::CGFloat) -> some SwiftUI::InsettableShape
+  
+  @available(iOS 14.0, *)
+  public typealias InsetShape = @_opaqueReturnTypeOf("$s7SwiftUI22ContainerRelativeShapeV5inset2byQr12CoreGraphics7CGFloatV_tF", 0) __
+}
+@available(iOS 14.0, *)
+extension SwiftUI::Font {
+  public enum Leading : Swift::Hashable, Swift::Sendable {
+    case standard
+    case tight
+    case loose
+    public static func == (a: SwiftUI::Font.SwiftUI::Leading, b: SwiftUI::Font.SwiftUI::Leading) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public func smallCaps() -> SwiftUI::Font
+  public func lowercaseSmallCaps() -> SwiftUI::Font
+  public func uppercaseSmallCaps() -> SwiftUI::Font
+  public func leading(_ leading: SwiftUI::Font.SwiftUI::Leading) -> SwiftUI::Font
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Text {
+  public struct DateStyle : Swift::Sendable {
+    public static let time: SwiftUI::Text.SwiftUI::DateStyle
+    public static let date: SwiftUI::Text.SwiftUI::DateStyle
+    public static let relative: SwiftUI::Text.SwiftUI::DateStyle
+    public static let offset: SwiftUI::Text.SwiftUI::DateStyle
+    public static let timer: SwiftUI::Text.SwiftUI::DateStyle
+  }
+  public init(_ date: Foundation::Date, style: SwiftUI::Text.SwiftUI::DateStyle)
+  @available(iOS 16.0, *)
+  public init(timerInterval: Swift::ClosedRange<Foundation::Date>, pauseTime: Foundation::Date? = nil, countsDown: Swift::Bool = true, showsHours: Swift::Bool = true)
+  public func monospacedDigit() -> SwiftUI::Text
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::View {
+  @available(iOS 15.0, *)
+  nonisolated public func monospacedDigit() -> some SwiftUICore::View
+  
+  @available(iOS 16.0, *)
+  nonisolated public func italic(_ isActive: Swift::Bool = true) -> some SwiftUICore::View
+  
+  @available(iOS 26.0, *)
+  nonisolated public func lineHeight(_ lineHeight: Foundation::AttributedString.Foundation::LineHeight?) -> some SwiftUICore::View
+  
+}
+@available(iOS 18.0, *)
+public struct TextSelection : Swift::Hashable {
+  public enum Indices : Swift::Hashable {
+    case selection(Swift::Range<Swift::String.Swift::Index>)
+    case multiSelection(Swift::RangeSet<Swift::String.Swift::Index>)
+    public static func == (a: SwiftUI::TextSelection.SwiftUI::Indices, b: SwiftUI::TextSelection.SwiftUI::Indices) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public var indices: SwiftUI::TextSelection.SwiftUI::Indices
+  public var affinity: SwiftUI::TextSelectionAffinity
+  public var isInsertion: Swift::Bool {
+    get
+  }
+  public init(range: Swift::Range<Swift::String.Swift::Index>)
+  public init(insertionPoint: Swift::String.Swift::Index)
+  public static func == (a: SwiftUI::TextSelection, b: SwiftUI::TextSelection) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 18.0, *)
+public enum TextSelectionAffinity : Swift::Hashable, Swift::Sendable {
+  case automatic
+  case upstream
+  case downstream
+  public static func == (a: SwiftUI::TextSelectionAffinity, b: SwiftUI::TextSelectionAffinity) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::TextField where Label == SwiftUI::Text {
+  @available(iOS 16.0, *)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, text: SwiftUICore::Binding<Swift::String>, prompt: SwiftUI::Text? = nil, axis: SwiftUI::Axis) where S : Swift::StringProtocol
+  @available(iOS 16.0, *)
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, text: SwiftUICore::Binding<Swift::String>, prompt: SwiftUI::Text? = nil, axis: SwiftUI::Axis)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, text: SwiftUICore::Binding<Swift::String>, prompt: SwiftUI::Text?) where S : Swift::StringProtocol
+  @available(iOS 18.0, *)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, text: SwiftUICore::Binding<Swift::String>, selection: SwiftUICore::Binding<SwiftUI::TextSelection?>, prompt: SwiftUI::Text? = nil, axis: SwiftUI::Axis? = nil) where S : Swift::StringProtocol
+}
+@available(iOS 13.0, *)
+extension SwiftUI::SecureField where Label == SwiftUI::Text {
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, text: SwiftUICore::Binding<Swift::String>, prompt: SwiftUI::Text?)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, text: SwiftUICore::Binding<Swift::String>, prompt: SwiftUI::Text?) where S : Swift::StringProtocol
+}
+@available(iOS 13.0, *)
+public protocol TextFieldStyle {
+}
+@available(iOS 13.0, *)
+public struct DefaultTextFieldStyle : SwiftUI::TextFieldStyle {
+  public init()
+}
+@available(iOS 13.0, *)
+public struct PlainTextFieldStyle : SwiftUI::TextFieldStyle {
+  public init()
+}
+@available(iOS 13.0, *)
+public struct RoundedBorderTextFieldStyle : SwiftUI::TextFieldStyle {
+  public init()
+}
+@available(iOS 13.0, *)
+extension SwiftUI::TextFieldStyle where Self == SwiftUI::DefaultTextFieldStyle {
+  public static var automatic: SwiftUI::DefaultTextFieldStyle {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::TextFieldStyle where Self == SwiftUI::PlainTextFieldStyle {
+  public static var plain: SwiftUI::PlainTextFieldStyle {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::TextFieldStyle where Self == SwiftUI::RoundedBorderTextFieldStyle {
+  public static var roundedBorder: SwiftUI::RoundedBorderTextFieldStyle {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::View {
+  nonisolated public func textFieldStyle<S>(_ style: S) -> some SwiftUICore::View where S : SwiftUI::TextFieldStyle
+  
+}
+@available(iOS 16.0, *)
+extension SwiftUI::Image {
+  public init(systemName: Swift::String, variableValue: Swift::Double?)
+  public init(_ name: Swift::String, variableValue: Swift::Double?, bundle: Foundation::Bundle? = nil)
+}
+@available(iOS 14.0, *)
+extension SwiftUI::Button where Label == SwiftUI::Label<SwiftUI::Text, SwiftUI::Image> {
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, systemImage: Swift::String, action: @escaping @_Concurrency::MainActor () -> Swift::Void)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, systemImage: Swift::String, action: @escaping @_Concurrency::MainActor () -> Swift::Void) where S : Swift::StringProtocol
+  @available(iOS 15.0, *)
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, systemImage: Swift::String, role: SwiftUICore::ButtonRole?, action: @escaping @_Concurrency::MainActor () -> Swift::Void)
+  @available(iOS 15.0, *)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, systemImage: Swift::String, role: SwiftUICore::ButtonRole?, action: @escaping @_Concurrency::MainActor () -> Swift::Void) where S : Swift::StringProtocol
+}
+@available(iOS 26.0, *)
+extension SwiftUI::Button where Label == SwiftUI::EmptyView {
+  nonisolated public init(role: SwiftUICore::ButtonRole, action: @escaping @_Concurrency::MainActor () -> Swift::Void)
+}
+@available(iOS 14.0, *)
+extension SwiftUI::Toggle where Label == SwiftUI::Label<SwiftUI::Text, SwiftUI::Image> {
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, systemImage: Swift::String, isOn: SwiftUICore::Binding<Swift::Bool>)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, systemImage: Swift::String, isOn: SwiftUICore::Binding<Swift::Bool>) where S : Swift::StringProtocol
+}
+@available(iOS 14.0, *)
+extension SwiftUI::Picker where Label == SwiftUI::Label<SwiftUI::Text, SwiftUI::Image> {
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, systemImage: Swift::String, selection: SwiftUICore::Binding<SelectionValue>, @SwiftUICore::ViewBuilder content: () -> Content)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, systemImage: Swift::String, selection: SwiftUICore::Binding<SelectionValue>, @SwiftUICore::ViewBuilder content: () -> Content) where S : Swift::StringProtocol
+}
+@available(iOS 15.0, *)
+extension SwiftUI::Menu where Label == SwiftUI::Label<SwiftUI::Text, SwiftUI::Image> {
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, systemImage: Swift::String, @SwiftUICore::ViewBuilder content: () -> Content)
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, systemImage: Swift::String, @SwiftUICore::ViewBuilder content: () -> Content, primaryAction: @escaping () -> Swift::Void)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, systemImage: Swift::String, @SwiftUICore::ViewBuilder content: () -> Content) where S : Swift::StringProtocol
+}
+@available(iOS 15.0, *)
+extension SwiftUI::Menu where Label == SwiftUI::Text {
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, @SwiftUICore::ViewBuilder content: () -> Content, primaryAction: @escaping () -> Swift::Void)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, @SwiftUICore::ViewBuilder content: () -> Content, primaryAction: @escaping () -> Swift::Void) where S : Swift::StringProtocol
+}
+@available(iOS 17.0, *)
+extension SwiftUI::Section where Parent == SwiftUI::Text, Content : SwiftUICore::View, Footer == SwiftUI::EmptyView {
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, isExpanded: SwiftUICore::Binding<Swift::Bool>, @SwiftUICore::ViewBuilder content: () -> Content)
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, isExpanded: SwiftUICore::Binding<Swift::Bool>, @SwiftUICore::ViewBuilder content: () -> Content) where S : Swift::StringProtocol
+}
+@available(iOS 17.0, *)
+extension SwiftUI::Section where Parent : SwiftUICore::View, Content : SwiftUICore::View, Footer == SwiftUI::EmptyView {
+  nonisolated public init(isExpanded: SwiftUICore::Binding<Swift::Bool>, @SwiftUICore::ViewBuilder content: () -> Content, @SwiftUICore::ViewBuilder header: () -> Parent)
+}
+@available(iOS 14.0, *)
+extension SwiftUI::ProgressView {
+  @available(iOS 16.0, *)
+  nonisolated public init(timerInterval: Swift::ClosedRange<Foundation::Date>, countsDown: Swift::Bool = true, @SwiftUICore::ViewBuilder label: () -> Label) where CurrentValueLabel == SwiftUI::EmptyView
+}
+@available(iOS 17.0, *)
+public struct PalettePickerStyle : SwiftUI::PickerStyle {
+  public init()
+}
+@available(iOS 17.0, *)
+extension SwiftUI::PickerStyle where Self == SwiftUI::PalettePickerStyle {
+  public static var palette: SwiftUI::PalettePickerStyle {
+    get
+  }
+}
+@available(iOS 18.0, *)
+public struct SidebarAdaptableTabViewStyle : SwiftUI::TabViewStyle {
+  public init()
+}
+@available(iOS 18.0, *)
+public struct TabBarOnlyTabViewStyle : SwiftUI::TabViewStyle {
+  public init()
+}
+@available(iOS 18.0, *)
+extension SwiftUI::TabViewStyle where Self == SwiftUI::SidebarAdaptableTabViewStyle {
+  public static var sidebarAdaptable: SwiftUI::SidebarAdaptableTabViewStyle {
+    get
+  }
+}
+@available(iOS 18.0, *)
+extension SwiftUI::TabViewStyle where Self == SwiftUI::TabBarOnlyTabViewStyle {
+  public static var tabBarOnly: SwiftUI::TabBarOnlyTabViewStyle {
+    get
+  }
+}
+@available(iOS 14.0, *)
+public protocol MenuStyle {
+}
+@available(iOS 14.0, *)
+public struct DefaultMenuStyle : SwiftUI::MenuStyle {
+  public init()
+}
+@available(iOS 16.0, *)
+public struct ButtonMenuStyle : SwiftUI::MenuStyle {
+  public init()
+}
+@available(iOS 14.0, *)
+extension SwiftUI::MenuStyle where Self == SwiftUI::DefaultMenuStyle {
+  public static var automatic: SwiftUI::DefaultMenuStyle {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::MenuStyle where Self == SwiftUI::ButtonMenuStyle {
+  public static var button: SwiftUI::ButtonMenuStyle {
+    get
+  }
+}
+@available(iOS 16.0, *)
+public struct MenuOrder : Swift::Equatable, Swift::Hashable, Swift::Sendable {
+  public static let automatic: SwiftUI::MenuOrder
+  public static let priority: SwiftUI::MenuOrder
+  public static let fixed: SwiftUI::MenuOrder
+  public static func == (a: SwiftUI::MenuOrder, b: SwiftUI::MenuOrder) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 16.4, *)
+public struct MenuActionDismissBehavior : Swift::Equatable {
+  public static let automatic: SwiftUI::MenuActionDismissBehavior
+  public static let enabled: SwiftUI::MenuActionDismissBehavior
+  public static let disabled: SwiftUI::MenuActionDismissBehavior
+  public static func == (a: SwiftUI::MenuActionDismissBehavior, b: SwiftUI::MenuActionDismissBehavior) -> Swift::Bool
+}
+@available(iOS 15.0, *)
+public enum ControlSize : Swift::CaseIterable, Swift::Hashable, Swift::Sendable {
+  public static var allCases: [SwiftUI::ControlSize] {
+    get
+  }
+  case mini
+  case small
+  case regular
+  case large
+  @available(iOS 17.0, *)
+  case extraLarge
+  public static func == (a: SwiftUI::ControlSize, b: SwiftUI::ControlSize) -> Swift::Bool
+  @available(iOS 15.0, *)
+  public typealias AllCases = [SwiftUI::ControlSize]
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 15.0, *)
+public enum Prominence : Swift::Hashable, Swift::Sendable {
+  case standard
+  case increased
+  public static func == (a: SwiftUI::Prominence, b: SwiftUI::Prominence) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 14.0, *)
+public protocol IndexViewStyle {
+}
+@available(iOS 14.0, *)
+public struct PageIndexViewStyle : SwiftUI::IndexViewStyle {
+  public struct BackgroundDisplayMode : Swift::Sendable {
+    public static let automatic: SwiftUI::PageIndexViewStyle.SwiftUI::BackgroundDisplayMode
+    public static let interactive: SwiftUI::PageIndexViewStyle.SwiftUI::BackgroundDisplayMode
+    public static let always: SwiftUI::PageIndexViewStyle.SwiftUI::BackgroundDisplayMode
+    public static let never: SwiftUI::PageIndexViewStyle.SwiftUI::BackgroundDisplayMode
+  }
+  public init(backgroundDisplayMode: SwiftUI::PageIndexViewStyle.SwiftUI::BackgroundDisplayMode = .automatic)
+}
+@available(iOS 14.0, *)
+extension SwiftUI::IndexViewStyle where Self == SwiftUI::PageIndexViewStyle {
+  public static var page: SwiftUI::PageIndexViewStyle {
+    get
+  }
+  public static func page(backgroundDisplayMode: SwiftUI::PageIndexViewStyle.SwiftUI::BackgroundDisplayMode) -> SwiftUI::PageIndexViewStyle
+}
+@available(iOS 14.0, *)
+public protocol LabelStyle {
+}
+@available(iOS 14.0, *)
+public struct DefaultLabelStyle : SwiftUI::LabelStyle {
+  public init()
+}
+@available(iOS 14.0, *)
+public struct IconOnlyLabelStyle : SwiftUI::LabelStyle {
+  public init()
+}
+@available(iOS 14.0, *)
+public struct TitleOnlyLabelStyle : SwiftUI::LabelStyle {
+  public init()
+}
+@available(iOS 14.5, *)
+public struct TitleAndIconLabelStyle : SwiftUI::LabelStyle {
+  public init()
+}
+@available(iOS 14.0, *)
+extension SwiftUI::LabelStyle where Self == SwiftUI::DefaultLabelStyle {
+  public static var automatic: SwiftUI::DefaultLabelStyle {
+    get
+  }
+}
+@available(iOS 14.0, *)
+extension SwiftUI::LabelStyle where Self == SwiftUI::IconOnlyLabelStyle {
+  public static var iconOnly: SwiftUI::IconOnlyLabelStyle {
+    get
+  }
+}
+@available(iOS 14.0, *)
+extension SwiftUI::LabelStyle where Self == SwiftUI::TitleOnlyLabelStyle {
+  public static var titleOnly: SwiftUI::TitleOnlyLabelStyle {
+    get
+  }
+}
+@available(iOS 14.5, *)
+extension SwiftUI::LabelStyle where Self == SwiftUI::TitleAndIconLabelStyle {
+  public static var titleAndIcon: SwiftUI::TitleAndIconLabelStyle {
+    get
+  }
+}
+@available(iOS 16.0, *)
+public struct ScrollDismissesKeyboardMode : Swift::Sendable {
+  public static var automatic: SwiftUI::ScrollDismissesKeyboardMode {
+    get
+  }
+  public static var immediately: SwiftUI::ScrollDismissesKeyboardMode {
+    get
+  }
+  public static var interactively: SwiftUI::ScrollDismissesKeyboardMode {
+    get
+  }
+  public static var never: SwiftUI::ScrollDismissesKeyboardMode {
+    get
+  }
+}
+@available(iOS 17.0, *)
+public struct ListSectionSpacing : Swift::Sendable {
+  public static let `default`: SwiftUI::ListSectionSpacing
+  public static let compact: SwiftUI::ListSectionSpacing
+  public static func custom(_ spacing: CoreFoundation::CGFloat) -> SwiftUI::ListSectionSpacing
+}
+@available(iOS 15.0, *)
+public struct SearchFieldPlacement : Swift::Sendable {
+  public static let automatic: SwiftUI::SearchFieldPlacement
+  public static let toolbar: SwiftUI::SearchFieldPlacement
+  public static let sidebar: SwiftUI::SearchFieldPlacement
+  public static let navigationBarDrawer: SwiftUI::SearchFieldPlacement
+  @available(iOS 26.0, *)
+  public static let toolbarPrincipal: SwiftUI::SearchFieldPlacement
+  public struct NavigationBarDrawerDisplayMode : Swift::Sendable {
+    public static let automatic: SwiftUI::SearchFieldPlacement.SwiftUI::NavigationBarDrawerDisplayMode
+    public static let always: SwiftUI::SearchFieldPlacement.SwiftUI::NavigationBarDrawerDisplayMode
+  }
+  public static func navigationBarDrawer(displayMode: SwiftUI::SearchFieldPlacement.SwiftUI::NavigationBarDrawerDisplayMode) -> SwiftUI::SearchFieldPlacement
+}
+@available(iOS 26.0, *)
+public struct SearchToolbarBehavior : Swift::Sendable {
+  public static var automatic: SwiftUI::SearchToolbarBehavior {
+    get
+  }
+  public static var minimize: SwiftUI::SearchToolbarBehavior {
+    get
+  }
+}
+@available(iOS 17.0, *)
+public struct ToolbarTitleDisplayMode : Swift::Sendable {
+  public static var automatic: SwiftUI::ToolbarTitleDisplayMode {
+    get
+  }
+  public static var large: SwiftUI::ToolbarTitleDisplayMode {
+    get
+  }
+  public static var inlineLarge: SwiftUI::ToolbarTitleDisplayMode {
+    get
+  }
+  public static var inline: SwiftUI::ToolbarTitleDisplayMode {
+    get
+  }
+}
+@available(iOS 26.0, *)
+public struct ToolbarItemVisibilityPriority : Swift::Hashable, Swift::Sendable {
+  public static let low: SwiftUI::ToolbarItemVisibilityPriority
+  public static let automatic: SwiftUI::ToolbarItemVisibilityPriority
+  public static let high: SwiftUI::ToolbarItemVisibilityPriority
+  public static func == (a: SwiftUI::ToolbarItemVisibilityPriority, b: SwiftUI::ToolbarItemVisibilityPriority) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 14.0, *)
+extension SwiftUI::ToolbarItemPlacement {
+  @available(iOS 16.0, *)
+  public static let secondaryAction: SwiftUI::ToolbarItemPlacement
+  @available(iOS 26.0, *)
+  public static let largeTitle: SwiftUI::ToolbarItemPlacement
+  @available(iOS 26.0, *)
+  public static let topBarPinnedTrailing: SwiftUI::ToolbarItemPlacement
+}
+@available(iOS 15.0, *)
+public struct ContentShapeKinds : Swift::OptionSet, Swift::Sendable {
+  public let rawValue: Swift::Int
+  public init(rawValue: Swift::Int)
+  public static let interaction: SwiftUI::ContentShapeKinds
+  public static let dragPreview: SwiftUI::ContentShapeKinds
+  public static let contextMenuPreview: SwiftUI::ContentShapeKinds
+  public static let hoverEffect: SwiftUI::ContentShapeKinds
+  @available(iOS 17.0, *)
+  public static let accessibility: SwiftUI::ContentShapeKinds
+  @available(iOS 15.0, *)
+  public typealias ArrayLiteralElement = SwiftUI::ContentShapeKinds
+  @available(iOS 15.0, *)
+  public typealias Element = SwiftUI::ContentShapeKinds
+  @available(iOS 15.0, *)
+  public typealias RawValue = Swift::Int
+}
+@available(iOS 15.0, *)
+extension SwiftUICore::View {
+  nonisolated public func contentShape<S>(_ kind: SwiftUI::ContentShapeKinds, _ shape: S, eoFill: Swift::Bool = false) -> some SwiftUICore::View where S : SwiftUI::Shape
+  
+  nonisolated public func containerShape<T>(_ shape: T) -> some SwiftUICore::View where T : SwiftUI::InsettableShape
+  
+}
+@available(iOS 26.0, *)
+extension SwiftUI::Edge {
+  public enum Corner : Swift::Hashable, Swift::Sendable {
+    case topLeading
+    case topTrailing
+    case bottomLeading
+    case bottomTrailing
+    public struct Style : Swift::Hashable, Swift::Sendable {
+      public static func fixed(_ radius: CoreFoundation::CGFloat) -> SwiftUI::Edge.SwiftUI::Corner.SwiftUI::Style
+      public static var concentric: SwiftUI::Edge.SwiftUI::Corner.SwiftUI::Style {
+        get
+      }
+      public static func concentric(minimum: SwiftUI::Edge.SwiftUI::Corner.SwiftUI::Style? = nil) -> SwiftUI::Edge.SwiftUI::Corner.SwiftUI::Style
+      public static func == (a: SwiftUI::Edge.SwiftUI::Corner.SwiftUI::Style, b: SwiftUI::Edge.SwiftUI::Corner.SwiftUI::Style) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    public static func == (a: SwiftUI::Edge.SwiftUI::Corner, b: SwiftUI::Edge.SwiftUI::Corner) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+}
+@available(iOS 26.0, *)
+@_Concurrency::MainActor @preconcurrency public struct ConcentricRectangle : SwiftUI::Shape {
+  @_Concurrency::MainActor @preconcurrency public init(topLeadingCorner: SwiftUI::Edge.SwiftUI::Corner.SwiftUI::Style = .concentric, topTrailingCorner: SwiftUI::Edge.SwiftUI::Corner.SwiftUI::Style = .concentric, bottomLeadingCorner: SwiftUI::Edge.SwiftUI::Corner.SwiftUI::Style = .concentric, bottomTrailingCorner: SwiftUI::Edge.SwiftUI::Corner.SwiftUI::Style = .concentric)
+  @_Concurrency::MainActor @preconcurrency public init(corners: SwiftUI::Edge.SwiftUI::Corner.SwiftUI::Style = .concentric, isUniform: Swift::Bool = false)
+  @_Concurrency::MainActor @preconcurrency public func path(in rect: CoreFoundation::CGRect) -> SwiftUI::Path
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 16.4, *)
+public struct PresentationAdaptation : Swift::Sendable {
+  public static var automatic: SwiftUI::PresentationAdaptation {
+    get
+  }
+  public static var none: SwiftUI::PresentationAdaptation {
+    get
+  }
+  public static var popover: SwiftUI::PresentationAdaptation {
+    get
+  }
+  public static var sheet: SwiftUI::PresentationAdaptation {
+    get
+  }
+  public static var fullScreenCover: SwiftUI::PresentationAdaptation {
+    get
+  }
+}
+@available(iOS 16.4, *)
+public struct PresentationBackgroundInteraction : Swift::Sendable {
+  public static var automatic: SwiftUI::PresentationBackgroundInteraction {
+    get
+  }
+  public static var enabled: SwiftUI::PresentationBackgroundInteraction {
+    get
+  }
+  public static func enabled(upThrough detent: SwiftUI::PresentationDetent) -> SwiftUI::PresentationBackgroundInteraction
+  public static var disabled: SwiftUI::PresentationBackgroundInteraction {
+    get
+  }
+}
+@available(iOS 18.0, *)
+public protocol PresentationSizing {
+}
+@available(iOS 18.0, *)
+public struct _PresentationSizing : SwiftUI::PresentationSizing {
+}
+@available(iOS 18.0, *)
+public typealias AutomaticPresentationSizing = SwiftUI::_PresentationSizing
+@available(iOS 18.0, *)
+public typealias FittedPresentationSizing = SwiftUI::_PresentationSizing
+@available(iOS 18.0, *)
+public typealias FormPresentationSizing = SwiftUI::_PresentationSizing
+@available(iOS 18.0, *)
+public typealias PagePresentationSizing = SwiftUI::_PresentationSizing
+@available(iOS 18.0, *)
+extension SwiftUI::PresentationSizing where Self == SwiftUI::_PresentationSizing {
+  public static var automatic: SwiftUI::_PresentationSizing {
+    get
+  }
+  public static var fitted: SwiftUI::_PresentationSizing {
+    get
+  }
+  public static var form: SwiftUI::_PresentationSizing {
+    get
+  }
+  public static var page: SwiftUI::_PresentationSizing {
+    get
+  }
+}
+@available(iOS 18.0, *)
+extension SwiftUI::PresentationSizing {
+  public func fitted(horizontal: Swift::Bool, vertical: Swift::Bool) -> some SwiftUI::PresentationSizing
+  
+  public func sticky(horizontal: Swift::Bool = false, vertical: Swift::Bool = false) -> some SwiftUI::PresentationSizing
+  
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::View {
+  @available(iOS 16.0, *)
+  nonisolated public func presentationDetents(_ detents: Swift::Set<SwiftUI::PresentationDetent>, selection: SwiftUICore::Binding<SwiftUI::PresentationDetent>) -> some SwiftUICore::View
+  
+  @available(iOS 16.4, *)
+  nonisolated public func presentationCornerRadius(_ cornerRadius: CoreFoundation::CGFloat?) -> some SwiftUICore::View
+  
+  @available(iOS 16.4, *)
+  nonisolated public func presentationBackgroundInteraction(_ interaction: SwiftUI::PresentationBackgroundInteraction) -> some SwiftUICore::View
+  
+  @available(iOS 16.4, *)
+  nonisolated public func presentationCompactAdaptation(_ adaptation: SwiftUI::PresentationAdaptation) -> some SwiftUICore::View
+  
+  @available(iOS 16.4, *)
+  nonisolated public func presentationCompactAdaptation(horizontal horizontalAdaptation: SwiftUI::PresentationAdaptation, vertical verticalAdaptation: SwiftUI::PresentationAdaptation) -> some SwiftUICore::View
+  
+  @available(iOS 16.4, *)
+  nonisolated public func presentationBackground<S>(_ style: S) -> some SwiftUICore::View where S : SwiftUICore::ShapeStyle
+  
+  @available(iOS 16.4, *)
+  nonisolated public func presentationBackground<V>(alignment: SwiftUI::Alignment = .center, @SwiftUICore::ViewBuilder content: () -> V) -> some SwiftUICore::View where V : SwiftUICore::View
+  
+  @available(iOS 18.0, *)
+  nonisolated public func presentationSizing<S>(_ sizing: S) -> some SwiftUICore::View where S : SwiftUI::PresentationSizing
+  
+  nonisolated public func popover<Content>(isPresented: SwiftUICore::Binding<Swift::Bool>, attachmentAnchor: SwiftUI::PopoverAttachmentAnchor = .rect(.bounds), arrowEdge: SwiftUI::Edge? = nil, @SwiftUICore::ViewBuilder content: @escaping () -> Content) -> some SwiftUICore::View where Content : SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  nonisolated public func confirmationDialog<A, M>(_ titleKey: SwiftUI::LocalizedStringKey, isPresented: SwiftUICore::Binding<Swift::Bool>, titleVisibility: SwiftUI::Visibility = .automatic, @SwiftUICore::ViewBuilder actions: () -> A, @SwiftUICore::ViewBuilder message: () -> M) -> some SwiftUICore::View where A : SwiftUICore::View, M : SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  @_disfavoredOverload nonisolated public func confirmationDialog<S, A>(_ title: S, isPresented: SwiftUICore::Binding<Swift::Bool>, titleVisibility: SwiftUI::Visibility = .automatic, @SwiftUICore::ViewBuilder actions: () -> A) -> some SwiftUICore::View where S : Swift::StringProtocol, A : SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  @_disfavoredOverload nonisolated public func confirmationDialog<S, A, M>(_ title: S, isPresented: SwiftUICore::Binding<Swift::Bool>, titleVisibility: SwiftUI::Visibility = .automatic, @SwiftUICore::ViewBuilder actions: () -> A, @SwiftUICore::ViewBuilder message: () -> M) -> some SwiftUICore::View where S : Swift::StringProtocol, A : SwiftUICore::View, M : SwiftUICore::View
+  
+  @available(iOS 16.0, *)
+  nonisolated public func contextMenu<M, P>(@SwiftUICore::ViewBuilder menuItems: () -> M, @SwiftUICore::ViewBuilder preview: () -> P) -> some SwiftUICore::View where M : SwiftUICore::View, P : SwiftUICore::View
+  
+}
+@available(iOS 18.0, *)
+public struct ScrollAnchorRole : Swift::Hashable, Swift::Sendable {
+  public static var initialOffset: SwiftUI::ScrollAnchorRole {
+    get
+  }
+  public static var sizeChanges: SwiftUI::ScrollAnchorRole {
+    get
+  }
+  public static var alignment: SwiftUI::ScrollAnchorRole {
+    get
+  }
+  public static func == (a: SwiftUI::ScrollAnchorRole, b: SwiftUI::ScrollAnchorRole) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 18.0, *)
+public struct ScrollGeometry : Swift::Equatable, Swift::Sendable {
+  public var contentOffset: CoreFoundation::CGPoint
+  public var contentSize: CoreFoundation::CGSize
+  public var contentInsets: SwiftUI::EdgeInsets
+  public var containerSize: CoreFoundation::CGSize
+  public var visibleRect: CoreFoundation::CGRect {
+    get
+  }
+  public var bounds: CoreFoundation::CGRect {
+    get
+  }
+  public init(contentOffset: CoreFoundation::CGPoint, contentSize: CoreFoundation::CGSize, contentInsets: SwiftUI::EdgeInsets, containerSize: CoreFoundation::CGSize)
+  public static func == (a: SwiftUI::ScrollGeometry, b: SwiftUI::ScrollGeometry) -> Swift::Bool
+}
+@available(iOS 18.0, *)
+public enum ScrollPhase : Swift::Equatable, Swift::Sendable {
+  case idle
+  case tracking
+  case interacting
+  case decelerating
+  case animating
+  public var isScrolling: Swift::Bool {
+    get
+  }
+  public static func == (a: SwiftUI::ScrollPhase, b: SwiftUI::ScrollPhase) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 18.0, *)
+public struct ScrollPhaseChangeContext {
+  public var geometry: SwiftUI::ScrollGeometry
+  public var velocity: CoreFoundation::CGVector?
+}
+@available(iOS 17.0, *)
+public protocol ScrollTargetBehavior {
+}
+@available(iOS 17.0, *)
+public struct ViewAlignedScrollTargetBehavior : SwiftUI::ScrollTargetBehavior {
+  public init()
+}
+@available(iOS 17.0, *)
+public struct PagingScrollTargetBehavior : SwiftUI::ScrollTargetBehavior {
+  public init()
+}
+@available(iOS 17.0, *)
+extension SwiftUI::ScrollTargetBehavior where Self == SwiftUI::ViewAlignedScrollTargetBehavior {
+  public static var viewAligned: SwiftUI::ViewAlignedScrollTargetBehavior {
+    get
+  }
+}
+@available(iOS 17.0, *)
+extension SwiftUI::ScrollTargetBehavior where Self == SwiftUI::PagingScrollTargetBehavior {
+  public static var paging: SwiftUI::PagingScrollTargetBehavior {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::View {
+  @available(iOS 17.0, *)
+  nonisolated public func defaultScrollAnchor(_ anchor: SwiftUICore::UnitPoint?) -> some SwiftUICore::View
+  
+  @available(iOS 18.0, *)
+  nonisolated public func defaultScrollAnchor(_ anchor: SwiftUICore::UnitPoint?, for role: SwiftUI::ScrollAnchorRole) -> some SwiftUICore::View
+  
+  @available(iOS 17.0, *)
+  nonisolated public func scrollPosition<ID>(id: SwiftUICore::Binding<ID?>, anchor: SwiftUICore::UnitPoint? = nil) -> some SwiftUICore::View where ID : Swift::Hashable
+  
+  @available(iOS 17.0, *)
+  nonisolated public func scrollTargetBehavior<B>(_ behavior: B) -> some SwiftUICore::View where B : SwiftUI::ScrollTargetBehavior
+  
+  @available(iOS 17.0, *)
+  nonisolated public func scrollTargetLayout(isEnabled: Swift::Bool = true) -> some SwiftUICore::View
+  
+  @available(iOS 17.0, *)
+  nonisolated public func scrollClipDisabled(_ disabled: Swift::Bool = true) -> some SwiftUICore::View
+  
+  @available(iOS 16.0, *)
+  nonisolated public func scrollDismissesKeyboard(_ mode: SwiftUI::ScrollDismissesKeyboardMode) -> some SwiftUICore::View
+  
+  @available(iOS 18.0, *)
+  nonisolated public func onScrollGeometryChange<T>(for type: T.Type, of transform: @escaping (SwiftUI::ScrollGeometry) -> T, action: @escaping (_ oldValue: T, _ newValue: T) -> Swift::Void) -> some SwiftUICore::View where T : Swift::Equatable
+  
+  @available(iOS 18.0, *)
+  nonisolated public func onScrollPhaseChange(_ action: @escaping (_ oldPhase: SwiftUI::ScrollPhase, _ newPhase: SwiftUI::ScrollPhase) -> Swift::Void) -> some SwiftUICore::View
+  
+  @available(iOS 18.0, *)
+  nonisolated public func onScrollPhaseChange(_ action: @escaping (_ oldPhase: SwiftUI::ScrollPhase, _ newPhase: SwiftUI::ScrollPhase, _ context: SwiftUI::ScrollPhaseChangeContext) -> Swift::Void) -> some SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  nonisolated public func refreshable(action: @escaping @Sendable () async -> Swift::Void) -> some SwiftUICore::View
+  
+  @available(iOS 17.0, *)
+  nonisolated public func containerRelativeFrame(_ axes: SwiftUI::Axis.SwiftUI::Set, alignment: SwiftUI::Alignment = .center) -> some SwiftUICore::View
+  
+  @available(iOS 17.0, *)
+  nonisolated public func containerRelativeFrame(_ axes: SwiftUI::Axis.SwiftUI::Set, count: Swift::Int, span: Swift::Int = 1, spacing: CoreFoundation::CGFloat, alignment: SwiftUI::Alignment = .center) -> some SwiftUICore::View
+  
+  @available(iOS 17.0, *)
+  nonisolated public func containerRelativeFrame(_ axes: SwiftUI::Axis.SwiftUI::Set, alignment: SwiftUI::Alignment = .center, _ length: @escaping (CoreFoundation::CGFloat, SwiftUI::Axis) -> CoreFoundation::CGFloat) -> some SwiftUICore::View
+  
+}
+@available(iOS 15.0, *)
+extension SwiftUICore::View {
+  nonisolated public func searchable(text: SwiftUICore::Binding<Swift::String>, placement: SwiftUI::SearchFieldPlacement = .automatic, prompt: SwiftUI::Text? = nil) -> some SwiftUICore::View
+  
+  nonisolated public func searchable(text: SwiftUICore::Binding<Swift::String>, placement: SwiftUI::SearchFieldPlacement = .automatic, prompt: SwiftUI::LocalizedStringKey) -> some SwiftUICore::View
+  
+  @_disfavoredOverload nonisolated public func searchable<S>(text: SwiftUICore::Binding<Swift::String>, placement: SwiftUI::SearchFieldPlacement = .automatic, prompt: S) -> some SwiftUICore::View where S : Swift::StringProtocol
+  
+  @available(iOS 26.0, *)
+  nonisolated public func searchToolbarBehavior(_ behavior: SwiftUI::SearchToolbarBehavior) -> some SwiftUICore::View
+  
+}
+@available(iOS 13.0, *)
+public enum EditMode : Swift::Hashable, Swift::Sendable {
+  case inactive
+  case transient
+  case active
+  public var isEditing: Swift::Bool {
+    get
+  }
+  public static func == (a: SwiftUI::EditMode, b: SwiftUI::EditMode) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUI::EnvironmentValues {
+  public var editMode: SwiftUICore::Binding<SwiftUI::EditMode>? {
+    get
+    set
+  }
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::View {
+  @available(iOS 15.0, *)
+  nonisolated public func swipeActions<T>(edge: SwiftUI::HorizontalEdge = .trailing, allowsFullSwipe: Swift::Bool = true, @SwiftUICore::ViewBuilder content: () -> T) -> some SwiftUICore::View where T : SwiftUICore::View
+  
+  @available(iOS 16.0, *)
+  nonisolated public func moveDisabled(_ isDisabled: Swift::Bool) -> some SwiftUICore::View
+  
+  @available(iOS 16.0, *)
+  nonisolated public func deleteDisabled(_ isDisabled: Swift::Bool) -> some SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  nonisolated public func listRowSpacing(_ spacing: CoreFoundation::CGFloat?) -> some SwiftUICore::View
+  
+  @available(iOS 17.0, *)
+  nonisolated public func listSectionSpacing(_ spacing: SwiftUI::ListSectionSpacing) -> some SwiftUICore::View
+  
+  @available(iOS 26.0, *)
+  nonisolated public func listSectionMargins(_ edges: SwiftUI::Edge.SwiftUI::Set = .all, _ length: CoreFoundation::CGFloat?) -> some SwiftUICore::View
+  
+  @available(iOS 26.0, *)
+  nonisolated public func sectionIndexLabel(_ label: SwiftUI::Text?) -> some SwiftUICore::View
+  
+  @available(iOS 26.0, *)
+  @_disfavoredOverload nonisolated public func sectionIndexLabel<S>(_ label: S?) -> some SwiftUICore::View where S : Swift::StringProtocol
+  
+  @available(iOS 15.0, *)
+  nonisolated public func headerProminence(_ prominence: SwiftUI::Prominence) -> some SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  nonisolated public func badge(_ count: Swift::Int) -> some SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  nonisolated public func badge(_ label: SwiftUI::Text?) -> some SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  nonisolated public func badge(_ key: SwiftUI::LocalizedStringKey?) -> some SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  @_disfavoredOverload nonisolated public func badge<S>(_ label: S?) -> some SwiftUICore::View where S : Swift::StringProtocol
+  
+  @available(iOS 17.0, *)
+  nonisolated public func badgeProminence(_ prominence: SwiftUI::BadgeProminence) -> some SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  nonisolated public func controlSize(_ controlSize: SwiftUI::ControlSize) -> some SwiftUICore::View
+  
+  @available(iOS 16.0, *)
+  nonisolated public func menuOrder(_ order: SwiftUI::MenuOrder) -> some SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  nonisolated public func menuIndicator(_ visibility: SwiftUI::Visibility) -> some SwiftUICore::View
+  
+  @available(iOS 14.0, *)
+  nonisolated public func menuStyle<S>(_ style: S) -> some SwiftUICore::View where S : SwiftUI::MenuStyle
+  
+  @available(iOS 16.4, *)
+  nonisolated public func menuActionDismissBehavior(_ behavior: SwiftUI::MenuActionDismissBehavior) -> some SwiftUICore::View
+  
+  @available(iOS 14.0, *)
+  nonisolated public func indexViewStyle<S>(_ style: S) -> some SwiftUICore::View where S : SwiftUI::IndexViewStyle
+  
+  @available(iOS 14.0, *)
+  nonisolated public func labelStyle<S>(_ style: S) -> some SwiftUICore::View where S : SwiftUI::LabelStyle
+  
+  @available(iOS 17.0, *)
+  nonisolated public func toolbarTitleDisplayMode(_ mode: SwiftUI::ToolbarTitleDisplayMode) -> some SwiftUICore::View
+  
+  nonisolated public func tabItem<V>(@SwiftUICore::ViewBuilder _ label: () -> V) -> some SwiftUICore::View where V : SwiftUICore::View
+  
+  @available(iOS 15.0, *)
+  nonisolated public func privacySensitive(_ sensitive: Swift::Bool = true) -> some SwiftUICore::View
+  
+  @available(iOS 17.0, *)
+  nonisolated public func invalidatableContent(_ invalidatable: Swift::Bool = true) -> some SwiftUICore::View
+  
+  @available(iOS 17.0, *)
+  nonisolated public func geometryGroup() -> some SwiftUICore::View
+  
+  @available(iOS 14.0, *)
+  nonisolated public func accessibilityInputLabels(_ inputLabels: [SwiftUI::Text]) -> some SwiftUICore::View
+  
+  @available(iOS 18.0, *)
+  nonisolated public func accessibilityLabel<V>(@SwiftUICore::ViewBuilder content: (SwiftUI::PlaceholderContentView<Self>) -> V) -> some SwiftUICore::View where V : SwiftUICore::View
+  
+}
+@available(iOS 17.0, *)
+public struct BadgeProminence : Swift::Hashable, Swift::Sendable {
+  public static let decreased: SwiftUI::BadgeProminence
+  public static let standard: SwiftUI::BadgeProminence
+  public static let increased: SwiftUI::BadgeProminence
+  public static func == (a: SwiftUI::BadgeProminence, b: SwiftUI::BadgeProminence) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 14.0, *)
+@propertyWrapper public struct Namespace : SwiftUICore::DynamicProperty, Swift::Sendable {
+  public struct ID : Swift::Hashable, Swift::Sendable {
+    public static func == (a: SwiftUI::Namespace.SwiftUI::ID, b: SwiftUI::Namespace.SwiftUI::ID) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public init()
+  public var wrappedValue: SwiftUI::Namespace.SwiftUI::ID {
+    get
+  }
+}
+@available(iOS 14.0, *)
+public struct MatchedGeometryProperties : Swift::OptionSet, Swift::Sendable {
+  public let rawValue: Swift::UInt32
+  public init(rawValue: Swift::UInt32)
+  public static let position: SwiftUI::MatchedGeometryProperties
+  public static let size: SwiftUI::MatchedGeometryProperties
+  public static let frame: SwiftUI::MatchedGeometryProperties
+  @available(iOS 14.0, *)
+  public typealias ArrayLiteralElement = SwiftUI::MatchedGeometryProperties
+  @available(iOS 14.0, *)
+  public typealias Element = SwiftUI::MatchedGeometryProperties
+  @available(iOS 14.0, *)
+  public typealias RawValue = Swift::UInt32
+}
+@available(iOS 14.0, *)
+extension SwiftUICore::View {
+  nonisolated public func matchedGeometryEffect<ID>(id: ID, in namespace: SwiftUI::Namespace.SwiftUI::ID, properties: SwiftUI::MatchedGeometryProperties = .frame, anchor: SwiftUICore::UnitPoint = .center, isSource: Swift::Bool = true) -> some SwiftUICore::View where ID : Swift::Hashable
+  
+}
+@available(iOS 17.0, *)
+extension SwiftUICore::View {
+  nonisolated public func symbolEffect<T>(_ effect: T, options: Symbols::SymbolEffectOptions = .default, isActive: Swift::Bool = true) -> some SwiftUICore::View where T : Symbols::IndefiniteSymbolEffect, T : Symbols::SymbolEffect
+  
+  nonisolated public func symbolEffect<T, U>(_ effect: T, options: Symbols::SymbolEffectOptions = .default, value: U) -> some SwiftUICore::View where T : Symbols::DiscreteSymbolEffect, T : Symbols::SymbolEffect, U : Swift::Equatable
+  
+  nonisolated public func symbolEffectsRemoved(_ isEnabled: Swift::Bool = true) -> some SwiftUICore::View
+  
+}
+@available(iOS 17.0, *)
+extension SwiftUI::ContentTransition {
+  public static func symbolEffect<T>(_ effect: T, options: Symbols::SymbolEffectOptions = .default) -> SwiftUI::ContentTransition where T : Symbols::ContentTransitionSymbolEffect, T : Symbols::SymbolEffect
+  public static var symbolEffect: SwiftUI::ContentTransition {
+    get
+  }
+}
+@available(iOS 16.0, *)
+public struct SharePreview<Image, Icon> where Image : CoreTransferable::Transferable, Icon : CoreTransferable::Transferable {
+  public init(_ title: SwiftUI::Text, image: Image, icon: Icon)
+}
+@available(iOS 16.0, *)
+extension SwiftUI::SharePreview where Image == Swift::Never, Icon == Swift::Never {
+  public init(_ title: SwiftUI::Text)
+  @_disfavoredOverload public init<S>(_ title: S) where S : Swift::StringProtocol
+}
+@available(iOS 16.0, *)
+extension SwiftUI::SharePreview where Icon == Swift::Never {
+  public init(_ title: SwiftUI::Text, image: Image)
+  @_disfavoredOverload public init<S>(_ title: S, image: Image) where S : Swift::StringProtocol
+}
+@available(iOS 16.0, *)
+extension SwiftUI::Image : CoreTransferable::Transferable {
+  public static var transferRepresentation: CoreTransferable::DataRepresentation<SwiftUI::Image> {
+    get
+  }
+  @available(iOS 16.0, *)
+  public typealias Representation = CoreTransferable::DataRepresentation<SwiftUI::Image>
+}
+@available(iOS 16.0, *)
+@_Concurrency::MainActor @preconcurrency public struct ShareLink<Data, PreviewImage, PreviewIcon, Label> : SwiftUICore::View where Data : Swift::RandomAccessCollection, PreviewImage : CoreTransferable::Transferable, PreviewIcon : CoreTransferable::Transferable, Label : SwiftUICore::View, Data.Element : CoreTransferable::Transferable {
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 16.0, *)
+extension SwiftUI::ShareLink {
+  nonisolated public init<I>(item: I, subject: SwiftUI::Text? = nil, message: SwiftUI::Text? = nil, preview: SwiftUI::SharePreview<PreviewImage, PreviewIcon>, @SwiftUICore::ViewBuilder label: () -> Label) where Data == Swift::CollectionOfOne<I>, I : CoreTransferable::Transferable
+}
+@available(iOS 16.0, *)
+extension SwiftUI::ShareLink where PreviewImage == Swift::Never, PreviewIcon == Swift::Never {
+  nonisolated public init<I>(item: I, subject: SwiftUI::Text? = nil, message: SwiftUI::Text? = nil, @SwiftUICore::ViewBuilder label: () -> Label) where Data == Swift::CollectionOfOne<I>, I : CoreTransferable::Transferable
+  nonisolated public init(item: Foundation::URL, subject: SwiftUI::Text? = nil, message: SwiftUI::Text? = nil, @SwiftUICore::ViewBuilder label: () -> Label) where Data == Swift::CollectionOfOne<Foundation::URL>
+}
+@available(iOS 16.0, *)
+extension SwiftUI::ShareLink where PreviewImage == Swift::Never, PreviewIcon == Swift::Never, Label == SwiftUI::DefaultShareLinkLabel {
+  nonisolated public init<I>(item: I, subject: SwiftUI::Text? = nil, message: SwiftUI::Text? = nil) where Data == Swift::CollectionOfOne<I>, I : CoreTransferable::Transferable
+  nonisolated public init(item: Foundation::URL, subject: SwiftUI::Text? = nil, message: SwiftUI::Text? = nil) where Data == Swift::CollectionOfOne<Foundation::URL>
+}
+@available(iOS 16.0, *)
+extension SwiftUI::ShareLink where Label == SwiftUI::DefaultShareLinkLabel {
+  nonisolated public init<I>(item: I, subject: SwiftUI::Text? = nil, message: SwiftUI::Text? = nil, preview: SwiftUI::SharePreview<PreviewImage, PreviewIcon>) where Data == Swift::CollectionOfOne<I>, I : CoreTransferable::Transferable
+}
+@available(iOS 16.0, *)
+@_Concurrency::MainActor @preconcurrency public struct DefaultShareLinkLabel : SwiftUICore::View {
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 27.1, *)
+@_Concurrency::MainActor @preconcurrency public struct ArrangementView<Primary, Secondary> : SwiftUICore::View where Primary : SwiftUICore::View, Secondary : SwiftUICore::View {
+  nonisolated public init(@SwiftUICore::ViewBuilder primary: () -> Primary, @SwiftUICore::ViewBuilder secondary: () -> Secondary)
+  public typealias Body = Swift::Never
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+}
+@available(iOS 27.1, *)
+public struct ArrangementViewStyleConfiguration {
+  @_Concurrency::MainActor @preconcurrency public struct Primary : SwiftUICore::View {
+    public typealias Body = Swift::Never
+    @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+      get
+    }
+  }
+  @_Concurrency::MainActor @preconcurrency public struct Secondary : SwiftUICore::View {
+    public typealias Body = Swift::Never
+    @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+      get
+    }
+  }
+  public var primary: SwiftUI::ArrangementViewStyleConfiguration.SwiftUI::Primary {
+    get
+  }
+  public var secondary: SwiftUI::ArrangementViewStyleConfiguration.SwiftUI::Secondary {
+    get
+  }
+}
+@available(iOS 27.1, *)
+@_Concurrency::MainActor @preconcurrency public protocol ArrangementViewStyle {
+  associatedtype Body : SwiftUICore::View
+  typealias Configuration = SwiftUI::ArrangementViewStyleConfiguration
+  @SwiftUICore::ViewBuilder @_Concurrency::MainActor @preconcurrency func makeBody(configuration: Self.Configuration) -> Self.Body
+}
+@available(iOS 27.1, *)
+@_Concurrency::MainActor @preconcurrency public struct AutomaticArrangementViewStyle : SwiftUI::ArrangementViewStyle {
+  @_Concurrency::MainActor @preconcurrency public init()
+  @_Concurrency::MainActor @preconcurrency public func makeBody(configuration: SwiftUI::AutomaticArrangementViewStyle.SwiftUI::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 27.1, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI29AutomaticArrangementViewStyleV8makeBody13configurationQrAA0deF13ConfigurationV_tF", 0) __
+}
+@available(iOS 27.1, *)
+@_Concurrency::MainActor @preconcurrency public struct OverlayArrangementViewStyle : SwiftUI::ArrangementViewStyle {
+  @_Concurrency::MainActor @preconcurrency public init()
+  @_Concurrency::MainActor @preconcurrency public func axes(_ axes: SwiftUI::Axis.SwiftUI::Set) -> SwiftUI::OverlayArrangementViewStyle
+  @_Concurrency::MainActor @preconcurrency public func makeBody(configuration: SwiftUI::OverlayArrangementViewStyle.SwiftUI::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 27.1, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI27OverlayArrangementViewStyleV8makeBody13configurationQrAA0deF13ConfigurationV_tF", 0) __
+}
+@available(iOS 27.1, *)
+@_Concurrency::MainActor @preconcurrency public struct SplitArrangementViewStyle : SwiftUI::ArrangementViewStyle {
+  @_Concurrency::MainActor @preconcurrency public init()
+  @_Concurrency::MainActor @preconcurrency public func axes(_ axes: SwiftUI::Axis.SwiftUI::Set) -> SwiftUI::SplitArrangementViewStyle
+  @_Concurrency::MainActor @preconcurrency public func makeBody(configuration: SwiftUI::SplitArrangementViewStyle.SwiftUI::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 27.1, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI25SplitArrangementViewStyleV8makeBody13configurationQrAA0deF13ConfigurationV_tF", 0) __
+}
+@available(iOS 27.1, *)
+extension SwiftUI::ArrangementViewStyle where Self == SwiftUI::AutomaticArrangementViewStyle {
+  @_Concurrency::MainActor @preconcurrency public static var automatic: SwiftUI::AutomaticArrangementViewStyle {
+    get
+  }
+}
+@available(iOS 27.1, *)
+extension SwiftUI::ArrangementViewStyle where Self == SwiftUI::OverlayArrangementViewStyle {
+  @_Concurrency::MainActor @preconcurrency public static var overlay: SwiftUI::OverlayArrangementViewStyle {
+    get
+  }
+}
+@available(iOS 27.1, *)
+extension SwiftUI::ArrangementViewStyle where Self == SwiftUI::SplitArrangementViewStyle {
+  @_Concurrency::MainActor @preconcurrency public static var split: SwiftUI::SplitArrangementViewStyle {
+    get
+  }
+}
+@available(iOS 27.1, *)
+extension SwiftUICore::View {
+  nonisolated public func arrangementViewStyle<S>(_ style: S) -> some SwiftUICore::View where S : SwiftUI::ArrangementViewStyle
+  
+  nonisolated public func overlayArrangementEdge(_ edge: SwiftUI::HorizontalEdge?) -> some SwiftUICore::View
+  
+  nonisolated public func overlayArrangementEdge(_ edge: SwiftUI::VerticalEdge?) -> some SwiftUICore::View
+  
+  nonisolated public func splitArrangementLayoutRatio(_ ratio: CoreFoundation::CGFloat?) -> some SwiftUICore::View
+  
+  nonisolated public func splitArrangementLayoutRatio(minHorizontal: CoreFoundation::CGFloat? = nil, idealHorizontal: CoreFoundation::CGFloat? = nil, maxHorizontal: CoreFoundation::CGFloat? = nil, minVertical: CoreFoundation::CGFloat? = nil, idealVertical: CoreFoundation::CGFloat? = nil, maxVertical: CoreFoundation::CGFloat? = nil) -> some SwiftUICore::View
+  
+  nonisolated public func splitArrangementLayoutSize(minWidth: CoreFoundation::CGFloat? = nil, idealWidth: CoreFoundation::CGFloat? = nil, maxWidth: CoreFoundation::CGFloat? = nil, minHeight: CoreFoundation::CGFloat? = nil, idealHeight: CoreFoundation::CGFloat? = nil, maxHeight: CoreFoundation::CGFloat? = nil) -> some SwiftUICore::View
+  
+  nonisolated public func splitArrangementFixedLayoutSize(horizontal: Swift::Bool, vertical: Swift::Bool) -> some SwiftUICore::View
+  
+}
+@available(iOS 27.1, *)
+public struct DeviceHinge : Swift::Hashable, Swift::Sendable {
+  public struct Status : Swift::Hashable, Swift::Sendable {
+    public static var closed: SwiftUI::DeviceHinge.SwiftUI::Status {
+      get
+    }
+    public static var partiallyOpen: SwiftUI::DeviceHinge.SwiftUI::Status {
+      get
+    }
+    public static var fullyOpen: SwiftUI::DeviceHinge.SwiftUI::Status {
+      get
+    }
+    public static func == (a: SwiftUI::DeviceHinge.SwiftUI::Status, b: SwiftUI::DeviceHinge.SwiftUI::Status) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public var angle: SwiftUICore::Angle
+  public var status: SwiftUI::DeviceHinge.SwiftUI::Status
+  public static func == (a: SwiftUI::DeviceHinge, b: SwiftUI::DeviceHinge) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 27.1, *)
+public struct DeviceHingeContext : Swift::Hashable, Swift::Sendable {
+  public var hinge: SwiftUI::DeviceHinge? {
+    get
+  }
+  public static func == (a: SwiftUI::DeviceHingeContext, b: SwiftUI::DeviceHingeContext) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 27.1, *)
+extension SwiftUICore::View {
+  nonisolated public func onHingeChange(isEnabled: Swift::Bool = true, _ action: @escaping (SwiftUI::DeviceHingeContext, SwiftUI::DeviceHingeContext) -> Swift::Void) -> some SwiftUICore::View
+  
+}
+@available(iOS 13.0, *)
+extension SwiftUI::EnvironmentValues {
+  public var calendar: Foundation::Calendar {
+    get
+    set
+  }
+  public var timeZone: Foundation::TimeZone {
+    get
+    set
+  }
+}
+@available(iOS 17.0, *)
+public struct NamedCoordinateSpace : SwiftUI::CoordinateSpaceProtocol, Swift::Equatable {
+  public var coordinateSpace: SwiftUI::CoordinateSpace {
+    get
+  }
+  public static func == (a: SwiftUI::NamedCoordinateSpace, b: SwiftUI::NamedCoordinateSpace) -> Swift::Bool
+}
+@available(iOS 17.0, *)
+extension SwiftUI::CoordinateSpaceProtocol where Self == SwiftUI::NamedCoordinateSpace {
+  public static func named(_ name: some Hashable) -> SwiftUI::NamedCoordinateSpace
+}
+@available(iOS 13.0, *)
+extension SwiftUICore::View {
+  @available(iOS, introduced: 13.0, deprecated: 100000.0, message: "use coordinateSpace(_:) instead")
+  nonisolated public func coordinateSpace<T>(name: T) -> some SwiftUICore::View where T : Swift::Hashable
+  
+  @available(iOS 17.0, *)
+  nonisolated public func coordinateSpace(_ name: SwiftUI::NamedCoordinateSpace) -> some SwiftUICore::View
+  
+  @available(iOS 17.0, *)
+  nonisolated public func containerBackground<S>(_ style: S, for container: SwiftUI::ContainerBackgroundPlacement) -> some SwiftUICore::View where S : SwiftUICore::ShapeStyle
+  
+  @available(iOS 26.0, *)
+  nonisolated public func glassEffectID(_ id: (some Hashable & Sendable)?, in namespace: SwiftUI::Namespace.SwiftUI::ID) -> some SwiftUICore::View
+  
+}
+@available(iOS 27.0, *)
+extension SwiftUI::ToolbarContent {
+  nonisolated public func visibilityPriority(_ priority: SwiftUI::ToolbarItemVisibilityPriority) -> some SwiftUI::ToolbarContent
+  
+}
+@available(iOS 13.0, *)
+extension SwiftUI::Text {
+  @available(iOS 16.0, *)
+  public func strikethrough(_ isActive: Swift::Bool = true, pattern: SwiftUI::Text.SwiftUI::LineStyle.SwiftUI::Pattern, color: SwiftUICore::Color? = nil) -> SwiftUI::Text
+}
+@available(iOS 14.0, *)
+extension SwiftUI::ProgressView where CurrentValueLabel == SwiftUI::EmptyView {
+  nonisolated public init<V>(value: V?, total: V = 1.0, @SwiftUICore::ViewBuilder label: () -> Label) where V : Swift::BinaryFloatingPoint
+}
+@available(iOS 13.0, *)
 public enum RoundedCornerStyle : Swift::Equatable, Swift::Hashable, Swift::Sendable {
   case circular
   case continuous
@@ -2866,7 +4834,7 @@ extension SwiftUI::InsettableShape {
 @available(iOS 13.0, *)
 @_Concurrency::MainActor @preconcurrency public struct AngularGradient : SwiftUICore::ShapeStyle, SwiftUICore::View {
   nonisolated public init(gradient: SwiftUI::Gradient, center: SwiftUICore::UnitPoint, startAngle: SwiftUICore::Angle = .zero, endAngle: SwiftUICore::Angle = .zero)
-  nonisolated public init(colors: [SwiftUICore::Color], center: SwiftUICore::UnitPoint, startAngle: SwiftUICore::Angle, endAngle: SwiftUICore::Angle)
+  nonisolated public init(colors: [SwiftUICore::Color], center: SwiftUICore::UnitPoint, startAngle: SwiftUICore::Angle = .zero, endAngle: SwiftUICore::Angle = .zero)
   nonisolated public init(gradient: SwiftUI::Gradient, center: SwiftUICore::UnitPoint, angle: SwiftUICore::Angle = .zero)
   public typealias Body = Swift::Never
   @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
@@ -3676,6 +5644,12 @@ public enum _IdentifiedViewTree {
 @available(iOS 13.0, *)
 @_Concurrency::MainActor @preconcurrency public struct UIViewControllerRepresentableContext<Representable> where Representable : SwiftUI::UIViewControllerRepresentable {
   @_Concurrency::MainActor @preconcurrency public let coordinator: Representable.Coordinator
+  @_Concurrency::MainActor @preconcurrency public var transaction: SwiftUI::Transaction {
+    get
+  }
+  @_Concurrency::MainActor @preconcurrency public var environment: SwiftUI::EnvironmentValues {
+    get
+  }
 }
 @available(iOS 13.0, *)
 @_Concurrency::MainActor @preconcurrency public protocol UIViewControllerRepresentable : SwiftUICore::View where Self.Body == Swift::Never {
@@ -3996,6 +5970,12 @@ public struct _ProposedSize : Swift::Hashable {
 @available(iOS 13.0, *)
 @_Concurrency::MainActor @preconcurrency public struct UIViewRepresentableContext<Representable> where Representable : SwiftUI::UIViewRepresentable {
   @_Concurrency::MainActor @preconcurrency public let coordinator: Representable.Coordinator
+  @_Concurrency::MainActor @preconcurrency public var transaction: SwiftUI::Transaction {
+    get
+  }
+  @_Concurrency::MainActor @preconcurrency public var environment: SwiftUI::EnvironmentValues {
+    get
+  }
 }
 @available(iOS 13.0, *)
 @_Concurrency::MainActor @preconcurrency public protocol UIViewRepresentable : SwiftUICore::View where Self.Body == Swift::Never {
@@ -4033,6 +6013,119 @@ extension SwiftUI::UIViewRepresentable {
   @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
     get
   }
+}
+@available(iOS 18.0, *)
+@_Concurrency::MainActor @preconcurrency public protocol TabContent<TabValue> {
+  associatedtype TabValue : Swift::Hashable
+  associatedtype Body : SwiftUI::TabContent
+  @_Concurrency::MainActor @preconcurrency var body: Self.Body { get }
+}
+@available(iOS 18.0, *)
+extension Swift::Never : SwiftUI::TabContent {
+  public typealias TabValue = Swift::Never
+}
+@available(iOS 18.0, *)
+@_Concurrency::MainActor @preconcurrency public struct _EmptyTabContent<TabValue> : SwiftUI::TabContent where TabValue : Swift::Hashable {
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+  @available(iOS 18.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 18.0, *)
+@_Concurrency::MainActor @preconcurrency public struct TupleTabContent<TabValue, Value> : SwiftUI::TabContent where TabValue : Swift::Hashable {
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+  @available(iOS 18.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 18.0, *)
+@_Concurrency::MainActor @preconcurrency public struct _ConditionalTabContent<TabValue, TrueContent, FalseContent> : SwiftUI::TabContent where TabValue : Swift::Hashable {
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+  @available(iOS 18.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 18.0, *)
+@_functionBuilder public struct TabContentBuilder<TabValue> where TabValue : Swift::Hashable {
+  @_Concurrency::MainActor @preconcurrency public struct Content<C> : SwiftUICore::View where TabValue == C.TabValue, C : SwiftUI::TabContent {
+    public typealias Body = Swift::Never
+    @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+      get
+    }
+  }
+  public static func buildExpression<C>(_ content: C) -> C where TabValue == C.TabValue, C : SwiftUI::TabContent
+  public static func buildBlock() -> SwiftUI::_EmptyTabContent<TabValue>
+  public static func buildBlock<C>(_ content: C) -> C where TabValue == C.TabValue, C : SwiftUI::TabContent
+  public static func buildBlock<each C>(_ content: repeat each C) -> SwiftUI::TupleTabContent<TabValue, (repeat each C)> where repeat each C : SwiftUI::TabContent
+  public static func buildIf<C>(_ content: C?) -> C? where TabValue == C.TabValue, C : SwiftUI::TabContent
+  public static func buildEither<T, F>(first: T) -> SwiftUI::_ConditionalTabContent<TabValue, T, F> where T : SwiftUI::TabContent, F : SwiftUI::TabContent
+  public static func buildEither<T, F>(second: F) -> SwiftUI::_ConditionalTabContent<TabValue, T, F> where T : SwiftUI::TabContent, F : SwiftUI::TabContent
+}
+@available(iOS 18.0, *)
+extension Swift::Optional : SwiftUI::TabContent where Wrapped : SwiftUI::TabContent {
+  public typealias TabValue = Wrapped.TabValue
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+  @available(iOS 18.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 18.0, *)
+@_Concurrency::MainActor @preconcurrency public struct Tab<Value, Content, Label> : SwiftUI::TabContent where Value : Swift::Hashable, Content : SwiftUICore::View, Label : SwiftUICore::View {
+  public typealias TabValue = Value
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+  @available(iOS 18.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 18.0, *)
+extension SwiftUI::Tab where Label == SwiftUI::Label<SwiftUI::Text, SwiftUI::Image> {
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, systemImage: Swift::String, value: Value, @SwiftUICore::ViewBuilder content: () -> Content) where S : Swift::StringProtocol
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, systemImage: Swift::String, value: Value, @SwiftUICore::ViewBuilder content: () -> Content)
+  nonisolated public init(_ titleKey: SwiftUI::LocalizedStringKey, image: Swift::String, value: Value, @SwiftUICore::ViewBuilder content: () -> Content)
+}
+@available(iOS 18.0, *)
+extension SwiftUI::Tab {
+  nonisolated public init(value: Value, @SwiftUICore::ViewBuilder content: () -> Content, @SwiftUICore::ViewBuilder label: () -> Label)
+}
+@available(iOS 18.0, *)
+extension SwiftUI::Tab where Value == Swift::Never, Label == SwiftUI::Label<SwiftUI::Text, SwiftUI::Image> {
+  @_disfavoredOverload nonisolated public init<S>(_ title: S, systemImage: Swift::String, @SwiftUICore::ViewBuilder content: () -> Content) where S : Swift::StringProtocol
+}
+@available(iOS 18.0, *)
+extension SwiftUICore::ForEach : SwiftUI::TabContent where Content : SwiftUI::TabContent {
+  public typealias TabValue = Content.TabValue
+  @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+    get
+  }
+  nonisolated public init<V>(_ data: Data, id: Swift::KeyPath<Data.Element, ID>, @SwiftUI::TabContentBuilder<V> content: @escaping (Data.Element) -> Content) where V == Content.TabValue
+  nonisolated public init<V>(_ data: Data, @SwiftUI::TabContentBuilder<V> content: @escaping (Data.Element) -> Content) where ID == Data.Element.ID, V == Content.TabValue, Data.Element : Swift::Identifiable
+  @available(iOS 18.0, *)
+  public typealias Body = Swift::Never
+}
+@available(iOS 18.0, *)
+extension SwiftUI::TabContent {
+  nonisolated public func badge(_ count: Swift::Int) -> some SwiftUI::TabContent<Self.TabValue>
+  
+  nonisolated public func badge(_ label: SwiftUI::Text?) -> some SwiftUI::TabContent<Self.TabValue>
+  
+  nonisolated public func badge(_ key: SwiftUI::LocalizedStringKey?) -> some SwiftUI::TabContent<Self.TabValue>
+  
+  nonisolated public func customizationID(_ id: Swift::String) -> some SwiftUI::TabContent<Self.TabValue>
+  
+  nonisolated public func hidden(_ hidden: Swift::Bool = true) -> some SwiftUI::TabContent<Self.TabValue>
+  
+  nonisolated public func disabled(_ disabled: Swift::Bool) -> some SwiftUI::TabContent<Self.TabValue>
+  
+}
+@available(iOS 18.0, *)
+extension SwiftUI::TabView {
+  nonisolated public init<C>(selection: SwiftUICore::Binding<SelectionValue>, @SwiftUI::TabContentBuilder<SelectionValue> content: () -> C) where SelectionValue == C.TabValue, Content == SwiftUI::TabContentBuilder<SelectionValue>.SwiftUI::Content<C>, C : SwiftUI::TabContent
+  nonisolated public init<C>(@SwiftUI::TabContentBuilder<Swift::Never> content: () -> C) where SelectionValue == Swift::Never, Content == SwiftUI::TabContentBuilder<Swift::Never>.SwiftUI::Content<C>, C : SwiftUI::TabContent, C.TabValue == Swift::Never
 }
 @available(iOS 13.0, *)
 extension SwiftUI::Font {
@@ -4588,6 +6681,8 @@ extension SwiftUI::_OverlayModifier : Swift::Sendable {}
 extension SwiftUI::_AppearanceActionModifier : Swift::Sendable {}
 @available(iOS 14.0, *)
 extension SwiftUI::WindowGroup : Swift::Sendable {}
+@available(iOS 16.0, *)
+extension SwiftUI::_LayoutRoot : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::TapGesture : Swift::Sendable {}
 @available(iOS 13.0, *)
@@ -4599,6 +6694,66 @@ extension SwiftUI::_ChangedGesture : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::SimultaneousGesture : Swift::Sendable {}
 @available(iOS 13.0, *)
+extension SwiftUI::Slider : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::Stepper : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::DatePicker : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::ColorPicker : Swift::Sendable {}
+@available(iOS 16.0, *)
+extension SwiftUI::Gauge : Swift::Sendable {}
+@available(iOS 16.0, *)
+extension SwiftUI::Grid : Swift::Sendable {}
+@available(iOS 16.0, *)
+extension SwiftUI::GridRow : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::DisclosureGroup : Swift::Sendable {}
+@available(iOS 15.0, *)
+extension SwiftUI::ControlGroup : Swift::Sendable {}
+@available(iOS 16.0, *)
+extension SwiftUI::LabeledControlGroupContent : Swift::Sendable {}
+@available(iOS 16.0, *)
+extension SwiftUI::LabeledContent : Swift::Sendable {}
+@available(iOS 17.0, *)
+extension SwiftUI::ContentUnavailableView : Swift::Sendable {}
+@available(iOS 16.0, *)
+extension SwiftUI::NavigationSplitView : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::VerticalAlignment : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::VerticalAlignment : Swift::BitwiseCopyable {}
+@available(iOS 13.0, *)
+extension SwiftUI::HorizontalAlignment : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::HorizontalAlignment : Swift::BitwiseCopyable {}
+@available(iOS 13.0, *)
+extension SwiftUI::Alignment : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::Alignment : Swift::BitwiseCopyable {}
+@available(iOS 14.0, *)
+extension SwiftUI::ProgressView : Swift::Sendable {}
+@available(iOS 13.0, *)
+extension SwiftUI::Edge : Swift::RawRepresentable {}
+@available(iOS 18.0, *)
+extension SwiftUI::ScrollPhase : Swift::Hashable {}
+@available(iOS 16.0, *)
+extension SwiftUI::ShareLink : Swift::Sendable {}
+@available(iOS 16.0, *)
+extension SwiftUI::DefaultShareLinkLabel : Swift::Sendable {}
+@available(iOS 27.1, *)
+extension SwiftUI::ArrangementView : Swift::Sendable {}
+@available(iOS 27.1, *)
+extension SwiftUI::ArrangementViewStyleConfiguration.SwiftUI::Primary : Swift::Sendable {}
+@available(iOS 27.1, *)
+extension SwiftUI::ArrangementViewStyleConfiguration.SwiftUI::Secondary : Swift::Sendable {}
+@available(iOS 27.1, *)
+extension SwiftUI::AutomaticArrangementViewStyle : Swift::Sendable {}
+@available(iOS 27.1, *)
+extension SwiftUI::OverlayArrangementViewStyle : Swift::Sendable {}
+@available(iOS 27.1, *)
+extension SwiftUI::SplitArrangementViewStyle : Swift::Sendable {}
+@available(iOS 13.0, *)
 extension SwiftUI::_ShapeView : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::EdgeInsets : Swift::BitwiseCopyable {}
@@ -4609,21 +6764,7 @@ extension SwiftUI::TextAlignment : Swift::BitwiseCopyable {}
 @available(iOS 13.0, *)
 extension SwiftUI::FillStyle : Swift::BitwiseCopyable {}
 @available(iOS 13.0, *)
-extension SwiftUI::Edge : Swift::RawRepresentable {}
-@available(iOS 13.0, *)
 extension SwiftUI::Edge.SwiftUI::Set : Swift::BitwiseCopyable {}
-@available(iOS 13.0, *)
-extension SwiftUI::HorizontalAlignment : Swift::Sendable {}
-@available(iOS 13.0, *)
-extension SwiftUI::HorizontalAlignment : Swift::BitwiseCopyable {}
-@available(iOS 13.0, *)
-extension SwiftUI::VerticalAlignment : Swift::Sendable {}
-@available(iOS 13.0, *)
-extension SwiftUI::VerticalAlignment : Swift::BitwiseCopyable {}
-@available(iOS 13.0, *)
-extension SwiftUI::Alignment : Swift::Sendable {}
-@available(iOS 13.0, *)
-extension SwiftUI::Alignment : Swift::BitwiseCopyable {}
 @available(iOS 13.0, *)
 extension SwiftUI::Font.SwiftUI::Weight : Swift::BitwiseCopyable {}
 @available(iOS 15.0, *)
@@ -4638,14 +6779,22 @@ extension SwiftUI::UIViewControllerRepresentableContext : Swift::Sendable {}
 extension SwiftUI::UIApplicationDelegateAdaptor : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::UIViewRepresentableContext : Swift::Sendable {}
+@available(iOS 18.0, *)
+extension SwiftUI::_EmptyTabContent : Swift::Sendable {}
+@available(iOS 18.0, *)
+extension SwiftUI::TupleTabContent : Swift::Sendable {}
+@available(iOS 18.0, *)
+extension SwiftUI::_ConditionalTabContent : Swift::Sendable {}
+@available(iOS 18.0, *)
+extension SwiftUI::TabContentBuilder.SwiftUI::Content : Swift::Sendable {}
+@available(iOS 18.0, *)
+extension SwiftUI::Tab : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::Image.SwiftUI::Orientation : Swift::RawRepresentable {}
 @available(iOS 13.0, *)
 extension SwiftUI::_ValueActionModifier : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::_ReceiveModifier : Swift::Sendable {}
-@available(iOS 14.0, *)
-extension SwiftUI::ProgressView : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::PreviewPlatform : Swift::Equatable {}
 @available(iOS 13.0, *)

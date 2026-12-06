@@ -36,6 +36,25 @@ public struct SymbolEffectOptions : Swift::Hashable, @unchecked Swift::Sendable 
   }
   public func `repeat`(_ count: Swift::Int) -> Symbols::SymbolEffectOptions
   public func speed(_ speed: Swift::Double) -> Symbols::SymbolEffectOptions
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  public struct RepeatBehavior : Swift::Hashable, Swift::Sendable {
+    public static var continuous: Symbols::SymbolEffectOptions.Symbols::RepeatBehavior {
+      get
+    }
+    public static var periodic: Symbols::SymbolEffectOptions.Symbols::RepeatBehavior {
+      get
+    }
+    public static func periodic(_ count: Swift::Int? = nil, delay: Swift::Double? = nil) -> Symbols::SymbolEffectOptions.Symbols::RepeatBehavior
+    public static func == (a: Symbols::SymbolEffectOptions.Symbols::RepeatBehavior, b: Symbols::SymbolEffectOptions.Symbols::RepeatBehavior) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  public static func `repeat`(_ behavior: Symbols::SymbolEffectOptions.Symbols::RepeatBehavior) -> Symbols::SymbolEffectOptions
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  public func `repeat`(_ behavior: Symbols::SymbolEffectOptions.Symbols::RepeatBehavior) -> Symbols::SymbolEffectOptions
   public static func == (a: Symbols::SymbolEffectOptions, b: Symbols::SymbolEffectOptions) -> Swift::Bool
   public func hash(into hasher: inout Swift::Hasher)
   public var hashValue: Swift::Int {
@@ -83,10 +102,19 @@ public struct AutomaticContentTransition : Symbols::SymbolEffect, Symbols::Conte
     get
   }
 }
-@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
-extension Symbols::SymbolEffect where Self == Symbols::AutomaticContentTransition {
-  @_alwaysEmitIntoClient public static var automatic: Symbols::AutomaticContentTransition {
-    get { AutomaticContentTransition() }
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
+public struct AutomaticSymbolEffect : Symbols::SymbolEffect, Symbols::ContentTransitionSymbolEffect, Symbols::TransitionSymbolEffect, Swift::Sendable {
+  public init()
+  public static func == (a: Symbols::AutomaticSymbolEffect, b: Symbols::AutomaticSymbolEffect) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
+extension Symbols::SymbolEffect where Self == Symbols::AutomaticSymbolEffect {
+  @_alwaysEmitIntoClient public static var automatic: Symbols::AutomaticSymbolEffect {
+    get { AutomaticSymbolEffect() }
   }
 }
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)

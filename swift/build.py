@@ -161,6 +161,9 @@ FRAMEWORKS = [
     ("Combine", "1.0.0", "os", "Combine"),
     # The UIKit overlay uses its ColorResource and ImageResource.
     ("DeveloperToolsSupport", "24.20.2", "Foundation", "DeveloperToolsSupport"),
+    # Transferable and its representations. SwiftUI re-exports it, as on
+    # iOS, and PhotosUI's overlay uses it.
+    ("CoreTransferable", "1.0.0", "UIKit", "CoreTransferable"),
     # SwiftUI re-exports SwiftUICore, and apps link SwiftUI only.
     ("SwiftUICore", None, "UIKit", "SwiftUI"),
     ("SwiftUI", "8.1.13", "UIKit", "SwiftUI"),
@@ -179,8 +182,6 @@ FRAMEWORKS = [
     ("Network", "1.0.0", "Intents", "Network"),
     # The on-device language model, which cerise doesn't have (iOS 26).
     ("FoundationModels", "1.0.0", "Foundation", "FoundationModels"),
-    # Transferable and its representations; PhotosUI's overlay uses them.
-    ("CoreTransferable", "1.0.0", "WebKit", "CoreTransferable"),
     # Intents, entities and App Shortcuts.
     ("AppIntents", "1.0.0", "Foundation", "AppIntents"),
     # Live Activities, which cerise can't show. (Version: no Xcode
@@ -190,6 +191,9 @@ FRAMEWORKS = [
     # and uses AppIntents, ActivityKit and the Intents overlay (intent
     # widgets' INIntent), so it comes after all of them.
     ("WidgetKit", "1.0.0", "Intents", "WidgetKit"),
+    # Swift Charts: marks and the Chart view. (Version: no Xcode reference
+    # build links it yet.)
+    ("Charts", "1.0.0", "Intents", "Charts"),
     # Tips, shown with SwiftUI or UIKit. (Version: no Xcode reference build
     # links it yet.)
     ("TipKit", "1.0.0", "Intents", "TipKit"),

@@ -12,6 +12,6 @@
 import Combine
 
 public typealias ObservableObject = Combine.ObservableObject
-public typealias Published<Value> = Combine.Published<Value>
+public typealias Published = Combine.Published
 public typealias AnyCancellable = Combine.AnyCancellable
 public typealias Cancellable = Combine.Cancellable
