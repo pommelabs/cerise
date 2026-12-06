@@ -740,6 +740,9 @@ extension _AppearanceActionModifier: _PrimitiveModifier {
 final class _ToolbarItems {
   var leading: [_Node] = []
   var trailing: [_Node] = []
+  /// The bottom toolbar's items, either side of its flexible space.
+  var bottomLeading: [_Node] = []
+  var bottomTrailing: [_Node] = []
 }
 
 /// Toolbar content that cerise lays out itself.
@@ -768,8 +771,21 @@ func _addToolbarViews<V: View>(_ view: V, _ placement: ToolbarItemPlacement, int
                                _ ctx: _BuildContext) {
   var c = ctx
   c.toolbar = nil
-  let nodes = _buildNodes(view, c).map { _GlassCircleNode(child: $0) as _Node }
+  let built = _buildNodes(view, c)
+  // A group's items share one glass capsule in the navigation bar, as on
+  // iOS 26; a lone item sits in a glass circle.
+  let nodes: [_Node] = built.count > 1 ? [_GlassGroupNode(items: built)] : built.map { _GlassCircleNode(child: $0) }
   switch placement._id {
+  case ToolbarItemPlacement.bottomBar._id:
+    // The bottom toolbar's items are glass circles; a spacer pushes the
+    // items after it to the trailing side.
+    let circle = { (n: _Node) -> _Node in _GlassCircleNode(child: n, side: _GlassCircleNode.bottomSide) }
+    if let i = built.firstIndex(where: { $0 is _SpacerNode }) {
+      items.bottomLeading += built[..<i].map(circle)
+      items.bottomTrailing += built[(i + 1)...].filter { !($0 is _SpacerNode) }.map(circle)
+    } else {
+      items.bottomLeading += built.map(circle)
+    }
   case ToolbarItemPlacement.navigation._id, ToolbarItemPlacement.cancellationAction._id,
        ToolbarItemPlacement.navigationBarLeading._id:
     items.leading += nodes

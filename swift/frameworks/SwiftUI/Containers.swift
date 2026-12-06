@@ -845,7 +845,8 @@ func _navigationNodes<V: View>(_ root: V, _ ctx: _BuildContext) -> [_Node] {
   let items = _ToolbarItems()
   c.toolbar = items
   let content = _single(_buildNodes(root, c))
-  return [_NavigationNode(content: content, leading: items.leading, trailing: items.trailing)]
+  return [_NavigationNode(content: content, leading: items.leading, trailing: items.trailing,
+                          bottomLeading: items.bottomLeading, bottomTrailing: items.bottomTrailing)]
 }
 
 @available(iOS 13.0, *)

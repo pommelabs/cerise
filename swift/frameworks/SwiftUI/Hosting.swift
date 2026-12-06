@@ -53,6 +53,15 @@ final class _GraphHost {
     return box
   }
 
+  /// Runs `action` once the update being built has been laid out.
+  func afterUpdate(_ action: @escaping () -> Void) {
+    appearActions.append(action)
+  }
+
+  /// The detents `presentationDetents(_:)` gave the content of a sheet
+  /// this host shows, in its last update (`PresentationDetent._id`s).
+  var presentationDetents: [Double]? = nil
+
   func onAppear(path: String, _ action: @escaping () -> Void) {
     if appeared.insert(path).inserted { appearActions.append(action) }
   }
