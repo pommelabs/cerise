@@ -109,6 +109,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     empty_attributed_string(m)?;
     nested_layout_solves(m)?;
     controller_safe_area(m)?;
+    alternate_icons(m)?;
     value_cell_detail_fits(m)?;
     stack_wraps_labels(m)?;
     label_color_over_attributed(m)?;
@@ -719,6 +720,25 @@ fn value_cell_detail_fits(m: &mut dyn Machine) -> Result<()> {
     let w = m.d(2);
     assert!(w > 80.0, "one line wide: {w}");
     objc::release(m, cell)
+}
+
+/// The app can change its icon, but only to one its Info.plist declares.
+fn alternate_icons(m: &mut dyn Machine) -> Result<()> {
+    let app = objc::send(
+        m,
+        objc::class_named("UIApplication").unwrap(),
+        "sharedApplication",
+        &[],
+    )?;
+    assert_eq!(objc::send(m, app, "supportsAlternateIcons", &[])? & 0xff, 1);
+    objc::send(
+        m,
+        app,
+        "setAlternateIconName:completionHandler:",
+        &[foundation::string("Undeclared"), 0],
+    )?;
+    assert_eq!(objc::send(m, app, "alternateIconName", &[])?, 0);
+    Ok(())
 }
 
 /// A navigation controller's bars and a controller's additional insets
