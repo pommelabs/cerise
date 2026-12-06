@@ -7,6 +7,7 @@
 //! thread runs on its own host thread, so locks and waits are real.
 
 mod commoncrypto;
+mod commonhmac;
 pub(crate) mod cwd;
 pub mod dyld;
 mod extra;
@@ -79,6 +80,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     v.extend(kqueue::functions());
     v.extend(uuid::functions());
     v.extend(commoncrypto::functions());
+    v.extend(commonhmac::functions());
     v.extend(pipe::functions());
     v.extend(socket::functions());
     v

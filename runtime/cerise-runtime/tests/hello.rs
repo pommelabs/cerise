@@ -123,7 +123,10 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, view, "addSubview:", &[label])?;
     objc::release(m, label)?;
     text_field_sizes(m)?;
-    page_view_controller(m)
+    page_view_controller(m)?;
+    table_view(m)?;
+    segmented_control(m)?;
+    toolbar_items(m)
 }
 
 /// A page view controller shows its page in a scroll view among its
@@ -165,6 +168,169 @@ fn page_view_controller(m: &mut dyn Machine) -> Result<()> {
         assert_eq!(objc::send(m, other, "parentViewController", &[])?, 0);
     }
     for o in [pages, a, b] {
+        objc::release(m, o)?;
+    }
+    Ok(())
+}
+
+fn rows(m: &mut dyn Machine) -> Result<()> {
+    let section = m.x(3);
+    m.set_x(0, if section == 0 { 2 } else { 3 });
+    Ok(())
+}
+
+fn sections(m: &mut dyn Machine) -> Result<()> {
+    m.set_x(0, 2);
+    Ok(())
+}
+
+fn cell(m: &mut dyn Machine) -> Result<()> {
+    let (table, path) = (m.x(2), m.x(3));
+    let id = foundation::string("Cell");
+    let c = objc::send(
+        m,
+        table,
+        "dequeueReusableCellWithIdentifier:forIndexPath:",
+        &[id, path],
+    )?;
+    let label = objc::send(m, c, "textLabel", &[])?;
+    objc::send(m, label, "setText:", &[foundation::string("Row")])?;
+    m.set_x(0, c);
+    Ok(())
+}
+
+fn header_title(m: &mut dyn Machine) -> Result<()> {
+    let section = m.x(3);
+    let t = if section == 1 {
+        foundation::string("General")
+    } else {
+        0
+    };
+    m.set_x(0, t);
+    Ok(())
+}
+
+/// An inset grouped table asks its data source for its rows and lays
+/// them out in rounded sections, under their headers.
+fn table_view(m: &mut dyn Machine) -> Result<()> {
+    let nsobject = objc::class_named("NSObject");
+    let ds_cls = objc::define_class("TableSource", nsobject, false);
+    objc::add_method(ds_cls, "numberOfSectionsInTableView:", sections);
+    objc::add_method(ds_cls, "tableView:numberOfRowsInSection:", rows);
+    objc::add_method(ds_cls, "tableView:cellForRowAtIndexPath:", cell);
+    objc::add_method(ds_cls, "tableView:titleForHeaderInSection:", header_title);
+    let ds = objc::send(m, ds_cls, "new", &[])?;
+    let table = objc::send(m, objc::class_named("UITableView").unwrap(), "alloc", &[])?;
+    let table = objc::send_f(
+        m,
+        table,
+        "initWithFrame:style:",
+        &[2],
+        &[0.0, 0.0, 402.0, 800.0],
+    )?;
+    let cell_cls = objc::class_named("UITableViewCell").unwrap();
+    objc::send(
+        m,
+        table,
+        "registerClass:forCellReuseIdentifier:",
+        &[cell_cls, foundation::string("Cell")],
+    )?;
+    objc::send(m, table, "setDataSource:", &[ds])?;
+    objc::send(m, table, "layoutIfNeeded", &[])?;
+    assert_eq!(objc::send(m, table, "numberOfSections", &[])?, 2);
+    assert_eq!(objc::send(m, table, "numberOfRowsInSection:", &[1])?, 3);
+    let rect = |m: &mut dyn Machine, s: u64, r: u64| -> Result<[f64; 4]> {
+        let ipc = objc::class_named("NSIndexPath").unwrap();
+        let path = objc::send(m, ipc, "indexPathForRow:inSection:", &[r, s])?;
+        objc::send(m, table, "rectForRowAtIndexPath:", &[path])?;
+        Ok([m.d(0), m.d(1), m.d(2), m.d(3)])
+    };
+    // The first section starts below a 35-point header, inset 16 points.
+    assert_eq!(rect(m, 0, 0)?, [16.0, 35.0, 370.0, 52.0]);
+    assert_eq!(rect(m, 0, 1)?[1], 87.0);
+    // Then a 17-point footer and a titled header.
+    assert_eq!(rect(m, 1, 0)?[1], 139.0 + 17.0 + 45.0);
+    let ipc = objc::class_named("NSIndexPath").unwrap();
+    let path = objc::send(m, ipc, "indexPathForRow:inSection:", &[2, 1])?;
+    let c = objc::send(m, table, "cellForRowAtIndexPath:", &[path])?;
+    assert_ne!(c, 0);
+    let label = objc::send(m, c, "textLabel", &[])?;
+    let text = objc::send(m, label, "text", &[])?;
+    assert_eq!(foundation::string_value(text).as_deref(), Some("Row"));
+    let header = objc::send(m, table, "headerViewForSection:", &[1])?;
+    let hl = objc::send(m, header, "textLabel", &[])?;
+    let ht = objc::send(m, hl, "text", &[])?;
+    assert_eq!(foundation::string_value(ht).as_deref(), Some("GENERAL"));
+    objc::release(m, table)?;
+    objc::release(m, ds)
+}
+
+/// A segmented control keeps its segments and selection, and the
+/// selection follows its segment as others come and go.
+fn segmented_control(m: &mut dyn Machine) -> Result<()> {
+    let titles: Vec<u64> = ["One", "Two", "Three"]
+        .iter()
+        .map(|t| foundation::string(t))
+        .collect();
+    let items = foundation::collections::array(&titles);
+    let cls = objc::class_named("UISegmentedControl").unwrap();
+    let control = objc::send(m, cls, "alloc", &[])?;
+    let control = objc::send(m, control, "initWithItems:", &[items])?;
+    assert_eq!(objc::send(m, control, "numberOfSegments", &[])?, 3);
+    assert_eq!(
+        objc::send(m, control, "selectedSegmentIndex", &[])?,
+        u64::MAX
+    );
+    objc::send(m, control, "intrinsicContentSize", &[])?;
+    let (w, h) = (m.d(0), m.d(1));
+    assert_eq!(h, 32.0);
+    objc::send(m, control, "frame", &[])?;
+    assert_eq!((m.d(2), m.d(3)), (w, h), "it starts at its natural size");
+    objc::send(m, control, "setSelectedSegmentIndex:", &[1])?;
+    let zero = foundation::string("Zero");
+    objc::send(
+        m,
+        control,
+        "insertSegmentWithTitle:atIndex:animated:",
+        &[zero, 0, 0],
+    )?;
+    assert_eq!(objc::send(m, control, "selectedSegmentIndex", &[])?, 2);
+    let title = objc::send(m, control, "titleForSegmentAtIndex:", &[2])?;
+    assert_eq!(foundation::string_value(title).as_deref(), Some("Two"));
+    objc::send(m, control, "removeSegmentAtIndex:animated:", &[2, 0])?;
+    assert_eq!(
+        objc::send(m, control, "selectedSegmentIndex", &[])?,
+        u64::MAX
+    );
+    assert_eq!(objc::send(m, control, "numberOfSegments", &[])?, 3);
+    objc::release(m, control)
+}
+
+/// A toolbar shows its items as views, with flexible space pushing them
+/// to the ends.
+fn toolbar_items(m: &mut dyn Machine) -> Result<()> {
+    let item_cls = objc::class_named("UIBarButtonItem").unwrap();
+    let item = |m: &mut dyn Machine, title: &str| -> Result<u64> {
+        let i = objc::send(m, item_cls, "alloc", &[])?;
+        let t = foundation::string(title);
+        objc::send(m, i, "initWithTitle:style:target:action:", &[t, 0, 0, 0])
+    };
+    let a = item(m, "Edit")?;
+    let b = item(m, "Done")?;
+    let space = objc::send(m, item_cls, "flexibleSpaceItem", &[])?;
+    let bar = objc::send(m, objc::class_named("UIToolbar").unwrap(), "alloc", &[])?;
+    let bar = objc::send_f(m, bar, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 44.0])?;
+    let items = foundation::collections::array(&[a, space, b]);
+    objc::send(m, bar, "setItems:", &[items])?;
+    let subviews = objc::send(m, bar, "subviews", &[])?;
+    let views = foundation::collections::items(subviews);
+    assert_eq!(views.len(), 2);
+    objc::send(m, views[0], "frame", &[])?;
+    let first_x = m.d(0);
+    objc::send(m, views[1], "frame", &[])?;
+    let last_max = m.d(0) + m.d(2);
+    assert_eq!((first_x, 402.0 - last_max), (28.0, 28.0));
+    for o in [bar, a, b] {
         objc::release(m, o)?;
     }
     Ok(())

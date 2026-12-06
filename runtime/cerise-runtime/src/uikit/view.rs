@@ -874,6 +874,12 @@ fn view_description(m: &mut dyn Machine) -> Result<()> {
 
 // ---- UILabel ---------------------------------------------------------------
 
+/// A label's plain text, if it has any.
+pub(crate) fn label_string(obj: Id) -> Option<String> {
+    let t = label(obj, |l| l.text);
+    foundation::string_value(t)
+}
+
 fn label<R>(obj: Id, f: impl FnOnce(&mut LabelData) -> R) -> R {
     view(obj, |v| {
         f(v.label.get_or_insert(LabelData {
@@ -1475,8 +1481,20 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if objc::is_kind_of(obj, "UITextField") {
         text_field_ops(obj, rect, alpha, clip, ops);
     }
+    if objc::is_kind_of(obj, "UITableView") {
+        super::table::table_ops(obj, rect, alpha, clip, ops);
+    }
+    if objc::is_kind_of(obj, "UITableViewCell") {
+        super::table::cell_ops(obj, rect, alpha, clip, ops);
+    }
     if objc::is_kind_of(obj, "UISwitch") {
         super::controls::switch_ops(obj, rect, alpha, clip, ops);
+    }
+    if objc::is_kind_of(obj, "_CeriseBarItemView") {
+        super::toolbar::item_ops(obj, rect, alpha, clip, ops);
+    }
+    if objc::is_kind_of(obj, "UISegmentedControl") {
+        super::segmented::ops(obj, rect, alpha, clip, ops);
     }
     if objc::is_kind_of(obj, "UIProgressView") {
         super::controls::progress_ops(obj, rect, alpha, clip, ops);

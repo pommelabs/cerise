@@ -230,9 +230,14 @@ pub(crate) fn setup_toolbar() {
                 };
                 let old = props::get(obj, "items");
                 props::set_raw(obj, "items", copy);
-                objc::release(m, old)
+                objc::release(m, old)?;
+                super::toolbar::layout(m, obj)
             }) as HostFn,
         ),
+        ("setItems:", |m| {
+            let (obj, items) = (m.x(0), m.x(2));
+            objc::send(m, obj, "setItems:animated:", &[items, 0]).map(drop)
+        }),
         ("setTranslucent:", is_setter),
         ("setBackgroundImage:forToolbarPosition:barMetrics:", |m| {
             let (obj, image, pos, metrics) = (m.x(0), m.x(2), m.x(3), m.x(4));
@@ -396,12 +401,17 @@ pub(crate) fn setup_items() {
             },
         ),
         ("initWithBarButtonSystemItem:target:action:", |m| {
-            let (tg, a) = (m.x(3), m.x(4));
-            init_with(m, &[("target", tg), ("action", a)], &[])
+            // The system item is kept plus one, so 0 means none.
+            let (s, tg, a) = (m.x(2) + 1, m.x(3), m.x(4));
+            init_with(m, &[("_systemItem", s), ("target", tg), ("action", a)], &[])
         }),
         ("initWithBarButtonSystemItem:primaryAction:menu:", |m| {
-            let (p, mn) = (m.x(3), m.x(4));
-            init_with(m, &[], &[("primaryAction", p), ("menu", mn)])
+            let (s, p, mn) = (m.x(2) + 1, m.x(3), m.x(4));
+            init_with(
+                m,
+                &[("_systemItem", s)],
+                &[("primaryAction", p), ("menu", mn)],
+            )
         }),
         ("initWithPrimaryAction:", |m| {
             let p = m.x(2);
@@ -462,17 +472,22 @@ pub(crate) fn setup_items() {
                 let (cls, w) = (m.x(0), m.d(0));
                 let b = objc::send(m, cls, "new", &[])?;
                 props::set_raw(b, "width", w.to_bits());
+                // UIBarButtonSystemItemFixedSpace, plus one.
+                props::set_raw(b, "_systemItem", 7);
                 ret(m, objc::autorelease(b))
             }) as HostFn,
         ),
         ("fixedSpaceItem", |m| {
             let cls = m.x(0);
             let b = objc::send(m, cls, "new", &[])?;
+            props::set_raw(b, "_systemItem", 7);
             ret(m, objc::autorelease(b))
         }),
         ("flexibleSpaceItem", |m| {
             let cls = m.x(0);
             let b = objc::send(m, cls, "new", &[])?;
+            // UIBarButtonSystemItemFlexibleSpace, plus one.
+            props::set_raw(b, "_systemItem", 6);
             ret(m, objc::autorelease(b))
         }),
     ] {

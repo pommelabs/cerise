@@ -19,6 +19,10 @@ use crate::objc::{self, Class, Id};
 
 /// The height of a navigation bar's content, below the status bar.
 const BAR_HEIGHT: f64 = 44.0;
+/// A navigation controller's toolbar row.
+const TOOLBAR_HEIGHT: f64 = 44.0;
+/// How far the toolbar row sits into the bottom safe area.
+const TOOLBAR_DROP: f64 = 4.0;
 
 fn nothing(_: &mut dyn Machine) -> Result<()> {
     Ok(())
@@ -90,21 +94,31 @@ fn nav_init_with_nib(m: &mut dyn Machine) -> Result<()> {
     ret(m, obj)
 }
 
+/// UINavigationController's own `initWithNibName:bundle:`, called
+/// directly as UIKit's other initializers do: a Swift subclass that only
+/// overrides `init(rootViewController:)` traps if the nib initializer is
+/// sent to it.
+fn base_init(m: &mut dyn Machine, obj: Id) -> Result<Id> {
+    let cls = objc::class_named("UINavigationController").unwrap_or(0);
+    objc::send_super(m, obj, cls, "initWithNibName:bundle:", &[0, 0], &[])
+}
+
 fn nav_init_with_bar_class(m: &mut dyn Machine) -> Result<()> {
-    let (obj, bar_cls) = (m.x(0), m.x(2));
-    let obj = objc::send(m, obj, "initWithNibName:bundle:", &[0, 0])?;
+    let (obj, bar_cls, toolbar_cls) = (m.x(0), m.x(2), m.x(3));
+    let obj = base_init(m, obj)?;
     if bar_cls != 0 {
         let bar = objc::send(m, bar_cls, "alloc", &[])?;
         let bar = objc::send_f(m, bar, "initWithFrame:", &[], &[0.0; 4])?;
         props::set_object(m, obj, "_navigationBar", bar)?;
         objc::release(m, bar)?;
     }
+    props::set_raw(obj, "_toolbarClass", toolbar_cls);
     ret(m, obj)
 }
 
 fn nav_init_with_root(m: &mut dyn Machine) -> Result<()> {
     let (obj, root) = (m.x(0), m.x(2));
-    let obj = objc::send(m, obj, "initWithNibName:bundle:", &[0, 0])?;
+    let obj = base_init(m, obj)?;
     set_stack(m, obj, &[root])?;
     ret(m, obj)
 }
@@ -120,6 +134,42 @@ fn bar(m: &mut dyn Machine, nav: Id) -> Result<Id> {
     props::set_object(m, nav, "_navigationBar", bar)?;
     objc::release(m, bar)?;
     Ok(bar)
+}
+
+/// The navigation controller's toolbar, made when first asked for.
+fn toolbar(m: &mut dyn Machine, nav: Id) -> Result<Id> {
+    let existing = props::get(nav, "_toolbar");
+    if existing != 0 {
+        return Ok(existing);
+    }
+    let cls = props::get(nav, "_toolbarClass");
+    let cls = if cls != 0 {
+        cls
+    } else {
+        objc::class_named("UIToolbar").unwrap_or_else(view::view_class)
+    };
+    let bar = objc::send(m, cls, "alloc", &[])?;
+    let bar = objc::send_f(m, bar, "initWithFrame:", &[], &[0.0; 4])?;
+    props::set_object(m, nav, "_toolbar", bar)?;
+    objc::release(m, bar)?;
+    Ok(bar)
+}
+
+/// The toolbar is hidden until the app shows it, as in UIKit.
+fn toolbar_hidden(nav: Id) -> bool {
+    props::get(nav, "_toolbarShown") == 0
+}
+
+/// Gives the toolbar the top controller's items.
+fn sync_toolbar_items(m: &mut dyn Machine, nav: Id) -> Result<()> {
+    let top = children(nav).last().copied().unwrap_or(0);
+    let items = if top != 0 {
+        props::get(top, "_toolbarItems")
+    } else {
+        0
+    };
+    let bar = toolbar(m, nav)?;
+    objc::send(m, bar, "setItems:animated:", &[items, 0]).map(drop)
 }
 
 fn bar_hidden(nav: Id) -> bool {
@@ -190,6 +240,13 @@ fn show_top(m: &mut dyn Machine, nav: Id) -> Result<()> {
     } else {
         view::add_subview(m, nav_view, bar)?;
     }
+    sync_toolbar_items(m, nav)?;
+    let tb = toolbar(m, nav)?;
+    if toolbar_hidden(nav) {
+        view::remove_from_superview(m, tb)?;
+    } else {
+        view::add_subview(m, nav_view, tb)?;
+    }
     layout_stack(m, nav)?;
     if objc::is_kind_of(view::window_of(nav_view), "UIWindow") && top != 0 {
         view::will_appear(m, top)?;
@@ -221,6 +278,15 @@ fn layout_stack(m: &mut dyn Machine, nav: Id) -> Result<()> {
         objc::send(m, nav_view, "safeAreaInsets", &[])?;
         let top_inset = m.d(0);
         objc::send_f(m, bar, "setFrame:", &[], &[0.0, top_inset, w, BAR_HEIGHT])?;
+    }
+    if !toolbar_hidden(nav) {
+        let tb = toolbar(m, nav)?;
+        objc::send(m, nav_view, "safeAreaInsets", &[])?;
+        let bottom = m.d(2);
+        // On iOS 26 the toolbar's row sits a little into the bottom safe
+        // area (measured from the Simulator).
+        let y = h - bottom - TOOLBAR_HEIGHT + TOOLBAR_DROP.min(bottom);
+        objc::send_f(m, tb, "setFrame:", &[], &[0.0, y, w, TOOLBAR_HEIGHT])?;
     }
     view(nav_view, |v| v.needs_layout = true);
     Ok(())
@@ -326,6 +392,33 @@ fn nav_set_bar_hidden(m: &mut dyn Machine) -> Result<()> {
     show_top(m, obj)
 }
 
+fn nav_set_toolbar_hidden(m: &mut dyn Machine) -> Result<()> {
+    let (obj, hidden) = (m.x(0), bool_arg(m, 2));
+    if hidden == toolbar_hidden(obj) {
+        return Ok(());
+    }
+    props::set_raw(obj, "_toolbarShown", !hidden as u64);
+    show_top(m, obj)
+}
+
+/// `setToolbarItems:animated:`: keeps a copy, and puts them in the
+/// navigation controller's toolbar when this controller is on top.
+fn vc_set_toolbar_items(m: &mut dyn Machine) -> Result<()> {
+    let (obj, items) = (m.x(0), m.x(2));
+    let copy = if items != 0 {
+        objc::send(m, items, "copy", &[])?
+    } else {
+        0
+    };
+    props::set_object(m, obj, "_toolbarItems", copy)?;
+    objc::release(m, copy)?;
+    let nav = ancestor(vc(obj, |c| c.parent), "UINavigationController");
+    if nav != 0 && children(nav).last() == Some(&obj) {
+        sync_toolbar_items(m, nav)?;
+    }
+    Ok(())
+}
+
 pub(crate) fn setup() {
     use objc::add_method as im;
     let Some(vc_cls) = objc::class_named("UIViewController") else {
@@ -394,6 +487,13 @@ pub(crate) fn setup() {
             ("transitioningDelegate", 0),
         ],
     );
+    props::objects(vc_cls, &["_toolbarItems"]);
+    im(vc_cls, "toolbarItems", |m| {
+        let v = props::get(m.x(0), "_toolbarItems");
+        ret(m, v)
+    });
+    im(vc_cls, "setToolbarItems:", vc_set_toolbar_items);
+    im(vc_cls, "setToolbarItems:animated:", vc_set_toolbar_items);
     im(vc_cls, "setModalInPresentation:", |m| {
         props::set_raw(m.x(0), "isModalInPresentation", bool_arg(m, 2) as u64);
         Ok(())
@@ -459,10 +559,17 @@ pub(crate) fn setup() {
         ("isNavigationBarHidden", nav_is_bar_hidden),
         ("setNavigationBarHidden:", nav_set_bar_hidden),
         ("setNavigationBarHidden:animated:", nav_set_bar_hidden),
-        ("toolbar", zero),
-        ("isToolbarHidden", |m| ret_bool(m, true)),
-        ("setToolbarHidden:", nothing),
-        ("setToolbarHidden:animated:", nothing),
+        ("toolbar", |m| {
+            let obj = m.x(0);
+            let t = toolbar(m, obj)?;
+            ret(m, t)
+        }),
+        ("isToolbarHidden", |m| {
+            let h = toolbar_hidden(m.x(0));
+            ret_bool(m, h)
+        }),
+        ("setToolbarHidden:", nav_set_toolbar_hidden),
+        ("setToolbarHidden:animated:", nav_set_toolbar_hidden),
         ("interactivePopGestureRecognizer", zero),
         ("interactiveContentPopGestureRecognizer", zero),
         ("barHideOnTapGestureRecognizer", zero),
