@@ -28,10 +28,10 @@ use crate::env::{Touch, TouchPhase};
 use crate::foundation::{self, props};
 use crate::objc::{self, Id};
 
-/// How far a sheet's top sits below the safe area's top: on iOS 26 a
-/// large sheet starts right at it (measured from Simulator screenshots).
+/// How far a sheet's top sits below the safe area's top: a large sheet
+/// starts right at it (measured from iOS 27.2 Simulator screenshots).
 const SHEET_GAP: f64 = 0.0;
-/// The radius of a sheet's corners on iOS 26 (measured likewise).
+/// The radius of a sheet's corners (measured likewise).
 const SHEET_CORNER_RADIUS: f64 = 38.0;
 
 /// The root of a controller's containment hierarchy.

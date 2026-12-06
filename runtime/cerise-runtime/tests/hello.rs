@@ -669,8 +669,7 @@ fn label_color_over_attributed(m: &mut dyn Machine) -> Result<()> {
     objc::release(m, s)
 }
 
-/// A sheet starts at the top of the safe area, with iOS 26's round
-/// corners.
+/// A sheet starts at the top of the safe area, with round corners.
 fn sheet_geometry(m: &mut dyn Machine) -> Result<()> {
     let window = objc::send(m, objc::class_named("UIWindow").unwrap(), "alloc", &[])?;
     let window = objc::send_f(m, window, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 874.0])?;
