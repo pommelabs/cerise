@@ -316,6 +316,7 @@ fn header_footer_view(
     };
     objc::send(m, label, "setText:", &[string(&shown)])?;
     props::set_raw(v, "_isFooter", footer as u64);
+    props::set_raw(v, "_ceriseTitleView", 1);
     props::set_raw(v, "_tableStyle", style(obj));
     Ok((v, Some(title)))
 }
@@ -428,7 +429,15 @@ fn table_layout_subviews(m: &mut dyn Machine) -> Result<()> {
                 Element::Header
             };
             let key = (element, s, 0);
-            let (v, title) = header_footer_view(m, obj, s, footer)?;
+            // As in UIKit, a header or footer view the delegate gave stays
+            // until the table reloads; asking again on every layout would
+            // hand each section a view laid out for another one.
+            let shown = tv(obj, |t| t.views.get(&key).copied())
+                .filter(|&v| props::get(v, "_ceriseTitleView") == 0);
+            let (v, title) = match shown {
+                Some(v) => (v, None),
+                None => header_footer_view(m, obj, s, footer)?,
+            };
             let sel = if footer {
                 "tableView:heightForFooterInSection:"
             } else {
@@ -472,7 +481,7 @@ fn table_layout_subviews(m: &mut dyn Machine) -> Result<()> {
                 } else {
                     "tableView:willDisplayHeaderView:forSection:"
                 };
-                if delegate != 0 {
+                if delegate != 0 && shown.is_none() {
                     objc::send_if_responds(m, delegate, sel, &[obj, v, s as u64])?;
                 }
             } else if v != 0 && title.is_some() {
