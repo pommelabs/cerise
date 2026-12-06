@@ -147,6 +147,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     coder_and_request_defaults(m)?;
     user_activity(m)?;
     tint_dimming(m)?;
+    preferred_content_size(m)?;
     image_from_cgimage(m)?;
     regular_expressions(m)?;
     segmented_control(m)?;
@@ -582,6 +583,41 @@ fn tint_dimming(m: &mut dyn Machine) -> Result<()> {
     assert!(tint(m)? > 0.9);
     objc::release(m, inner)?;
     objc::release(m, outer)
+}
+
+/// A view controller keeps its preferred content size and tells its
+/// parent when it changes (Firefox's contextual hints set it).
+fn preferred_content_size(m: &mut dyn Machine) -> Result<()> {
+    static TOLD: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let parent_cls = objc::define_class(
+        "ContentSizeParent",
+        objc::class_named("UIViewController"),
+        false,
+    );
+    objc::add_method(
+        parent_cls,
+        "preferredContentSizeDidChangeForChildContentContainer:",
+        |_| {
+            TOLD.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Ok(())
+        },
+    );
+    let parent = objc::send(m, parent_cls, "new", &[])?;
+    let child = objc::send(
+        m,
+        objc::class_named("UIViewController").unwrap(),
+        "new",
+        &[],
+    )?;
+    objc::send(m, parent, "addChildViewController:", &[child])?;
+    objc::send_f(m, child, "setPreferredContentSize:", &[], &[300.0, 120.0])?;
+    objc::send(m, child, "preferredContentSize", &[])?;
+    assert_eq!((m.d(0), m.d(1)), (300.0, 120.0));
+    // The same size again changes nothing.
+    objc::send_f(m, child, "setPreferredContentSize:", &[], &[300.0, 120.0])?;
+    assert_eq!(TOLD.load(std::sync::atomic::Ordering::SeqCst), 1);
+    objc::release(m, child)?;
+    objc::release(m, parent)
 }
 
 /// An activity keeps its type and merges user info; a responder holds one.
