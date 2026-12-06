@@ -282,6 +282,66 @@ fn app_key_window(m: &mut dyn Machine) -> Result<()> {
 
 /// `-openURL:options:completionHandler:`: nothing handles other apps' URLs
 /// here, so the completion handler hears NO.
+/// Whether the app's Info.plist declares an alternate icon `name` under
+/// `CFBundleIcons` > `CFBundleAlternateIcons` (or the iPad variant).
+fn declares_alternate_icon(m: &mut dyn Machine, name: Id) -> Result<bool> {
+    let bundle = objc::class_named("NSBundle").unwrap_or(0);
+    let main = objc::send(m, bundle, "mainBundle", &[])?;
+    for key in ["CFBundleIcons", "CFBundleIcons~ipad"] {
+        let icons = objc::send(
+            m,
+            main,
+            "objectForInfoDictionaryKey:",
+            &[foundation::static_string(key)],
+        )?;
+        if icons == 0 || !objc::is_kind_of(icons, "NSDictionary") {
+            continue;
+        }
+        let alternates = objc::send(
+            m,
+            icons,
+            "objectForKey:",
+            &[foundation::static_string("CFBundleAlternateIcons")],
+        )?;
+        if alternates != 0
+            && objc::is_kind_of(alternates, "NSDictionary")
+            && objc::send(m, alternates, "objectForKey:", &[name])? != 0
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// `setAlternateIconName:completionHandler:`: nil goes back to the primary
+/// icon; a name must be one the Info.plist declares, or the handler gets
+/// the error iOS gives (NSCocoaErrorDomain, NSFileNoSuchFileError).
+fn app_set_alternate_icon(m: &mut dyn Machine) -> Result<()> {
+    let (obj, name, handler) = (m.x(0), m.x(2), m.x(3));
+    let error = if name == 0 || declares_alternate_icon(m, name)? {
+        let copy = if name == 0 {
+            0
+        } else {
+            objc::send(m, name, "copy", &[])?
+        };
+        props::set_object(m, obj, "_alternateIconName", copy)?;
+        objc::release(m, copy)?;
+        0
+    } else {
+        let cls = objc::class_named("NSError").unwrap_or(0);
+        objc::send(
+            m,
+            cls,
+            "errorWithDomain:code:userInfo:",
+            &[foundation::static_string("NSCocoaErrorDomain"), 4, 0],
+        )?
+    };
+    if handler != 0 {
+        crate::blocks::invoke(m, handler, &[error])?;
+    }
+    Ok(())
+}
+
 fn app_open_url(m: &mut dyn Machine) -> Result<()> {
     let handler = m.x(4);
     if handler != 0 {
@@ -885,8 +945,15 @@ pub(crate) fn setup() {
         ("unregisterForRemoteNotifications", |_| Ok(())),
         ("isRegisteredForRemoteNotifications", |m| ret_bool(m, false)),
         ("isProtectedDataAvailable", |m| ret_bool(m, true)),
-        ("supportsAlternateIcons", |m| ret_bool(m, false)),
-        ("alternateIconName", |m| ret(m, 0)),
+        ("supportsAlternateIcons", |m| ret_bool(m, true)),
+        ("alternateIconName", |m| {
+            let name = props::get(m.x(0), "_alternateIconName");
+            ret(m, name)
+        }),
+        (
+            "setAlternateIconName:completionHandler:",
+            app_set_alternate_icon,
+        ),
         ("userInterfaceLayoutDirection", |m| ret(m, 0)),
         ("preferredContentSizeCategory", |m| {
             ret(m, foundation::static_string("UICTContentSizeCategoryL"))
