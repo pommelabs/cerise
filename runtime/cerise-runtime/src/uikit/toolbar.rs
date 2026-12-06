@@ -315,11 +315,31 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
         clip,
     });
     ops.push(DrawOp::Path {
-        path: shape,
+        path: shape.clone(),
         color: Color::rgba(0.0, 0.0, 0.0, 0.08 * alpha),
         stroke: Some(Stroke::solid(0.5)),
         clip,
     });
+    // Glass catches more light at its round ends: the Simulator draws the
+    // rim there about three times as dark as along the top and bottom.
+    if !prominent {
+        let end = r * 0.6;
+        for x in [rect.x, rect.x + rect.width - end] {
+            let band = Rect::new(x, rect.y, end, rect.height);
+            let band = match clip {
+                Some(c) => c.intersection(&band),
+                None => Some(band),
+            };
+            if let Some(band) = band {
+                ops.push(DrawOp::Path {
+                    path: shape.clone(),
+                    color: Color::rgba(0.0, 0.0, 0.0, 0.2 * alpha),
+                    stroke: Some(Stroke::solid(0.5)),
+                    clip: Some(band),
+                });
+            }
+        }
+    }
     let fg = if prominent {
         Color::rgba(1.0, 1.0, 1.0, 1.0)
     } else {

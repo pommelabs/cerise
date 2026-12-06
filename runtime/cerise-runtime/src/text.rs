@@ -367,6 +367,7 @@ pub fn shape_line(face: Face, size: f64, text: &str) -> Line {
 pub fn wrap(face: Face, size: f64, text: &str, max_width: f64, max_lines: usize) -> Vec<Line> {
     let mut lines = Vec::new();
     for paragraph in text.split('\n') {
+        let start = lines.len();
         let mut current = String::new();
         for word in paragraph.split(' ') {
             let candidate = if current.is_empty() {
@@ -382,11 +383,35 @@ pub fn wrap(face: Face, size: f64, text: &str, max_width: f64, max_lines: usize)
             }
         }
         lines.push(current);
+        push_out_orphan(face, size, &mut lines[start..], max_width);
     }
     if max_lines > 0 && lines.len() > max_lines {
         lines.truncate(max_lines);
     }
     lines.iter().map(|l| shape_line(face, size, l)).collect()
+}
+
+/// Moves the word before a paragraph's last line down when that line
+/// holds a single word, like UIKit's standard line break strategy, which
+/// "pushes out individual lines to avoid an orphan word on the last line
+/// of the paragraph" (NSParagraphStyle.LineBreakStrategy.pushOut).
+fn push_out_orphan(face: Face, size: f64, lines: &mut [String], max_width: f64) {
+    let n = lines.len();
+    if n < 2 || lines[n - 1].contains(' ') || lines[n - 1].is_empty() {
+        return;
+    }
+    let Some((head, word)) = lines[n - 2].rsplit_once(' ') else {
+        return;
+    };
+    if head.is_empty() {
+        return;
+    }
+    let last = format!("{word} {}", lines[n - 1]);
+    if shape_line(face, size, &last).width <= max_width {
+        let head = head.to_owned();
+        lines[n - 2] = head;
+        lines[n - 1] = last;
+    }
 }
 
 /// Size of `text` laid out within `max_width`.
@@ -417,6 +442,39 @@ mod tests {
             "{}",
             regular.width
         );
+    }
+
+    #[test]
+    fn keeps_the_last_word_company() {
+        let text = "Sign in to sync tabs, bookmarks, passwords, and more.";
+        let face = Face::system(Weight::Regular, 15.0);
+        // Wide enough for everything but "more." on the first line.
+        let width = shape_line(
+            face,
+            15.0,
+            "Sign in to sync tabs, bookmarks, passwords, and",
+        )
+        .width
+            + 1.0;
+        let lines = wrap(face, 15.0, text, width, 0);
+        assert_eq!(lines.len(), 2);
+        // "and more." moves down together rather than leaving "more." alone.
+        let one = shape_line(face, 15.0, "Sign in to sync tabs, bookmarks, passwords,").width;
+        assert!(
+            (lines[0].width - one).abs() < 0.01,
+            "{} vs {one}",
+            lines[0].width
+        );
+        // A last line of two words stays as it is.
+        let lines = wrap(
+            face,
+            15.0,
+            "one two three four",
+            shape_line(face, 15.0, "one two").width + 1.0,
+            0,
+        );
+        let two = shape_line(face, 15.0, "one two").width;
+        assert!((lines[0].width - two).abs() < 0.01);
     }
 
     #[test]

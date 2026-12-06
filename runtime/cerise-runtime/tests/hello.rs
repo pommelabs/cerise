@@ -791,6 +791,13 @@ fn sheet_geometry(m: &mut dyn Machine) -> Result<()> {
     let bar = objc::send(m, nav, "navigationBar", &[])?;
     objc::send(m, bar, "frame", &[])?;
     assert_eq!((m.d(1), m.d(3)), (16.0, 44.0));
+    let child_view = objc::send(m, child, "view", &[])?;
+    objc::send(m, child_view, "safeAreaInsets", &[])?;
+    assert_eq!(m.d(0), 70.0);
+    // Only the sheet's top corners round.
+    let nav_view = objc::send(m, nav, "view", &[])?;
+    let nav_layer = objc::send(m, nav_view, "layer", &[])?;
+    assert_eq!(objc::send(m, nav_layer, "maskedCorners", &[])?, 3);
     objc::send(
         m,
         root,
