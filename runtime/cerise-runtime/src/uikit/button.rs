@@ -356,6 +356,11 @@ fn update(m: &mut dyn Machine, obj: Id) -> Result<()> {
             Some(Color::rgba(1.0, 1.0, 1.0, 1.0))
         };
         set_color(m, label, "setTextColor:", color)?;
+        // A system button's images are templates in its tint colour.
+        if props::get(obj, "buttonType") == TYPE_SYSTEM {
+            let (image_view, _) = parts(m, obj)?;
+            props::set_raw(image_view, "_templateImages", 1);
+        }
         (
             for_state(obj, "title"),
             for_state(obj, "attributedTitle"),
@@ -409,12 +414,23 @@ fn apply_configuration(m: &mut dyn Machine, obj: Id, config: Id, label: Id) -> R
             bg = Some(c);
         }
     }
-    if state(obj) & DISABLED != 0 {
+    // A disabled button fades its foreground, unless the app chose the
+    // colour itself (a configuration updated for the disabled state).
+    if state(obj) & DISABLED != 0 && base_fg.is_none() {
         fg = Color {
             a: fg.a * 0.3,
             ..fg
         };
     }
+    // The image is tinted in the foreground colour too (a template image
+    // takes it; others draw as they are).
+    let (image_view, _) = parts(m, obj)?;
+    set_color(m, image_view, "setTintColor:", Some(fg))?;
+    // The image takes the foreground colour, as a template unless it is
+    // an always-original one.
+    let (image_view, _) = parts(m, obj)?;
+    props::set_raw(image_view, "_templateImages", 1);
+    set_color(m, image_view, "setTintColor:", Some(fg))?;
     let (_, size) = size_metrics(props::get(config, "buttonSize"));
     let mut font = new_font(size, 0.0);
     let transformer = props::get(config, "titleTextAttributesTransformer");
@@ -1031,9 +1047,12 @@ pub(crate) fn setup() {
 }
 
 fn state_changed(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    // Sent, not called, so a subclass's `updateConfiguration` runs: that
+    // is where apps restyle a button for its state.
     if props::get(obj, "automaticallyUpdatesConfiguration") != 0 {
-        run_update_handler(m, obj)?;
+        objc::send(m, obj, "setNeedsUpdateConfiguration", &[])?;
     }
+    // Also when a subclass's `updateConfiguration` doesn't call super.
     update(m, obj)
 }
 

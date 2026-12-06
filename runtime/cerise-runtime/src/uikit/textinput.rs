@@ -118,6 +118,37 @@ pub(crate) fn setup() {
                 super::ret_rect(m, r)
             });
         }
+        im(field, "intrinsicContentSize", field_intrinsic_size);
+        // A field's text is never nil: it reads as empty when unset.
+        im(field, "text", |m| {
+            let v = props::get(m.x(0), "text");
+            ret(
+                m,
+                if v == 0 {
+                    crate::foundation::string("")
+                } else {
+                    v
+                },
+            )
+        });
+        // What the intrinsic size depends on: setting it asks Auto Layout
+        // to solve again.
+        for (sel, f) in [
+            (
+                "setText:",
+                (|m| set_sized(m, "text", true)) as cerise_abi::HostFn,
+            ),
+            ("setAttributedText:", |m| {
+                set_sized(m, "attributedText", true)
+            }),
+            ("setPlaceholder:", |m| set_sized(m, "placeholder", true)),
+            ("setAttributedPlaceholder:", |m| {
+                set_sized(m, "attributedPlaceholder", true)
+            }),
+            ("setFont:", |m| set_sized(m, "font", false)),
+        ] {
+            im(field, sel, f);
+        }
         im(field, "canBecomeFirstResponder", |m| ret(m, 1));
         im(field, "becomeFirstResponder", field_begin_editing);
         im(field, "resignFirstResponder", field_end_editing);
@@ -359,6 +390,93 @@ fn splice(m: &mut dyn Machine, obj: Id, a: usize, b: usize, with: &str) -> Resul
     let r = range_of(m, caret as i64, caret as i64)?;
     props::set_object(m, obj, "_selectedTextRange", r)?;
     Ok(caret)
+}
+
+/// A string property's characters, from its plain or attributed form.
+fn shown_text(plain: Id, attributed: Id) -> String {
+    crate::foundation::string_value(plain)
+        .filter(|t| !t.is_empty())
+        .or_else(|| {
+            crate::foundation::attributed::data(attributed)
+                .map(|d| String::from_utf16_lossy(&d.text))
+        })
+        .unwrap_or_default()
+}
+
+/// Sets property `key` to the argument (a copy if `copy`), then
+/// invalidates the field's intrinsic size.
+fn set_sized(m: &mut dyn Machine, key: &str, copy: bool) -> Result<()> {
+    let (obj, v) = (m.x(0), m.x(2));
+    if copy && v != 0 {
+        let c = objc::send(m, v, "copy", &[])?;
+        props::set_object(m, obj, key, c)?;
+        objc::release(m, c)?;
+    } else {
+        props::set_object(m, obj, key, v)?;
+    }
+    // The plain and attributed forms are one value, as in UIKit: setting
+    // the attributed form sets the plain one to its characters, and
+    // setting the plain form drops the attributed one.
+    let pair = match key {
+        "text" => Some(("attributedText", false)),
+        "placeholder" => Some(("attributedPlaceholder", false)),
+        "attributedText" => Some(("text", true)),
+        "attributedPlaceholder" => Some(("placeholder", true)),
+        _ => None,
+    };
+    if let Some((other, is_plain)) = pair {
+        let value = if is_plain && v != 0 {
+            crate::foundation::attributed::data(v).map_or(0, |d| {
+                crate::foundation::string(&String::from_utf16_lossy(&d.text))
+            })
+        } else {
+            0
+        };
+        props::set_object(m, obj, other, value)?;
+    }
+    super::autolayout::invalidate();
+    Ok(())
+}
+
+/// `UITextBorderStyleRoundedRect`.
+const ROUNDED_RECT: u64 = 3;
+
+/// `intrinsicContentSize`: one line of the text, or of the placeholder
+/// while there's none, in the field's font, with the views beside it and
+/// the rounded border's insets.
+fn field_intrinsic_size(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let mut text = shown_text(props::get(obj, "text"), props::get(obj, "attributedText"));
+    if text.is_empty() {
+        text = shown_text(
+            props::get(obj, "placeholder"),
+            props::get(obj, "attributedPlaceholder"),
+        );
+    }
+    let (face, size) = field_font(obj);
+    let lm = crate::text::line_metrics(face, size);
+    let mut width = crate::text::measure(face, size, &text, f64::MAX, 1).width;
+    let mut height = (lm.ascent + lm.descent).ceil();
+    // UITextFieldViewModeNever is 0.
+    for (view, mode) in [("leftView", "leftViewMode"), ("rightView", "rightViewMode")] {
+        let v = props::get(obj, view);
+        if v != 0 && props::get(obj, mode) != 0 {
+            let f = super::view::view(v, |d| d.frame);
+            width += f.width;
+            height = height.max(f.height);
+        }
+    }
+    if props::get(obj, "borderStyle") == ROUNDED_RECT {
+        width += 14.0;
+        height += 13.0;
+    }
+    super::ret_size(
+        m,
+        crate::graphics::Size {
+            width: width.ceil(),
+            height,
+        },
+    )
 }
 
 /// The field's font face and size.

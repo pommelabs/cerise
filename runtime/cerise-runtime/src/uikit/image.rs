@@ -23,6 +23,129 @@ pub struct ImageData {
     pub vector: Option<(Size, Arc<Vec<DrawOp>>)>,
     /// `capInsets` of a resizable image: top, left, bottom, right.
     pub cap_insets: [f64; 4],
+    /// `UIImageRenderingMode`: automatic, always original or always
+    /// template.
+    pub rendering: u64,
+    /// The colour `imageWithTintColor:` gave it, which it's drawn in.
+    pub tint: Option<crate::graphics::Color>,
+}
+
+/// `UIImageRenderingModeAlwaysOriginal`.
+const ORIGINAL: u64 = 1;
+/// `UIImageRenderingModeAlwaysTemplate`.
+const TEMPLATE: u64 = 2;
+
+/// A copy of image `obj` (autoreleased) changed by `f`.
+fn variant(obj: Id, f: impl FnOnce(&mut ImageData)) -> Id {
+    let Some(mut d) = objc::try_payload(obj, |d: &mut ImageData| d.clone()) else {
+        return obj;
+    };
+    f(&mut d);
+    let copy = objc::create_instance(objc::isa(obj));
+    objc::payload(copy, |x: &mut ImageData| *x = d);
+    foundation::props::copy_all(obj, copy);
+    objc::autorelease(copy)
+}
+
+/// `imageWithRenderingMode:`.
+fn with_rendering_mode(m: &mut dyn Machine) -> Result<()> {
+    let (obj, mode) = (m.x(0), m.x(2));
+    ret(m, variant(obj, |d| d.rendering = mode))
+}
+
+/// `imageWithTintColor:` and `imageWithTintColor:renderingMode:`: drawn
+/// in the colour, whatever tint its view has.
+fn with_tint(m: &mut dyn Machine) -> Result<()> {
+    let (obj, color) = (m.x(0), m.x(2));
+    let mode = if objc::sel_name(m.x(1)).contains("renderingMode") {
+        Some(m.x(3))
+    } else {
+        None
+    };
+    let tint = super::style::color_value(color);
+    ret(
+        m,
+        variant(obj, |d| {
+            d.tint = tint;
+            if let Some(mode) = mode {
+                d.rendering = mode;
+            }
+        }),
+    )
+}
+
+/// The colour a view's template image is drawn in, if it is one: the
+/// image's own tint, or else the view's tint colour when the image is a
+/// template (or, with `auto_template`, has the automatic mode).
+fn template_color(img: Id, view_obj: Id, auto_template: bool) -> Option<crate::graphics::Color> {
+    let (rendering, tint) = objc::try_payload(img, |d: &mut ImageData| (d.rendering, d.tint))?;
+    if let Some(t) = tint {
+        return Some(t);
+    }
+    let template = rendering == TEMPLATE || (rendering == 0 && auto_template);
+    if !template || rendering == ORIGINAL {
+        return None;
+    }
+    Some(view_tint(view_obj))
+}
+
+/// `tintColor` as a view inherits it: its own, or its nearest
+/// superview's, or the system blue.
+pub(crate) fn view_tint(mut v: Id) -> crate::graphics::Color {
+    while v != 0 {
+        let c = foundation::props::get(v, "_tintColor");
+        if let Some(c) = super::style::color_value(c) {
+            return c;
+        }
+        v = view::view(v, |d| d.superview);
+    }
+    crate::graphics::Color::rgba(0.0, 122.0 / 255.0, 1.0, 1.0)
+}
+
+/// `bitmap`'s shape filled with `color`: each pixel takes the colour, at
+/// the colour's alpha times its own.
+fn tinted(bitmap: &Arc<Bitmap>, color: crate::graphics::Color) -> Arc<Bitmap> {
+    type Key = (usize, [u64; 4]);
+    crate::process_local! {
+        static CACHE: std::sync::Mutex<Vec<(Key, std::sync::Weak<Bitmap>, Arc<Bitmap>)>> =
+            std::sync::Mutex::new(Vec::new());
+    }
+    let key = (
+        Arc::as_ptr(bitmap) as usize,
+        [color.r, color.g, color.b, color.a].map(f64::to_bits),
+    );
+    let hit = CACHE.with(|c| {
+        let mut c = c.lock().unwrap();
+        c.retain(|(_, src, _)| src.strong_count() > 0);
+        c.iter()
+            .find(|(k, src, _)| *k == key && src.upgrade().is_some())
+            .map(|(_, _, t)| t.clone())
+    });
+    if let Some(t) = hit {
+        return t;
+    }
+    let to8 = |x: f64| (x.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let (r, g, b) = (to8(color.r), to8(color.g), to8(color.b));
+    let mut rgba = bitmap.rgba.clone();
+    for px in rgba.chunks_exact_mut(4) {
+        px[0] = r;
+        px[1] = g;
+        px[2] = b;
+        px[3] = (px[3] as f64 * color.a.clamp(0.0, 1.0)).round() as u8;
+    }
+    let t = Arc::new(Bitmap {
+        width: bitmap.width,
+        height: bitmap.height,
+        rgba,
+    });
+    CACHE.with(|c| {
+        let mut c = c.lock().unwrap();
+        if c.len() >= 256 {
+            c.remove(0);
+        }
+        c.push((key, Arc::downgrade(bitmap), t.clone()));
+    });
+    t
 }
 
 impl Payload for ImageData {
@@ -651,11 +774,29 @@ pub(crate) fn image_view_ops(
     let (img, mode) = view::view(obj, |v| (v.image.unwrap_or(0), v.content_mode));
     let placed = place(mode, rect, image_size(img));
     let p = crate::graphics::Placement::translate(0.0, 0.0);
-    ops.extend(
-        image_ops(img, placed)
-            .iter()
-            .map(|op| op.placed(&p, alpha, clip)),
-    );
+    // A button's image view draws automatic images as templates.
+    let auto_template = foundation::props::get(obj, "_templateImages") != 0;
+    let color = template_color(img, obj, auto_template);
+    ops.extend(image_ops(img, placed).iter().map(|op| {
+        let op = op.placed(&p, alpha, clip);
+        match (op, color) {
+            (
+                DrawOp::Image {
+                    rect,
+                    bitmap,
+                    alpha,
+                    clip,
+                },
+                Some(c),
+            ) => DrawOp::Image {
+                rect,
+                bitmap: tinted(&bitmap, c),
+                alpha,
+                clip,
+            },
+            (op, _) => op,
+        }
+    }));
 }
 
 pub(crate) fn setup() {
@@ -757,9 +898,9 @@ pub(crate) fn setup() {
     for (sel, f) in [
         // The image stands in for its CGImage.
         ("CGImage", retain_autorelease_self as HostFn),
-        ("imageWithRenderingMode:", retain_autorelease_self),
-        ("imageWithTintColor:", retain_autorelease_self),
-        ("imageWithTintColor:renderingMode:", retain_autorelease_self),
+        ("imageWithRenderingMode:", with_rendering_mode),
+        ("imageWithTintColor:", with_tint),
+        ("imageWithTintColor:renderingMode:", with_tint),
         ("resizableImageWithCapInsets:", resizable),
         ("resizableImageWithCapInsets:resizingMode:", resizable),
         ("imageWithAlignmentRectInsets:", retain_autorelease_self),
@@ -768,7 +909,10 @@ pub(crate) fn setup() {
             retain_autorelease_self,
         ),
         ("imageWithConfiguration:", retain_autorelease_self),
-        ("renderingMode", |m| ret(m, 0)),
+        ("renderingMode", |m| {
+            let v = objc::try_payload(m.x(0), |d: &mut ImageData| d.rendering).unwrap_or(0);
+            ret(m, v)
+        }),
         ("capInsets", |m| {
             let [t, l, b, r] = cap_insets(m.x(0));
             super::ret_rect(m, Rect::new(t, l, b, r))
@@ -817,6 +961,20 @@ pub(crate) fn setup() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_template_takes_the_tint_colour_and_keeps_its_shape() {
+        let src = Arc::new(Bitmap {
+            width: 2,
+            height: 1,
+            rgba: vec![10, 20, 30, 255, 200, 100, 50, 0],
+        });
+        let purple = crate::graphics::Color::rgba(0.5, 0.0, 1.0, 0.5);
+        let t = tinted(&src, purple);
+        assert_eq!(t.rgba, vec![128, 0, 255, 128, 128, 0, 255, 0]);
+        // The same image in the same colour is tinted once.
+        assert!(Arc::ptr_eq(&t, &tinted(&src, purple)));
+    }
 
     #[test]
     fn png_and_jpeg_files_decode_to_the_same_pixels() {

@@ -121,7 +121,52 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, label, "setFont:", &[font])?;
     objc::send(m, label, "setAutoresizingMask:", &[18])?;
     objc::send(m, view, "addSubview:", &[label])?;
-    objc::release(m, label)
+    objc::release(m, label)?;
+    text_field_sizes(m)
+}
+
+/// A text field's text reads as empty, not nil, before it's set, and its
+/// intrinsic size is its placeholder's until it has text.
+fn text_field_sizes(m: &mut dyn Machine) -> Result<()> {
+    let field = objc::send(m, objc::class_named("UITextField").unwrap(), "new", &[])?;
+    let text = objc::send(m, field, "text", &[])?;
+    assert_eq!(foundation::string_value(text).as_deref(), Some(""));
+    let width = |m: &mut dyn Machine| -> Result<(f64, f64)> {
+        objc::send(m, field, "intrinsicContentSize", &[])?;
+        Ok((m.d(0), m.d(1)))
+    };
+    let (empty, line) = width(m)?;
+    assert_eq!(empty, 0.0);
+    assert!(line > 10.0, "a line of text is taller than {line}");
+    let placeholder = foundation::string("Search or enter address");
+    objc::send(m, field, "setPlaceholder:", &[placeholder])?;
+    let (with_placeholder, _) = width(m)?;
+    assert!(with_placeholder > 100.0, "{with_placeholder}");
+    // An attributed placeholder is also the plain one.
+    let attributed = objc::send(
+        m,
+        objc::class_named("NSAttributedString").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let attributed = objc::send(m, attributed, "initWithString:", &[placeholder])?;
+    objc::send(m, field, "setAttributedPlaceholder:", &[attributed])?;
+    let plain = objc::send(m, field, "placeholder", &[])?;
+    assert_eq!(
+        foundation::string_value(plain).as_deref(),
+        Some("Search or enter address")
+    );
+    objc::release(m, attributed)?;
+    objc::send(m, field, "setText:", &[foundation::string("Hi")])?;
+    let (with_text, _) = width(m)?;
+    assert!(
+        with_text > 0.0 && with_text < with_placeholder,
+        "{with_text}"
+    );
+    objc::send(m, field, "setBorderStyle:", &[3])?;
+    let (rounded, rounded_height) = width(m)?;
+    assert_eq!((rounded, rounded_height), (with_text + 14.0, line + 13.0));
+    objc::release(m, field)
 }
 
 const INFO: &[u8] = br#"<?xml version="1.0" encoding="UTF-8"?>

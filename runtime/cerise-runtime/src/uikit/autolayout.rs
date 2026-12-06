@@ -896,6 +896,10 @@ fn solve_tree(m: &mut dyn Machine, root: Id) -> Result<bool> {
             );
             if view::view(v, |d| d.frame) != new {
                 changed = true;
+                // A subview moved by its constraints is laid out in its
+                // superview's layoutSubviews, as in UIKit: the superview
+                // (and its view controller) get a layout pass.
+                view::view(tree.parent[&v], |d| d.needs_layout = true);
                 objc::send_f(
                     m,
                     v,
