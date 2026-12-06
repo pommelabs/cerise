@@ -15,10 +15,17 @@
 //! the way down dismisses it, asking the presentation controller's
 //! delegate first. `modalInPresentation` keeps it up.
 //!
+//! A popover (`.popover`) adapts to a sheet on this compact screen, as on
+//! iPhone, unless its delegate's `adaptivePresentationStyle` answers
+//! `.none`: then it shows at its `preferredContentSize` in a rounded box
+//! beside its source, with an arrow pointing at the source, over a clear
+//! view that dismisses it on a tap outside (asking the delegate first).
+//!
 //! Behaviour follows Apple's documentation for `UIViewController`
 //! ("Presenting a view controller"), `UIModalPresentationStyle`,
-//! `UIPresentationController`, `UISheetPresentationController` and
-//! `UIAdaptivePresentationControllerDelegate`.
+//! `UIPresentationController`, `UISheetPresentationController`,
+//! `UIPopoverPresentationController`, `UIPopoverPresentationControllerDelegate`
+//! and `UIAdaptivePresentationControllerDelegate`.
 
 use cerise_abi::{HostFn, Machine, Result};
 
@@ -57,6 +64,28 @@ const FLOATING_BOTTOM_RADIUS: f64 = 55.0;
 const GRABBER_SIZE: (f64, f64) = (56.0, 5.0);
 const GRABBER_TOP: f64 = 5.5;
 const GRABBER_RGB: [f64; 3] = [186.0 / 255.0, 184.0 / 255.0, 192.0 / 255.0];
+
+/// `UIModalPresentationStyle.popover` and `.none`.
+const POPOVER: i64 = 7;
+const STYLE_NONE: i64 = -1;
+/// `UIPopoverArrowDirection`'s up and down bits; `.any` is all four.
+const ARROW_UP: u64 = 1;
+const ARROW_DOWN: u64 = 2;
+const ARROW_ANY: u64 = 15;
+/// The popover's arrow and corners, as `UIPopoverBackgroundView`'s
+/// `arrowHeight` and `arrowBase` describe them (measured on iOS's
+/// standard popover chrome).
+const ARROW_HEIGHT: f64 = 13.0;
+const ARROW_BASE: f64 = 26.0;
+const POPOVER_CORNER_RADIUS: f64 = 13.0;
+/// `popoverLayoutMargins`' default: 10 points along each edge, inside the
+/// safe area.
+const POPOVER_MARGIN: f64 = 10.0;
+/// The size of a popover whose controller gives no `preferredContentSize`.
+const POPOVER_DEFAULT_SIZE: (f64, f64) = (320.0, 480.0);
+/// Keys of a popover controller's `sourceRect` and `popoverLayoutMargins`.
+const SOURCE_RECT_KEYS: [&str; 4] = ["_sourceX", "_sourceY", "_sourceW", "_sourceH"];
+const MARGIN_KEYS: [&str; 4] = ["_marginTop", "_marginLeft", "_marginBottom", "_marginRight"];
 
 /// The root of a controller's containment hierarchy.
 fn root(mut obj: Id) -> Id {
@@ -148,7 +177,10 @@ fn present(m: &mut dyn Machine) -> Result<()> {
     let (w, h) = (frame.width, frame.height);
     let style = props::get(target, "modalPresentationStyle") as i64;
     let content = objc::send(m, target, "view", &[])?;
-    if is_full_screen(style) {
+    let popover = style == POPOVER && stays_popover(m, target)?;
+    if popover {
+        show_popover(m, target, window, content)?;
+    } else if is_full_screen(style) {
         objc::send_f(m, content, "setFrame:", &[], &[0.0, 0.0, w, h])?;
     } else {
         let dim_cls = objc::class_named("UIView").unwrap_or(0);
@@ -177,11 +209,15 @@ fn present(m: &mut dyn Machine) -> Result<()> {
         objc::send(m, window, "addSubview:", &[content])?;
         size_sheet(m, target, content, w, h)?;
     }
-    if is_full_screen(style) {
+    if is_full_screen(style) && !popover {
         objc::send(m, window, "addSubview:", &[content])?;
     }
     objc::send(m, content, "setNeedsLayout", &[])?;
     objc::send(m, content, "layoutIfNeeded", &[])?;
+    if popover {
+        // Laying the content out may have changed its preferred size.
+        layout_popover(m, target)?;
+    }
     view::will_appear(m, target)?;
     view::did_appear(m, target)?;
     if completion != 0 {
@@ -332,9 +368,15 @@ fn decorate_sheet(m: &mut dyn Machine, target: Id, content: Id, floating: bool) 
     Ok(())
 }
 
-/// Takes a sheet's backdrop and grabber off screen.
+/// Takes a sheet's backdrop and grabber, or a popover's box and arrow,
+/// off screen.
 fn remove_decorations(m: &mut dyn Machine, target: Id) -> Result<()> {
-    for key in ["_sheetBackdrop", "_sheetGrabber"] {
+    for key in [
+        "_sheetBackdrop",
+        "_sheetGrabber",
+        "_popoverBox",
+        "_popoverArrow",
+    ] {
         let v = props::get(target, key);
         if v != 0 {
             objc::send(m, v, "removeFromSuperview", &[])?;
@@ -481,6 +523,254 @@ fn dismiss(m: &mut dyn Machine) -> Result<()> {
     Ok(())
 }
 
+// ---- Popovers -------------------------------------------------------------------
+
+/// Whether a popover stays a popover on this (horizontally compact)
+/// screen: only when its delegate's `adaptivePresentationStyle` answers
+/// `.none`. Otherwise it adapts, as UIKit's do on iPhone.
+fn stays_popover(m: &mut dyn Machine, target: Id) -> Result<bool> {
+    let pc = presentation_controller(m, target)?;
+    let delegate = props::get(pc, "delegate");
+    if delegate == 0 {
+        return Ok(false);
+    }
+    let style = if objc::responds_to(
+        delegate,
+        objc::sel("adaptivePresentationStyleForPresentationController:traitCollection:"),
+    ) {
+        let cls = objc::class_named("UITraitCollection").unwrap_or(0);
+        let traits = objc::send(m, cls, "currentTraitCollection", &[])?;
+        objc::send(
+            m,
+            delegate,
+            "adaptivePresentationStyleForPresentationController:traitCollection:",
+            &[pc, traits],
+        )?
+    } else {
+        match objc::send_if_responds(
+            m,
+            delegate,
+            "adaptivePresentationStyleForPresentationController:",
+            &[pc],
+        )? {
+            Some(v) => v,
+            None => return Ok(false),
+        }
+    };
+    Ok(style as i64 == STYLE_NONE)
+}
+
+/// Puts `content`, the view of the popover `target`, on screen: in a
+/// rounded box with an arrow at its source, over a clear view that
+/// dismisses it when the touch lands outside.
+fn show_popover(m: &mut dyn Machine, target: Id, window: Id, content: Id) -> Result<()> {
+    let bounds = view::view(window, |d| d.frame);
+    let catcher_cls = objc::class_named("_UIPopoverDismissingView").unwrap_or(0);
+    let catcher = objc::send(m, catcher_cls, "alloc", &[])?;
+    let catcher = objc::send_f(
+        m,
+        catcher,
+        "initWithFrame:",
+        &[],
+        &[0.0, 0.0, bounds.width, bounds.height],
+    )?;
+    props::set_raw(catcher, "_popoverOf", target);
+    objc::send(m, window, "addSubview:", &[catcher])?;
+    // Dismissal takes it away with a sheet's dimming view.
+    props::set_object(m, target, "_dimmingView", catcher)?;
+    objc::release(m, catcher)?;
+
+    let view_cls = objc::class_named("UIView").unwrap_or(0);
+    let arrow = objc::send(m, view_cls, "new", &[])?;
+    objc::send(m, arrow, "setUserInteractionEnabled:", &[0])?;
+    let shape_cls = objc::class_named("CAShapeLayer").unwrap_or(0);
+    let shape = objc::send(m, shape_cls, "layer", &[])?;
+    let arrow_layer = objc::send(m, arrow, "layer", &[])?;
+    objc::send(m, arrow_layer, "addSublayer:", &[shape])?;
+    props::set_raw(arrow, "_popoverArrowShape", shape);
+    objc::send(m, window, "addSubview:", &[arrow])?;
+    props::set_object(m, target, "_popoverArrow", arrow)?;
+    objc::release(m, arrow)?;
+
+    let popover_box = objc::send(m, view_cls, "new", &[])?;
+    let layer = objc::send(m, popover_box, "layer", &[])?;
+    objc::send_f(m, layer, "setCornerRadius:", &[], &[POPOVER_CORNER_RADIUS])?;
+    objc::send(m, layer, "setMasksToBounds:", &[1])?;
+    objc::send(m, popover_box, "addSubview:", &[content])?;
+    objc::send(m, window, "addSubview:", &[popover_box])?;
+    props::set_object(m, target, "_popoverBox", popover_box)?;
+    objc::release(m, popover_box)?;
+    layout_popover(m, target)
+}
+
+/// The popover's colour: its controller's `backgroundColor`, else the
+/// system background.
+fn popover_color(m: &mut dyn Machine, pc: Id) -> Result<Id> {
+    let c = props::get(pc, "backgroundColor");
+    if c != 0 {
+        return Ok(c);
+    }
+    let cls = objc::class_named("UIColor").unwrap_or(0);
+    objc::send(m, cls, "systemBackgroundColor", &[])
+}
+
+/// The popover's source on screen: its `sourceRect` in its `sourceView`
+/// (the view's bounds when the rect is null or empty), else the screen's
+/// middle.
+fn popover_source(m: &mut dyn Machine, pc: Id, screen: (f64, f64)) -> Result<[f64; 4]> {
+    let sv = props::get(pc, "sourceView");
+    if sv == 0 {
+        return Ok([screen.0 / 2.0, screen.1 / 2.0, 0.0, 0.0]);
+    }
+    let mut r = SOURCE_RECT_KEYS.map(|k| props::get_f64(pc, k));
+    if !r.iter().all(|v| v.is_finite())
+        || (r[2] == 0.0 && r[3] == 0.0 && r[0] == 0.0 && r[1] == 0.0)
+    {
+        let (o, f) = view::view(sv, |d| (d.bounds_origin, d.frame));
+        r = [o.x, o.y, f.width, f.height];
+    }
+    objc::send_f(m, sv, "convertRect:toView:", &[0], &r)?;
+    Ok([m.d(0), m.d(1), m.d(2), m.d(3)])
+}
+
+/// Places a popover's box and arrow for its preferred size, next to its
+/// source and inside the safe area and layout margins, on the side its
+/// permitted arrow directions allow with the most room.
+fn layout_popover(m: &mut dyn Machine, target: Id) -> Result<()> {
+    let (popover_box, arrow) = (
+        props::get(target, "_popoverBox"),
+        props::get(target, "_popoverArrow"),
+    );
+    let pc = props::get(target, "_presentationController");
+    if popover_box == 0 || arrow == 0 || pc == 0 {
+        return Ok(());
+    }
+    let window = view::view(popover_box, |d| d.superview);
+    let screen = view::view(window, |d| d.frame);
+    let (sw, sh) = (screen.width, screen.height);
+    let mut size = (
+        props::get_f64(target, "_preferredContentW"),
+        props::get_f64(target, "_preferredContentH"),
+    );
+    if size.0 <= 0.0 {
+        size.0 = POPOVER_DEFAULT_SIZE.0;
+    }
+    if size.1 <= 0.0 {
+        size.1 = POPOVER_DEFAULT_SIZE.1;
+    }
+    let safe = crate::env::device().safe_area;
+    let margins = MARGIN_KEYS.map(|k| props::get_f64(pc, k));
+    let inset: [f64; 4] = std::array::from_fn(|i| safe[i] + margins[i]);
+    let (top, left, bottom, right) = (inset[0], inset[1], sh - inset[2], sw - inset[3]);
+    let src = popover_source(m, pc, (sw, sh))?;
+    let (above, below) = (
+        src[1] - ARROW_HEIGHT - top,
+        bottom - (src[1] + src[3]) - ARROW_HEIGHT,
+    );
+    let mut permitted = props::get(pc, "permittedArrowDirections") & (ARROW_UP | ARROW_DOWN);
+    if permitted == 0 {
+        permitted = ARROW_UP | ARROW_DOWN;
+    }
+    // An up arrow hangs the popover below its source.
+    let direction = match permitted {
+        ARROW_UP => ARROW_UP,
+        ARROW_DOWN => ARROW_DOWN,
+        _ if below >= size.1 || below >= above => ARROW_UP,
+        _ => ARROW_DOWN,
+    };
+    let room = if direction == ARROW_UP { below } else { above };
+    let (w, h) = (size.0.min(right - left).max(0.0), size.1.min(room).max(0.0));
+    let mid = src[0] + src[2] / 2.0;
+    let x = (mid - w / 2.0).clamp(left, (right - w).max(left));
+    let (y, arrow_y) = if direction == ARROW_UP {
+        let a = src[1] + src[3];
+        (a + ARROW_HEIGHT, a)
+    } else {
+        let a = src[1] - ARROW_HEIGHT;
+        (a - h, a)
+    };
+    props::set_raw(pc, "arrowDirection", direction);
+    objc::send_f(m, popover_box, "setFrame:", &[], &[x, y, w, h])?;
+    let content = vc(target, |c| c.view);
+    if content != 0 {
+        objc::send_f(m, content, "setFrame:", &[], &[0.0, 0.0, w, h])?;
+    }
+    let color = popover_color(m, pc)?;
+    objc::send(m, popover_box, "setBackgroundColor:", &[color])?;
+
+    // The arrow stays clear of the box's rounded corners.
+    let lo = x + POPOVER_CORNER_RADIUS + ARROW_BASE / 2.0;
+    let hi = x + w - POPOVER_CORNER_RADIUS - ARROW_BASE / 2.0;
+    let tip = if lo <= hi {
+        mid.clamp(lo, hi)
+    } else {
+        x + w / 2.0
+    };
+    objc::send_f(
+        m,
+        arrow,
+        "setFrame:",
+        &[],
+        &[tip - ARROW_BASE / 2.0, arrow_y, ARROW_BASE, ARROW_HEIGHT],
+    )?;
+    let path_cls = objc::class_named("UIBezierPath").unwrap_or(0);
+    let path = objc::send(m, path_cls, "bezierPath", &[])?;
+    let (tip_y, base_y) = if direction == ARROW_UP {
+        (0.0, ARROW_HEIGHT)
+    } else {
+        (ARROW_HEIGHT, 0.0)
+    };
+    objc::send_f(m, path, "moveToPoint:", &[], &[0.0, base_y])?;
+    objc::send_f(m, path, "addLineToPoint:", &[], &[ARROW_BASE / 2.0, tip_y])?;
+    objc::send_f(m, path, "addLineToPoint:", &[], &[ARROW_BASE, base_y])?;
+    objc::send(m, path, "closePath", &[])?;
+    let cg_path = objc::send(m, path, "CGPath", &[])?;
+    let shape = props::get(arrow, "_popoverArrowShape");
+    objc::send(m, shape, "setPath:", &[cg_path])?;
+    let cg_color = objc::send(m, color, "CGColor", &[])?;
+    objc::send(m, shape, "setFillColor:", &[cg_color])?;
+    Ok(())
+}
+
+/// A presented controller's `preferredContentSize` changed: a popover
+/// resizes to it.
+pub(crate) fn preferred_size_changed(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    if props::get(obj, "_popoverBox") != 0 {
+        layout_popover(m, obj)?;
+    }
+    Ok(())
+}
+
+/// A touch outside the popover `target` dismisses it, unless its delegate
+/// says no.
+fn dismiss_popover_by_tap(m: &mut dyn Machine, target: Id) -> Result<()> {
+    let (pc, delegate) = delegate_of(target);
+    if pc != 0 {
+        if let Some(v) = objc::send_if_responds(
+            m,
+            delegate,
+            "popoverPresentationControllerShouldDismissPopover:",
+            &[pc],
+        )? {
+            if v & 0xff == 0 {
+                return Ok(());
+            }
+        }
+    }
+    objc::retain(pc);
+    let r = dismiss_by_drag(m, target);
+    if let Ok(true) = r {
+        objc::send_if_responds(
+            m,
+            delegate,
+            "popoverPresentationControllerDidDismissPopover:",
+            &[pc],
+        )?;
+    }
+    objc::release(m, pc)?;
+    r.map(|_| ())
+}
+
 // ---- Presentation controllers ---------------------------------------------------
 
 fn is_sheet_style(style: i64) -> bool {
@@ -491,12 +781,25 @@ fn is_sheet_style(style: i64) -> bool {
 /// The presentation controller for `obj`, made on first use.
 fn presentation_controller(m: &mut dyn Machine, obj: Id) -> Result<Id> {
     let existing = props::get(obj, "_presentationController");
-    if existing != 0 {
+    let style = props::get(obj, "modalPresentationStyle") as i64;
+    // One made before the style became `.popover` gives way to a popover
+    // controller, which keeps its delegate.
+    let stale = existing != 0
+        && style == POPOVER
+        && !objc::is_kind_of(existing, "UIPopoverPresentationController")
+        && props::get(obj, "_presenting") == 0;
+    if existing != 0 && !stale {
         return Ok(existing);
     }
-    let style = props::get(obj, "modalPresentationStyle") as i64;
+    let old_delegate = if stale {
+        props::get(existing, "delegate")
+    } else {
+        0
+    };
     let name = if is_sheet_style(style) {
         "UISheetPresentationController"
+    } else if style == POPOVER {
+        "UIPopoverPresentationController"
     } else {
         "UIPresentationController"
     };
@@ -505,6 +808,9 @@ fn presentation_controller(m: &mut dyn Machine, obj: Id) -> Result<Id> {
     let pc = objc::send(m, pc, "init", &[])?;
     // The controller keeps it; it points back without keeping the controller.
     props::set_raw(pc, "_presented", obj);
+    if old_delegate != 0 {
+        props::set_raw(pc, "delegate", old_delegate);
+    }
     props::set_object(m, obj, "_presentationController", pc)?;
     objc::release(m, pc)?;
     Ok(pc)
@@ -815,6 +1121,8 @@ fn setup_controllers() {
         resize_presented_sheet(m, pc)
     });
 
+    setup_popover(base);
+
     let detent = objc::class_named("UISheetPresentationControllerDetent").unwrap_or_else(|| {
         objc::define_class("UISheetPresentationControllerDetent", Some(nsobject), true)
     });
@@ -855,6 +1163,120 @@ fn setup_controllers() {
     });
 }
 
+/// `UIPopoverPresentationController`, and the clear view behind a
+/// popover that dismisses it.
+fn setup_popover(base: Id) {
+    let popover = objc::class_named("UIPopoverPresentationController")
+        .unwrap_or_else(|| objc::define_class("UIPopoverPresentationController", Some(base), true));
+    // The source view is weak, as UIKit's is.
+    props::scalars(
+        popover,
+        &[
+            ("sourceView", 0),
+            ("permittedArrowDirections", ARROW_ANY),
+            // `.unknown` until it is on screen.
+            ("arrowDirection", u64::MAX),
+            ("canOverlapSourceViewRect", 0),
+        ],
+    );
+    props::objects(
+        popover,
+        &[
+            "backgroundColor",
+            "barButtonItem",
+            "passthroughViews",
+            "sourceItem",
+            "popoverBackgroundViewClass",
+        ],
+    );
+    objc::add_method(popover, "init", |m| {
+        let obj = m.x(0);
+        let cls = objc::class_named("UIPopoverPresentationController").unwrap_or(0);
+        let superclass = objc::superclass(cls);
+        let obj = objc::send_super(m, obj, superclass, "init", &[], &[])?;
+        // The source rect starts null, and the margins at their default.
+        for k in SOURCE_RECT_KEYS {
+            props::set_raw(obj, k, f64::INFINITY.to_bits());
+        }
+        for k in MARGIN_KEYS {
+            props::set_raw(obj, k, POPOVER_MARGIN.to_bits());
+        }
+        ret(m, obj)
+    });
+    let rect_methods: &[(&str, HostFn)] = &[
+        ("sourceRect", |m| {
+            let pc = m.x(0);
+            let r = SOURCE_RECT_KEYS.map(|k| props::get_f64(pc, k));
+            for (i, v) in r.into_iter().enumerate() {
+                m.set_d(i, v);
+            }
+            Ok(())
+        }),
+        ("setSourceRect:", |m| {
+            let pc = m.x(0);
+            let r = [m.d(0), m.d(1), m.d(2), m.d(3)];
+            for (k, v) in SOURCE_RECT_KEYS.into_iter().zip(r) {
+                props::set_raw(pc, k, v.to_bits());
+            }
+            relayout(m, pc)
+        }),
+        ("popoverLayoutMargins", |m| {
+            let pc = m.x(0);
+            let r = MARGIN_KEYS.map(|k| props::get_f64(pc, k));
+            for (i, v) in r.into_iter().enumerate() {
+                m.set_d(i, v);
+            }
+            Ok(())
+        }),
+        ("setPopoverLayoutMargins:", |m| {
+            let pc = m.x(0);
+            let r = [m.d(0), m.d(1), m.d(2), m.d(3)];
+            for (k, v) in MARGIN_KEYS.into_iter().zip(r) {
+                props::set_raw(pc, k, v.to_bits());
+            }
+            relayout(m, pc)
+        }),
+    ];
+    fn relayout(m: &mut dyn Machine, pc: Id) -> Result<()> {
+        let target = props::get(pc, "_presented");
+        if target != 0 {
+            preferred_size_changed(m, target)?;
+        }
+        Ok(())
+    }
+    for &(sel, f) in rect_methods {
+        objc::add_method(popover, sel, f);
+    }
+    objc::add_method(popover, "adaptivePresentationStyle", |m| {
+        // A popover becomes a full-screen presentation on iPhone unless
+        // its delegate keeps it.
+        let pc = m.x(0);
+        let target = props::get(pc, "_presented");
+        let v = if props::get(target, "_popoverBox") != 0 {
+            POPOVER
+        } else {
+            0
+        };
+        ret(m, v as u64)
+    });
+
+    let catcher = objc::define_class("_UIPopoverDismissingView", Some(view::view_class()), true);
+    objc::add_method(catcher, "touchesEnded:withEvent:", |m| {
+        let target = props::get(m.x(0), "_popoverOf");
+        if target != 0 && props::get(target, "_presenting") != 0 {
+            dismiss_popover_by_tap(m, target)?;
+        }
+        Ok(())
+    });
+    for sel in [
+        "touchesBegan:withEvent:",
+        "touchesMoved:withEvent:",
+        "touchesCancelled:withEvent:",
+    ] {
+        objc::add_method(catcher, sel, |_| Ok(()));
+    }
+}
+
 pub fn setup() {
     setup_controllers();
     let Some(cls) = objc::class_named("UIViewController") else {
@@ -877,6 +1299,16 @@ pub fn setup() {
         ("presentationController", |m| {
             let obj = m.x(0);
             let pc = presentation_controller(m, obj)?;
+            ret(m, pc)
+        }),
+        ("popoverPresentationController", |m| {
+            let obj = m.x(0);
+            let style = props::get(obj, "modalPresentationStyle") as i64;
+            let pc = if style == POPOVER {
+                presentation_controller(m, obj)?
+            } else {
+                0
+            };
             ret(m, pc)
         }),
         ("sheetPresentationController", |m| {
