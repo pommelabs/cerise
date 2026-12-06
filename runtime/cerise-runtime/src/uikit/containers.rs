@@ -750,3 +750,148 @@ pub(crate) fn setup_animations() {
         cm(view_cls, sel, f);
     }
 }
+
+// ---- UIPageViewController ----------------------------------------------------
+
+/// The scroll view a page view controller shows its pages in, as UIKit's
+/// does (apps find it among the view's subviews).
+fn page_scroll_view(m: &mut dyn Machine, obj: Id) -> Result<Id> {
+    let existing = props::get(obj, "_pageScrollView");
+    if existing != 0 {
+        return Ok(existing);
+    }
+    let v = view::load_view(m, obj)?;
+    let b = view(v, |d| d.frame);
+    let cls = objc::class_named("UIScrollView").unwrap_or_else(view::view_class);
+    let s = objc::send(m, cls, "alloc", &[])?;
+    let s = objc::send_f(m, s, "initWithFrame:", &[], &[0.0, 0.0, b.width, b.height])?;
+    // Flexible width and height.
+    view(s, |d| d.autoresizing = 2 | 16);
+    objc::send_if_responds(m, s, "setPagingEnabled:", &[1])?;
+    objc::send_if_responds(m, s, "setShowsHorizontalScrollIndicator:", &[0])?;
+    objc::send_if_responds(m, s, "setShowsVerticalScrollIndicator:", &[0])?;
+    props::set_object(m, obj, "_pageScrollView", s)?;
+    objc::release(m, s)?;
+    view::add_subview(m, v, s)?;
+    Ok(s)
+}
+
+/// Shows `pages` (one, or two side by side when double-sided) in place
+/// of the current ones, as children of the page view controller.
+fn set_pages(m: &mut dyn Machine, obj: Id, pages: &[Id]) -> Result<()> {
+    let scroll = page_scroll_view(m, obj)?;
+    let old = collections::items(props::get(obj, "_pages"));
+    for &c in old.iter().filter(|c| !pages.contains(c)) {
+        objc::send(m, c, "willMoveToParentViewController:", &[0])?;
+        let v = vc(c, |d| d.view);
+        if v != 0 && view(v, |d| d.superview) == scroll {
+            view::remove_from_superview(m, v)?;
+        }
+        remove_from_parent(m, c)?;
+    }
+    let b = view(scroll, |d| d.frame);
+    let w = b.width / pages.len().max(1) as f64;
+    for (i, &c) in pages.iter().enumerate() {
+        let fresh = !old.contains(&c);
+        if fresh {
+            add_child(m, obj, c)?;
+        }
+        let v = view::load_view(m, c)?;
+        objc::send_f(m, v, "setFrame:", &[], &[w * i as f64, 0.0, w, b.height])?;
+        view(v, |d| d.autoresizing = 2 | 16);
+        view::add_subview(m, scroll, v)?;
+        if fresh {
+            objc::send(m, c, "didMoveToParentViewController:", &[obj])?;
+            if objc::is_kind_of(view::window_of(v), "UIWindow") {
+                view::will_appear(m, c)?;
+            }
+        }
+    }
+    let arr = collections::array(pages);
+    props::set_object(m, obj, "_pages", arr)
+}
+
+pub(crate) fn setup_page_view_controller() {
+    use objc::add_method as im;
+    let Some(vc_cls) = objc::class_named("UIViewController") else {
+        return;
+    };
+    let cls = objc::class_named("UIPageViewController")
+        .unwrap_or_else(|| objc::define_class("UIPageViewController", Some(vc_cls), true));
+    props::scalars(
+        cls,
+        &[
+            // UIPageViewControllerTransitionStylePageCurl.
+            ("transitionStyle", 0),
+            ("navigationOrientation", 0),
+            // UIPageViewControllerSpineLocationNone.
+            ("spineLocation", 0),
+            ("isDoubleSided", 0),
+            // Weak, like UIKit's.
+            ("dataSource", 0),
+            ("delegate", 0),
+        ],
+    );
+    props::objects(cls, &["_pages", "_pageScrollView", "_options"]);
+    for (sel, f) in [
+        (
+            "initWithTransitionStyle:navigationOrientation:options:",
+            (|m: &mut dyn Machine| {
+                let (obj, style, orientation, options) = (m.x(0), m.x(2), m.x(3), m.x(4));
+                // UIViewController's own initializer, not sent to a
+                // subclass that may not have inherited it.
+                let vc = objc::class_named("UIViewController").unwrap_or(0);
+                let obj = objc::send_super(m, obj, vc, "initWithNibName:bundle:", &[0, 0], &[])?;
+                if obj != 0 {
+                    props::set_raw(obj, "transitionStyle", style);
+                    props::set_raw(obj, "navigationOrientation", orientation);
+                    // A page curl's spine is at the leading edge
+                    // (UIPageViewControllerSpineLocationMin).
+                    props::set_raw(obj, "spineLocation", if style == 0 { 1 } else { 0 });
+                    props::set_object(m, obj, "_options", options)?;
+                }
+                ret(m, obj)
+            }) as HostFn,
+        ),
+        ("initWithNibName:bundle:", |m| {
+            let obj = m.x(0);
+            let vc = objc::class_named("UIViewController").unwrap_or(0);
+            let obj = objc::send_super(m, obj, vc, "initWithNibName:bundle:", &[0, 0], &[])?;
+            if obj != 0 {
+                props::set_raw(obj, "transitionStyle", 1);
+            }
+            ret(m, obj)
+        }),
+        ("viewDidLoad", |m| {
+            let obj = m.x(0);
+            let vc = objc::class_named("UIViewController").unwrap_or(0);
+            objc::send_super(m, obj, vc, "viewDidLoad", &[], &[])?;
+            page_scroll_view(m, obj).map(drop)
+        }),
+        ("viewControllers", |m| {
+            let v = props::get(m.x(0), "_pages");
+            let v = if v != 0 { v } else { collections::array(&[]) };
+            ret(m, v)
+        }),
+        ("setViewControllers:direction:animated:completion:", |m| {
+            let (obj, list, done) = (m.x(0), m.x(2), m.x(5));
+            let pages = collections::items(list);
+            set_pages(m, obj, &pages)?;
+            if done != 0 {
+                crate::blocks::invoke(m, done, &[1])?;
+            }
+            Ok(())
+        }),
+        ("setDoubleSided:", |m| {
+            let v = bool_arg(m, 2) as u64;
+            props::set_raw(m.x(0), "isDoubleSided", v);
+            Ok(())
+        }),
+        ("gestureRecognizers", |m| {
+            let a = collections::array(&[]);
+            ret(m, a)
+        }),
+    ] {
+        im(cls, sel, f);
+    }
+}

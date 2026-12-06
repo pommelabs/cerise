@@ -123,9 +123,54 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, view, "addSubview:", &[label])?;
     objc::release(m, label)?;
     text_field_sizes(m)?;
+    page_view_controller(m)?;
     table_view(m)?;
     segmented_control(m)?;
     toolbar_items(m)
+}
+
+/// A page view controller shows its page in a scroll view among its
+/// view's subviews, and swaps pages as children.
+fn page_view_controller(m: &mut dyn Machine) -> Result<()> {
+    let cls = objc::class_named("UIPageViewController").unwrap();
+    let pages = objc::send(m, cls, "alloc", &[])?;
+    let pages = objc::send(
+        m,
+        pages,
+        "initWithTransitionStyle:navigationOrientation:options:",
+        &[1, 0, 0],
+    )?;
+    let v = objc::send(m, pages, "view", &[])?;
+    let subviews = foundation::collections::items(objc::send(m, v, "subviews", &[])?);
+    assert_eq!(subviews.len(), 1);
+    let scroll = subviews[0];
+    assert!(objc::is_kind_of(scroll, "UIScrollView"));
+    let vc_cls = objc::class_named("UIViewController").unwrap();
+    let a = objc::send(m, vc_cls, "new", &[])?;
+    let b = objc::send(m, vc_cls, "new", &[])?;
+    objc::send(m, b, "loadViewIfNeeded", &[])?;
+    assert_eq!(objc::send(m, b, "isViewLoaded", &[])? & 0xff, 1);
+    for (page, other) in [(a, b), (b, a)] {
+        let list = foundation::collections::array(&[page]);
+        objc::send(
+            m,
+            pages,
+            "setViewControllers:direction:animated:completion:",
+            &[list, 0, 0, 0],
+        )?;
+        let shown = foundation::collections::items(objc::send(m, pages, "viewControllers", &[])?);
+        assert_eq!(shown, vec![page]);
+        let children =
+            foundation::collections::items(objc::send(m, pages, "childViewControllers", &[])?);
+        assert_eq!(children, vec![page]);
+        let pv = objc::send(m, page, "view", &[])?;
+        assert_eq!(objc::send(m, pv, "superview", &[])?, scroll);
+        assert_eq!(objc::send(m, other, "parentViewController", &[])?, 0);
+    }
+    for o in [pages, a, b] {
+        objc::release(m, o)?;
+    }
+    Ok(())
 }
 
 fn rows(m: &mut dyn Machine) -> Result<()> {
