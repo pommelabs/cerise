@@ -535,6 +535,91 @@ fn named_in(m: &mut dyn Machine, dir: Option<std::path::PathBuf>) -> Result<()> 
     ret(m, objc::autorelease(obj))
 }
 
+/// The side of a symbol image's stand-in: a symbol at the body text size.
+const SYMBOL_SIDE: f64 = 20.0;
+
+/// `+systemImageNamed:` and its variants. SF Symbols are Apple's, so cerise
+/// draws a stand-in the size of a symbol, as its SwiftUI does: a ring, as
+/// a template image that takes its view's tint.
+fn system_image_named(m: &mut dyn Machine) -> Result<()> {
+    let name = foundation::string_value(m.x(2)).unwrap_or_default();
+    let inner = Rect::new(1.0, 1.0, SYMBOL_SIDE - 2.0, SYMBOL_SIDE - 2.0);
+    let ops = vec![DrawOp::Path {
+        path: crate::graphics::rounded_rect(inner, [inner.width / 2.0; 4]),
+        color: crate::graphics::Color::rgba(0.0, 0.0, 0.0, 1.0),
+        stroke: Some(crate::graphics::Stroke::solid(1.7)),
+        clip: None,
+    }];
+    let size = Size {
+        width: SYMBOL_SIDE,
+        height: SYMBOL_SIDE,
+    };
+    let obj = new_vector_image(size, env::device().scale, ops);
+    objc::payload(obj, |d: &mut ImageData| {
+        d.rendering = TEMPLATE;
+        d.name = Some(name);
+    });
+    ret(m, objc::autorelease(obj))
+}
+
+/// `UIImageConfiguration` and `UIImageSymbolConfiguration`: every
+/// constructor answers a new configuration, which keeps nothing.
+fn symbol_configurations(nsobject: Class) {
+    use objc::{add_class_method as cm, add_method as im};
+    let class = |name: &str, sup: Class| {
+        objc::class_named(name).unwrap_or_else(|| objc::define_class(name, Some(sup), true))
+    };
+    let base = class("UIImageConfiguration", nsobject);
+    let symbol = class("UIImageSymbolConfiguration", base);
+    fn new_config(m: &mut dyn Machine) -> Result<()> {
+        let cls = m.x(0);
+        let c = objc::send(m, cls, "new", &[])?;
+        ret(m, objc::autorelease(c))
+    }
+    for sel in [
+        "configurationWithTraitCollection:",
+        "configurationWithLocale:",
+    ] {
+        cm(base, sel, new_config);
+    }
+    for sel in [
+        "unspecifiedConfiguration",
+        "configurationWithTextStyle:",
+        "configurationWithTextStyle:scale:",
+        "configurationWithPointSize:",
+        "configurationWithPointSize:weight:",
+        "configurationWithPointSize:weight:scale:",
+        "configurationWithWeight:",
+        "configurationWithScale:",
+        "configurationWithFont:",
+        "configurationWithFont:scale:",
+        "configurationWithHierarchicalColor:",
+        "configurationWithPaletteColors:",
+        "configurationPreferringMulticolor",
+        "configurationPreferringMonochrome",
+    ] {
+        cm(symbol, sel, new_config);
+    }
+    for sel in [
+        "configurationByApplyingConfiguration:",
+        "configurationWithTraitCollection:",
+        "configurationWithoutTextStyle",
+        "configurationWithoutPointSizeAndWeight",
+        "configurationWithoutScale",
+        "copyWithZone:",
+    ] {
+        im(base, sel, |m| {
+            let obj = m.x(0);
+            let v = if objc::sel_name(m.x(1)).starts_with("copy") {
+                objc::retain(obj)
+            } else {
+                objc::autorelease(objc::retain(obj))
+            };
+            ret(m, v)
+        });
+    }
+}
+
 fn image_size_imp(m: &mut dyn Machine) -> Result<()> {
     let s = image_size(m.x(0));
     ret_size(m, s)
@@ -895,6 +980,22 @@ pub(crate) fn tinted_image_ops(
                 alpha,
                 clip,
             },
+            // A drawn template image, such as a symbol's stand-in, takes
+            // the tint's colour and keeps its own opacity.
+            (
+                DrawOp::Path {
+                    path,
+                    color: own,
+                    stroke,
+                    clip,
+                },
+                Some(c),
+            ) => DrawOp::Path {
+                path,
+                color: c.with_alpha_scaled(own.a),
+                stroke,
+                clip,
+            },
             (op, _) => op,
         })
         .collect()
@@ -930,6 +1031,22 @@ pub(crate) fn image_view_ops(
                 alpha,
                 clip,
             },
+            // A drawn template image, such as a symbol's stand-in, takes
+            // the tint's colour and keeps its own opacity.
+            (
+                DrawOp::Path {
+                    path,
+                    color: own,
+                    stroke,
+                    clip,
+                },
+                Some(c),
+            ) => DrawOp::Path {
+                path,
+                color: c.with_alpha_scaled(own.a),
+                stroke,
+                clip,
+            },
             (op, _) => op,
         }
     }));
@@ -947,6 +1064,14 @@ pub(crate) fn setup() {
         cm(image, sel, image_named_in_bundle);
     }
     cm(image, "imageNamed:withConfiguration:", image_named);
+    for sel in [
+        "systemImageNamed:",
+        "systemImageNamed:withConfiguration:",
+        "systemImageNamed:compatibleWithTraitCollection:",
+        "systemImageNamed:variableValue:withConfiguration:",
+    ] {
+        cm(image, sel, system_image_named);
+    }
     cm(image, "imageWithContentsOfFile:", image_with_file);
     cm(image, "imageWithData:", |m| {
         let v = data_image(m.x(2), 1.0);
@@ -1057,6 +1182,10 @@ pub(crate) fn setup() {
     CLASS.with(|c| c.set(Some(image)));
 
     let image_view = define_class("UIImageView", Some(view::view_class()), true);
+    // A symbol configuration is kept, but cerise's symbol stand-ins are all
+    // one size, so it changes nothing yet.
+    foundation::props::objects(image_view, &["preferredSymbolConfiguration"]);
+    symbol_configurations(nsobject);
     for (sel, f) in [
         ("initWithImage:", image_view_init_with_image as HostFn),
         ("image", image_view_image),

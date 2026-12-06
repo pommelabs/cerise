@@ -68,6 +68,12 @@ struct Geometry {
     bounds: Rect,
 }
 
+/// The width and height of a layer's bounds.
+pub(crate) fn bounds_size(layer: Id) -> (f64, f64) {
+    let b = geometry(layer).bounds;
+    (b.width, b.height)
+}
+
 fn geometry(layer: Id) -> Geometry {
     let v = view_of(layer);
     let anchor = Point {
@@ -191,6 +197,11 @@ fn insert_sublayer(
 /// The corner radii a layer draws with: top-left, top-right, bottom-right,
 /// bottom-left. On iOS the MinY corners of `maskedCorners` are the top ones.
 fn radii(layer: Id) -> [f64; 4] {
+    // A view's corner configuration (iOS 26), such as a capsule, wins.
+    let size = geometry(layer).bounds;
+    if let Some(configured) = uikit::corners::layer_radii(layer, size.width, size.height) {
+        return configured;
+    }
     let r = f(layer, "cornerRadius").max(0.0);
     // A floating sheet's bottom corners follow the screen's, rounder than
     // its top ones.
