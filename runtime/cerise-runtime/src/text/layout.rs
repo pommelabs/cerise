@@ -245,7 +245,49 @@ fn break_lines(
         i += 1;
     }
     lines.push((line_start, end));
+    if !single && mode != brk::CHAR_WRAP {
+        push_out_orphan(text, shaped, &mut lines, width);
+    }
     lines
+}
+
+/// Moves the word before a paragraph's last line down when that line
+/// holds a single word, like UIKit's standard line break strategy, which
+/// "pushes out individual lines to avoid an orphan word on the last line
+/// of the paragraph" (NSParagraphStyle.LineBreakStrategy.pushOut).
+fn push_out_orphan(
+    text: &[u16],
+    shaped: &[(u16, f64, bool)],
+    lines: &mut [(usize, usize)],
+    width: f64,
+) {
+    let n = lines.len();
+    if n < 2 {
+        return;
+    }
+    let (a, b) = lines[n - 1];
+    let mut e = b;
+    while e > a && is_space(text[e - 1]) {
+        e -= 1;
+    }
+    if e == a || text[a..e].iter().any(|&c| is_space(c)) {
+        return;
+    }
+    let (pa, pb) = lines[n - 2];
+    // The previous line ends with its trailing space; its last word starts
+    // after the space before that.
+    let mut w = pb;
+    while w > pa && is_space(text[w - 1]) {
+        w -= 1;
+    }
+    let Some(cut) = (pa..w).rev().find(|&i| is_space(text[i])).map(|i| i + 1) else {
+        return;
+    };
+    if cut <= pa || ink_width(text, shaped, cut, b) > width + 1e-6 {
+        return;
+    }
+    lines[n - 2] = (pa, cut);
+    lines[n - 1] = (cut, b);
 }
 
 /// Width of `a..b` without trailing spaces.

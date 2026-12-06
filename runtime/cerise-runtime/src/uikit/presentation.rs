@@ -33,6 +33,11 @@ use crate::objc::{self, Id};
 const SHEET_GAP: f64 = 0.0;
 /// The radius of a sheet's corners (measured likewise).
 const SHEET_CORNER_RADIUS: f64 = 38.0;
+/// How dark the screen behind a sheet goes: the Simulator dims a page of
+/// (247, 246, 251) to (198, 197, 201), black at about 0.2.
+const SHEET_DIMMING: f64 = 0.2;
+/// kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner.
+const SHEET_TOP_CORNERS: u64 = 1 | 2;
 
 /// The root of a controller's containment hierarchy.
 fn root(mut obj: Id) -> Id {
@@ -131,7 +136,13 @@ fn present(m: &mut dyn Machine) -> Result<()> {
         let dim = objc::send(m, dim_cls, "alloc", &[])?;
         let dim = objc::send_f(m, dim, "initWithFrame:", &[], &[0.0, 0.0, w, h])?;
         let color_cls = objc::class_named("UIColor").unwrap_or(0);
-        let color = objc::send_f(m, color_cls, "colorWithWhite:alpha:", &[], &[0.0, 0.4])?;
+        let color = objc::send_f(
+            m,
+            color_cls,
+            "colorWithWhite:alpha:",
+            &[],
+            &[0.0, SHEET_DIMMING],
+        )?;
         objc::send(m, dim, "setBackgroundColor:", &[color])?;
         objc::send(m, window, "addSubview:", &[dim])?;
         props::set_object(m, target, "_dimmingView", dim)?;
@@ -142,6 +153,9 @@ fn present(m: &mut dyn Machine) -> Result<()> {
         let layer = objc::send(m, content, "layer", &[])?;
         if layer != 0 {
             objc::send_f(m, layer, "setCornerRadius:", &[], &[SHEET_CORNER_RADIUS])?;
+            // Only the top corners round; the sheet runs off the bottom of
+            // the screen.
+            objc::send(m, layer, "setMaskedCorners:", &[SHEET_TOP_CORNERS])?;
             objc::send(m, layer, "setMasksToBounds:", &[1])?;
         }
     }

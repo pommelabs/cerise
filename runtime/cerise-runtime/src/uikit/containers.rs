@@ -23,6 +23,10 @@ const BAR_HEIGHT: f64 = 44.0;
 /// title and buttons clear the sheet's round corners (measured from the
 /// iOS 26 Simulator: a sheet's title sits about 38 pt below its top edge).
 const SHEET_BAR_TOP: f64 = 16.0;
+/// A sheet's content starts this far below its navigation bar: the
+/// Simulator puts Firefox's first grouped row 10 pt lower in a sheet than
+/// the 44 pt bar alone accounts for.
+const SHEET_BAR_BOTTOM_GAP: f64 = 10.0;
 /// A navigation controller's toolbar row.
 const TOOLBAR_HEIGHT: f64 = 44.0;
 /// How far the toolbar row sits into the bottom safe area.
@@ -302,7 +306,8 @@ fn layout_stack(m: &mut dyn Machine, nav: Id) -> Result<()> {
     let (w, h) = view(nav_view, |v| (v.frame.width, v.frame.height));
     objc::send(m, nav_view, "safeAreaInsets", &[])?;
     let (mut top_inset, bottom) = (m.d(0), m.d(2));
-    if top_inset < 1.0 && props::get(nav_view, "_sheetOf") != 0 {
+    let in_sheet = top_inset < 1.0 && props::get(nav_view, "_sheetOf") != 0;
+    if in_sheet {
         top_inset = SHEET_BAR_TOP;
     }
     let mut child_insets = [0.0; 4];
@@ -310,6 +315,9 @@ fn layout_stack(m: &mut dyn Machine, nav: Id) -> Result<()> {
         let bar = bar(m, nav)?;
         objc::send_f(m, bar, "setFrame:", &[], &[0.0, top_inset, w, BAR_HEIGHT])?;
         child_insets[0] = top_inset + BAR_HEIGHT;
+        if in_sheet {
+            child_insets[0] += SHEET_BAR_BOTTOM_GAP;
+        }
     }
     if !toolbar_hidden(nav) {
         let tb = toolbar(m, nav)?;
