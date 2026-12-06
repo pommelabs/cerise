@@ -122,7 +122,80 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, label, "setAutoresizingMask:", &[18])?;
     objc::send(m, view, "addSubview:", &[label])?;
     objc::release(m, label)?;
-    text_field_sizes(m)
+    text_field_sizes(m)?;
+    segmented_control(m)?;
+    toolbar_items(m)
+}
+
+/// A segmented control keeps its segments and selection, and the
+/// selection follows its segment as others come and go.
+fn segmented_control(m: &mut dyn Machine) -> Result<()> {
+    let titles: Vec<u64> = ["One", "Two", "Three"]
+        .iter()
+        .map(|t| foundation::string(t))
+        .collect();
+    let items = foundation::collections::array(&titles);
+    let cls = objc::class_named("UISegmentedControl").unwrap();
+    let control = objc::send(m, cls, "alloc", &[])?;
+    let control = objc::send(m, control, "initWithItems:", &[items])?;
+    assert_eq!(objc::send(m, control, "numberOfSegments", &[])?, 3);
+    assert_eq!(
+        objc::send(m, control, "selectedSegmentIndex", &[])?,
+        u64::MAX
+    );
+    objc::send(m, control, "intrinsicContentSize", &[])?;
+    let (w, h) = (m.d(0), m.d(1));
+    assert_eq!(h, 32.0);
+    objc::send(m, control, "frame", &[])?;
+    assert_eq!((m.d(2), m.d(3)), (w, h), "it starts at its natural size");
+    objc::send(m, control, "setSelectedSegmentIndex:", &[1])?;
+    let zero = foundation::string("Zero");
+    objc::send(
+        m,
+        control,
+        "insertSegmentWithTitle:atIndex:animated:",
+        &[zero, 0, 0],
+    )?;
+    assert_eq!(objc::send(m, control, "selectedSegmentIndex", &[])?, 2);
+    let title = objc::send(m, control, "titleForSegmentAtIndex:", &[2])?;
+    assert_eq!(foundation::string_value(title).as_deref(), Some("Two"));
+    objc::send(m, control, "removeSegmentAtIndex:animated:", &[2, 0])?;
+    assert_eq!(
+        objc::send(m, control, "selectedSegmentIndex", &[])?,
+        u64::MAX
+    );
+    assert_eq!(objc::send(m, control, "numberOfSegments", &[])?, 3);
+    objc::release(m, control)
+}
+
+/// A toolbar shows its items as views, with flexible space pushing them
+/// to the ends.
+fn toolbar_items(m: &mut dyn Machine) -> Result<()> {
+    let item_cls = objc::class_named("UIBarButtonItem").unwrap();
+    let item = |m: &mut dyn Machine, title: &str| -> Result<u64> {
+        let i = objc::send(m, item_cls, "alloc", &[])?;
+        let t = foundation::string(title);
+        objc::send(m, i, "initWithTitle:style:target:action:", &[t, 0, 0, 0])
+    };
+    let a = item(m, "Edit")?;
+    let b = item(m, "Done")?;
+    let space = objc::send(m, item_cls, "flexibleSpaceItem", &[])?;
+    let bar = objc::send(m, objc::class_named("UIToolbar").unwrap(), "alloc", &[])?;
+    let bar = objc::send_f(m, bar, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 44.0])?;
+    let items = foundation::collections::array(&[a, space, b]);
+    objc::send(m, bar, "setItems:", &[items])?;
+    let subviews = objc::send(m, bar, "subviews", &[])?;
+    let views = foundation::collections::items(subviews);
+    assert_eq!(views.len(), 2);
+    objc::send(m, views[0], "frame", &[])?;
+    let first_x = m.d(0);
+    objc::send(m, views[1], "frame", &[])?;
+    let last_max = m.d(0) + m.d(2);
+    assert_eq!((first_x, 402.0 - last_max), (28.0, 28.0));
+    for o in [bar, a, b] {
+        objc::release(m, o)?;
+    }
+    Ok(())
 }
 
 /// A text field's text reads as empty, not nil, before it's set, and its

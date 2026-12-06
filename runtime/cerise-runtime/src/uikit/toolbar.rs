@@ -1,0 +1,367 @@
+//! A toolbar's items on screen: each `UIBarButtonItem` becomes a view
+//! (its custom view, or a `_CeriseBarItemView` that draws the item),
+//! laid out in a row with flexible and fixed spaces between them.
+//!
+//! Sources: Apple's public UIToolbar and UIBarButtonItem documentation
+//! (developer.apple.com/documentation/uikit/uitoolbar,
+//! .../uibarbuttonitem) for the API and its behaviour; sizes and colours
+//! are measured from iOS 26 Simulator screenshots.
+
+use cerise_abi::{HostFn, Machine, Result};
+
+use super::view;
+use crate::foundation::{self, collections, props};
+use crate::graphics::{rounded_rect, Color, DrawOp, Glyph, Rect, Size, Stroke};
+use crate::objc::{self, Id};
+use crate::text::{self, Face, Weight};
+
+/// UIBarButtonSystemItem values, stored on an item plus one (so 0 means
+/// none) as `_systemItem`.
+const SYSTEM_DONE: u64 = 0;
+const SYSTEM_CANCEL: u64 = 1;
+const SYSTEM_EDIT: u64 = 2;
+const SYSTEM_SAVE: u64 = 3;
+const SYSTEM_FLEXIBLE: u64 = 5;
+const SYSTEM_FIXED: u64 = 6;
+/// UIBarButtonItemStyleProminent (formerly Done).
+const STYLE_PROMINENT: u64 = 2;
+
+/// An item's glass circle on iOS 26.
+const ITEM_SIZE: f64 = 48.0;
+/// The space from the bar's edges to its first and last items.
+const EDGE_MARGIN: f64 = 28.0;
+/// The space between neighbouring items with no space item between them.
+const ITEM_SPACING: f64 = 8.0;
+/// Space either side of a title in its capsule.
+const TITLE_PADDING: f64 = 16.0;
+const TITLE_SIZE: f64 = 17.0;
+
+crate::process_local! {
+    /// The views a toolbar shows for its items, by toolbar, each with its
+    /// item. The toolbar retains them.
+    static ITEM_VIEWS: std::sync::Mutex<std::collections::HashMap<Id, Vec<(Id, Id)>>> =
+        std::sync::Mutex::new(std::collections::HashMap::new());
+}
+
+fn system_item(item: Id) -> Option<u64> {
+    props::get(item, "_systemItem").checked_sub(1)
+}
+
+/// What an item takes up in a row.
+enum Slot {
+    Flexible,
+    Fixed(f64),
+    View(Id),
+}
+
+/// The title an item shows: its own, or its system item's.
+fn item_title(item: Id) -> Option<String> {
+    if let Some(t) = foundation::string_value(props::get(item, "title")).filter(|t| !t.is_empty()) {
+        return Some(t);
+    }
+    let t = match system_item(item)? {
+        SYSTEM_DONE => "Done",
+        SYSTEM_CANCEL => "Cancel",
+        SYSTEM_EDIT => "Edit",
+        SYSTEM_SAVE => "Save",
+        _ => return None,
+    };
+    Some(t.to_string())
+}
+
+fn title_face(item: Id) -> Face {
+    let bold =
+        system_item(item) == Some(SYSTEM_DONE) || props::get(item, "style") == STYLE_PROMINENT;
+    Face::system(
+        if bold {
+            Weight::Semibold
+        } else {
+            Weight::Regular
+        },
+        TITLE_SIZE,
+    )
+}
+
+/// The size of the view drawing an item: a circle round an image (or an
+/// empty system item), or a capsule round a title.
+fn item_size(item: Id) -> Size {
+    let image = props::get(item, "image");
+    if image == 0 {
+        if let Some(t) = item_title(item) {
+            let w = text::shape_line(title_face(item), TITLE_SIZE, &t).width;
+            return Size {
+                width: (w + 2.0 * TITLE_PADDING).max(ITEM_SIZE).ceil(),
+                height: ITEM_SIZE,
+            };
+        }
+    }
+    let s = super::image::image_size(image);
+    Size {
+        width: ITEM_SIZE.max(s.width + 16.0),
+        height: ITEM_SIZE,
+    }
+}
+
+/// A custom view's size: its frame's, or what it says fits.
+fn custom_size(m: &mut dyn Machine, v: Id) -> Result<Size> {
+    let f = view::view(v, |d| d.frame);
+    if f.width > 0.0 && f.height > 0.0 {
+        return Ok(Size {
+            width: f.width,
+            height: f.height,
+        });
+    }
+    objc::send(m, v, "intrinsicContentSize", &[])?;
+    let (w, h) = (m.d(0), m.d(1));
+    Ok(Size {
+        width: if w > 0.0 { w } else { f.width },
+        height: if h > 0.0 { h } else { f.height.max(ITEM_SIZE) },
+    })
+}
+
+/// Puts the toolbar's items in a row: views for the items, fixed spaces at
+/// their width, and what's left shared between flexible spaces.
+pub(crate) fn layout(m: &mut dyn Machine, bar: Id) -> Result<()> {
+    let items: Vec<Id> = collections::items(props::get(bar, "items"))
+        .into_iter()
+        .filter(|&i| props::get(i, "isHidden") & 0xff == 0)
+        .collect();
+    let old = ITEM_VIEWS.with(|v| v.lock().unwrap().remove(&bar).unwrap_or_default());
+    let mut views: Vec<(Id, Id)> = Vec::new();
+    let mut slots = Vec::new();
+    for &item in &items {
+        match system_item(item) {
+            Some(SYSTEM_FLEXIBLE) => {
+                slots.push(Slot::Flexible);
+                continue;
+            }
+            Some(SYSTEM_FIXED) => {
+                slots.push(Slot::Fixed(props::get_f64(item, "width").max(0.0)));
+                continue;
+            }
+            _ => {}
+        }
+        let custom = props::get(item, "customView");
+        let v = if custom != 0 {
+            objc::retain(custom)
+        } else if let Some(&(_, v)) = old
+            .iter()
+            .find(|&&(i, v)| i == item && objc::is_kind_of(v, "_CeriseBarItemView"))
+        {
+            objc::retain(v)
+        } else {
+            let cls = objc::class_named("_CeriseBarItemView").unwrap_or(0);
+            let v = objc::send(m, cls, "alloc", &[])?;
+            let v = objc::send_f(m, v, "initWithFrame:", &[], &[0.0; 4])?;
+            props::set_object(m, v, "_item", item)?;
+            v
+        };
+        views.push((item, v));
+        slots.push(Slot::View(v));
+    }
+    for &(_, v) in &old {
+        if !views.iter().any(|&(_, n)| n == v) && view::view(v, |d| d.superview) == bar {
+            view::remove_from_superview(m, v)?;
+        }
+    }
+    for &(_, v) in &views {
+        if view::view(v, |d| d.superview) != bar {
+            view::add_subview(m, bar, v)?;
+        }
+    }
+
+    let (w, h) = view::view(bar, |d| (d.frame.width, d.frame.height));
+    let mut sizes = Vec::with_capacity(slots.len());
+    for (slot, item) in slots.iter().zip(&items) {
+        sizes.push(match slot {
+            Slot::View(v) if props::get(*item, "customView") == *v => Some(custom_size(m, *v)?),
+            Slot::View(_) => Some(item_size(*item)),
+            _ => None,
+        });
+    }
+    let mut used = 0.0;
+    let mut flexible = 0;
+    for (i, slot) in slots.iter().enumerate() {
+        match slot {
+            Slot::Flexible => flexible += 1,
+            Slot::Fixed(fw) => used += fw,
+            Slot::View(_) => {
+                used += sizes[i].map_or(0.0, |s| s.width);
+                // Neighbouring views keep a gap.
+                if i > 0 && matches!(slots[i - 1], Slot::View(_)) {
+                    used += ITEM_SPACING;
+                }
+            }
+        }
+    }
+    let share = if flexible > 0 {
+        ((w - 2.0 * EDGE_MARGIN - used) / flexible as f64).max(0.0)
+    } else {
+        0.0
+    };
+    let mut x = EDGE_MARGIN;
+    for (i, slot) in slots.iter().enumerate() {
+        match slot {
+            Slot::Flexible => x += share,
+            Slot::Fixed(fw) => x += fw,
+            Slot::View(v) => {
+                if i > 0 && matches!(slots[i - 1], Slot::View(_)) {
+                    x += ITEM_SPACING;
+                }
+                let s = sizes[i].unwrap_or_default();
+                let frame = Rect::new(x, ((h - s.height) / 2.0).round(), s.width, s.height);
+                view::set_frame(m, *v, frame)?;
+                x += s.width;
+            }
+        }
+    }
+    let replaced: Vec<Id> = old.iter().map(|&(_, v)| v).collect();
+    ITEM_VIEWS.with(|v| v.lock().unwrap().insert(bar, views));
+    for v in replaced {
+        objc::release(m, v)?;
+    }
+    Ok(())
+}
+
+/// Lets go of a toolbar's item views as it goes away.
+pub(crate) fn forget(m: &mut dyn Machine, bar: Id) -> Result<()> {
+    let views = ITEM_VIEWS.with(|v| v.lock().unwrap().remove(&bar).unwrap_or_default());
+    for (_, v) in views {
+        objc::release(m, v)?;
+    }
+    Ok(())
+}
+
+/// A tap on an item's view: performs its primary action, or sends its
+/// action to its target (or up the responder chain) from the item.
+pub(crate) fn tapped(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let item = props::get(obj, "_item");
+    if item == 0 || props::get(item, "isEnabled") & 0xff == 0 {
+        return Ok(());
+    }
+    let primary = props::get(item, "primaryAction");
+    if primary != 0 {
+        return super::button::perform(m, primary, item);
+    }
+    let (action, target) = (props::get(item, "action"), props::get(item, "target"));
+    if action == 0 {
+        return Ok(());
+    }
+    let app = objc::class_named("UIApplication").unwrap_or(0);
+    let app = objc::send(m, app, "sharedApplication", &[])?;
+    objc::send(
+        m,
+        app,
+        "sendAction:to:from:forEvent:",
+        &[action, target, item, 0],
+    )
+    .map(drop)
+}
+
+/// Draws an item: a glass circle or capsule (filled with the item's tint
+/// when it is prominent) and its image or title in the middle.
+pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
+    let item = props::get(obj, "_item");
+    if item == 0 {
+        return;
+    }
+    let enabled = props::get(item, "isEnabled") & 0xff != 0;
+    let prominent = props::get(item, "style") == STYLE_PROMINENT;
+    let tint = super::style::color_value(props::get(item, "tintColor"))
+        .unwrap_or_else(|| super::image::view_tint(obj));
+    let r = rect.height.min(rect.width) / 2.0;
+    let shape = rounded_rect(rect, [r; 4]);
+    let glass = if prominent {
+        tint
+    } else {
+        Color::rgba(1.0, 1.0, 1.0, 0.6)
+    };
+    ops.push(DrawOp::Shadow {
+        path: shape.clone(),
+        color: Color::rgba(0.0, 0.0, 0.0, 0.06 * alpha),
+        blur: 6.0,
+        clip,
+    });
+    ops.push(DrawOp::Path {
+        path: shape.clone(),
+        color: glass.with_alpha_scaled(alpha),
+        stroke: None,
+        clip,
+    });
+    ops.push(DrawOp::Path {
+        path: shape,
+        color: Color::rgba(0.0, 0.0, 0.0, 0.08 * alpha),
+        stroke: Some(Stroke::solid(0.5)),
+        clip,
+    });
+    let fg = if prominent {
+        Color::rgba(1.0, 1.0, 1.0, 1.0)
+    } else {
+        tint
+    };
+    let fg_alpha = if enabled { alpha } else { alpha * 0.35 };
+    let image = props::get(item, "image");
+    if image != 0 {
+        let s = super::image::image_size(image);
+        let at = Rect::new(
+            rect.x + (rect.width - s.width) / 2.0,
+            rect.y + (rect.height - s.height) / 2.0,
+            s.width,
+            s.height,
+        );
+        ops.extend(super::image::tinted_image_ops(
+            image, at, fg, fg_alpha, clip,
+        ));
+    } else if let Some(t) = item_title(item) {
+        let face = title_face(item);
+        let line = text::shape_line(face, TITLE_SIZE, &t);
+        let metrics = text::line_metrics(face, TITLE_SIZE);
+        let x = rect.x + (rect.width - line.width) / 2.0;
+        let baseline = rect.y + (rect.height - metrics.line_height) / 2.0 + metrics.ascent;
+        ops.push(DrawOp::Text {
+            face,
+            size: TITLE_SIZE,
+            color: fg.with_alpha_scaled(fg_alpha),
+            glyphs: line
+                .glyphs
+                .iter()
+                .map(|g| Glyph {
+                    id: g.id,
+                    x: x + g.x,
+                    y: baseline,
+                })
+                .collect(),
+            clip,
+        });
+    }
+}
+
+pub(crate) fn setup() {
+    use objc::{add_method as im, define_class};
+    let control = objc::class_named("UIControl").expect("UIControl first");
+    let cls = define_class("_CeriseBarItemView", Some(control), false);
+    props::objects(cls, &["_item"]);
+    im(cls, "intrinsicContentSize", |m| {
+        let s = item_size(props::get(m.x(0), "_item"));
+        super::ret_size(m, s)
+    });
+
+    let toolbar = objc::class_named("UIToolbar").expect("UIToolbar first");
+    for (sel, f) in [
+        (
+            "layoutSubviews",
+            (|m: &mut dyn Machine| {
+                let obj = m.x(0);
+                layout(m, obj)
+            }) as HostFn,
+        ),
+        ("dealloc", |m| {
+            let obj = m.x(0);
+            forget(m, obj)?;
+            let sup = objc::superclass(objc::class_named("UIToolbar").unwrap_or(0));
+            objc::send_super(m, obj, sup, "dealloc", &[], &[]).map(drop)
+        }),
+    ] {
+        im(toolbar, sel, f);
+    }
+}

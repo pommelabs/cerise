@@ -1478,6 +1478,12 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if objc::is_kind_of(obj, "UISwitch") {
         super::controls::switch_ops(obj, rect, alpha, clip, ops);
     }
+    if objc::is_kind_of(obj, "_CeriseBarItemView") {
+        super::toolbar::item_ops(obj, rect, alpha, clip, ops);
+    }
+    if objc::is_kind_of(obj, "UISegmentedControl") {
+        super::segmented::ops(obj, rect, alpha, clip, ops);
+    }
     if objc::is_kind_of(obj, "UIProgressView") {
         super::controls::progress_ops(obj, rect, alpha, clip, ops);
     }

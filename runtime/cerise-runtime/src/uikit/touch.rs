@@ -422,6 +422,14 @@ fn control_touches_ended(m: &mut dyn Machine) -> Result<()> {
         objc::send(m, obj, "setOn:animated:", &[on as u64, 1])?;
         send_control_events(m, obj, VALUE_CHANGED)?;
     }
+    if objc::is_kind_of(obj, "_CeriseBarItemView") {
+        super::toolbar::tapped(m, obj)?;
+    }
+    if objc::is_kind_of(obj, "UISegmentedControl") {
+        let p = in_view(touch(first_touch(touches), |d| d.point), obj);
+        let x = p.x - view::view(obj, |v| v.bounds_origin.x);
+        super::segmented::tapped(m, obj, x)?;
+    }
     send_control_events(m, obj, TOUCH_UP_INSIDE)
 }
 
