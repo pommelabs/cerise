@@ -33,6 +33,7 @@ pub mod scroll;
 mod stack;
 mod statusbar;
 pub mod style;
+mod table;
 pub mod textinput;
 pub mod textkit;
 pub mod touch;
@@ -125,6 +126,7 @@ pub(crate) fn setup() {
     scroll::setup();
     layout::setup_scroll_guides();
     collection::setup();
+    table::setup();
     scroll::setup_edge_effects();
     image::setup();
     drawing::setup();
