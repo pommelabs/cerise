@@ -1227,7 +1227,8 @@ fn trust_functions() -> Vec<(&'static str, HostFn)> {
             ret(m, a)
         }),
         ("_SecCertificateCreateWithData", |m| {
-            let bytes = data::bytes_of(m.x(1));
+            let d = m.x(1);
+            let bytes = data::bytes(m, d)?;
             // A DER certificate is a SEQUENCE.
             if bytes.first() != Some(&0x30) {
                 return ret(m, 0);

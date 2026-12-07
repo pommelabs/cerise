@@ -713,10 +713,18 @@ pub(crate) fn request_from(
     add("Accept-Language".into(), "en-US,en;q=0.9".into(), false);
     let ua = user_agent(m)?;
     add("User-Agent".into(), ua, false);
-    let body = body.or_else(|| {
-        let b = props::get(req, "HTTPBody");
-        (b != 0).then(|| super::data::bytes_of(b))
-    });
+    // A body from Swift is the overlay's own NSData subclass: ask it.
+    let body = match body {
+        Some(b) => Some(b),
+        None => {
+            let b = props::get(req, "HTTPBody");
+            if b != 0 {
+                Some(super::data::bytes(m, b)?)
+            } else {
+                None
+            }
+        }
+    };
     let request_timeout = props::get_f64(req, "timeoutInterval");
     let timeout = if config == 0 || request_timeout > 0.0 && request_timeout != 60.0 {
         request_timeout

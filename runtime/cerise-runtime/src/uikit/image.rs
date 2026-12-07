@@ -542,9 +542,12 @@ fn init_with(m: &mut dyn Machine, obj: Id, v: Option<(Bitmap, f64)>) -> Result<(
     }
 }
 
-fn data_image(data: Id, scale: f64) -> Option<(Bitmap, f64)> {
-    let bytes = foundation::data::bytes_of(data);
-    decode_image(&bytes).map(|b| (b, if scale > 0.0 { scale } else { 1.0 }))
+/// Decodes an NSData's image. Swift's `Data` arrives as the overlay's own
+/// NSData subclass, so its bytes are asked for (Firefox's search engine
+/// icons are `UIImage(data:)` of Data from Rust).
+fn data_image(m: &mut dyn Machine, data: Id, scale: f64) -> Result<Option<(Bitmap, f64)>> {
+    let bytes = foundation::data::bytes(m, data)?;
+    Ok(decode_image(&bytes).map(|b| (b, if scale > 0.0 { scale } else { 1.0 })))
 }
 
 fn image_named(m: &mut dyn Machine) -> Result<()> {
@@ -1134,14 +1137,16 @@ pub(crate) fn setup() {
     }
     cm(image, "imageWithContentsOfFile:", image_with_file);
     cm(image, "imageWithData:", |m| {
-        let v = data_image(m.x(2), 1.0);
+        let data = m.x(2);
+        let v = data_image(m, data, 1.0)?;
         let img = v
             .map(|(b, s)| objc::autorelease(new_bitmap_image(Arc::new(b), s, None)))
             .unwrap_or(0);
         ret(m, img)
     });
     cm(image, "imageWithData:scale:", |m| {
-        let v = data_image(m.x(2), m.d(0));
+        let (data, scale) = (m.x(2), m.d(0));
+        let v = data_image(m, data, scale)?;
         let img = v
             .map(|(b, s)| objc::autorelease(new_bitmap_image(Arc::new(b), s, None)))
             .unwrap_or(0);
@@ -1184,11 +1189,13 @@ pub(crate) fn setup() {
     });
     im(image, "initWithContentsOfFile:", init_with_file);
     im(image, "initWithData:", |m| {
-        let (obj, v) = (m.x(0), data_image(m.x(2), 1.0));
+        let (obj, data) = (m.x(0), m.x(2));
+        let v = data_image(m, data, 1.0)?;
         init_with(m, obj, v)
     });
     im(image, "initWithData:scale:", |m| {
-        let (obj, v) = (m.x(0), data_image(m.x(2), m.d(0)));
+        let (obj, data, scale) = (m.x(0), m.x(2), m.d(0));
+        let v = data_image(m, data, scale)?;
         init_with(m, obj, v)
     });
     for (sel, f) in [

@@ -95,7 +95,7 @@ fn value_in(item: &Item, types: &[&str]) -> Option<Id> {
 fn as_kind(m: &mut dyn Machine, v: Id, kind: &str) -> Result<Id> {
     match kind {
         "string" if objc::is_kind_of(v, "NSData") => {
-            let bytes = foundation::data::bytes_of(v);
+            let bytes = foundation::data::bytes(m, v)?;
             Ok(foundation::string(&String::from_utf8_lossy(&bytes)))
         }
         "URL" if objc::is_kind_of(v, "NSString") => {
