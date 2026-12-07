@@ -1705,9 +1705,20 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
         x: rect.x - bounds_origin.x,
         y: rect.y - bounds_origin.y,
     };
-    crate::quartzcore::layer::draw_view_sublayers(obj, inner, alpha, clip, ops);
-    for sub in subviews {
-        draw(sub, inner, alpha, clip, ops);
+    // Sublayers and subviews interleave as they were added: a layer added
+    // after a subview draws over it.
+    use crate::quartzcore::layer::{self as ca, Layered};
+    let layer = crate::foundation::props::get(obj, "_layer");
+    let order = if layer == 0 {
+        subviews.into_iter().map(Layered::View).collect()
+    } else {
+        ca::layered(layer)
+    };
+    for e in order {
+        match e {
+            Layered::Layer(sub) => ca::draw_view_sublayer(sub, inner, alpha, clip, ops),
+            Layered::View(sub) => draw(sub, inner, alpha, clip, ops),
+        }
     }
     if round.is_some() {
         ops.push(DrawOp::PopClip);
