@@ -7,10 +7,11 @@ use crate::foundation::props;
 use crate::graphics::Size;
 use crate::objc::{self, Id, Sel};
 
-/// A switch's fixed size on iOS.
+/// A switch's fixed size on iOS 26 and later: 63 × 28pt, measured on
+/// Firefox's settings switches in the iOS 27.2 Simulator (51 × 31 before).
 const SWITCH_SIZE: Size = Size {
-    width: 51.0,
-    height: 31.0,
+    width: 63.0,
+    height: 28.0,
 };
 
 crate::process_local! {
@@ -246,6 +247,16 @@ pub(crate) fn setup() {
         }),
         ("intrinsicContentSize", |m| ret_size(m, SWITCH_SIZE)),
         ("sizeThatFits:", |m| ret_size(m, SWITCH_SIZE)),
+        // A switch is always its fixed size: UIKit ignores the size it is
+        // made with, so `UISwitch()` is already 63 × 28 (Firefox pads its
+        // settings switches by their frame's width).
+        ("initWithFrame:", |m| {
+            let obj = m.x(0);
+            let frame = [m.d(0), m.d(1), SWITCH_SIZE.width, SWITCH_SIZE.height];
+            let control = objc::class_named("UIControl").unwrap_or(0);
+            let obj = objc::send_super(m, obj, control, "initWithFrame:", &[], &frame)?;
+            ret(m, obj)
+        }),
     ] {
         im(switch, sel, f);
     }
