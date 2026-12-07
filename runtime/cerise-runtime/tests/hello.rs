@@ -1106,6 +1106,38 @@ fn segmented_control(m: &mut dyn Machine) -> Result<()> {
         u64::MAX
     );
     assert_eq!(objc::send(m, control, "numberOfSegments", &[])?, 3);
+
+    // Its background colour fills its capsule, not its square frame, as
+    // on iOS 26: Firefox's library panel switcher.
+    objc::send_f(m, control, "setFrame:", &[], &[0.0, 0.0, 100.0, 40.0])?;
+    let red = objc::send(m, objc::class_named("UIColor").unwrap(), "redColor", &[])?;
+    objc::send(m, control, "setBackgroundColor:", &[red])?;
+    let begin = exports::lookup("_UIGraphicsBeginImageContextWithOptions").unwrap();
+    m.call(begin.address(), &[0], &[100.0, 40.0, 1.0])?;
+    objc::send_f(
+        m,
+        control,
+        "drawViewHierarchyInRect:afterScreenUpdates:",
+        &[1],
+        &[0.0, 0.0, 100.0, 40.0],
+    )?;
+    let snap = call(m, "_UIGraphicsGetImageFromCurrentImageContext", &[])?;
+    call(m, "_UIGraphicsEndImageContext", &[])?;
+    let ops = cerise_runtime::uikit::image::image_ops(snap, Rect::new(0.0, 0.0, 100.0, 40.0));
+    let red_ops: Vec<&DrawOp> = ops
+        .iter()
+        .filter(|op| match op {
+            DrawOp::Fill { color, .. } | DrawOp::Path { color, .. } => {
+                color.r == 1.0 && color.g == 0.0
+            }
+            _ => false,
+        })
+        .collect();
+    assert_eq!(red_ops.len(), 1, "{ops:?}");
+    assert!(
+        matches!(red_ops[0], DrawOp::Path { stroke: None, .. }),
+        "a capsule, not a square: {red_ops:?}"
+    );
     objc::release(m, control)
 }
 
