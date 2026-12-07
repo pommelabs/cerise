@@ -28,6 +28,7 @@ pub mod image;
 mod interactions;
 pub(crate) mod keyboard;
 pub mod layout;
+mod listcontent;
 mod navbar;
 pub mod nib;
 pub mod paragraph;
@@ -141,6 +142,7 @@ pub(crate) fn setup() {
     collection::setup();
     table::setup();
     cellconfig::setup();
+    listcontent::setup();
     scroll::setup_edge_effects();
     image::setup();
     drawing::setup();

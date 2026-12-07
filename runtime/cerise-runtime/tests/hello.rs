@@ -151,6 +151,8 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     label_pixel_sizes(m)?;
     menu_squares_fit(m)?;
     scaled_view_hits(m)?;
+    switch_size(m)?;
+    list_content_value_cell(m)?;
     page_view_controller(m)?;
     table_view(m)?;
     table_header_views(m)?;
@@ -1380,6 +1382,69 @@ fn scaled_view_hits(m: &mut dyn Machine) -> Result<()> {
         objc::release(m, o)?;
     }
     Ok(())
+}
+
+/// A switch is its fixed size from the start, whatever it is made with:
+/// 63 × 28pt on iOS 26 and later (Firefox's settings switches in the iOS
+/// 27.2 Simulator), so `UISwitch()` can be measured before layout.
+fn switch_size(m: &mut dyn Machine) -> Result<()> {
+    let cls = objc::class_named("UISwitch").unwrap();
+    let plain = objc::send(m, cls, "new", &[])?;
+    objc::send(m, plain, "frame", &[])?;
+    assert_eq!((m.d(0), m.d(1), m.d(2), m.d(3)), (0.0, 0.0, 63.0, 28.0));
+    let sized = objc::send(m, cls, "alloc", &[])?;
+    let sized = objc::send_f(m, sized, "initWithFrame:", &[], &[10.0, 20.0, 200.0, 5.0])?;
+    objc::send(m, sized, "frame", &[])?;
+    assert_eq!((m.d(0), m.d(1), m.d(2), m.d(3)), (10.0, 20.0, 63.0, 28.0));
+    objc::release(m, plain)?;
+    objc::release(m, sized)
+}
+
+/// A value cell configuration set on a table view cell shows its text at
+/// the leading edge and its secondary text at the trailing edge, through
+/// the cell's own labels (Firefox's Autoplay setting row builds itself
+/// with `UIListContentConfiguration.valueCell()`). The configuration is a
+/// value: changing the one set afterwards changes nothing.
+fn list_content_value_cell(m: &mut dyn Machine) -> Result<()> {
+    let cls = objc::class_named("UIListContentConfiguration").unwrap();
+    let config = objc::send(m, cls, "valueCellConfiguration", &[])?;
+    objc::send(m, config, "setText:", &[foundation::string("Autoplay")])?;
+    objc::send(
+        m,
+        config,
+        "setSecondaryText:",
+        &[foundation::string("Allow Audio and Video")],
+    )?;
+    let cell = objc::send(
+        m,
+        objc::class_named("UITableViewCell").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let cell = objc::send_f(m, cell, "initWithFrame:", &[], &[0.0, 0.0, 370.0, 52.0])?;
+    objc::send(m, cell, "setContentConfiguration:", &[config])?;
+    objc::send(m, config, "setText:", &[foundation::string("Changed")])?;
+    objc::send(m, cell, "layoutIfNeeded", &[])?;
+    let text = objc::send(m, cell, "textLabel", &[])?;
+    let detail = objc::send(m, cell, "detailTextLabel", &[])?;
+    assert_ne!(detail, 0, "a value cell has a detail label");
+    let string = |m: &mut dyn Machine, l: u64| -> Result<Option<String>> {
+        let t = objc::send(m, l, "text", &[])?;
+        Ok(foundation::string_value(t))
+    };
+    assert_eq!(string(m, text)?.as_deref(), Some("Autoplay"));
+    assert_eq!(string(m, detail)?.as_deref(), Some("Allow Audio and Video"));
+    objc::send(m, text, "frame", &[])?;
+    let text_right = m.d(0) + m.d(2);
+    objc::send(m, detail, "frame", &[])?;
+    let (detail_x, detail_right) = (m.d(0), m.d(0) + m.d(2));
+    assert!(detail_x > text_right, "{detail_x} after {text_right}");
+    assert!(detail_right > 330.0, "at the trailing edge: {detail_right}");
+    // The cell keeps a configuration of its own, of the same kind.
+    let kept = objc::send(m, cell, "contentConfiguration", &[])?;
+    assert!(objc::is_kind_of(kept, "UIListContentConfiguration"));
+    assert_ne!(kept, config);
+    objc::release(m, cell)
 }
 
 /// A text field's text reads as empty, not nil, before it's set, and its
