@@ -48,13 +48,13 @@ const SHEET_DIMMING: f64 = 0.2;
 const SHEET_TOP_CORNERS: u64 = 1 | 2;
 /// All four corners.
 const ALL_CORNERS: u64 = 1 | 2 | 4 | 8;
-/// How far below the safe area's top a detent's largest height reaches.
-/// A detent's height leaves out the bottom safe area, which the sheet adds
-/// below it. Fitted to two iOS 27.2 Simulator screenshots on an 874pt
-/// screen with 62pt and 34pt safe areas: Firefox's VPN sheet, a custom
-/// detent of 0.75 of `maximumDetentValue`, has its top at 273pt, and its
-/// menu, a custom detent of its content's height (311pt), at 529pt.
-const DETENT_TOP_GAP: f64 = 21.33;
+/// A detent's largest height (`maximumDetentValue`) is the screen's
+/// height less both safe areas; the sheet adds the bottom safe area below
+/// it. In the iOS 27.2 Simulator on an 874pt screen with 62pt and 34pt
+/// safe areas, Firefox's VPN sheet, a custom detent of 0.75 of
+/// `maximumDetentValue`, floats with its top at 273.33pt and its bottom
+/// at 866pt: 0.75 × 778 + 34 = 617.5pt, scaled by 386/402 and lifted 8pt
+/// off the bottom.
 /// A sheet below its largest height floats: inset this far from the
 /// screen's sides and bottom, with every corner round and the bottom ones
 /// following the screen's (measured from the same screenshot).
@@ -238,7 +238,7 @@ fn size_sheet(m: &mut dyn Machine, target: Id, content: Id, w: f64, h: f64) -> R
     let safe = crate::env::device().safe_area;
     let (safe_top, safe_bottom) = (safe[0], safe[2]);
     let top = safe_top + SHEET_GAP;
-    let detent = first_detent_height(m, target, h - safe_top - safe_bottom - DETENT_TOP_GAP)?;
+    let detent = first_detent_height(m, target, h - safe_top - safe_bottom)?;
     // The sheet reaches the detent's height above the bottom safe area.
     let floating = detent
         .map(|d| d + safe_bottom)
