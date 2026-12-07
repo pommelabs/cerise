@@ -339,6 +339,80 @@ pub(crate) fn tapped(m: &mut dyn Machine, obj: Id) -> Result<()> {
     .map(drop)
 }
 
+/// The rim of a glass circle or capsule. It catches the light by where it
+/// faces: the iOS 27.2 Simulator draws it about 32% black where it faces
+/// sideways and 10% where it faces up or down, smoothly between, with a
+/// white highlight just inside along the top and bottom (Firefox's back
+/// button, sampled every 45°).
+/// The rim's centre lies this far outside the shape (a negative inset):
+/// the Simulator's darkest rim pixels straddle the edge.
+const RIM_OUT: f64 = -0.2;
+
+fn glass_rim_ops(
+    rect: Rect,
+    r: f64,
+    dark: bool,
+    alpha: f64,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+) {
+    let cy = rect.y + rect.height / 2.0;
+    let (left, right) = (rect.x + r, rect.x + rect.width - r);
+    let rim = |nx: f64| 0.10 + 0.22 * nx.abs().powf(1.5);
+    let mut push = |a: Point, b: Point, color: Color, width: f64| {
+        ops.push(DrawOp::Path {
+            path: vec![PathEl::MoveTo(a), PathEl::LineTo(b)],
+            color,
+            stroke: Some(Stroke {
+                width,
+                dash: None,
+                round_cap: false,
+            }),
+            clip,
+        });
+    };
+    // Each end is a half circle, from the top (-π/2) round to the bottom
+    // (π/2): the right one facing +x, the left one mirrored. `inset` moves
+    // a point inside the outline.
+    let at = |cx: f64, side: f64, t: f64, inset: f64| Point {
+        x: cx + side * (r - inset) * t.cos(),
+        y: cy + (r - inset) * t.sin(),
+    };
+    let steps = 24;
+    let step = std::f64::consts::PI / f64::from(steps);
+    let highlight = if dark { 0.25 } else { 0.9 };
+    let start = -std::f64::consts::FRAC_PI_2;
+    for (cx, side) in [(right, 1.0), (left, -1.0)] {
+        for i in 0..steps {
+            let t0 = start + f64::from(i) * step;
+            let t1 = t0 + step;
+            let mid = (t0 + t1) / 2.0;
+            let color = Color::rgba(0.0, 0.0, 0.0, rim(mid.cos()) * alpha);
+            push(
+                at(cx, side, t0, RIM_OUT),
+                at(cx, side, t1, RIM_OUT),
+                color,
+                0.5,
+            );
+            let shine = highlight * mid.sin().abs() * alpha;
+            if shine > 0.01 {
+                let white = Color::rgba(1.0, 1.0, 1.0, shine);
+                push(at(cx, side, t0, 0.6), at(cx, side, t1, 0.6), white, 0.67);
+            }
+        }
+    }
+    // A capsule's straight top and bottom edges.
+    if right > left {
+        for (y, inner) in [(cy - r, cy - r + 0.6), (cy + r, cy + r - 0.6)] {
+            let y = y + (y - cy).signum() * -RIM_OUT;
+            let (a, b) = (Point { x: left, y }, Point { x: right, y });
+            push(a, b, Color::rgba(0.0, 0.0, 0.0, rim(0.0) * alpha), 0.5);
+            let (a, b) = (Point { x: left, y: inner }, Point { x: right, y: inner });
+            push(a, b, Color::rgba(1.0, 1.0, 1.0, highlight * alpha), 0.67);
+        }
+    }
+}
+
 /// Draws an item: a glass circle or capsule (filled with the item's tint
 /// when it is prominent) and its image or title in the middle.
 pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
@@ -365,10 +439,17 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
     } else {
         Color::rgba(1.0, 1.0, 1.0, 0.6)
     };
+    // A soft shadow under the glass, none above it: the iOS 27.2 Simulator
+    // darkens the bar 3/255 under Firefox's back button, fading over about
+    // 10pt, and not at all above or beside it.
+    let below = rounded_rect(
+        Rect::new(rect.x, rect.y + 4.0, rect.width, rect.height),
+        [r; 4],
+    );
     ops.push(DrawOp::Shadow {
-        path: shape.clone(),
-        color: Color::rgba(0.0, 0.0, 0.0, 0.06 * alpha),
-        blur: 6.0,
+        path: below,
+        color: Color::rgba(0.0, 0.0, 0.0, 0.02 * alpha),
+        blur: 4.0,
         clip,
     });
     ops.push(DrawOp::Path {
@@ -377,31 +458,15 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
         stroke: None,
         clip,
     });
-    ops.push(DrawOp::Path {
-        path: shape.clone(),
-        color: Color::rgba(0.0, 0.0, 0.0, 0.08 * alpha),
-        stroke: Some(Stroke::solid(0.5)),
-        clip,
-    });
-    // Glass catches more light at its round ends: the Simulator draws the
-    // rim there about three times as dark as along the top and bottom.
-    if !prominent {
-        let end = r * 0.6;
-        for x in [rect.x, rect.x + rect.width - end] {
-            let band = Rect::new(x, rect.y, end, rect.height);
-            let band = match clip {
-                Some(c) => c.intersection(&band),
-                None => Some(band),
-            };
-            if let Some(band) = band {
-                ops.push(DrawOp::Path {
-                    path: shape.clone(),
-                    color: Color::rgba(0.0, 0.0, 0.0, 0.2 * alpha),
-                    stroke: Some(Stroke::solid(0.5)),
-                    clip: Some(band),
-                });
-            }
-        }
+    if prominent {
+        ops.push(DrawOp::Path {
+            path: shape,
+            color: Color::rgba(0.0, 0.0, 0.0, 0.08 * alpha),
+            stroke: Some(Stroke::solid(0.5)),
+            clip,
+        });
+    } else {
+        glass_rim_ops(rect, r, dark, alpha, clip, ops);
     }
     // Plain glass draws its glyph in the label colour, not the bar's tint:
     // Firefox tints its navigation bar purple, and the iOS 27.2 Simulator
@@ -526,6 +591,54 @@ pub(crate) fn setup() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A glass circle's rim is darkest where it faces sideways and has a
+    /// white highlight inside along the top, as the iOS 27.2 Simulator
+    /// draws Firefox's back button.
+    #[test]
+    fn glass_rim_is_darker_at_the_sides_with_a_top_highlight() {
+        let mut ops = Vec::new();
+        glass_rim_ops(
+            Rect::new(16.0, 78.0, 44.0, 44.0),
+            22.0,
+            false,
+            1.0,
+            None,
+            &mut ops,
+        );
+        let strokes: Vec<(Point, Color)> = ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Path { path, color, .. } => match (path.first(), path.get(1)) {
+                    (Some(PathEl::MoveTo(a)), Some(PathEl::LineTo(b))) => Some((
+                        Point {
+                            x: (a.x + b.x) / 2.0,
+                            y: (a.y + b.y) / 2.0,
+                        },
+                        *color,
+                    )),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        let darkest = |near: Point| {
+            strokes
+                .iter()
+                .filter(|(p, c)| c.r == 0.0 && (p.x - near.x).hypot(p.y - near.y) < 3.0)
+                .map(|(_, c)| c.a)
+                .fold(0.0, f64::max)
+        };
+        let side = darkest(Point { x: 60.0, y: 100.0 });
+        let top = darkest(Point { x: 38.0, y: 78.0 });
+        assert!(side > 0.3 && top < 0.12, "side {side}, top {top}");
+        let shine = strokes
+            .iter()
+            .filter(|(p, c)| c.r == 1.0 && p.y < 80.0 && (p.x - 38.0).abs() < 3.0)
+            .map(|(_, c)| c.a)
+            .fold(0.0, f64::max);
+        assert!(shine > 0.8, "top highlight {shine}");
+    }
 
     /// Delete, flexible space, search, flexible space, as Firefox's
     /// HistoryPanel lays out its toolbar: the search button is centred in
