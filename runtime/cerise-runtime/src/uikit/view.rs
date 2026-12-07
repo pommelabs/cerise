@@ -1038,8 +1038,23 @@ fn label_text(m: &mut dyn Machine) -> Result<()> {
     ret(m, t)
 }
 
-fn label_set_text(m: &mut dyn Machine) -> Result<()> {
+/// A label's natural size may have changed: Auto Layout solves again, and
+/// a stack view holding it lays its items out again, as a label's
+/// `invalidateIntrinsicContentSize` makes UIKit's do. A reused cell that
+/// gets a longer title is not left at the old title's width.
+fn label_size_changed(obj: Id) {
     super::autolayout::invalidate();
+    let parent = view(obj, |v| {
+        v.needs_layout = true;
+        v.superview
+    });
+    if parent != 0 && objc::is_kind_of(parent, "UIStackView") {
+        view(parent, |v| v.needs_layout = true);
+    }
+}
+
+fn label_set_text(m: &mut dyn Machine) -> Result<()> {
+    label_size_changed(m.x(0));
     let (obj, text) = (m.x(0), m.x(2));
     let copy = if text == 0 {
         0
@@ -1073,7 +1088,7 @@ fn label_attributed_text(m: &mut dyn Machine) -> Result<()> {
 /// its run's foreground colour, underlined where its run says so, in the
 /// label's font.
 fn label_set_attributed_text(m: &mut dyn Machine) -> Result<()> {
-    super::autolayout::invalidate();
+    label_size_changed(m.x(0));
     let (obj, attributed) = (m.x(0), m.x(2));
     let (copy, text) = if attributed == 0 {
         (0, 0)
@@ -1125,7 +1140,7 @@ fn label_font(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn label_set_font(m: &mut dyn Machine) -> Result<()> {
-    super::autolayout::invalidate();
+    label_size_changed(m.x(0));
     let (obj, font) = (m.x(0), m.x(2));
     let old = label(obj, |l| store_strong(&mut l.font, font));
     objc::release(m, old)?;
@@ -1185,7 +1200,7 @@ fn label_lines(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn label_set_lines(m: &mut dyn Machine) -> Result<()> {
-    super::autolayout::invalidate();
+    label_size_changed(m.x(0));
     let n = m.x(2) as i64;
     label(m.x(0), |l| l.lines = n);
     Ok(())
