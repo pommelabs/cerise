@@ -265,52 +265,88 @@ fn window_send_event(m: &mut dyn Machine) -> Result<()> {
 /// such as React Native's `RCTSurfaceTouchHandler`), before the view gets
 /// it, as on iOS. Tap recognizers are run by [`recognize_taps`].
 fn send_to_recognizers(m: &mut dyn Machine, view: Id, sel: &str, set: Id, event: Id) -> Result<()> {
-    let mut cur = view;
-    while cur != 0 {
-        for r in super::gestures::recognizers(cur) {
-            if objc::is_kind_of(r, "UITapGestureRecognizer") || props::get(r, "isEnabled") == 0 {
-                continue;
+    let held = hold_chain(view);
+    let result = (|| {
+        for (_, recognizers) in &held {
+            for &r in recognizers {
+                if objc::is_kind_of(r, "UITapGestureRecognizer") || props::get(r, "isEnabled") == 0
+                {
+                    continue;
+                }
+                // Only subclasses from the app: UIKit's own recognizers in
+                // cerise don't follow touches.
+                if objc::class_name(objc::isa(r)).starts_with("UI") {
+                    continue;
+                }
+                objc::send(m, r, sel, &[set, event])?;
             }
-            // Only subclasses from the app: UIKit's own recognizers in
-            // cerise don't follow touches.
-            if objc::class_name(objc::isa(r)).starts_with("UI") {
-                continue;
-            }
-            objc::send(m, r, sel, &[set, event])?;
         }
-        cur = view::view(cur, |v| v.superview);
-    }
-    Ok(())
+        Ok(())
+    })();
+    release_chain(m, held)?;
+    result
 }
 
 /// Ends the tap recognizers on `view` and its superviews for a touch that
 /// lifted. Returns whether one of them cancels the touch in its view.
-fn recognize_taps(m: &mut dyn Machine, t: Id, view: Id) -> Result<bool> {
+pub fn recognize_taps(m: &mut dyn Machine, t: Id, view: Id) -> Result<bool> {
     let point = touch(t, |d| d.point);
     let mut cancels = false;
-    let mut cur = view;
-    while cur != 0 {
-        for r in super::gestures::recognizers(cur) {
-            if !objc::is_kind_of(r, "UITapGestureRecognizer") || props::get(r, "isEnabled") == 0 {
-                continue;
-            }
-            let delegate = props::get(r, "delegate");
-            if let Some(v) =
-                objc::send_if_responds(m, delegate, "gestureRecognizerShouldBegin:", &[r])?
-            {
-                if v & 0xff == 0 {
+    let held = hold_chain(view);
+    let result = (|| {
+        for (_, recognizers) in &held {
+            for &r in recognizers {
+                if !objc::is_kind_of(r, "UITapGestureRecognizer") || props::get(r, "isEnabled") == 0
+                {
                     continue;
                 }
+                let delegate = props::get(r, "delegate");
+                if let Some(v) =
+                    objc::send_if_responds(m, delegate, "gestureRecognizerShouldBegin:", &[r])?
+                {
+                    if v & 0xff == 0 {
+                        continue;
+                    }
+                }
+                super::gestures::set_location(r, point);
+                objc::send(m, r, "setState:", &[GESTURE_ENDED])?;
+                props::set_raw(r, "state", 0);
+                super::gestures::clear_location(r);
+                cancels |= props::get(r, "cancelsTouchesInView") != 0;
             }
-            super::gestures::set_location(r, point);
-            objc::send(m, r, "setState:", &[GESTURE_ENDED])?;
-            props::set_raw(r, "state", 0);
-            super::gestures::clear_location(r);
-            cancels |= props::get(r, "cancelsTouchesInView") != 0;
         }
+        Ok(cancels)
+    })();
+    release_chain(m, held)?;
+    result
+}
+
+/// `view`, its superviews and their gesture recognizers, retained, as
+/// UIKit holds them while it delivers a touch: an action that runs on the
+/// way (a tap that closes the menu the view is in) can't free them before
+/// delivery is done.
+fn hold_chain(view: Id) -> Vec<(Id, Vec<Id>)> {
+    let mut held = Vec::new();
+    let mut cur = view;
+    while cur != 0 {
+        let recognizers: Vec<Id> = super::gestures::recognizers(cur)
+            .into_iter()
+            .map(objc::retain)
+            .collect();
+        held.push((objc::retain(cur), recognizers));
         cur = view::view(cur, |v| v.superview);
     }
-    Ok(cancels)
+    held
+}
+
+fn release_chain(m: &mut dyn Machine, held: Vec<(Id, Vec<Id>)>) -> Result<()> {
+    for (v, recognizers) in held {
+        for r in recognizers {
+            objc::release(m, r)?;
+        }
+        objc::release(m, v)?;
+    }
+    Ok(())
 }
 
 // ---- Hit-testing ---------------------------------------------------------------

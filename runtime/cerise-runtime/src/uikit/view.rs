@@ -139,6 +139,17 @@ impl Payload for ViewControllerData {
     }
 }
 
+/// A view that goes away while a subview lives on (a touch or the app still
+/// holds it) leaves that subview without a superview, as on iOS, so walking
+/// up from it never reaches freed memory.
+impl Drop for ViewData {
+    fn drop(&mut self) {
+        for &s in &self.subviews {
+            objc::try_payload(s, |d: &mut ViewData| d.superview = 0);
+        }
+    }
+}
+
 /// A controller that goes away while its view lives on (a superview still
 /// holds it) stops being the view's controller, as on iOS, so layout doesn't
 /// send `viewWillLayoutSubviews` to a freed object. The view is still alive
