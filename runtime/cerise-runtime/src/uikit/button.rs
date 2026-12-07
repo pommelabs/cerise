@@ -422,14 +422,19 @@ fn apply_configuration(m: &mut dyn Machine, obj: Id, config: Id, label: Id) -> R
             ..fg
         };
     }
-    // The image is tinted in the foreground colour too (a template image
-    // takes it; others draw as they are).
-    let (image_view, _) = parts(m, obj)?;
-    set_color(m, image_view, "setTintColor:", Some(fg))?;
+    // Under a dimmed tint (a popover or alert above it) the foreground
+    // turns grey at a fifth of its alpha: Firefox's toolbar icons, drawn
+    // (24, 14, 48), read (200, 200, 203) over the bar's (245, 245, 249)
+    // behind its back-history hint in the iOS 27.2 Simulator.
+    if super::image::tint_dimmed(obj) {
+        let l = 0.299 * fg.r + 0.587 * fg.g + 0.114 * fg.b;
+        fg = Color::rgba(l, l, l, fg.a * 0.2);
+    }
     // The image takes the foreground colour, as a template unless it is
-    // an always-original one.
+    // an always-original one, and that colour is already dimmed.
     let (image_view, _) = parts(m, obj)?;
     props::set_raw(image_view, "_templateImages", 1);
+    props::set_raw(image_view, "_configurationTint", 1);
     set_color(m, image_view, "setTintColor:", Some(fg))?;
     let (_, size) = size_metrics(props::get(config, "buttonSize"));
     let mut font = new_font(size, 0.0);

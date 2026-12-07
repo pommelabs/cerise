@@ -92,6 +92,13 @@ fn template_color(img: Id, view_obj: Id, auto_template: bool) -> Option<crate::g
 /// `tintColor` as a view inherits it: its own, or its nearest
 /// superview's, or the system blue.
 pub(crate) fn view_tint(mut v: Id) -> crate::graphics::Color {
+    // A button's configuration has already chosen (and dimmed) the colour
+    // of its image.
+    if foundation::props::get(v, "_configurationTint") != 0 {
+        if let Some(c) = super::style::color_value(foundation::props::get(v, "_tintColor")) {
+            return c;
+        }
+    }
     if tint_dimmed(v) {
         return dimmed_tint();
     }

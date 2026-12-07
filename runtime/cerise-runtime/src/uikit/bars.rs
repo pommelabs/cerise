@@ -514,6 +514,20 @@ pub(crate) fn setup_navigation_bar() {
         props::set_raw(obj, "tintAdjustmentMode", mode);
         tint_changed(m, obj)
     });
+    // Read back, an automatic mode is the one in effect: the nearest
+    // superview's that is not automatic, else normal (Apple's
+    // `tintAdjustmentMode` documentation). Firefox's tab counter fades its
+    // number when this reads dimmed.
+    im(view_cls, "tintAdjustmentMode", |m| {
+        let mut v = m.x(0);
+        while v != 0 {
+            match props::get(v, "tintAdjustmentMode") {
+                0 => v = super::view::view(v, |d| d.superview),
+                mode => return ret(m, mode),
+            }
+        }
+        ret(m, 1)
+    });
     fn tint_changed(m: &mut dyn Machine, v: crate::objc::Id) -> Result<()> {
         objc::send(m, v, "tintColorDidChange", &[])?;
         for s in super::view::view(v, |d| d.subviews.clone()) {
@@ -523,6 +537,11 @@ pub(crate) fn setup_navigation_bar() {
     }
     im(view_cls, "tintColor", |m| {
         let mut v = m.x(0);
+        // A button's configuration has already dimmed its image's tint.
+        let own = props::get(v, "_tintColor");
+        if own != 0 && props::get(v, "_configurationTint") != 0 {
+            return ret(m, own);
+        }
         if super::image::tint_dimmed(v) {
             let g = super::image::dimmed_tint();
             let color = objc::class_named("UIColor").unwrap_or(0);
