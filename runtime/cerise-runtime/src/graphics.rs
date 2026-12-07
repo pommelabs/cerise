@@ -286,8 +286,21 @@ pub enum DrawOp {
         #[serde(skip_serializing_if = "std::ops::Not::not")]
         even_odd: bool,
     },
-    /// Ends the innermost [`DrawOp::PushClip`].
+    /// Ends the innermost [`DrawOp::PushClip`] or
+    /// [`DrawOp::PushGradientMask`].
     PopClip,
+    /// Masks the ops up to the matching [`DrawOp::PopClip`] by a linear
+    /// gradient of opacity, as a `CAGradientLayer` set as a layer's
+    /// `mask` does: inside `rect` each point shows with the opacity the
+    /// gradient has there, running from `start` to `end` (screen points)
+    /// through `stops` (location from 0 at `start` to 1 at `end`, then
+    /// opacity), held flat beyond the ends; nothing shows outside `rect`.
+    PushGradientMask {
+        rect: Rect,
+        start: Point,
+        end: Point,
+        stops: Vec<(f64, f64)>,
+    },
     /// Fills `path` with `color`, blurred by a Gaussian whose standard
     /// deviation is `blur` points: a layer's shadow.
     Shadow {
@@ -475,6 +488,17 @@ impl DrawOp {
                 even_odd: *even_odd,
             },
             DrawOp::PopClip => DrawOp::PopClip,
+            DrawOp::PushGradientMask {
+                rect,
+                start,
+                end,
+                stops,
+            } => DrawOp::PushGradientMask {
+                rect: p.rect(*rect),
+                start: p.point(*start),
+                end: p.point(*end),
+                stops: stops.clone(),
+            },
             DrawOp::Shadow {
                 path,
                 color,

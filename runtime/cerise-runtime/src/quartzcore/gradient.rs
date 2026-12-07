@@ -171,6 +171,35 @@ pub(crate) fn draw(layer: Id, rect: Rect, alpha: f64, clip: Option<Rect>) -> Opt
     })
 }
 
+/// A gradient layer used as another layer's `mask`, over the masked
+/// layer's bounds whose origin is at `origin` on the screen: what shows
+/// is each point's opacity in the gradient (the colours' alpha), and
+/// nothing outside the mask layer's frame.
+pub(crate) fn mask_op(mask: Id, origin: Point) -> Option<DrawOp> {
+    let stops = stops(mask);
+    if stops.is_empty() {
+        return None;
+    }
+    let frame = super::layer::frame_in_superlayer(mask);
+    let rect = Rect::new(
+        origin.x + frame.x,
+        origin.y + frame.y,
+        frame.width,
+        frame.height,
+    );
+    let (s, e) = (start_point(mask), end_point(mask));
+    let at = |p: Point| Point {
+        x: rect.x + p.x * rect.width,
+        y: rect.y + p.y * rect.height,
+    };
+    Some(DrawOp::PushGradientMask {
+        rect,
+        start: at(s),
+        end: at(e),
+        stops: stops.into_iter().map(|(t, c)| (t, c.a)).collect(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

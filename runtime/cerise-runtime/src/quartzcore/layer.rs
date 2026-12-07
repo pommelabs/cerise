@@ -106,6 +106,11 @@ fn geometry(layer: Id) -> Geometry {
     }
 }
 
+/// A layer's frame in its superlayer's bounds.
+pub(crate) fn frame_in_superlayer(layer: Id) -> Rect {
+    frame_of(geometry(layer))
+}
+
 fn frame_of(g: Geometry) -> Rect {
     Rect::new(
         g.position.x - g.bounds.width * g.anchor.x,
@@ -845,9 +850,20 @@ fn bounds_of(points: &[Point]) -> Option<Rect> {
 /// The clip for a layer whose `mask` is a `CAShapeLayer`: the shape's path,
 /// placed in the masked layer's bounds at `rect` on the screen. Other masks
 /// aren't drawn yet.
-fn mask_clip(layer: Id, rect: Rect) -> Option<DrawOp> {
+pub(crate) fn mask_clip(layer: Id, rect: Rect) -> Option<DrawOp> {
     let mask = props::get(layer, "mask");
-    if mask == 0 || !objc::is_kind_of(mask, "CAShapeLayer") {
+    if mask == 0 {
+        return None;
+    }
+    if objc::is_kind_of(mask, "CAGradientLayer") {
+        let g = geometry(layer);
+        let origin = Point {
+            x: rect.x - g.bounds.x,
+            y: rect.y - g.bounds.y,
+        };
+        return gradient::mask_op(mask, origin);
+    }
+    if !objc::is_kind_of(mask, "CAShapeLayer") {
         return None;
     }
     let path = props::get(mask, "path");

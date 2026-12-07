@@ -95,6 +95,7 @@ fn will_connect(m: &mut dyn Machine) -> Result<()> {
     let vc = objc::send(m, vc, "init", &[])?;
     objc::send(m, window, "setRootViewController:", &[vc])?;
     objc::send(m, window, "makeKeyAndVisible", &[])?;
+    gradient_layer_masks_a_view(m, scene)?;
     Ok(())
 }
 
@@ -3388,6 +3389,69 @@ fn stack_follows_new_label_text(m: &mut dyn Machine) -> Result<()> {
     assert!(wanted > short, "{wanted} > {short}");
     assert_eq!(m.d(2), wanted);
     for o in [label, stack] {
+        objc::release(m, o)?;
+    }
+    Ok(())
+}
+
+/// A gradient layer set as a view's layer mask fades what the view draws
+/// by the gradient's opacity: Firefox's tab tray selector fades its
+/// labels out at both ends.
+fn gradient_layer_masks_a_view(m: &mut dyn Machine, scene: objc::Id) -> Result<()> {
+    let window = objc::send(m, objc::class_named("UIWindow").unwrap(), "alloc", &[])?;
+    let window = objc::send(m, window, "initWithWindowScene:", &[scene])?;
+    let view = objc::send(m, objc::class_named("UIView").unwrap(), "alloc", &[])?;
+    let view = objc::send_f(m, view, "initWithFrame:", &[], &[16.0, 727.0, 370.0, 45.0])?;
+    objc::send(m, window, "addSubview:", &[view])?;
+    let color = objc::class_named("UIColor").unwrap();
+    let clear = objc::send(m, color, "clearColor", &[])?;
+    let black = objc::send(m, color, "blackColor", &[])?;
+    let (clear, black) = (
+        objc::send(m, clear, "CGColor", &[])?,
+        objc::send(m, black, "CGColor", &[])?,
+    );
+    let mask = objc::send(
+        m,
+        objc::class_named("CAGradientLayer").unwrap(),
+        "layer",
+        &[],
+    )?;
+    objc::send_f(m, mask, "setFrame:", &[], &[0.0, 0.0, 370.0, 45.0])?;
+    let colors = foundation::collections::array(&[clear, black, black, clear]);
+    objc::send(m, mask, "setColors:", &[colors])?;
+    let number = objc::class_named("NSNumber").unwrap();
+    let mut locations = Vec::new();
+    for t in [0.0, 0.05, 0.95, 1.0] {
+        locations.push(objc::send_f(m, number, "numberWithDouble:", &[], &[t])?);
+    }
+    let locations = foundation::collections::array(&locations);
+    objc::send(m, mask, "setLocations:", &[locations])?;
+    objc::send_f(m, mask, "setStartPoint:", &[], &[0.0, 0.5])?;
+    objc::send_f(m, mask, "setEndPoint:", &[], &[1.0, 0.5])?;
+    let layer = objc::send(m, view, "layer", &[])?;
+    objc::send(m, layer, "setMask:", &[mask])?;
+    objc::send(m, window, "setHidden:", &[0])?;
+    let ops = cerise_runtime::uikit::app::current_frame().ops;
+    objc::send(m, window, "setHidden:", &[1])?;
+    let masks: Vec<_> = ops
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::PushGradientMask {
+                rect,
+                start,
+                end,
+                stops,
+            } => Some((*rect, start.x, end.x, stops.clone())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(masks.len(), 1, "{masks:?}");
+    let (rect, x0, x1, stops) = &masks[0];
+    assert_eq!(*rect, Rect::new(16.0, 727.0, 370.0, 45.0));
+    assert_eq!((*x0, *x1), (16.0, 386.0));
+    let alphas: Vec<f64> = stops.iter().map(|s| s.1).collect();
+    assert_eq!(alphas, [0.0, 1.0, 1.0, 0.0]);
+    for o in [view, window] {
         objc::release(m, o)?;
     }
     Ok(())
