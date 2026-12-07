@@ -660,7 +660,10 @@ fn layout_popover(m: &mut dyn Machine, target: Id) -> Result<()> {
     }
     let safe = crate::env::device().safe_area;
     let margins = MARGIN_KEYS.map(|k| props::get_f64(pc, k));
-    let inset: [f64; 4] = std::array::from_fn(|i| safe[i] + margins[i]);
+    // Margins that reach into the safe area (Firefox's hints cancel it
+    // out) still leave 10 points at the screen's edge, as the iOS 27.2
+    // Simulator shows.
+    let inset: [f64; 4] = std::array::from_fn(|i| (safe[i] + margins[i]).max(POPOVER_MARGIN));
     let (top, left, bottom, right) = (inset[0], inset[1], sh - inset[2], sw - inset[3]);
     let src = popover_source(m, pc, (sw, sh))?;
     let (above, below) = (

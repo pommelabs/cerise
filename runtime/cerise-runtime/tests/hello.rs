@@ -149,6 +149,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     tint_dimming(m)?;
     preferred_content_size(m)?;
     popover(m)?;
+    leading_stack_fitting(m)?;
     image_from_cgimage(m)?;
     regular_expressions(m)?;
     segmented_control(m)?;
@@ -731,6 +732,69 @@ fn popover(m: &mut dyn Machine) -> Result<()> {
     )?;
     objc::send(m, root_view, "removeFromSuperview", &[])?;
     for o in [plain, delegate, hint, button, root, window] {
+        objc::release(m, o)?;
+    }
+    Ok(())
+}
+
+/// A view whose width only a leading-aligned stack decides fits the
+/// target width it is asked for, as UIKit's stacks hug their items across
+/// their axis only below the fitting priority (Firefox's contextual hints
+/// size themselves this way, 350pt wide).
+fn leading_stack_fitting(m: &mut dyn Machine) -> Result<()> {
+    let view_cls = objc::class_named("UIView").unwrap();
+    let outer = objc::send(m, view_cls, "new", &[])?;
+    objc::send(
+        m,
+        outer,
+        "setTranslatesAutoresizingMaskIntoConstraints:",
+        &[0],
+    )?;
+    let stack = objc::send(m, objc::class_named("UIStackView").unwrap(), "new", &[])?;
+    objc::send(
+        m,
+        stack,
+        "setTranslatesAutoresizingMaskIntoConstraints:",
+        &[0],
+    )?;
+    objc::send(m, stack, "setAxis:", &[1])?;
+    objc::send(m, stack, "setAlignment:", &[1])?;
+    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "new", &[])?;
+    objc::send(m, label, "setNumberOfLines:", &[0])?;
+    objc::send(
+        m,
+        label,
+        "setText:",
+        &[foundation::string(
+            "Tap and hold the arrows to jump between pages.",
+        )],
+    )?;
+    objc::send(m, stack, "addArrangedSubview:", &[label])?;
+    objc::send(m, outer, "addSubview:", &[stack])?;
+    let anchors = |m: &mut dyn Machine, v: objc::Id, a: &str| objc::send(m, v, a, &[]);
+    let mut cs = Vec::new();
+    for (a, k) in [
+        ("leadingAnchor", 16.0),
+        ("trailingAnchor", -38.0),
+        ("topAnchor", 16.0),
+        ("bottomAnchor", -5.0),
+    ] {
+        let x = anchors(m, stack, a)?;
+        let y = anchors(m, outer, a)?;
+        let c = objc::send_f(m, x, "constraintEqualToAnchor:constant:", &[y], &[k])?;
+        cs.push(c);
+    }
+    let arr = foundation::collections::array(&cs);
+    objc::send(
+        m,
+        objc::class_named("NSLayoutConstraint").unwrap(),
+        "activateConstraints:",
+        &[arr],
+    )?;
+    objc::send_f(m, outer, "systemLayoutSizeFittingSize:", &[], &[350.0, 0.0])?;
+    assert_eq!(m.d(0), 350.0);
+    assert!(m.d(1) > 21.0);
+    for o in [label, stack, outer] {
         objc::release(m, o)?;
     }
     Ok(())
