@@ -1690,7 +1690,71 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if is_label {
         label_ops(obj, rect, alpha, clip, ops);
     }
-    if objc::is_kind_of(obj, "UITextField") {
+    if objc::is_kind_of(obj, "UISearchTextField") {
+        // A capsule of the system fill, the magnifying glass, then the
+        // text after it.
+        let r = rect.height / 2.0;
+        ops.push(DrawOp::Path {
+            path: crate::graphics::rounded_rect(rect, [r; 4]),
+            color: super::searchbar::field_fill().with_alpha_scaled(alpha),
+            stroke: None,
+            clip,
+        });
+        let icon = foundation::props::get(obj, "_searchIcon");
+        let side = 16.0;
+        let at = Rect::new(
+            rect.x + (super::searchbar::ICON_SPACE - side) / 2.0 + 2.0,
+            rect.y + (rect.height - side) / 2.0,
+            side,
+            side,
+        );
+        if icon != 0 {
+            ops.extend(image::image_ops(icon, at).into_iter().map(|op| {
+                op.placed(
+                    &crate::graphics::Placement::translate(0.0, 0.0),
+                    alpha,
+                    clip,
+                )
+            }));
+        } else {
+            // A magnifying glass: a ring and its handle, in the
+            // placeholder grey.
+            let grey = Color::rgba(0.235, 0.235, 0.263, 0.6 * alpha);
+            let ring = Rect::new(at.x + 1.0, at.y + 1.0, 10.5, 10.5);
+            ops.push(DrawOp::Path {
+                path: crate::graphics::rounded_rect(ring, [ring.width / 2.0; 4]),
+                color: grey,
+                stroke: Some(crate::graphics::Stroke::solid(1.8)),
+                clip,
+            });
+            ops.push(DrawOp::Path {
+                path: vec![
+                    crate::graphics::PathEl::MoveTo(Point {
+                        x: ring.x + ring.width - 1.0,
+                        y: ring.y + ring.height - 1.0,
+                    }),
+                    crate::graphics::PathEl::LineTo(Point {
+                        x: at.x + side - 0.5,
+                        y: at.y + side - 0.5,
+                    }),
+                ],
+                color: grey,
+                stroke: Some(crate::graphics::Stroke {
+                    width: 1.8,
+                    dash: None,
+                    round_cap: true,
+                }),
+                clip,
+            });
+        }
+        let inner = Rect::new(
+            rect.x + super::searchbar::ICON_SPACE,
+            rect.y,
+            (rect.width - super::searchbar::ICON_SPACE - 8.0).max(0.0),
+            rect.height,
+        );
+        text_field_ops(obj, inner, alpha, clip, ops);
+    } else if objc::is_kind_of(obj, "UITextField") {
         text_field_ops(obj, rect, alpha, clip, ops);
     }
     if objc::is_kind_of(obj, "UITableView") {
@@ -2060,6 +2124,59 @@ pub(crate) fn did_appear(m: &mut dyn Machine, controller: Id) -> Result<()> {
     }
     for c in vc(controller, |c| c.children.clone()) {
         did_appear(m, c)?;
+    }
+    Ok(())
+}
+
+/// `-[UIViewController beginAppearanceTransition:animated:]`: a container
+/// that manages its children's appearance tells a child it is about to
+/// appear (`viewWillAppear:`) or disappear (`viewWillDisappear:`), and
+/// `endAppearanceTransition` that it has. Each is sent once per change,
+/// to the child and the children it has, as when cerise sends them.
+fn begin_appearance_transition(m: &mut dyn Machine) -> Result<()> {
+    let (obj, appearing, animated) = (m.x(0), super::bool_arg(m, 2), m.x(3) & 0xff);
+    foundation::props::set_raw(obj, "_appearanceTransition", if appearing { 1 } else { 2 });
+    begin_transition(m, obj, appearing, animated)
+}
+
+fn begin_transition(m: &mut dyn Machine, obj: Id, appearing: bool, animated: u64) -> Result<()> {
+    let sent = vc(obj, |c| {
+        let was = c.will_appear_sent;
+        c.will_appear_sent = appearing;
+        was
+    });
+    if appearing && !sent {
+        objc::send(m, obj, "viewWillAppear:", &[animated])?;
+    } else if !appearing && sent {
+        objc::send(m, obj, "viewWillDisappear:", &[animated])?;
+    }
+    for c in vc(obj, |c| c.children.clone()) {
+        begin_transition(m, c, appearing, animated)?;
+    }
+    Ok(())
+}
+
+fn end_appearance_transition(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let pending = foundation::props::get(obj, "_appearanceTransition");
+    foundation::props::set_raw(obj, "_appearanceTransition", 0);
+    if pending != 0 {
+        end_transition(m, obj, pending == 1)?;
+    }
+    Ok(())
+}
+
+fn end_transition(m: &mut dyn Machine, obj: Id, appearing: bool) -> Result<()> {
+    let sent = vc(obj, |c| {
+        std::mem::replace(&mut c.did_appear_sent, appearing)
+    });
+    if appearing && !sent {
+        objc::send(m, obj, "viewDidAppear:", &[0])?;
+    } else if !appearing && sent {
+        objc::send(m, obj, "viewDidDisappear:", &[0])?;
+    }
+    for c in vc(obj, |c| c.children.clone()) {
+        end_transition(m, c, appearing)?;
     }
     Ok(())
 }
@@ -2451,6 +2568,12 @@ pub(crate) fn setup() {
         ("viewDidAppear:", nothing),
         ("viewWillDisappear:", nothing),
         ("viewDidDisappear:", nothing),
+        (
+            "beginAppearanceTransition:animated:",
+            begin_appearance_transition,
+        ),
+        ("endAppearanceTransition", end_appearance_transition),
+        ("shouldAutomaticallyForwardAppearanceMethods", yes),
         ("viewWillLayoutSubviews", nothing),
         ("viewDidLayoutSubviews", nothing),
         // Updates the view's own constraints; subclasses add theirs and

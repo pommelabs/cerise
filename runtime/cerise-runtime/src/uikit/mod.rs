@@ -33,6 +33,7 @@ pub mod paragraph;
 pub(crate) mod pasteboard;
 pub mod presentation;
 pub mod scroll;
+mod searchbar;
 mod segmented;
 mod stack;
 mod statusbar;
@@ -147,6 +148,7 @@ pub(crate) fn setup() {
     paragraph::setup();
     textkit::setup();
     textinput::setup();
+    searchbar::setup();
     traits::setup_text_adjusting();
     nib::setup();
     touch::setup();
