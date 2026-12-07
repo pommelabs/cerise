@@ -148,6 +148,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, view, "addSubview:", &[label])?;
     objc::release(m, label)?;
     text_field_sizes(m)?;
+    label_pixel_sizes(m)?;
     page_view_controller(m)?;
     table_view(m)?;
     table_header_views(m)?;
@@ -1227,6 +1228,27 @@ fn disabled_original_item(m: &mut dyn Machine) -> Result<()> {
     assert!(alphas[0] < 0.5, "a template image is dimmed: {alphas:?}");
     assert_eq!(alphas[1], 1.0, "an original one is not");
     objc::release(m, img)
+}
+
+/// A label's natural size is rounded up to the screen's pixels, not whole
+/// points: in the iOS 27.2 Simulator at 3x, a 17pt line is 20.33pt tall and
+/// two 13pt lines 31.33pt (Firefox's private tab tray, and its labels'
+/// frames read with lldb).
+fn label_pixel_sizes(m: &mut dyn Machine) -> Result<()> {
+    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "new", &[])?;
+    objc::send(m, label, "setText:", &[foundation::string("Settings")])?;
+    let font = objc::send_f(
+        m,
+        objc::class_named("UIFont").unwrap(),
+        "systemFontOfSize:",
+        &[],
+        &[17.0],
+    )?;
+    objc::send(m, label, "setFont:", &[font])?;
+    objc::send(m, label, "intrinsicContentSize", &[])?;
+    let height = m.d(1);
+    assert!((height - 61.0 / 3.0).abs() < 1e-6, "{height}");
+    objc::release(m, label)
 }
 
 /// A text field's text reads as empty, not nil, before it's set, and its

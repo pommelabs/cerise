@@ -173,6 +173,12 @@ pub fn device() -> Device {
     with(|e| e.device.clone())
 }
 
+/// The screen's scale, or 1 before the runtime has started.
+pub fn scale() -> f64 {
+    ENV.with(|e| e.lock().unwrap().as_ref().map_or(1.0, |e| e.device.scale))
+        .max(1.0)
+}
+
 pub fn info() -> plist::Dictionary {
     with(|e| e.info.clone())
 }
