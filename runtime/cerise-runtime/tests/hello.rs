@@ -3451,6 +3451,8 @@ fn gradient_layer_masks_a_view(m: &mut dyn Machine, scene: objc::Id) -> Result<(
     assert_eq!((*x0, *x1), (16.0, 386.0));
     let alphas: Vec<f64> = stops.iter().map(|s| s.1).collect();
     assert_eq!(alphas, [0.0, 1.0, 1.0, 0.0]);
+    // The scene lets go of the window before it goes.
+    objc::send(m, window, "setWindowScene:", &[0])?;
     for o in [view, window] {
         objc::release(m, o)?;
     }
