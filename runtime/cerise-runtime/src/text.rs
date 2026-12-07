@@ -414,8 +414,17 @@ fn push_out_orphan(face: Face, size: f64, lines: &mut [String], max_width: f64) 
     }
 }
 
-/// Size of `text` laid out within `max_width`.
+/// Size of `text` laid out within `max_width`, rounded up to whole points.
 pub fn measure(face: Face, size: f64, text: &str, max_width: f64, max_lines: usize) -> Size {
+    let s = measure_exact(face, size, text, max_width, max_lines);
+    Size {
+        width: s.width.ceil(),
+        height: s.height.ceil(),
+    }
+}
+
+/// Size of `text` laid out within `max_width`, unrounded.
+pub fn measure_exact(face: Face, size: f64, text: &str, max_width: f64, max_lines: usize) -> Size {
     let lines = if max_lines == 1 {
         vec![shape_line(face, size, text)]
     } else {
@@ -423,8 +432,8 @@ pub fn measure(face: Face, size: f64, text: &str, max_width: f64, max_lines: usi
     };
     let metrics = line_metrics(face, size);
     Size {
-        width: lines.iter().map(|l| l.width).fold(0.0, f64::max).ceil(),
-        height: (metrics.line_height * lines.len() as f64).ceil(),
+        width: lines.iter().map(|l| l.width).fold(0.0, f64::max),
+        height: metrics.line_height * lines.len() as f64,
     }
 }
 

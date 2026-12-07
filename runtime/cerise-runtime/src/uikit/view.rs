@@ -920,7 +920,8 @@ fn view_size_that_fits(m: &mut dyn Machine) -> Result<()> {
 
 /// A label's natural size: its text on as many lines as it allows,
 /// wrapped at `preferredMaxLayoutWidth` or, for a multi-line label without
-/// one, at its current width, rounded up to whole points as UIKit does.
+/// one, at its current width, rounded up to the screen's pixels as UIKit
+/// does (a 17pt line is 20.33pt tall at 3x).
 fn label_intrinsic_size(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     let lines = label_style(obj).lines;
@@ -933,13 +934,7 @@ fn label_intrinsic_size(m: &mut dyn Machine) -> Result<()> {
         0.0
     };
     let s = label_size(obj, Size { width, height: 0.0 });
-    ret_size(
-        m,
-        Size {
-            width: s.width.ceil(),
-            height: s.height.ceil(),
-        },
-    )
+    ret_size(m, s)
 }
 
 fn view_size_to_fit(m: &mut dyn Machine) -> Result<()> {
@@ -1257,11 +1252,7 @@ pub(crate) fn wrapping_label_size(obj: Id, width: f64) -> Option<Size> {
     {
         return None;
     }
-    let s = label_size(obj, Size { width, height: 0.0 });
-    Some(Size {
-        width: s.width.ceil(),
-        height: s.height.ceil(),
-    })
+    Some(label_size(obj, Size { width, height: 0.0 }))
 }
 
 fn label_size(obj: Id, limit: Size) -> Size {
@@ -1278,13 +1269,21 @@ fn style_size(s: &LabelStyle, limit: Size) -> Size {
     } else {
         f64::INFINITY
     };
-    let mut size = text::measure(s.face, s.size, &s.text, max_width, s.lines);
+    let mut size = text::measure_exact(s.face, s.size, &s.text, max_width, s.lines);
     if s.line_spacing > 0.0 {
         let line_height = text::line_metrics(s.face, s.size).line_height;
         let lines = (size.height / line_height).round().max(1.0);
-        size.height = (line_height * lines + s.line_spacing * (lines - 1.0)).ceil();
+        size.height = line_height * lines + s.line_spacing * (lines - 1.0);
     }
-    size
+    // A label's size is rounded up to the screen's pixels, not to whole
+    // points: two lines of 13pt text are 31.33pt tall at 3x in the iOS 27.2
+    // Simulator (Firefox's private tab tray), where whole points made 32.
+    let scale = crate::env::scale();
+    let up = |v: f64| ((v * scale) - 1e-6).ceil() / scale;
+    Size {
+        width: up(size.width),
+        height: up(size.height),
+    }
 }
 
 /// Shortens a single line with a trailing ellipsis until it fits.
