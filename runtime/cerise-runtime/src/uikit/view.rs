@@ -1725,6 +1725,16 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if let Some(matrix) = transform {
         ops.push(DrawOp::PushTransform { matrix });
     }
+    // Its layer's mask (a shape, or a gradient of opacity such as the
+    // edge fade of Firefox's tab tray selector) masks all it draws.
+    let mask = if layer == 0 {
+        None
+    } else {
+        crate::quartzcore::layer::mask_clip(layer, rect)
+    };
+    if let Some(op) = &mask {
+        ops.push(op.clone());
+    }
     // A glass or material view draws its dark fill under the dark
     // appearance.
     let dark_fill = if layer == 0 {
@@ -1885,6 +1895,9 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
         }
     }
     if round.is_some() {
+        ops.push(DrawOp::PopClip);
+    }
+    if mask.is_some() {
         ops.push(DrawOp::PopClip);
     }
     if transform.is_some() {
