@@ -1482,50 +1482,28 @@ fn glass_rim(
         );
         rounded_rect(r, radii.map(|x| (x - d).max(0.0)))
     };
-    // Under the dark appearance the rim is a soft sheen a point wide with
-    // no dark outline, and its round ends a dark edge: Firefox's private
-    // tab tray selector bar in the iOS 27.2 Simulator.
-    let (sheen, sheen_width, sheen_inset, outline, ends) = if dark {
-        (0.22, 1.0, 0.5, 0.0, 0.8)
-    } else {
-        (0.8, 0.5, 0.75, 0.08, 0.25)
-    };
-    if outline > 0.0 {
-        ops.push(DrawOp::Path {
-            path: inset(0.25),
-            color: Color::rgba(0.0, 0.0, 0.0, outline * alpha),
-            stroke: Some(Stroke::solid(0.5)),
-            clip,
-        });
+    if dark {
+        dark_glass_rim(rect, radii, alpha, clip, ops, &inset);
+        return;
     }
-    let end = radii[0].min(rect.width / 2.0) * 0.6;
-    // The dark sheen runs along the top and bottom only.
-    let sheen_clip = if dark && end > 0.0 {
-        let middle = Rect::new(
-            rect.x + end,
-            rect.y,
-            (rect.width - 2.0 * end).max(0.0),
-            rect.height,
-        );
-        match clip {
-            Some(c) => c.intersection(&middle),
-            None => Some(middle),
-        }
-    } else {
-        clip
-    };
+    let (sheen, outline, ends) = (0.8, 0.08, 0.25);
     ops.push(DrawOp::Path {
-        path: inset(sheen_inset),
-        color: Color::rgba(1.0, 1.0, 1.0, sheen * alpha),
-        stroke: Some(Stroke::solid(sheen_width)),
-        clip: sheen_clip,
+        path: inset(0.25),
+        color: Color::rgba(0.0, 0.0, 0.0, outline * alpha),
+        stroke: Some(Stroke::solid(0.5)),
+        clip,
     });
+    ops.push(DrawOp::Path {
+        path: inset(0.75),
+        color: Color::rgba(1.0, 1.0, 1.0, sheen * alpha),
+        stroke: Some(Stroke::solid(0.5)),
+        clip,
+    });
+    let end = radii[0].min(rect.width / 2.0) * 0.6;
     if end <= 0.0 {
         return;
     }
-    // The round ends' dark edge: just inside the shape in the light
-    // appearance, just outside it in the dark.
-    let (edge_at, edge_width) = if dark { (-0.4, 0.8) } else { (0.25, 0.5) };
+    let (edge_at, edge_width) = (0.25, 0.5);
     // Each band reaches a point past the shape, for the dark edge.
     for x in [rect.x - 1.0, rect.x + rect.width - end] {
         let band = Rect::new(x, rect.y - 1.0, end + 1.0, rect.height + 2.0);
@@ -1541,5 +1519,115 @@ fn glass_rim(
                 clip: Some(band),
             });
         }
+    }
+}
+
+/// The glass rim under the dark appearance, as Firefox's private tab tray
+/// selector bar shows it in the iOS 27.2 Simulator: a soft sheen a point
+/// wide that runs all the way round, fainter around the round ends, and
+/// a dark edge just outside the ends that fades in towards their tips.
+/// Both change gradually, a half-point slice at a time, so the ends have
+/// no visible seam.
+fn dark_glass_rim(
+    rect: Rect,
+    radii: [f64; 4],
+    alpha: f64,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+    inset: &dyn Fn(f64) -> Vec<crate::graphics::PathEl>,
+) {
+    const SHEEN: f64 = 0.22;
+    const EDGE: f64 = 0.8;
+    const STEP: f64 = 0.5;
+    let reach = radii[0].min(rect.width / 2.0);
+    let within = |band: Rect| match clip {
+        Some(c) => c.intersection(&band),
+        None => Some(band),
+    };
+    let tall = |x: f64, w: f64| Rect::new(x, rect.y - 1.0, w, rect.height + 2.0);
+    let mut slices: Vec<(Rect, f64)> = Vec::new();
+    if reach > 0.0 {
+        // From one point outside each end to the end of its curve; t runs
+        // from 0 at the tip to 1 where the straight edge begins.
+        let mut d = -1.0;
+        while d < reach {
+            let t = (d.max(0.0) + STEP / 2.0).min(reach) / reach;
+            slices.push((tall(rect.x + d, STEP), t));
+            slices.push((tall(rect.x + rect.width - d - STEP, STEP), t));
+            d += STEP;
+        }
+    }
+    let middle = (rect.width - 2.0 * reach).max(0.0);
+    slices.push((tall(rect.x + reach, middle), 1.0));
+    for (band, t) in slices {
+        let Some(band) = within(band) else { continue };
+        if band.width <= 0.0 {
+            continue;
+        }
+        ops.push(DrawOp::Path {
+            path: inset(0.5),
+            color: Color::rgba(1.0, 1.0, 1.0, SHEEN * (0.35 + 0.65 * t) * alpha),
+            stroke: Some(Stroke::solid(1.0)),
+            clip: Some(band),
+        });
+        let edge = EDGE * (1.0 - t).powi(2);
+        if edge > 0.01 {
+            ops.push(DrawOp::Path {
+                path: inset(-0.4),
+                color: Color::rgba(0.0, 0.0, 0.0, edge * alpha),
+                stroke: Some(Stroke::solid(0.8)),
+                clip: Some(band),
+            });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The dark rim's sheen and end edge change a little at a time round
+    /// a capsule's ends, with no seam where the curve meets the straight
+    /// edge: the selector bar of Firefox's private tab tray.
+    #[test]
+    fn dark_rim_fades_round_the_ends() {
+        let rect = Rect::new(16.0, 727.0, 370.0, 45.0);
+        let r = rect.height / 2.0;
+        let mut ops = Vec::new();
+        glass_rim(rect, [r; 4], 1.0, true, None, &mut ops);
+        // Left end first: each slice's sheen, by its left edge.
+        let mut sheen: Vec<(f64, f64)> = ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Path {
+                    color,
+                    clip: Some(c),
+                    ..
+                } if color.r == 1.0 && c.x < rect.x + r => Some((c.x, color.a)),
+                _ => None,
+            })
+            .collect();
+        sheen.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert!(sheen.len() > 20, "{sheen:?}");
+        let steps = sheen.windows(2).map(|w| (w[1].1 - w[0].1).abs());
+        assert!(steps.fold(0.0, f64::max) < 0.02, "{sheen:?}");
+        // It brightens towards the straight edge, where the middle's full
+        // sheen continues it.
+        assert!(sheen[0].1 < sheen.last().unwrap().1);
+        let edges: Vec<f64> = ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Path {
+                    color,
+                    clip: Some(c),
+                    ..
+                } if color.r == 0.0 && c.x < rect.x + r => Some(color.a),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            edges.windows(2).all(|w| (w[1] - w[0]).abs() < 0.1),
+            "{edges:?}"
+        );
     }
 }
