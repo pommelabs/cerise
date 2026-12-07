@@ -982,11 +982,22 @@ fn scroll_view(m: &mut dyn Machine) -> Result<()> {
 
 fn evaluate(m: &mut dyn Machine) -> Result<()> {
     let (obj, script, handler) = (m.x(0), m.x(2), m.x(3));
-    open(m, obj, 0)?;
     let script = string_value(script).unwrap_or_default();
+    run_script(m, obj, handler, |page| page.evaluate_script(&script, None))
+}
+
+/// Starts a script on the page of web view `obj` with `start`, which
+/// returns the script's id, and answers completion `handler` with its result.
+fn run_script(
+    m: &mut dyn Machine,
+    obj: Id,
+    handler: Id,
+    start: impl FnOnce(&dyn WebPage) -> u64,
+) -> Result<()> {
+    open(m, obj, 0)?;
     let started = web_view(obj).and_then(|w| {
         let mut w = w.lock().unwrap();
-        let id = w.page.as_ref()?.evaluate_script(&script, None);
+        let id = start(w.page.as_deref()?);
         w.scripts.insert(id, 0);
         Some(id)
     });
@@ -2198,13 +2209,13 @@ fn setup_content_worlds(nsobject: Class) {
             },
         );
         // The body runs as an async function whose parameters are the
-        // arguments' keys, as WebKit runs it. The engine reports what the
-        // call returns; a promise it returns is not awaited.
+        // arguments' keys, as WebKit runs it, and the handler gets the
+        // value its promise settles with.
         im(
             view,
             "callAsyncJavaScript:arguments:inFrame:inContentWorld:completionHandler:",
             |m| {
-                let (body, arguments, handler) = (m.x(2), m.x(3), m.x(6));
+                let (obj, body, arguments, handler) = (m.x(0), m.x(2), m.x(3), m.x(6));
                 let body = string_value(body).unwrap_or_default();
                 let mut names = Vec::new();
                 let mut values = Vec::new();
@@ -2225,14 +2236,12 @@ fn setup_content_worlds(nsobject: Class) {
                         values.push(json);
                     }
                 }
-                let script = format!(
-                    "(async function({}) {{\n{body}\n}})({})",
+                let body = format!(
+                    "return await (async function({}) {{\n{body}\n}})({});",
                     names.join(", "),
                     values.join(", ")
                 );
-                m.set_x(2, string(&script));
-                m.set_x(3, handler);
-                evaluate(m)
+                run_script(m, obj, handler, |page| page.call_async_script(&body, None))
             },
         );
     }
