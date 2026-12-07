@@ -150,6 +150,8 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     preferred_content_size(m)?;
     popover(m)?;
     leading_stack_fitting(m)?;
+    remove_target_takes_actions(m)?;
+    child_disappears(m)?;
     image_from_cgimage(m)?;
     regular_expressions(m)?;
     segmented_control(m)?;
@@ -795,6 +797,87 @@ fn leading_stack_fitting(m: &mut dyn Machine) -> Result<()> {
     assert_eq!(m.d(0), 350.0);
     assert!(m.d(1) > 21.0);
     for o in [label, stack, outer] {
+        objc::release(m, o)?;
+    }
+    Ok(())
+}
+
+/// `removeTarget(nil, action: nil, for:)` takes a control's `UIAction`s
+/// for those events away too, as UIKit keeps them as targets; Firefox's
+/// toolbar buttons swap their action this way on every update.
+fn remove_target_takes_actions(m: &mut dyn Machine) -> Result<()> {
+    let button = objc::send(m, objc::class_named("UIButton").unwrap(), "new", &[])?;
+    let action_cls = objc::class_named("UIAction").unwrap();
+    let action = objc::send(m, action_cls, "actionWithHandler:", &[0])?;
+    objc::retain(action);
+    let before = objc::retain_count(action);
+    // .touchUpInside.
+    objc::send(m, button, "addAction:forControlEvents:", &[action, 1 << 6])?;
+    assert_eq!(objc::retain_count(action), before + 1);
+    // Another event keeps it.
+    objc::send(
+        m,
+        button,
+        "removeTarget:action:forControlEvents:",
+        &[0, 0, 1 << 0],
+    )?;
+    assert_eq!(objc::retain_count(action), before + 1);
+    objc::send(
+        m,
+        button,
+        "removeTarget:action:forControlEvents:",
+        &[0, 0, 1 << 6],
+    )?;
+    assert_eq!(objc::retain_count(action), before);
+    objc::release(m, action)?;
+    objc::release(m, button)
+}
+
+/// A child controller that has appeared gets `viewWillDisappear:` and
+/// `viewDidDisappear:` when it leaves its parent; one that never appeared
+/// gets neither.
+fn child_disappears(m: &mut dyn Machine) -> Result<()> {
+    use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+    static WILL: AtomicUsize = AtomicUsize::new(0);
+    static DID: AtomicUsize = AtomicUsize::new(0);
+    let vc_cls = objc::class_named("UIViewController").unwrap();
+    let cls = objc::define_class("DisappearingChild", Some(vc_cls), false);
+    objc::add_method(cls, "viewWillDisappear:", |_| {
+        WILL.fetch_add(1, SeqCst);
+        Ok(())
+    });
+    objc::add_method(cls, "viewDidDisappear:", |_| {
+        DID.fetch_add(1, SeqCst);
+        Ok(())
+    });
+    let window = objc::send(m, objc::class_named("UIWindow").unwrap(), "alloc", &[])?;
+    let window = objc::send_f(m, window, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 874.0])?;
+    let root = objc::send(m, vc_cls, "new", &[])?;
+    let root_view = objc::send(m, root, "view", &[])?;
+    objc::send(m, window, "addSubview:", &[root_view])?;
+    let parent = objc::send(m, vc_cls, "new", &[])?;
+    let child = objc::send(m, cls, "new", &[])?;
+    objc::send(m, parent, "addChildViewController:", &[child])?;
+    // Never on screen: nothing to tell it.
+    objc::send(m, child, "removeFromParentViewController", &[])?;
+    assert_eq!((WILL.load(SeqCst), DID.load(SeqCst)), (0, 0));
+    objc::send(m, parent, "addChildViewController:", &[child])?;
+    objc::send(
+        m,
+        root,
+        "presentViewController:animated:completion:",
+        &[parent, 0, 0],
+    )?;
+    objc::send(m, child, "removeFromParentViewController", &[])?;
+    assert_eq!((WILL.load(SeqCst), DID.load(SeqCst)), (1, 1));
+    objc::send(
+        m,
+        root,
+        "dismissViewControllerAnimated:completion:",
+        &[0, 0],
+    )?;
+    objc::send(m, root_view, "removeFromSuperview", &[])?;
+    for o in [child, parent, root, window] {
         objc::release(m, o)?;
     }
     Ok(())
