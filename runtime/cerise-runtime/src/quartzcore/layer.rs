@@ -491,6 +491,26 @@ fn tile_pattern(
 /// tile upside down: Core Animation draws a pattern `CGColor` in Core
 /// Graphics' space, whose y axis points up, so a layer's border or stroke
 /// in one shows its image mirrored, with `origin` at the layer's bottom.
+/// An op of a tile drawn upside down: `Placement` already puts it in its
+/// flipped place, standardised, so only an image's pixels are left to
+/// flip.
+fn upright(op: DrawOp) -> DrawOp {
+    match op {
+        DrawOp::Image {
+            rect,
+            bitmap,
+            alpha,
+            clip,
+        } => DrawOp::Image {
+            rect,
+            bitmap: uikit::image::flipped(&bitmap),
+            alpha,
+            clip,
+        },
+        op => op,
+    }
+}
+
 fn tile_pattern_from(
     img: Id,
     origin: Point,
@@ -517,7 +537,6 @@ fn tile_pattern_from(
         return false;
     }
     let clip = Some(clip.map_or(area, |c| c.intersection(&area).unwrap_or_default()));
-    let p = crate::graphics::Placement::translate(0.0, 0.0);
     for row in 0..rows as usize {
         for col in 0..cols as usize {
             let tile = Rect::new(
@@ -526,19 +545,30 @@ fn tile_pattern_from(
                 s.width,
                 s.height,
             );
-            if flipped {
-                ops.push(DrawOp::PushTransform {
-                    matrix: [1.0, 0.0, 0.0, -1.0, 0.0, 2.0 * tile.y + tile.height],
-                });
-            }
-            ops.extend(
-                uikit::image::image_ops(img, tile)
-                    .iter()
-                    .map(|op| op.placed(&p, alpha, clip)),
-            );
-            if flipped {
-                ops.push(DrawOp::PopTransform);
-            }
+            // A tile Core Animation draws upside down is placed flipped,
+            // rather than drawn through a flipping transform: a transform
+            // draws the tile at its unflipped place first, which loses it
+            // where that falls outside the screen. Firefox's selected tab
+            // lost the top of its gradient border that way, which the
+            // tile above the cell draws.
+            let p = if flipped {
+                crate::graphics::Placement {
+                    sx: 1.0,
+                    sy: -1.0,
+                    dx: 0.0,
+                    dy: 2.0 * tile.y + tile.height,
+                }
+            } else {
+                crate::graphics::Placement::translate(0.0, 0.0)
+            };
+            ops.extend(uikit::image::image_ops(img, tile).iter().map(|op| {
+                let op = op.placed(&p, alpha, clip);
+                if flipped {
+                    upright(op)
+                } else {
+                    op
+                }
+            }));
         }
     }
     true
