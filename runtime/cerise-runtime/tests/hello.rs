@@ -120,6 +120,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     navigation_bar_content(m)?;
     cell_labels_return(m)?;
     pattern_color(m)?;
+    sublayer_order(m)?;
     scroll_inset_offset(m)?;
     objc::send(m, view, "bounds", &[])?;
     let bounds = [m.d(0), m.d(1), m.d(2), m.d(3)];
@@ -1321,6 +1322,45 @@ fn pattern_color(m: &mut dyn Machine) -> Result<()> {
     objc::release(m, shape)?;
     objc::release(m, view)?;
     objc::release(m, img)
+}
+
+/// A layer added to a view's layer draws in the order it was added among
+/// the view's subviews, as on iOS where both share one `sublayers` list:
+/// Firefox adds its selected tab's border after the tab's subviews, and it
+/// shows over their edge.
+fn sublayer_order(m: &mut dyn Machine) -> Result<()> {
+    use cerise_runtime::quartzcore::layer::{layered, Layered};
+    let cls = objc::class_named("UIView").unwrap();
+    let view = objc::send(m, cls, "new", &[])?;
+    let first = objc::send(m, cls, "new", &[])?;
+    let second = objc::send(m, cls, "new", &[])?;
+    let layer = objc::send(m, view, "layer", &[])?;
+    let new_layer =
+        |m: &mut dyn Machine| objc::send(m, objc::class_named("CALayer").unwrap(), "new", &[]);
+    let (top, bottom, between, under) =
+        (new_layer(m)?, new_layer(m)?, new_layer(m)?, new_layer(m)?);
+    objc::send(m, view, "addSubview:", &[first])?;
+    objc::send(m, layer, "addSublayer:", &[top])?;
+    objc::send(m, layer, "insertSublayer:atIndex:", &[bottom, 0])?;
+    objc::send(m, view, "addSubview:", &[second])?;
+    let second_layer = objc::send(m, second, "layer", &[])?;
+    objc::send(m, layer, "insertSublayer:below:", &[between, second_layer])?;
+    objc::send(m, layer, "insertSublayer:below:", &[under, top])?;
+    assert_eq!(
+        layered(layer),
+        vec![
+            Layered::Layer(bottom),
+            Layered::View(first),
+            Layered::Layer(under),
+            Layered::Layer(top),
+            Layered::Layer(between),
+            Layered::View(second),
+        ]
+    );
+    for o in [top, bottom, between, under, first, second, view] {
+        objc::release(m, o)?;
+    }
+    Ok(())
 }
 
 /// A scroll view resting at the top moves with its adjusted inset when

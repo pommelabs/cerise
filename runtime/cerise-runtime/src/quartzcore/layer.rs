@@ -173,22 +173,96 @@ fn remove_from_superlayer(m: &mut dyn Machine, layer: Id) -> Result<()> {
     objc::release(m, layer)
 }
 
-fn insert_sublayer(
-    m: &mut dyn Machine,
-    layer: Id,
-    sub: Id,
-    at: impl FnOnce(&[Id]) -> usize,
-) -> Result<()> {
+/// Where a sublayer goes among its superlayer's sublayers.
+#[derive(Clone, Copy)]
+enum At {
+    End,
+    Index(usize),
+    Above(Id),
+    Below(Id),
+}
+
+/// One of the layers a layer draws above its own content, in order: a
+/// sublayer added to it, or the layer of one of its view's subviews. On iOS
+/// both are in one `sublayers` list; here a view's subviews are kept by the
+/// view, and each sublayer added to a view's layer remembers, as
+/// `_afterView`, the subview it was added directly above (0: below all).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Layered {
+    Layer(Id),
+    View(Id),
+}
+
+/// `layer`'s sublayers and its view's subviews, back to front.
+pub fn layered(layer: Id) -> Vec<Layered> {
+    let own = sublayers(layer);
+    let host = view_of(layer);
+    if host == 0 {
+        return own.into_iter().map(Layered::Layer).collect();
+    }
+    let subviews = view::view(host, |v| v.subviews.clone());
+    let after = |s: Id| {
+        let a = props::get(s, "_afterView");
+        if subviews.contains(&a) {
+            a
+        } else {
+            0
+        }
+    };
+    let mut out: Vec<Layered> = own
+        .iter()
+        .filter(|&&s| after(s) == 0)
+        .map(|&s| Layered::Layer(s))
+        .collect();
+    for &v in &subviews {
+        out.push(Layered::View(v));
+        out.extend(
+            own.iter()
+                .filter(|&&s| after(s) == v)
+                .map(|&s| Layered::Layer(s)),
+        );
+    }
+    out
+}
+
+fn insert_sublayer(m: &mut dyn Machine, layer: Id, sub: Id, at: At) -> Result<()> {
     if sub == 0 || sub == layer {
         return Ok(());
     }
     objc::retain(sub);
     remove_from_superlayer(m, sub)?;
+    let all = layered(layer);
+    let find = |other: Id| {
+        all.iter().position(|e| match *e {
+            Layered::Layer(s) => s == other,
+            Layered::View(v) => props::get(v, "_layer") == other,
+        })
+    };
+    let i = match at {
+        At::End => all.len(),
+        At::Index(i) => i,
+        At::Above(other) => find(other).map_or(all.len(), |p| p + 1),
+        At::Below(other) => find(other).unwrap_or(0),
+    }
+    .min(all.len());
+    let after = all[..i]
+        .iter()
+        .rev()
+        .find_map(|e| match *e {
+            Layered::View(v) => Some(v),
+            Layered::Layer(_) => None,
+        })
+        .unwrap_or(0);
     let mut list = sublayers(layer);
-    let i = at(&list).min(list.len());
-    list.insert(i, sub);
+    let k = all[..i]
+        .iter()
+        .filter(|e| matches!(e, Layered::Layer(_)))
+        .count()
+        .min(list.len());
+    list.insert(k, sub);
     store_sublayers(m, layer, &list)?;
     props::set_raw(sub, "superlayer", layer);
+    props::set_raw(sub, "_afterView", after);
     objc::release(m, sub)
 }
 
@@ -574,21 +648,16 @@ fn tile_pattern_from(
     true
 }
 
-/// Draws the sublayers added to a view's layer, in the view's bounds
+/// Draws a sublayer added to a view's layer, in the view's bounds
 /// coordinates whose origin is at `inner` on the screen.
-pub(crate) fn draw_view_sublayers(
-    view: Id,
+pub(crate) fn draw_view_sublayer(
+    sub: Id,
     inner: Point,
     alpha: f64,
     clip: Option<Rect>,
     ops: &mut Vec<DrawOp>,
 ) {
-    let layer = props::get(view, "_layer");
-    if layer != 0 {
-        for sub in sublayers(layer) {
-            draw_layer(sub, inner, alpha, clip, ops);
-        }
-    }
+    draw_layer(sub, inner, alpha, clip, ops);
 }
 
 fn draw_layer(layer: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
@@ -1233,31 +1302,23 @@ pub(crate) fn setup(nsobject: Class) {
         ("setAffineTransform:", |_| Ok(())),
         ("addSublayer:", |m| {
             let (obj, sub) = (m.x(0), m.x(2));
-            insert_sublayer(m, obj, sub, |l| l.len())
+            insert_sublayer(m, obj, sub, At::End)
         }),
         ("insertSublayer:atIndex:", |m| {
             let (obj, sub, i) = (m.x(0), m.x(2), m.x(3) as u32 as usize);
-            insert_sublayer(m, obj, sub, |_| i)
+            insert_sublayer(m, obj, sub, At::Index(i))
         }),
         ("insertSublayer:above:", |m| {
             let (obj, sub, other) = (m.x(0), m.x(2), m.x(3));
-            insert_sublayer(m, obj, sub, |l| {
-                l.iter()
-                    .position(|&s| s == other)
-                    .map_or(l.len(), |p| p + 1)
-            })
+            insert_sublayer(m, obj, sub, At::Above(other))
         }),
         ("insertSublayer:below:", |m| {
             let (obj, sub, other) = (m.x(0), m.x(2), m.x(3));
-            insert_sublayer(m, obj, sub, |l| {
-                l.iter().position(|&s| s == other).unwrap_or(0)
-            })
+            insert_sublayer(m, obj, sub, At::Below(other))
         }),
         ("replaceSublayer:with:", |m| {
             let (obj, old, new) = (m.x(0), m.x(2), m.x(3));
-            insert_sublayer(m, obj, new, |l| {
-                l.iter().position(|&s| s == old).unwrap_or(l.len())
-            })?;
+            insert_sublayer(m, obj, new, At::Below(old))?;
             remove_from_superlayer(m, old)
         }),
         ("removeFromSuperlayer", |m| {
@@ -1275,7 +1336,7 @@ pub(crate) fn setup(nsobject: Class) {
                 foundation::collections::items(list)
             };
             for sub in new {
-                insert_sublayer(m, obj, sub, |l| l.len())?;
+                insert_sublayer(m, obj, sub, At::End)?;
             }
             Ok(())
         }),
