@@ -374,11 +374,53 @@ extension View {
 
 // MARK: - UIKit
 
+/// A tip's title or message as plain text. `Text` keeps its characters in
+/// `_storage`: a verbatim string, or a box holding an attributed string's
+/// characters as `string`.
+@available(iOS 17.0, *)
+func tipPlainText(_ text: Text?) -> String {
+  guard let text else { return "" }
+  for child in Mirror(reflecting: text).children where child.label == "_storage" {
+    for case let (_, value) in Mirror(reflecting: child.value).children {
+      if let s = value as? String { return s }
+      for inner in Mirror(reflecting: value).children where inner.label == "string" {
+        if let s = inner.value as? String { return s }
+      }
+    }
+  }
+  return ""
+}
+
+/// Keeps a tip's popover a popover on iPhone, where popovers otherwise
+/// adapt to sheets (as tips do in the iOS 27.2 Simulator), and tells the
+/// app's delegate when the person dismisses it.
+@available(iOS 17.0, *)
+@MainActor
+final class TipPopoverAdapter: NSObject, UIPopoverPresentationControllerDelegate {
+  weak var controller: TipUIPopoverViewController?
+
+  func adaptivePresentationStyle(for controller: UIPresentationController) -> UIModalPresentationStyle {
+    .none
+  }
+
+  func adaptivePresentationStyle(
+    for controller: UIPresentationController, traitCollection: UITraitCollection
+  ) -> UIModalPresentationStyle {
+    .none
+  }
+
+  func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+    controller?.presentationDelegate?.presentationControllerDidDismiss?(presentationController)
+  }
+}
+
 /// A view controller that shows a tip in a popover.
 @available(iOS 17.0, *)
 @MainActor
 open class TipUIPopoverViewController: UIViewController {
   private let tipView: TipUIView
+  // The popover controller holds its delegate weakly.
+  private let adapter = TipPopoverAdapter()
   public var imageSize: CGSize {
     get { tipView.imageSize }
     set { tipView.imageSize = newValue }
@@ -389,7 +431,9 @@ open class TipUIPopoverViewController: UIViewController {
     tipView = TipUIView(tip, actionHandler: actionHandler)
     super.init(nibName: nil, bundle: nil)
     modalPresentationStyle = .popover
+    adapter.controller = self
     popoverPresentationController?.sourceItem = sourceItem
+    popoverPresentationController?.delegate = adapter
     TipStore.shared.recordDisplay(tip.id)
   }
 
@@ -401,39 +445,134 @@ open class TipUIPopoverViewController: UIViewController {
   open override func loadView() {
     view = tipView
   }
+
+  open override func viewDidLoad() {
+    super.viewDidLoad()
+    // As wide as the screen allows inside the popover's 10pt margins, as
+    // tall as the tip's text at that width.
+    let width = UIScreen.main.bounds.width - 20
+    let fitted = tipView.systemLayoutSizeFitting(
+      CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+      withHorizontalFittingPriority: .required,
+      verticalFittingPriority: .fittingSizeLevel
+    )
+    preferredContentSize = CGSize(width: width, height: fitted.height)
+  }
 }
 
-/// A view that shows a tip.
+/// A tip's close button: a grey circle with an ×.
+@available(iOS 17.0, *)
+@MainActor
+final class TipCloseButton: UIControl {
+  static let size: CGFloat = 26
+  private let cross = CAShapeLayer()
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    backgroundColor = UIColor { traits in
+      traits.userInterfaceStyle == .dark
+        ? UIColor(white: 1, alpha: 0.14)
+        : UIColor(red: 120 / 255, green: 120 / 255, blue: 128 / 255, alpha: 0.2)
+    }
+    layer.cornerRadius = Self.size / 2
+    let path = UIBezierPath()
+    let (c, r) = (Self.size / 2, CGFloat(4.5))
+    path.move(to: CGPoint(x: c - r, y: c - r))
+    path.addLine(to: CGPoint(x: c + r, y: c + r))
+    path.move(to: CGPoint(x: c + r, y: c - r))
+    path.addLine(to: CGPoint(x: c - r, y: c + r))
+    cross.path = path.cgPath
+    cross.lineWidth = 2.3
+    cross.lineCap = .round
+    cross.fillColor = nil
+    cross.strokeColor = UIColor.systemGray.cgColor
+    layer.addSublayer(cross)
+    accessibilityLabel = "Close"
+    accessibilityTraits = .button
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override var intrinsicContentSize: CGSize { CGSize(width: Self.size, height: Self.size) }
+}
+
+/// A view that shows a tip: its title and message, with a close button.
 @available(iOS 17.0, *)
 @MainActor
 open class TipUIView: UIView {
   private let titleLabel = UILabel()
   private let messageLabel = UILabel()
+  private let closeButton = TipCloseButton()
   public var imageSize: CGSize = CGSize(width: 32, height: 32)
   public var cornerRadius: CGFloat = 13
   let actionHandler: (Tips.Action) -> Void
+  private let tipID: String
 
   public init(_ tip: some Tip, arrowEdge: Edge? = nil, actionHandler: @escaping (Tips.Action) -> Void = { _ in }) {
     self.actionHandler = actionHandler
+    self.tipID = tip.id
     super.init(frame: .zero)
     titleLabel.font = .preferredFont(forTextStyle: .headline)
+    titleLabel.textColor = .label
+    titleLabel.numberOfLines = 0
+    titleLabel.text = tipPlainText(tip.title)
     messageLabel.font = .preferredFont(forTextStyle: .subheadline)
+    messageLabel.textColor = .secondaryLabel
     messageLabel.numberOfLines = 0
-    let stack = UIStackView(arrangedSubviews: [titleLabel, messageLabel])
-    stack.axis = .vertical
-    stack.spacing = 4
-    stack.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(stack)
-    NSLayoutConstraint.activate([
-      stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-      stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-      stack.topAnchor.constraint(equalTo: topAnchor, constant: 16),
-      stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -16),
-    ])
+    // SwiftUI's line height for the subheadline style: lines 20pt apart.
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.lineSpacing = 2
+    messageLabel.attributedText = NSAttributedString(
+      string: tipPlainText(tip.message),
+      attributes: [
+        .font: UIFont.preferredFont(forTextStyle: .subheadline),
+        .foregroundColor: UIColor.secondaryLabel,
+        .paragraphStyle: paragraph,
+      ]
+    )
+    messageLabel.isHidden = tip.message == nil
+    for v in [titleLabel, messageLabel, closeButton] as [UIView] {
+      v.translatesAutoresizingMaskIntoConstraints = false
+      addSubview(v)
+    }
+    closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
+    // Measured in the iOS 27.2 Simulator (Firefox's Google Lens tip): the
+    // text 22pt in from the leading edge, the title 17.33pt from the top
+    // and beside the close button, the message 5pt below it, running to
+    // 22pt from the trailing edge and the bottom; the close button 14pt
+    // from the top and trailing edges.
+    let message = tip.message == nil ? titleLabel : messageLabel
+    var constraints = [
+      titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 22),
+      titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: closeButton.leadingAnchor, constant: -8),
+      titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 17.33),
+      message.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -22.67),
+      closeButton.topAnchor.constraint(equalTo: topAnchor, constant: 14),
+      closeButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+      closeButton.widthAnchor.constraint(equalToConstant: TipCloseButton.size),
+      closeButton.heightAnchor.constraint(equalToConstant: TipCloseButton.size),
+    ]
+    if tip.message != nil {
+      constraints += [
+        messageLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 22),
+        messageLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -22),
+        messageLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 5),
+      ]
+    }
+    NSLayoutConstraint.activate(constraints)
   }
 
   @available(*, unavailable)
   public required init?(coder: NSCoder) {
     fatalError("init(coder:) has not been implemented")
+  }
+
+  /// Closing a tip invalidates it; the app dismisses it when its status
+  /// changes, as TipKit's popovers expect.
+  @objc private func closeTapped() {
+    TipStore.shared.invalidate(tipID, reason: .tipClosed)
   }
 }
