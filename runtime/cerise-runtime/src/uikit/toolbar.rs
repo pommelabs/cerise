@@ -228,22 +228,77 @@ pub(crate) fn layout(m: &mut dyn Machine, bar: Id) -> Result<()> {
         0.0
     };
     let mut x = EDGE_MARGIN;
+    let mut frames: Vec<(usize, Rect)> = Vec::new();
     for (i, slot) in slots.iter().enumerate() {
         match slot {
             Slot::Flexible => x += share,
             Slot::Fixed(fw) => x += fw,
-            Slot::View(v) => {
+            Slot::View(_) => {
                 if i > 0 && matches!(slots[i - 1], Slot::View(_)) {
                     x += ITEM_SPACING;
                 }
                 let s = sizes[i].unwrap_or_default();
-                let frame = Rect::new(x, ((h - s.height) / 2.0).round(), s.width, s.height);
-                view::set_frame(m, *v, frame)?;
+                frames.push((
+                    i,
+                    Rect::new(x, ((h - s.height) / 2.0).round(), s.width, s.height),
+                ));
                 x += s.width;
             }
         }
     }
+    center_middle_group(&slots, &mut frames, w);
+    for (i, frame) in frames {
+        if let Slot::View(v) = slots[i] {
+            view::set_frame(m, v, frame)?;
+        }
+    }
     Ok(())
+}
+
+/// Centres in the bar the one group of items that has flexible space on
+/// both sides, where it fits between its neighbours: Firefox's History
+/// toolbar (delete, flexible space, search, flexible space) shows its
+/// search button in the middle of the bar in the iOS 27.2 Simulator, not
+/// in the middle of the space the delete button leaves.
+fn center_middle_group(slots: &[Slot], frames: &mut [(usize, Rect)], width: f64) {
+    let flexible = |i: Option<usize>| {
+        i.and_then(|i| slots.get(i))
+            .is_some_and(|s| matches!(s, Slot::Flexible))
+    };
+    // Runs of neighbouring views, as ranges into `frames`.
+    let mut groups: Vec<(usize, usize)> = Vec::new();
+    for (k, &(i, _)) in frames.iter().enumerate() {
+        match groups.last_mut() {
+            Some((_, end)) if frames[*end].0 + 1 == i => *end = k,
+            _ => groups.push((k, k)),
+        }
+    }
+    let middle: Vec<(usize, usize)> = groups
+        .iter()
+        .copied()
+        .filter(|&(a, b)| flexible(frames[a].0.checked_sub(1)) && flexible(Some(frames[b].0 + 1)))
+        .collect();
+    let [(a, b)] = middle[..] else { return };
+    let left = frames[a].1.x;
+    let right = frames[b].1.x + frames[b].1.width;
+    let target = (width - (right - left)) / 2.0;
+    let low = if a > 0 {
+        frames[a - 1].1.x + frames[a - 1].1.width + ITEM_SPACING
+    } else {
+        EDGE_MARGIN
+    };
+    let high = if b + 1 < frames.len() {
+        frames[b + 1].1.x - ITEM_SPACING - (right - left)
+    } else {
+        width - EDGE_MARGIN - (right - left)
+    };
+    if low > high {
+        return;
+    }
+    let dx = target.clamp(low, high) - left;
+    for f in &mut frames[a..=b] {
+        f.1.x += dx;
+    }
 }
 
 /// Lets go of a toolbar's item views as it goes away.
@@ -446,5 +501,32 @@ pub(crate) fn setup() {
         }),
     ] {
         im(toolbar, sel, f);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Delete, flexible space, search, flexible space, as Firefox's
+    /// HistoryPanel lays out its toolbar: the search button is centred in
+    /// the bar, and an item that would collide stays clear of its neighbour.
+    #[test]
+    fn middle_group_is_centred() {
+        let slots = [Slot::View(1), Slot::Flexible, Slot::View(1), Slot::Flexible];
+        let mut frames = vec![
+            (0, Rect::new(EDGE_MARGIN, 0.0, 44.0, 44.0)),
+            (2, Rect::new(200.0, 0.0, 44.0, 44.0)),
+        ];
+        center_middle_group(&slots, &mut frames, 402.0);
+        assert_eq!(frames[1].1.x + 22.0, 201.0);
+        assert_eq!(frames[0].1.x, EDGE_MARGIN);
+
+        let mut wide = vec![
+            (0, Rect::new(EDGE_MARGIN, 0.0, 180.0, 44.0)),
+            (2, Rect::new(300.0, 0.0, 44.0, 44.0)),
+        ];
+        center_middle_group(&slots, &mut wide, 402.0);
+        assert_eq!(wide[1].1.x, EDGE_MARGIN + 180.0 + ITEM_SPACING);
     }
 }
