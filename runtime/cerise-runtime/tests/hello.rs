@@ -125,6 +125,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     dark_appearance(m)?;
     appearance_transition(m)?;
     stack_follows_constraints(m)?;
+    cell_configuration(m)?;
     scroll_inset_offset(m)?;
     objc::send(m, view, "bounds", &[])?;
     let bounds = [m.d(0), m.d(1), m.d(2), m.d(3)];
@@ -2156,6 +2157,45 @@ fn stack_follows_constraints(m: &mut dyn Machine) -> Result<()> {
     objc::release(m, container)?;
     objc::release(m, scroll)?;
     objc::release(m, root)
+}
+
+static CONFIG_UPDATES: std::sync::Mutex<Vec<u64>> = std::sync::Mutex::new(Vec::new());
+
+/// A cell updates its configuration with its current state before it
+/// lays out, after it asks to and when it is selected; its default
+/// background is a list cell's, and a background configuration shows as
+/// its background colour. Firefox's History rows set their background
+/// this way.
+fn cell_configuration(m: &mut dyn Machine) -> Result<()> {
+    let cell_cls = objc::class_named("UITableViewCell");
+    let cls = objc::define_class("ConfiguredCell", cell_cls, false);
+    objc::add_method(cls, "updateConfigurationUsingState:", |m| {
+        let state = m.x(2);
+        let selected = objc::send(m, state, "isSelected", &[])? & 0xff;
+        CONFIG_UPDATES.lock().unwrap().push(selected);
+        Ok(())
+    });
+    let cell = objc::send(m, cls, "alloc", &[])?;
+    let cell = objc::send(m, cell, "initWithStyle:reuseIdentifier:", &[0, 0])?;
+    objc::send(m, cell, "setNeedsUpdateConfiguration", &[])?;
+    objc::send(m, cell, "layoutIfNeeded", &[])?;
+    objc::send(m, cell, "layoutIfNeeded", &[])?;
+    objc::send(m, cell, "setSelected:", &[1])?;
+    objc::send(m, cell, "layoutIfNeeded", &[])?;
+    assert_eq!(*CONFIG_UPDATES.lock().unwrap(), [0, 1]);
+    let state = objc::send(m, cell, "configurationState", &[])?;
+    assert!(objc::is_kind_of(state, "UICellConfigurationState"));
+    assert_eq!(objc::send(m, state, "isSelected", &[])? & 0xff, 1);
+
+    let bg = objc::send(m, cell, "defaultBackgroundConfiguration", &[])?;
+    assert!(objc::is_kind_of(bg, "UIBackgroundConfiguration"));
+    let red = objc::send(m, objc::class_named("UIColor").unwrap(), "redColor", &[])?;
+    objc::send(m, bg, "setBackgroundColor:", &[red])?;
+    objc::send(m, cell, "setBackgroundConfiguration:", &[bg])?;
+    let c = objc::send(m, cell, "backgroundColor", &[])?;
+    let v = cerise_runtime::uikit::style::color_value(c).unwrap();
+    assert_eq!((v.r, v.g, v.b), (1.0, 0.0, 0.0));
+    objc::release(m, cell)
 }
 
 static KEYBOARD_NOTES: std::sync::Mutex<Vec<(String, f64)>> = std::sync::Mutex::new(Vec::new());

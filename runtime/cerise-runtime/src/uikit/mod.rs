@@ -14,6 +14,7 @@ pub mod app;
 pub(crate) mod autolayout;
 pub mod bars;
 mod button;
+mod cellconfig;
 pub(crate) mod collection;
 mod collection_compositional;
 pub mod containers;
@@ -139,6 +140,7 @@ pub(crate) fn setup() {
     layout::setup_scroll_guides();
     collection::setup();
     table::setup();
+    cellconfig::setup();
     scroll::setup_edge_effects();
     image::setup();
     drawing::setup();

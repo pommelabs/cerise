@@ -773,6 +773,8 @@ pub(crate) fn layout(m: &mut dyn Machine, obj: Id) -> Result<()> {
 
 /// Lays out `obj` and its subviews, top-down, where needed.
 fn layout_tree(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    // A cell updates its configuration before it lays out.
+    super::cellconfig::update_if_needed(m, obj)?;
     let (needed, controller) = view(obj, |v| {
         (std::mem::take(&mut v.needs_layout), v.view_controller)
     });

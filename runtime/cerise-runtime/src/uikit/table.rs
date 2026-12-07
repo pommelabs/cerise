@@ -1772,6 +1772,7 @@ fn setup_cells() {
         ("setSelected:animated:", |m| {
             let (obj, on) = (m.x(0), bool_arg(m, 2));
             props::set_raw(obj, "isSelected", on as u64);
+            super::cellconfig::mark(obj);
             update_backgrounds(obj);
             Ok(())
         }),
@@ -1782,6 +1783,7 @@ fn setup_cells() {
         ("setHighlighted:animated:", |m| {
             let (obj, on) = (m.x(0), bool_arg(m, 2));
             props::set_raw(obj, "isHighlighted", on as u64);
+            super::cellconfig::mark(obj);
             update_backgrounds(obj);
             Ok(())
         }),
@@ -1797,8 +1799,6 @@ fn setup_cells() {
         }),
         ("prepareForReuse", nothing),
         ("layoutSubviews", cell_layout_subviews),
-        ("setNeedsUpdateConfiguration", nothing),
-        ("updateConfigurationUsingState:", nothing),
         ("sizeThatFits:", |m| {
             let (obj, w) = (m.x(0), m.d(0));
             let style = props::get(obj, "_tableStyle");

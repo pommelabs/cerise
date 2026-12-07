@@ -1138,11 +1138,13 @@ fn setup_cells() {
         ("setSelected:", |m| {
             let (obj, on) = (m.x(0), bool_arg(m, 2));
             props::set_raw(obj, "isSelected", on as u64);
+            super::cellconfig::mark(obj);
             update_backgrounds(m, obj)
         }),
         ("setHighlighted:", |m| {
             let (obj, on) = (m.x(0), bool_arg(m, 2));
             props::set_raw(obj, "isHighlighted", on as u64);
+            super::cellconfig::mark(obj);
             update_backgrounds(m, obj)
         }),
         ("setBackgroundView:", |m| {
