@@ -420,6 +420,8 @@ pub fn encode_jpeg(bitmap: &Bitmap, quality: f64) -> Option<Vec<u8>> {
 pub fn decode_image(bytes: &[u8]) -> Option<Bitmap> {
     if bytes.starts_with(&[0xff, 0xd8]) {
         decode_jpeg(bytes)
+    } else if bytes.starts_with(&[0, 0, 1, 0]) {
+        decode_ico(bytes)
     } else {
         decode_png(bytes)
     }
@@ -467,6 +469,106 @@ pub fn decode_png(bytes: &[u8]) -> Option<Bitmap> {
     Some(Bitmap {
         width: info.width,
         height: info.height,
+        rgba,
+    })
+}
+
+/// The largest image of a Windows icon (`.ico`) file. An entry holds
+/// either a whole PNG file or a BMP's DIB without its file header, whose
+/// height counts the XOR image and the 1-bit AND mask below it.
+pub fn decode_ico(bytes: &[u8]) -> Option<Bitmap> {
+    let u16_at = |o: usize| Some(u16::from_le_bytes(bytes.get(o..o + 2)?.try_into().ok()?));
+    let u32_at = |o: usize| Some(u32::from_le_bytes(bytes.get(o..o + 4)?.try_into().ok()?));
+    let count = usize::from(u16_at(4)?);
+    let mut best: Option<(u32, u16, &[u8])> = None;
+    for i in 0..count {
+        let e = 6 + i * 16;
+        let side = |b: u8| if b == 0 { 256 } else { u32::from(b) };
+        let (w, h) = (side(*bytes.get(e)?), side(*bytes.get(e + 1)?));
+        let bpp = u16_at(e + 6)?;
+        let (len, off) = (u32_at(e + 8)? as usize, u32_at(e + 12)? as usize);
+        let Some(data) = bytes.get(off..off.checked_add(len)?) else {
+            continue;
+        };
+        let key = (w * h, bpp);
+        if best.is_none_or(|(a, b, _)| key > (a, b)) {
+            best = Some((key.0, key.1, data));
+        }
+    }
+    let data = best?.2;
+    if data.starts_with(b"\x89PNG") {
+        decode_png(data)
+    } else {
+        decode_dib(data)
+    }
+}
+
+/// A BITMAPINFOHEADER image as an icon stores it: bottom-up rows of
+/// 1, 4, 8, 24 or 32 bits, then an AND mask that clears transparent pixels.
+fn decode_dib(d: &[u8]) -> Option<Bitmap> {
+    let u16_at = |o: usize| Some(u16::from_le_bytes(d.get(o..o + 2)?.try_into().ok()?));
+    let u32_at = |o: usize| Some(u32::from_le_bytes(d.get(o..o + 4)?.try_into().ok()?));
+    let header = u32_at(0)? as usize;
+    let width = u32_at(4)?;
+    let height = (u32_at(8)? as i32).unsigned_abs() / 2;
+    let bpp = u16_at(14)?;
+    if u32_at(16)? != 0 || width == 0 || height == 0 || width > 1024 || height > 1024 {
+        return None;
+    }
+    let colors = match u32_at(32)? {
+        0 if bpp <= 8 => 1usize << bpp,
+        n => n as usize,
+    };
+    let palette = header;
+    let pixels = palette + if bpp <= 8 { colors * 4 } else { 0 };
+    let (w, h) = (width as usize, height as usize);
+    let stride = (w * usize::from(bpp)).div_ceil(32) * 4;
+    let mask_stride = w.div_ceil(32) * 4;
+    let mask = pixels + stride * h;
+    let mut rgba = vec![0u8; w * h * 4];
+    let mut any_alpha = false;
+    for y in 0..h {
+        let row = pixels + (h - 1 - y) * stride;
+        for x in 0..w {
+            let px = match bpp {
+                32 => {
+                    let p = d.get(row + x * 4..row + x * 4 + 4)?;
+                    any_alpha |= p[3] != 0;
+                    [p[2], p[1], p[0], p[3]]
+                }
+                24 => {
+                    let p = d.get(row + x * 3..row + x * 3 + 3)?;
+                    [p[2], p[1], p[0], 255]
+                }
+                1 | 4 | 8 => {
+                    let bit = x * usize::from(bpp);
+                    let byte = *d.get(row + bit / 8)?;
+                    let shift = 8 - usize::from(bpp) - bit % 8;
+                    let index = usize::from(byte >> shift) & ((1 << bpp) - 1);
+                    let p = d.get(palette + index * 4..palette + index * 4 + 4)?;
+                    [p[2], p[1], p[0], 255]
+                }
+                _ => return None,
+            };
+            rgba[(y * w + x) * 4..][..4].copy_from_slice(&px);
+        }
+    }
+    // A 32-bit image with an alpha channel ignores the mask.
+    if !(bpp == 32 && any_alpha) {
+        for y in 0..h {
+            let row = mask + (h - 1 - y) * mask_stride;
+            for x in 0..w {
+                let clear = d
+                    .get(row + x / 8)
+                    .is_some_and(|b| b >> (7 - x % 8) & 1 == 1);
+                let a = &mut rgba[(y * w + x) * 4 + 3];
+                *a = if clear { 0 } else { 255 };
+            }
+        }
+    }
+    Some(Bitmap {
+        width,
+        height,
         rgba,
     })
 }
@@ -1298,6 +1400,76 @@ mod tests {
         assert_eq!((back.width, back.height), (2, 1));
         let p = &back.rgba;
         assert!(p[0] > 200 && p[6] > 150 && p[3] == 255, "{p:?}");
+    }
+
+    /// An `.ico` file of the given (width, height, bpp, entry bytes).
+    fn ico(entries: &[(u8, u8, u16, Vec<u8>)]) -> Vec<u8> {
+        let mut out = vec![0, 0, 1, 0, entries.len() as u8, 0];
+        let mut off = 6 + 16 * entries.len();
+        for (w, h, bpp, data) in entries {
+            out.extend([*w, *h, 0, 0, 1, 0]);
+            out.extend(bpp.to_le_bytes());
+            out.extend((data.len() as u32).to_le_bytes());
+            out.extend((off as u32).to_le_bytes());
+            off += data.len();
+        }
+        for (.., data) in entries {
+            out.extend(data);
+        }
+        out
+    }
+
+    /// A BITMAPINFOHEADER for a w×h icon image (height doubled for the mask).
+    fn dib_header(w: u32, h: u32, bpp: u16, colors: u32) -> Vec<u8> {
+        let mut d = Vec::new();
+        d.extend(40u32.to_le_bytes());
+        d.extend(w.to_le_bytes());
+        d.extend((h * 2).to_le_bytes());
+        d.extend(1u16.to_le_bytes());
+        d.extend(bpp.to_le_bytes());
+        d.extend([0; 16]); // compression, image size, resolution
+        d.extend(colors.to_le_bytes());
+        d.extend([0; 4]);
+        d
+    }
+
+    #[test]
+    fn ico_bmp_entries_decode_bottom_up_with_mask() {
+        // 2×2, 24-bit: bottom row blue, green; top row red, white.
+        let mut d = dib_header(2, 2, 24, 0);
+        d.extend([255, 0, 0, 0, 255, 0, 0, 0]); // bottom row, padded to 8
+        d.extend([0, 0, 255, 255, 255, 255, 0, 0]); // top row
+        d.extend([0, 0, 0, 0]); // mask bottom row: opaque
+        d.extend([0x40, 0, 0, 0]); // mask top row: second pixel clear
+        let b = super::decode_image(&ico(&[(2, 2, 24, d)])).unwrap();
+        assert_eq!((b.width, b.height), (2, 2));
+        assert_eq!(&b.rgba[..8], &[255, 0, 0, 255, 255, 255, 255, 0]);
+        assert_eq!(&b.rgba[8..], &[0, 0, 255, 255, 0, 255, 0, 255]);
+
+        // 4-bit paletted, 3×1: indexes 1, 0, 1.
+        let mut d = dib_header(3, 1, 4, 2);
+        d.extend([0, 0, 0, 0, 0, 128, 255, 0]); // black, orange
+        d.extend([0x10, 0x10, 0, 0]);
+        d.extend([0, 0, 0, 0]);
+        let b = super::decode_image(&ico(&[(3, 1, 4, d)])).unwrap();
+        assert_eq!(b.rgba, [255, 128, 0, 255, 0, 0, 0, 255, 255, 128, 0, 255]);
+    }
+
+    #[test]
+    fn ico_picks_the_largest_entry_even_as_png() {
+        let big = Bitmap {
+            width: 3,
+            height: 3,
+            rgba: [10, 20, 30, 40].repeat(9),
+        };
+        let png = super::encode_png(&big).unwrap();
+        let mut small = dib_header(1, 1, 32, 0);
+        small.extend([1, 2, 3, 4, 0, 0, 0, 0]);
+        let b = super::decode_image(&ico(&[(1, 1, 32, small.clone()), (3, 3, 32, png)])).unwrap();
+        assert_eq!(b.rgba, big.rgba);
+        // A 32-bit BMP with alpha keeps its own alpha.
+        let b = super::decode_image(&ico(&[(1, 1, 32, small)])).unwrap();
+        assert_eq!(b.rgba, [3, 2, 1, 4]);
     }
 
     const B: Rect = Rect::new(10.0, 20.0, 100.0, 50.0);

@@ -403,12 +403,20 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
             }
         }
     }
+    // Plain glass draws its glyph in the label colour, not the bar's tint:
+    // Firefox tints its navigation bar purple, and the iOS 27.2 Simulator
+    // still draws the back chevron and the Edit button in black. An item's
+    // own tint colour still applies.
+    let own_tint = super::style::color_value(props::get(item, "tintColor"))
+        .filter(|_| props::get(item, "tintColor") != 0);
     let fg = if prominent {
         Color::rgba(1.0, 1.0, 1.0, 1.0)
-    } else if tint.a > 0.0 {
-        tint
+    } else if let Some(t) = own_tint.filter(|t| t.a > 0.0) {
+        t
+    } else if dark {
+        Color::rgba(1.0, 1.0, 1.0, 1.0)
     } else {
-        super::image::view_tint(obj)
+        Color::rgba(0.0, 0.0, 0.0, 1.0)
     };
     let image = props::get(item, "image");
     // A disabled item dims what it tints. An always-original image keeps
@@ -422,24 +430,26 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
         alpha * 0.35
     };
     if props::get(item, "_isBack") != 0 {
-        // A chevron pointing back, like SF Symbols' chevron.backward.
-        let (cx, cy) = (rect.x + rect.width / 2.0 - 1.0, rect.y + rect.height / 2.0);
+        // A chevron pointing back, like SF Symbols' chevron.backward,
+        // placed and weighted as the iOS 27.2 Simulator draws it in a 44pt
+        // circle: ink 11 × 18.67pt, its point 7pt left of the centre.
+        let (cx, cy) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0 + 0.2);
         let path = vec![
             PathEl::MoveTo(Point {
-                x: cx + 4.0,
-                y: cy - 8.5,
+                x: cx + 2.3,
+                y: cy - 7.9,
             }),
-            PathEl::LineTo(Point { x: cx - 4.5, y: cy }),
+            PathEl::LineTo(Point { x: cx - 5.1, y: cy }),
             PathEl::LineTo(Point {
-                x: cx + 4.0,
-                y: cy + 8.5,
+                x: cx + 2.3,
+                y: cy + 7.9,
             }),
         ];
         ops.push(DrawOp::Path {
             path,
             color: fg.with_alpha_scaled(fg_alpha),
             stroke: Some(Stroke {
-                width: 2.5,
+                width: 2.7,
                 dash: None,
                 round_cap: true,
             }),

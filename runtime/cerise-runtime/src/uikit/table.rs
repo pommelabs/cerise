@@ -581,6 +581,20 @@ fn recycle_unused(m: &mut dyn Machine, obj: Id, v: Id) -> Result<()> {
     recycle(m, obj, v)
 }
 
+/// Whether the data source lets a row move: it must implement
+/// `tableView:moveRowAtIndexPath:toIndexPath:`, and
+/// `tableView:canMoveRowAtIndexPath:` defaults to YES.
+fn can_move_row(m: &mut dyn Machine, obj: Id, s: i64, r: i64) -> Result<bool> {
+    let ds = props::get(obj, "dataSource");
+    if ds == 0 || !objc::responds_to(ds, objc::sel("tableView:moveRowAtIndexPath:toIndexPath:")) {
+        return Ok(false);
+    }
+    Ok(
+        objc::send_if_responds(m, ds, "tableView:canMoveRowAtIndexPath:", &[obj, ip(s, r)])?
+            .is_none_or(|v| v & 0xff != 0),
+    )
+}
+
 /// Places a cell, rounds it at the ends of an inset grouped section,
 /// shows its selection and separator, and tells the delegate.
 fn configure_cell(
@@ -624,6 +638,19 @@ fn configure_cell(
         )?;
         // A rounded row clips what it holds to its corners, as a card.
         objc::send(m, layer, "setMasksToBounds:", &[(corners != 0) as u64])?;
+    }
+    // A cell edits with its table, and shows a reorder control when it
+    // asks for one and the data source can move its row.
+    let table_editing = props::get(obj, "isEditing") & 0xff != 0;
+    if table_editing != editing(cell) {
+        objc::send(m, cell, "setEditing:animated:", &[table_editing as u64, 0])?;
+    }
+    let reorders = table_editing
+        && props::get(cell, "showsReorderControl") & 0xff != 0
+        && can_move_row(m, obj, s, r)?;
+    if reorders != (props::get(cell, "_reorders") != 0) {
+        props::set_raw(cell, "_reorders", reorders as u64);
+        objc::send(m, cell, "setNeedsLayout", &[])?;
     }
     let selected = tv(obj, |t| t.selected.contains(&(s, r)));
     if selected != (props::get(cell, "isSelected") & 0xff != 0) {
@@ -1193,14 +1220,17 @@ fn setup_table_view() {
             },
         ),
         ("setEditing:", |m| {
-            let (obj, on) = (m.x(0), bool_arg(m, 2));
-            props::set_raw(obj, "isEditing", on as u64);
-            Ok(())
+            let (obj, on) = (m.x(0), m.x(2) & 0xff);
+            objc::send(m, obj, "setEditing:animated:", &[on, 0]).map(drop)
         }),
         ("setEditing:animated:", |m| {
             let (obj, on) = (m.x(0), bool_arg(m, 2));
+            if (props::get(obj, "isEditing") & 0xff != 0) == on {
+                return Ok(());
+            }
             props::set_raw(obj, "isEditing", on as u64);
-            Ok(())
+            // The rows take their editing accessories and controls.
+            reload(m, obj)
         }),
         ("beginUpdates", nothing),
         ("endUpdates", |m| {
@@ -1313,9 +1343,16 @@ fn content_view(m: &mut dyn Machine, cell: Id) -> Result<Id> {
     let v = objc::send_f(m, v, "initWithFrame:", &[], &[0.0, 0.0, f.width, f.height])?;
     props::set_object(m, cell, "_contentView", v)?;
     objc::release(m, v)?;
+    // A cell's content view has 15pt side margins, as UIKit gives Firefox's
+    // settings rows in the iOS 27.2 Simulator (lldb: the learn-more row's
+    // contentView.layoutMargins.left is 15), and 11pt above and below.
+    objc::send_f(m, v, "setLayoutMargins:", &[], &CONTENT_MARGINS)?;
     view::add_subview(m, cell, v)?;
     Ok(v)
 }
+
+/// A cell content view's layout margins: top, left, bottom, right.
+const CONTENT_MARGINS: [f64; 4] = [11.0, 15.0, 11.0, 15.0];
 
 fn new_label(m: &mut dyn Machine, size: f64, color: &str) -> Result<Id> {
     let label = objc::send(m, objc::class_named("UILabel").unwrap_or(0), "alloc", &[])?;
@@ -1365,17 +1402,68 @@ fn cell_part(m: &mut dyn Machine, cell: Id, key: &str) -> Result<Id> {
     Ok(v)
 }
 
-/// How much of a cell's width its accessory takes from the content view.
+/// The width of the reorder control an editing row shows at its right
+/// end, measured in the iOS 27.2 Simulator (Firefox's Settings > Search):
+/// a 1pt divider 56pt from the row's end, then three bars.
+const REORDER_WIDTH: f64 = 56.0;
+/// The room between an accessory view and the reorder control.
+const REORDER_GAP: f64 = 8.0;
+
+/// Whether a cell shows its editing accessories, as UIKit does while the
+/// cell is editing.
+fn editing(cell: Id) -> bool {
+    props::get(cell, "isEditing") & 0xff != 0
+}
+
+/// The accessory view a cell shows: its `editingAccessoryView` while
+/// editing, else its `accessoryView`.
+fn shown_accessory_view(cell: Id) -> Id {
+    let key = if editing(cell) {
+        "editingAccessoryView"
+    } else {
+        "accessoryView"
+    };
+    props::get(cell, key)
+}
+
+/// The accessory type a cell shows, by the same rule.
+fn shown_accessory_type(cell: Id) -> u64 {
+    let key = if editing(cell) {
+        "editingAccessoryType"
+    } else {
+        "accessoryType"
+    };
+    props::get(cell, key)
+}
+
+/// The width of the reorder control, when the cell shows one.
+fn reorder_width(cell: Id) -> f64 {
+    if editing(cell) && props::get(cell, "_reorders") != 0 {
+        REORDER_WIDTH
+    } else {
+        0.0
+    }
+}
+
+/// How much of a cell's width its accessory and reorder control take from
+/// the content view.
 fn accessory_width(cell: Id) -> f64 {
-    let custom = props::get(cell, "accessoryView");
+    let reorder = reorder_width(cell);
+    let custom = shown_accessory_view(cell);
     if custom != 0 {
-        return view::view(custom, |d| d.frame.width) + 2.0 * CELL_MARGIN;
+        let end = if reorder > 0.0 {
+            REORDER_GAP
+        } else {
+            CELL_MARGIN
+        };
+        return reorder + end + view::view(custom, |d| d.frame.width) + CELL_MARGIN;
     }
-    match props::get(cell, "accessoryType") {
-        0 => 0.0,
-        ACCESSORY_DETAIL | ACCESSORY_DETAIL_DISCLOSURE => 52.0,
-        _ => 36.0,
-    }
+    reorder
+        + match shown_accessory_type(cell) {
+            0 => 0.0,
+            ACCESSORY_DETAIL | ACCESSORY_DETAIL_DISCLOSURE => 52.0,
+            _ => 36.0,
+        }
 }
 
 /// The room a subtitle cell leaves above and below its two labels, and
@@ -1456,14 +1544,30 @@ fn cell_layout_subviews(m: &mut dyn Machine) -> Result<()> {
             view::set_frame(m, bg, Rect::new(0.0, 0.0, f.width, f.height))?;
         }
     }
-    let custom = props::get(cell, "accessoryView");
+    // Only the accessory view for the cell's editing state is shown.
+    let custom = shown_accessory_view(cell);
+    for key in ["accessoryView", "editingAccessoryView"] {
+        let v = props::get(cell, key);
+        if v != 0 && v != custom && view::view(v, |d| d.superview) == cell {
+            view::remove_from_superview(m, v)?;
+        }
+    }
     if custom != 0 {
+        if view::view(custom, |d| d.superview) != cell {
+            view::add_subview(m, cell, custom)?;
+        }
+        let reorder = reorder_width(cell);
+        let end = if reorder > 0.0 {
+            REORDER_GAP
+        } else {
+            CELL_MARGIN
+        };
         let a = view::view(custom, |d| d.frame);
         view::set_frame(
             m,
             custom,
             Rect::new(
-                f.width - CELL_MARGIN - a.width,
+                f.width - reorder - end - a.width,
                 ((f.height - a.height) / 2.0).round(),
                 a.width,
                 a.height,
@@ -1589,6 +1693,30 @@ fn init_cell(m: &mut dyn Machine, obj: Id, style: u64, ident: Id, r: Rect) -> Re
 }
 
 /// Draws a cell's highlight, accessory and separator.
+/// The reorder control: a divider down the row at the control's left edge
+/// and three grey bars, as the iOS 27.2 Simulator draws them.
+fn reorder_ops(rect: Rect, mid: f64, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
+    let left = rect.max_x() - REORDER_WIDTH;
+    let divider = Color::rgba(0.91, 0.91, 0.91, 1.0);
+    ops.push(DrawOp::Path {
+        path: rounded_rect(Rect::new(left, rect.y, 1.0, rect.height), [0.0; 4]),
+        color: divider.with_alpha_scaled(alpha),
+        stroke: None,
+        clip,
+    });
+    let bar = Color::rgba(0.773, 0.773, 0.78, 1.0);
+    let (x0, x1, thick) = (rect.max_x() - 44.0, rect.max_x() - 23.0, 1.4);
+    for i in [-1.0, 0.0, 1.0] {
+        let cy = mid + 0.5 + i * 4.8;
+        ops.push(DrawOp::Path {
+            path: rounded_rect(Rect::new(x0, cy - thick / 2.0, x1 - x0, thick), [0.0; 4]),
+            color: bar.with_alpha_scaled(alpha),
+            stroke: None,
+            clip,
+        });
+    }
+}
+
 pub(crate) fn cell_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
     let on =
         props::get(obj, "isSelected") & 0xff != 0 || props::get(obj, "isHighlighted") & 0xff != 0;
@@ -1606,18 +1734,23 @@ pub(crate) fn cell_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
             clip,
         });
     }
-    let accessory = if props::get(obj, "accessoryView") != 0 {
+    let accessory = if shown_accessory_view(obj) != 0 {
         0
     } else {
-        props::get(obj, "accessoryType")
+        shown_accessory_type(obj)
     };
     let mid = rect.y + rect.height / 2.0;
-    let right = rect.max_x() - 20.0;
+    let reorder = reorder_width(obj);
+    if reorder > 0.0 {
+        reorder_ops(rect, mid, alpha, clip, ops);
+    }
+    let right = rect.max_x() - reorder - 20.0;
     match accessory {
         ACCESSORY_DISCLOSURE | ACCESSORY_DETAIL_DISCLOSURE => {
-            let c = super::style::color_value(props::get(obj, "_tintColor"))
-                .filter(|_| props::get(obj, "_tintColor") != 0)
-                .unwrap_or(Color::rgba(0.235, 0.235, 0.263, 0.6));
+            // UIKit draws the chevron in a fixed grey; the cell's tint
+            // colour doesn't change it (Firefox's purple-tinted settings
+            // rows show grey chevrons in the iOS 27.2 Simulator).
+            let c = Color::rgba(0.235, 0.235, 0.263, 0.3);
             let (w, h) = (7.0, 13.0);
             let x = right - w - 7.0;
             ops.push(DrawOp::Path {
@@ -1809,6 +1942,26 @@ fn setup_cells() {
             }
             objc::send(m, obj, "setNeedsLayout", &[]).map(drop)
         }),
+        ("setEditingAccessoryType:", |m| {
+            let (obj, v) = (m.x(0), m.x(2));
+            props::set_raw(obj, "editingAccessoryType", v);
+            objc::send(m, obj, "setNeedsLayout", &[]).map(drop)
+        }),
+        ("setEditingAccessoryView:", |m| {
+            let (obj, v) = (m.x(0), m.x(2));
+            let old = props::get(obj, "editingAccessoryView");
+            if old != 0 && view::view(old, |d| d.superview) == obj {
+                view::remove_from_superview(m, old)?;
+            }
+            // Laid out, and added, when the cell is editing.
+            props::set_object(m, obj, "editingAccessoryView", v)?;
+            objc::send(m, obj, "setNeedsLayout", &[]).map(drop)
+        }),
+        ("setShowsReorderControl:", |m| {
+            let (obj, on) = (m.x(0), bool_arg(m, 2));
+            props::set_raw(obj, "showsReorderControl", on as u64);
+            objc::send(m, obj, "setNeedsLayout", &[]).map(drop)
+        }),
         ("setBackgroundView:", |m| {
             let (obj, bg) = (m.x(0), m.x(2));
             place_background(m, obj, "backgroundView", bg, 0)
@@ -1840,14 +1993,14 @@ fn setup_cells() {
             Ok(())
         }),
         ("setEditing:", |m| {
-            let (obj, on) = (m.x(0), bool_arg(m, 2));
-            props::set_raw(obj, "isEditing", on as u64);
-            Ok(())
+            let (obj, on) = (m.x(0), m.x(2) & 0xff);
+            objc::send(m, obj, "setEditing:animated:", &[on, 0]).map(drop)
         }),
         ("setEditing:animated:", |m| {
             let (obj, on) = (m.x(0), bool_arg(m, 2));
             props::set_raw(obj, "isEditing", on as u64);
-            Ok(())
+            super::cellconfig::mark(obj);
+            objc::send(m, obj, "setNeedsLayout", &[]).map(drop)
         }),
         ("prepareForReuse", nothing),
         ("layoutSubviews", cell_layout_subviews),
