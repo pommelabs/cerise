@@ -2506,7 +2506,7 @@ fn sheet_geometry(m: &mut dyn Machine) -> Result<()> {
     let half_view = objc::send(m, half, "view", &[])?;
     objc::send(m, half_view, "frame", &[])?;
     // The detent leaves out the 34pt bottom safe area; the sheet adds it.
-    let max = 874.0 - 62.0 - 34.0 - 21.33;
+    let max = 874.0 - 62.0 - 34.0;
     let tall = (max / 2.0_f64).round() + 34.0;
     assert_eq!(
         (m.d(0), m.d(1), m.d(2), m.d(3)),

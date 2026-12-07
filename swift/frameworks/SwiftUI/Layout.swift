@@ -929,7 +929,18 @@ final class _ButtonNode: _Node {
       case .roundedRectangle(let r): r ?? 12
       default: frame.height / 2
       }
-      host.view.addSubview(_glassView(frame, tint: glass.tint, cornerRadius: radius))
+      if let tint = glass.tint {
+        // A prominent glass button shows its tint solid: Firefox's VPN
+        // sheet's Violet50 (118,78,221) button reads (116,76,220) in the
+        // iOS 27.2 Simulator.
+        let fill = UIView(frame: frame)
+        fill.backgroundColor = tint
+        fill.layer.cornerRadius = radius
+        fill.isUserInteractionEnabled = false
+        host.view.addSubview(fill)
+      } else {
+        host.view.addSubview(_glassView(frame, cornerRadius: radius))
+      }
     }
     let control = _ButtonControl(frame: frame)
     control.action = action
