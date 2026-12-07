@@ -94,6 +94,7 @@ fn remove_from_parent(m: &mut dyn Machine, child: Id) -> Result<()> {
         return Ok(());
     }
     vc(parent, |c| c.children.retain(|&x| x != child));
+    view::disappear(m, child)?;
     objc::send(m, child, "didMoveToParentViewController:", &[0])?;
     objc::release(m, child)
 }

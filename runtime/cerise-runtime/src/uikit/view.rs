@@ -2004,6 +2004,29 @@ pub(crate) fn will_appear(m: &mut dyn Machine, controller: Id) -> Result<()> {
     Ok(())
 }
 
+/// Takes a controller that has appeared, and its children, off screen:
+/// sends `viewWillDisappear:` and `viewDidDisappear:`, and lets them
+/// appear again when they come back (Firefox records each homepage view
+/// in `viewWillAppear:` as it is embedded again).
+pub(crate) fn disappear(m: &mut dyn Machine, controller: Id) -> Result<()> {
+    for c in vc(controller, |c| c.children.clone()) {
+        disappear(m, c)?;
+    }
+    let appeared = vc(controller, |c| {
+        let was = c.will_appear_sent;
+        c.will_appear_sent = false;
+        let did = std::mem::replace(&mut c.did_appear_sent, false);
+        (was, did)
+    });
+    if appeared.0 {
+        objc::send(m, controller, "viewWillDisappear:", &[0])?;
+    }
+    if appeared.1 {
+        objc::send(m, controller, "viewDidDisappear:", &[0])?;
+    }
+    Ok(())
+}
+
 /// Sends `viewDidAppear:` once, after the controller's first frame.
 pub(crate) fn did_appear(m: &mut dyn Machine, controller: Id) -> Result<()> {
     if !vc(controller, |c| {

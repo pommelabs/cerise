@@ -50,7 +50,7 @@ fn add_action(m: &mut dyn Machine) -> Result<()> {
 }
 
 /// Removes `action`, or with no action every action with `identifier`,
-/// from the given events.
+/// or with neither every action, from the given events.
 fn remove_actions(
     m: &mut dyn Machine,
     obj: Id,
@@ -67,9 +67,10 @@ fn remove_actions(
         list.retain(|&(x, e)| {
             let matches = if action != 0 {
                 x == action
+            } else if identifier.is_some() {
+                crate::foundation::string_value(props::get(x, "identifier")) == identifier
             } else {
-                identifier.is_some()
-                    && crate::foundation::string_value(props::get(x, "identifier")) == identifier
+                true
             };
             let drop = matches && e & events != 0;
             if drop {
@@ -106,6 +107,12 @@ fn remove_target(m: &mut dyn Machine) -> Result<()> {
             });
         }
     });
+    // UIKit keeps a `UIAction` as one more target, so a nil target and
+    // action take the actions for those events away too (Firefox's
+    // toolbar buttons rely on this to swap their action on each update).
+    if target == 0 && action == 0 {
+        remove_actions(m, obj, 0, None, events)?;
+    }
     Ok(())
 }
 
@@ -167,8 +174,10 @@ pub(crate) fn setup() {
         }),
         ("removeActionForIdentifier:forControlEvents:", |m| {
             let (obj, ident, events) = (m.x(0), m.x(2), m.x(3));
-            let ident = crate::foundation::string_value(ident);
-            remove_actions(m, obj, 0, ident, events)
+            match crate::foundation::string_value(ident) {
+                Some(ident) => remove_actions(m, obj, 0, Some(ident), events),
+                None => Ok(()),
+            }
         }),
         ("state", |m| {
             let obj = m.x(0);
