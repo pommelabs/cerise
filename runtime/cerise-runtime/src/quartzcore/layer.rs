@@ -340,7 +340,10 @@ fn draw_box(
         return;
     }
     if props::get(layer, "_glassRim") != 0 && alpha > 0.0 {
-        glass_rim(rect, radii, alpha, clip, ops);
+        let host = view_of(layer);
+        let dark =
+            host != 0 && crate::uikit::traits::interface_style(host) == crate::uikit::traits::DARK;
+        glass_rim(rect, radii, alpha, dark, clip, ops);
     }
     // Contents rendered with Metal into an IOSurface.
     let contents = props::get(layer, "contents");
@@ -1462,7 +1465,14 @@ pub(crate) fn setup(nsobject: Class) {
 /// iOS 27.2 Simulator, Firefox's tab tray selector reads 223 along its
 /// top edge and 167 at its round ends over a 247 background, with 255
 /// just inside.
-fn glass_rim(rect: Rect, radii: [f64; 4], alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
+fn glass_rim(
+    rect: Rect,
+    radii: [f64; 4],
+    alpha: f64,
+    dark: bool,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+) {
     let inset = |d: f64| {
         let r = Rect::new(
             rect.x + d,
@@ -1472,33 +1482,62 @@ fn glass_rim(rect: Rect, radii: [f64; 4], alpha: f64, clip: Option<Rect>, ops: &
         );
         rounded_rect(r, radii.map(|x| (x - d).max(0.0)))
     };
-    ops.push(DrawOp::Path {
-        path: inset(0.25),
-        color: Color::rgba(0.0, 0.0, 0.0, 0.08 * alpha),
-        stroke: Some(Stroke::solid(0.5)),
-        clip,
-    });
-    ops.push(DrawOp::Path {
-        path: inset(0.75),
-        color: Color::rgba(1.0, 1.0, 1.0, 0.8 * alpha),
-        stroke: Some(Stroke::solid(0.5)),
-        clip,
-    });
+    // Under the dark appearance the rim is a soft sheen a point wide with
+    // no dark outline, and its round ends a dark edge: Firefox's private
+    // tab tray selector bar in the iOS 27.2 Simulator.
+    let (sheen, sheen_width, sheen_inset, outline, ends) = if dark {
+        (0.22, 1.0, 0.5, 0.0, 0.8)
+    } else {
+        (0.8, 0.5, 0.75, 0.08, 0.25)
+    };
+    if outline > 0.0 {
+        ops.push(DrawOp::Path {
+            path: inset(0.25),
+            color: Color::rgba(0.0, 0.0, 0.0, outline * alpha),
+            stroke: Some(Stroke::solid(0.5)),
+            clip,
+        });
+    }
     let end = radii[0].min(rect.width / 2.0) * 0.6;
+    // The dark sheen runs along the top and bottom only.
+    let sheen_clip = if dark && end > 0.0 {
+        let middle = Rect::new(
+            rect.x + end,
+            rect.y,
+            (rect.width - 2.0 * end).max(0.0),
+            rect.height,
+        );
+        match clip {
+            Some(c) => c.intersection(&middle),
+            None => Some(middle),
+        }
+    } else {
+        clip
+    };
+    ops.push(DrawOp::Path {
+        path: inset(sheen_inset),
+        color: Color::rgba(1.0, 1.0, 1.0, sheen * alpha),
+        stroke: Some(Stroke::solid(sheen_width)),
+        clip: sheen_clip,
+    });
     if end <= 0.0 {
         return;
     }
-    for x in [rect.x, rect.x + rect.width - end] {
-        let band = Rect::new(x, rect.y, end, rect.height);
+    // The round ends' dark edge: just inside the shape in the light
+    // appearance, just outside it in the dark.
+    let (edge_at, edge_width) = if dark { (-0.4, 0.8) } else { (0.25, 0.5) };
+    // Each band reaches a point past the shape, for the dark edge.
+    for x in [rect.x - 1.0, rect.x + rect.width - end] {
+        let band = Rect::new(x, rect.y - 1.0, end + 1.0, rect.height + 2.0);
         let band = match clip {
             Some(c) => c.intersection(&band),
             None => Some(band),
         };
         if let Some(band) = band {
             ops.push(DrawOp::Path {
-                path: inset(0.25),
-                color: Color::rgba(0.0, 0.0, 0.0, 0.25 * alpha),
-                stroke: Some(Stroke::solid(0.5)),
+                path: inset(edge_at),
+                color: Color::rgba(0.0, 0.0, 0.0, ends * alpha),
+                stroke: Some(Stroke::solid(edge_width)),
                 clip: Some(band),
             });
         }

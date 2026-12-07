@@ -49,6 +49,28 @@ fn blur_fill(style: u64) -> Fill {
     }
 }
 
+/// The fill of a `UIBlurEffectStyle` under the dark appearance: the
+/// styles that follow the trait collection (regular, prominent and the
+/// system materials) take their dark variants; the others keep theirs.
+fn dark_blur_fill(style: u64) -> Fill {
+    match style {
+        4 | 5 => blur_fill(18),
+        6..=10 => blur_fill(style + 10),
+        _ => blur_fill(style),
+    }
+}
+
+/// Untinted glass under the dark appearance: the same white sheen, much
+/// fainter. Firefox's private tab tray, in the iOS 27.2 Simulator, shows
+/// its regular glass selector bar and buttons over its (24,14,48)
+/// background as (57,44,87): about 13% white over the saturated backdrop.
+fn dark_glass_fill(style: u64, tinted: bool) -> Fill {
+    match glass_fill(style, tinted) {
+        Fill::Grey(w, _) => Fill::Grey(w, if style == 1 { 0.04 } else { 0.13 }),
+        f => f,
+    }
+}
+
 /// How a `UIBlurEffect` blurs what is behind it: the blur's standard
 /// deviation in points and the saturation it multiplies the backdrop's
 /// by. Firefox's tab close button (24pt, `systemUltraThinMaterialDark`)
@@ -96,15 +118,17 @@ fn glass_tinted(effect: Id) -> bool {
     tint != 0 && style::color_value(tint).is_none_or(|c| c.a > 0.0)
 }
 
-fn fill_of(effect: Id) -> Fill {
+fn fill_of(effect: Id, dark: bool) -> Fill {
     if effect == 0 {
         return Fill::None;
     }
     let name = objc::class_name(objc::isa(effect));
     let style = props::get(effect, "style");
-    match name.as_str() {
-        "UIBlurEffect" => blur_fill(style),
-        "UIGlassEffect" => glass_fill(style, glass_tinted(effect)),
+    match (name.as_str(), dark) {
+        ("UIBlurEffect", false) => blur_fill(style),
+        ("UIBlurEffect", true) => dark_blur_fill(style),
+        ("UIGlassEffect", false) => glass_fill(style, glass_tinted(effect)),
+        ("UIGlassEffect", true) => dark_glass_fill(style, glass_tinted(effect)),
         _ => Fill::None,
     }
 }
@@ -127,7 +151,22 @@ fn apply(m: &mut dyn Machine, view: Id, effect: Id) -> Result<()> {
         props::set_raw(layer, "_backdropSaturation", saturation.to_bits());
         props::set_raw(layer, "_glassRim", glass as u64);
     }
-    let color = match fill_of(effect) {
+    // The view draws with the dark fill where it is under the dark
+    // appearance (`overrideUserInterfaceStyle`), which can change after
+    // the effect is set.
+    if layer != 0 {
+        let dark = match (fill_of(effect, false), fill_of(effect, true)) {
+            (light, Fill::Grey(w, a)) if light != Fill::Grey(w, a) => {
+                new_color(Color::rgba(w, w, w, a))
+            }
+            _ => 0,
+        };
+        props::set_object(m, layer, "_darkBackgroundColor", dark)?;
+        if dark != 0 {
+            objc::release(m, dark)?;
+        }
+    }
+    let color = match fill_of(effect, false) {
         Fill::None => 0,
         Fill::Grey(w, a) => new_color(Color::rgba(w, w, w, a)),
         Fill::Tint(a) => {
@@ -175,7 +214,7 @@ pub(crate) fn setup() {
             .iter()
             .rev()
             .copied()
-            .find(|&e| fill_of(e) != Fill::None)
+            .find(|&e| fill_of(e, false) != Fill::None)
             .or_else(|| list.last().copied());
         match last {
             Some(e) => {

@@ -773,6 +773,12 @@ fn update_status_bar(m: &mut dyn Machine, windows: &[Id]) -> Result<()> {
     }
     let styler = status_bar_controller(m, root, "Style")?;
     let style = objc::send(m, styler, "preferredStatusBarStyle", &[])?;
+    // The default style shows light content under the dark appearance.
+    let style = if style == 0 && super::traits::controller_style(styler) == super::traits::DARK {
+        1
+    } else {
+        style
+    };
     set_appearance(appearance_for_style(style));
     Ok(())
 }

@@ -121,6 +121,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     cell_labels_return(m)?;
     pattern_color(m)?;
     sublayer_order(m)?;
+    dark_appearance(m)?;
     scroll_inset_offset(m)?;
     objc::send(m, view, "bounds", &[])?;
     let bounds = [m.d(0), m.d(1), m.d(2), m.d(3)];
@@ -1839,6 +1840,91 @@ fn typed_text(m: &mut dyn Machine) -> Result<()> {
     );
     objc::send(m, field, "resignFirstResponder", &[])?;
     objc::release(m, field)
+}
+
+/// `overrideUserInterfaceStyle` dark reaches a view's subviews and a
+/// controller's view: their trait collections are dark, and glass under
+/// it draws as dark glass. Firefox's private tab tray sets it on its
+/// navigation controller.
+fn dark_appearance(m: &mut dyn Machine) -> Result<()> {
+    let view_cls = objc::class_named("UIView").unwrap();
+    let vc = objc::send(
+        m,
+        objc::class_named("UIViewController").unwrap(),
+        "new",
+        &[],
+    )?;
+    let root = objc::send(m, vc, "view", &[])?;
+    let child = objc::send(m, view_cls, "new", &[])?;
+    objc::send(m, root, "addSubview:", &[child])?;
+    let style = |m: &mut dyn Machine, obj| -> Result<u64> {
+        let t = objc::send(m, obj, "traitCollection", &[])?;
+        objc::send(m, t, "userInterfaceStyle", &[])
+    };
+    assert_eq!(style(m, child)?, 1);
+    objc::send(m, vc, "setOverrideUserInterfaceStyle:", &[2])?;
+    assert_eq!(style(m, vc)?, 2);
+    assert_eq!(style(m, root)?, 2);
+    assert_eq!(style(m, child)?, 2);
+    // A subview can turn it back.
+    objc::send(m, child, "setOverrideUserInterfaceStyle:", &[1])?;
+    assert_eq!(style(m, child)?, 1);
+    objc::send(m, child, "setOverrideUserInterfaceStyle:", &[0])?;
+
+    // Regular glass in it is a faint white sheen rather than the light
+    // appearance's milky one.
+    let glass = objc::send(m, objc::class_named("UIGlassEffect").unwrap(), "new", &[])?;
+    let effect_view = objc::send(
+        m,
+        objc::class_named("UIVisualEffectView").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let effect_view = objc::send(m, effect_view, "initWithEffect:", &[glass])?;
+    objc::send_f(m, effect_view, "setFrame:", &[], &[0.0, 0.0, 10.0, 10.0])?;
+    objc::send(m, child, "addSubview:", &[effect_view])?;
+    let render = |m: &mut dyn Machine, v: u64| -> Result<Vec<DrawOp>> {
+        let begin = exports::lookup("_UIGraphicsBeginImageContextWithOptions").unwrap();
+        m.call(begin.address(), &[0], &[10.0, 10.0, 1.0])?;
+        objc::send_f(
+            m,
+            v,
+            "drawViewHierarchyInRect:afterScreenUpdates:",
+            &[1],
+            &[0.0, 0.0, 10.0, 10.0],
+        )?;
+        let snap = call(m, "_UIGraphicsGetImageFromCurrentImageContext", &[])?;
+        call(m, "_UIGraphicsEndImageContext", &[])?;
+        Ok(cerise_runtime::uikit::image::image_ops(
+            snap,
+            Rect::new(0.0, 0.0, 10.0, 10.0),
+        ))
+    };
+    let fill_alpha = |ops: &[DrawOp]| {
+        ops.iter()
+            .find_map(|op| match op {
+                DrawOp::Fill { color, .. } => Some(color.a),
+                DrawOp::Path {
+                    color,
+                    stroke: None,
+                    ..
+                } => Some(color.a),
+                _ => None,
+            })
+            .unwrap_or(0.0)
+    };
+    let ops = render(m, effect_view)?;
+    let dark = fill_alpha(&ops);
+    objc::send(m, vc, "setOverrideUserInterfaceStyle:", &[0])?;
+    let ops = render(m, effect_view)?;
+    let light = fill_alpha(&ops);
+    assert!(
+        dark > 0.0 && dark < light / 2.0,
+        "dark {dark}, light {light}"
+    );
+    objc::release(m, effect_view)?;
+    objc::release(m, child)?;
+    objc::release(m, vc)
 }
 
 static KEYBOARD_NOTES: std::sync::Mutex<Vec<(String, f64)>> = std::sync::Mutex::new(Vec::new());

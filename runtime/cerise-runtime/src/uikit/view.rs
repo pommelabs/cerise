@@ -1645,6 +1645,19 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if let Some(matrix) = transform {
         ops.push(DrawOp::PushTransform { matrix });
     }
+    // A glass or material view draws its dark fill under the dark
+    // appearance.
+    let dark_fill = if layer == 0 {
+        0
+    } else {
+        foundation::props::get(layer, "_darkBackgroundColor")
+    };
+    let background = if dark_fill != 0 && super::traits::interface_style(obj) == super::traits::DARK
+    {
+        dark_fill
+    } else {
+        background
+    };
     crate::quartzcore::layer::draw_view_background(obj, rect, background, alpha, clip, ops);
     let clip = if clips {
         match clip {
