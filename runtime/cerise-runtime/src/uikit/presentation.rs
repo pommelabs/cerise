@@ -575,6 +575,14 @@ fn show_popover(m: &mut dyn Machine, target: Id, window: Id, content: Id) -> Res
         &[0.0, 0.0, bounds.width, bounds.height],
     )?;
     props::set_raw(catcher, "_popoverOf", target);
+    // What the popover covers shows its tint dimmed, as behind a sheet
+    // (the iOS 27.2 Simulator greys Firefox's toolbar under its hints).
+    for v in view::view(window, |d| d.subviews.clone()) {
+        if props::get(v, "tintAdjustmentMode") == 0 && props::get(v, "_sheetOf") == 0 {
+            props::set_raw(v, "_tintDimmedBy", target);
+            objc::send(m, v, "setTintAdjustmentMode:", &[2])?;
+        }
+    }
     objc::send(m, window, "addSubview:", &[catcher])?;
     // Dismissal takes it away with a sheet's dimming view.
     props::set_object(m, target, "_dimmingView", catcher)?;
