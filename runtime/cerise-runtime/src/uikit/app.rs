@@ -835,6 +835,7 @@ pub fn run_loop_turn(m: &mut dyn Machine, refresh: std::time::Instant) -> Result
     }
     for &w in &windows {
         view::layout(m, w)?;
+        super::presentation::follow_popover_sources(m, w)?;
     }
     for &w in &windows {
         view::display(m, w)?;

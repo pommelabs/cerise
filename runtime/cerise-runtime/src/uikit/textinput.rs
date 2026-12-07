@@ -105,19 +105,59 @@ pub(crate) fn setup() {
             let v = (EDITING.with(|e| *e.lock().unwrap()) == m.x(0)) as u64;
             ret(m, v)
         });
-        // Without a border style the text fills the bounds; subclasses
-        // (React Native's) inset them.
+        // Without a border style the text fills the bounds, less the side
+        // views shown; subclasses (React Native's) inset them.
         for sel in [
             "textRectForBounds:",
             "editingRectForBounds:",
             "placeholderRectForBounds:",
-            "borderRectForBounds:",
         ] {
             im(field, sel, |m| {
-                let r = super::rect_arg(m, 0);
+                let (obj, r) = (m.x(0), super::rect_arg(m, 0));
+                let r = text_rect_beside_views(m, obj, r)?;
                 super::ret_rect(m, r)
             });
         }
+        im(field, "borderRectForBounds:", |m| {
+            let r = super::rect_arg(m, 0);
+            super::ret_rect(m, r)
+        });
+        // The side views at the leading and trailing edges, their own
+        // size, centred vertically.
+        im(field, "leftViewRectForBounds:", |m| {
+            let (obj, b) = (m.x(0), super::rect_arg(m, 0));
+            let s = side_view_size(m, props::get(obj, "leftView"))?;
+            let r = crate::graphics::Rect::new(
+                b.x,
+                b.y + (b.height - s.height) / 2.0,
+                s.width,
+                s.height,
+            );
+            super::ret_rect(m, r)
+        });
+        im(field, "rightViewRectForBounds:", |m| {
+            let (obj, b) = (m.x(0), super::rect_arg(m, 0));
+            let s = side_view_size(m, props::get(obj, "rightView"))?;
+            let r = crate::graphics::Rect::new(
+                b.x + b.width - s.width,
+                b.y + (b.height - s.height) / 2.0,
+                s.width,
+                s.height,
+            );
+            super::ret_rect(m, r)
+        });
+        im(field, "setLeftView:", |m| set_side_view(m, "leftView"));
+        im(field, "setRightView:", |m| set_side_view(m, "rightView"));
+        im(field, "setLeftViewMode:", |m| {
+            let (obj, v) = (m.x(0), m.x(2));
+            props::set_raw(obj, "leftViewMode", v);
+            objc::send(m, obj, "setNeedsLayout", &[]).map(drop)
+        });
+        im(field, "setRightViewMode:", |m| {
+            let (obj, v) = (m.x(0), m.x(2));
+            props::set_raw(obj, "rightViewMode", v);
+            objc::send(m, obj, "setNeedsLayout", &[]).map(drop)
+        });
         im(field, "intrinsicContentSize", field_intrinsic_size);
         // A field's text is never nil: it reads as empty when unset.
         im(field, "text", |m| {
@@ -337,6 +377,106 @@ fn place_clear_button(m: &mut dyn Machine, obj: Id) -> Result<()> {
     super::view::set_frame(m, button, r)
 }
 
+/// Sets the left or right view, taking the old one out of the field.
+fn set_side_view(m: &mut dyn Machine, key: &str) -> Result<()> {
+    let (obj, v) = (m.x(0), m.x(2));
+    let old = props::get(obj, key);
+    if old != 0 && old != v && super::view::view(old, |d| d.superview) == obj {
+        super::view::remove_from_superview(m, old)?;
+    }
+    props::set_object(m, obj, key, v)?;
+    super::autolayout::invalidate();
+    objc::send(m, obj, "setNeedsLayout", &[]).map(drop)
+}
+
+/// Whether a side view with `mode` (`UITextFieldViewMode`: never, while
+/// editing, unless editing, always) shows.
+fn side_view_shown(obj: Id, view: Id, mode: &str) -> bool {
+    let editing = EDITING.with(|e| *e.lock().unwrap()) == obj;
+    view != 0
+        && match props::get(obj, mode) {
+            1 => editing,
+            2 => !editing,
+            3 => true,
+            _ => false,
+        }
+}
+
+/// A side view's size: its frame's, or what its constraints fit when it
+/// has no frame yet (Firefox sizes its Google Lens button with width and
+/// height constraints).
+fn side_view_size(m: &mut dyn Machine, v: Id) -> Result<crate::graphics::Size> {
+    if v == 0 {
+        return Ok(crate::graphics::Size::default());
+    }
+    let f = super::view::view(v, |d| d.frame);
+    if f.width > 0.0 && f.height > 0.0 {
+        return Ok(crate::graphics::Size {
+            width: f.width,
+            height: f.height,
+        });
+    }
+    // UILayoutFittingCompressedSize.
+    objc::send_f(m, v, "systemLayoutSizeFittingSize:", &[], &[0.0, 0.0])?;
+    Ok(crate::graphics::Size {
+        width: m.d(0).max(0.0),
+        height: m.d(1).max(0.0),
+    })
+}
+
+/// `bounds` less the side views shown at its edges.
+fn text_rect_beside_views(
+    m: &mut dyn Machine,
+    obj: Id,
+    bounds: crate::graphics::Rect,
+) -> Result<crate::graphics::Rect> {
+    let mut r = bounds;
+    let left = props::get(obj, "leftView");
+    if side_view_shown(obj, left, "leftViewMode") {
+        let w = side_view_size(m, left)?.width;
+        r.x += w;
+        r.width -= w;
+    }
+    let right = props::get(obj, "rightView");
+    if side_view_shown(obj, right, "rightViewMode") {
+        r.width -= side_view_size(m, right)?.width;
+    }
+    r.width = r.width.max(0.0);
+    Ok(r)
+}
+
+/// Shows the left and right views their modes call for, where
+/// `leftViewRectForBounds:` and `rightViewRectForBounds:` put them, and
+/// takes the others out of the field, as UIKit does in layout.
+fn place_side_views(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let b = super::view::view(obj, |d| {
+        crate::graphics::Rect::new(0.0, 0.0, d.frame.width, d.frame.height)
+    });
+    for (key, mode, sel) in [
+        ("leftView", "leftViewMode", "leftViewRectForBounds:"),
+        ("rightView", "rightViewMode", "rightViewRectForBounds:"),
+    ] {
+        let v = props::get(obj, key);
+        if v == 0 {
+            continue;
+        }
+        let inside = super::view::view(v, |d| d.superview) == obj;
+        if !side_view_shown(obj, v, mode) {
+            if inside {
+                super::view::remove_from_superview(m, v)?;
+            }
+            continue;
+        }
+        if !inside {
+            objc::send(m, obj, "addSubview:", &[v])?;
+        }
+        objc::send_f(m, obj, sel, &[], &[b.x, b.y, b.width, b.height])?;
+        let r = crate::graphics::Rect::new(m.d(0), m.d(1), m.d(2), m.d(3));
+        super::view::set_frame(m, v, r)?;
+    }
+    Ok(())
+}
+
 /// UITextField's clear button, which apps reach with key-value coding to
 /// restyle it. It is made on first use and kept at the trailing edge.
 fn field_clear_button(field: Class) {
@@ -357,6 +497,7 @@ fn field_clear_button(field: Class) {
     });
     im(field, "layoutSubviews", |m| {
         let obj = m.x(0);
+        place_side_views(m, obj)?;
         place_clear_button(m, obj)
     });
 }
@@ -846,6 +987,8 @@ fn field_begin_editing(m: &mut dyn Machine) -> Result<()> {
         objc::send(m, current, "resignFirstResponder", &[])?;
     }
     EDITING.with(|e| *e.lock().unwrap() = obj);
+    // Views shown only while (or unless) editing come and go.
+    place_side_views(m, obj)?;
     objc::send_if_responds(m, delegate, "textFieldDidBeginEditing:", &[obj])?;
     objc::send(m, obj, "sendActionsForControlEvents:", &[EDITING_DID_BEGIN])?;
     super::keyboard::show(m, obj)?;
@@ -875,6 +1018,7 @@ fn end_field(m: &mut dyn Machine, obj: Id, force: bool) -> Result<bool> {
         }
     }
     EDITING.with(|e| *e.lock().unwrap() = 0);
+    place_side_views(m, obj)?;
     objc::send_if_responds(m, delegate, "textFieldDidEndEditing:", &[obj])?;
     objc::send(m, obj, "sendActionsForControlEvents:", &[EDITING_DID_END])?;
     // Another field may have begun editing in the meantime.

@@ -157,6 +157,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     subtitle_cell_height(m)?;
     editing_cell_accessories(m)?;
     pdf_page_draws(m)?;
+    text_field_side_views(m)?;
     page_view_controller(m)?;
     table_view(m)?;
     table_header_views(m)?;
@@ -760,6 +761,20 @@ fn popover(m: &mut dyn Machine) -> Result<()> {
         &[0.0, 0.0, 300.0, 120.0],
     )?;
     assert_eq!(m.d(1), 780.0 - 13.0 - 120.0);
+    // It follows its source when that moves (an address bar the keyboard
+    // pushes up), and a source item points it as a source view does.
+    objc::send(m, pc, "setSourceView:", &[0])?;
+    objc::send(m, pc, "setSourceItem:", &[button])?;
+    objc::send_f(m, button, "setFrame:", &[], &[300.0, 500.0, 44.0, 44.0])?;
+    cerise_runtime::uikit::presentation::follow_popover_sources(m, window)?;
+    objc::send_f(
+        m,
+        view,
+        "convertRect:toView:",
+        &[0],
+        &[0.0, 0.0, 300.0, 120.0],
+    )?;
+    assert_eq!(m.d(1), 500.0 - 13.0 - 120.0);
 
     // A tap outside it lands on what dismisses it.
     objc::send(m, window, "setHidden:", &[0])?;
@@ -1701,6 +1716,46 @@ fn pdf_page_draws(m: &mut dyn Machine) -> Result<()> {
         .count();
     assert_eq!((opens, closes), (2, 2));
     objc::release(m, doc)
+}
+
+/// A text field shows its right view while editing when its mode says so,
+/// at its trailing edge and centred, and its text stops short of it
+/// (Firefox shows its Google Lens button this way in the focused address
+/// bar).
+fn text_field_side_views(m: &mut dyn Machine) -> Result<()> {
+    let field = objc::send(m, objc::class_named("UITextField").unwrap(), "alloc", &[])?;
+    let field = objc::send_f(m, field, "initWithFrame:", &[], &[0.0, 0.0, 300.0, 44.0])?;
+    let lens = objc::send(m, objc::class_named("UIView").unwrap(), "alloc", &[])?;
+    let lens = objc::send_f(m, lens, "initWithFrame:", &[], &[0.0, 0.0, 30.0, 30.0])?;
+    objc::send(m, field, "setRightView:", &[lens])?;
+    // UITextFieldViewModeWhileEditing.
+    objc::send(m, field, "setRightViewMode:", &[1])?;
+    objc::send(m, field, "layoutIfNeeded", &[])?;
+    assert_eq!(objc::send(m, lens, "superview", &[])?, 0, "not editing");
+    objc::send(m, field, "becomeFirstResponder", &[])?;
+    assert_eq!(objc::send(m, lens, "superview", &[])?, field, "editing");
+    objc::send(m, lens, "frame", &[])?;
+    assert_eq!((m.d(0), m.d(1), m.d(2), m.d(3)), (270.0, 7.0, 30.0, 30.0));
+    objc::send_f(
+        m,
+        field,
+        "textRectForBounds:",
+        &[],
+        &[0.0, 0.0, 300.0, 44.0],
+    )?;
+    assert_eq!(m.d(2), 270.0);
+    objc::send(m, field, "resignFirstResponder", &[])?;
+    assert_eq!(objc::send(m, lens, "superview", &[])?, 0, "done editing");
+    objc::send_f(
+        m,
+        field,
+        "textRectForBounds:",
+        &[],
+        &[0.0, 0.0, 300.0, 44.0],
+    )?;
+    assert_eq!(m.d(2), 300.0);
+    objc::release(m, lens)?;
+    objc::release(m, field)
 }
 
 /// A text field's text reads as empty, not nil, before it's set, and its

@@ -78,7 +78,11 @@ const ARROW_ANY: u64 = 15;
 /// standard popover chrome).
 const ARROW_HEIGHT: f64 = 13.0;
 const ARROW_BASE: f64 = 26.0;
-const POPOVER_CORNER_RADIUS: f64 = 13.0;
+/// A Liquid Glass popover's corners, fitted to Firefox's Google Lens tip
+/// in the iOS 27.2 Simulator.
+const POPOVER_CORNER_RADIUS: f64 = 34.0;
+/// The rounding of the arrow's tip.
+const ARROW_TIP_ROUND: f64 = 3.0;
 /// `popoverLayoutMargins`' default: 10 points along each edge, inside the
 /// safe area.
 const POPOVER_MARGIN: f64 = 10.0;
@@ -623,6 +627,11 @@ fn show_popover(m: &mut dyn Machine, target: Id, window: Id, content: Id) -> Res
     let layer = objc::send(m, popover_box, "layer", &[])?;
     objc::send_f(m, layer, "setCornerRadius:", &[], &[POPOVER_CORNER_RADIUS])?;
     objc::send(m, layer, "setMasksToBounds:", &[1])?;
+    // Liquid Glass, with its rim.
+    props::set_raw(layer, "_glassRim", 1);
+    let (blur, saturation) = super::effects::glass_backdrop(0);
+    props::set_raw(layer, "_backdropBlur", blur.to_bits());
+    props::set_raw(layer, "_backdropSaturation", saturation.to_bits());
     objc::send(m, popover_box, "addSubview:", &[content])?;
     objc::send(m, window, "addSubview:", &[popover_box])?;
     props::set_object(m, target, "_popoverBox", popover_box)?;
@@ -631,21 +640,55 @@ fn show_popover(m: &mut dyn Machine, target: Id, window: Id, content: Id) -> Res
 }
 
 /// The popover's colour: its controller's `backgroundColor`, else the
-/// system background.
+/// system background as glass lets what is behind show through (Firefox's
+/// Lens tip is (251,250,255) over (246,245,250) in the Simulator).
 fn popover_color(m: &mut dyn Machine, pc: Id) -> Result<Id> {
     let c = props::get(pc, "backgroundColor");
     if c != 0 {
         return Ok(c);
     }
     let cls = objc::class_named("UIColor").unwrap_or(0);
-    objc::send(m, cls, "systemBackgroundColor", &[])
+    let base = objc::send(m, cls, "systemBackgroundColor", &[])?;
+    objc::send_f(
+        m,
+        base,
+        "colorWithAlphaComponent:",
+        &[],
+        &[POPOVER_GLASS_ALPHA],
+    )
 }
 
-/// The popover's source on screen: its `sourceRect` in its `sourceView`
-/// (the view's bounds when the rect is null or empty), else the screen's
-/// middle.
-fn popover_source(m: &mut dyn Machine, pc: Id, screen: (f64, f64)) -> Result<[f64; 4]> {
+/// How much of the system background a glass popover shows.
+const POPOVER_GLASS_ALPHA: f64 = 0.8;
+
+/// The view a popover points at: its `sourceView`, else its `sourceItem`
+/// or `barButtonItem` (a view itself, or a bar item's custom view).
+fn source_view(pc: Id) -> Id {
     let sv = props::get(pc, "sourceView");
+    if sv != 0 {
+        return sv;
+    }
+    for key in ["sourceItem", "barButtonItem"] {
+        let item = props::get(pc, key);
+        if item == 0 {
+            continue;
+        }
+        if objc::is_kind_of(item, "UIView") {
+            return item;
+        }
+        let custom = props::get(item, "customView");
+        if custom != 0 {
+            return custom;
+        }
+    }
+    0
+}
+
+/// The popover's source on screen: its `sourceRect` in its source view
+/// (the view's bounds when the rect is null or empty, as for a source
+/// item), else the screen's middle.
+fn popover_source(m: &mut dyn Machine, pc: Id, screen: (f64, f64)) -> Result<[f64; 4]> {
+    let sv = source_view(pc);
     if sv == 0 {
         return Ok([screen.0 / 2.0, screen.1 / 2.0, 0.0, 0.0]);
     }
@@ -693,6 +736,9 @@ fn layout_popover(m: &mut dyn Machine, target: Id) -> Result<()> {
     let inset: [f64; 4] = std::array::from_fn(|i| (safe[i] + margins[i]).max(POPOVER_MARGIN));
     let (top, left, bottom, right) = (inset[0], inset[1], sh - inset[2], sw - inset[3]);
     let src = popover_source(m, pc, (sw, sh))?;
+    for (k, v) in POPOVER_SOURCE_SEEN.iter().zip(src) {
+        props::set_raw(target, k, v.to_bits());
+    }
     let (above, below) = (
         src[1] - ARROW_HEIGHT - top,
         bottom - (src[1] + src[3]) - ARROW_HEIGHT,
@@ -750,8 +796,29 @@ fn layout_popover(m: &mut dyn Machine, target: Id) -> Result<()> {
     } else {
         (ARROW_HEIGHT, 0.0)
     };
+    // Straight sides that meet in a rounded tip.
+    let k = ARROW_TIP_ROUND / (ARROW_BASE / 2.0);
+    let near = |t: f64| tip_y + (base_y - tip_y) * k * t;
     objc::send_f(m, path, "moveToPoint:", &[], &[0.0, base_y])?;
-    objc::send_f(m, path, "addLineToPoint:", &[], &[ARROW_BASE / 2.0, tip_y])?;
+    objc::send_f(
+        m,
+        path,
+        "addLineToPoint:",
+        &[],
+        &[ARROW_BASE / 2.0 - ARROW_TIP_ROUND, near(1.0)],
+    )?;
+    objc::send_f(
+        m,
+        path,
+        "addQuadCurveToPoint:controlPoint:",
+        &[],
+        &[
+            ARROW_BASE / 2.0 + ARROW_TIP_ROUND,
+            near(1.0),
+            ARROW_BASE / 2.0,
+            tip_y,
+        ],
+    )?;
     objc::send_f(m, path, "addLineToPoint:", &[], &[ARROW_BASE, base_y])?;
     objc::send(m, path, "closePath", &[])?;
     let cg_path = objc::send(m, path, "CGPath", &[])?;
@@ -759,6 +826,40 @@ fn layout_popover(m: &mut dyn Machine, target: Id) -> Result<()> {
     objc::send(m, shape, "setPath:", &[cg_path])?;
     let cg_color = objc::send(m, color, "CGColor", &[])?;
     objc::send(m, shape, "setFillColor:", &[cg_color])?;
+    Ok(())
+}
+
+/// Where `layout_popover` last found a popover's source.
+const POPOVER_SOURCE_SEEN: [&str; 4] = [
+    "_popoverSrcX",
+    "_popoverSrcY",
+    "_popoverSrcW",
+    "_popoverSrcH",
+];
+
+/// After a layout pass of `window`, a popover on it whose source moved
+/// (an address bar the keyboard pushed up, say) moves with it, as UIKit's
+/// popovers follow their `sourceView`.
+pub fn follow_popover_sources(m: &mut dyn Machine, window: Id) -> Result<()> {
+    let screen = view::view(window, |d| (d.frame.width, d.frame.height));
+    for sub in view::view(window, |d| d.subviews.clone()) {
+        let target = props::get(sub, "_popoverOf");
+        if target == 0 || props::get(target, "_presenting") == 0 {
+            continue;
+        }
+        let pc = props::get(target, "_presentationController");
+        let popover_box = props::get(target, "_popoverBox");
+        if pc == 0 || popover_box == 0 {
+            continue;
+        }
+        let src = popover_source(m, pc, screen)?;
+        let seen = POPOVER_SOURCE_SEEN.map(|k| f64::from_bits(props::get(target, k)));
+        if src.iter().zip(seen).all(|(a, b)| (a - b).abs() < 0.01) {
+            continue;
+        }
+        layout_popover(m, target)?;
+        view::layout(m, popover_box)?;
+    }
     Ok(())
 }
 
