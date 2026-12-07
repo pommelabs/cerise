@@ -583,8 +583,44 @@ fn tint_dimming(m: &mut dyn Machine) -> Result<()> {
     assert!(tint(m)? > 0.9, "system blue");
     objc::send(m, outer, "setTintAdjustmentMode:", &[2])?;
     assert!((tint(m)? - 0.44).abs() < 0.01, "dimmed grey");
+    // Read back, a subview's automatic mode is the one in effect.
+    assert_eq!(objc::send(m, inner, "tintAdjustmentMode", &[])?, 2);
     objc::send(m, outer, "setTintAdjustmentMode:", &[0])?;
     assert!(tint(m)? > 0.9);
+    assert_eq!(objc::send(m, inner, "tintAdjustmentMode", &[])?, 1);
+
+    // A configured button's image goes grey at a fifth of its colour's
+    // alpha, as Firefox's toolbar does behind a popover.
+    let config_cls = objc::class_named("UIButtonConfiguration").unwrap();
+    let config = objc::send(m, config_cls, "plainButtonConfiguration", &[])?;
+    let color_cls = objc::class_named("UIColor").unwrap();
+    let fg = objc::send_f(
+        m,
+        color_cls,
+        "colorWithRed:green:blue:alpha:",
+        &[],
+        &[0.1, 0.1, 0.1, 1.0],
+    )?;
+    objc::send(m, config, "setBaseForegroundColor:", &[fg])?;
+    let button_cls = objc::class_named("UIButton").unwrap();
+    let button = objc::send(
+        m,
+        button_cls,
+        "buttonWithConfiguration:primaryAction:",
+        &[config, 0],
+    )?;
+    objc::send(m, outer, "addSubview:", &[button])?;
+    let image_tint = |m: &mut dyn Machine| -> Result<cerise_runtime::graphics::Color> {
+        let image_view = objc::send(m, button, "imageView", &[])?;
+        let c = objc::send(m, image_view, "tintColor", &[])?;
+        Ok(cerise_runtime::uikit::style::color_value(c).unwrap())
+    };
+    assert!((image_tint(m)?.a - 1.0).abs() < 0.01);
+    objc::send(m, outer, "setTintAdjustmentMode:", &[2])?;
+    let dimmed = image_tint(m)?;
+    assert!((dimmed.a - 0.2).abs() < 0.01 && (dimmed.r - 0.1).abs() < 0.01);
+    objc::send(m, outer, "setTintAdjustmentMode:", &[0])?;
+    assert!((image_tint(m)?.a - 1.0).abs() < 0.01);
     objc::release(m, inner)?;
     objc::release(m, outer)
 }
@@ -714,7 +750,7 @@ fn popover(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, outside, "touchesEnded:withEvent:", &[0, 0])?;
     assert_eq!(objc::send(m, root, "presentedViewController", &[])?, 0);
     assert_eq!(DISMISSED.load(SeqCst), 1);
-    assert_eq!(objc::send(m, root_view, "tintAdjustmentMode", &[])?, 0);
+    assert_eq!(objc::send(m, root_view, "tintAdjustmentMode", &[])?, 1);
     assert_eq!(objc::send(m, view, "superview", &[])?, 0);
 
     // Without a delegate keeping it, it adapts to a sheet.
