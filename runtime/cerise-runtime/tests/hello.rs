@@ -158,6 +158,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     editing_cell_accessories(m)?;
     pdf_page_draws(m)?;
     text_field_side_views(m)?;
+    stack_follows_new_label_text(m)?;
     page_view_controller(m)?;
     table_view(m)?;
     table_header_views(m)?;
@@ -3363,4 +3364,31 @@ fn hello_world_draws_a_centred_label_on_white() {
         "baseline is not centred: {}",
         glyphs[0].y
     );
+}
+
+/// A label in a stack view that gets new text (a reused top site cell in
+/// Firefox) is laid out at the new text's width, not the old one's.
+fn stack_follows_new_label_text(m: &mut dyn Machine) -> Result<()> {
+    let stack = objc::send(m, objc::class_named("UIStackView").unwrap(), "alloc", &[])?;
+    let stack = objc::send_f(m, stack, "initWithFrame:", &[], &[0.0, 0.0, 80.5, 14.33])?;
+    objc::send(m, stack, "setAxis:", &[1])?;
+    // UIStackViewAlignmentCenter.
+    objc::send(m, stack, "setAlignment:", &[3])?;
+    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "new", &[])?;
+    objc::send(m, label, "setText:", &[foundation::string("Amazon")])?;
+    objc::send(m, stack, "addArrangedSubview:", &[label])?;
+    objc::send(m, stack, "layoutIfNeeded", &[])?;
+    objc::send(m, label, "frame", &[])?;
+    let short = m.d(2);
+    objc::send(m, label, "setText:", &[foundation::string("Facebook")])?;
+    objc::send(m, stack, "layoutIfNeeded", &[])?;
+    objc::send(m, label, "intrinsicContentSize", &[])?;
+    let wanted = m.d(0);
+    objc::send(m, label, "frame", &[])?;
+    assert!(wanted > short, "{wanted} > {short}");
+    assert_eq!(m.d(2), wanted);
+    for o in [label, stack] {
+        objc::release(m, o)?;
+    }
+    Ok(())
 }
