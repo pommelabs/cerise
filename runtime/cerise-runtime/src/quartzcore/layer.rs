@@ -265,6 +265,9 @@ fn draw_box(
     if layer == 0 {
         return;
     }
+    if props::get(layer, "_glassRim") != 0 && alpha > 0.0 {
+        glass_rim(rect, radii, alpha, clip, ops);
+    }
     // Contents rendered with Metal into an IOSurface.
     let contents = props::get(layer, "contents");
     if let Some(bitmap) = crate::metal::surface::contents_bitmap(contents) {
@@ -1361,4 +1364,52 @@ pub(crate) fn setup(nsobject: Class) {
     });
     define_class("CATransformLayer", Some(layer), true);
     define_class("CAEmitterLayer", Some(layer), true);
+}
+
+/// The rim of a Liquid Glass view: a faint dark edge, darker where the
+/// shape turns at its ends, with a thin light line just inside it. In the
+/// iOS 27.2 Simulator, Firefox's tab tray selector reads 223 along its
+/// top edge and 167 at its round ends over a 247 background, with 255
+/// just inside.
+fn glass_rim(rect: Rect, radii: [f64; 4], alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
+    let inset = |d: f64| {
+        let r = Rect::new(
+            rect.x + d,
+            rect.y + d,
+            (rect.width - 2.0 * d).max(0.0),
+            (rect.height - 2.0 * d).max(0.0),
+        );
+        rounded_rect(r, radii.map(|x| (x - d).max(0.0)))
+    };
+    ops.push(DrawOp::Path {
+        path: inset(0.25),
+        color: Color::rgba(0.0, 0.0, 0.0, 0.08 * alpha),
+        stroke: Some(Stroke::solid(0.5)),
+        clip,
+    });
+    ops.push(DrawOp::Path {
+        path: inset(0.75),
+        color: Color::rgba(1.0, 1.0, 1.0, 0.8 * alpha),
+        stroke: Some(Stroke::solid(0.5)),
+        clip,
+    });
+    let end = radii[0].min(rect.width / 2.0) * 0.6;
+    if end <= 0.0 {
+        return;
+    }
+    for x in [rect.x, rect.x + rect.width - end] {
+        let band = Rect::new(x, rect.y, end, rect.height);
+        let band = match clip {
+            Some(c) => c.intersection(&band),
+            None => Some(band),
+        };
+        if let Some(band) = band {
+            ops.push(DrawOp::Path {
+                path: inset(0.25),
+                color: Color::rgba(0.0, 0.0, 0.0, 0.25 * alpha),
+                stroke: Some(Stroke::solid(0.5)),
+                clip: Some(band),
+            });
+        }
+    }
 }

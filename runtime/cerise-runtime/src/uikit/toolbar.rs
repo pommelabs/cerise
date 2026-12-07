@@ -292,9 +292,12 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
         return;
     }
     let enabled = props::get(item, "isEnabled") & 0xff != 0;
-    let prominent = props::get(item, "style") == STYLE_PROMINENT;
     let tint = super::style::color_value(props::get(item, "tintColor"))
         .unwrap_or_else(|| super::image::view_tint(obj));
+    // A prominent item tinted clear is plain glass: Firefox's tab tray
+    // tints its delete and new-tab buttons `.clear`, and the iOS 27.2
+    // Simulator draws them like any other glass item.
+    let prominent = props::get(item, "style") == STYLE_PROMINENT && tint.a > 0.0;
     let r = rect.height.min(rect.width) / 2.0;
     let shape = rounded_rect(rect, [r; 4]);
     let glass = if prominent {
@@ -342,8 +345,10 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
     }
     let fg = if prominent {
         Color::rgba(1.0, 1.0, 1.0, 1.0)
-    } else {
+    } else if tint.a > 0.0 {
         tint
+    } else {
+        super::image::view_tint(obj)
     };
     let fg_alpha = if enabled { alpha } else { alpha * 0.35 };
     let image = props::get(item, "image");
