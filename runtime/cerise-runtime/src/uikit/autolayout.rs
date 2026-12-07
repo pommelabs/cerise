@@ -62,6 +62,10 @@ const REQUIRED: f64 = 1000.0;
 /// How strongly a view keeps its current frame where nothing else decides
 /// it: below every priority an app can give.
 const STAY: f64 = 1e-3;
+/// How strongly an open content size follows its scroll view: above the
+/// frames that views keep, which would otherwise hold an old size, and below
+/// every priority an app can give.
+const FOLLOW: f64 = 0.1;
 /// The widest a readable content guide gets, in points.
 const READABLE_WIDTH: f64 = 672.0;
 
@@ -77,6 +81,9 @@ struct State {
     depth: u32,
     /// The engine is setting frames, which are not changes to its inputs.
     writing: bool,
+    /// The content size the engine last gave each scroll view whose
+    /// content layout guide it places.
+    content_written: HashMap<Id, (f64, f64)>,
 }
 
 crate::process_local! {
@@ -302,6 +309,10 @@ fn update_constraints(m: &mut dyn Machine, v: Id) -> Result<()> {
 fn strength(priority: f64) -> Strength {
     if priority >= 1000.0 {
         Strength::REQUIRED
+    } else if priority < 1.0 {
+        // The engine's own preferences (STAY, FOLLOW), below any priority
+        // an app can give, keep their relative weights.
+        Strength::new(priority.max(0.0))
     } else {
         Strength::new(10f64.powf(priority.max(0.0) / 125.0))
     }
@@ -772,12 +783,24 @@ impl Engine<'_> {
             self.eq(Lin::var(x.t), top.add(t), 1000.0);
             self.eq(Lin::var(x.h), Lin::var(o.h).add(-t - b), 1000.0);
         } else if is("_contentLayoutGuide") {
-            // The content's size is what the constraints make it.
+            // The content's size is what the constraints make it. Where
+            // they leave it open, as with content at least as tall as the
+            // scroll view, it follows the scroll view's size: UIKit's engine
+            // keeps such a bound tight as the scroll view resizes (Firefox's
+            // bookmarks empty state is centred in the visible area). A size
+            // the app set itself is kept.
             let size = content_size(m, owning)?;
+            let ours = with(|s| s.content_written.get(&owning).copied())
+                == Some((size.width, size.height));
             self.eq(Lin::var(x.l), Lin::var(o.l), 1000.0);
             self.eq(Lin::var(x.t), Lin::var(o.t), 1000.0);
-            self.eq(Lin::var(x.w), Self::konst(size.width), STAY);
-            self.eq(Lin::var(x.h), Self::konst(size.height), STAY);
+            if ours || (size.width, size.height) == (0.0, 0.0) {
+                self.eq(Lin::var(x.w), Lin::var(o.w), FOLLOW);
+                self.eq(Lin::var(x.h), Lin::var(o.h), FOLLOW);
+            } else {
+                self.eq(Lin::var(x.w), Self::konst(size.width), STAY);
+                self.eq(Lin::var(x.h), Self::konst(size.height), STAY);
+            }
             self.content_guides.push((owning, g));
         } else {
             // A guide the app added: only its constraints place it.
@@ -1061,6 +1084,7 @@ fn solve_tree(m: &mut dyn Machine, root: Id) -> Result<bool> {
                 round(r.width.max(0.0), scale),
                 round(r.height.max(0.0), scale),
             );
+            with(|s| s.content_written.insert(scroll, (w, h)));
             if (old.width, old.height) != (w, h) {
                 changed = true;
                 objc::send_f(m, scroll, "setContentSize:", &[], &[w, h])?;

@@ -121,10 +121,13 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     cell_labels_return(m)?;
     pattern_color(m)?;
     sublayer_order(m)?;
+    orphaned_subview(m)?;
+    tap_closes_its_view(m)?;
     search_bar(m)?;
     dark_appearance(m)?;
     appearance_transition(m)?;
     stack_follows_constraints(m)?;
+    content_follows_scroll_view(m)?;
     cell_configuration(m)?;
     scroll_inset_offset(m)?;
     objc::send(m, view, "bounds", &[])?;
@@ -1402,6 +1405,89 @@ fn sublayer_order(m: &mut dyn Machine) -> Result<()> {
     Ok(())
 }
 
+/// A subview that outlives its superview (a touch still holds it) has no
+/// superview afterwards, as on iOS, instead of pointing at freed memory.
+fn orphaned_subview(m: &mut dyn Machine) -> Result<()> {
+    let cls = objc::class_named("UIView").unwrap();
+    let parent = objc::send(m, cls, "new", &[])?;
+    let child = objc::send(m, cls, "new", &[])?;
+    objc::send(m, parent, "addSubview:", &[child])?;
+    assert_eq!(objc::send(m, child, "superview", &[])?, parent);
+    objc::release(m, parent)?;
+    assert_eq!(objc::send(m, child, "superview", &[])?, 0);
+    objc::release(m, child)
+}
+
+static CLOSING_VIEW: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static CLOSING_TAP: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static FREED_WHILE_DELIVERING: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// A tap whose action removes the view its recognizer is on (as Firefox's
+/// menu rows close the menu) doesn't free that view while the touch is
+/// still being delivered: the views and recognizers on the way are held
+/// until it is done, so delivery never walks into freed memory.
+fn tap_closes_its_view(m: &mut dyn Machine) -> Result<()> {
+    use std::sync::atomic::Ordering::SeqCst;
+    let view_cls = objc::class_named("UIView");
+    let row_cls = objc::define_class("ClosingRow", view_cls, false);
+    objc::add_method(row_cls, "dealloc", |m| {
+        // The tap is still ending (its state not yet reset) if the row goes
+        // in the middle of delivery.
+        let this = m.x(0);
+        let state = objc::send(m, CLOSING_TAP.load(SeqCst), "state", &[])?;
+        FREED_WHILE_DELIVERING.fetch_or(state != 0, SeqCst);
+        objc::send_super(
+            m,
+            this,
+            objc::class_named("UIView").unwrap(),
+            "dealloc",
+            &[],
+            &[],
+        )
+        .map(drop)
+    });
+    let view_cls = view_cls.unwrap();
+    let (root, row, label) = (
+        objc::send(m, view_cls, "new", &[])?,
+        objc::send(m, row_cls, "new", &[])?,
+        objc::send(m, view_cls, "new", &[])?,
+    );
+    objc::send(m, root, "addSubview:", &[row])?;
+    objc::send(m, row, "addSubview:", &[label])?;
+    objc::release(m, row)?;
+    CLOSING_VIEW.store(row, SeqCst);
+    let target_cls = objc::define_class("RowCloser", objc::class_named("NSObject"), false);
+    objc::add_method(target_cls, "close:", |m| {
+        let row = CLOSING_VIEW.load(SeqCst);
+        objc::send(m, row, "removeFromSuperview", &[]).map(drop)
+    });
+    let target = objc::send(m, target_cls, "new", &[])?;
+    let tap = objc::send(
+        m,
+        objc::class_named("UITapGestureRecognizer").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let tap = objc::send(
+        m,
+        tap,
+        "initWithTarget:action:",
+        &[target, objc::sel("close:")],
+    )?;
+    objc::send(m, row, "addGestureRecognizer:", &[tap])?;
+    CLOSING_TAP.store(tap, SeqCst);
+    objc::release(m, tap)?;
+    let touch = objc::send(m, objc::class_named("UITouch").unwrap(), "new", &[])?;
+    cerise_runtime::uikit::touch::recognize_taps(m, touch, label)?;
+    assert!(!FREED_WHILE_DELIVERING.load(SeqCst));
+    assert_eq!(objc::send(m, label, "superview", &[])?, 0);
+    for o in [touch, target, label, root] {
+        objc::release(m, o)?;
+    }
+    Ok(())
+}
+
 /// A scroll view resting at the top moves with its adjusted inset when
 /// it lays out; one the app has scrolled stays where it is.
 fn scroll_inset_offset(m: &mut dyn Machine) -> Result<()> {
@@ -2189,6 +2275,94 @@ fn stack_follows_constraints(m: &mut dyn Machine) -> Result<()> {
     objc::release(m, container)?;
     objc::release(m, scroll)?;
     objc::release(m, root)
+}
+
+/// Content at least as tall as its scroll view, with a column centred in
+/// it, follows the scroll view when it gets shorter, as UIKit's engine
+/// keeps that bound tight: Firefox's bookmarks empty state is laid out
+/// before the library's switcher takes its share of the height, and sits
+/// in the middle of what is left in the Simulator.
+fn content_follows_scroll_view(m: &mut dyn Machine) -> Result<()> {
+    let view_cls = objc::class_named("UIView").unwrap();
+    let root = objc::send(m, view_cls, "alloc", &[])?;
+    let root = objc::send_f(m, root, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 734.0])?;
+    let scroll = objc::send(m, objc::class_named("UIScrollView").unwrap(), "new", &[])?;
+    let container = objc::send(m, view_cls, "new", &[])?;
+    let column = objc::send(m, view_cls, "new", &[])?;
+    for v in [scroll, container, column] {
+        objc::send(m, v, "setTranslatesAutoresizingMaskIntoConstraints:", &[0])?;
+    }
+    objc::send(m, root, "addSubview:", &[scroll])?;
+    objc::send(m, scroll, "addSubview:", &[container])?;
+    objc::send(m, container, "addSubview:", &[column])?;
+    let anchor = |m: &mut dyn Machine, v: u64, name: &str| objc::send(m, v, name, &[]);
+    let mut constraints = Vec::new();
+    for name in ["leadingAnchor", "topAnchor", "widthAnchor", "heightAnchor"] {
+        let (x, y) = (anchor(m, scroll, name)?, anchor(m, root, name)?);
+        constraints.push(objc::send(m, x, "constraintEqualToAnchor:", &[y])?);
+    }
+    let content = anchor(m, scroll, "contentLayoutGuide")?;
+    let frame = anchor(m, scroll, "frameLayoutGuide")?;
+    for (name, guide) in [
+        ("leadingAnchor", content),
+        ("trailingAnchor", content),
+        ("topAnchor", content),
+        ("bottomAnchor", content),
+        ("widthAnchor", frame),
+    ] {
+        let (x, y) = (anchor(m, container, name)?, anchor(m, guide, name)?);
+        constraints.push(objc::send(m, x, "constraintEqualToAnchor:", &[y])?);
+    }
+    let (h, fh) = (
+        anchor(m, container, "heightAnchor")?,
+        anchor(m, frame, "heightAnchor")?,
+    );
+    constraints.push(objc::send(
+        m,
+        h,
+        "constraintGreaterThanOrEqualToAnchor:",
+        &[fh],
+    )?);
+    for name in ["centerXAnchor", "centerYAnchor"] {
+        let (x, y) = (anchor(m, column, name)?, anchor(m, container, name)?);
+        constraints.push(objc::send(m, x, "constraintEqualToAnchor:", &[y])?);
+    }
+    let (t, ct) = (
+        anchor(m, column, "topAnchor")?,
+        anchor(m, container, "topAnchor")?,
+    );
+    constraints.push(objc::send(
+        m,
+        t,
+        "constraintGreaterThanOrEqualToAnchor:",
+        &[ct],
+    )?);
+    for name in ["widthAnchor", "heightAnchor"] {
+        let x = anchor(m, column, name)?;
+        constraints.push(objc::send_f(
+            m,
+            x,
+            "constraintEqualToConstant:",
+            &[],
+            &[300.0],
+        )?);
+    }
+    for c in constraints {
+        objc::send(m, c, "setActive:", &[1])?;
+    }
+    objc::send(m, root, "layoutIfNeeded", &[])?;
+    objc::send_f(m, root, "setFrame:", &[], &[0.0, 0.0, 402.0, 604.0])?;
+    objc::send(m, root, "layoutIfNeeded", &[])?;
+    objc::send(m, container, "frame", &[])?;
+    assert_eq!(m.d(3), 604.0, "the content is as tall as the scroll view");
+    objc::send(m, column, "frame", &[])?;
+    assert_eq!(m.d(1), 152.0, "and the column is in its middle");
+    objc::send(m, scroll, "contentSize", &[])?;
+    assert_eq!((m.d(0), m.d(1)), (402.0, 604.0));
+    for v in [column, container, scroll, root] {
+        objc::release(m, v)?;
+    }
+    Ok(())
 }
 
 static CONFIG_UPDATES: std::sync::Mutex<Vec<u64>> = std::sync::Mutex::new(Vec::new());
