@@ -155,6 +155,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     list_content_value_cell(m)?;
     image_from_swift_data(m)?;
     subtitle_cell_height(m)?;
+    editing_cell_accessories(m)?;
     page_view_controller(m)?;
     table_view(m)?;
     table_header_views(m)?;
@@ -1553,6 +1554,88 @@ fn subtitle_cell_height(m: &mut dyn Machine) -> Result<()> {
     assert!((ty - 9.0).abs() < 1e-6, "title at {ty}");
     assert!((dy - (ty + th + 2.0)).abs() < 1e-6, "subtitle at {dy}");
     objc::release(m, cell)
+}
+
+static EDIT_CELL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// An editing table's row shows its editing accessory view, not its
+/// normal one, and a reorder control when the row can move. The switch
+/// sits 8pt before the 56pt control, as Firefox's search engine rows do
+/// in the iOS 27.2 Simulator. A cell's content view has 15pt side margins.
+fn editing_cell_accessories(m: &mut dyn Machine) -> Result<()> {
+    let cell = objc::send(
+        m,
+        objc::class_named("UITableViewCell").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let cell = objc::send(m, cell, "initWithStyle:reuseIdentifier:", &[0, 0])?;
+    let content = objc::send(m, cell, "contentView", &[])?;
+    objc::send(m, content, "layoutMargins", &[])?;
+    assert_eq!((m.d(1), m.d(3)), (15.0, 15.0));
+    let switch = objc::send(m, objc::class_named("UISwitch").unwrap(), "new", &[])?;
+    let normal = objc::send(m, objc::class_named("UIView").unwrap(), "new", &[])?;
+    objc::send_f(m, normal, "setFrame:", &[], &[0.0, 0.0, 20.0, 20.0])?;
+    objc::send(m, cell, "setAccessoryView:", &[normal])?;
+    objc::send(m, cell, "setEditingAccessoryView:", &[switch])?;
+    objc::send(m, cell, "setShowsReorderControl:", &[1])?;
+    EDIT_CELL.store(cell, std::sync::atomic::Ordering::Relaxed);
+    let ds_cls = objc::define_class("EditCellTestSource", objc::class_named("NSObject"), false);
+    objc::add_method(ds_cls, "tableView:numberOfRowsInSection:", |m| {
+        m.set_x(0, 1);
+        Ok(())
+    });
+    objc::add_method(ds_cls, "tableView:cellForRowAtIndexPath:", |m| {
+        m.set_x(0, EDIT_CELL.load(std::sync::atomic::Ordering::Relaxed));
+        Ok(())
+    });
+    let ds = objc::send(m, ds_cls, "new", &[])?;
+    let table = objc::send(m, objc::class_named("UITableView").unwrap(), "alloc", &[])?;
+    let table = objc::send_f(
+        m,
+        table,
+        "initWithFrame:style:",
+        &[0],
+        &[0.0, 0.0, 370.0, 400.0],
+    )?;
+    objc::send(m, table, "setDataSource:", &[ds])?;
+    objc::send(m, table, "layoutIfNeeded", &[])?;
+    objc::send(m, cell, "layoutIfNeeded", &[])?;
+    // Not editing: the normal accessory, 16pt from the end.
+    let superview = |m: &mut dyn Machine, v: u64| objc::send(m, v, "superview", &[]);
+    assert_eq!(superview(m, normal)?, cell);
+    assert_eq!(superview(m, switch)?, 0);
+    objc::send(m, normal, "frame", &[])?;
+    assert_eq!(m.d(0), 370.0 - 16.0 - 20.0);
+    // Editing, without a way to move rows: the switch, 16pt from the end.
+    objc::send(m, table, "setEditing:", &[1])?;
+    objc::send(m, table, "layoutIfNeeded", &[])?;
+    objc::send(m, cell, "layoutIfNeeded", &[])?;
+    assert_eq!(objc::send(m, cell, "isEditing", &[])? & 0xff, 1);
+    assert_eq!(superview(m, normal)?, 0);
+    assert_eq!(superview(m, switch)?, cell);
+    objc::send(m, switch, "frame", &[])?;
+    assert_eq!(m.d(0), 370.0 - 16.0 - 63.0);
+    // A data source that moves rows: the reorder control takes 56pt.
+    objc::add_method(ds_cls, "tableView:moveRowAtIndexPath:toIndexPath:", |_| {
+        Ok(())
+    });
+    objc::send(m, table, "reloadData", &[])?;
+    objc::send(m, table, "layoutIfNeeded", &[])?;
+    objc::send(m, cell, "layoutIfNeeded", &[])?;
+    objc::send(m, switch, "frame", &[])?;
+    assert_eq!(m.d(0), 370.0 - 56.0 - 8.0 - 63.0);
+    objc::send(m, content, "frame", &[])?;
+    assert!(
+        m.d(2) <= 370.0 - 56.0 - 8.0 - 63.0,
+        "content width {}",
+        m.d(2)
+    );
+    objc::send(m, table, "setDataSource:", &[0])?;
+    for o in [table, ds, switch, normal, cell] {
+        objc::release(m, o)?;
+    }
+    Ok(())
 }
 
 /// A text field's text reads as empty, not nil, before it's set, and its
