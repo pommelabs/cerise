@@ -1199,8 +1199,8 @@ fn custom_action(m: &mut dyn Machine) -> Result<()> {
 /// image's average.
 fn pattern_color(m: &mut dyn Machine) -> Result<()> {
     let bitmap = cerise_runtime::graphics::Bitmap {
-        width: 2,
-        height: 1,
+        width: 1,
+        height: 2,
         rgba: vec![255, 0, 0, 255, 0, 0, 0, 0],
     };
     let img = cerise_runtime::uikit::image::new_bitmap_image(Rc::new(bitmap), 1.0, None);
@@ -1234,16 +1234,18 @@ fn pattern_color(m: &mut dyn Machine) -> Result<()> {
         .position(|op| matches!(op, DrawOp::PushClip { even_odd: true, .. }))
         .expect("the border's band clips");
     // Core Animation draws a pattern CGColor with Core Graphics' y axis,
-    // so each tile is drawn upside down.
-    assert!(
-        matches!(
-            ops[clip + 1],
-            DrawOp::PushTransform {
-                matrix: [1.0, 0.0, 0.0, -1.0, _, _]
-            }
-        ) && matches!(ops[clip + 2], DrawOp::Image { .. }),
-        "the pattern is drawn inside it, flipped: {ops:?}"
-    );
+    // so each tile shows the image's pixels upside down: the image's last
+    // row, transparent, comes first. The pixels are flipped rather than
+    // the tile, which a transform would draw at its unflipped place first
+    // and lose where that falls outside the screen.
+    match &ops[clip + 1] {
+        DrawOp::Image { bitmap, .. } => assert_eq!(
+            bitmap.rgba,
+            vec![0, 0, 0, 0, 255, 0, 0, 255],
+            "the pattern is drawn inside it, flipped: {ops:?}"
+        ),
+        _ => panic!("the pattern is drawn inside it: {ops:?}"),
+    }
     assert!(
         !ops.iter().any(|op| matches!(
             op,
@@ -1292,16 +1294,29 @@ fn pattern_color(m: &mut dyn Machine) -> Result<()> {
     // The stroke reaches a point past each edge, so tiles start one row
     // up, in step with the layer's origin (the snapshot keeps those that
     // reach into its 10x10 points).
-    let tiles: Vec<Rect> = ops[clip + 1..]
+    let tiles: Vec<(Rect, Option<Rect>)> = ops[clip + 1..]
         .iter()
         .take_while(|op| !matches!(op, DrawOp::PopClip))
         .filter_map(|op| match op {
-            DrawOp::Image { rect, .. } => Some(*rect),
+            DrawOp::Image { rect, clip, .. } => Some((*rect, *clip)),
             _ => None,
         })
         .collect();
-    assert!(tiles.iter().any(|r| r.x == 0.0 && r.y == -1.0), "{tiles:?}");
-    assert!(tiles.iter().any(|r| r.x == 0.0 && r.y == 0.0), "{tiles:?}");
+    assert!(
+        tiles.iter().any(|(r, _)| r.x == 0.0 && r.y == -2.0),
+        "{tiles:?}"
+    );
+    assert!(
+        tiles.iter().any(|(r, _)| r.x == 0.0 && r.y == 0.0),
+        "{tiles:?}"
+    );
+    // Every tile is clipped to the same area of the screen: the stroke's.
+    // A flipping transform would have put each tile's clip in its own
+    // space, losing the stroke where a tile falls outside the screen.
+    assert!(
+        tiles.windows(2).all(|w| w[0].1 == w[1].1),
+        "the tiles share the stroke's clip: {tiles:?}"
+    );
     call(m, "_CGPathRelease", &[path])?;
     objc::release(m, shape)?;
     objc::release(m, view)?;

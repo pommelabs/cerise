@@ -177,6 +177,47 @@ fn tinted(bitmap: &Arc<Bitmap>, color: crate::graphics::Color) -> Arc<Bitmap> {
     t
 }
 
+/// `bitmap`'s pixels upside down, for a pattern Core Animation draws
+/// with Core Graphics' y axis.
+pub(crate) fn flipped(bitmap: &Arc<Bitmap>) -> Arc<Bitmap> {
+    crate::process_local! {
+        static CACHE: std::sync::Mutex<Vec<(usize, std::sync::Weak<Bitmap>, Arc<Bitmap>)>> =
+            std::sync::Mutex::new(Vec::new());
+    }
+    let key = Arc::as_ptr(bitmap) as usize;
+    let hit = CACHE.with(|c| {
+        let mut c = c.lock().unwrap();
+        c.retain(|(_, src, _)| src.strong_count() > 0);
+        c.iter()
+            .find(|(k, src, _)| *k == key && src.upgrade().is_some())
+            .map(|(_, _, t)| t.clone())
+    });
+    if let Some(t) = hit {
+        return t;
+    }
+    let row = bitmap.width as usize * 4;
+    let mut rgba = Vec::with_capacity(bitmap.rgba.len());
+    for y in (0..bitmap.height as usize).rev() {
+        match bitmap.rgba.get(y * row..y * row + row) {
+            Some(r) => rgba.extend_from_slice(r),
+            None => return bitmap.clone(),
+        }
+    }
+    let t = Arc::new(Bitmap {
+        width: bitmap.width,
+        height: bitmap.height,
+        rgba,
+    });
+    CACHE.with(|c| {
+        let mut c = c.lock().unwrap();
+        if c.len() >= 64 {
+            c.remove(0);
+        }
+        c.push((key, Arc::downgrade(bitmap), t.clone()));
+    });
+    t
+}
+
 impl Payload for ImageData {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -1280,5 +1321,15 @@ mod tests {
         );
         assert_eq!(place(CENTER, B, S), Rect::new(50.0, 40.0, 20.0, 10.0));
         assert_eq!(place(BOTTOM_RIGHT, B, S), Rect::new(90.0, 60.0, 20.0, 10.0));
+    }
+
+    #[test]
+    fn flipping_reverses_the_rows() {
+        let b = Arc::new(Bitmap {
+            width: 1,
+            height: 2,
+            rgba: vec![255, 0, 0, 255, 0, 0, 0, 0],
+        });
+        assert_eq!(flipped(&b).rgba, vec![0, 0, 0, 0, 255, 0, 0, 255]);
     }
 }
