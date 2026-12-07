@@ -156,6 +156,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     image_from_swift_data(m)?;
     subtitle_cell_height(m)?;
     editing_cell_accessories(m)?;
+    pdf_page_draws(m)?;
     page_view_controller(m)?;
     table_view(m)?;
     table_header_views(m)?;
@@ -1636,6 +1637,70 @@ fn editing_cell_accessories(m: &mut dyn Machine) -> Result<()> {
         objc::release(m, o)?;
     }
     Ok(())
+}
+
+/// PDFKit draws a page into a Core Graphics context: its box, its fills
+/// in the page's space through the context's transform, and an even-odd
+/// fill as the path clipped to itself by that rule (Firefox draws its
+/// DuckDuckGo and Perplexity engine icons, which are PDFs, this way).
+fn pdf_page_draws(m: &mut dyn Machine) -> Result<()> {
+    let content = "1 0 0 rg 0 0 16 16 re f 0 0 1 rg 0 0 m 8 0 l 8 8 l h 2 2 m 4 2 l 4 4 l h f*";
+    let pdf = format!(
+        "%PDF-1.4\n1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n\
+         2 0 obj <</Type/Pages/Kids[3 0 R]/Count 1/MediaBox[0 0 16 16]>> endobj\n\
+         3 0 obj <</Type/Page/Parent 2 0 R/Contents 4 0 R>> endobj\n\
+         4 0 obj <</Length {}>>\nstream\n{content}\nendstream endobj\n%%EOF\n",
+        content.len()
+    );
+    let data = foundation::data::data(pdf.as_bytes());
+    let cls = objc::class_named("PDFDocument").unwrap();
+    let doc = objc::send(m, cls, "alloc", &[])?;
+    let doc = objc::send(m, doc, "initWithData:", &[data])?;
+    assert_ne!(doc, 0);
+    assert_eq!(objc::send(m, doc, "pageCount", &[])?, 1);
+    let page = objc::send(m, doc, "pageAtIndex:", &[0])?;
+    assert_ne!(page, 0);
+    assert_eq!(objc::send(m, doc, "pageAtIndex:", &[0])?, page);
+    assert_eq!(objc::send(m, doc, "pageAtIndex:", &[1])?, 0);
+    objc::send(m, page, "boundsForBox:", &[0])?;
+    assert_eq!((m.d(0), m.d(1), m.d(2), m.d(3)), (0.0, 0.0, 16.0, 16.0));
+    // Drawn into a recording context, as UIGraphicsImageRenderer gives.
+    let size = cerise_runtime::graphics::Size {
+        width: 32.0,
+        height: 32.0,
+    };
+    let ctx = cerise_runtime::coregraphics::context::new_recording(size, 1.0);
+    objc::send(m, page, "drawWithBox:toContext:", &[0, ctx])?;
+    let ops = cerise_runtime::coregraphics::context::recorded_ops(ctx);
+    use cerise_runtime::graphics::DrawOp;
+    let fills: Vec<_> = ops
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Path {
+                color,
+                stroke: None,
+                ..
+            } => Some((color.r, color.b)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(fills, [(1.0, 0.0), (0.0, 1.0)]);
+    let even_odd = ops
+        .iter()
+        .filter(|op| matches!(op, DrawOp::PushClip { even_odd: true, .. }))
+        .count();
+    assert_eq!(even_odd, 1);
+    // The page is clipped to its box, and every clip is closed.
+    let opens = ops
+        .iter()
+        .filter(|op| matches!(op, DrawOp::PushClip { .. }))
+        .count();
+    let closes = ops
+        .iter()
+        .filter(|op| matches!(op, DrawOp::PopClip))
+        .count();
+    assert_eq!((opens, closes), (2, 2));
+    objc::release(m, doc)
 }
 
 /// A text field's text reads as empty, not nil, before it's set, and its

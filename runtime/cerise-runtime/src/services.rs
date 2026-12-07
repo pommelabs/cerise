@@ -904,9 +904,105 @@ fn pdf_page_count(bytes: &[u8]) -> Option<u64> {
     Some(count)
 }
 
-/// PDFKit's PDFDocument for what apps ask before showing one: whether
-/// data is a PDF, its page count, its bytes and URL. Pages aren't drawn.
+/// The parsed document behind a PDFDocument, read from its bytes.
+fn pdf_document(
+    m: &mut dyn Machine,
+    doc: Id,
+) -> Result<Option<crate::coregraphics::pdf::Document>> {
+    let data = props::get(doc, "dataRepresentation");
+    if data == 0 {
+        return Ok(None);
+    }
+    let bytes = crate::foundation::data::bytes(m, data)?;
+    Ok(crate::coregraphics::pdf::Document::parse(&bytes))
+}
+
+/// PDFKit's PDFPage: a page of its document, whose boxes it reports and
+/// which it draws into a Core Graphics context.
+fn setup_pdf_page() {
+    let Some(c) = class("PDFPage") else {
+        return;
+    };
+    // The document owns its pages; a page points back without retaining.
+    props::scalars(
+        c,
+        &[
+            ("document", 0),
+            ("_index", 0),
+            ("rotation", 0),
+            ("displaysAnnotations", 1),
+        ],
+    );
+    objc::add_method(c, "init", this);
+    objc::add_method(c, "pageRef", nil);
+    objc::add_method(c, "annotations", |m| {
+        let cls = class("NSArray").unwrap_or(0);
+        let a = objc::send(m, cls, "array", &[])?;
+        ret(m, a)
+    });
+    objc::add_method(c, "label", |m| {
+        let i = props::get(m.x(0), "_index");
+        ret(m, foundation::string(&(i + 1).to_string()))
+    });
+    // `-boundsForBox:`: the box in the page's own space.
+    objc::add_method(c, "boundsForBox:", |m| {
+        let (obj, which) = (m.x(0), m.x(2));
+        let doc = props::get(obj, "document");
+        let r = pdf_document(m, doc)?
+            .and_then(|d| d.page_box(props::get(obj, "_index") as usize, which))
+            .unwrap_or_default();
+        crate::uikit::ret_rect(m, r)
+    });
+    fn draw(m: &mut dyn Machine, page: Id, which: u64, ctx: Id) -> Result<()> {
+        if ctx == 0 {
+            return Ok(());
+        }
+        let doc = props::get(page, "document");
+        let Some(d) = pdf_document(m, doc)? else {
+            return Ok(());
+        };
+        let index = props::get(page, "_index") as usize;
+        let Some(b) = d.page_box(index, which) else {
+            return Ok(());
+        };
+        use crate::coregraphics::pdf::Sink;
+        let mut sink = crate::coregraphics::context::PdfSink(ctx);
+        // The box's origin at the context's origin, clipped to the box.
+        sink.save();
+        sink.concat(crate::coregraphics::path::Affine([
+            1.0, 0.0, 0.0, 1.0, -b.x, -b.y,
+        ]));
+        let (x, y, w, h) = (b.x, b.y, b.width, b.height);
+        use crate::graphics::{PathEl, Point};
+        sink.clip(
+            vec![
+                PathEl::MoveTo(Point { x, y }),
+                PathEl::LineTo(Point { x: x + w, y }),
+                PathEl::LineTo(Point { x: x + w, y: y + h }),
+                PathEl::LineTo(Point { x, y: y + h }),
+                PathEl::Close,
+            ],
+            false,
+        );
+        d.draw_page(index, &mut sink);
+        sink.restore();
+        Ok(())
+    }
+    objc::add_method(c, "drawWithBox:toContext:", |m| {
+        let (obj, which, ctx) = (m.x(0), m.x(2), m.x(3));
+        draw(m, obj, which, ctx)
+    });
+    objc::add_method(c, "drawWithBox:", |m| {
+        let (obj, which) = (m.x(0), m.x(2));
+        let ctx = crate::coregraphics::context::current();
+        draw(m, obj, which, ctx)
+    });
+}
+
+/// PDFKit's PDFDocument: whether data is a PDF, its page count, bytes and
+/// URL, and its pages.
 fn setup_pdf() {
+    setup_pdf_page();
     let Some(c) = class("PDFDocument") else {
         return;
     };
@@ -948,7 +1044,35 @@ fn setup_pdf() {
     });
     objc::add_method(c, "init", this);
     objc::add_method(c, "unlockWithPassword:", no);
-    objc::add_method(c, "pageAtIndex:", nil);
+    // The same page object each time, owned by the document.
+    objc::add_method(c, "pageAtIndex:", |m| {
+        let (obj, i) = (m.x(0), m.x(2));
+        if i >= props::get(obj, "pageCount") {
+            return ret(m, 0);
+        }
+        let key = format!("_page.{i}");
+        let existing = props::get(obj, &key);
+        if existing != 0 {
+            return ret(m, existing);
+        }
+        let Some(cls) = class("PDFPage") else {
+            return ret(m, 0);
+        };
+        let page = objc::create_instance(cls);
+        props::set_raw(page, "document", obj);
+        props::set_raw(page, "_index", i);
+        props::set_raw(obj, &key, page);
+        ret(m, page)
+    });
+    objc::add_method(c, "indexForPage:", |m| {
+        let (obj, page) = (m.x(0), m.x(2));
+        let i = if page != 0 && props::get(page, "document") == obj {
+            props::get(page, "_index")
+        } else {
+            u64::MAX
+        };
+        ret(m, i)
+    });
     objc::add_method(c, "string", nil);
     objc::add_method(c, "writeToURL:", |m| {
         let (obj, url) = (m.x(0), m.x(2));
