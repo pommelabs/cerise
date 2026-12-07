@@ -153,6 +153,8 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     scaled_view_hits(m)?;
     switch_size(m)?;
     list_content_value_cell(m)?;
+    image_from_swift_data(m)?;
+    subtitle_cell_height(m)?;
     page_view_controller(m)?;
     table_view(m)?;
     table_header_views(m)?;
@@ -1444,6 +1446,112 @@ fn list_content_value_cell(m: &mut dyn Machine) -> Result<()> {
     let kept = objc::send(m, cell, "contentConfiguration", &[])?;
     assert!(objc::is_kind_of(kept, "UIListContentConfiguration"));
     assert_ne!(kept, config);
+    objc::release(m, cell)
+}
+
+static SWIFT_DATA_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// A 2 × 3 PNG.
+const TINY_PNG: [u8; 74] = [
+    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 2, 0, 0, 0, 3, 8, 6, 0,
+    0, 0, 185, 234, 222, 129, 0, 0, 0, 17, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240, 31,
+    132, 25, 48, 24, 0, 161, 121, 11, 245, 77, 196, 154, 7, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66,
+    96, 130,
+];
+
+/// `UIImage(data:)` decodes Swift's `Data`, which reaches Objective-C as
+/// the overlay's own NSData subclass answering `length` and `bytes` (as
+/// Firefox's search engine icons do, from Rust).
+fn image_from_swift_data(m: &mut dyn Machine) -> Result<()> {
+    let buf = cerise_runtime::mem::alloc(TINY_PNG.len());
+    for (i, b) in TINY_PNG.iter().enumerate() {
+        // SAFETY: `buf` has room for the PNG.
+        unsafe { cerise_runtime::mem::write::<u8>(buf + i as u64, *b) };
+    }
+    SWIFT_DATA_BYTES.store(buf, std::sync::atomic::Ordering::Relaxed);
+    let cls = objc::define_class("SwiftLikeData", objc::class_named("NSData"), false);
+    objc::add_method(cls, "length", |m| {
+        m.set_x(0, TINY_PNG.len() as u64);
+        Ok(())
+    });
+    objc::add_method(cls, "bytes", |m| {
+        m.set_x(
+            0,
+            SWIFT_DATA_BYTES.load(std::sync::atomic::Ordering::Relaxed),
+        );
+        Ok(())
+    });
+    let data = objc::send(m, cls, "new", &[])?;
+    let image = objc::send(
+        m,
+        objc::class_named("UIImage").unwrap(),
+        "imageWithData:",
+        &[data],
+    )?;
+    assert_ne!(image, 0, "the PNG decodes");
+    objc::send(m, image, "size", &[])?;
+    assert_eq!((m.d(0), m.d(1)), (2.0, 3.0));
+    objc::release(m, data)?;
+    cerise_runtime::mem::free(buf);
+    Ok(())
+}
+
+/// A subtitle cell with a 17pt title and a 12pt subtitle is 56pt tall,
+/// the title 9pt from its top and the subtitle 2pt under it, as Firefox's
+/// settings rows are in the iOS 27.2 Simulator; without a subtitle it
+/// keeps the default height.
+fn subtitle_cell_height(m: &mut dyn Machine) -> Result<()> {
+    let cell = objc::send(
+        m,
+        objc::class_named("UITableViewCell").unwrap(),
+        "alloc",
+        &[],
+    )?;
+    let cell = objc::send(m, cell, "initWithStyle:reuseIdentifier:", &[3, 0])?;
+    objc::send_f(m, cell, "setFrame:", &[], &[0.0, 0.0, 370.0, 44.0])?;
+    let font = |m: &mut dyn Machine, size: f64| {
+        objc::send_f(
+            m,
+            objc::class_named("UIFont").unwrap(),
+            "systemFontOfSize:",
+            &[],
+            &[size],
+        )
+    };
+    let text = objc::send(m, cell, "textLabel", &[])?;
+    objc::send(
+        m,
+        text,
+        "setText:",
+        &[foundation::string("Show Link Previews")],
+    )?;
+    let f17 = font(m, 17.0)?;
+    objc::send(m, text, "setFont:", &[f17])?;
+    let detail = objc::send(m, cell, "detailTextLabel", &[])?;
+    let f12 = font(m, 12.0)?;
+    objc::send(m, detail, "setFont:", &[f12])?;
+    let fit = |m: &mut dyn Machine| -> Result<f64> {
+        objc::send_f(m, cell, "sizeThatFits:", &[], &[370.0, 0.0])?;
+        Ok(m.d(1))
+    };
+    let plain = fit(m)?;
+    assert!(plain < 56.0, "{plain}");
+    objc::send(
+        m,
+        detail,
+        "setText:",
+        &[foundation::string("When long-pressing links")],
+    )?;
+    let with_subtitle = fit(m)?;
+    assert!((with_subtitle - 56.0).abs() < 1e-6, "{with_subtitle}");
+    objc::send_f(m, cell, "setFrame:", &[], &[0.0, 0.0, 370.0, 56.0])?;
+    objc::send(m, cell, "layoutIfNeeded", &[])?;
+    objc::send(m, text, "frame", &[])?;
+    let (ty, th) = (m.d(1), m.d(3));
+    objc::send(m, detail, "frame", &[])?;
+    let dy = m.d(1);
+    assert!((ty - 9.0).abs() < 1e-6, "title at {ty}");
+    assert!((dy - (ty + th + 2.0)).abs() < 1e-6, "subtitle at {dy}");
     objc::release(m, cell)
 }
 

@@ -412,7 +412,7 @@ fn table_layout_subviews(m: &mut dyn Machine) -> Result<()> {
                             props::set_raw(cell, "_tableStyle", style(obj));
                             let content = objc::send(m, cell, "contentView", &[])?;
                             let cw = w - accessory_width(cell);
-                            let fallback = standard_height(cell, row_default);
+                            let fallback = standard_height(m, cell, row_default, w)?;
                             let mut fit = fitting_height(m, content, cw, 0.0)?;
                             // Some cells hang their views from the cell
                             // itself rather than its content view; UIKit
@@ -1378,17 +1378,35 @@ fn accessory_width(cell: Id) -> f64 {
     }
 }
 
-/// The standard height of a cell that only uses its built-in labels:
-/// taller with a subtitle.
-fn standard_height(cell: Id, default: f64) -> f64 {
+/// The room a subtitle cell leaves above and below its two labels, and
+/// between them: Firefox's settings rows with a subtitle in the iOS 27.2
+/// Simulator are 56pt, a 17pt title at y 9 and a 12pt subtitle 2pt under
+/// it, 10.33pt above the bottom.
+const SUBTITLE_TOP: f64 = 9.0;
+const SUBTITLE_GAP: f64 = 2.0;
+const SUBTITLE_BOTTOM: f64 = 31.0 / 3.0;
+
+/// The standard height of a cell that only uses its built-in labels: a
+/// subtitle cell with a subtitle is as tall as both labels and the room
+/// around them, at least the default.
+fn standard_height(m: &mut dyn Machine, cell: Id, default: f64, width: f64) -> Result<f64> {
     let detail = props::get(cell, "_detailTextLabel");
     let has_detail =
         detail != 0 && super::view::label_string(detail).is_some_and(|t| !t.is_empty());
-    if props::get(cell, "_cellStyle") == CELL_SUBTITLE && has_detail {
-        default + 12.0
-    } else {
-        default
+    if props::get(cell, "_cellStyle") != CELL_SUBTITLE || !has_detail {
+        return Ok(default);
     }
+    let w = (width - accessory_width(cell) - 2.0 * CELL_MARGIN).max(1.0);
+    let text = props::get(cell, "_textLabel");
+    let th = if text != 0 {
+        label_height(m, text, w)?
+    } else {
+        0.0
+    };
+    let dh = label_height(m, detail, w)?;
+    let h = SUBTITLE_TOP + th + SUBTITLE_GAP + dh + SUBTITLE_BOTTOM;
+    let scale = crate::env::scale();
+    Ok(default.max(((h * scale) - 1e-6).ceil() / scale))
 }
 
 /// A label's width on one line. A multi-line label is measured unwrapped,
@@ -1397,8 +1415,9 @@ fn label_width(m: &mut dyn Machine, label: Id) -> Result<f64> {
     if let Some(s) = view::wrapping_label_size(label, 0.0) {
         return Ok(s.width);
     }
+    // Already rounded to the screen's pixels.
     objc::send(m, label, "intrinsicContentSize", &[])?;
-    Ok(m.d(0).max(0.0).ceil())
+    Ok(m.d(0).max(0.0))
 }
 
 /// A label's height when it wraps at `width`.
@@ -1407,7 +1426,7 @@ fn label_height(m: &mut dyn Machine, label: Id, width: f64) -> Result<f64> {
         return Ok(s.height);
     }
     objc::send(m, label, "intrinsicContentSize", &[])?;
-    Ok(m.d(1).max(0.0).ceil())
+    Ok(m.d(1).max(0.0))
 }
 
 /// Lays out a cell: the content view beside the accessory, and the
@@ -1483,11 +1502,21 @@ fn cell_layout_subviews(m: &mut dyn Machine) -> Result<()> {
                 0.0
             };
             let dh = label_height(m, detail, width)?;
-            let top = ((f.height - th - dh) / 2.0).round();
+            // Centred, a little above the middle, as the room above is
+            // less than the room below.
+            let content = th + SUBTITLE_GAP + dh;
+            let scale = crate::env::scale();
+            let top = ((f.height - content - (SUBTITLE_BOTTOM - SUBTITLE_TOP)) / 2.0 * scale)
+                .round()
+                / scale;
             if text != 0 {
                 view::set_frame(m, text, Rect::new(x, top, (right - x).max(0.0), th))?;
             }
-            view::set_frame(m, detail, Rect::new(x, top + th, (right - x).max(0.0), dh))?;
+            view::set_frame(
+                m,
+                detail,
+                Rect::new(x, top + th + SUBTITLE_GAP, (right - x).max(0.0), dh),
+            )?;
         }
         CELL_VALUE1 | CELL_VALUE2 if detail_shown => {
             let tw = if text != 0 {
@@ -1830,7 +1859,7 @@ fn setup_cells() {
             } else {
                 GROUPED_ROW_HEIGHT
             };
-            let h = standard_height(obj, default);
+            let h = standard_height(m, obj, default, w)?;
             super::ret_size(
                 m,
                 Size {

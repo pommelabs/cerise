@@ -464,8 +464,8 @@ pub(crate) fn progress_ops(
 }
 
 /// Draws a `UISwitch`: a pill-shaped track, `onTintColor` (system green by
-/// default) when on and light grey when off, and a white thumb at the
-/// matching end.
+/// default) when on and grey when off, and a white pill-shaped thumb at
+/// the matching end.
 pub(crate) fn switch_ops(
     obj: Id,
     rect: crate::graphics::Rect,
@@ -480,7 +480,9 @@ pub(crate) fn switch_ops(
         super::style::color_value(props::get(obj, "onTintColor"))
             .unwrap_or(Color::rgba(0.204, 0.780, 0.349, 1.0))
     } else {
-        Color::rgba(0.471, 0.471, 0.502, 0.16)
+        // #787880 at 43%: #C5C5C7 on a white cell, as UIKit's own off
+        // track measures in the iOS 27.2 Simulator.
+        Color::rgba(0.471, 0.471, 0.502, 0.43)
     };
     let h = r.height / 2.0;
     ops.push(DrawOp::Path {
@@ -489,12 +491,14 @@ pub(crate) fn switch_ops(
         stroke: None,
         clip,
     });
-    let d = r.height - 4.0;
-    let x = if on { r.max_x() - 2.0 - d } else { r.x + 2.0 };
+    // The thumb is a 37 × 24pt pill, 2pt inside the track's ends (iOS 26
+    // and later, measured in the iOS 27.2 Simulator).
+    let (tw, th) = (37.0, r.height - 4.0);
+    let x = if on { r.max_x() - 2.0 - tw } else { r.x + 2.0 };
     let thumb = super::style::color_value(props::get(obj, "thumbTintColor"))
         .unwrap_or(Color::rgba(1.0, 1.0, 1.0, 1.0));
     ops.push(DrawOp::Path {
-        path: rounded_rect(Rect::new(x, r.y + 2.0, d, d), [d / 2.0; 4]),
+        path: rounded_rect(Rect::new(x, r.y + 2.0, tw, th), [th / 2.0; 4]),
         color: thumb.with_alpha_scaled(alpha),
         stroke: None,
         clip,

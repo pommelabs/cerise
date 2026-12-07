@@ -108,10 +108,11 @@ fn matching(m: &mut dyn Machine, items: &[Item], query: &[(String, Id)]) -> Resu
     Ok(found)
 }
 
-fn set_attrs(item: &mut Item, attrs: &[(String, Id)]) {
+fn set_attrs(m: &mut dyn Machine, item: &mut Item, attrs: &[(String, Id)]) -> Result<()> {
     for (k, v) in attrs {
         if k == "kSecValueData" {
-            item.data = nsdata::bytes_of(*v);
+            // Swift passes its own Data subclass: ask it for its bytes.
+            item.data = nsdata::bytes(m, *v)?;
             continue;
         }
         if is_control(k) {
@@ -123,6 +124,7 @@ fn set_attrs(item: &mut Item, attrs: &[(String, Id)]) {
             None => item.attrs.push((k.clone(), *v)),
         }
     }
+    Ok(())
 }
 
 fn status(m: &mut dyn Machine, s: i32) -> Result<()> {
@@ -173,7 +175,7 @@ fn add(m: &mut dyn Machine) -> Result<()> {
         attrs: Vec::new(),
         data: Vec::new(),
     };
-    set_attrs(&mut item, &attrs);
+    set_attrs(m, &mut item, &attrs)?;
     if result != 0 {
         // SAFETY: a `CFTypeRef *`.
         unsafe { mem::write::<u64>(result, 0) };
@@ -280,7 +282,7 @@ fn update(m: &mut dyn Machine) -> Result<()> {
     let found = matching(m, &items, &query);
     if let Ok(found) = &found {
         for &i in found {
-            set_attrs(&mut items[i], &changes);
+            set_attrs(m, &mut items[i], &changes)?;
         }
     }
     let count = found.as_ref().map_or(0, Vec::len);
