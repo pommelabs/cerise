@@ -109,6 +109,24 @@ impl ContextData {
         });
     }
 
+    /// Fills a path by the even-odd rule: recorded as the path clipped
+    /// to itself by that rule, since drawn paths fill by the nonzero rule.
+    /// A bitmap context fills by the nonzero rule.
+    fn fill_path_even_odd(&mut self, els: Vec<PathEl>) {
+        if els.is_empty() {
+            return;
+        }
+        if self.bitmap.is_some() {
+            return self.fill_path(els);
+        }
+        self.ops.push(DrawOp::PushClip {
+            path: els.clone(),
+            even_odd: true,
+        });
+        self.fill_path(els);
+        self.ops.push(DrawOp::PopClip);
+    }
+
     fn stroke_path(&mut self, els: Vec<PathEl>) {
         if els.is_empty() || self.bitmap.is_some() {
             return;
@@ -442,13 +460,16 @@ fn add_to_path(
 fn draw_path(d: &mut ContextData, mode: u64) {
     let els = d.take_path();
     match mode {
-        // Fill, even-odd fill.
-        0 | 1 => d.fill_path(els),
-        // Stroke.
+        0 => d.fill_path(els),
+        1 => d.fill_path_even_odd(els),
         2 => d.stroke_path(els),
-        // Fill then stroke, both rules.
-        _ => {
+        // Fill then stroke: kCGPathFillStroke, kCGPathEOFillStroke.
+        3 => {
             d.fill_path(els.clone());
+            d.stroke_path(els);
+        }
+        _ => {
+            d.fill_path_even_odd(els.clone());
             d.stroke_path(els);
         }
     }
@@ -919,6 +940,86 @@ fn clip_to_path(m: &mut dyn Machine, even_odd: bool) -> Result<()> {
             }
         }
     })
+}
+
+/// Draws a PDF page into a context: the page's paths through the context's
+/// transform, colours and clips (PDFKit's `-[PDFPage drawWithBox:toContext:]`).
+pub(crate) struct PdfSink(pub Id);
+
+fn placed_path(t: &Affine, path: Vec<PathEl>) -> Vec<PathEl> {
+    path.into_iter()
+        .map(|el| match el {
+            PathEl::MoveTo(p) => PathEl::MoveTo(t.apply(p)),
+            PathEl::LineTo(p) => PathEl::LineTo(t.apply(p)),
+            PathEl::QuadTo(a, p) => PathEl::QuadTo(t.apply(a), t.apply(p)),
+            PathEl::CubicTo(a, b, p) => PathEl::CubicTo(t.apply(a), t.apply(b), t.apply(p)),
+            PathEl::Close => PathEl::Close,
+        })
+        .collect()
+}
+
+impl super::pdf::Sink for PdfSink {
+    fn save(&mut self) {
+        with(self.0, |d| {
+            let g = d.gs;
+            d.stack.push(g);
+        });
+    }
+    fn restore(&mut self) {
+        with(self.0, |d| {
+            if let Some(g) = d.stack.pop() {
+                for _ in g.path_clips..d.gs.path_clips {
+                    d.ops.push(DrawOp::PopClip);
+                }
+                d.gs = g;
+            }
+        });
+    }
+    fn concat(&mut self, t: Affine) {
+        with(self.0, |d| d.gs.ctm = t.then(&d.gs.ctm));
+    }
+    fn fill(&mut self, path: Vec<PathEl>, color: Color, even_odd: bool) {
+        with(self.0, |d| {
+            let els = placed_path(&d.gs.ctm, path);
+            let old = d.gs.fill;
+            d.gs.fill = color;
+            if even_odd {
+                d.fill_path_even_odd(els);
+            } else {
+                d.fill_path(els);
+            }
+            d.gs.fill = old;
+        });
+    }
+    fn stroke(&mut self, path: Vec<PathEl>, color: Color, width: f64) {
+        with(self.0, |d| {
+            let els = placed_path(&d.gs.ctm, path);
+            let (old, old_width) = (d.gs.stroke, d.gs.line_width);
+            d.gs.stroke = color;
+            d.gs.line_width = width;
+            d.stroke_path(els);
+            d.gs.stroke = old;
+            d.gs.line_width = old_width;
+        });
+    }
+    fn clip(&mut self, path: Vec<PathEl>, even_odd: bool) {
+        with(self.0, |d| {
+            let els = placed_path(&d.gs.ctm, path);
+            let p = PathData {
+                els,
+                ..Default::default()
+            };
+            let b = p.bounds(false);
+            d.gs.clip = clip_intersection(d.gs.clip, Some(b));
+            if d.bitmap.is_none() {
+                d.ops.push(DrawOp::PushClip {
+                    path: p.els,
+                    even_odd,
+                });
+                d.gs.path_clips += 1;
+            }
+        });
+    }
 }
 
 /// The ops recorded so far, with the path clips still open closed.

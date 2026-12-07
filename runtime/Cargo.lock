@@ -133,6 +133,7 @@ dependencies = [
  "cerise-abi",
  "digest",
  "fancy-regex",
+ "flate2",
  "fontdue",
  "jpeg-encoder",
  "kasuari",

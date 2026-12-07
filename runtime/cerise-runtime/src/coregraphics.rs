@@ -8,6 +8,7 @@ pub mod color;
 pub mod context;
 pub mod gradient;
 pub mod path;
+pub mod pdf;
 
 use crate::graphics::Rect;
 use crate::uikit::{rect_arg, ret_rect};

@@ -430,6 +430,7 @@ const CLASSES: &[(&str, &str)] = &[
     ("MXUnitAveragePixelLuminance", "NSDimension"),
     // PDFKit
     ("PDFDocument", "NSObject"),
+    ("PDFPage", "NSObject"),
     ("PDFView", "UIView"),
     // Photos and PhotosUI
     ("PHAssetCreationRequest", "PHAssetChangeRequest"),
