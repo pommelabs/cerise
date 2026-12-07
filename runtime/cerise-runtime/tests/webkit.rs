@@ -209,6 +209,16 @@ impl WebPage for FakePage {
         std::thread::spawn(move || events(WebEvent::ScriptResult { id, result }));
         id
     }
+    // The engine waits for the promise: a body that awaits `7 * n` with
+    // `n` 6 settles with 42.
+    fn call_async_script(&self, body: &str, _: Option<&str>) -> u64 {
+        log(format!("async {body}"));
+        let id = self.id();
+        let events = self.events.clone();
+        let result = Ok(Some("42".to_owned()));
+        std::thread::spawn(move || events(WebEvent::ScriptResult { id, result }));
+        id
+    }
     fn add_user_script(&self, source: &str, at_document_end: bool, main_frame_only: bool) {
         log(format!(
             "user script {source} {at_document_end} {main_frame_only}"
@@ -410,6 +420,26 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
         web,
         "evaluateJavaScript:completionHandler:",
         &[foundation::string("6 * 7"), block],
+    )?;
+    let arguments = objc::send(m, class("NSMutableDictionary"), "new", &[])?;
+    let six = objc::send(m, class("NSNumber"), "numberWithInteger:", &[6])?;
+    objc::send(
+        m,
+        arguments,
+        "setObject:forKey:",
+        &[six, foundation::string("n")],
+    )?;
+    objc::send(
+        m,
+        web,
+        "callAsyncJavaScript:arguments:inFrame:inContentWorld:completionHandler:",
+        &[
+            foundation::string("return await Promise.resolve(7 * n)"),
+            arguments,
+            0,
+            0,
+            global_block(script_done),
+        ],
     )?;
 
     // A second view whose load fails.
@@ -692,6 +722,15 @@ fn a_web_view_loads_draws_and_talks_to_the_app() {
     assert!(has("didFinish Fake page"), "{log:?}");
     assert!(has("message app hi"), "{log:?}");
     assert!(has("script 42 error false"), "{log:?}");
+    assert!(
+        has("async return await (async function(n) {\nreturn await Promise.resolve(7 * n)\n})(6);"),
+        "{log:?}"
+    );
+    assert_eq!(
+        log.iter().filter(|l| *l == "script 42 error false").count(),
+        2,
+        "{log:?}"
+    );
     assert!(has("didFail -1003"), "{log:?}");
     assert!(
         has("data <p>app</p> text/html utf-8 app://local/home"),

@@ -143,6 +143,13 @@ pub trait WebPage: Send + Sync {
     /// Runs `script` in the main frame, in the named content world or the
     /// page's own. Returns the id of its [`WebEvent::ScriptResult`].
     fn evaluate_script(&self, script: &str, world: Option<&str>) -> u64;
+    /// Runs `body` as the body of an async function and reports, as its
+    /// [`WebEvent::ScriptResult`], the value the function's promise settles
+    /// with, as `WKWebView.callAsyncJavaScript` does. An engine that can't
+    /// wait for promises reports what the call itself returns.
+    fn call_async_script(&self, body: &str, world: Option<&str>) -> u64 {
+        self.evaluate_script(&format!("(async function() {{\n{body}\n}})()"), world)
+    }
     fn add_user_script(&self, source: &str, at_document_end: bool, main_frame_only: bool);
     fn remove_all_user_scripts(&self);
     /// Makes `window.webkit.messageHandlers[name]` available to pages.
