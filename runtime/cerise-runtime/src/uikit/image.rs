@@ -1001,6 +1001,15 @@ pub fn place(mode: i64, bounds: Rect, size: Size) -> Rect {
 /// `img` drawn in `rect`, filled with `color` unless it is an original
 /// image or has a tint of its own: for controls that draw their images
 /// as templates in their text colour.
+/// Whether `img` is drawn in the colour it is given: not always-original
+/// and without a tint colour of its own.
+pub(crate) fn takes_tint(img: Id) -> bool {
+    objc::try_payload(img, |d: &mut ImageData| {
+        d.rendering != ORIGINAL && d.tint.is_none()
+    })
+    .unwrap_or(true)
+}
+
 pub(crate) fn tinted_image_ops(
     img: Id,
     rect: Rect,

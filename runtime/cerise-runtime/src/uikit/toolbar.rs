@@ -410,8 +410,17 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
     } else {
         super::image::view_tint(obj)
     };
-    let fg_alpha = if enabled { alpha } else { alpha * 0.35 };
     let image = props::get(item, "image");
+    // A disabled item dims what it tints. An always-original image keeps
+    // its colours: Firefox's private tab tray disables its delete button
+    // (no private tabs), whose glyph it draws always-original, and the
+    // iOS 27.2 Simulator shows it at full strength.
+    let dims = image == 0 || super::image::takes_tint(image) || props::get(item, "_isBack") != 0;
+    let fg_alpha = if enabled || !dims {
+        alpha
+    } else {
+        alpha * 0.35
+    };
     if props::get(item, "_isBack") != 0 {
         // A chevron pointing back, like SF Symbols' chevron.backward.
         let (cx, cy) = (rect.x + rect.width / 2.0 - 1.0, rect.y + rect.height / 2.0);
