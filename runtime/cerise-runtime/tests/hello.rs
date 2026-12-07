@@ -121,7 +121,10 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     cell_labels_return(m)?;
     pattern_color(m)?;
     sublayer_order(m)?;
+    search_bar(m)?;
     dark_appearance(m)?;
+    appearance_transition(m)?;
+    stack_follows_constraints(m)?;
     scroll_inset_offset(m)?;
     objc::send(m, view, "bounds", &[])?;
     let bounds = [m.d(0), m.d(1), m.d(2), m.d(3)];
@@ -802,7 +805,9 @@ fn leading_stack_fitting(m: &mut dyn Machine) -> Result<()> {
     )?;
     objc::send(m, stack, "setAxis:", &[1])?;
     objc::send(m, stack, "setAlignment:", &[1])?;
-    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "new", &[])?;
+    // Where an earlier, narrower layout left it.
+    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "alloc", &[])?;
+    let label = objc::send_f(m, label, "initWithFrame:", &[], &[0.0, 0.0, 90.0, 180.0])?;
     objc::send(m, label, "setNumberOfLines:", &[0])?;
     objc::send(
         m,
@@ -1624,7 +1629,9 @@ fn label_color_over_attributed(m: &mut dyn Machine) -> Result<()> {
         "initWithString:attributes:",
         &[foundation::string("Bookmarks"), attrs],
     )?;
-    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "new", &[])?;
+    // Where an earlier, narrower layout left it.
+    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "alloc", &[])?;
+    let label = objc::send_f(m, label, "initWithFrame:", &[], &[0.0, 0.0, 90.0, 180.0])?;
     objc::send(m, label, "setNumberOfLines:", &[0])?;
     objc::send(m, label, "setAttributedText:", &[s])?;
     objc::send(m, label, "setTextColor:", &[black])?;
@@ -1842,6 +1849,88 @@ fn typed_text(m: &mut dyn Machine) -> Result<()> {
     objc::release(m, field)
 }
 
+static SEARCH_CALLS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn search_note(m: &mut dyn Machine, what: &str) -> Result<()> {
+    SEARCH_CALLS.lock().unwrap().push(what.to_string());
+    m.set_x(0, 1);
+    Ok(())
+}
+
+/// A search bar keeps a search field as its subview, passes its text,
+/// placeholder and keyboard settings through to it, and tells its delegate
+/// as the text changes, when Search (return) is pressed and when Cancel
+/// is tapped. Firefox's History and Bookmarks panels build one.
+fn search_bar(m: &mut dyn Machine) -> Result<()> {
+    let nsobject = objc::class_named("NSObject");
+    let cls = objc::define_class("SearchWatcher", nsobject, false);
+    objc::add_method(cls, "searchBar:textDidChange:", |m| {
+        let t = foundation::string_value(m.x(3)).unwrap_or_default();
+        search_note(m, &format!("changed {t}"))
+    });
+    objc::add_method(cls, "searchBarSearchButtonClicked:", |m| {
+        search_note(m, "search")
+    });
+    objc::add_method(cls, "searchBarCancelButtonClicked:", |m| {
+        search_note(m, "cancel")
+    });
+    let watcher = objc::send(m, cls, "new", &[])?;
+    let bar = objc::send(m, objc::class_named("UISearchBar").unwrap(), "alloc", &[])?;
+    let bar = objc::send_f(m, bar, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 56.0])?;
+    objc::send(m, bar, "setDelegate:", &[watcher])?;
+    let field = objc::send(m, bar, "searchTextField", &[])?;
+    assert!(objc::is_kind_of(field, "UISearchTextField"));
+    assert!(objc::is_kind_of(field, "UITextField"));
+    assert_eq!(objc::send(m, field, "superview", &[])?, bar);
+    assert_eq!(objc::send(m, field, "delegate", &[])?, bar);
+    objc::send(
+        m,
+        field,
+        "setPlaceholder:",
+        &[foundation::string("Search history")],
+    )?;
+    let p = objc::send(m, bar, "placeholder", &[])?;
+    assert_eq!(
+        foundation::string_value(p).as_deref(),
+        Some("Search history")
+    );
+    objc::send(m, bar, "setReturnKeyType:", &[2])?;
+    assert_eq!(objc::send(m, field, "returnKeyType", &[])?, 2);
+    objc::send(m, bar, "intrinsicContentSize", &[])?;
+    assert_eq!(m.d(1), 56.0);
+
+    objc::send(m, bar, "becomeFirstResponder", &[])?;
+    assert_eq!(objc::send(m, bar, "isFirstResponder", &[])? & 0xff, 1);
+    objc::send(m, field, "insertText:", &[foundation::string("ab")])?;
+    objc::send(m, field, "insertText:", &[foundation::string("\n")])?;
+    let t = objc::send(m, bar, "text", &[])?;
+    assert_eq!(foundation::string_value(t).as_deref(), Some("ab"));
+    // Return searches and leaves the field editing.
+    assert_eq!(objc::send(m, bar, "isFirstResponder", &[])? & 0xff, 1);
+    objc::send(m, bar, "resignFirstResponder", &[])?;
+
+    // The Cancel button takes room from the field, after it.
+    objc::send(m, bar, "setShowsCancelButton:", &[1])?;
+    objc::send(m, bar, "layoutSubviews", &[])?;
+    objc::send(m, field, "frame", &[])?;
+    let (x, y, w, h) = (m.d(0), m.d(1), m.d(2), m.d(3));
+    assert_eq!((x, y, h), (8.0, 10.0, 36.0));
+    assert!(w < 402.0 - 16.0 - 40.0, "{w}");
+    let subviews = objc::send(m, bar, "subviews", &[])?;
+    let cancel = foundation::collections::items(subviews)
+        .into_iter()
+        .find(|&v| objc::is_kind_of(v, "UIButton"))
+        .expect("a Cancel button");
+    objc::send(m, cancel, "sendActionsForControlEvents:", &[1 << 6])?;
+    objc::send(m, bar, "setText:", &[foundation::string("")])?;
+    assert_eq!(
+        *SEARCH_CALLS.lock().unwrap(),
+        ["changed ab", "search", "cancel"]
+    );
+    objc::release(m, bar)?;
+    objc::release(m, watcher)
+}
+
 /// `overrideUserInterfaceStyle` dark reaches a view's subviews and a
 /// controller's view: their trait collections are dark, and glass under
 /// it draws as dark glass. Firefox's private tab tray sets it on its
@@ -1925,6 +2014,148 @@ fn dark_appearance(m: &mut dyn Machine) -> Result<()> {
     objc::release(m, effect_view)?;
     objc::release(m, child)?;
     objc::release(m, vc)
+}
+
+static APPEARANCE_CALLS: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+
+/// A container managing its children's appearance itself tells a child
+/// with `beginAppearanceTransition:animated:` and
+/// `endAppearanceTransition`, and the child hears each change once.
+/// Firefox's library (bookmarks, history) does this as it switches panels.
+fn appearance_transition(m: &mut dyn Machine) -> Result<()> {
+    let vc_cls = objc::class_named("UIViewController");
+    let cls = objc::define_class("AppearanceWatcher", vc_cls, false);
+    objc::add_method(cls, "viewWillAppear:", |_| {
+        APPEARANCE_CALLS.lock().unwrap().push("will appear");
+        Ok(())
+    });
+    objc::add_method(cls, "viewDidAppear:", |_| {
+        APPEARANCE_CALLS.lock().unwrap().push("did appear");
+        Ok(())
+    });
+    objc::add_method(cls, "viewWillDisappear:", |_| {
+        APPEARANCE_CALLS.lock().unwrap().push("will disappear");
+        Ok(())
+    });
+    objc::add_method(cls, "viewDidDisappear:", |_| {
+        APPEARANCE_CALLS.lock().unwrap().push("did disappear");
+        Ok(())
+    });
+    let vc = objc::send(m, cls, "new", &[])?;
+    objc::send(m, vc, "beginAppearanceTransition:animated:", &[1, 0])?;
+    objc::send(m, vc, "beginAppearanceTransition:animated:", &[1, 0])?;
+    objc::send(m, vc, "endAppearanceTransition", &[])?;
+    objc::send(m, vc, "endAppearanceTransition", &[])?;
+    objc::send(m, vc, "beginAppearanceTransition:animated:", &[0, 0])?;
+    objc::send(m, vc, "endAppearanceTransition", &[])?;
+    assert_eq!(
+        *APPEARANCE_CALLS.lock().unwrap(),
+        [
+            "will appear",
+            "did appear",
+            "will disappear",
+            "did disappear"
+        ]
+    );
+    objc::release(m, vc)
+}
+
+/// A stack view's arranged subview gives way, across the stack, to the
+/// app's own constraints between it and the stack, as UIKit's stack holds
+/// it only by its alignment. Firefox's bookmarks empty state is a centred
+/// column 90% of the screen wide with labels inset 16pt inside it; holding
+/// the labels at their first, narrow frames used to shrink the column.
+fn stack_follows_constraints(m: &mut dyn Machine) -> Result<()> {
+    let view_cls = objc::class_named("UIView").unwrap();
+    let root = objc::send(m, view_cls, "alloc", &[])?;
+    let root = objc::send_f(m, root, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 800.0])?;
+    // The column's container is sized last, as Firefox's controller sizes
+    // the empty state after the view set up its own constraints.
+    let scroll = objc::send(m, objc::class_named("UIScrollView").unwrap(), "new", &[])?;
+    let container = objc::send(m, view_cls, "new", &[])?;
+    let stack = objc::send(m, objc::class_named("UIStackView").unwrap(), "new", &[])?;
+    objc::send(m, stack, "setAxis:", &[1])?;
+    objc::send(m, stack, "setAlignment:", &[3])?;
+    // Where an earlier, narrower layout left it.
+    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "alloc", &[])?;
+    let label = objc::send_f(m, label, "initWithFrame:", &[], &[0.0, 0.0, 90.0, 180.0])?;
+    objc::send(m, label, "setNumberOfLines:", &[0])?;
+    objc::send(
+        m,
+        label,
+        "setText:",
+        &[foundation::string(
+            "Save sites as you browse. Sign in to grab bookmarks from other synced devices.",
+        )],
+    )?;
+    for v in [scroll, container, stack, label] {
+        objc::send(m, v, "setTranslatesAutoresizingMaskIntoConstraints:", &[0])?;
+    }
+    objc::send(m, root, "addSubview:", &[scroll])?;
+    objc::send(m, scroll, "addSubview:", &[container])?;
+    objc::send(m, container, "addSubview:", &[stack])?;
+    objc::send(m, stack, "addArrangedSubview:", &[label])?;
+    let anchor = |m: &mut dyn Machine, v: u64, name: &str| objc::send(m, v, name, &[]);
+    let mut constraints = Vec::new();
+    // The labels' insets first, as in Firefox's own setup.
+    for (name, k) in [("leadingAnchor", 16.0), ("trailingAnchor", -16.0)] {
+        let (x, y) = (anchor(m, label, name)?, anchor(m, stack, name)?);
+        constraints.push(objc::send_f(
+            m,
+            x,
+            "constraintEqualToAnchor:constant:",
+            &[y],
+            &[k],
+        )?);
+    }
+    for (a, b, name) in [
+        (stack, container, "centerXAnchor"),
+        (stack, container, "centerYAnchor"),
+    ] {
+        let (x, y) = (anchor(m, a, name)?, anchor(m, b, name)?);
+        constraints.push(objc::send(m, x, "constraintEqualToAnchor:", &[y])?);
+    }
+    let (w, rw) = (
+        anchor(m, stack, "widthAnchor")?,
+        anchor(m, root, "widthAnchor")?,
+    );
+    constraints.push(objc::send_f(
+        m,
+        w,
+        "constraintEqualToAnchor:multiplier:",
+        &[rw],
+        &[0.9],
+    )?);
+    for name in ["leadingAnchor", "topAnchor", "widthAnchor", "heightAnchor"] {
+        let (x, y) = (anchor(m, scroll, name)?, anchor(m, root, name)?);
+        constraints.push(objc::send(m, x, "constraintEqualToAnchor:", &[y])?);
+    }
+    let content = anchor(m, scroll, "contentLayoutGuide")?;
+    let frame = anchor(m, scroll, "frameLayoutGuide")?;
+    for (name, guide) in [
+        ("leadingAnchor", content),
+        ("trailingAnchor", content),
+        ("topAnchor", content),
+        ("bottomAnchor", content),
+        ("widthAnchor", frame),
+        ("heightAnchor", frame),
+    ] {
+        let (x, y) = (anchor(m, container, name)?, anchor(m, guide, name)?);
+        constraints.push(objc::send(m, x, "constraintEqualToAnchor:", &[y])?);
+    }
+    for c in constraints {
+        objc::send(m, c, "setActive:", &[1])?;
+    }
+    objc::send(m, root, "layoutIfNeeded", &[])?;
+    objc::send(m, stack, "frame", &[])?;
+    let (x, w) = (m.d(0), m.d(2));
+    assert!((w - 361.8).abs() < 0.5, "the stack is 90% wide: {w}");
+    assert!((x - 20.1).abs() < 0.5, "and centred: {x}");
+    objc::release(m, label)?;
+    objc::release(m, stack)?;
+    objc::release(m, container)?;
+    objc::release(m, scroll)?;
+    objc::release(m, root)
 }
 
 static KEYBOARD_NOTES: std::sync::Mutex<Vec<(String, f64)>> = std::sync::Mutex::new(Vec::new());

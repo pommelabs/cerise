@@ -576,14 +576,33 @@ impl Engine<'_> {
         }
         // Autoresizing, as constraints: each part moves by a fixed share
         // of the change in the superview's size.
+        //
+        // A stack view's arranged subview is placed by the stack. Across
+        // the stack it is held as UIKit's stack holds it: filling the
+        // stack, or at its leading or trailing edge or centre and no
+        // wider than it, at its own size just below required. So the
+        // app's own constraints between it and the stack win: Firefox
+        // insets its empty-state labels 16pt inside their stack, whose
+        // width follows the screen's.
+        let cross = self.stack_cross(m, v, parent, x, p)?;
         let (mask, old) = (
             view::view(v, |d| d.autoresizing),
             view::view(parent, |d| d.frame),
         );
-        for (pos, len, pp, plen, fpos, flen, old_len, bits) in [
+        for (axis, (pos, len, pp, plen, fpos, flen, old_len, bits)) in [
             (x.l, x.w, p.l, p.w, f.x, f.width, old.width, mask),
             (x.t, x.h, p.t, p.h, f.y, f.height, old.height, mask >> 3),
-        ] {
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let held = if cross == Some(axis) {
+                // Its size across, which the app's constraints can change.
+                self.eq(Lin::var(len), Self::konst(flen), 999.0);
+                continue;
+            } else {
+                1000.0
+            };
             let at = |new: f64| {
                 view::resize_axis(
                     fpos,
@@ -602,15 +621,68 @@ impl Engine<'_> {
             self.eq(
                 Lin::var(pos),
                 Lin::var(pp).plus(plen, a).add(p0 - a * old_len),
-                1000.0,
+                held,
             );
             self.eq(
                 Lin::var(len),
                 Lin::default().plus(plen, b).add(l0 - b * old_len),
-                1000.0,
+                held,
             );
         }
         Ok(x)
+    }
+
+    /// For an arranged subview of a stack view, ties it across the stack
+    /// as the stack's alignment does, and returns that axis (0 across a
+    /// vertical stack, 1 across a horizontal one). The baseline
+    /// alignments aren't tied, and keep the subview's frame.
+    fn stack_cross(
+        &mut self,
+        m: &mut dyn Machine,
+        v: Id,
+        stack: Id,
+        x: Vars,
+        p: Vars,
+    ) -> Result<Option<usize>> {
+        if !objc::is_kind_of(stack, "UIStackView") || !super::stack::visible(m, stack)?.contains(&v)
+        {
+            return Ok(None);
+        }
+        let axis = if props::get(stack, "axis") == 1 { 0 } else { 1 };
+        let [t, l, b, r] = if props::get(stack, "isLayoutMarginsRelativeArrangement") & 0xff != 0 {
+            insets(m, stack, "layoutMargins")?
+        } else {
+            [0.0; 4]
+        };
+        let (pos, len, pp, plen, before, after) = if axis == 0 {
+            (x.l, x.w, p.l, p.w, l, r)
+        } else {
+            (x.t, x.h, p.t, p.h, t, b)
+        };
+        let start = Lin::var(pp).add(before);
+        let end = Lin::var(pp).plus(plen, 1.0).add(-after);
+        let room = Lin::var(plen).add(-before - after);
+        match props::get(stack, "alignment") {
+            // Fill.
+            0 => {
+                self.eq(Lin::var(pos), start, 1000.0);
+                self.eq(Lin::var(len), room, 1000.0);
+                return Ok(Some(axis));
+            }
+            // Leading (top).
+            1 => self.eq(Lin::var(pos), start, 1000.0),
+            // Centre.
+            3 => self.eq(
+                Lin::var(pos).plus(len, 0.5),
+                start.plus(plen, 0.5).add(-(before + after) / 2.0),
+                1000.0,
+            ),
+            // Trailing (bottom).
+            4 => self.eq(Lin::var(pos).plus(len, 1.0), end, 1000.0),
+            _ => return Ok(None),
+        }
+        self.add(Lin::var(len), Op::LessOrEqual, room, 1000.0);
+        Ok(Some(axis))
     }
 
     /// Hugging and compression resistance around the intrinsic size.
