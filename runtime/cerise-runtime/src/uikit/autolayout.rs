@@ -632,7 +632,7 @@ impl Engine<'_> {
                     priority_of(v, "_resist", axis, DEFAULT_RESISTANCE),
                 )
             } else {
-                stack_priorities(&arranged, axis)
+                stack_priorities(m, v, &arranged, axis)?
             };
             self.add(Lin::var(len), Op::LessOrEqual, Self::konst(s), hug);
             self.add(Lin::var(len), Op::GreaterOrEqual, Self::konst(s), resist);
@@ -831,17 +831,45 @@ fn fixed_size(v: Id, axis: usize) -> bool {
 /// subviews, so it grows or shrinks only as far as one of them does: at
 /// the lowest priority among them, and not at all when each has a fixed
 /// size.
-fn stack_priorities(arranged: &[Id], axis: usize) -> (f64, f64) {
+///
+/// Across its axis, a stack that doesn't fill (leading, centre, trailing
+/// alignment) holds its items only with inequalities, and hugs them with
+/// a constraint just below the fitting priority (UIKit's
+/// `UISV-canvas-fit`), so a fitting size's target width wins over it. A
+/// multi-line label there wraps to the width it gets rather than holding
+/// the stack at its text's one-line width.
+fn stack_priorities(
+    m: &mut dyn Machine,
+    stack: Id,
+    arranged: &[Id],
+    axis: usize,
+) -> Result<(f64, f64)> {
     let mut hug = REQUIRED;
     let mut resist = REQUIRED;
+    let vertical = props::get(stack, "axis") == 1;
+    let across = (axis == 0) == vertical;
+    let fills = props::get(stack, "alignment") == 0;
+    if across && !fills {
+        hug = FITTING_PRIORITY - 1.0;
+    }
     for &v in arranged {
         if fixed_size(v, axis) {
             continue;
         }
         hug = hug.min(priority_of(v, "_hug", axis, DEFAULT_HUGGING));
-        resist = resist.min(priority_of(v, "_resist", axis, DEFAULT_RESISTANCE));
+        let wraps = across
+            && !fills
+            && axis == 0
+            && objc::is_kind_of(v, "UILabel")
+            && objc::send(m, v, "numberOfLines", &[])? != 1;
+        let r = if wraps {
+            FITTING_PRIORITY - 1.0
+        } else {
+            priority_of(v, "_resist", axis, DEFAULT_RESISTANCE)
+        };
+        resist = resist.min(r);
     }
-    (hug, resist)
+    Ok((hug, resist))
 }
 
 fn priority_of(v: Id, key: &str, axis: usize, default: f64) -> f64 {
