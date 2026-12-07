@@ -1486,36 +1486,80 @@ fn glass_rim(
         dark_glass_rim(rect, radii, alpha, clip, ops, &inset);
         return;
     }
-    let (sheen, outline, ends) = (0.8, 0.08, 0.25);
-    ops.push(DrawOp::Path {
-        path: inset(0.25),
-        color: Color::rgba(0.0, 0.0, 0.0, outline * alpha),
-        stroke: Some(Stroke::solid(0.5)),
-        clip,
-    });
-    ops.push(DrawOp::Path {
-        path: inset(0.75),
-        color: Color::rgba(1.0, 1.0, 1.0, sheen * alpha),
-        stroke: Some(Stroke::solid(0.5)),
-        clip,
-    });
-    let end = radii[0].min(rect.width / 2.0) * 0.6;
-    if end <= 0.0 {
-        return;
+    light_glass_rim(rect, radii, alpha, clip, ops, &inset);
+}
+
+/// Half-point slices across a capsule: each round end from a point
+/// outside it to where its curve meets the straight edge, with `t` from 0
+/// at the tip to 1 there, then the straight middle at 1. A rim drawn a
+/// slice at a time changes gradually round the ends, with no seam.
+fn rim_slices(rect: Rect, radii: [f64; 4], clip: Option<Rect>) -> Vec<(Rect, f64)> {
+    const STEP: f64 = 0.5;
+    let reach = radii[0].min(rect.width / 2.0);
+    let tall = |x: f64, w: f64| Rect::new(x, rect.y - 1.0, w, rect.height + 2.0);
+    let mut slices: Vec<(Rect, f64)> = Vec::new();
+    if reach > 0.0 {
+        let mut d = -1.0;
+        while d < reach {
+            let t = (d.max(0.0) + STEP / 2.0).min(reach) / reach;
+            slices.push((tall(rect.x + d, STEP), t));
+            slices.push((tall(rect.x + rect.width - d - STEP, STEP), t));
+            d += STEP;
+        }
     }
-    let (edge_at, edge_width) = (0.25, 0.5);
-    // Each band reaches a point past the shape, for the dark edge.
-    for x in [rect.x - 1.0, rect.x + rect.width - end] {
-        let band = Rect::new(x, rect.y - 1.0, end + 1.0, rect.height + 2.0);
-        let band = match clip {
-            Some(c) => c.intersection(&band),
-            None => Some(band),
-        };
-        if let Some(band) = band {
+    let middle = (rect.width - 2.0 * reach).max(0.0);
+    slices.push((tall(rect.x + reach, middle), 1.0));
+    slices
+        .into_iter()
+        .filter_map(|(band, t)| {
+            let band = match clip {
+                Some(c) => c.intersection(&band)?,
+                None => band,
+            };
+            (band.width > 0.0).then_some((band, t))
+        })
+        .collect()
+}
+
+/// The light rim, as the iOS 27.2 Simulator shows Firefox's tab tray
+/// selector over (247,246,251): along the straight edges a faint line
+/// (233 then 223) just outside the view's bounds, with two pixels of
+/// white just inside them; round the ends
+/// the white fades out and the line darkens to 167 at the tips. Both
+/// change a half-point slice at a time, so the ends have no seam.
+fn light_glass_rim(
+    rect: Rect,
+    radii: [f64; 4],
+    alpha: f64,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+    inset: &dyn Fn(f64) -> Vec<crate::graphics::PathEl>,
+) {
+    const OUTLINE: f64 = 0.1;
+    const SHEEN: f64 = 1.0;
+    const EDGE: f64 = 0.28;
+    ops.push(DrawOp::Path {
+        path: inset(-0.33),
+        color: Color::rgba(0.0, 0.0, 0.0, OUTLINE * alpha),
+        stroke: Some(Stroke::solid(0.5)),
+        clip,
+    });
+    for (band, t) in rim_slices(rect, radii, clip) {
+        let sheen = SHEEN * t * t;
+        if sheen > 0.01 {
             ops.push(DrawOp::Path {
-                path: inset(edge_at),
-                color: Color::rgba(0.0, 0.0, 0.0, ends * alpha),
-                stroke: Some(Stroke::solid(edge_width)),
+                path: inset(0.33),
+                color: Color::rgba(1.0, 1.0, 1.0, sheen * alpha),
+                stroke: Some(Stroke::solid(0.67)),
+                clip: Some(band),
+            });
+        }
+        let edge = EDGE * (1.0 - t).powf(1.5);
+        if edge > 0.01 {
+            ops.push(DrawOp::Path {
+                path: inset(-0.25),
+                color: Color::rgba(0.0, 0.0, 0.0, edge * alpha),
+                stroke: Some(Stroke::solid(0.5)),
                 clip: Some(band),
             });
         }
@@ -1538,32 +1582,7 @@ fn dark_glass_rim(
 ) {
     const SHEEN: f64 = 0.22;
     const EDGE: f64 = 0.8;
-    const STEP: f64 = 0.5;
-    let reach = radii[0].min(rect.width / 2.0);
-    let within = |band: Rect| match clip {
-        Some(c) => c.intersection(&band),
-        None => Some(band),
-    };
-    let tall = |x: f64, w: f64| Rect::new(x, rect.y - 1.0, w, rect.height + 2.0);
-    let mut slices: Vec<(Rect, f64)> = Vec::new();
-    if reach > 0.0 {
-        // From one point outside each end to the end of its curve; t runs
-        // from 0 at the tip to 1 where the straight edge begins.
-        let mut d = -1.0;
-        while d < reach {
-            let t = (d.max(0.0) + STEP / 2.0).min(reach) / reach;
-            slices.push((tall(rect.x + d, STEP), t));
-            slices.push((tall(rect.x + rect.width - d - STEP, STEP), t));
-            d += STEP;
-        }
-    }
-    let middle = (rect.width - 2.0 * reach).max(0.0);
-    slices.push((tall(rect.x + reach, middle), 1.0));
-    for (band, t) in slices {
-        let Some(band) = within(band) else { continue };
-        if band.width <= 0.0 {
-            continue;
-        }
+    for (band, t) in rim_slices(rect, radii, clip) {
         ops.push(DrawOp::Path {
             path: inset(0.5),
             color: Color::rgba(1.0, 1.0, 1.0, SHEEN * (0.35 + 0.65 * t) * alpha),
@@ -1629,5 +1648,44 @@ mod tests {
             edges.windows(2).all(|w| (w[1] - w[0]).abs() < 0.1),
             "{edges:?}"
         );
+    }
+
+    /// The light rim also changes a little at a time round a capsule's
+    /// ends: its white line fades out and its dark edge fades in towards
+    /// the tips, with no seam where the curve meets the straight edge
+    /// (Firefox's tab tray selector in light mode).
+    #[test]
+    fn light_rim_fades_round_the_ends() {
+        let rect = Rect::new(16.0, 727.0, 370.0, 45.0);
+        let r = rect.height / 2.0;
+        let mut ops = Vec::new();
+        glass_rim(rect, [r; 4], 1.0, false, None, &mut ops);
+        let by_x = |white: bool| {
+            let mut v: Vec<(f64, f64)> = ops
+                .iter()
+                .filter_map(|op| match op {
+                    DrawOp::Path {
+                        color,
+                        clip: Some(c),
+                        ..
+                    } if (color.r == 1.0) == white && c.x < rect.x + r => Some((c.x, color.a)),
+                    _ => None,
+                })
+                .collect();
+            v.sort_by(|a, b| a.0.total_cmp(&b.0));
+            v
+        };
+        let sheen = by_x(true);
+        assert!(sheen.len() > 20, "{sheen:?}");
+        assert!(sheen
+            .windows(2)
+            .all(|w| w[1].1 >= w[0].1 && w[1].1 - w[0].1 < 0.1));
+        assert!(sheen.last().unwrap().1 > 0.9);
+        let edges = by_x(false);
+        assert!(edges.len() > 10, "{edges:?}");
+        assert!(edges
+            .windows(2)
+            .all(|w| w[1].1 <= w[0].1 && w[0].1 - w[1].1 < 0.05));
+        assert!(edges[0].1 > 0.2);
     }
 }
