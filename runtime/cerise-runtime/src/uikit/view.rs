@@ -1660,6 +1660,13 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     } else {
         background
     };
+    // A segmented control fills its capsule with its background colour
+    // itself.
+    let background = if objc::is_kind_of(obj, "UISegmentedControl") {
+        0
+    } else {
+        background
+    };
     crate::quartzcore::layer::draw_view_background(obj, rect, background, alpha, clip, ops);
     let clip = if clips {
         match clip {

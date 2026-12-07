@@ -294,23 +294,30 @@ pub(crate) fn tapped(m: &mut dyn Machine, obj: Id, x: f64) -> Result<()> {
     Ok(())
 }
 
-/// Draws a segmented control: a capsule track (unless the control has a
-/// background colour), the selected segment as a raised white capsule,
-/// and each segment's image and title centred in it.
+/// Draws a segmented control: a capsule track, filled with the control's
+/// background colour under the system's translucent grey, the selected
+/// segment as a raised white capsule, and each segment's image and title
+/// centred in it. On iOS 26 the background colour takes the capsule's
+/// shape: Firefox's library panel switcher (`layer4`) shows as a capsule
+/// of that colour darkened by the track in the iOS 27.2 Simulator.
 pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
     let enabled = props::get(obj, "isEnabled") & 0xff != 0;
     let alpha = if enabled { alpha } else { alpha * 0.4 };
     let radius = rect.height / 2.0;
-    let has_background =
-        super::style::color_value(view::view(obj, |v| v.background)).is_some_and(|c| c.a > 0.0);
-    if !has_background {
+    if let Some(bg) = super::style::color_value(view::view(obj, |v| v.background)) {
         ops.push(DrawOp::Path {
             path: rounded_rect(rect, [radius; 4]),
-            color: Color::rgba(0.463, 0.463, 0.502, 0.12).with_alpha_scaled(alpha),
+            color: bg.with_alpha_scaled(alpha),
             stroke: None,
             clip,
         });
     }
+    ops.push(DrawOp::Path {
+        path: rounded_rect(rect, [radius; 4]),
+        color: Color::rgba(0.463, 0.463, 0.502, 0.12).with_alpha_scaled(alpha),
+        stroke: None,
+        clip,
+    });
     let segs = segments(obj);
     let frames = segment_frames(obj, rect.width);
     let selected = props::get(obj, "selectedSegmentIndex");
