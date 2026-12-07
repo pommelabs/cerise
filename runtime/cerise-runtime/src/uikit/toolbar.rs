@@ -300,8 +300,13 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
     let prominent = props::get(item, "style") == STYLE_PROMINENT && tint.a > 0.0;
     let r = rect.height.min(rect.width) / 2.0;
     let shape = rounded_rect(rect, [r; 4]);
+    // Under the dark appearance, glass is a faint white sheen (Firefox's
+    // private tab tray in the iOS 27.2 Simulator).
+    let dark = super::traits::interface_style(obj) == super::traits::DARK;
     let glass = if prominent {
         tint
+    } else if dark {
+        Color::rgba(1.0, 1.0, 1.0, 0.14)
     } else {
         Color::rgba(1.0, 1.0, 1.0, 0.6)
     };

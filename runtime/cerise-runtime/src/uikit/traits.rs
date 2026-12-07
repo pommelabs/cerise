@@ -67,6 +67,82 @@ pub fn default_collection() -> Id {
     })
 }
 
+/// The device's traits in the dark appearance, which views and
+/// controllers under `overrideUserInterfaceStyle` dark report.
+fn dark_collection() -> Id {
+    crate::process_local! {
+        static DARK: std::sync::Mutex<Id> = std::sync::Mutex::new(0);
+    }
+    DARK.with(|d| {
+        let mut d = d.lock().unwrap();
+        if *d == 0 {
+            let obj = new_default();
+            props::set_raw(obj, "userInterfaceStyle", 2);
+            *d = objc::make_immortal(obj);
+        }
+        *d
+    })
+}
+
+/// UIUserInterfaceStyleDark.
+pub(crate) const DARK: u64 = 2;
+
+/// The interface style (1 light, 2 dark) `view` draws in: the nearest
+/// `overrideUserInterfaceStyle` on it, on the controller it is the view
+/// of, or on one of its superviews; else the device's (light). A
+/// controller's override reaches its children's views this way too, as
+/// they are inside its view.
+pub(crate) fn interface_style(view: Id) -> u64 {
+    let mut v = view;
+    for _ in 0..512 {
+        if v == 0 || !objc::is_kind_of(v, "UIView") {
+            break;
+        }
+        let own = props::get(v, "overrideUserInterfaceStyle");
+        if own != 0 {
+            return own;
+        }
+        let (c, sup) = super::view::view(v, |d| (d.view_controller, d.superview));
+        if c != 0 {
+            let o = props::get(c, "overrideUserInterfaceStyle");
+            if o != 0 {
+                return o;
+            }
+        }
+        v = sup;
+    }
+    1
+}
+
+/// The interface style a view controller sees: its own override, else
+/// its view's, else its parent's.
+pub(crate) fn controller_style(vc: Id) -> u64 {
+    let mut c = vc;
+    for _ in 0..64 {
+        if c == 0 {
+            break;
+        }
+        let own = props::get(c, "overrideUserInterfaceStyle");
+        if own != 0 {
+            return own;
+        }
+        let (view, parent) = super::view::vc(c, |d| (d.view, d.parent));
+        if view != 0 {
+            return interface_style(view);
+        }
+        c = parent;
+    }
+    1
+}
+
+fn collection_for(style: u64) -> Id {
+    if style == DARK {
+        dark_collection()
+    } else {
+        default_collection()
+    }
+}
+
 /// A copy of `base` (or the defaults) with one trait changed.
 fn with_trait(m: &mut dyn Machine, base: Id, name: &str, value: u64) -> Result<Id> {
     let obj = objc::create_instance(class());
@@ -293,14 +369,21 @@ pub(crate) fn setup() {
         im(cls, sel, f);
     }
 
-    // Everything that has traits reports the device's.
-    for name in [
-        "UIView",
-        "UIViewController",
-        "UIScreen",
-        "UIWindowScene",
-        "UIPresentationController",
-    ] {
+    // Views and controllers report the device's traits in the interface
+    // style they are overridden to; everything else reports the device's.
+    if let Some(c) = objc::class_named("UIView") {
+        im(c, "traitCollection", |m| {
+            let t = collection_for(interface_style(m.x(0)));
+            ret(m, t)
+        });
+    }
+    if let Some(c) = objc::class_named("UIViewController") {
+        im(c, "traitCollection", |m| {
+            let t = collection_for(controller_style(m.x(0)));
+            ret(m, t)
+        });
+    }
+    for name in ["UIScreen", "UIWindowScene", "UIPresentationController"] {
         if let Some(c) = objc::class_named(name) {
             im(c, "traitCollection", |m| ret(m, default_collection()));
         }
@@ -318,8 +401,9 @@ pub(crate) fn setup() {
             ret(m, foundation::static_string(""))
         });
     }
-    // Kept, but the trait collection stays the device's (light) for now:
-    // React Native sets it for `Appearance.setColorScheme`.
+    // A view or controller set to dark reports dark traits, and glass,
+    // materials and the status bar draw dark under it. React Native sets
+    // it for `Appearance.setColorScheme`.
     for name in ["UIView", "UIViewController"] {
         if let Some(c) = objc::class_named(name) {
             props::scalars(c, &[("overrideUserInterfaceStyle", 0)]);
