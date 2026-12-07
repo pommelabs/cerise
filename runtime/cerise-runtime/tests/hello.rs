@@ -1171,7 +1171,62 @@ fn toolbar_items(m: &mut dyn Machine) -> Result<()> {
     for o in [bar, a, b] {
         objc::release(m, o)?;
     }
-    Ok(())
+    disabled_original_item(m)
+}
+
+/// A disabled item dims a template image but keeps an always-original
+/// one at full strength, as Firefox's private tab tray shows its delete
+/// button in the iOS 27.2 Simulator.
+fn disabled_original_item(m: &mut dyn Machine) -> Result<()> {
+    let bitmap = cerise_runtime::graphics::Bitmap {
+        width: 1,
+        height: 1,
+        rgba: vec![255, 0, 0, 255],
+    };
+    let img = cerise_runtime::uikit::image::new_bitmap_image(Rc::new(bitmap), 1.0, None);
+    let item_cls = objc::class_named("UIBarButtonItem").unwrap();
+    let mut alphas = Vec::new();
+    for mode in [2, 1] {
+        let image = objc::send(m, img, "imageWithRenderingMode:", &[mode])?;
+        let item = objc::send(m, item_cls, "alloc", &[])?;
+        let item = objc::send(
+            m,
+            item,
+            "initWithImage:style:target:action:",
+            &[image, 0, 0, 0],
+        )?;
+        objc::send(m, item, "setEnabled:", &[0])?;
+        let bar = objc::send(m, objc::class_named("UIToolbar").unwrap(), "alloc", &[])?;
+        let bar = objc::send_f(m, bar, "initWithFrame:", &[], &[0.0, 0.0, 100.0, 44.0])?;
+        objc::send(
+            m,
+            bar,
+            "setItems:",
+            &[foundation::collections::array(&[item])],
+        )?;
+        let begin = exports::lookup("_UIGraphicsBeginImageContextWithOptions").unwrap();
+        m.call(begin.address(), &[0], &[100.0, 44.0, 1.0])?;
+        objc::send_f(
+            m,
+            bar,
+            "drawViewHierarchyInRect:afterScreenUpdates:",
+            &[1],
+            &[0.0, 0.0, 100.0, 44.0],
+        )?;
+        let snap = call(m, "_UIGraphicsGetImageFromCurrentImageContext", &[])?;
+        call(m, "_UIGraphicsEndImageContext", &[])?;
+        let ops = cerise_runtime::uikit::image::image_ops(snap, Rect::new(0.0, 0.0, 100.0, 44.0));
+        let image_alpha = ops.iter().find_map(|op| match op {
+            DrawOp::Image { alpha, .. } => Some(*alpha),
+            _ => None,
+        });
+        alphas.push(image_alpha.expect("the item's image is drawn"));
+        objc::release(m, bar)?;
+        objc::release(m, item)?;
+    }
+    assert!(alphas[0] < 0.5, "a template image is dimmed: {alphas:?}");
+    assert_eq!(alphas[1], 1.0, "an original one is not");
+    objc::release(m, img)
 }
 
 /// A text field's text reads as empty, not nil, before it's set, and its
