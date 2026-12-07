@@ -149,6 +149,8 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     objc::release(m, label)?;
     text_field_sizes(m)?;
     label_pixel_sizes(m)?;
+    menu_squares_fit(m)?;
+    scaled_view_hits(m)?;
     page_view_controller(m)?;
     table_view(m)?;
     table_header_views(m)?;
@@ -1251,6 +1253,135 @@ fn label_pixel_sizes(m: &mut dyn Machine) -> Result<()> {
     objc::release(m, label)
 }
 
+/// A row of squares, each an icon over a wrapping caption in a stack whose
+/// bottom is only kept above its square's (Firefox's MenuSquareCell, inside
+/// a horizontal stack that fills equally), fits the caption: 12 + 24 + 4 +
+/// 13.33 + 8 = 61.33pt in the iOS 27.2 Simulator.
+fn menu_squares_fit(m: &mut dyn Machine) -> Result<()> {
+    let new = |m: &mut dyn Machine, c: &str| -> Result<u64> {
+        let v = objc::send(m, objc::class_named(c).unwrap(), "new", &[])?;
+        objc::send(m, v, "setTranslatesAutoresizingMaskIntoConstraints:", &[0])?;
+        Ok(v)
+    };
+    let outer = new(m, "UIView")?;
+    let row = new(m, "UIStackView")?;
+    objc::send(m, row, "setDistribution:", &[1])?;
+    objc::send(m, outer, "addSubview:", &[row])?;
+    for (a, k) in [
+        ("leadingAnchor", 0.0),
+        ("trailingAnchor", 0.0),
+        ("topAnchor", 0.0),
+        ("bottomAnchor", 0.0),
+    ] {
+        pin(m, row, a, outer, a, k)?;
+    }
+    let font = objc::send_f(
+        m,
+        objc::class_named("UIFont").unwrap(),
+        "systemFontOfSize:",
+        &[],
+        &[11.0],
+    )?;
+    for title in ["Bookmarks", "History"] {
+        let square = new(m, "UIView")?;
+        let background = new(m, "UIView")?;
+        let stack = new(m, "UIStackView")?;
+        objc::send(m, stack, "setAxis:", &[1])?;
+        objc::send_f(m, stack, "setSpacing:", &[], &[4.0])?;
+        let icon = new(m, "UIImageView")?;
+        let label = new(m, "UILabel")?;
+        objc::send(m, label, "setNumberOfLines:", &[0])?;
+        objc::send(m, label, "setFont:", &[font])?;
+        objc::send(m, label, "setText:", &[foundation::string(title)])?;
+        objc::send(m, stack, "addArrangedSubview:", &[icon])?;
+        objc::send(m, stack, "addArrangedSubview:", &[label])?;
+        objc::send(m, background, "addSubview:", &[stack])?;
+        objc::send(m, square, "addSubview:", &[background])?;
+        objc::send(m, row, "addArrangedSubview:", &[square])?;
+        for a in [
+            "leadingAnchor",
+            "trailingAnchor",
+            "topAnchor",
+            "bottomAnchor",
+        ] {
+            pin(m, background, a, square, a, 0.0)?;
+        }
+        pin(m, stack, "topAnchor", background, "topAnchor", 12.0)?;
+        pin(m, stack, "leadingAnchor", background, "leadingAnchor", 4.0)?;
+        pin(
+            m,
+            stack,
+            "trailingAnchor",
+            background,
+            "trailingAnchor",
+            -4.0,
+        )?;
+        let x = objc::send(m, stack, "bottomAnchor", &[])?;
+        let y = objc::send(m, background, "bottomAnchor", &[])?;
+        let c = objc::send_f(
+            m,
+            x,
+            "constraintLessThanOrEqualToAnchor:constant:",
+            &[y],
+            &[-8.0],
+        )?;
+        objc::send(m, c, "setActive:", &[1])?;
+        let h = objc::send(m, icon, "heightAnchor", &[])?;
+        let c = objc::send_f(m, h, "constraintEqualToConstant:", &[], &[24.0])?;
+        objc::send(m, c, "setActive:", &[1])?;
+    }
+    objc::send_f(
+        m,
+        outer,
+        "systemLayoutSizeFittingSize:withHorizontalFittingPriority:verticalFittingPriority:",
+        &[],
+        &[
+            370.0,
+            0.0,
+            foundation::props::as_float_reg(1000.0),
+            foundation::props::as_float_reg(50.0),
+        ],
+    )?;
+    let height = m.d(1);
+    assert!((height - 184.0 / 3.0).abs() < 1e-6, "{height}");
+    objc::release(m, outer)
+}
+
+/// A tap finds a scaled view where it's drawn, not where its frame would
+/// put it unscaled: UIKit's partial-height sheets are scaled by 386/402.
+fn scaled_view_hits(m: &mut dyn Machine) -> Result<()> {
+    let cls = objc::class_named("UIView").unwrap();
+    let make = |m: &mut dyn Machine| -> Result<u64> {
+        let v = objc::send(m, cls, "alloc", &[])?;
+        objc::send_f(m, v, "initWithFrame:", &[], &[0.0, 0.0, 400.0, 400.0])
+    };
+    let outer = make(m)?;
+    let scaled = make(m)?;
+    let inner = make(m)?;
+    objc::send(m, scaled, "addSubview:", &[inner])?;
+    objc::send(m, outer, "addSubview:", &[scaled])?;
+    let t = cerise_runtime::mem::alloc(48);
+    for (i, v) in [0.5, 0.0, 0.0, 0.5, 0.0, 50.0].iter().enumerate() {
+        // SAFETY: room for a CGAffineTransform was just allocated.
+        unsafe { cerise_runtime::mem::write(t + 8 * i as u64, *v) };
+    }
+    objc::send(m, scaled, "setTransform:", &[t])?;
+    cerise_runtime::mem::free(t);
+    // Drawn from (100, 150) to (300, 350).
+    let hit = |m: &mut dyn Machine, x: f64, y: f64| {
+        objc::send_f(m, outer, "hitTest:withEvent:", &[0], &[x, y])
+    };
+    assert_eq!(hit(m, 50.0, 50.0)?, outer);
+    assert_eq!(hit(m, 120.0, 120.0)?, outer);
+    assert_eq!(hit(m, 120.0, 160.0)?, inner);
+    assert_eq!(hit(m, 290.0, 340.0)?, inner);
+    assert_eq!(hit(m, 310.0, 340.0)?, outer);
+    for o in [inner, scaled, outer] {
+        objc::release(m, o)?;
+    }
+    Ok(())
+}
+
 /// A text field's text reads as empty, not nil, before it's set, and its
 /// intrinsic size is its placeholder's until it has text.
 fn text_field_sizes(m: &mut dyn Machine) -> Result<()> {
@@ -1978,7 +2109,10 @@ fn sheet_geometry(m: &mut dyn Machine) -> Result<()> {
         &[0, 0],
     )?;
     // A sheet that stops at a medium detent floats above the screen's
-    // edges, every corner round, half as tall as the largest it can be.
+    // edges, every corner round, half as tall as the largest it can be:
+    // laid out at the screen's full width down to its bottom, and drawn
+    // scaled by 386/402 with its bottom 8pt above the screen's, as UIKit's
+    // UIDropShadowView is in the iOS 27.2 Simulator.
     let half = objc::send(m, vc_cls, "new", &[])?;
     let spc = objc::send(m, half, "sheetPresentationController", &[])?;
     let detent_cls = objc::class_named("UISheetPresentationControllerDetent").unwrap();
@@ -1998,7 +2132,20 @@ fn sheet_geometry(m: &mut dyn Machine) -> Result<()> {
     let tall = (max / 2.0_f64).round() + 34.0;
     assert_eq!(
         (m.d(0), m.d(1), m.d(2), m.d(3)),
-        (8.0, 874.0 - tall, 402.0 - 16.0, tall - 8.0)
+        (0.0, 874.0 - tall, 402.0, tall)
+    );
+    let out = cerise_runtime::mem::alloc(48);
+    m.set_x(8, out);
+    objc::send(m, half_view, "transform", &[])?;
+    // SAFETY: `transform` just wrote a CGAffineTransform there.
+    let t: [f64; 6] =
+        std::array::from_fn(|i| unsafe { cerise_runtime::mem::read::<f64>(out + 8 * i as u64) });
+    cerise_runtime::mem::free(out);
+    let s = 386.0 / 402.0;
+    assert_eq!((t[0], t[3], t[4]), (s, s, 0.0));
+    assert!(
+        (t[5] - (tall / 2.0 * (1.0 - s) - 8.0)).abs() < 1e-9,
+        "{t:?}"
     );
     let half_layer = objc::send(m, half_view, "layer", &[])?;
     assert_eq!(objc::send(m, half_layer, "maskedCorners", &[])?, 15);

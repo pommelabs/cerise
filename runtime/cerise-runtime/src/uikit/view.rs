@@ -537,6 +537,59 @@ pub fn frame_on_screen(obj: Id) -> Rect {
     frame.offset(parent.x - origin.x, parent.y - origin.y)
 }
 
+/// Undoes `obj`'s transform on `p`, a point in its superview's
+/// coordinates: where the point falls in the untransformed frame. The
+/// transform applies about the frame's centre, its layer's default anchor.
+pub(crate) fn untransform(obj: Id, p: Point) -> Point {
+    let [a, b, c, d, tx, ty] = view_transform(obj);
+    if [a, b, c, d, tx, ty] == [1.0, 0.0, 0.0, 1.0, 0.0, 0.0] {
+        return p;
+    }
+    let det = a * d - b * c;
+    if det.abs() < 1e-12 {
+        return p;
+    }
+    let f = view(obj, |v| v.frame);
+    let (cx, cy) = (f.x + f.width / 2.0, f.y + f.height / 2.0);
+    let (x, y) = (p.x - cx - tx, p.y - cy - ty);
+    Point {
+        x: cx + (d * x - c * y) / det,
+        y: cy + (-b * x + a * y) / det,
+    }
+}
+
+/// `p`, a point on the screen, in the untransformed coordinates of
+/// `obj`'s superview chain: each transformed ancestor's transform undone,
+/// outermost first.
+pub(crate) fn screen_point_untransformed(obj: Id, p: Point) -> Point {
+    let mut chain = Vec::new();
+    let mut v = obj;
+    while v != 0 {
+        chain.push(v);
+        v = view(v, |d| d.superview);
+    }
+    let mut p = p;
+    for &v in chain.iter().rev() {
+        if foundation::props::get(v, "_tset") == 0 {
+            continue;
+        }
+        let sup = view(v, |d| d.superview);
+        let o = bounds_origin_on_screen(sup);
+        let local = untransform(
+            v,
+            Point {
+                x: p.x - o.x,
+                y: p.y - o.y,
+            },
+        );
+        p = Point {
+            x: local.x + o.x,
+            y: local.y + o.y,
+        };
+    }
+    p
+}
+
 /// Where a view's bounds coordinate (0, 0) lies on the screen; nil means
 /// the window's (screen) coordinates.
 pub(crate) fn bounds_origin_on_screen(obj: Id) -> Point {
@@ -2612,6 +2665,14 @@ pub(crate) fn setup() {
 }
 
 const TRANSFORM_KEYS: [&str; 6] = ["_ta", "_tb", "_tc", "_td", "_ttx", "_tty"];
+
+/// Sets a view's affine transform, as `setTransform:` does.
+pub(crate) fn set_view_transform(obj: Id, t: [f64; 6]) {
+    for (k, v) in TRANSFORM_KEYS.iter().zip(t) {
+        crate::foundation::props::set_raw(obj, k, v.to_bits());
+    }
+    crate::foundation::props::set_raw(obj, "_tset", 1);
+}
 
 /// A view's affine transform; the identity until one is set.
 pub fn view_transform(obj: Id) -> [f64; 6] {
