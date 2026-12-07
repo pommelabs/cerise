@@ -2801,8 +2801,35 @@ fn menu_cell_fits(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, cell, "frame", &[])?;
     let row = m.d(3);
     assert!(row > 66.0 && row < 80.0, "the row fits its cell: {row}");
+    // Without separators it is a point shorter: UIKit's rows sized by
+    // their constraints make room for one (Firefox's menu rows in the iOS
+    // 27.2 Simulator are a point taller than their content).
+    objc::send(m, table, "setSeparatorStyle:", &[0])?;
+    objc::send(m, table, "reloadData", &[])?;
+    objc::send(m, table, "layoutIfNeeded", &[])?;
+    objc::send(m, cell, "frame", &[])?;
+    assert_eq!(m.d(3), row - 1.0);
     objc::send(m, table, "setDataSource:", &[0])?;
     objc::release(m, table)?;
+    // An inset grouped table's content runs 20pt past its last section.
+    let inset = objc::send(m, objc::class_named("UITableView").unwrap(), "alloc", &[])?;
+    let inset = objc::send_f(
+        m,
+        inset,
+        "initWithFrame:style:",
+        &[2],
+        &[0.0, 0.0, 386.0, 400.0],
+    )?;
+    objc::send_f(m, inset, "setSectionHeaderHeight:", &[], &[8.0])?;
+    objc::send_f(m, inset, "setSectionFooterHeight:", &[], &[0.0])?;
+    objc::send(m, inset, "setDataSource:", &[ds])?;
+    objc::send(m, inset, "layoutIfNeeded", &[])?;
+    objc::send(m, cell, "frame", &[])?;
+    let row = m.d(3);
+    objc::send(m, inset, "contentSize", &[])?;
+    assert_eq!(m.d(1), 8.0 + row + 20.0);
+    objc::send(m, inset, "setDataSource:", &[0])?;
+    objc::release(m, inset)?;
     objc::release(m, ds)?;
     for o in [icon, detail, title, stack, cell] {
         objc::release(m, o)?;
