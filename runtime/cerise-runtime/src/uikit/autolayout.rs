@@ -609,7 +609,16 @@ impl Engine<'_> {
         {
             let held = if cross == Some(axis) {
                 // Its size across, which the app's constraints can change.
-                self.eq(Lin::var(len), Self::konst(flen), 999.0);
+                // Filling the stack, it is the stack's size, which follows
+                // what's inside: only a stay, below the content's
+                // compression resistance (Firefox's menu squares, a caption
+                // under an icon in a row that fills, are as tall as both).
+                let fills = props::get(parent, "alignment") == 0;
+                self.eq(
+                    Lin::var(len),
+                    Self::konst(flen),
+                    if fills { STAY } else { 999.0 },
+                );
                 continue;
             } else {
                 1000.0
@@ -1142,10 +1151,14 @@ pub(crate) fn fitting_size(
     if rewrapped {
         e = solve(m)?;
     }
+    // Rounded up to the screen's pixels, as the labels inside are: a row
+    // of Firefox's menu squares is 61.33pt tall at 3x.
     let r = e.rect(v).unwrap_or_default();
+    let scale = crate::env::scale();
+    let up = |v: f64| ((v.max(0.0) * scale) - 1e-6).ceil().max(0.0) / scale;
     Ok(Size {
-        width: r.width.max(0.0).ceil(),
-        height: r.height.max(0.0).ceil(),
+        width: up(r.width),
+        height: up(r.height),
     })
 }
 

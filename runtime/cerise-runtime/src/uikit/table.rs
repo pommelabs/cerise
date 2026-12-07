@@ -50,6 +50,8 @@ const PLAIN_ROW_HEIGHT: f64 = 44.0;
 const GROUPED_ROW_HEIGHT: f64 = 52.0;
 /// The margin either side of an inset grouped table's sections.
 const INSET_MARGIN: f64 = 16.0;
+/// The room an inset grouped table leaves below its last section.
+const INSET_BOTTOM_PADDING: f64 = 20.0;
 /// The corner radius of an inset grouped section.
 const INSET_RADIUS: f64 = 26.0;
 /// The leading and trailing margin inside a cell.
@@ -411,7 +413,7 @@ fn table_layout_subviews(m: &mut dyn Machine) -> Result<()> {
                             let content = objc::send(m, cell, "contentView", &[])?;
                             let cw = w - accessory_width(cell);
                             let fallback = standard_height(cell, row_default);
-                            let mut fit = fitting_height(m, content, cw, fallback)?;
+                            let mut fit = fitting_height(m, content, cw, 0.0)?;
                             // Some cells hang their views from the cell
                             // itself rather than its content view; UIKit
                             // fits the whole cell, so they size it too.
@@ -426,7 +428,21 @@ fn table_layout_subviews(m: &mut dyn Machine) -> Result<()> {
                                 let cf = fitting_height(m, cell, w, 0.0)?;
                                 fit = fit.max(cf);
                             }
-                            fit.max(fallback.min(44.0))
+                            if fit > 0.0 {
+                                // A row its constraints size is a point
+                                // taller than them where the table draws
+                                // separators: Firefox's menu rows are 62.33,
+                                // 72 and 53.33pt in the iOS 27.2 Simulator,
+                                // their contents 61.33, 71 and 52.33.
+                                let separator = if props::get(obj, "separatorStyle") != 0 {
+                                    1.0
+                                } else {
+                                    0.0
+                                };
+                                fit.max(fallback.min(44.0)) + separator
+                            } else {
+                                fallback
+                            }
                         } else {
                             row_default
                         };
@@ -514,6 +530,13 @@ fn table_layout_subviews(m: &mut dyn Machine) -> Result<()> {
         let h = view::view(footer, |d| d.frame.height);
         view::set_frame(m, footer, Rect::new(0.0, y, width, h))?;
         y += h;
+    }
+    // An inset grouped table's content runs 20pt past its end: Firefox's
+    // menu table in the iOS 27.2 Simulator has sections ending at 211.67
+    // and a content height of 231.67. Its table footer, as History's empty
+    // state is, still follows the last section directly.
+    if inset && !counts.is_empty() {
+        y += INSET_BOTTOM_PADDING;
     }
     let stale: Vec<Id> = tv(obj, |t| {
         let gone: Vec<Key> = t

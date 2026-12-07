@@ -33,6 +33,7 @@ use super::ret;
 use super::view::{self, vc};
 use crate::env::{Touch, TouchPhase};
 use crate::foundation::{self, props};
+use crate::graphics::Rect;
 use crate::objc::{self, Id};
 
 /// How far a sheet's top sits below the safe area's top: a large sheet
@@ -238,20 +239,26 @@ fn size_sheet(m: &mut dyn Machine, target: Id, content: Id, w: f64, h: f64) -> R
     let floating = detent
         .map(|d| d + safe_bottom)
         .filter(|&d| d < h - top - 0.5);
+    // A sheet that stops below full height is laid out at the screen's
+    // full width, running to the screen's bottom, and drawn scaled by
+    // (W - 16) / W about its centre, then shifted so its bottom sits the
+    // inset above the screen's. Measured in the iOS 27.2 Simulator on a
+    // 402pt-wide iPhone: every such sheet's UIDropShadowView has bounds
+    // 402 × (detent + bottom safe area), transform scale 386/402 and
+    // ty = h/2 · (1 - s) - 8; full-height sheets keep the identity.
     match floating {
-        Some(d) => objc::send_f(
-            m,
-            content,
-            "setFrame:",
-            &[],
-            &[
-                FLOATING_INSET,
-                h - d,
-                w - 2.0 * FLOATING_INSET,
-                d - FLOATING_INSET,
-            ],
-        )?,
-        None => objc::send_f(m, content, "setFrame:", &[], &[0.0, top, w, h - top])?,
+        Some(d) => {
+            let s = (w - 2.0 * FLOATING_INSET) / w;
+            let ty = d / 2.0 * (1.0 - s) - FLOATING_INSET;
+            objc::send_f(m, content, "setFrame:", &[], &[0.0, h - d, w, d])?;
+            view::set_view_transform(content, [s, 0.0, 0.0, s, 0.0, ty]);
+        }
+        None => {
+            if props::get(content, "_tset") != 0 {
+                view::set_view_transform(content, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+            }
+            objc::send_f(m, content, "setFrame:", &[], &[0.0, top, w, h - top])?;
+        }
     };
     let layer = objc::send(m, content, "layer", &[])?;
     if layer != 0 {
@@ -298,6 +305,18 @@ fn decorate_sheet(m: &mut dyn Machine, target: Id, content: Id, floating: bool) 
         &[],
         &[f.x, f.y, f.width, f.height],
     )?;
+    view::set_view_transform(backdrop, view::view_transform(content));
+    // Where the sheet shows, its transform applied.
+    let t = view::view_transform(content);
+    let f = {
+        let (w, h) = (f.width * t[0], f.height * t[3]);
+        Rect::new(
+            f.x + (f.width - w) / 2.0 + t[4],
+            f.y + (f.height - h) / 2.0 + t[5],
+            w,
+            h,
+        )
+    };
     let layer = objc::send(m, backdrop, "layer", &[])?;
     objc::send_f(m, layer, "setCornerRadius:", &[], &[SHEET_CORNER_RADIUS])?;
     if floating {

@@ -107,6 +107,7 @@ fn event_touches(event: Id) -> Vec<Id> {
 /// `p`, in screen points, in `view`'s bounds coordinates; nil means the
 /// screen's.
 fn in_view(p: Point, view: Id) -> Point {
+    let p = view::screen_point_untransformed(view, p);
     let o = view::bounds_origin_on_screen(view);
     Point {
         x: p.x - o.x,
@@ -369,6 +370,9 @@ fn hit_test(m: &mut dyn Machine) -> Result<()> {
     for sub in subviews.into_iter().rev() {
         // `p` is in this view's bounds coordinates, as subview frames are.
         let (frame, sub_origin) = view::view(sub, |v| (v.frame, v.bounds_origin));
+        // A transformed subview (a sheet scaled to float) takes the point
+        // where it falls before the transform.
+        let p = view::untransform(sub, p);
         let q = Point {
             x: p.x - frame.x + sub_origin.x,
             y: p.y - frame.y + sub_origin.y,
