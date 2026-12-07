@@ -694,6 +694,8 @@ fn popover(m: &mut dyn Machine) -> Result<()> {
         (92.0, 780.0 - 13.0 - 100.0, 300.0, 100.0)
     );
     assert_eq!(objc::send(m, pc, "arrowDirection", &[])?, 2);
+    // What it covers is dimmed until it goes.
+    assert_eq!(objc::send(m, root_view, "tintAdjustmentMode", &[])?, 2);
     // It follows a new preferred size.
     objc::send_f(m, hint, "setPreferredContentSize:", &[], &[300.0, 120.0])?;
     objc::send_f(
@@ -712,6 +714,7 @@ fn popover(m: &mut dyn Machine) -> Result<()> {
     objc::send(m, outside, "touchesEnded:withEvent:", &[0, 0])?;
     assert_eq!(objc::send(m, root, "presentedViewController", &[])?, 0);
     assert_eq!(DISMISSED.load(SeqCst), 1);
+    assert_eq!(objc::send(m, root_view, "tintAdjustmentMode", &[])?, 0);
     assert_eq!(objc::send(m, view, "superview", &[])?, 0);
 
     // Without a delegate keeping it, it adapts to a sheet.
