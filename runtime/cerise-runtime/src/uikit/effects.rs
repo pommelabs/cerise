@@ -49,6 +49,13 @@ fn blur_fill(style: u64) -> Fill {
     }
 }
 
+/// How a `UIBlurEffect` blurs what is behind it: the blur's standard
+/// deviation in points and the saturation it multiplies the backdrop's
+/// by. Firefox's tab close button (24pt, `systemUltraThinMaterialDark`)
+/// shows an even grey over the Amazon logo in the iOS 27.2 Simulator, so
+/// the blur spans the whole button.
+const BLUR_BACKDROP: (f64, f64) = (10.0, 1.8);
+
 /// How Liquid Glass blurs what is behind it, by `UIGlassEffectStyle`
 /// (regular, then clear): the blur's standard deviation in points and the
 /// saturation it multiplies the backdrop's by. Regular glass hides text
@@ -82,6 +89,13 @@ fn tinted_glass(tint: Color, glass: f64) -> Color {
     Color::rgba(mix(tint.r), mix(tint.g), mix(tint.b), glass)
 }
 
+/// Whether a glass effect has a tint that shows: a clear tint (Firefox's
+/// `layerGlassTintNova` in its light theme) leaves plain glass.
+fn glass_tinted(effect: Id) -> bool {
+    let tint = props::get(effect, "tintColor");
+    tint != 0 && style::color_value(tint).is_none_or(|c| c.a > 0.0)
+}
+
 fn fill_of(effect: Id) -> Fill {
     if effect == 0 {
         return Fill::None;
@@ -90,7 +104,7 @@ fn fill_of(effect: Id) -> Fill {
     let style = props::get(effect, "style");
     match name.as_str() {
         "UIBlurEffect" => blur_fill(style),
-        "UIGlassEffect" => glass_fill(style, props::get(effect, "tintColor") != 0),
+        "UIGlassEffect" => glass_fill(style, glass_tinted(effect)),
         _ => Fill::None,
     }
 }
@@ -101,13 +115,17 @@ fn apply(m: &mut dyn Machine, view: Id, effect: Id) -> Result<()> {
     let layer = objc::send(m, view, "layer", &[])?;
     if layer != 0 {
         let glass = effect != 0 && objc::class_name(objc::isa(effect)) == "UIGlassEffect";
+        let blur_effect = effect != 0 && objc::class_name(objc::isa(effect)) == "UIBlurEffect";
         let (blur, saturation) = if glass {
             glass_backdrop(props::get(effect, "style"))
+        } else if blur_effect {
+            BLUR_BACKDROP
         } else {
             (0.0, 1.0)
         };
         props::set_raw(layer, "_backdropBlur", blur.to_bits());
         props::set_raw(layer, "_backdropSaturation", saturation.to_bits());
+        props::set_raw(layer, "_glassRim", glass as u64);
     }
     let color = match fill_of(effect) {
         Fill::None => 0,
