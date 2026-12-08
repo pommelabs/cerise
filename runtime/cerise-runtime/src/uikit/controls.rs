@@ -87,6 +87,17 @@ fn remove_actions(
     Ok(())
 }
 
+/// Forgets a deallocated control's targets and actions, returning the
+/// actions to release, so that a control later made at the same address
+/// doesn't inherit them.
+pub(crate) fn forget(obj: Id) -> Vec<Id> {
+    TARGETS.with(|t| t.lock().unwrap().remove(&obj));
+    ACTIONS
+        .with(|a| a.lock().unwrap().remove(&obj))
+        .map(|list| list.into_iter().map(|(x, _)| x).collect())
+        .unwrap_or_default()
+}
+
 fn add_target(m: &mut dyn Machine) -> Result<()> {
     let (obj, target, action, events) = (m.x(0), m.x(2), m.x(3), m.x(4));
     TARGETS.with(|t| {

@@ -324,12 +324,20 @@ fn open(m: &mut dyn Machine, obj: Id, config: Id) -> Result<()> {
     if web_view(obj).is_some() {
         return Ok(());
     }
+    // The web view keeps a copy of its configuration, as WebKit does, so
+    // an app that goes on to change the one it passed (Firefox gives a
+    // shared configuration a new content controller for each tab it opens)
+    // doesn't change the views it made with it.
     let config = if config != 0 {
-        config
+        let copy = objc::send(m, config, "copy", &[])?;
+        props::set_object(m, obj, "configuration", copy)?;
+        objc::release(m, copy)?;
+        copy
     } else {
-        default_configuration(m)?
+        let config = default_configuration(m)?;
+        props::set_object(m, obj, "configuration", config)?;
+        config
     };
-    props::set_object(m, obj, "configuration", config)?;
     if props::get(obj, "scrollView") == 0 {
         let scroll = objc::class_named("UIScrollView").expect("UIScrollView");
         let scroll = objc::send(m, scroll, "new", &[])?;

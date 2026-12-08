@@ -26,6 +26,13 @@ crate::process_local! {
         std::sync::Mutex::new(std::collections::HashMap::new());
 }
 
+/// Forgets a deallocated recognizer's targets and last touch, so that one
+/// later made at the same address doesn't inherit them.
+pub(crate) fn forget(obj: Id) {
+    TARGETS.with(|t| t.lock().unwrap().remove(&obj));
+    LOCATIONS.with(|l| l.lock().unwrap().remove(&obj));
+}
+
 fn add_pair(obj: Id, target: Id, action: Sel) {
     if target == 0 || action == 0 {
         return;

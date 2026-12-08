@@ -405,6 +405,13 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     )?;
     objc::send(m, web, "setNavigationDelegate:", &[this])?;
     objc::send(m, root, "addSubview:", &[web])?;
+    // The view keeps a copy of its configuration: giving the one passed in
+    // a new content controller afterwards leaves the view's alone.
+    let fresh = objc::send(m, class("WKUserContentController"), "new", &[])?;
+    objc::send(m, config, "setUserContentController:", &[fresh])?;
+    let own = objc::send(m, web, "configuration", &[])?;
+    let own_ucc = objc::send(m, own, "userContentController", &[])?;
+    log(format!("own controller {}", own_ucc == ucc));
     let base = foundation::url::url("https://example.com/");
     let nav = objc::send(
         m,
@@ -722,6 +729,7 @@ fn a_web_view_loads_draws_and_talks_to_the_app() {
     assert!(has("didFinish Fake page"), "{log:?}");
     assert!(has("message app hi"), "{log:?}");
     assert!(has("script 42 error false"), "{log:?}");
+    assert!(has("own controller true"), "{log:?}");
     assert!(
         has("async return await (async function(n) {\nreturn await Promise.resolve(7 * n)\n})(6);"),
         "{log:?}"
