@@ -12,6 +12,7 @@
 mod air;
 pub(crate) mod command;
 mod descriptors;
+mod gpu;
 pub(crate) mod raster;
 pub(crate) mod shaders;
 pub(crate) mod surface;

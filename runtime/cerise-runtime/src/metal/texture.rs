@@ -4,6 +4,7 @@
 //! multisample texture keeps one sample per pixel, so resolving it is a
 //! copy.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use crate::foundation::props;
@@ -15,6 +16,9 @@ use crate::objc::Id;
 pub(crate) struct Backing {
     pub ptr: u64,
     owned: bool,
+    /// Goes up each time the pixels change on the CPU, so a host GPU's
+    /// copy knows when it is out of date.
+    version: AtomicU64,
 }
 
 impl Backing {
@@ -22,7 +26,17 @@ impl Backing {
         Arc::new(Backing {
             ptr: mem::alloc(len.max(16)),
             owned: true,
+            version: AtomicU64::new(1),
         })
+    }
+
+    pub fn version(&self) -> u64 {
+        self.version.load(Ordering::Relaxed)
+    }
+
+    /// Notes that the pixels changed, and returns the new version.
+    pub fn changed(&self) -> u64 {
+        self.version.fetch_add(1, Ordering::Relaxed) + 1
     }
 }
 
@@ -321,6 +335,11 @@ impl Texture {
         bytes_per_pixel(self.format)
     }
 
+    /// Notes that the pixels changed on the CPU; returns the new version.
+    pub fn changed(&self) -> u64 {
+        self.backing.changed()
+    }
+
     /// The bytes of row `y`.
     ///
     /// # Safety
@@ -373,6 +392,7 @@ impl Texture {
 
     /// Copies bytes into `r` (`replaceRegion:...`).
     pub fn replace(&self, r: Region, src: u64, src_bpr: usize) {
+        self.changed();
         let bpp = self.bpp();
         for row in 0..r.h {
             let y = r.y + row;
@@ -442,6 +462,7 @@ impl Texture {
             .min((self.height as usize).saturating_sub(dy));
         let same = src.format == self.format;
         let bpp = self.bpp();
+        self.changed();
         for row in 0..h {
             if same {
                 // SAFETY: both rows are in bounds; the textures may alias,
@@ -502,4 +523,29 @@ pub(crate) fn from_descriptor(desc: Id, iosurface: Option<Id>) -> Texture {
         if t.iosurface != 0 { "(iosurface)" } else { "" }
     );
     t
+}
+
+/// How a host GPU sees a pixel format.
+pub(crate) fn host_format(format: u64) -> crate::host::gpu::Format {
+    use crate::host::gpu::Format as F;
+    match format {
+        A8_UNORM => F::A8Unorm,
+        R8_UNORM => F::R8Unorm,
+        RG8_UNORM => F::Rg8Unorm,
+        RGBA8_UNORM => F::Rgba8Unorm,
+        RGBA8_UNORM_SRGB => F::Rgba8UnormSrgb,
+        BGRA8_UNORM => F::Bgra8Unorm,
+        BGRA8_UNORM_SRGB => F::Bgra8UnormSrgb,
+        R16_FLOAT => F::R16Float,
+        RG16_FLOAT => F::Rg16Float,
+        RGBA16_FLOAT => F::Rgba16Float,
+        R32_FLOAT => F::R32Float,
+        RGBA32_FLOAT => F::Rgba32Float,
+        BGRA10_XR => F::Bgra10Xr,
+        BGRA10_XR_SRGB => F::Bgra10XrSrgb,
+        DEPTH32_FLOAT => F::Depth32Float,
+        DEPTH32_FLOAT_STENCIL8 | DEPTH24_STENCIL8 => F::Depth32FloatStencil8,
+        STENCIL8 => F::Stencil8,
+        other => F::Other(other),
+    }
 }

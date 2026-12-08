@@ -68,6 +68,8 @@ pub(crate) struct Program {
     params: Vec<(usize, bool)>,
     /// Whether it takes derivatives, so needs its neighbours run too.
     pub derivatives: bool,
+    /// Its translation for a host GPU, made the first time one asks.
+    shader: OnceLock<Option<cerise_air::Shader>>,
 }
 
 impl Program {
@@ -97,7 +99,24 @@ impl Program {
                 .collect(),
             params,
             derivatives,
+            shader: OnceLock::new(),
         })
+    }
+
+    /// The function translated for a GPU, or `None` when it can't be.
+    pub fn shader(&self) -> Option<&cerise_air::Shader> {
+        self.shader
+            .get_or_init(|| {
+                let lib = self.library.get()?;
+                match lib.translate(&self.entry.name, &self.constants) {
+                    Ok(s) => Some(s),
+                    Err(e) => {
+                        trace!("can't translate {}: {e}", self.entry.name);
+                        None
+                    }
+                }
+            })
+            .as_ref()
     }
 
     fn module(&self) -> &Module {

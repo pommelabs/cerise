@@ -55,9 +55,14 @@ pub(crate) fn run(pass: &RenderPass) {
                 0,
                 0,
             );
+            r.changed();
             super::surface::touched(r.iosurface);
         }
+        c.texture.changed();
         super::surface::touched(c.texture.iosurface);
+    }
+    if let Some(d) = &pass.depth {
+        d.texture.changed();
     }
 }
 
