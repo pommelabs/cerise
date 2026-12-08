@@ -588,10 +588,8 @@ struct LineMetrics {
 ///   optical size iOS gives that fallback the system font's ascent and
 ///   descent; from it, PingFang Display's own. Noto's own are much taller
 ///   (1.16 and 0.288), which made each line of Chinese about 21% taller
-///   than on iOS at text sizes and 45% taller at display sizes. Measured
-///   with Core Text on the iOS 27.2 Simulator (`CTFontCreateForString`
-///   from the system font, every weight, 10 to 60 points); PingFang's SC,
-///   TC and HK faces share these metrics.
+///   than on iOS at text sizes and 45% taller at display sizes. PingFang's
+///   SC, TC and HK faces share these metrics.
 fn stand_in_line_metrics(i: usize, size: f64) -> Option<LineMetrics> {
     if let Some(face) = crate::text::Face::all().nth(i) {
         return Some(system_line_metrics(face));
