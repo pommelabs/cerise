@@ -375,7 +375,18 @@ fn commit(m: &mut dyn Machine) -> Result<()> {
     objc::retain(cb);
     for pass in passes {
         match pass {
-            Pass::Render(p) => super::raster::run(&p),
+            Pass::Render(p) => {
+                if super::gpu::render(&p) {
+                    for c in p.colors.iter().flatten() {
+                        super::surface::touched(c.texture.iosurface);
+                        if let Some(r) = &c.resolve {
+                            super::surface::touched(r.iosurface);
+                        }
+                    }
+                } else {
+                    super::raster::run(&p);
+                }
+            }
             Pass::Blit(ops) => run_blit(ops),
         }
     }

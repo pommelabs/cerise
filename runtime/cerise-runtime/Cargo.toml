@@ -10,6 +10,7 @@ include = ["src/**", "fonts/**", "Cargo.toml"]
 [dependencies]
 assets-car = { git = "https://github.com/pommelabs/banane" }
 cerise-abi = { path = "../cerise-abi" }
+cerise-air = { path = "../cerise-air" }
 digest = "0.10"
 fontdue = "0.9"
 kasuari = "0.4"
