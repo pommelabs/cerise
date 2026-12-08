@@ -244,4 +244,51 @@ pub(crate) fn setup(nsobject: Class) {
     ] {
         im(cls, sel, f);
     }
+    setup_ubiquitous(cls);
+}
+
+crate::process_local! {
+    static UBIQUITOUS: std::sync::Mutex<Id> = std::sync::Mutex::new(0);
+}
+
+/// `NSUbiquitousKeyValueStore`: iCloud's key-value store. There is no
+/// iCloud here, so the default store keeps its values for the run, like
+/// a set of defaults of its own, and never changes from elsewhere.
+fn setup_ubiquitous(defaults: Class) {
+    use objc::{add_class_method as cm, add_method as im, define_class};
+    let cls = define_class("NSUbiquitousKeyValueStore", Some(defaults), false);
+    cm(cls, "defaultStore", |m| {
+        let cls = m.x(0);
+        let existing = UBIQUITOUS.with(|s| *s.lock().unwrap());
+        if existing != 0 {
+            return ret(m, existing);
+        }
+        let obj = objc::make_immortal(objc::create_instance(cls));
+        init(m, obj)?;
+        UBIQUITOUS.with(|s| *s.lock().unwrap() = obj);
+        ret(m, obj)
+    });
+    // Its typed setters store objects as setObject:forKey: does.
+    for sel in [
+        "setString:forKey:",
+        "setArray:forKey:",
+        "setDictionary:forKey:",
+        "setData:forKey:",
+    ] {
+        im(cls, sel, |m| {
+            let (obj, v, key) = (m.x(0), m.x(2), m.x(3));
+            objc::send(m, obj, "setObject:forKey:", &[v, key])?;
+            Ok(())
+        });
+    }
+    im(cls, "longLongForKey:", |m| {
+        let (obj, key) = (m.x(0), m.x(2));
+        let v = objc::send(m, obj, "integerForKey:", &[key])?;
+        ret(m, v)
+    });
+    im(cls, "setLongLong:forKey:", |m| {
+        let (obj, v, key) = (m.x(0), m.x(2), m.x(3));
+        objc::send(m, obj, "setInteger:forKey:", &[v, key])?;
+        Ok(())
+    });
 }
