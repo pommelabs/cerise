@@ -300,7 +300,10 @@ pub(crate) fn set_frame(m: &mut dyn Machine, obj: Id, frame: Rect) -> Result<()>
         }
         (old, v.subviews.clone())
     });
-    if old.width == frame.width && old.height == frame.height {
+    // `autoresizesSubviews` off leaves the subviews where they are.
+    if (old.width == frame.width && old.height == frame.height)
+        || crate::foundation::props::get(obj, "_noAutoresizing") != 0
+    {
         return Ok(());
     }
     for sub in subviews {
@@ -2597,6 +2600,15 @@ pub(crate) fn setup() {
             "setTranslatesAutoresizingMaskIntoConstraints:",
             view_set_translates,
         ),
+        ("autoresizesSubviews", |m| {
+            let off = crate::foundation::props::get(m.x(0), "_noAutoresizing") != 0;
+            ret_bool(m, !off)
+        }),
+        ("setAutoresizesSubviews:", |m| {
+            let on = bool_arg(m, 2);
+            crate::foundation::props::set_raw(m.x(0), "_noAutoresizing", (!on) as u64);
+            Ok(())
+        }),
         ("clipsToBounds", view_clips),
         ("setClipsToBounds:", view_set_clips),
         ("safeAreaInsets", view_safe_area_insets),

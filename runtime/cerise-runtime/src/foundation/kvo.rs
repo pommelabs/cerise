@@ -230,6 +230,25 @@ pub(crate) fn setup(nsobject: Class) {
             let (obj, key) = (m.x(0), key_arg(m, 2));
             did_change(m, obj, &key)
         }),
+        // Changes to a to-many property (indexes of an ordered one, objects
+        // of a set) notify as changes to the property, without the kind
+        // and indexes in the change dictionary.
+        ("willChange:valuesAtIndexes:forKey:", |m| {
+            let (obj, key) = (m.x(0), key_arg(m, 4));
+            will_change(m, obj, &key)
+        }),
+        ("didChange:valuesAtIndexes:forKey:", |m| {
+            let (obj, key) = (m.x(0), key_arg(m, 4));
+            did_change(m, obj, &key)
+        }),
+        ("willChangeValueForKey:withSetMutation:usingObjects:", |m| {
+            let (obj, key) = (m.x(0), key_arg(m, 2));
+            will_change(m, obj, &key)
+        }),
+        ("didChangeValueForKey:withSetMutation:usingObjects:", |m| {
+            let (obj, key) = (m.x(0), key_arg(m, 2));
+            did_change(m, obj, &key)
+        }),
         ("observeValueForKeyPath:ofObject:change:context:", |m| {
             let reason = format!(
                 "{}: An -observeValueForKeyPath:ofObject:change:context: message was received but not handled.",
