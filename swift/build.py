@@ -37,6 +37,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SWIFT_TAG = "swift-6.4.3-RELEASE"
 SWIFT_VERSION = "6.4.3"
 DEPLOYMENT = "15.0"
+# The OS version the libraries built from Swift's own sources (the standard
+# library, _Concurrency, _StringProcessing, RegexBuilder, Observation, Cxx)
+# are compiled for, as Apple compiles them for the OS they ship in. Their
+# availability macros then give each API the OS version it arrived in; built
+# for DEPLOYMENT instead, APIs from iOS 16 and later (Duration, Clock and
+# others) would be marked iOS 15.0. The SDK's own version.
+STDLIB_OS = json.loads((ROOT / "sdk/iPhoneOS.sdk/SDKSettings.json").read_text())["Version"]
 
 # (SDK directory, triple used to build, file name stem Apple's layout uses)
 TARGETS = [
@@ -294,18 +301,16 @@ def availability_flags(src):
             continue
         flags += ["-Xfrontend", "-define-availability", "-Xfrontend", line]
         if line.startswith("SwiftStdlib "):
-            # StdlibDeploymentTarget X is SwiftStdlib X, clamped to the
-            # deployment target, as the Swift CMake build does by default.
-            current = line.replace("SwiftStdlib", "StdlibDeploymentTarget", 1)
-            m = re.search(r"(?:iOS|anyAppleOS) ([0-9.]+)", line)
-            if m and m.group(1) != "9999" and vtuple(m.group(1)) > vtuple(DEPLOYMENT):
-                current = current.split(":")[0] + ":iOS " + DEPLOYMENT
-            flags += ["-Xfrontend", "-define-availability", "-Xfrontend", current]
+            # StdlibDeploymentTarget X is SwiftStdlib X, as the Swift build
+            # defines it with SWIFT_STDLIB_ENABLE_STRICT_AVAILABILITY: the
+            # OS versions Apple's SDKs give. The CMake default clamps it to
+            # the deployment target instead, which here would mark APIs that
+            # arrived in iOS 16 or later (Duration, Clock and others) as
+            # iOS 15.0, so apps targeting iOS 15 could use them without an
+            # availability check and then fail to launch there.
+            flags += ["-Xfrontend", "-define-availability", "-Xfrontend",
+                      line.replace("SwiftStdlib", "StdlibDeploymentTarget", 1)]
     return flags
-
-
-def vtuple(v):
-    return tuple(int(x) for x in v.split("."))
 
 
 def cmake_sources(cmake_file, first_list=True):
@@ -379,7 +384,7 @@ class Builder:
         return stage
 
     def compile(self, stage, triple, stem, module, files, flags, link_name, install_name,
-                framework=False):
+                framework=False, os_version=DEPLOYMENT):
         out = self.build / "out" / stem / module
         if out.exists():
             shutil.rmtree(out)
@@ -391,7 +396,7 @@ class Builder:
             mod_dir = stage / "usr/lib/swift" / f"{module}.swiftmodule"
         mod_dir.mkdir(parents=True, exist_ok=True)
         cmd = [
-            str(self.swiftc), "-target", f"{triple.replace('-apple-ios', '-apple-ios' + DEPLOYMENT)}",
+            str(self.swiftc), "-target", triple.replace("-apple-ios", "-apple-ios" + os_version),
             "-sdk", str(stage), "-resource-dir", str(self.rdir),
             "-module-cache-path", str(self.build / "module-cache" / stem),
             "-module-name", module,
@@ -446,7 +451,7 @@ class Builder:
             shutil.rmtree(rp)
         rp.mkdir(parents=True)
         run([str(self.swiftc), "-target",
-             triple.replace("-apple-ios", "-apple-ios" + DEPLOYMENT),
+             triple.replace("-apple-ios", "-apple-ios" + STDLIB_OS),
              "-sdk", str(stage), "-resource-dir", str(self.rdir),
              "-module-cache-path", str(self.build / "module-cache" / stem),
              "-module-name", "_RegexParser", "-module-link-name", "swift_RegexParser",
@@ -463,13 +468,15 @@ class Builder:
             stage, triple, stem, "_StringProcessing",
             sorted((srcs / "_StringProcessing").rglob("*.swift")),
             ["-I", str(rp), "-D", "RESILIENT_LIBRARIES", *no_implicit, *self.avail],
-            "swift_StringProcessing", "/usr/lib/swift/libswift_StringProcessing.dylib")
+            "swift_StringProcessing", "/usr/lib/swift/libswift_StringProcessing.dylib",
+            os_version=STDLIB_OS)
         print(f"  {stem}: RegexBuilder", flush=True)
         tbds["RegexBuilder"] = self.compile(
             stage, triple, stem, "RegexBuilder",
             sorted((srcs / "RegexBuilder").rglob("*.swift")),
             ["-I", str(rp), *self.avail],
-            "swiftRegexBuilder", "/usr/lib/swift/libswiftRegexBuilder.dylib")
+            "swiftRegexBuilder", "/usr/lib/swift/libswiftRegexBuilder.dylib",
+            os_version=STDLIB_OS)
         return tbds
 
     def cxx(self, stage, triple, stem, features):
@@ -493,14 +500,15 @@ class Builder:
         print(f"  {stem}: Cxx", flush=True)
         self.compile(stage, triple, stem, "Cxx", [cxx / n for n in names],
                      [*flags, "-enable-experimental-feature", "BuiltinModule",
-                      "-Xcc", "-nostdinc++"], None, None)
+                      "-Xcc", "-nostdinc++"], None, None, os_version=STDLIB_OS)
         print(f"  {stem}: CxxStdlib", flush=True)
         self.compile(stage, triple, stem, "CxxStdlib",
                      [cxx / "std" / n for n in ("std.swift", "Chrono.swift", "String.swift")],
                      [*flags, "-Xfrontend", "-module-interface-preserve-types-as-written",
                       "-Xfrontend", "-disable-module-selectors-in-module-interface",
                       "-enable-experimental-feature", "AssumeResilientCxxTypes",
-                      "-disable-upcoming-feature", "MemberImportVisibility"], None, None)
+                      "-disable-upcoming-feature", "MemberImportVisibility"], None, None,
+                     os_version=STDLIB_OS)
 
     def build_target(self, sdk_name, triple, stem):
         stage = self.stage_sdk(sdk_name, stem)
@@ -521,14 +529,16 @@ class Builder:
         tbds = {}
         print(f"  {stem}: Swift", flush=True)
         tbds["Core"] = self.compile(stage, triple, stem, "Swift", stdlib_sources(self.src, gen),
-                                    stdlib_flags, "swiftCore", "/usr/lib/swift/libswiftCore.dylib")
+                                    stdlib_flags, "swiftCore", "/usr/lib/swift/libswiftCore.dylib",
+            os_version=STDLIB_OS)
         print(f"  {stem}: SwiftOnoneSupport", flush=True)
         tbds["SwiftOnoneSupport"] = self.compile(
             stage, triple, stem, "SwiftOnoneSupport",
             [self.src / "stdlib/public/SwiftOnoneSupport/SwiftOnoneSupport.swift"],
             ["-parse-stdlib", "-strict-memory-safety", "-enable-experimental-feature",
              "AllowUnsafeAttribute", "-Xfrontend", "-disable-access-control", *self.avail],
-            "swiftSwiftOnoneSupport", "/usr/lib/swift/libswiftSwiftOnoneSupport.dylib")
+            "swiftSwiftOnoneSupport", "/usr/lib/swift/libswiftSwiftOnoneSupport.dylib",
+            os_version=STDLIB_OS)
         print(f"  {stem}: _Concurrency", flush=True)
         tbds["_Concurrency"] = self.compile(
             stage, triple, stem, "_Concurrency", concurrency_sources(self.src, gen),
@@ -537,7 +547,8 @@ class Builder:
              "-strict-memory-safety", "-enable-experimental-feature", "AllowUnsafeAttribute",
              "-enable-experimental-feature", "Extern", *features, *self.avail,
              "-Xfrontend", "-swift-async-frame-pointer=always"],
-            "swift_Concurrency", "/usr/lib/swift/libswift_Concurrency.dylib")
+            "swift_Concurrency", "/usr/lib/swift/libswift_Concurrency.dylib",
+            os_version=STDLIB_OS)
         tbds.update(self.string_processing(stage, triple, stem))
         self.cxx(stage, triple, stem, features)
         def build_framework(module, linked):
@@ -571,7 +582,8 @@ class Builder:
             tbds[module] = self.compile(
                 stage, triple, stem, module, files, extra,
                 f"swift{module}" if version else None,
-                f"/usr/lib/swift/libswift{module}.dylib")
+                f"/usr/lib/swift/libswift{module}.dylib",
+                os_version=STDLIB_OS if module == "Observation" else DEPLOYMENT)
             for fw, _, after, linked in FRAMEWORKS:
                 if after == module:
                     build_framework(fw, linked)

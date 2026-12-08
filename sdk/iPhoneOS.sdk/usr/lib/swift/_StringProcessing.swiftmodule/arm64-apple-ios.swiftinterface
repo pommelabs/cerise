@@ -1,6 +1,6 @@
 // swift-interface-format-version: 1.0
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
-// swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -module-link-name swift_StringProcessing -language-mode 5 -O -library-level api -module-name _StringProcessing
+// swift-module-flags: -target arm64-apple-ios27.2 -enable-objc-interop -enable-library-evolution -module-link-name swift_StringProcessing -language-mode 5 -O -library-level api -module-name _StringProcessing
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
 import Swift
 import _Concurrency
