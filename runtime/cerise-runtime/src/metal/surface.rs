@@ -65,6 +65,17 @@ pub(crate) fn touched(obj: Id) {
     with_surface(obj, |s| s.seed += 1);
 }
 
+/// Notes that the app may have written a surface's pixels itself, between
+/// locking and unlocking it.
+fn unlocked(obj: Id) {
+    with_surface(obj, |s| {
+        s.seed += 1;
+        if let Some(b) = &s.backing {
+            b.changed();
+        }
+    });
+}
+
 /// The pixels a layer whose `contents` is `obj` shows, if `obj` is an
 /// IOSurface.
 pub(crate) fn contents_bitmap(obj: Id) -> Option<Arc<Bitmap>> {
@@ -328,7 +339,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_IOSurfaceGetSeed", |m| surface_field(m, |s| s.seed)),
         ("_IOSurfaceLock", |m| ret(m, 0)),
-        ("_IOSurfaceUnlock", |m| ret(m, 0)),
+        ("_IOSurfaceUnlock", |m| {
+            unlocked(m.x(0));
+            ret(m, 0)
+        }),
         ("_IOSurfaceIsInUse", |m| ret(m, 0)),
         ("_IOSurfaceIncrementUseCount", |_| Ok(())),
         ("_IOSurfaceDecrementUseCount", |_| Ok(())),
@@ -385,7 +399,10 @@ pub(crate) fn setup() {
         ("seed", |m| surface_field(m, |s| s.seed)),
         ("isInUse", |m| ret(m, 0)),
         ("lockWithOptions:seed:", |m| ret(m, 0)),
-        ("unlockWithOptions:seed:", |m| ret(m, 0)),
+        ("unlockWithOptions:seed:", |m| {
+            unlocked(m.x(0));
+            ret(m, 0)
+        }),
         ("incrementUseCount", |_| Ok(())),
         ("decrementUseCount", |_| Ok(())),
     ] {

@@ -49,6 +49,7 @@ pub mod proxy;
 pub mod regex;
 pub mod runloop;
 pub mod thread;
+pub mod undo;
 pub mod url;
 pub mod urlcomponents;
 pub mod urlconnection;
@@ -658,6 +659,7 @@ pub(crate) fn setup() {
     lock::setup(nsobject);
     maptable::setup(nsobject);
     predicate::setup(nsobject);
+    undo::setup(nsobject);
     error::setup(nsobject);
     urlsession::setup(nsobject);
     urlconnection::setup(nsobject);

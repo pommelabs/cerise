@@ -145,16 +145,18 @@ fn draw_backgrounds(ctx: Id, lay: &Layout, start: usize, end: usize, origin: Poi
 fn draw_glyphs(ctx: Id, lay: &Layout, start: usize, end: usize, origin: Point) {
     cgx::with(ctx, |d| {
         for line in &lay.lines {
-            // Consecutive glyphs of one span make one text run.
+            // Consecutive glyphs of one span and face make one text run.
             let mut run: Vec<Glyph> = Vec::new();
-            let mut run_span = usize::MAX;
+            let mut run_key = (usize::MAX, None);
             let mut decorations: Vec<(usize, f64, f64)> = Vec::new();
-            let flush = |d: &mut cgx::ContextData, run: &mut Vec<Glyph>, span: usize| {
+            let flush = |d: &mut cgx::ContextData,
+                         run: &mut Vec<Glyph>,
+                         key: (usize, Option<text::Face>)| {
                 if run.is_empty() {
                     return;
                 }
-                if let Some(s) = lay.spans.get(span) {
-                    d.show_glyphs(s.style.face, s.style.size, s.style.color, run);
+                if let (Some(s), Some(face)) = (lay.spans.get(key.0), key.1) {
+                    d.show_glyphs(face, s.style.size, s.style.color, run);
                 }
                 run.clear();
             };
@@ -162,9 +164,10 @@ fn draw_glyphs(ctx: Id, lay: &Layout, start: usize, end: usize, origin: Point) {
                 if !g.visible || !in_range(g.index, start, end) {
                     continue;
                 }
-                if g.span != run_span {
-                    flush(d, &mut run, run_span);
-                    run_span = g.span;
+                let key = (g.span, Some(g.face));
+                if key != run_key {
+                    flush(d, &mut run, run_key);
+                    run_key = key;
                 }
                 let style = lay.spans.get(g.span).map(|s| s.style);
                 let offset = style.map(|s| s.baseline_offset).unwrap_or(0.0);
@@ -177,7 +180,7 @@ fn draw_glyphs(ctx: Id, lay: &Layout, start: usize, end: usize, origin: Point) {
                     decorations.push((g.span, g.x, g.advance));
                 }
             }
-            flush(d, &mut run, run_span);
+            flush(d, &mut run, run_key);
             for (span, x, w) in decorations {
                 let s = lay.spans[span].style;
                 let thick = (s.size / 14.0).max(0.5);

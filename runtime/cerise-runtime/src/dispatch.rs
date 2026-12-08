@@ -11,8 +11,9 @@
 //! Dispatch objects are Objective-C objects (`OS_dispatch_queue` and so
 //! on), as on iOS, so ARC can retain and release them.
 
+use crate::sched::Condvar;
 use std::collections::{BinaryHeap, HashMap, VecDeque};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use cerise_abi::{HostFn, Machine, Result, Trap};
@@ -114,9 +115,7 @@ impl Done {
             }
             f = self
                 .cv
-                .wait_timeout(f, Duration::from_millis(50))
-                .unwrap()
-                .0;
+                .wait_timeout(&self.flag, f, Duration::from_millis(50));
         }
         Ok(())
     }
@@ -392,21 +391,18 @@ fn worker(m: &mut dyn Machine) -> Result<()> {
     loop {
         let task = POOL.with(|(pool, cv)| {
             let mut p = pool.lock().unwrap();
-            let deadline = Instant::now() + Duration::from_secs(5);
+            let deadline = crate::sched::now() + Duration::from_secs(5);
             loop {
                 if let Some(t) = p.tasks.pop_front() {
                     return Some(t);
                 }
-                let now = Instant::now();
+                let now = crate::sched::now();
                 if process::ending() || now >= deadline {
                     p.threads -= 1;
                     return None;
                 }
                 p.idle += 1;
-                p = cv
-                    .wait_timeout(p, (deadline - now).min(Duration::from_millis(100)))
-                    .unwrap()
-                    .0;
+                p = cv.wait_timeout(pool, p, (deadline - now).min(Duration::from_millis(100)));
                 p.idle -= 1;
             }
         });
@@ -453,7 +449,9 @@ fn add_timer(at: Instant, queue: Id, work: Work) {
         !std::mem::replace(&mut *running.lock().unwrap(), true)
     });
     if start {
-        crate::host::platform::spawn("dispatch timers", timer_thread);
+        // It takes turns with the app's threads, as it starts their work.
+        let ticket = crate::sched::reserve();
+        crate::host::platform::spawn_entering("dispatch timers", ticket, timer_thread);
     }
 }
 
@@ -465,14 +463,14 @@ fn timer_thread() {
                 if process::ending() {
                     return None;
                 }
-                let now = Instant::now();
+                let now = crate::sched::now();
                 match h.peek() {
                     Some(t) if t.at <= now => return h.pop(),
                     Some(t) => {
                         let wait = (t.at - now).min(Duration::from_millis(100));
-                        h = cv.wait_timeout(h, wait).unwrap().0;
+                        h = cv.wait_timeout(heap, h, wait);
                     }
-                    None => h = cv.wait_timeout(h, Duration::from_millis(100)).unwrap().0,
+                    None => h = cv.wait_timeout(heap, h, Duration::from_millis(100)),
                 }
             }
         });
@@ -495,17 +493,17 @@ fn timer_thread() {
 fn deadline(when: u64) -> Option<Instant> {
     match when {
         TIME_FOREVER => None,
-        TIME_NOW => Some(Instant::now()),
+        TIME_NOW => Some(crate::sched::now()),
         // The wall clock, negated.
         w if is_wall(w) => {
             let at = Duration::from_nanos(w.wrapping_neg());
             let now = crate::host::platform::since_epoch();
-            Some(Instant::now() + at.saturating_sub(now))
+            Some(crate::sched::now() + at.saturating_sub(now))
         }
         // Uptime, in `mach_absolute_time` ticks.
         w => {
             let ticks = (w & !TIME_MONOTONIC).saturating_sub(uptime_ticks());
-            Some(Instant::now() + Duration::from_nanos(ticks_to_nanos(ticks)))
+            Some(crate::sched::now() + Duration::from_nanos(ticks_to_nanos(ticks)))
         }
     }
 }
@@ -573,7 +571,7 @@ fn dispatch_main(m: &mut dyn Machine) -> Result<()> {
         if process::ending() {
             return Err(Trap::Exit(0));
         }
-        let next = Instant::now() + Duration::from_millis(16);
+        let next = crate::sched::now() + Duration::from_millis(16);
         crate::foundation::runloop::service_main_until(m, next)?;
     }
 }
@@ -679,7 +677,10 @@ fn arm(s: Arc<Mutex<Source>>, at: Instant) {
             return Ok(());
         }
         if interval != TIME_FOREVER && interval != 0 {
-            arm(s.clone(), Instant::now() + Duration::from_nanos(interval));
+            arm(
+                s.clone(),
+                crate::sched::now() + Duration::from_nanos(interval),
+            );
         }
         if handler != 0 {
             m.call(handler, &[context], &[])?;
@@ -1026,7 +1027,7 @@ fn group_wait(m: &mut dyn Machine) -> Result<()> {
         }
         let wait = match deadline {
             Some(d) => {
-                let now = Instant::now();
+                let now = crate::sched::now();
                 if now >= d {
                     return ret(m, 1);
                 }
@@ -1034,7 +1035,7 @@ fn group_wait(m: &mut dyn Machine) -> Result<()> {
             }
             None => Duration::from_millis(50),
         };
-        c = g.zero.wait_timeout(c, wait).unwrap().0;
+        c = g.zero.wait_timeout(&g.count, c, wait);
     }
     drop(c);
     ret(m, 0)
@@ -1075,7 +1076,7 @@ fn semaphore_wait(m: &mut dyn Machine) -> Result<()> {
         }
         let wait = match deadline {
             Some(d) => {
-                let now = Instant::now();
+                let now = crate::sched::now();
                 if now >= d {
                     return ret(m, 1);
                 }
@@ -1083,7 +1084,7 @@ fn semaphore_wait(m: &mut dyn Machine) -> Result<()> {
             }
             None => Duration::from_millis(50),
         };
-        v = s.cv.wait_timeout(v, wait).unwrap().0;
+        v = s.cv.wait_timeout(&s.value, v, wait);
     }
     *v -= 1;
     drop(v);

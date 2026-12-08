@@ -3,7 +3,10 @@
 //! UIKit does not draw pixels itself. Each run-loop turn it produces a
 //! [`Frame`]: a display list in points, screen coordinates, back to front,
 //! plus a snapshot of the view tree for automation. The host rasterises the
-//! display list at the device scale.
+//! display list at the device scale, with [`raster`], the rasteriser
+//! bitmap contexts draw with too.
+
+pub mod raster;
 
 use serde::Serialize;
 

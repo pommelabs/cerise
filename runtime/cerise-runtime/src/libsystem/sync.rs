@@ -5,8 +5,9 @@
 //! lock for each by address. Waiting blocks the calling host thread, as
 //! waiting blocks an iOS thread.
 
+use crate::sched::Condvar;
 use std::collections::HashMap;
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// A host thread's identity, for lock ownership.
@@ -42,7 +43,7 @@ impl Lock {
             return true;
         }
         while s.0 != 0 {
-            s = self.free.wait(s).unwrap();
+            s = self.free.wait(&self.state, s);
         }
         *s = (me, 1);
         true
@@ -91,7 +92,7 @@ impl Lock {
         let me = thread_id();
         let mut s = self.state.lock().unwrap();
         while s.0 != 0 {
-            s = self.free.wait(s).unwrap();
+            s = self.free.wait(&self.state, s);
         }
         *s = (me, depth.max(1));
     }
@@ -118,14 +119,14 @@ impl Cond {
         let mut signalled = true;
         while *g == start {
             match deadline {
-                None => g = self.changed.wait(g).unwrap(),
+                None => g = self.changed.wait(&self.generation, g),
                 Some(d) => {
-                    let now = Instant::now();
+                    let now = crate::sched::now();
                     if now >= d {
                         signalled = false;
                         break;
                     }
-                    g = self.changed.wait_timeout(g, d - now).unwrap().0;
+                    g = self.changed.wait_timeout(&self.generation, g, d - now);
                 }
             }
         }
@@ -155,7 +156,7 @@ impl WaitQueue {
     /// Waits while the 32-bit word at `addr` holds `value`, until woken or
     /// `timeout` passes.
     pub(crate) fn wait(&self, addr: u64, value: u32, timeout: Option<Duration>) {
-        let deadline = timeout.map(|t| Instant::now() + t);
+        let deadline = timeout.map(|t| crate::sched::now() + t);
         let mut g = self.generation.lock().unwrap();
         let start = *g;
         // SAFETY: the app passes a live 32-bit word; read under our lock so
@@ -166,13 +167,13 @@ impl WaitQueue {
         }
         while *g == start {
             match deadline {
-                None => g = self.woken.wait(g).unwrap(),
+                None => g = self.woken.wait(&self.generation, g),
                 Some(d) => {
-                    let now = Instant::now();
+                    let now = crate::sched::now();
                     if now >= d {
                         return;
                     }
-                    g = self.woken.wait_timeout(g, d - now).unwrap().0;
+                    g = self.woken.wait_timeout(&self.generation, g, d - now);
                 }
             }
         }
@@ -228,7 +229,7 @@ mod tests {
         // Still held: the other thread waits until the condition wait
         // releases it.
         while *counter.lock().unwrap() == 0 {
-            cond.wait(&lock, Some(Instant::now() + Duration::from_millis(50)));
+            cond.wait(&lock, Some(crate::sched::now() + Duration::from_millis(50)));
         }
         assert!(lock.owned_by_me());
         assert!(lock.unlock());
