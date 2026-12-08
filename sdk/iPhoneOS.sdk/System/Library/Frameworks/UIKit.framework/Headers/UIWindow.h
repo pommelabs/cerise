@@ -23,7 +23,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) BOOL canBecomeKeyWindow;
 - (void)becomeKeyWindow;
 - (void)resignKeyWindow;
-- (void)makeKeyWindow;
+- (void)makeKeyWindow NS_SWIFT_NAME(makeKey());
 - (void)makeKeyAndVisible;
 @property (nullable, nonatomic, strong) UIViewController *rootViewController;
 - (void)sendEvent:(UIEvent *)event;

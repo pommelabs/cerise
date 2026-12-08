@@ -352,7 +352,7 @@ exports:
                        _uuid_parse, _uuid_unparse, _uuid_unparse_lower, _uuid_unparse_upper,
                        _valloc, _vasprintf, _vasprintf_l, _vdprintf, _vfork, _vfprintf,
                        _vfprintf_l, _vfscanf, _vfwprintf, _vfwscanf, _vm_allocate, _vm_deallocate,
-                       _vm_page_mask, _vm_page_shift, _vm_page_size, _vprintf, _vprintf_l,
+                       _vm_page_mask, _vm_page_shift, _vm_page_size, _vm_read_overwrite, _vprintf, _vprintf_l,
                        _vscanf, _vsnprintf, _vsnprintf_l, _vsprintf, _vsprintf_l, _vsscanf,
                        _vsscanf_l, _vswprintf, _vswprintf_l, _vswscanf, _vsyslog, _vwprintf,
                        _vwscanf, _wait, _wait3, _wait4, _waitid, _waitpid, _wcpcpy, _wcpncpy,

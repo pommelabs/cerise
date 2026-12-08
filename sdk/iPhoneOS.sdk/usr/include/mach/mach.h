@@ -7,6 +7,7 @@
 #include <mach/mach_time.h>
 #include <mach/clock_types.h>
 #include <mach/mach_host.h>
+#include <mach/vm_map.h>
 
 #define VM_PROT_NONE 0
 #define VM_PROT_READ 1
