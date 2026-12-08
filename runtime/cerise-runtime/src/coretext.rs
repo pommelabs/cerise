@@ -662,9 +662,9 @@ fn draw_glyphs(m: &mut dyn Machine) -> Result<()> {
     context::with(ctx, |d| {
         let ctm = d.ctm_affine();
         let text = d.text_matrix.unwrap_or(Affine::IDENTITY);
-        let color = d.fill_with_alpha();
-        let clip = d.clip();
-        let Some(b) = &d.bitmap else { return };
+        if d.bitmap.is_none() {
+            return;
+        }
         for (k, &g) in glyphs.iter().enumerate() {
             // SAFETY: the app passes `count` CGPoints.
             let (x, y): (f64, f64) = unsafe {
@@ -677,7 +677,7 @@ fn draw_glyphs(m: &mut dyn Machine) -> Result<()> {
             // text matrix and the CTM.
             let t = Affine([s, 0.0, 0.0, s, x, y]).then(&text).then(&ctm);
             if let Some(p) = outline(f.face, g, t) {
-                b.fill(&p.flatten(), color, clip);
+                d.fill_output_path(p.els);
             }
         }
     });
