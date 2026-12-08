@@ -6,6 +6,9 @@
 
 use cerise_abi::{Machine, Result};
 
+use super::urlcomponents::{
+    decode_path, encode, encode_file_path, percent_decode, Components, Part,
+};
 use super::{ret, ret_bool, returns_self, string, string_value};
 use crate::objc::{self, Class, Id, Payload};
 use crate::{env, mem};
@@ -28,83 +31,54 @@ impl Payload for UrlData {
 #[derive(Debug, Default, PartialEq)]
 pub struct Parts {
     pub scheme: Option<String>,
+    /// Decoded, without an IPv6 address's brackets.
     pub host: Option<String>,
-    pub port: Option<u16>,
-    /// The user and password of the authority's `user:password@`.
+    pub port: Option<i64>,
+    /// The user (decoded) and password (still percent-encoded, as NSURL's
+    /// `password` returns it) of the authority's `user:password@`.
     pub user: Option<String>,
     pub password: Option<String>,
+    /// Decoded but for `%2F`.
     pub path: String,
+    /// The path as the URL string has it, percent-encoded.
+    pub encoded_path: String,
+    /// Whether the URL has an authority (`//...`).
+    pub authority: bool,
+    /// Percent-encoded, as NSURL returns them.
     pub query: Option<String>,
     pub fragment: Option<String>,
 }
 
+/// The parts of a URL string, from the URL parser NSURLComponents uses.
 pub fn parse(s: &str) -> Parts {
-    let mut p = Parts::default();
-    let mut rest = s;
-    if let Some(i) = rest.find('#') {
-        p.fragment = Some(rest[i + 1..].to_owned());
-        rest = &rest[..i];
-    }
-    if let Some(i) = rest.find('?') {
-        p.query = Some(rest[i + 1..].to_owned());
-        rest = &rest[..i];
-    }
-    if let Some(i) = rest.find(':') {
-        let scheme = &rest[..i];
-        if !scheme.is_empty()
-            && scheme
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
-        {
-            p.scheme = Some(scheme.to_owned());
-            rest = &rest[i + 1..];
-        }
-    }
-    if let Some(after) = rest.strip_prefix("//") {
-        let end = after.find('/').unwrap_or(after.len());
-        let authority = &after[..end];
-        rest = &after[end..];
-        let hostport = match authority.rsplit_once('@') {
-            Some((userinfo, hostport)) => {
-                let (user, password) = match userinfo.split_once(':') {
-                    Some((u, pw)) => (u, Some(pw)),
-                    None => (userinfo, None),
-                };
-                p.user = Some(percent_decode(user));
-                p.password = password.map(percent_decode);
-                hostport
+    let c = Components::parse(s).unwrap_or_default();
+    let authority =
+        c.host.is_some() || c.user.is_some() || c.password.is_some() || c.port.is_some();
+    Parts {
+        host: c.host.map(|h| {
+            let h = percent_decode(&h);
+            match h.strip_prefix('[').and_then(|h| h.strip_suffix(']')) {
+                Some(inner) => inner.to_owned(),
+                None => h,
             }
-            None => authority,
-        };
-        match hostport.rsplit_once(':') {
-            Some((h, port)) if !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()) => {
-                p.host = Some(h.to_owned());
-                p.port = port.parse().ok();
-            }
-            _ => p.host = Some(hostport.to_owned()),
-        }
+        }),
+        port: c.port,
+        user: c.user.map(|u| percent_decode(&u)),
+        password: c.password,
+        path: decode_path(&c.path),
+        encoded_path: c.path,
+        authority,
+        scheme: c.scheme,
+        query: c.query,
+        fragment: c.fragment,
     }
-    p.path = percent_decode(rest);
-    p
 }
 
-fn percent_decode(s: &str) -> String {
-    let b = s.as_bytes();
-    let mut out = Vec::with_capacity(b.len());
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'%' && i + 3 <= b.len() {
-            let hex = std::str::from_utf8(&b[i + 1..i + 3]).unwrap_or("");
-            if let Ok(v) = u8::from_str_radix(hex, 16) {
-                out.push(v);
-                i += 3;
-                continue;
-            }
-        }
-        out.push(b[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
+/// A URL string as NSURL keeps it: parsed and with the characters a URL
+/// can't hold percent-encoded, as `URLWithString:` does on iOS 17 and
+/// later; `None` when it can't be a URL (a bad host or port).
+pub(crate) fn normalize(s: &str) -> Option<String> {
+    Components::parse(s).map(|c| c.string_and_ranges().0)
 }
 
 fn file_url_string(path: &str, is_dir: bool) -> String {
@@ -117,7 +91,7 @@ fn file_url_string(path: &str, is_dir: bool) -> String {
     if is_dir && !path.ends_with('/') {
         path.push('/');
     }
-    format!("file://{}", path.replace(' ', "%20"))
+    format!("file://{}", encode_file_path(&path))
 }
 
 fn url_class() -> Class {
@@ -143,68 +117,51 @@ fn opt_string(m: &mut dyn Machine, s: Option<String>) -> Result<()> {
 }
 
 fn url_with_string(m: &mut dyn Machine) -> Result<()> {
-    match string_value(m.x(2)) {
-        Some(s) if !s.is_empty() => ret(m, url(&s)),
-        _ => ret(m, 0),
+    match string_value(m.x(2)).as_deref().and_then(normalize) {
+        Some(s) => ret(m, url(&s)),
+        None => ret(m, 0),
     }
 }
 
 fn url_init_with_string(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
-    match string_value(m.x(2)) {
-        Some(s) if !s.is_empty() => {
+    match string_value(m.x(2)).as_deref().and_then(normalize) {
+        Some(s) => {
             objc::payload(obj, |u: &mut UrlData| u.string = s);
             ret(m, obj)
         }
-        _ => {
+        None => {
             objc::release(m, obj)?;
             ret(m, 0)
         }
     }
 }
 
-/// The five parts of a URI reference (RFC 3986, appendix B).
-struct Reference<'a> {
-    scheme: Option<&'a str>,
-    authority: Option<&'a str>,
-    path: &'a str,
-    query: Option<&'a str>,
-    fragment: Option<&'a str>,
+/// The five parts of a URI reference (RFC 3986, appendix B), encoded.
+struct Reference {
+    scheme: Option<String>,
+    authority: Option<String>,
+    path: String,
+    query: Option<String>,
+    fragment: Option<String>,
 }
 
-fn split_reference(s: &str) -> Reference<'_> {
-    let (rest, fragment) = match s.find('#') {
-        Some(i) => (&s[..i], Some(&s[i + 1..])),
-        None => (s, None),
-    };
-    let (rest, query) = match rest.find('?') {
-        Some(i) => (&rest[..i], Some(&rest[i + 1..])),
-        None => (rest, None),
-    };
-    let scheme_end = rest.find(':').filter(|&i| {
-        i > 0
-            && rest[..i].starts_with(|c: char| c.is_ascii_alphabetic())
-            && rest[..i]
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+fn split_reference(c: Components) -> Reference {
+    let (s, ranges) = c.string_and_ranges();
+    let has_authority =
+        c.host.is_some() || c.user.is_some() || c.password.is_some() || c.port.is_some();
+    // The authority runs from after "//" up to the path.
+    let authority = has_authority.then(|| {
+        let start = c.scheme.as_ref().map_or(0, |sc| sc.len() + 1) + 2;
+        let end = ranges[5].map_or(s.len(), |(i, _)| i);
+        s[start..end].to_owned()
     });
-    let (scheme, rest) = match scheme_end {
-        Some(i) => (Some(&rest[..i]), &rest[i + 1..]),
-        None => (None, rest),
-    };
-    let (authority, path) = match rest.strip_prefix("//") {
-        Some(r) => {
-            let end = r.find('/').unwrap_or(r.len());
-            (Some(&r[..end]), &r[end..])
-        }
-        None => (None, rest),
-    };
     Reference {
-        scheme,
+        scheme: c.scheme,
         authority,
-        path,
-        query,
-        fragment,
+        path: c.path,
+        query: c.query,
+        fragment: c.fragment,
     }
 }
 
@@ -241,29 +198,36 @@ fn remove_dot_segments(path: &str) -> String {
 
 /// Resolves a URL string against a base URL string (RFC 3986, section 5.2).
 pub(crate) fn resolve_reference(reference: &str, base: &str) -> String {
-    let r = split_reference(reference);
-    let b = split_reference(base);
+    try_resolve_reference(reference, base).unwrap_or_else(|| base.to_owned())
+}
+
+/// Resolves a URL string against a base URL string, or `None` if the
+/// reference can't be a URL.
+fn try_resolve_reference(reference: &str, base: &str) -> Option<String> {
+    let r = split_reference(Components::parse(reference)?);
+    let b = split_reference(Components::parse(base).unwrap_or_default());
     let (scheme, authority, path, query);
     if r.scheme.is_some() {
         scheme = r.scheme;
         authority = r.authority;
-        path = remove_dot_segments(r.path);
+        path = remove_dot_segments(&r.path);
         query = r.query;
     } else {
         scheme = b.scheme;
         if r.authority.is_some() {
             authority = r.authority;
-            path = remove_dot_segments(r.path);
+            path = remove_dot_segments(&r.path);
             query = r.query;
         } else {
+            let base_has_authority = b.authority.is_some();
             authority = b.authority;
             if r.path.is_empty() {
-                path = b.path.to_string();
+                path = b.path.clone();
                 query = r.query.or(b.query);
             } else {
                 let merged = if r.path.starts_with('/') {
                     r.path.to_string()
-                } else if b.authority.is_some() && b.path.is_empty() {
+                } else if base_has_authority && b.path.is_empty() {
                     format!("/{}", r.path)
                 } else {
                     match b.path.rfind('/') {
@@ -278,34 +242,35 @@ pub(crate) fn resolve_reference(reference: &str, base: &str) -> String {
     }
     let mut out = String::new();
     if let Some(s) = scheme {
-        out.push_str(s);
+        out.push_str(&s);
         out.push(':');
     }
     if let Some(a) = authority {
         out.push_str("//");
-        out.push_str(a);
+        out.push_str(&a);
     }
     out.push_str(&path);
     if let Some(q) = query {
         out.push('?');
-        out.push_str(q);
+        out.push_str(&q);
     }
     if let Some(f) = r.fragment {
         out.push('#');
-        out.push_str(f);
+        out.push_str(&f);
     }
-    out
+    Some(out)
 }
 
 /// `URLWithString:relativeToURL:` and `initWithString:relativeToURL:`: the
-/// string resolved against the base, or `None` for no string.
+/// string resolved against the base, or `None` for no string or one that
+/// can't be a URL.
 fn relative_string(m: &dyn Machine) -> Option<String> {
     let s = string_value(m.x(2))?;
     let base = m.x(3);
     if base == 0 {
-        return (!s.is_empty()).then_some(s);
+        return normalize(&s);
     }
-    Some(resolve_reference(&s, &url_string(base)))
+    try_resolve_reference(&s, &url_string(base))
 }
 
 fn file_url_with_path(m: &mut dyn Machine) -> Result<()> {
@@ -390,9 +355,9 @@ fn host(m: &mut dyn Machine) -> Result<()> {
 
 /// The port as an NSNumber, or nil when the URL names none.
 fn port(m: &mut dyn Machine) -> Result<()> {
-    let v = parts(m).port.map_or(0, |p| {
-        super::value::number(super::value::Number::int(i64::from(p)))
-    });
+    let v = parts(m)
+        .port
+        .map_or(0, |p| super::value::number(super::value::Number::int(p)));
     ret(m, v)
 }
 
@@ -430,12 +395,18 @@ fn path_of(p: &Parts) -> String {
 /// it isn't an NSURL.
 pub fn file_path(url: Id) -> Option<String> {
     let s = objc::try_payload(url, |u: &mut UrlData| u.string.clone())?;
-    let p = path_of(&parse(&s));
-    Some(super::nsstring::remove_percent_encoding(&p).unwrap_or(p))
+    Some(path_of(&parse(&s)))
 }
 
+/// `path`: nil for a URL with no path (an empty string) or one that isn't
+/// hierarchical (`mailto:a@b`), as on iOS.
 fn path(m: &mut dyn Machine) -> Result<()> {
     let p = parts(m);
+    let hierarchical = p.authority
+        || (!p.encoded_path.is_empty() && (p.scheme.is_none() || p.encoded_path.starts_with('/')));
+    if !hierarchical {
+        return ret(m, 0);
+    }
     let path = path_of(&p);
     ret(m, string(&path))
 }
@@ -467,7 +438,7 @@ fn is_file_url(m: &mut dyn Machine) -> Result<()> {
 
 fn has_directory_path(m: &mut dyn Machine) -> Result<()> {
     let p = parts(m);
-    ret_bool(m, p.path.ends_with('/'))
+    ret_bool(m, p.encoded_path.ends_with('/'))
 }
 
 fn file_system_representation(m: &mut dyn Machine) -> Result<()> {
@@ -479,43 +450,38 @@ fn file_system_representation(m: &mut dyn Machine) -> Result<()> {
     ret(m, ptr)
 }
 
-/// Replaces the URL's path, keeping everything around it.
+/// Replaces the URL's (percent-encoded) path, keeping everything around it.
 fn with_path(s: &str, new_path: &str) -> String {
-    let p = parse(s);
-    let mut out = String::new();
-    if let Some(scheme) = &p.scheme {
-        out.push_str(scheme);
-        out.push(':');
+    let mut c = Components::parse(s).unwrap_or_default();
+    c.path = new_path.to_owned();
+    c.string_and_ranges().0
+}
+
+/// The encoded path without a directory's trailing slash.
+fn trimmed(path: &str) -> &str {
+    if path.len() > 1 {
+        path.trim_end_matches('/')
+    } else {
+        path
     }
-    if let Some(host) = &p.host {
-        out.push_str("//");
-        out.push_str(host);
-        if let Some(port) = p.port {
-            out.push_str(&format!(":{port}"));
-        }
+}
+
+/// The encoded path with `component` (plain text) appended as its last
+/// component.
+fn joined(path: &str, component: &str) -> String {
+    let component = encode(component, Part::Path);
+    if path.ends_with('/') || path.is_empty() {
+        format!("{path}{component}")
+    } else {
+        format!("{path}/{component}")
     }
-    out.push_str(&new_path.replace(' ', "%20"));
-    if let Some(q) = &p.query {
-        out.push('?');
-        out.push_str(q);
-    }
-    if let Some(f) = &p.fragment {
-        out.push('#');
-        out.push_str(f);
-    }
-    out
 }
 
 fn appending_path_component(m: &mut dyn Machine) -> Result<()> {
     let s = url_string(m.x(0));
     let component = string_value(m.x(2)).unwrap_or_default();
-    let path = parse(&s).path;
-    let joined = if path.ends_with('/') || path.is_empty() {
-        format!("{path}{component}")
-    } else {
-        format!("{path}/{component}")
-    };
-    ret(m, url(&with_path(&s, &joined)))
+    let path = joined(&parse(&s).encoded_path, &component);
+    ret(m, url(&with_path(&s, &path)))
 }
 
 /// `URLByAppendingPathComponent:isDirectory:`: a directory gets a
@@ -524,28 +490,25 @@ fn appending_path_component_is_directory(m: &mut dyn Machine) -> Result<()> {
     let s = url_string(m.x(0));
     let component = string_value(m.x(2)).unwrap_or_default();
     let dir = m.x(3) & 0xff != 0;
-    let path = parse(&s).path;
-    let mut joined = if path.ends_with('/') || path.is_empty() {
-        format!("{path}{component}")
-    } else {
-        format!("{path}/{component}")
-    };
-    if dir && !joined.ends_with('/') {
-        joined.push('/');
+    let mut path = joined(&parse(&s).encoded_path, &component);
+    if dir && !path.ends_with('/') {
+        path.push('/');
     }
-    ret(m, url(&with_path(&s, &joined)))
+    ret(m, url(&with_path(&s, &path)))
 }
 
 fn appending_path_extension(m: &mut dyn Machine) -> Result<()> {
     let s = url_string(m.x(0));
     let ext = string_value(m.x(2)).unwrap_or_default();
-    let path = path_of(&parse(&s));
-    ret(m, url(&with_path(&s, &format!("{path}.{ext}"))))
+    let p = parse(&s);
+    let path = format!("{}.{}", trimmed(&p.encoded_path), encode(&ext, Part::Path));
+    ret(m, url(&with_path(&s, &path)))
 }
 
 fn deleting_last_path_component(m: &mut dyn Machine) -> Result<()> {
     let s = url_string(m.x(0));
-    let path = path_of(&parse(&s));
+    let p = parse(&s);
+    let path = trimmed(&p.encoded_path);
     let parent = match path.rfind('/') {
         Some(0) | None => "/".to_owned(),
         Some(i) => format!("{}/", &path[..i]),
@@ -555,12 +518,13 @@ fn deleting_last_path_component(m: &mut dyn Machine) -> Result<()> {
 
 fn deleting_path_extension(m: &mut dyn Machine) -> Result<()> {
     let s = url_string(m.x(0));
-    let path = path_of(&parse(&s));
+    let p = parse(&s);
+    let path = trimmed(&p.encoded_path);
     let stem = match path.rsplit_once('.') {
-        Some((stem, _)) if !stem.ends_with('/') && !stem.is_empty() => stem.to_owned(),
-        _ => path.clone(),
+        Some((stem, _)) if !stem.ends_with('/') && !stem.is_empty() => stem,
+        _ => path,
     };
-    ret(m, url(&with_path(&s, &stem)))
+    ret(m, url(&with_path(&s, stem)))
 }
 
 fn url_is_equal(m: &mut dyn Machine) -> Result<()> {
@@ -1377,10 +1341,11 @@ mod tests {
     fn parses_user_password_and_port() {
         let p = parse("https://me:p%40ss@example.com:8443/x%2Fy%41");
         assert_eq!(p.user.as_deref(), Some("me"));
-        assert_eq!(p.password.as_deref(), Some("p@ss"));
+        // The password stays encoded and the path keeps %2F, as on iOS.
+        assert_eq!(p.password.as_deref(), Some("p%40ss"));
         assert_eq!(p.host.as_deref(), Some("example.com"));
         assert_eq!(p.port, Some(8443));
-        assert_eq!(p.path, "/x/yA");
+        assert_eq!(p.path, "/x%2FyA");
         let q = parse("https://example.com/");
         assert_eq!((q.user, q.password, q.port), (None, None, None));
     }
@@ -1399,5 +1364,66 @@ mod tests {
         assert_eq!(f.path, "/App.app/main file.jsbundle");
         assert_eq!(file_url_string("/a b", true), "file:///a%20b/");
         assert_eq!(with_path("http://h:1/x?q", "/y"), "http://h:1/y?q");
+    }
+
+    /// What `URLWithString:` keeps, as the iOS 27.2 Simulator shows it.
+    #[test]
+    fn normalizes_as_url_with_string_does() {
+        for (s, want) in [
+            ("a b", Some("a%20b")),
+            ("", Some("")),
+            ("http://a:b/", None),
+            ("http://exa mple.com/", None),
+            ("http://ex<a>.com/", None),
+            ("http://[::1/", None),
+            ("http://h:/p", Some("http://h:/p")),
+            ("http://h:0080/", Some("http://h:0080/")),
+            ("1http://x/", Some("1http://x/")),
+            ("http://u s:p w@h/", Some("http://u%20s:p%20w@h/")),
+            ("http://h/a?b c#d e", Some("http://h/a?b%20c#d%20e")),
+            ("http://h/a#b#c", Some("http://h/a#b%23c")),
+            ("http://h/%", Some("http://h/%25")),
+            ("http://h/%zz", Some("http://h/%25zz")),
+            ("http://h/a%2", Some("http://h/a%252")),
+            ("http://h/[x]", Some("http://h/%5Bx%5D")),
+            ("http://h/a|b^c`d{e}", Some("http://h/a%7Cb%5Ec%60d%7Be%7D")),
+            ("mailto:a b@c.com", Some("mailto:a%20b@c.com")),
+        ] {
+            assert_eq!(normalize(s).as_deref(), want, "{s}");
+        }
+    }
+
+    #[test]
+    fn reports_parts_as_nsurl_does() {
+        let p = parse("http://u%20s:p%20w@h/");
+        assert_eq!(p.user.as_deref(), Some("u s"));
+        assert_eq!(p.password.as_deref(), Some("p%20w"));
+        assert_eq!(parse("http://ex%41.com/p").host.as_deref(), Some("exA.com"));
+        assert_eq!(parse("http://[::1]:80/x").host.as_deref(), Some("::1"));
+        assert_eq!(parse("http://h:99999/").port, Some(99_999));
+        assert_eq!(parse("http://h/a?b%20c").query.as_deref(), Some("b%20c"));
+        // Decoded once: %2541 is %41, not A.
+        let f = parse("file:///tmp/%2541%20x");
+        assert_eq!(path_of(&f), "/tmp/%41 x");
+        assert_eq!(parse("file:///tmp/a%20b/c%2Fd").path, "/tmp/a b/c%2Fd");
+    }
+
+    #[test]
+    fn builds_file_urls_and_paths_as_ios_does() {
+        assert_eq!(
+            file_url_string("/a b#c?d%e;f[g]", false),
+            "file:///a%20b%23c%3Fd%25e%3Bf%5Bg%5D"
+        );
+        let base = "http://u:p@h:8/x/y?q#f";
+        assert_eq!(
+            with_path(base, &joined(&parse(base).encoded_path, "a b%/c?")),
+            "http://u:p@h:8/x/y/a%20b%25/c%3F?q#f"
+        );
+        assert_eq!(trimmed("/a%2Fb/c%20d/"), "/a%2Fb/c%20d");
+        assert_eq!(
+            try_resolve_reference("a b/../c?x y", "http://h/d/e").as_deref(),
+            Some("http://h/d/c?x%20y")
+        );
+        assert_eq!(try_resolve_reference("http://a:b/", "http://h/"), None);
     }
 }

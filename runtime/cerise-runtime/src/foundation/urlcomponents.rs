@@ -4,6 +4,9 @@
 //! accessors decode on the way out and encode on the way in with the
 //! characters each component allows. Parsing percent-encodes characters a
 //! URL can't hold (a space becomes `%20`), as iOS 17 and later do.
+//!
+//! This is the one URL parser: NSURL parses and normalises its strings
+//! with it too, as on iOS, where both follow RFC 3986.
 
 use cerise_abi::{HostFn, Machine, Result};
 
@@ -19,6 +22,9 @@ pub(crate) struct Components {
     pub password: Option<String>,
     pub host: Option<String>,
     pub port: Option<i64>,
+    /// The port as the parsed string wrote it ("" for `host:`, or with
+    /// leading zeros), kept while it still names `port`.
+    pub port_text: Option<String>,
     pub path: String,
     pub query: Option<String>,
     pub fragment: Option<String>,
@@ -29,7 +35,7 @@ const SUB_DELIMS: &str = "!$&'()*+,;=";
 
 /// Characters a component keeps as they are.
 #[derive(Clone, Copy)]
-enum Part {
+pub(crate) enum Part {
     User,
     Password,
     Host,
@@ -56,7 +62,7 @@ fn allowed(c: u8, part: Part) -> bool {
 }
 
 /// Percent-encodes every byte of `s` that `part` doesn't allow.
-fn encode(s: &str, part: Part) -> String {
+pub(crate) fn encode(s: &str, part: Part) -> String {
     let mut out = String::with_capacity(s.len());
     for &b in s.as_bytes() {
         if allowed(b, part) {
@@ -96,14 +102,32 @@ fn encode_invalid(s: &str, part: Part, keep: &str) -> String {
     out
 }
 
+/// Decodes the `%XX` escapes of a URL component, leaving any `%` that
+/// doesn't start one as it is.
 pub(crate) fn percent_decode(s: &str) -> String {
+    String::from_utf8_lossy(&percent_decode_bytes(s, "")).into_owned()
+}
+
+/// A path, decoded as NSURL's and NSURLComponents' `path` decode it: every
+/// escape but `%2F`, which would otherwise read as a separator.
+pub(crate) fn decode_path(s: &str) -> String {
+    String::from_utf8_lossy(&percent_decode_bytes(s, "/")).into_owned()
+}
+
+/// The bytes of `s` with its `%XX` escapes decoded, except those that
+/// decode to a character in `keep`.
+pub(crate) fn percent_decode_bytes(s: &str, keep: &str) -> Vec<u8> {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
     while i < b.len() {
         if b[i] == b'%' && i + 2 < b.len() {
             if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                out.push(v);
+                if keep.as_bytes().contains(&v) {
+                    out.extend_from_slice(&b[i..i + 3]);
+                } else {
+                    out.push(v);
+                }
                 i += 3;
                 continue;
             }
@@ -111,7 +135,29 @@ pub(crate) fn percent_decode(s: &str) -> String {
         out.push(b[i]);
         i += 1;
     }
-    String::from_utf8_lossy(&out).into_owned()
+    out
+}
+
+/// A file-system path as `fileURLWithPath:` writes it into a URL: the
+/// path's characters, with `;` escaped too.
+pub(crate) fn encode_file_path(path: &str) -> String {
+    let mut out = String::with_capacity(path.len());
+    for &b in path.as_bytes() {
+        if b != b';' && allowed(b, Part::Path) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// Whether `host` (outside brackets) has only characters a host can: those
+/// it allows, escapes, and non-ASCII (which is escaped). iOS rejects a URL
+/// whose host has a space or other ASCII it doesn't allow.
+fn valid_host(host: &str) -> bool {
+    host.bytes()
+        .all(|b| !b.is_ascii() || b == b'%' || allowed(b, Part::Host))
 }
 
 impl Components {
@@ -121,7 +167,7 @@ impl Components {
         let mut c = Components::default();
         let mut rest = s;
         if let Some(i) = rest.find('#') {
-            c.fragment = Some(encode_invalid(&rest[i + 1..], Part::Fragment, "#"));
+            c.fragment = Some(encode_invalid(&rest[i + 1..], Part::Fragment, ""));
             rest = &rest[..i];
         }
         if let Some(i) = rest.find('?') {
@@ -168,6 +214,9 @@ impl Components {
                     None => (hostport, None),
                 }
             };
+            if !host.starts_with('[') && !valid_host(host) {
+                return None;
+            }
             c.host = Some(encode_invalid(host, Part::Host, ""));
             if let Some(p) = port {
                 if !p.is_empty() {
@@ -176,6 +225,7 @@ impl Components {
                     }
                     c.port = Some(p.parse().ok()?);
                 }
+                c.port_text = Some(p.to_owned());
             }
         }
         c.path = encode_invalid(rest, Part::Path, "");
@@ -183,7 +233,11 @@ impl Components {
     }
 
     fn has_authority(&self) -> bool {
-        self.host.is_some() || self.user.is_some() || self.password.is_some() || self.port.is_some()
+        self.host.is_some()
+            || self.user.is_some()
+            || self.password.is_some()
+            || self.port.is_some()
+            || self.port_text.is_some()
     }
 
     /// The URL string, with the ranges of its parts (start, length) in
@@ -215,9 +269,17 @@ impl Components {
             if let Some(host) = &self.host {
                 put(&mut s, 3, host);
             }
-            if let Some(port) = self.port {
-                s.push(':');
-                put(&mut s, 4, &port.to_string());
+            match (self.port_text.as_deref(), self.port) {
+                (Some(""), None) => s.push(':'),
+                (Some(t), Some(port)) if t.parse::<i64>().ok() == Some(port) => {
+                    s.push(':');
+                    put(&mut s, 4, t);
+                }
+                (_, Some(port)) => {
+                    s.push(':');
+                    put(&mut s, 4, &port.to_string());
+                }
+                _ => {}
             }
         }
         put(&mut s, 5, &self.path.clone());
@@ -298,6 +360,7 @@ fn get(obj: Id) -> Components {
         password: s("password"),
         host: s("host"),
         port: number_value(props::get(obj, "_port")).map(|n| n.as_f64() as i64),
+        port_text: s("portText"),
         path: s("path").unwrap_or_default(),
         query: s("query"),
         fragment: s("fragment"),
@@ -321,6 +384,7 @@ fn set(m: &mut dyn Machine, obj: Id, c: &Components) -> Result<()> {
         }
         props::set_object(m, obj, &format!("_{name}"), opt_string(v))?;
     }
+    props::set_object(m, obj, "_portText", opt_string(c.port_text.as_deref()))?;
     let port = c.port.map(|p| number(Number::int(p))).unwrap_or(0);
     props::set_object(m, obj, "_port", port)
 }
@@ -570,7 +634,7 @@ pub(crate) fn setup(nsobject: Class) {
         ("fragment", decoded!(fragment)),
         ("query", decoded!(query)),
         ("path", |m| {
-            let v = percent_decode(&get(m.x(0)).path);
+            let v = decode_path(&get(m.x(0)).path);
             ret(m, string(&v))
         }),
         ("percentEncodedUser", encoded!(user)),
@@ -611,7 +675,10 @@ pub(crate) fn setup(nsobject: Class) {
         ("setPort:", |m| {
             let (obj, v) = (m.x(0), m.x(2));
             let port = number_value(v).map(|n| n.as_f64() as i64);
-            update(m, obj, |c| c.port = port)
+            update(m, obj, |c| {
+                c.port = port;
+                c.port_text = None;
+            })
         }),
         ("queryItems", |m| {
             let q = get(m.x(0)).query;

@@ -1977,17 +1977,7 @@ fn rule_list_file(identifier: &str) -> String {
 
 fn rule_list_identifier(file: &str) -> Option<String> {
     let rest = file.strip_prefix(RULE_LIST_PREFIX)?;
-    let mut bytes = Vec::new();
-    let mut it = rest.bytes();
-    while let Some(b) = it.next() {
-        if b == b'%' {
-            let hex = [it.next()?, it.next()?];
-            bytes.push(u8::from_str_radix(std::str::from_utf8(&hex).ok()?, 16).ok()?);
-        } else {
-            bytes.push(b);
-        }
-    }
-    String::from_utf8(bytes).ok()
+    foundation::nsstring::remove_percent_encoding(rest)
 }
 
 /// Whether `source` is a list of rules, each with a trigger and an

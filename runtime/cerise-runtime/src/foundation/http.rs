@@ -78,7 +78,7 @@ fn run_data(request: &Request, sink: &mut dyn FnMut(Event)) -> std::result::Resu
     } else {
         meta
     };
-    let decoded = percent_decode(payload);
+    let decoded = super::urlcomponents::percent_decode_bytes(payload, "");
     let bytes = if base64 {
         let text: String = String::from_utf8_lossy(&decoded)
             .chars()
@@ -101,27 +101,9 @@ fn run_data(request: &Request, sink: &mut dyn FnMut(Event)) -> std::result::Resu
     Ok(())
 }
 
-fn percent_decode(s: &str) -> Vec<u8> {
-    let b = s.as_bytes();
-    let mut out = Vec::with_capacity(b.len());
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'%' && i + 2 < b.len() {
-            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                out.push(v);
-                i += 3;
-                continue;
-            }
-        }
-        out.push(b[i]);
-        i += 1;
-    }
-    out
-}
-
 fn run_file(request: &Request, sink: &mut dyn FnMut(Event)) -> std::result::Result<(), Error> {
+    // Decoded once, as NSURL's path is.
     let path = super::url::parse(&request.url).path;
-    let path = String::from_utf8_lossy(&percent_decode(&path)).into_owned();
     let bytes = crate::host::files()
         .read(path.as_ref())
         .map_err(|e| match e.kind() {
