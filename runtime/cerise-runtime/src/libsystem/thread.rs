@@ -25,6 +25,8 @@ thread_local! {
     /// This thread's `pthread_t`: an opaque block, as on iOS.
     static SELF: Cell<u64> = const { Cell::new(0) };
     static IS_MAIN: Cell<bool> = const { Cell::new(true) };
+    /// The thread's cancelability state and type.
+    static CANCEL: Cell<(i32, i32)> = const { Cell::new((1, 2)) };
     static STACK: Cell<(u64, u64)> = const { Cell::new((0, 0)) };
 }
 
@@ -136,6 +138,29 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_pthread_attr_setdetachstate", ok),
         ("_pthread_attr_set_qos_class_np", ok),
         ("_pthread_setname_np", ok),
+        // Threads are never cancelled here, but each keeps the state and
+        // type it asks for: libVLC checks that cancellation was off before
+        // it turns it back on. They start enabled (Darwin's
+        // PTHREAD_CANCEL_ENABLE, 1) and deferred (PTHREAD_CANCEL_DEFERRED, 2).
+        ("_pthread_setcancelstate", |m| {
+            let (new, old) = (m.x(0) as i32, m.x(1));
+            let prev = CANCEL.with(|c| c.replace((new, c.get().1)).0);
+            if old != 0 {
+                // SAFETY: the caller passes an int to fill in.
+                unsafe { mem::write(old, prev) };
+            }
+            ret(m, 0)
+        }),
+        ("_pthread_setcanceltype", |m| {
+            let (new, old) = (m.x(0) as i32, m.x(1));
+            let prev = CANCEL.with(|c| c.replace((c.get().0, new)).1);
+            if old != 0 {
+                // SAFETY: as above.
+                unsafe { mem::write(old, prev) };
+            }
+            ret(m, 0)
+        }),
+        ("_pthread_testcancel", ok),
         ("_pthread_set_qos_class_self_np", ok),
         ("_pthread_getschedparam", |m| {
             // SCHED_OTHER at the default priority.

@@ -1869,8 +1869,17 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if objc::is_kind_of(obj, "UINavigationBar") {
         super::navbar::ops(obj, rect, alpha, clip, ops);
     }
+    if objc::is_kind_of(obj, "UITabBar") {
+        super::tabbar::ops(obj, rect, alpha, clip, ops);
+    }
+    if objc::is_kind_of(obj, "_CeriseTabAccessoryView") {
+        super::tabbar::accessory_ops(obj, rect, alpha, clip, ops);
+    }
     if objc::is_kind_of(obj, "UISegmentedControl") {
         super::segmented::ops(obj, rect, alpha, clip, ops);
+    }
+    if objc::is_kind_of(obj, "UIPageControl") {
+        super::controls::page_control_ops(obj, rect, alpha, clip, ops);
     }
     if objc::is_kind_of(obj, "UIProgressView") {
         super::controls::progress_ops(obj, rect, alpha, clip, ops);
@@ -2116,7 +2125,9 @@ pub(crate) fn load_view(m: &mut dyn Machine, obj: Id) -> Result<Id> {
         )));
     }
     objc::send(m, obj, "viewDidLoad", &[])?;
-    Ok(loaded)
+    // `viewDidLoad` may replace the view (VLC's player display controller
+    // sets a view of its own there), which releases the loaded one.
+    Ok(vc(obj, |c| c.view))
 }
 
 fn vc_set_view(m: &mut dyn Machine) -> Result<()> {

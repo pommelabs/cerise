@@ -41,6 +41,7 @@ mod services;
 mod systemconfiguration;
 pub mod text;
 pub mod uikit;
+mod uniformtypes;
 pub mod webkit;
 
 pub use cerise_abi::{Machine, Result, Trap};
@@ -66,6 +67,7 @@ pub fn setup() {
     coretext::setup(foundation::nsobject());
     linkpresentation::setup();
     declared::setup();
+    uniformtypes::setup();
     services::setup();
 }
 

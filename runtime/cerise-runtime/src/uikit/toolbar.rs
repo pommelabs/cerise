@@ -348,7 +348,7 @@ pub(crate) fn tapped(m: &mut dyn Machine, obj: Id) -> Result<()> {
 /// the Simulator's darkest rim pixels straddle the edge.
 const RIM_OUT: f64 = -0.2;
 
-fn glass_rim_ops(
+pub(crate) fn glass_rim_ops(
     rect: Rect,
     r: f64,
     dark: bool,

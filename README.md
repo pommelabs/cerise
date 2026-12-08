@@ -114,6 +114,14 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
   traits, `presentationMode` and diffable reordering, and the ad
   attribution frameworks it links: AdServices (`AAAttribution`), AdSupport
   (`ASIdentifierManager`) and iAd (`ADClient`)
+- what VLC for iOS (conformance's `vlc-ios`) needs to launch: Objective-C
+  UTType and its common types, `UITabBarController` with iOS 26's floating
+  glass tab bar and bottom accessory, `UICollectionViewController`,
+  `UIPageControl`, CF notification centers, `tsearch`, thread
+  cancellation state, file system dispatch sources (made, never fired),
+  property list files as arrays and dictionaries, and the classes and
+  constants of the audio session, Media Player, PassKit payments,
+  VideoToolbox and Core Video keys it binds at load
 
 Headers record when each API arrived on iOS (`API_AVAILABLE(ios(...))`
 becomes a clang availability attribute), so an app's `@available` overrides

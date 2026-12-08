@@ -1,4 +1,5 @@
-//! Smaller libc and Darwin functions: string scanning, `bsearch`,
+//! Smaller libc and Darwin functions: string scanning, `bsearch`, the
+//! `tsearch` binary trees,
 //! condition variable attributes, host names, random bytes, and calls that
 //! report "not supported here" the way iOS does for a sandboxed app.
 
@@ -263,6 +264,133 @@ fn random_bytes(m: &mut dyn Machine, p: u64, n: u64) -> Result<()> {
     ret(m, 0)
 }
 
+// ---- tsearch, tfind, tdelete, twalk ------------------------------------------
+//
+// A tree node, as Darwin's libc lays it out: the key pointer first (the
+// value these functions return points at it), then the left and right
+// links. The tree is not rebalanced; POSIX doesn't ask for it.
+
+const NODE_SIZE: usize = 24;
+
+fn link(p: u64) -> u64 {
+    // SAFETY: `p` is a node pointer slot: a root pointer or a node's link.
+    unsafe { mem::read::<u64>(p) }
+}
+
+/// The slot (`rootp`, or a link in a node) where `key` is or would go.
+fn find_slot(m: &mut dyn Machine, key: u64, rootp: u64, cmp: u64) -> Result<u64> {
+    let mut slot = rootp;
+    loop {
+        let node = link(slot);
+        if node == 0 {
+            return Ok(slot);
+        }
+        m.call(cmp, &[key, link(node)], &[])?;
+        let c = m.x(0) as i32;
+        if c == 0 {
+            return Ok(slot);
+        }
+        slot = node + if c < 0 { 8 } else { 16 };
+    }
+}
+
+fn tsearch(m: &mut dyn Machine) -> Result<()> {
+    let (key, rootp, cmp) = (m.x(0), m.x(1), m.x(2));
+    if rootp == 0 {
+        return ret(m, 0);
+    }
+    let slot = find_slot(m, key, rootp, cmp)?;
+    let mut node = link(slot);
+    if node == 0 {
+        node = mem::alloc(NODE_SIZE);
+        // SAFETY: a new node and the empty slot that will hold it.
+        unsafe {
+            mem::write(node, key);
+            mem::write(node + 8, 0u64);
+            mem::write(node + 16, 0u64);
+            mem::write(slot, node);
+        }
+    }
+    ret(m, node)
+}
+
+fn tfind(m: &mut dyn Machine) -> Result<()> {
+    let (key, rootp, cmp) = (m.x(0), m.x(1), m.x(2));
+    if rootp == 0 {
+        return ret(m, 0);
+    }
+    let slot = find_slot(m, key, rootp, cmp)?;
+    let node = link(slot);
+    ret(m, node)
+}
+
+/// Removes `key`'s node and returns its parent (the deleted node itself
+/// when it was the root, as Darwin's libc does), or null when absent.
+fn tdelete(m: &mut dyn Machine) -> Result<()> {
+    let (key, rootp, cmp) = (m.x(0), m.x(1), m.x(2));
+    if rootp == 0 || link(rootp) == 0 {
+        return ret(m, 0);
+    }
+    let mut parent = link(rootp);
+    let mut slot = rootp;
+    loop {
+        let node = link(slot);
+        if node == 0 {
+            return ret(m, 0);
+        }
+        m.call(cmp, &[key, link(node)], &[])?;
+        let c = m.x(0) as i32;
+        if c == 0 {
+            break;
+        }
+        parent = node;
+        slot = node + if c < 0 { 8 } else { 16 };
+    }
+    let node = link(slot);
+    let (left, right) = (link(node + 8), link(node + 16));
+    let replacement = if left == 0 {
+        right
+    } else if right == 0 {
+        left
+    } else {
+        // The right subtree's leftmost node takes the deleted one's place.
+        let mut s = node + 16;
+        while link(link(s) + 8) != 0 {
+            s = link(s) + 8;
+        }
+        let r = link(s);
+        // SAFETY: links inside the tree.
+        unsafe {
+            mem::write(s, link(r + 16));
+            mem::write(r + 8, left);
+            mem::write(r + 16, link(node + 16));
+        }
+        r
+    };
+    // SAFETY: the slot that held the deleted node.
+    unsafe { mem::write(slot, replacement) };
+    mem::free(node);
+    ret(m, parent)
+}
+
+/// Calls `action(node, which, depth)` around each node: preorder (0) and
+/// postorder (1) before and after the left subtree, endorder (2) after
+/// the right, and leaf (3) for a node with no children.
+fn walk(m: &mut dyn Machine, node: u64, action: u64, depth: u64) -> Result<()> {
+    if node == 0 {
+        return Ok(());
+    }
+    let (left, right) = (link(node + 8), link(node + 16));
+    if left == 0 && right == 0 {
+        return m.call(action, &[node, 3, depth], &[]);
+    }
+    m.call(action, &[node, 0, depth], &[])?;
+    walk(m, left, action, depth + 1)?;
+    m.call(action, &[node, 1, depth], &[])?;
+    walk(m, right, action, depth + 1)?;
+    m.call(action, &[node, 2, depth], &[])
+}
+
 pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
         ("_strspn", |m| {
@@ -275,6 +403,13 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_strtok_r", strtok_r),
         ("_bsearch", bsearch),
+        ("_tsearch", tsearch),
+        ("_tfind", tfind),
+        ("_tdelete", tdelete),
+        ("_twalk", |m| {
+            let (root, action) = (m.x(0), m.x(1));
+            walk(m, root, action, 0)
+        }),
         ("_modff", |m| {
             let (x, out) = (f32::from_bits(m.d(0).to_bits() as u32), m.x(0));
             let int = x.trunc();

@@ -333,9 +333,79 @@ pub(crate) fn setup() {
                 Ok(())
             }),
             ("recordPermission", |m| ret(m, 0x756e6474)), // 'undt'
+            // The built-in speaker, the route with nothing plugged in.
+            ("currentRoute", |m| {
+                let port_cls = class("AVAudioSessionPortDescription").unwrap_or(0);
+                let port = objc::send(m, port_cls, "new", &[])?;
+                // The constant's value: constants.rs names it after itself.
+                props::set_raw(
+                    port,
+                    "portType",
+                    foundation::static_string("AVAudioSessionPortBuiltInSpeaker"),
+                );
+                props::set_raw(port, "portName", foundation::static_string("Speaker"));
+                props::set_raw(port, "UID", foundation::static_string("Speaker"));
+                let route_cls = class("AVAudioSessionRouteDescription").unwrap_or(0);
+                let route = objc::send(m, route_cls, "new", &[])?;
+                let outputs = foundation::array(&[port]);
+                props::set_object(m, route, "outputs", outputs)?;
+                props::set_object(m, route, "inputs", foundation::array(&[]))?;
+                objc::release(m, port)?;
+                ret(m, objc::autorelease(route))
+            }),
+            ("mode", |m| {
+                ret(m, foundation::string("AVAudioSessionModeDefault"))
+            }),
+            ("sampleRate", |m| {
+                m.set_d(0, 48000.0);
+                Ok(())
+            }),
+            ("preferredSampleRate", |m| {
+                m.set_d(0, 0.0);
+                Ok(())
+            }),
+            ("outputLatency", |m| {
+                m.set_d(0, 0.01);
+                Ok(())
+            }),
+            ("IOBufferDuration", |m| {
+                m.set_d(0, 0.02);
+                Ok(())
+            }),
+            ("outputNumberOfChannels", |m| ret(m, 2)),
+            ("maximumOutputNumberOfChannels", |m| ret(m, 2)),
+            ("routeSharingPolicy", |m| ret(m, 0)),
+            ("setPreferredSampleRate:error:", |m| {
+                no_error(m, 2);
+                ret_bool(m, true)
+            }),
+            ("setPreferredIOBufferDuration:error:", |m| {
+                no_error(m, 2);
+                ret_bool(m, true)
+            }),
+            ("setPreferredOutputNumberOfChannels:error:", |m| {
+                no_error(m, 3);
+                ret_bool(m, true)
+            }),
+            ("setSupportsMultichannelContent:error:", |m| {
+                no_error(m, 3);
+                ret_bool(m, true)
+            }),
             ("requestRecordPermission:", |m| complete(m, 2, &[0])),
         ],
     );
+
+    for (name, objects) in [
+        (
+            "AVAudioSessionPortDescription",
+            &["portType", "portName", "UID", "channels", "dataSources"][..],
+        ),
+        ("AVAudioSessionRouteDescription", &["inputs", "outputs"][..]),
+    ] {
+        if let Some(c) = class(name) {
+            props::objects(c, objects);
+        }
+    }
 
     // UIKit: never the default browser or mail app, as the Simulator
     // reports.

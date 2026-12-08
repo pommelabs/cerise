@@ -1072,6 +1072,18 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_gai_strerror", gai_strerror),
         ("_inet_pton", inet_pton),
         ("_inet_ntop", inet_ntop),
+        // The device has no network interfaces to list (pomme keeps apps
+        // offline unless the host lends its network): an empty list.
+        ("_getifaddrs", |m| {
+            let out = m.x(0);
+            if out != 0 {
+                // SAFETY: the caller passes a `struct ifaddrs **` to fill.
+                unsafe { crate::mem::write(out, 0u64) };
+            }
+            m.set_x(0, 0);
+            Ok(())
+        }),
+        ("_freeifaddrs", |_| Ok(())),
         ("_inet_addr", inet_addr),
     ]
 }

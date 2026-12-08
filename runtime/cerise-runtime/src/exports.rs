@@ -250,6 +250,7 @@ fn build() -> HashMap<String, Export> {
             .chain(foundation::urlsession::data())
             .chain(foundation::cookies::data())
             .chain(crate::constants::data())
+            .chain(crate::uniformtypes::data())
         {
             t.insert(name.to_owned(), Export::Data(addr));
         }

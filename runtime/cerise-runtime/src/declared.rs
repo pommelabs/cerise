@@ -509,6 +509,61 @@ const CLASSES: &[(&str, &str)] = &[
     ("WKWebpagePreferences", "NSObject"),
     ("WKWebsiteDataRecord", "NSObject"),
     ("WKWebsiteDataStore", "NSObject"),
+    // What VLC for iOS names at load (conformance's vlc-ios).
+    // AuthenticationServices
+    ("ASWebAuthenticationSession", "NSObject"),
+    // AVFoundation and AVKit: picture in picture, sample buffers, AirPlay
+    ("AVPictureInPictureController", "NSObject"),
+    ("AVPictureInPictureControllerContentSource", "NSObject"),
+    ("AVRoutePickerView", "UIView"),
+    ("AVSampleBufferAudioRenderer", "NSObject"),
+    ("AVSampleBufferDisplayLayer", "CALayer"),
+    ("AVSampleBufferRenderSynchronizer", "NSObject"),
+    // AVFAudio: speech
+    ("AVSpeechSynthesisVoice", "NSObject"),
+    ("AVSpeechSynthesizer", "NSObject"),
+    ("AVSpeechUtterance", "NSObject"),
+    // BackgroundTasks
+    ("BGProcessingTask", "BGTask"),
+    // QuartzCore
+    ("CAEmitterCell", "NSObject"),
+    // Foundation
+    ("NSCountedSet", "NSMutableSet"),
+    ("NSDateComponentsFormatter", "NSFormatter"),
+    ("NSDecimalNumber", "NSNumber"),
+    ("NSNetService", "NSObject"),
+    ("NSNetServiceBrowser", "NSObject"),
+    ("NSPersonNameComponentsFormatter", "NSFormatter"),
+    ("NSUbiquitousKeyValueStore", "NSObject"),
+    ("NSUnitFrequency", "NSDimension"),
+    // GameController
+    ("GCController", "NSObject"),
+    // MediaPlayer
+    ("MPMediaItemArtwork", "NSObject"),
+    ("MPNowPlayingInfoCenter", "NSObject"),
+    ("MPRemoteCommandCenter", "NSObject"),
+    ("MPVolumeView", "UIView"),
+    // MessageUI
+    ("MFMailComposeViewController", "UINavigationController"),
+    // PassKit: payments
+    ("PKPaymentAuthorizationResult", "NSObject"),
+    ("PKPaymentAuthorizationViewController", "UIViewController"),
+    ("PKPaymentButton", "UIButton"),
+    ("PKPaymentRequest", "NSObject"),
+    ("PKPaymentSummaryItem", "NSObject"),
+    ("PKRecurringPaymentSummaryItem", "PKPaymentSummaryItem"),
+    // UIKit
+    ("UIAlertView", "UIView"),
+    ("UIArrangementViewController", "UIViewController"),
+    ("UICollectionViewController", "UIViewController"),
+    (
+        "UICollectionViewFlowLayoutInvalidationContext",
+        "UICollectionViewLayoutInvalidationContext",
+    ),
+    ("UIDatePicker", "UIControl"),
+    ("UINotificationFeedbackGenerator", "UIFeedbackGenerator"),
+    ("UISelectionFeedbackGenerator", "UIFeedbackGenerator"),
+    ("UITabBar", "UIView"),
 ];
 
 pub(crate) fn setup() {

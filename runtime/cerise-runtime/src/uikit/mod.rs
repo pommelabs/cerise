@@ -40,6 +40,7 @@ mod segmented;
 mod stack;
 mod statusbar;
 pub mod style;
+mod tabbar;
 mod table;
 pub mod textinput;
 pub mod textkit;
@@ -121,6 +122,7 @@ pub(crate) fn setup() {
     bars::setup_toolbar();
     layout::setup();
     containers::setup();
+    tabbar::setup();
     containers::setup_animations();
     containers::setup_page_view_controller();
     presentation::setup();

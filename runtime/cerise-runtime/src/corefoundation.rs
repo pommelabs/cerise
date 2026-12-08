@@ -967,6 +967,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     f.extend(data_functions());
     f.extend(misc_functions());
     f.extend(error_functions());
+    f.extend(notification_functions());
     f
 }
 
@@ -1023,6 +1024,114 @@ fn error_functions() -> Vec<(&'static str, HostFn)> {
             ret(m, v)
         }),
     ]
+}
+
+// ---- Notification centers ---------------------------------------------------------
+
+/// An observer added to a CFNotificationCenter: the center, the observer
+/// pointer, its callback, and the name it wants (None for every name).
+#[derive(Clone)]
+struct CfObserver {
+    center: u64,
+    observer: u64,
+    callback: u64,
+    name: Option<String>,
+}
+
+crate::process_local! {
+    /// The local and Darwin centers, made when first asked for.
+    static CF_CENTERS: std::sync::Mutex<[u64; 2]> = std::sync::Mutex::new([0, 0]);
+    static CF_OBSERVERS: std::sync::Mutex<Vec<CfObserver>> = std::sync::Mutex::new(Vec::new());
+}
+
+fn cf_center(which: usize) -> u64 {
+    CF_CENTERS.with(|c| {
+        let mut c = c.lock().unwrap();
+        if c[which] == 0 {
+            c[which] = crate::mem::alloc(16);
+        }
+        c[which]
+    })
+}
+
+/// CFNotificationCenter's local and Darwin centers. There are no other
+/// processes here, so a Darwin notification reaches only this app's own
+/// observers; posting calls them at once, without object or user info for
+/// the Darwin center, as on iOS.
+fn notification_functions() -> Vec<(&'static str, HostFn)> {
+    vec![
+        ("_CFNotificationCenterGetLocalCenter", |m| {
+            ret(m, cf_center(0))
+        }),
+        ("_CFNotificationCenterGetDarwinNotifyCenter", |m| {
+            ret(m, cf_center(1))
+        }),
+        ("_CFNotificationCenterAddObserver", |m| {
+            let (center, observer, callback, name) = (m.x(0), m.x(1), m.x(2), m.x(3));
+            let name = string_value(name);
+            CF_OBSERVERS.with(|o| {
+                o.lock().unwrap().push(CfObserver {
+                    center,
+                    observer,
+                    callback,
+                    name,
+                })
+            });
+            Ok(())
+        }),
+        ("_CFNotificationCenterRemoveObserver", |m| {
+            let (center, observer, name) = (m.x(0), m.x(1), m.x(2));
+            let name = string_value(name);
+            CF_OBSERVERS.with(|o| {
+                o.lock().unwrap().retain(|x| {
+                    !(x.center == center
+                        && x.observer == observer
+                        && (name.is_none() || x.name == name))
+                })
+            });
+            Ok(())
+        }),
+        ("_CFNotificationCenterRemoveEveryObserver", |m| {
+            let (center, observer) = (m.x(0), m.x(1));
+            CF_OBSERVERS.with(|o| {
+                o.lock()
+                    .unwrap()
+                    .retain(|x| !(x.center == center && x.observer == observer))
+            });
+            Ok(())
+        }),
+        (
+            "_CFNotificationCenterPostNotification",
+            post_cf_notification,
+        ),
+        (
+            "_CFNotificationCenterPostNotificationWithOptions",
+            post_cf_notification,
+        ),
+    ]
+}
+
+fn post_cf_notification(m: &mut dyn Machine) -> Result<()> {
+    let (center, name_obj, object, info) = (m.x(0), m.x(1), m.x(2), m.x(3));
+    let name = string_value(name_obj);
+    let darwin = center == cf_center(1);
+    let (object, info) = if darwin { (0, 0) } else { (object, info) };
+    let observers: Vec<CfObserver> = CF_OBSERVERS.with(|o| {
+        o.lock()
+            .unwrap()
+            .iter()
+            .filter(|x| x.center == center && (x.name.is_none() || x.name == name))
+            .cloned()
+            .collect()
+    });
+    for o in observers {
+        m.call(
+            o.callback,
+            &[center, o.observer, name_obj, object, info],
+            &[],
+        )?;
+    }
+    Ok(())
 }
 
 pub(crate) fn setup() {

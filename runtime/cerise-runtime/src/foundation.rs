@@ -701,6 +701,7 @@ pub(crate) fn setup() {
     im(constant_string, "dealloc", |_: &mut dyn Machine| Ok(()));
 
     collections::setup(nsobject);
+    collections::setup_contents_of();
     data::setup(nsobject);
     indexpath::setup(nsobject);
     indexset::setup(nsobject);

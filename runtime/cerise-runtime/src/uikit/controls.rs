@@ -287,6 +287,69 @@ pub(crate) fn setup() {
         Ok(())
     });
 
+    // UIPageControl: a dot per page, the current one in its own colour.
+    let page = define_class("UIPageControl", Some(control), true);
+    props::scalars(
+        page,
+        &[
+            ("numberOfPages", 0),
+            ("currentPage", 0),
+            ("hidesForSinglePage", 0),
+            ("backgroundStyle", 0),
+            ("allowsContinuousInteraction", 1),
+            ("direction", 0),
+        ],
+    );
+    props::objects(
+        page,
+        &[
+            "pageIndicatorTintColor",
+            "currentPageIndicatorTintColor",
+            "preferredIndicatorImage",
+            "preferredCurrentPageIndicatorImage",
+        ],
+    );
+    for (sel, f) in [
+        (
+            "sizeForNumberOfPages:",
+            (|m: &mut dyn Machine| {
+                let n = m.x(2) as i64;
+                super::ret_size(m, page_control_size(n))
+            }) as HostFn,
+        ),
+        ("intrinsicContentSize", |m| {
+            let n = props::get(m.x(0), "numberOfPages") as i64;
+            super::ret_size(m, page_control_size(n))
+        }),
+        ("sizeThatFits:", |m| {
+            let n = props::get(m.x(0), "numberOfPages") as i64;
+            super::ret_size(m, page_control_size(n))
+        }),
+        ("setCurrentPage:", |m| {
+            let (obj, p) = (m.x(0), m.x(2));
+            props::set_raw(obj, "currentPage", p);
+            view::view(obj, |v| v.needs_display = true);
+            Ok(())
+        }),
+        ("setNumberOfPages:", |m| {
+            let (obj, n) = (m.x(0), m.x(2));
+            props::set_raw(obj, "numberOfPages", n);
+            let cur = props::get(obj, "currentPage") as i64;
+            if cur >= n as i64 {
+                props::set_raw(obj, "currentPage", (n as i64 - 1).max(0) as u64);
+            }
+            view::view(obj, |v| v.needs_display = true);
+            Ok(())
+        }),
+        ("setHidesForSinglePage:", |m| {
+            let (obj, v) = (m.x(0), m.x(2) & 0xff);
+            props::set_raw(obj, "hidesForSinglePage", v);
+            Ok(())
+        }),
+    ] {
+        im(page, sel, f);
+    }
+
     // UIProgressView: a track with the finished part filled in.
     let progress = define_class("UIProgressView", Some(view::view_class()), true);
     props::scalars(progress, &[("progressViewStyle", 0)]);
@@ -654,5 +717,68 @@ fn setup_control_extras(control: objc::Class) {
         }),
     ] {
         im(control, sel, f);
+    }
+}
+
+/// A page dot's diameter and the distance between neighbouring dots'
+/// centres, measured from the iOS 27.2 Simulator (VLC's onboarding pages).
+const PAGE_DOT: f64 = 8.0;
+const PAGE_PITCH: f64 = 17.67;
+/// The control's height with its dots in the middle.
+const PAGE_CONTROL_HEIGHT: f64 = 26.0;
+
+fn page_control_size(n: i64) -> crate::graphics::Size {
+    let n = n.max(0) as f64;
+    crate::graphics::Size {
+        width: if n > 0.0 {
+            (n - 1.0) * PAGE_PITCH + PAGE_DOT + 2.0 * 8.0
+        } else {
+            0.0
+        },
+        height: PAGE_CONTROL_HEIGHT,
+    }
+}
+
+/// Draws a `UIPageControl`: its dots in a row in the middle, the current
+/// page's in `currentPageIndicatorTintColor` (default black) and the
+/// others in `pageIndicatorTintColor` (default black at 30%).
+pub(crate) fn page_control_ops(
+    obj: Id,
+    rect: crate::graphics::Rect,
+    alpha: f64,
+    clip: Option<crate::graphics::Rect>,
+    ops: &mut Vec<crate::graphics::DrawOp>,
+) {
+    use crate::graphics::{rounded_rect, Color, DrawOp, Rect};
+    let n = props::get(obj, "numberOfPages") as i64;
+    if n <= 0 || (n == 1 && props::get(obj, "hidesForSinglePage") & 0xff != 0) {
+        return;
+    }
+    let current = props::get(obj, "currentPage") as i64;
+    let color = |key: &str, default: Color| {
+        let c = props::get(obj, key);
+        if c == 0 {
+            default
+        } else {
+            super::style::color_value(c).unwrap_or(default)
+        }
+    };
+    let on = color(
+        "currentPageIndicatorTintColor",
+        Color::rgba(0.0, 0.0, 0.0, 1.0),
+    );
+    let off = color("pageIndicatorTintColor", Color::rgba(0.0, 0.0, 0.0, 0.3));
+    let width = (n - 1) as f64 * PAGE_PITCH + PAGE_DOT;
+    let x0 = rect.x + (rect.width - width) / 2.0;
+    let y = rect.y + (rect.height - PAGE_DOT) / 2.0;
+    for i in 0..n {
+        let dot = Rect::new(x0 + i as f64 * PAGE_PITCH, y, PAGE_DOT, PAGE_DOT);
+        let c = if i == current { on } else { off };
+        ops.push(DrawOp::Path {
+            path: rounded_rect(dot, [PAGE_DOT / 2.0; 4]),
+            color: c.with_alpha_scaled(alpha),
+            stroke: None,
+            clip,
+        });
     }
 }

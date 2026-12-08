@@ -108,6 +108,15 @@ struct State {
     deallocating: std::collections::HashSet<Id>,
     /// `+load` methods of mapped images not yet run: receiver and IMP.
     pending_loads: Vec<(Class, u64)>,
+    /// Categories on classes the runtime doesn't know yet, by the class
+    /// (or Swift class stub) they name, until the Swift runtime realizes
+    /// it (`_objc_realizeClassFromSwift`). A Swift class whose superclass
+    /// is generic gets its metadata at run time, so it isn't in its
+    /// image's class list (or only a stub is), and an extension that adds
+    /// Objective-C methods to it is a category on it.
+    pending_categories: HashMap<u64, Vec<u64>>,
+    /// The class each realized stub stands for.
+    stub_classes: HashMap<u64, Class>,
     /// Classes whose `+load` is scheduled or done.
     loads_scheduled: std::collections::HashSet<Class>,
     /// Classes whose `+initialize` has run.
@@ -779,7 +788,8 @@ fn realize(cls: Class, image_classes: &[Class]) -> Result<()> {
         s.by_name.insert(class.name, cls);
         s.cache.clear();
     });
-    Ok(())
+    // Categories that named the class before it was realized.
+    realized_from_swift(0, cls)
 }
 
 /// Takes a realized image class's instance size from its class_ro again,
@@ -886,8 +896,35 @@ unsafe fn read_methods(list: u64, out: &mut HashMap<Sel, u64>, types: &mut HashM
 
 fn attach_category(cat: u64) -> Result<()> {
     // SAFETY: reading a category structure from a mapped image.
+    let cls: u64 = unsafe { mem::read(cat + 8) };
+    let cls = with(|s| s.stub_classes.get(&cls).copied()).unwrap_or(cls);
+    if cls != 0 && !with(|s| s.classes.contains_key(&cls)) {
+        with(|s| s.pending_categories.entry(cls).or_default().push(cat));
+        return Ok(());
+    }
+    attach_category_to(cat, cls)
+}
+
+/// Attaches the categories waiting on `cls`, which the Swift runtime has
+/// just realized, and on `stub`, the stub its image had for it, if any.
+pub(crate) fn realized_from_swift(stub: u64, cls: Class) -> Result<()> {
+    let cats = with(|s| {
+        let mut cats = s.pending_categories.remove(&cls).unwrap_or_default();
+        if stub != 0 && stub != cls {
+            s.stub_classes.insert(stub, cls);
+            cats.extend(s.pending_categories.remove(&stub).unwrap_or_default());
+        }
+        cats
+    });
+    for cat in cats {
+        attach_category_to(cat, cls)?;
+    }
+    Ok(())
+}
+
+fn attach_category_to(cat: u64, cls: Class) -> Result<()> {
+    // SAFETY: reading a category structure from a mapped image.
     unsafe {
-        let cls: u64 = mem::read(cat + 8);
         if cls == 0 {
             return Ok(()); // weak-linked class that is missing
         }
