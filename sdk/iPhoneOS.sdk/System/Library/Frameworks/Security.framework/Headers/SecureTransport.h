@@ -26,28 +26,28 @@ typedef OSStatus (*SSLReadFunc)(SSLConnectionRef connection, void *data, size_t 
 typedef OSStatus (*SSLWriteFunc)(SSLConnectionRef connection, const void *data, size_t *dataLength);
 CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
-CFTypeID SSLContextGetTypeID(void);
-SSLContextRef _Nullable SSLCreateContext(CFAllocatorRef _Nullable alloc, SSLProtocolSide protocolSide, SSLConnectionType connectionType);
-OSStatus SSLGetSessionState(SSLContextRef context, SSLSessionState *state);
-OSStatus SSLSetIOFuncs(SSLContextRef context, SSLReadFunc readFunc, SSLWriteFunc writeFunc);
-OSStatus SSLSetConnection(SSLContextRef context, SSLConnectionRef _Nullable connection);
-OSStatus SSLGetConnection(SSLContextRef context, SSLConnectionRef * _Nonnull CF_RETURNS_NOT_RETAINED connection);
-OSStatus SSLSetPeerDomainName(SSLContextRef context, const char * _Nullable peerName, size_t peerNameLen);
-OSStatus SSLSetCertificate(SSLContextRef context, CFArrayRef _Nullable certRefs);
-OSStatus SSLSetProtocolVersionMin(SSLContextRef context, SSLProtocol minVersion);
-OSStatus SSLSetProtocolVersionMax(SSLContextRef context, SSLProtocol maxVersion);
-OSStatus SSLGetProtocolVersionMin(SSLContextRef context, SSLProtocol *minVersion);
-OSStatus SSLGetProtocolVersionMax(SSLContextRef context, SSLProtocol *maxVersion);
-OSStatus SSLGetNegotiatedProtocolVersion(SSLContextRef context, SSLProtocol *protocol);
-OSStatus SSLGetNumberSupportedCiphers(SSLContextRef context, size_t *numCiphers);
-OSStatus SSLGetSupportedCiphers(SSLContextRef context, SSLCipherSuite *ciphers, size_t *numCiphers);
-OSStatus SSLSetEnabledCiphers(SSLContextRef context, const SSLCipherSuite *ciphers, size_t numCiphers);
-OSStatus SSLGetNegotiatedCipher(SSLContextRef context, SSLCipherSuite *cipherSuite);
-OSStatus SSLCopyPeerTrust(SSLContextRef context, SecTrustRef * _Nullable CF_RETURNS_RETAINED trust);
-OSStatus SSLHandshake(SSLContextRef context);
-OSStatus SSLRead(SSLContextRef context, void *data, size_t dataLength, size_t *processed);
-OSStatus SSLWrite(SSLContextRef context, const void * _Nullable data, size_t dataLength, size_t *processed);
-OSStatus SSLGetBufferedReadSize(SSLContextRef context, size_t *bufferSize);
+CFTypeID SSLContextGetTypeID(void) API_AVAILABLE(ios(5.0));
+SSLContextRef _Nullable SSLCreateContext(CFAllocatorRef _Nullable alloc, SSLProtocolSide protocolSide, SSLConnectionType connectionType) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetSessionState(SSLContextRef context, SSLSessionState *state) API_AVAILABLE(ios(5.0));
+OSStatus SSLSetIOFuncs(SSLContextRef context, SSLReadFunc readFunc, SSLWriteFunc writeFunc) API_AVAILABLE(ios(5.0));
+OSStatus SSLSetConnection(SSLContextRef context, SSLConnectionRef _Nullable connection) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetConnection(SSLContextRef context, SSLConnectionRef * _Nonnull CF_RETURNS_NOT_RETAINED connection) API_AVAILABLE(ios(5.0));
+OSStatus SSLSetPeerDomainName(SSLContextRef context, const char * _Nullable peerName, size_t peerNameLen) API_AVAILABLE(ios(5.0));
+OSStatus SSLSetCertificate(SSLContextRef context, CFArrayRef _Nullable certRefs) API_AVAILABLE(ios(5.0));
+OSStatus SSLSetProtocolVersionMin(SSLContextRef context, SSLProtocol minVersion) API_AVAILABLE(ios(5.0));
+OSStatus SSLSetProtocolVersionMax(SSLContextRef context, SSLProtocol maxVersion) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetProtocolVersionMin(SSLContextRef context, SSLProtocol *minVersion) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetProtocolVersionMax(SSLContextRef context, SSLProtocol *maxVersion) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetNegotiatedProtocolVersion(SSLContextRef context, SSLProtocol *protocol) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetNumberSupportedCiphers(SSLContextRef context, size_t *numCiphers) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetSupportedCiphers(SSLContextRef context, SSLCipherSuite *ciphers, size_t *numCiphers) API_AVAILABLE(ios(5.0));
+OSStatus SSLSetEnabledCiphers(SSLContextRef context, const SSLCipherSuite *ciphers, size_t numCiphers) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetNegotiatedCipher(SSLContextRef context, SSLCipherSuite *cipherSuite) API_AVAILABLE(ios(5.0));
+OSStatus SSLCopyPeerTrust(SSLContextRef context, SecTrustRef * _Nullable CF_RETURNS_RETAINED trust) API_AVAILABLE(ios(5.0));
+OSStatus SSLHandshake(SSLContextRef context) API_AVAILABLE(ios(5.0));
+OSStatus SSLRead(SSLContextRef context, void *data, size_t dataLength, size_t *processed) API_AVAILABLE(ios(5.0));
+OSStatus SSLWrite(SSLContextRef context, const void * _Nullable data, size_t dataLength, size_t *processed) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetBufferedReadSize(SSLContextRef context, size_t *bufferSize) API_AVAILABLE(ios(5.0));
 typedef CF_ENUM(int, SSLSessionOption) {
     kSSLSessionOptionBreakOnServerAuth = 0,
     kSSLSessionOptionBreakOnCertRequested = 1,
@@ -60,18 +60,18 @@ typedef CF_ENUM(int, SSLSessionOption) {
     kSSLSessionOptionAllowRenegotiation = 8,
     kSSLSessionOptionEnableSessionTickets = 9,
 };
-OSStatus SSLSetSessionOption(SSLContextRef context, SSLSessionOption option, Boolean value);
-OSStatus SSLGetSessionOption(SSLContextRef context, SSLSessionOption option, Boolean *value);
-OSStatus SSLSetPeerID(SSLContextRef context, const void * _Nullable peerID, size_t peerIDLen);
-OSStatus SSLGetPeerID(SSLContextRef context, const void * _Nullable * _Nonnull peerID, size_t *peerIDLen);
-OSStatus SSLGetPeerDomainNameLength(SSLContextRef context, size_t *peerNameLen);
-OSStatus SSLGetPeerDomainName(SSLContextRef context, char *peerName, size_t *peerNameLen);
-OSStatus SSLGetNumberEnabledCiphers(SSLContextRef context, size_t *numCiphers);
-OSStatus SSLGetEnabledCiphers(SSLContextRef context, SSLCipherSuite *ciphers, size_t *numCiphers);
-OSStatus SSLSetSessionTicketsEnabled(SSLContextRef context, Boolean enabled) API_AVAILABLE(ios(10.0));
+OSStatus SSLSetSessionOption(SSLContextRef context, SSLSessionOption option, Boolean value) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetSessionOption(SSLContextRef context, SSLSessionOption option, Boolean *value) API_AVAILABLE(ios(5.0));
+OSStatus SSLSetPeerID(SSLContextRef context, const void * _Nullable peerID, size_t peerIDLen) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetPeerID(SSLContextRef context, const void * _Nullable * _Nonnull peerID, size_t *peerIDLen) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetPeerDomainNameLength(SSLContextRef context, size_t *peerNameLen) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetPeerDomainName(SSLContextRef context, char *peerName, size_t *peerNameLen) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetNumberEnabledCiphers(SSLContextRef context, size_t *numCiphers) API_AVAILABLE(ios(5.0));
+OSStatus SSLGetEnabledCiphers(SSLContextRef context, SSLCipherSuite *ciphers, size_t *numCiphers) API_AVAILABLE(ios(5.0));
+OSStatus SSLSetSessionTicketsEnabled(SSLContextRef context, Boolean enabled) API_AVAILABLE(ios(11.0));
 OSStatus SSLSetALPNProtocols(SSLContextRef context, CFArrayRef protocols) API_AVAILABLE(ios(11.0));
 OSStatus SSLCopyALPNProtocols(SSLContextRef context, CFArrayRef _Nullable * _Nonnull CF_RETURNS_RETAINED protocols) API_AVAILABLE(ios(11.0));
-OSStatus SSLClose(SSLContextRef context);
+OSStatus SSLClose(SSLContextRef context) API_AVAILABLE(ios(5.0));
 CF_ASSUME_NONNULL_END
 CF_IMPLICIT_BRIDGING_DISABLED
 CF_ENUM(OSStatus) {

@@ -180,11 +180,13 @@ IFACE = re.compile(r"^([^\n]*\n)?@interface (\w+)\b(?!\s*\()", re.M)
 
 
 def headers(fw):
+    """A framework's headers, subdirectories included (OpenGLES's ES3/)."""
     d = os.path.join(FRAMEWORKS, fw + ".framework", "Headers")
-    if os.path.isdir(d):
-        for n in sorted(os.listdir(d)):
+    for root, dirs, names in os.walk(d):
+        dirs.sort()
+        for n in sorted(names):
             if n.endswith(".h"):
-                yield os.path.join(d, n)
+                yield os.path.join(root, n)
 
 
 def ios_version(attr):
@@ -403,7 +405,11 @@ def run_c(fix):
                 # the declaration, up to the next ";" with no body between.
                 for m in reversed(list(re.finditer(r"^([^\n#/]*)\b" + re.escape(name) + r"\s*(\(|;|\b[A-Z_]+)", new, re.M))):
                     line, at = m.group(1), m.start() + len(m.group(1))
-                    if "extern" not in line.lower() and "EXPORT" not in line and "_EXTERN" not in line:
+                    # A declaration starts its line: with an export macro
+                    # (UIKIT_EXTERN, GL_API, ...) or, inside the
+                    # extern "C" blocks CoreFoundation-style headers use,
+                    # with the return type.
+                    if not line or line[0].isspace() or line.lstrip().startswith(("typedef", "return")):
                         continue
                     end = new.find(";", at)
                     if end < 0 or "{" in new[at:end] or "}" in new[at:end]:

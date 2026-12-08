@@ -18,8 +18,8 @@ extern const CFStringRef kUTTagClassMIMEType;
 
 Boolean UTTypeEqual(CFStringRef inUTI1, CFStringRef inUTI2);
 Boolean UTTypeConformsTo(CFStringRef inUTI, CFStringRef inConformsToUTI);
-Boolean UTTypeIsDeclared(CFStringRef inUTI);
-Boolean UTTypeIsDynamic(CFStringRef inUTI);
+Boolean UTTypeIsDeclared(CFStringRef inUTI) API_AVAILABLE(ios(8.0));
+Boolean UTTypeIsDynamic(CFStringRef inUTI) API_AVAILABLE(ios(8.0));
 
 CF_IMPLICIT_BRIDGING_DISABLED
 
@@ -30,7 +30,7 @@ CF_IMPLICIT_BRIDGING_DISABLED
 CFStringRef _Nullable UTTypeCreatePreferredIdentifierForTag(CFStringRef inTagClass, CFStringRef inTag, CFStringRef _Nullable inConformingToUTI);
 CFArrayRef _Nullable UTTypeCreateAllIdentifiersForTag(CFStringRef inTagClass, CFStringRef inTag, CFStringRef _Nullable inConformingToUTI);
 CFStringRef _Nullable UTTypeCopyPreferredTagWithClass(CFStringRef inUTI, CFStringRef inTagClass);
-CFArrayRef _Nullable UTTypeCopyAllTagsWithClass(CFStringRef inUTI, CFStringRef inTagClass);
+CFArrayRef _Nullable UTTypeCopyAllTagsWithClass(CFStringRef inUTI, CFStringRef inTagClass) API_AVAILABLE(ios(8.0));
 CFStringRef _Nullable UTTypeCopyDescription(CFStringRef inUTI);
 
 __END_DECLS

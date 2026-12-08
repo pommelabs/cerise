@@ -20,14 +20,14 @@ IMAGEIO_EXTERN const CFStringRef kCGImageDestinationBackgroundColor API_AVAILABL
 IMAGEIO_EXTERN const CFStringRef kCGImageDestinationImageMaxPixelSize API_AVAILABLE(ios(8.0));
 IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEmbedThumbnail API_AVAILABLE(ios(8.0));
 IMAGEIO_EXTERN const CFStringRef kCGImageDestinationOptimizeColorForSharing API_AVAILABLE(ios(9.3));
-CFTypeID CGImageDestinationGetTypeID(void);
-CFArrayRef CGImageDestinationCopyTypeIdentifiers(void);
-CGImageDestinationRef __nullable CGImageDestinationCreateWithData(CFMutableDataRef data, CFStringRef type, size_t count, CFDictionaryRef __nullable options);
-CGImageDestinationRef __nullable CGImageDestinationCreateWithURL(CFURLRef url, CFStringRef type, size_t count, CFDictionaryRef __nullable options);
-void CGImageDestinationSetProperties(CGImageDestinationRef idst, CFDictionaryRef __nullable properties);
-void CGImageDestinationAddImage(CGImageDestinationRef idst, CGImageRef image, CFDictionaryRef __nullable properties);
-void CGImageDestinationAddImageFromSource(CGImageDestinationRef idst, CGImageSourceRef isrc, size_t index, CFDictionaryRef __nullable properties);
-bool CGImageDestinationFinalize(CGImageDestinationRef idst);
+CFTypeID CGImageDestinationGetTypeID(void) API_AVAILABLE(ios(4.0));
+CFArrayRef CGImageDestinationCopyTypeIdentifiers(void) API_AVAILABLE(ios(4.0));
+CGImageDestinationRef __nullable CGImageDestinationCreateWithData(CFMutableDataRef data, CFStringRef type, size_t count, CFDictionaryRef __nullable options) API_AVAILABLE(ios(4.0));
+CGImageDestinationRef __nullable CGImageDestinationCreateWithURL(CFURLRef url, CFStringRef type, size_t count, CFDictionaryRef __nullable options) API_AVAILABLE(ios(4.0));
+void CGImageDestinationSetProperties(CGImageDestinationRef idst, CFDictionaryRef __nullable properties) API_AVAILABLE(ios(4.0));
+void CGImageDestinationAddImage(CGImageDestinationRef idst, CGImageRef image, CFDictionaryRef __nullable properties) API_AVAILABLE(ios(4.0));
+void CGImageDestinationAddImageFromSource(CGImageDestinationRef idst, CGImageSourceRef isrc, size_t index, CFDictionaryRef __nullable properties) API_AVAILABLE(ios(4.0));
+bool CGImageDestinationFinalize(CGImageDestinationRef idst) API_AVAILABLE(ios(4.0));
 __END_DECLS
 CF_ASSUME_NONNULL_END
 CF_IMPLICIT_BRIDGING_DISABLED
