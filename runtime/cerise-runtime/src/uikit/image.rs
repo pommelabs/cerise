@@ -692,17 +692,24 @@ fn named_in(m: &mut dyn Machine, dir: Option<std::path::PathBuf>) -> Result<()> 
 const SYMBOL_SIDE: f64 = 20.0;
 
 /// `+systemImageNamed:` and its variants. SF Symbols are Apple's, so cerise
-/// draws a stand-in the size of a symbol, as its SwiftUI does: a ring, as
-/// a template image that takes its view's tint.
+/// draws the nearest Material Symbols icon (symbols.rs), or for a name it
+/// has none for, a ring, the size of a symbol, as a template image that
+/// takes its view's tint.
 fn system_image_named(m: &mut dyn Machine) -> Result<()> {
     let name = foundation::string_value(m.x(2)).unwrap_or_default();
-    let inner = Rect::new(1.0, 1.0, SYMBOL_SIDE - 2.0, SYMBOL_SIDE - 2.0);
-    let ops = vec![DrawOp::Path {
-        path: crate::graphics::rounded_rect(inner, [inner.width / 2.0; 4]),
-        color: crate::graphics::Color::rgba(0.0, 0.0, 0.0, 1.0),
-        stroke: Some(crate::graphics::Stroke::solid(1.7)),
-        clip: None,
-    }];
+    let ops = match super::symbols::symbol_ops(&name, SYMBOL_SIDE, 400.0) {
+        Some(ops) => ops,
+        None => {
+            super::symbols::note_unmapped(&name);
+            let inner = Rect::new(1.0, 1.0, SYMBOL_SIDE - 2.0, SYMBOL_SIDE - 2.0);
+            vec![DrawOp::Path {
+                path: crate::graphics::rounded_rect(inner, [inner.width / 2.0; 4]),
+                color: crate::graphics::Color::rgba(0.0, 0.0, 0.0, 1.0),
+                stroke: Some(crate::graphics::Stroke::solid(1.7)),
+                clip: None,
+            }]
+        }
+    };
     let size = Size {
         width: SYMBOL_SIDE,
         height: SYMBOL_SIDE,

@@ -41,6 +41,7 @@ mod segmented;
 mod stack;
 mod statusbar;
 pub mod style;
+pub mod symbols;
 mod tabbar;
 mod table;
 pub mod textinput;
