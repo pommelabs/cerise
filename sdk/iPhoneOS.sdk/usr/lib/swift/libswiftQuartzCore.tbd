@@ -16,6 +16,12 @@
      "global": [
       "__swift_FORCE_LOAD_$_swiftQuartzCore"
      ]
+    },
+    "text": {
+     "global": [
+      "_$sSo16CAFrameRateRangeV10QuartzCoreE7isEqual2toSbAB_tF",
+      "_$sSo16CAFrameRateRangeV10QuartzCoreE7minimum7maximum9preferredABSf_S2fSgtcfC"
+     ]
     }
    }
   ],

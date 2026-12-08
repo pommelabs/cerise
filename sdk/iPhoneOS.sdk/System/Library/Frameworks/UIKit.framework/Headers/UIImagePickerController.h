@@ -8,7 +8,7 @@ typedef NS_ENUM(NSInteger, UIImagePickerControllerSourceType) {
     UIImagePickerControllerSourceTypePhotoLibrary API_DEPRECATED("Use PHPickerViewController", ios(2, 100000)),
     UIImagePickerControllerSourceTypeCamera,
     UIImagePickerControllerSourceTypeSavedPhotosAlbum API_DEPRECATED("Use PHPickerViewController", ios(2, 100000)),
-};
+} NS_SWIFT_NAME(UIImagePickerController.SourceType);
 typedef NS_ENUM(NSInteger, UIImagePickerControllerQualityType) {
     UIImagePickerControllerQualityTypeHigh = 0,
     UIImagePickerControllerQualityTypeMedium = 1,
@@ -16,24 +16,24 @@ typedef NS_ENUM(NSInteger, UIImagePickerControllerQualityType) {
     UIImagePickerControllerQualityType640x480 = 3,
     UIImagePickerControllerQualityTypeIFrame1280x720 = 4,
     UIImagePickerControllerQualityTypeIFrame960x540 = 5,
-};
+} NS_SWIFT_NAME(UIImagePickerController.QualityType);
 typedef NS_ENUM(NSInteger, UIImagePickerControllerCameraCaptureMode) {
     UIImagePickerControllerCameraCaptureModePhoto,
     UIImagePickerControllerCameraCaptureModeVideo,
-};
+} NS_SWIFT_NAME(UIImagePickerController.CameraCaptureMode);
 typedef NS_ENUM(NSInteger, UIImagePickerControllerCameraDevice) {
     UIImagePickerControllerCameraDeviceRear,
     UIImagePickerControllerCameraDeviceFront,
-};
+} NS_SWIFT_NAME(UIImagePickerController.CameraDevice);
 typedef NS_ENUM(NSInteger, UIImagePickerControllerCameraFlashMode) {
     UIImagePickerControllerCameraFlashModeOff = -1,
     UIImagePickerControllerCameraFlashModeAuto = 0,
     UIImagePickerControllerCameraFlashModeOn = 1,
-};
+} NS_SWIFT_NAME(UIImagePickerController.CameraFlashMode);
 typedef NS_ENUM(NSInteger, UIImagePickerControllerImageURLExportPreset) {
     UIImagePickerControllerImageURLExportPresetCompatible = 0,
     UIImagePickerControllerImageURLExportPresetCurrent,
-} API_AVAILABLE(ios(11.0));
+} NS_SWIFT_NAME(UIImagePickerController.ImageURLExportPreset) API_AVAILABLE(ios(11.0));
 
 typedef NSString *UIImagePickerControllerInfoKey NS_TYPED_ENUM;
 UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerMediaType;

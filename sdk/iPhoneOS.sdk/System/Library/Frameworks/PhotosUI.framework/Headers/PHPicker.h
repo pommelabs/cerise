@@ -16,12 +16,12 @@ typedef NS_ENUM(NSInteger, PHPickerConfigurationSelection) {
 } NS_SWIFT_NAME(PHPickerConfiguration.Selection) API_AVAILABLE(ios(15.0));
 PHOTOSUI_EXTERN API_AVAILABLE(ios(14.0))
 @interface PHPickerFilter : NSObject <NSCopying>
-@property (class, nonatomic, readonly) PHPickerFilter *imagesFilter;
-@property (class, nonatomic, readonly) PHPickerFilter *videosFilter;
-@property (class, nonatomic, readonly) PHPickerFilter *livePhotosFilter;
-+ (PHPickerFilter *)anyFilterMatchingSubfilters:(NSArray<PHPickerFilter *> *)subfilters;
-+ (PHPickerFilter *)allFilterMatchingSubfilters:(NSArray<PHPickerFilter *> *)subfilters API_AVAILABLE(ios(15.0));
-+ (PHPickerFilter *)notFilterOfSubfilter:(PHPickerFilter *)subfilter API_AVAILABLE(ios(15.0));
+@property (class, nonatomic, readonly) PHPickerFilter *imagesFilter NS_SWIFT_NAME(images);
+@property (class, nonatomic, readonly) PHPickerFilter *videosFilter NS_SWIFT_NAME(videos);
+@property (class, nonatomic, readonly) PHPickerFilter *livePhotosFilter NS_SWIFT_NAME(livePhotos);
++ (PHPickerFilter *)anyFilterMatchingSubfilters:(NSArray<PHPickerFilter *> *)subfilters NS_SWIFT_NAME(any(of:));
++ (PHPickerFilter *)allFilterMatchingSubfilters:(NSArray<PHPickerFilter *> *)subfilters API_AVAILABLE(ios(15.0)) NS_SWIFT_NAME(all(of:));
++ (PHPickerFilter *)notFilterOfSubfilter:(PHPickerFilter *)subfilter API_AVAILABLE(ios(15.0)) NS_SWIFT_NAME(not(_:));
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 @end

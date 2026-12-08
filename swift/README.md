@@ -48,7 +48,7 @@ in, so people who build apps never need to run it.
   import go in `usr/lib/swift/iphoneos` and `usr/lib/swift/iphonesimulator`,
   where swiftc looks for them in an SDK.
 - **The overlays** (`Darwin`, `ObjectiveC`, `CoreFoundation`, `CoreGraphics`, `Dispatch`, `os`, `Foundation`,
-  `CoreMedia`, `UniformTypeIdentifiers`, `UIKit`) are written here, in
+  `CoreMedia`, `UniformTypeIdentifiers`, `QuartzCore`, `UIKit`) are written here, in
   `swift/overlays/<Module>/`. Their declarations follow the overlays that the
   Swift project published as open source until Swift 5.2
   (`stdlib/public/Darwin/` at `swift-5.2.5-RELEASE`). Since then Apple has
@@ -210,6 +210,7 @@ laid out like the device's root file system:
 | `usr/lib/swift/libswift{ObjectiveC,Foundation,UIKit}.dylib` | The overlays in `swift/overlays/`, with their bodies |
 | `System/Library/Frameworks/{SwiftUI,DeveloperToolsSupport,Network,WidgetKit,ActivityKit,TipKit,AppIntents,Combine,CryptoKit,VisionKit}.framework` | The Swift-only frameworks in `swift/frameworks/`, with their bodies. SwiftUI's library holds SwiftUICore too |
 | `usr/lib/libc++.1.dylib`, `usr/lib/libc++abi.dylib` | libc++ and libc++abi from LLVM (`llvmorg-21.1.8`) |
+| `System/Library/Fonts/NotoSansSC-Regular.otf` | Noto Sans SC (SIL OFL 1.1, `notofonts/noto-cjk` at `Sans2.004`, checked by SHA-256), standing in for PingFang. Core Text falls back to it for Chinese text, so it is fetched rather than built |
 
 ```sh
 swift/build-runtime.py --toolchain ~/swift-6.4.3-RELEASE-ubuntu24.04/usr \

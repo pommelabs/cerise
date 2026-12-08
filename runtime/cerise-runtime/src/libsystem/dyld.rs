@@ -169,13 +169,37 @@ fn file_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
 }
 
+/// The bundle file a path relative to the app names. Apps (and Dart's
+/// native assets) open their frameworks by `@rpath`, which for an iOS app
+/// is `@executable_path/Frameworks`.
+fn resolve(path: &str) -> String {
+    let bundle = || crate::env::with(|e| e.bundle_path.clone());
+    let rest = path
+        .strip_prefix("@executable_path/")
+        .or_else(|| path.strip_prefix("@loader_path/"));
+    if let Some(rest) = rest {
+        return bundle().join(rest).display().to_string();
+    }
+    if let Some(rest) = path.strip_prefix("@rpath/") {
+        let b = bundle();
+        let candidates = [b.join("Frameworks").join(rest), b.join(rest)];
+        if let Some(found) = candidates
+            .iter()
+            .find(|c| crate::host::files::is_file(c.as_ref()))
+        {
+            return found.display().to_string();
+        }
+    }
+    path.to_owned()
+}
+
 fn dlopen(m: &mut dyn Machine) -> Result<()> {
     let p = m.x(0);
     if p == 0 {
         return ret(m, RTLD_DEFAULT);
     }
     // SAFETY: a C string.
-    let path = unsafe { mem::cstr(p) };
+    let path = resolve(&unsafe { mem::cstr(p) });
     let found = with(|r| {
         r.images
             .iter()

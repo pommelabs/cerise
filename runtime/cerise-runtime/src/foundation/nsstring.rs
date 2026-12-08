@@ -28,6 +28,9 @@ pub const LATIN1: u64 = 5;
 pub const UTF16: u64 = 10;
 pub const UTF16_BE: u64 = 0x9000_0100;
 pub const UTF16_LE: u64 = 0x9400_0100;
+pub const UTF32: u64 = 0x8c00_0100;
+pub const UTF32_BE: u64 = 0x9800_0100;
+pub const UTF32_LE: u64 = 0x9c00_0100;
 
 fn units(obj: Id) -> Vec<u16> {
     string_value(obj)
@@ -257,6 +260,30 @@ pub fn decode(bytes: &[u8], encoding: u64) -> Option<String> {
                 .collect();
             String::from_utf16(&u).ok()
         }
+        UTF32 | UTF32_BE | UTF32_LE => {
+            let (mut body, mut big) = (bytes, encoding == UTF32_BE);
+            if encoding == UTF32 && body.len() >= 4 {
+                match body[..4] {
+                    [0, 0, 0xfe, 0xff] => {
+                        big = true;
+                        body = &body[4..];
+                    }
+                    [0xff, 0xfe, 0, 0] => body = &body[4..],
+                    _ => {}
+                }
+            }
+            body.as_chunks::<4>()
+                .0
+                .iter()
+                .map(|&c| {
+                    char::from_u32(if big {
+                        u32::from_be_bytes(c)
+                    } else {
+                        u32::from_le_bytes(c)
+                    })
+                })
+                .collect()
+        }
         _ => String::from_utf8(bytes.to_vec()).ok(),
     }
 }
@@ -296,6 +323,13 @@ pub fn encode(s: &str, encoding: u64, lossy: bool) -> Option<Vec<u8>> {
         }
         UTF16_LE => Some(s.encode_utf16().flat_map(u16::to_le_bytes).collect()),
         UTF16_BE => Some(s.encode_utf16().flat_map(u16::to_be_bytes).collect()),
+        UTF32 => {
+            let mut v = vec![0xff, 0xfe, 0, 0];
+            v.extend(s.chars().flat_map(|c| (c as u32).to_le_bytes()));
+            Some(v)
+        }
+        UTF32_LE => Some(s.chars().flat_map(|c| (c as u32).to_le_bytes()).collect()),
+        UTF32_BE => Some(s.chars().flat_map(|c| (c as u32).to_be_bytes()).collect()),
         _ => Some(s.as_bytes().to_vec()),
     }
 }
@@ -905,6 +939,7 @@ fn maximum_length_of_bytes(m: &mut dyn Machine) -> Result<()> {
         match enc {
             ASCII | LATIN1 => n,
             UTF16 | UTF16_BE | UTF16_LE => n * 2,
+            UTF32 | UTF32_BE | UTF32_LE => n * 4,
             _ => n * 3,
         },
     )
@@ -1685,6 +1720,20 @@ pub(crate) fn setup(nsobject: Class) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn utf32_round_trips() {
+        let s = "图标 Icon";
+        for e in [super::UTF32, super::UTF32_LE, super::UTF32_BE] {
+            let b = super::encode(s, e, false).unwrap();
+            assert_eq!(super::decode(&b, e).as_deref(), Some(s));
+        }
+        // Skia's UTF-32LE code points, without a byte order mark.
+        assert_eq!(
+            super::decode(&[0xfe, 0x56, 0, 0], super::UTF32_LE).as_deref(),
+            Some("图")
+        );
+    }
+
     use super::*;
 
     #[test]

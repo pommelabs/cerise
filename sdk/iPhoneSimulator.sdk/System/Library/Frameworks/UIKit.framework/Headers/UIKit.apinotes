@@ -581,6 +581,8 @@ Typedefs:
 - Name: UIConfigurationTextAttributesTransformer
   SwiftName: __UIConfigurationTextAttributesTransformerBlock
 Globals:
+- Name: UIApplicationOpenURLOptionUniversalLinksOnly
+  SwiftName: universalLinksOnly
 - Name: UIKeyInputF2
   SwiftName: UIKeyCommand.f2
 - Name: UIKeyInputF3

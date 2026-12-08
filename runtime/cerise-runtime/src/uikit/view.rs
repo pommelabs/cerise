@@ -2339,6 +2339,28 @@ pub(crate) fn setup() {
     }
     // The activity a responder (or scene) advertises; UIKit asks it to
     // update its state, which a subclass does in `updateUserActivityState:`.
+    // A responder can perform an action it implements, or else one its
+    // next responder can.
+    im(responder, "canPerformAction:withSender:", |m| {
+        let (obj, action, sender) = (m.x(0), m.x(2), m.x(3));
+        if objc::responds_to(obj, action) {
+            return super::ret_bool(m, true);
+        }
+        let next = objc::send(m, obj, "nextResponder", &[])?;
+        let can = next != 0
+            && objc::send(m, next, "canPerformAction:withSender:", &[action, sender])? & 1 != 0;
+        super::ret_bool(m, can)
+    });
+    // The first responder up the chain that can perform an action.
+    im(responder, "targetForAction:withSender:", |m| {
+        let (obj, action, sender) = (m.x(0), m.x(2), m.x(3));
+        let mut r = obj;
+        while r != 0 && !objc::responds_to(r, action) {
+            r = objc::send(m, r, "nextResponder", &[])?;
+        }
+        let _ = sender;
+        ret(m, r)
+    });
     crate::foundation::props::objects(responder, &["userActivity"]);
     im(responder, "updateUserActivityState:", |_| Ok(()));
     im(responder, "restoreUserActivityState:", |_| Ok(()));

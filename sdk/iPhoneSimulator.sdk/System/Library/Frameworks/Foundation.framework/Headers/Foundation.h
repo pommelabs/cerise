@@ -73,6 +73,7 @@
 #import <Foundation/NSProgress.h>
 #import <Foundation/NSLock.h>
 #import <Foundation/NSThread.h>
+#import <Foundation/NSPort.h>
 #import <Foundation/NSRunLoop.h>
 #import <Foundation/NSTimer.h>
 #import <Foundation/NSOperation.h>
