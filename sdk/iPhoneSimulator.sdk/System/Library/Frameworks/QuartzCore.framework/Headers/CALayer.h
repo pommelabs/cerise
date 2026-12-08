@@ -68,9 +68,9 @@ typedef NS_OPTIONS(unsigned long, CACornerMask) {
 @property (nullable, strong) id contents;
 @property CGRect contentsRect;
 @property (copy) CALayerContentsGravity contentsGravity;
-@property CGFloat contentsScale;
+@property CGFloat contentsScale API_AVAILABLE(ios(4.0));
 @property CGRect contentsCenter;
-@property (copy) CALayerContentsFormat contentsFormat;
+@property (copy) CALayerContentsFormat contentsFormat API_AVAILABLE(ios(10.0));
 @property (copy) CALayerContentsFilter minificationFilter;
 @property (copy) CALayerContentsFilter magnificationFilter;
 @property float minificationFilterBias;
@@ -81,7 +81,7 @@ typedef NS_OPTIONS(unsigned long, CACornerMask) {
 - (BOOL)needsDisplay;
 - (void)displayIfNeeded;
 @property BOOL needsDisplayOnBoundsChange;
-@property BOOL drawsAsynchronously;
+@property BOOL drawsAsynchronously API_AVAILABLE(ios(6.0));
 - (void)drawInContext:(CGContextRef)ctx;
 - (void)renderInContext:(CGContextRef)ctx;
 @property CAEdgeAntialiasingMask edgeAntialiasingMask;

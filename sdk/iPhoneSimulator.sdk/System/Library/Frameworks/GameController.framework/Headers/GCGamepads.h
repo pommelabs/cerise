@@ -23,7 +23,7 @@ API_AVAILABLE(ios(14.0))
 @end
 @class GCMicroGamepad;
 typedef void (^GCMicroGamepadValueChangedHandler)(GCMicroGamepad *gamepad, GCControllerElement *element);
-API_AVAILABLE(ios(7.0))
+API_AVAILABLE(ios(9.0))
 @interface GCMicroGamepad : GCPhysicalInputProfile
 @property (nonatomic, readonly, weak) GCController *controller;
 @property (nonatomic, copy, nullable) GCMicroGamepadValueChangedHandler valueChangedHandler;

@@ -5,6 +5,7 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSUnit.h>
 NS_ASSUME_NONNULL_BEGIN
+API_AVAILABLE(ios(10.0))
 @interface NSMeasurement<UnitType: NSUnit *> : NSObject <NSCopying, NSSecureCoding>
 @property (readonly, copy) UnitType unit;
 @property (readonly) double doubleValue;

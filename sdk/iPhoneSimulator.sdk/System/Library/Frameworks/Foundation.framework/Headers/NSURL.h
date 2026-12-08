@@ -67,25 +67,25 @@ FOUNDATION_EXPORT NSURLResourceKey const NSURLVolumeAvailableCapacityForOpportun
 NS_SWIFT_SENDABLE
 @interface NSURL : NSObject <NSSecureCoding, NSCopying>
 - (nullable instancetype)initWithScheme:(NSString *)scheme host:(nullable NSString *)host path:(NSString *)path;
-- (instancetype)initFileURLWithPath:(NSString *)path isDirectory:(BOOL)isDir relativeToURL:(nullable NSURL *)baseURL NS_DESIGNATED_INITIALIZER;
-- (instancetype)initFileURLWithPath:(NSString *)path relativeToURL:(nullable NSURL *)baseURL NS_DESIGNATED_INITIALIZER;
+- (instancetype)initFileURLWithPath:(NSString *)path isDirectory:(BOOL)isDir relativeToURL:(nullable NSURL *)baseURL NS_DESIGNATED_INITIALIZER API_AVAILABLE(ios(9.0));
+- (instancetype)initFileURLWithPath:(NSString *)path relativeToURL:(nullable NSURL *)baseURL NS_DESIGNATED_INITIALIZER API_AVAILABLE(ios(9.0));
 - (instancetype)initFileURLWithPath:(NSString *)path isDirectory:(BOOL)isDir;
 - (instancetype)initFileURLWithPath:(NSString *)path;
-+ (NSURL *)fileURLWithPath:(NSString *)path isDirectory:(BOOL)isDir relativeToURL:(nullable NSURL *)baseURL;
-+ (NSURL *)fileURLWithPath:(NSString *)path relativeToURL:(nullable NSURL *)baseURL;
++ (NSURL *)fileURLWithPath:(NSString *)path isDirectory:(BOOL)isDir relativeToURL:(nullable NSURL *)baseURL API_AVAILABLE(ios(9.0));
++ (NSURL *)fileURLWithPath:(NSString *)path relativeToURL:(nullable NSURL *)baseURL API_AVAILABLE(ios(9.0));
 + (NSURL *)fileURLWithPath:(NSString *)path isDirectory:(BOOL)isDir;
 + (NSURL *)fileURLWithPath:(NSString *)path;
-- (instancetype)initFileURLWithFileSystemRepresentation:(const char *)path isDirectory:(BOOL)isDir relativeToURL:(nullable NSURL *)baseURL NS_DESIGNATED_INITIALIZER;
-+ (NSURL *)fileURLWithFileSystemRepresentation:(const char *)path isDirectory:(BOOL)isDir relativeToURL:(nullable NSURL *)baseURL;
+- (instancetype)initFileURLWithFileSystemRepresentation:(const char *)path isDirectory:(BOOL)isDir relativeToURL:(nullable NSURL *)baseURL NS_DESIGNATED_INITIALIZER API_AVAILABLE(ios(7.0));
++ (NSURL *)fileURLWithFileSystemRepresentation:(const char *)path isDirectory:(BOOL)isDir relativeToURL:(nullable NSURL *)baseURL API_AVAILABLE(ios(7.0));
 - (nullable instancetype)initWithString:(NSString *)URLString;
 - (nullable instancetype)initWithString:(NSString *)URLString relativeToURL:(nullable NSURL *)baseURL NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithString:(NSString *)URLString encodingInvalidCharacters:(BOOL)encodingInvalidCharacters API_AVAILABLE(ios(17.0));
 + (nullable instancetype)URLWithString:(NSString *)URLString;
 + (nullable instancetype)URLWithString:(NSString *)URLString relativeToURL:(nullable NSURL *)baseURL;
 + (nullable instancetype)URLWithString:(NSString *)URLString encodingInvalidCharacters:(BOOL)encodingInvalidCharacters API_AVAILABLE(ios(17.0));
-- (instancetype)initWithDataRepresentation:(NSData *)data relativeToURL:(nullable NSURL *)baseURL NS_DESIGNATED_INITIALIZER;
-+ (NSURL *)URLWithDataRepresentation:(NSData *)data relativeToURL:(nullable NSURL *)baseURL;
-@property (readonly, copy) NSData *dataRepresentation;
+- (instancetype)initWithDataRepresentation:(NSData *)data relativeToURL:(nullable NSURL *)baseURL NS_DESIGNATED_INITIALIZER API_AVAILABLE(ios(9.0));
++ (NSURL *)URLWithDataRepresentation:(NSData *)data relativeToURL:(nullable NSURL *)baseURL API_AVAILABLE(ios(9.0));
+@property (readonly, copy) NSData *dataRepresentation API_AVAILABLE(ios(9.0));
 @property (nullable, readonly, copy) NSString *absoluteString;
 @property (readonly, copy) NSString *relativeString;
 @property (nullable, readonly, copy) NSURL *baseURL;
@@ -100,42 +100,43 @@ NS_SWIFT_SENDABLE
 @property (nullable, readonly, copy) NSString *fragment;
 @property (nullable, readonly, copy) NSString *query;
 @property (nullable, readonly, copy) NSString *relativePath;
-@property (readonly) BOOL hasDirectoryPath;
-- (BOOL)getFileSystemRepresentation:(char *)buffer maxLength:(NSUInteger)maxBufferLength;
-@property (readonly) const char *fileSystemRepresentation NS_RETURNS_INNER_POINTER;
+@property (readonly) BOOL hasDirectoryPath API_AVAILABLE(ios(9.0));
+- (BOOL)getFileSystemRepresentation:(char *)buffer maxLength:(NSUInteger)maxBufferLength API_AVAILABLE(ios(7.0));
+@property (readonly) const char *fileSystemRepresentation NS_RETURNS_INNER_POINTER API_AVAILABLE(ios(7.0));
 @property (readonly, getter=isFileURL) BOOL fileURL;
 @property (nullable, readonly, copy) NSURL *standardizedURL;
-@property (nullable, readonly, copy) NSURL *filePathURL;
-- (BOOL)checkResourceIsReachableAndReturnError:(NSError **)error;
-- (BOOL)getResourceValue:(out id _Nullable * _Nonnull)value forKey:(NSURLResourceKey)key error:(out NSError **)error;
-- (nullable NSDictionary<NSURLResourceKey, id> *)resourceValuesForKeys:(NSArray<NSURLResourceKey> *)keys error:(NSError **)error;
-- (BOOL)setResourceValue:(nullable id)value forKey:(NSURLResourceKey)key error:(NSError **)error;
-- (BOOL)setResourceValues:(NSDictionary<NSURLResourceKey, id> *)keyedValues error:(NSError **)error;
-- (BOOL)startAccessingSecurityScopedResource;
-- (void)stopAccessingSecurityScopedResource;
+@property (nullable, readonly, copy) NSURL *filePathURL API_AVAILABLE(ios(4.0));
+- (BOOL)checkResourceIsReachableAndReturnError:(NSError **)error API_AVAILABLE(ios(4.0));
+- (BOOL)getResourceValue:(out id _Nullable * _Nonnull)value forKey:(NSURLResourceKey)key error:(out NSError **)error API_AVAILABLE(ios(4.0));
+- (nullable NSDictionary<NSURLResourceKey, id> *)resourceValuesForKeys:(NSArray<NSURLResourceKey> *)keys error:(NSError **)error API_AVAILABLE(ios(4.0));
+- (BOOL)setResourceValue:(nullable id)value forKey:(NSURLResourceKey)key error:(NSError **)error API_AVAILABLE(ios(4.0));
+- (BOOL)setResourceValues:(NSDictionary<NSURLResourceKey, id> *)keyedValues error:(NSError **)error API_AVAILABLE(ios(4.0));
+- (BOOL)startAccessingSecurityScopedResource API_AVAILABLE(ios(8.0));
+- (void)stopAccessingSecurityScopedResource API_AVAILABLE(ios(8.0));
 @end
 
 @interface NSURL (NSURLPathUtilities)
-+ (nullable NSURL *)fileURLWithPathComponents:(NSArray<NSString *> *)components;
-@property (nullable, readonly, copy) NSArray<NSString *> *pathComponents;
-@property (nullable, readonly, copy) NSString *lastPathComponent;
-@property (nullable, readonly, copy) NSString *pathExtension;
-- (nullable NSURL *)URLByAppendingPathComponent:(NSString *)pathComponent;
-- (nullable NSURL *)URLByAppendingPathComponent:(NSString *)pathComponent isDirectory:(BOOL)isDirectory;
-@property (nullable, readonly, copy) NSURL *URLByDeletingLastPathComponent;
-- (nullable NSURL *)URLByAppendingPathExtension:(NSString *)pathExtension;
-@property (nullable, readonly, copy) NSURL *URLByDeletingPathExtension;
-@property (nullable, readonly, copy) NSURL *URLByStandardizingPath;
-@property (nullable, readonly, copy) NSURL *URLByResolvingSymlinksInPath;
++ (nullable NSURL *)fileURLWithPathComponents:(NSArray<NSString *> *)components API_AVAILABLE(ios(4.0));
+@property (nullable, readonly, copy) NSArray<NSString *> *pathComponents API_AVAILABLE(ios(4.0));
+@property (nullable, readonly, copy) NSString *lastPathComponent API_AVAILABLE(ios(4.0));
+@property (nullable, readonly, copy) NSString *pathExtension API_AVAILABLE(ios(4.0));
+- (nullable NSURL *)URLByAppendingPathComponent:(NSString *)pathComponent API_AVAILABLE(ios(4.0));
+- (nullable NSURL *)URLByAppendingPathComponent:(NSString *)pathComponent isDirectory:(BOOL)isDirectory API_AVAILABLE(ios(5.0));
+@property (nullable, readonly, copy) NSURL *URLByDeletingLastPathComponent API_AVAILABLE(ios(4.0));
+- (nullable NSURL *)URLByAppendingPathExtension:(NSString *)pathExtension API_AVAILABLE(ios(4.0));
+@property (nullable, readonly, copy) NSURL *URLByDeletingPathExtension API_AVAILABLE(ios(4.0));
+@property (nullable, readonly, copy) NSURL *URLByStandardizingPath API_AVAILABLE(ios(4.0));
+@property (nullable, readonly, copy) NSURL *URLByResolvingSymlinksInPath API_AVAILABLE(ios(4.0));
 @end
 
 @interface NSString (NSURLUtilities)
-- (nullable NSString *)stringByAddingPercentEncodingWithAllowedCharacters:(NSCharacterSet *)allowedCharacters;
-@property (nullable, readonly, copy) NSString *stringByRemovingPercentEncoding;
+- (nullable NSString *)stringByAddingPercentEncodingWithAllowedCharacters:(NSCharacterSet *)allowedCharacters API_AVAILABLE(ios(7.0));
+@property (nullable, readonly, copy) NSString *stringByRemovingPercentEncoding API_AVAILABLE(ios(7.0));
 - (nullable NSString *)stringByAddingPercentEscapesUsingEncoding:(NSStringEncoding)enc;
 - (nullable NSString *)stringByReplacingPercentEscapesUsingEncoding:(NSStringEncoding)enc;
 @end
 
+API_AVAILABLE(ios(8.0))
 @interface NSURLQueryItem : NSObject <NSSecureCoding, NSCopying>
 - (instancetype)initWithName:(NSString *)name value:(nullable NSString *)value NS_DESIGNATED_INITIALIZER;
 + (instancetype)queryItemWithName:(NSString *)name value:(nullable NSString *)value;
@@ -143,6 +144,7 @@ NS_SWIFT_SENDABLE
 @property (nullable, readonly) NSString *value;
 @end
 
+API_AVAILABLE(ios(7.0))
 @interface NSURLComponents : NSObject <NSCopying>
 - (instancetype)init;
 - (nullable instancetype)initWithURL:(NSURL *)url resolvingAgainstBaseURL:(BOOL)resolve;
@@ -151,7 +153,7 @@ NS_SWIFT_SENDABLE
 + (nullable instancetype)componentsWithString:(NSString *)URLString;
 @property (nullable, readonly, copy) NSURL *URL;
 - (nullable NSURL *)URLRelativeToURL:(nullable NSURL *)baseURL;
-@property (nullable, readonly, copy) NSString *string;
+@property (nullable, readonly, copy) NSString *string API_AVAILABLE(ios(8.0));
 @property (nullable, copy) NSString *scheme;
 @property (nullable, copy) NSString *user;
 @property (nullable, copy) NSString *password;
@@ -166,15 +168,15 @@ NS_SWIFT_SENDABLE
 @property (nullable, copy) NSString *percentEncodedPath;
 @property (nullable, copy) NSString *percentEncodedQuery;
 @property (nullable, copy) NSString *percentEncodedFragment;
-@property (readonly) NSRange rangeOfScheme;
-@property (readonly) NSRange rangeOfUser;
-@property (readonly) NSRange rangeOfPassword;
-@property (readonly) NSRange rangeOfHost;
-@property (readonly) NSRange rangeOfPort;
-@property (readonly) NSRange rangeOfPath;
-@property (readonly) NSRange rangeOfQuery;
-@property (readonly) NSRange rangeOfFragment;
-@property (nullable, copy) NSArray<NSURLQueryItem *> *queryItems;
+@property (readonly) NSRange rangeOfScheme API_AVAILABLE(ios(9.0));
+@property (readonly) NSRange rangeOfUser API_AVAILABLE(ios(9.0));
+@property (readonly) NSRange rangeOfPassword API_AVAILABLE(ios(9.0));
+@property (readonly) NSRange rangeOfHost API_AVAILABLE(ios(9.0));
+@property (readonly) NSRange rangeOfPort API_AVAILABLE(ios(9.0));
+@property (readonly) NSRange rangeOfPath API_AVAILABLE(ios(9.0));
+@property (readonly) NSRange rangeOfQuery API_AVAILABLE(ios(9.0));
+@property (readonly) NSRange rangeOfFragment API_AVAILABLE(ios(9.0));
+@property (nullable, copy) NSArray<NSURLQueryItem *> *queryItems API_AVAILABLE(ios(8.0));
 @property (nullable, copy) NSArray<NSURLQueryItem *> *percentEncodedQueryItems API_AVAILABLE(ios(11.0));
 @end
 NS_ASSUME_NONNULL_END

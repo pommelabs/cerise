@@ -44,7 +44,7 @@ API_AVAILABLE(ios(9.0))
 @property (nonatomic, readonly) MPNowPlayingInfoLanguageOption *languageOption;
 @property (nonatomic, readonly) MPChangeLanguageOptionSetting setting API_AVAILABLE(ios(9.3));
 @end
-API_AVAILABLE(ios(9.0))
+API_AVAILABLE(ios(8.0))
 @interface MPChangePlaybackPositionCommandEvent : MPRemoteCommandEvent
 @property (nonatomic, readonly) NSTimeInterval positionTime;
 @end

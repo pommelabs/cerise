@@ -21,6 +21,7 @@ NS_SWIFT_UI_ACTOR
 - (void)documentInteractionController:(UIDocumentInteractionController *)controller didEndSendingToApplication:(nullable NSString *)application;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(3.2))
 @interface UIDocumentInteractionController : NSObject
 + (UIDocumentInteractionController *)interactionControllerWithURL:(NSURL *)url;
 @property (nullable, nonatomic, weak) id<UIDocumentInteractionControllerDelegate> delegate;

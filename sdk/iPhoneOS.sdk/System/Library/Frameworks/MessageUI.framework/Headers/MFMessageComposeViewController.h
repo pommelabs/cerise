@@ -13,19 +13,20 @@ extern NSString *const MFMessageComposeViewControllerAttachmentAlternateFilename
 extern NSString *const MFMessageComposeViewControllerTextMessageAvailabilityDidChangeNotification;
 extern NSString *const MFMessageComposeViewControllerTextMessageAvailabilityKey;
 @protocol MFMessageComposeViewControllerDelegate;
+API_AVAILABLE(ios(4.0))
 @interface MFMessageComposeViewController : UINavigationController
 + (BOOL)canSendText;
-+ (BOOL)canSendSubject;
-+ (BOOL)canSendAttachments;
-+ (BOOL)isSupportedAttachmentUTI:(NSString *)uti;
++ (BOOL)canSendSubject API_AVAILABLE(ios(7.0));
++ (BOOL)canSendAttachments API_AVAILABLE(ios(7.0));
++ (BOOL)isSupportedAttachmentUTI:(NSString *)uti API_AVAILABLE(ios(7.0));
 @property (nonatomic, nullable, weak) id<MFMessageComposeViewControllerDelegate> messageComposeDelegate;
 @property (nonatomic, nullable, copy) NSArray<NSString *> *recipients;
 @property (nonatomic, nullable, copy) NSString *body;
-@property (nonatomic, nullable, copy) NSString *subject;
-@property (nonatomic, nullable, readonly, copy) NSArray<NSDictionary *> *attachments;
-- (BOOL)addAttachmentURL:(NSURL *)attachmentURL withAlternateFilename:(nullable NSString *)alternateFilename;
-- (BOOL)addAttachmentData:(NSData *)attachmentData typeIdentifier:(NSString *)uti filename:(NSString *)filename;
-- (void)disableUserAttachments;
+@property (nonatomic, nullable, copy) NSString *subject API_AVAILABLE(ios(7.0));
+@property (nonatomic, nullable, readonly, copy) NSArray<NSDictionary *> *attachments API_AVAILABLE(ios(7.0));
+- (BOOL)addAttachmentURL:(NSURL *)attachmentURL withAlternateFilename:(nullable NSString *)alternateFilename API_AVAILABLE(ios(7.0));
+- (BOOL)addAttachmentData:(NSData *)attachmentData typeIdentifier:(NSString *)uti filename:(NSString *)filename API_AVAILABLE(ios(7.0));
+- (void)disableUserAttachments API_AVAILABLE(ios(7.0));
 @end
 @protocol MFMessageComposeViewControllerDelegate <NSObject>
 @required

@@ -35,7 +35,7 @@ API_AVAILABLE(ios(7.0))
 @property (nonatomic, retain, readonly, nullable) GCHaptics *haptics API_AVAILABLE(ios(14.0));
 @property (nonatomic, readonly, nullable) NSString *vendorName;
 @property (nonatomic, readonly) NSString *productCategory API_AVAILABLE(ios(13.0));
-@property (nonatomic, retain, readonly, nullable) GCMicroGamepad *microGamepad;
+@property (nonatomic, retain, readonly, nullable) GCMicroGamepad *microGamepad API_AVAILABLE(ios(10.0));
 @property (nonatomic, retain, readonly, nullable) GCExtendedGamepad *extendedGamepad;
 @property (nonatomic, retain, readonly) GCPhysicalInputProfile *physicalInputProfile API_AVAILABLE(ios(14.0));
 + (NSArray<GCController *> *)controllers;

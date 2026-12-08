@@ -72,14 +72,14 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, strong, nullable) UIView *accessoryView;
 @property (nonatomic) NSInteger indentationLevel;
 @property (nonatomic) CGFloat indentationWidth;
-@property (nonatomic) UIEdgeInsets separatorInset;
+@property (nonatomic) UIEdgeInsets separatorInset API_AVAILABLE(ios(7.0));
 @property (nonatomic, getter=isEditing) BOOL editing;
 - (void)setEditing:(BOOL)editing animated:(BOOL)animated;
 @property (nonatomic) UITableViewCellAccessoryType editingAccessoryType;
 @property (nonatomic, strong, nullable) UIView *editingAccessoryView;
 @property (nonatomic, readonly) BOOL showingDeleteConfirmation;
-@property (nonatomic) UITableViewCellFocusStyle focusStyle;
-@property (nonatomic, strong, nullable) UIView *multipleSelectionBackgroundView;
+@property (nonatomic) UITableViewCellFocusStyle focusStyle API_AVAILABLE(ios(9.0));
+@property (nonatomic, strong, nullable) UIView *multipleSelectionBackgroundView API_AVAILABLE(ios(5.0));
 @property (nonatomic) BOOL userInteractionEnabledWhileDragging API_AVAILABLE(ios(11.0));
 - (void)dragStateDidChange:(UITableViewCellDragState)dragState API_AVAILABLE(ios(11.0));
 @property (nonatomic, readonly) UICellConfigurationState *configurationState API_AVAILABLE(ios(14.0));

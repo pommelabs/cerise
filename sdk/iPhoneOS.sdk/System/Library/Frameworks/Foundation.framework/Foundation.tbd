@@ -1,14 +1,14 @@
 --- !tapi-tbd
 tbd-version:     4
-targets:         [ armv7-ios, arm64-ios ]
+targets:         [ armv6-ios, armv7-ios, arm64-ios ]
 install-name:    '/System/Library/Frameworks/Foundation.framework/Foundation'
 current-version: 27.2
 reexported-libraries:
-  - targets:         [ armv7-ios, arm64-ios ]
+  - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
     libraries:       [ '/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation',
                        '/usr/lib/libobjc.A.dylib' ]
 exports:
-  - targets:         [ armv7-ios, arm64-ios ]
+  - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
     symbols:         [ _NSAllocateMemoryPages, _NSAllocateObject,
                        _NSAlternateDescriptionAttributeName, _NSArgumentDomain,
                        _NSAssertionHandlerKey, _NSBuddhistCalendar, _NSBundleDidLoadNotification,

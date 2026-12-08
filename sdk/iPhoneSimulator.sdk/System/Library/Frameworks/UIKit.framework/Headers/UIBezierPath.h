@@ -5,6 +5,7 @@
 #import <UIKit/UIGeometry.h>
 NS_ASSUME_NONNULL_BEGIN
 UIKIT_EXTERN
+API_AVAILABLE(ios(3.2))
 @interface UIBezierPath : NSObject <NSCopying, NSSecureCoding>
 + (instancetype)bezierPath;
 + (instancetype)bezierPathWithRect:(CGRect)rect;
@@ -21,11 +22,11 @@ UIKIT_EXTERN
 - (void)addLineToPoint:(CGPoint)point;
 - (void)addCurveToPoint:(CGPoint)endPoint controlPoint1:(CGPoint)controlPoint1 controlPoint2:(CGPoint)controlPoint2;
 - (void)addQuadCurveToPoint:(CGPoint)endPoint controlPoint:(CGPoint)controlPoint;
-- (void)addArcWithCenter:(CGPoint)center radius:(CGFloat)radius startAngle:(CGFloat)startAngle endAngle:(CGFloat)endAngle clockwise:(BOOL)clockwise;
+- (void)addArcWithCenter:(CGPoint)center radius:(CGFloat)radius startAngle:(CGFloat)startAngle endAngle:(CGFloat)endAngle clockwise:(BOOL)clockwise API_AVAILABLE(ios(4.0));
 - (void)closePath;
 - (void)removeAllPoints;
 - (void)appendPath:(UIBezierPath *)bezierPath;
-- (UIBezierPath *)bezierPathByReversingPath;
+- (UIBezierPath *)bezierPathByReversingPath API_AVAILABLE(ios(6.0));
 - (void)applyTransform:(CGAffineTransform)transform;
 @property (readonly, getter=isEmpty) BOOL empty;
 @property (nonatomic, readonly) CGRect bounds;

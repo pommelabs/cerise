@@ -24,13 +24,14 @@ NS_SWIFT_UI_ACTOR
 - (void)popoverPresentationControllerDidDismissPopover:(UIPopoverPresentationController *)popoverPresentationController API_DEPRECATED("", ios(8.0, 13.0));
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(8.0))
 @interface UIPopoverPresentationController : UIPresentationController
 @property (nullable, nonatomic, weak) id<UIPopoverPresentationControllerDelegate> delegate;
 @property (nonatomic) UIPopoverArrowDirection permittedArrowDirections;
 @property (nullable, nonatomic, strong) UIView *sourceView;
 @property (nonatomic) CGRect sourceRect;
 @property (nullable, nonatomic, strong) id<UIPopoverPresentationControllerSourceItem> sourceItem API_AVAILABLE(ios(16.0));
-@property (nonatomic) BOOL canOverlapSourceViewRect;
+@property (nonatomic) BOOL canOverlapSourceViewRect API_AVAILABLE(ios(9.0));
 @property (nullable, nonatomic, strong) UIBarButtonItem *barButtonItem;
 @property (nonatomic, readonly) UIPopoverArrowDirection arrowDirection;
 @property (nullable, nonatomic, copy) NSArray<__kindof UIView *> *passthroughViews;

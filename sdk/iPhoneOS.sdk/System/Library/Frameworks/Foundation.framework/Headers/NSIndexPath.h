@@ -11,7 +11,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSIndexPath *)indexPathByRemovingLastIndex;
 - (NSUInteger)indexAtPosition:(NSUInteger)position;
 @property (readonly) NSUInteger length;
-- (void)getIndexes:(NSUInteger *)indexes range:(NSRange)positionRange;
+- (void)getIndexes:(NSUInteger *)indexes range:(NSRange)positionRange API_AVAILABLE(ios(7.0));
 - (NSComparisonResult)compare:(NSIndexPath *)otherObject;
 @end
 NS_ASSUME_NONNULL_END

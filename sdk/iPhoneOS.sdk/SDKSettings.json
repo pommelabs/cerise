@@ -11,11 +11,12 @@
     "iphoneos": {
       "Archs": [
         "arm64",
-        "armv7"
+        "armv7",
+        "armv6"
       ],
       "LLVMTargetTripleSys": "ios",
       "LLVMTargetTripleVendor": "apple",
-      "MinimumDeploymentTarget": "10.0",
+      "MinimumDeploymentTarget": "3.1",
       "MaximumDeploymentTarget": "27.2.99",
       "DefaultDeploymentTarget": "27.2",
       "PlatformFamilyName": "iOS",

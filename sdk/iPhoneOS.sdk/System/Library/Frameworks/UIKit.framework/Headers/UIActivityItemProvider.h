@@ -16,6 +16,7 @@ NS_SWIFT_UI_ACTOR
 - (nullable UIImage *)activityViewController:(UIActivityViewController *)activityViewController thumbnailImageForActivityType:(nullable UIActivityType)activityType suggestedSize:(CGSize)size;
 @end
 UIKIT_EXTERN
+API_AVAILABLE(ios(6.0))
 @interface UIActivityItemProvider : NSOperation <UIActivityItemSource>
 - (instancetype)init NS_UNAVAILABLE;
 - (instancetype)initWithPlaceholderItem:(id)placeholderItem NS_DESIGNATED_INITIALIZER;

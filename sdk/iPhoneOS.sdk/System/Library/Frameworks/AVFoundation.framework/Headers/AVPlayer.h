@@ -39,10 +39,10 @@ API_AVAILABLE(ios(4.0))
 @property (nonatomic) float rate;
 @property (nonatomic) float defaultRate API_AVAILABLE(ios(16.0));
 @property (nonatomic, readonly) AVPlayerTimeControlStatus timeControlStatus API_AVAILABLE(ios(10.0));
-@property (nonatomic) float volume;
-@property (nonatomic, getter=isMuted) BOOL muted;
+@property (nonatomic) float volume API_AVAILABLE(ios(7.0));
+@property (nonatomic, getter=isMuted) BOOL muted API_AVAILABLE(ios(7.0));
 @property (nonatomic) BOOL automaticallyWaitsToMinimizeStalling API_AVAILABLE(ios(10.0));
-@property (nonatomic) BOOL allowsExternalPlayback;
+@property (nonatomic) BOOL allowsExternalPlayback API_AVAILABLE(ios(6.0));
 @property (nonatomic) BOOL preventsDisplaySleepDuringVideoPlayback API_AVAILABLE(ios(12.0));
 - (void)play;
 - (void)pause;

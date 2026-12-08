@@ -1,13 +1,13 @@
 --- !tapi-tbd
 tbd-version:     4
-targets:         [ armv7-ios, arm64-ios ]
+targets:         [ armv6-ios, armv7-ios, arm64-ios ]
 install-name:    '/usr/lib/libc++.1.dylib'
 current-version: 1900
 reexported-libraries:
-  - targets:         [ armv7-ios, arm64-ios ]
+  - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
     libraries:       [ '/usr/lib/libc++abi.dylib' ]
 exports:
-  - targets:         [ armv7-ios, arm64-ios ]
+  - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
     symbols:         [ __ZNKSt12bad_any_cast4whatEv,
                        __ZNKSt12experimental15fundamentals_v112bad_any_cast4whatEv,
                        __ZNKSt16nested_exception14rethrow_nestedEv,

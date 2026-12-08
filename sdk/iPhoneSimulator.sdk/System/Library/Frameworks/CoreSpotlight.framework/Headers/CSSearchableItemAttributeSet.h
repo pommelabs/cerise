@@ -2,6 +2,7 @@
    carries one. */
 #import <CoreSpotlight/CSBase.h>
 NS_ASSUME_NONNULL_BEGIN
+API_AVAILABLE(ios(9.0))
 @interface CSSearchableItemAttributeSet : NSObject <NSCopying, NSSecureCoding>
 - (instancetype)initWithItemContentType:(NSString *)itemContentType;
 @property (nullable, copy) NSString *displayName;
@@ -17,7 +18,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nullable, copy) NSArray<NSString *> *keywords;
 @property (nullable, copy) NSString *title;
 @property (nullable, copy) NSString *version;
-@property (nullable, copy) NSString *domainIdentifier;
+@property (nullable, copy) NSString *domainIdentifier API_AVAILABLE(ios(10.0));
 @property (nullable, copy) NSString *contentDescription;
 @property (nullable, strong) NSDate *contentCreationDate;
 @property (nullable, strong) NSDate *contentModificationDate;
@@ -25,7 +26,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nullable, strong) NSNumber *rankingHint API_AVAILABLE(ios(11.0));
 @end
 @interface NSUserActivity (CSSearchableItemAttributeSet)
-@property (nullable, copy) CSSearchableItemAttributeSet *contentAttributeSet;
+@property (nullable, copy) CSSearchableItemAttributeSet *contentAttributeSet API_AVAILABLE(ios(9.0));
 @end
 @interface CSSearchableItemAttributeSet (CSMedia)
 @property (nullable, copy) NSArray<NSString *> *codecs;

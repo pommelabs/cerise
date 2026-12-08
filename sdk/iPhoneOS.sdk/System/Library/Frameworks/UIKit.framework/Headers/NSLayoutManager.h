@@ -8,6 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class UIFont, UIColor;
 @protocol NSLayoutManagerDelegate;
 UIKIT_EXTERN
+API_AVAILABLE(ios(7.0))
 @interface NSLayoutManager : NSObject <NSSecureCoding>
 - (instancetype)init NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;

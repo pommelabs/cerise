@@ -30,8 +30,9 @@ typedef NS_ENUM(NSInteger, UIActivityCategory) {
     UIActivityCategoryShare,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(6.0))
 @interface UIActivity : NSObject
-@property (class, nonatomic, readonly) UIActivityCategory activityCategory;
+@property (class, nonatomic, readonly) UIActivityCategory activityCategory API_AVAILABLE(ios(7.0));
 @property (nonatomic, readonly, nullable) UIActivityType activityType;
 @property (nonatomic, readonly, nullable) NSString *activityTitle;
 @property (nonatomic, readonly, nullable) UIImage *activityImage;

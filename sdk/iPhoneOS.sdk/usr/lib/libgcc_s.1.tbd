@@ -1,0 +1,7 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ armv6-ios, armv7-ios ]
+install-name:    '/usr/lib/libgcc_s.1.dylib'
+current-version: 1
+compatibility-version: 1
+...

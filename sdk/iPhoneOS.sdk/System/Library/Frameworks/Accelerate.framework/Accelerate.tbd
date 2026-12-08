@@ -1,10 +1,10 @@
 --- !tapi-tbd
 tbd-version:     4
-targets:         [ armv7-ios, arm64-ios ]
+targets:         [ armv6-ios, armv7-ios, arm64-ios ]
 install-name:    '/System/Library/Frameworks/Accelerate.framework/Accelerate'
 current-version: 27.2
 exports:
-  - targets:         [ armv7-ios, arm64-ios ]
+  - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
     symbols:         [ _vImageBoxConvolve_ARGB8888, _vImageBuffer_Init,
                        _vImageBuffer_InitWithCGImage, _vImageConvert_16UToF,
                        _vImageConvert_420Yp8_Cb8_Cr8ToARGB8888,

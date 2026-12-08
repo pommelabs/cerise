@@ -5,6 +5,7 @@
 #import <Foundation/NSArray.h>
 @class NSIndexSet, NSSet<ObjectType>, NSString;
 NS_ASSUME_NONNULL_BEGIN
+API_AVAILABLE(ios(5.0))
 @interface NSOrderedSet<__covariant ObjectType> : NSObject <NSCopying, NSMutableCopying, NSSecureCoding, NSFastEnumeration>
 @property (readonly) NSUInteger count;
 - (ObjectType)objectAtIndex:(NSUInteger)idx;
@@ -12,6 +13,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)init NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithObjects:(const ObjectType _Nonnull [_Nullable])objects count:(NSUInteger)cnt NS_DESIGNATED_INITIALIZER;
 @end
+API_AVAILABLE(ios(5.0))
 @interface NSOrderedSet<ObjectType> (NSExtendedOrderedSet)
 - (void)getObjects:(ObjectType _Nonnull __unsafe_unretained [_Nullable])objects range:(NSRange)range;
 - (NSArray<ObjectType> *)objectsAtIndexes:(NSIndexSet *)indexes;
@@ -23,7 +25,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)intersectsSet:(NSSet<ObjectType> *)set;
 - (BOOL)isSubsetOfOrderedSet:(NSOrderedSet<ObjectType> *)other;
 - (BOOL)isSubsetOfSet:(NSSet<ObjectType> *)set;
-- (ObjectType)objectAtIndexedSubscript:(NSUInteger)idx;
+- (ObjectType)objectAtIndexedSubscript:(NSUInteger)idx API_AVAILABLE(ios(6.0));
 - (NSEnumerator<ObjectType> *)objectEnumerator;
 - (NSEnumerator<ObjectType> *)reverseObjectEnumerator;
 @property (readonly, copy) NSOrderedSet<ObjectType> *reversedOrderedSet;
@@ -35,6 +37,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSIndexSet *)indexesOfObjectsPassingTest:(BOOL (NS_NOESCAPE ^)(ObjectType obj, NSUInteger idx, BOOL *stop))predicate;
 - (NSArray<ObjectType> *)sortedArrayUsingComparator:(NSComparator NS_NOESCAPE)cmptr;
 @end
+API_AVAILABLE(ios(5.0))
 @interface NSOrderedSet<ObjectType> (NSOrderedSetCreation)
 + (instancetype)orderedSet;
 + (instancetype)orderedSetWithObject:(ObjectType)object;
@@ -49,23 +52,26 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)initWithArray:(NSArray<ObjectType> *)array;
 - (instancetype)initWithSet:(NSSet<ObjectType> *)set;
 @end
+API_AVAILABLE(ios(5.0))
 @interface NSMutableOrderedSet<ObjectType> : NSOrderedSet<ObjectType>
 - (void)insertObject:(ObjectType)object atIndex:(NSUInteger)idx;
 - (void)removeObjectAtIndex:(NSUInteger)idx;
 - (void)replaceObjectAtIndex:(NSUInteger)idx withObject:(ObjectType)object;
 - (instancetype)initWithCapacity:(NSUInteger)numItems NS_DESIGNATED_INITIALIZER;
 @end
+API_AVAILABLE(ios(5.0))
 @interface NSMutableOrderedSet<ObjectType> (NSExtendedMutableOrderedSet)
 - (void)addObject:(ObjectType)object;
 - (void)addObjectsFromArray:(NSArray<ObjectType> *)array;
 - (void)removeObject:(ObjectType)object;
 - (void)removeAllObjects;
 - (void)removeObjectsInArray:(NSArray<ObjectType> *)array;
-- (void)setObject:(ObjectType)obj atIndexedSubscript:(NSUInteger)idx;
+- (void)setObject:(ObjectType)obj atIndexedSubscript:(NSUInteger)idx API_AVAILABLE(ios(6.0));
 - (void)unionOrderedSet:(NSOrderedSet<ObjectType> *)other;
 - (void)minusOrderedSet:(NSOrderedSet<ObjectType> *)other;
 - (void)intersectOrderedSet:(NSOrderedSet<ObjectType> *)other;
 @end
+API_AVAILABLE(ios(5.0))
 @interface NSMutableOrderedSet<ObjectType> (NSMutableOrderedSetCreation)
 + (instancetype)orderedSetWithCapacity:(NSUInteger)numItems;
 @end

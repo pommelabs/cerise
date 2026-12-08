@@ -1,10 +1,10 @@
 --- !tapi-tbd
 tbd-version:     4
-targets:         [ armv7-ios, arm64-ios ]
+targets:         [ armv6-ios, armv7-ios, arm64-ios ]
 install-name:    '/usr/lib/libobjc.A.dylib'
 current-version: 27.2
 exports:
-  - targets:         [ armv7-ios, arm64-ios ]
+  - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
     symbols:         [ _OBJC_EHTYPE_id, ___objc_personality_v0, __objc_autoreleasePoolPop,
                        __objc_autoreleasePoolPush, __objc_empty_cache, __objc_msgForward,
                        __objc_realizeClassFromSwift, __objc_rootAutorelease, _class_addIvar,
@@ -71,6 +71,6 @@ exports:
                        _objc_retain_x26, _objc_retain_x27, _objc_retain_x28, _objc_retain_x3,
                        _objc_retain_x4, _objc_retain_x5, _objc_retain_x6, _objc_retain_x7,
                        _objc_retain_x8, _objc_retain_x9 ]
-  - targets:         [ armv7-ios ]
+  - targets:         [ armv6-ios, armv7-ios ]
     symbols:         [ _objc_msgSendSuper2_stret, _objc_msgSendSuper_stret, _objc_msgSend_stret ]
 ...

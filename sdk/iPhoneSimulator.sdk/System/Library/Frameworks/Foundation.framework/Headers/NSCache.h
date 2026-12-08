@@ -3,6 +3,7 @@
 @class NSString;
 @protocol NSCacheDelegate;
 NS_ASSUME_NONNULL_BEGIN
+API_AVAILABLE(ios(4.0))
 @interface NSCache<KeyType, ObjectType> : NSObject
 @property (copy) NSString *name;
 @property (nullable, assign) id<NSCacheDelegate> delegate;

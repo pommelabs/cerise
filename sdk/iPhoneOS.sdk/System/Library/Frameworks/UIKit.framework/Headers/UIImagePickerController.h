@@ -53,8 +53,8 @@ UIKIT_EXTERN API_AVAILABLE(ios(2.0))
 @interface UIImagePickerController : UINavigationController <NSCoding>
 + (BOOL)isSourceTypeAvailable:(UIImagePickerControllerSourceType)sourceType;
 + (nullable NSArray<NSString *> *)availableMediaTypesForSourceType:(UIImagePickerControllerSourceType)sourceType;
-+ (BOOL)isCameraDeviceAvailable:(UIImagePickerControllerCameraDevice)cameraDevice;
-+ (BOOL)isFlashAvailableForCameraDevice:(UIImagePickerControllerCameraDevice)cameraDevice;
++ (BOOL)isCameraDeviceAvailable:(UIImagePickerControllerCameraDevice)cameraDevice API_AVAILABLE(ios(4.0));
++ (BOOL)isFlashAvailableForCameraDevice:(UIImagePickerControllerCameraDevice)cameraDevice API_AVAILABLE(ios(4.0));
 @property (nullable, nonatomic, weak) id<UINavigationControllerDelegate, UIImagePickerControllerDelegate> delegate;
 @property (nonatomic) UIImagePickerControllerSourceType sourceType;
 @property (nonatomic, copy) NSArray<NSString *> *mediaTypes;
@@ -64,13 +64,13 @@ UIKIT_EXTERN API_AVAILABLE(ios(2.0))
 @property (nonatomic) BOOL showsCameraControls;
 @property (nullable, nonatomic, strong) __kindof UIView *cameraOverlayView;
 @property (nonatomic) CGAffineTransform cameraViewTransform;
-@property (nonatomic) UIImagePickerControllerCameraCaptureMode cameraCaptureMode;
-@property (nonatomic) UIImagePickerControllerCameraDevice cameraDevice;
-@property (nonatomic) UIImagePickerControllerCameraFlashMode cameraFlashMode;
+@property (nonatomic) UIImagePickerControllerCameraCaptureMode cameraCaptureMode API_AVAILABLE(ios(4.0));
+@property (nonatomic) UIImagePickerControllerCameraDevice cameraDevice API_AVAILABLE(ios(4.0));
+@property (nonatomic) UIImagePickerControllerCameraFlashMode cameraFlashMode API_AVAILABLE(ios(4.0));
 @property (nonatomic) UIImagePickerControllerImageURLExportPreset imageExportPreset API_AVAILABLE(ios(11.0));
 - (void)takePicture;
-- (BOOL)startVideoCapture;
-- (void)stopVideoCapture;
+- (BOOL)startVideoCapture API_AVAILABLE(ios(4.0));
+- (void)stopVideoCapture API_AVAILABLE(ios(4.0));
 @end
 
 NS_SWIFT_UI_ACTOR

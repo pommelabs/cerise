@@ -39,7 +39,7 @@ API_AVAILABLE(ios(7.1))
 @interface MPChangePlaybackRateCommand : MPRemoteCommand
 @property (nonatomic, copy) NSArray<NSNumber *> *supportedPlaybackRates;
 @end
-API_AVAILABLE(ios(9.1))
+API_AVAILABLE(ios(9.0))
 @interface MPChangePlaybackPositionCommand : MPRemoteCommand
 @end
 API_AVAILABLE(ios(8.0))

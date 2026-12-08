@@ -25,6 +25,7 @@ typedef NS_ENUM(NSInteger, UIBlurEffectStyle) {
     UIBlurEffectStyleSystemChromeMaterialDark = 20,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(8.0))
 @interface UIBlurEffect : UIVisualEffect
 + (UIBlurEffect *)effectWithStyle:(UIBlurEffectStyle)style;
 @end

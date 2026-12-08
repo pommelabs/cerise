@@ -5,7 +5,7 @@ API_AVAILABLE(ios(4.1))
 @interface GKAchievementDescription : NSObject <NSSecureCoding>
 + (void)loadAchievementDescriptionsWithCompletionHandler:(void (^_Nullable)(NSArray<GKAchievementDescription *> *_Nullable descriptions, NSError *_Nullable error))completionHandler;
 @property (nonatomic, readonly, copy, nullable) NSString *identifier;
-@property (nonatomic, readonly, copy, nullable) NSString *groupIdentifier;
+@property (nonatomic, readonly, copy, nullable) NSString *groupIdentifier API_AVAILABLE(ios(6.0));
 @property (nonatomic, readonly, copy) NSString *title;
 @property (nonatomic, readonly, copy) NSString *achievedDescription;
 @property (nonatomic, readonly, copy) NSString *unachievedDescription;

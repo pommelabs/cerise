@@ -38,7 +38,7 @@ UIKIT_EXTERN API_DEPRECATED("Use UIAlertController", ios(2.0, 9.0))
 @property (nonatomic, readonly, getter=isVisible) BOOL visible;
 - (void)show;
 - (void)dismissWithClickedButtonIndex:(NSInteger)buttonIndex animated:(BOOL)animated;
-@property (nonatomic) UIAlertViewStyle alertViewStyle;
-- (nullable UITextField *)textFieldAtIndex:(NSInteger)textFieldIndex;
+@property (nonatomic) UIAlertViewStyle alertViewStyle API_AVAILABLE(ios(5.0));
+- (nullable UITextField *)textFieldAtIndex:(NSInteger)textFieldIndex API_AVAILABLE(ios(5.0));
 @end
 NS_ASSUME_NONNULL_END

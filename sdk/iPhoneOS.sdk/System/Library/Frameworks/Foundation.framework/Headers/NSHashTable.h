@@ -10,6 +10,7 @@ typedef NS_OPTIONS(NSUInteger, NSHashTableOptions) {
     NSHashTableObjectPointerPersonality = 0x200,
     NSHashTableWeakMemory = 5,
 };
+API_AVAILABLE(ios(6.0))
 @interface NSHashTable<ObjectType> : NSObject <NSCopying, NSSecureCoding, NSFastEnumeration>
 - (instancetype)initWithOptions:(NSPointerFunctionsOptions)options capacity:(NSUInteger)initialCapacity NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithPointerFunctions:(NSPointerFunctions *)functions capacity:(NSUInteger)initialCapacity NS_DESIGNATED_INITIALIZER;

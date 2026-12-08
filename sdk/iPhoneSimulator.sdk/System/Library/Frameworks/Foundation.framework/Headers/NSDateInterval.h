@@ -2,6 +2,7 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSDate.h>
 NS_ASSUME_NONNULL_BEGIN
+API_AVAILABLE(ios(10.0))
 @interface NSDateInterval : NSObject <NSCopying, NSSecureCoding>
 @property (readonly, copy) NSDate *startDate;
 @property (readonly, copy) NSDate *endDate;

@@ -17,7 +17,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 @property (nullable, nonatomic, weak) UIWindowScene *windowScene API_AVAILABLE(ios(13.0));
 @property (nonatomic, setter=setCanResizeToFitContent:, getter=canResizeToFitContent) BOOL canResizeToFitContent;
-@property (nonatomic, strong) UIScreen *screen;
+@property (nonatomic, strong) UIScreen *screen API_AVAILABLE(ios(3.2));
 @property (nonatomic) UIWindowLevel windowLevel;
 @property (nonatomic, readonly, getter=isKeyWindow) BOOL keyWindow;
 @property (nonatomic, readonly) BOOL canBecomeKeyWindow API_AVAILABLE(ios(15.0));
@@ -25,7 +25,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)resignKeyWindow;
 - (void)makeKeyWindow NS_SWIFT_NAME(makeKey());
 - (void)makeKeyAndVisible;
-@property (nullable, nonatomic, strong) UIViewController *rootViewController;
+@property (nullable, nonatomic, strong) UIViewController *rootViewController API_AVAILABLE(ios(4.0));
 - (void)sendEvent:(UIEvent *)event;
 - (CGPoint)convertPoint:(CGPoint)point toWindow:(nullable UIWindow *)window;
 - (CGPoint)convertPoint:(CGPoint)point fromWindow:(nullable UIWindow *)window;

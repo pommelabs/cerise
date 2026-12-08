@@ -56,6 +56,7 @@ CA_EXTERN CAAnimationCalculationMode const kCAAnimationCubic NS_SWIFT_NAME(CAAni
 CA_EXTERN CAAnimationCalculationMode const kCAAnimationCubicPaced NS_SWIFT_NAME(CAAnimationCalculationMode.cubicPaced);
 CA_EXTERN CAAnimationRotationMode const kCAAnimationRotateAuto NS_SWIFT_NAME(CAAnimationRotationMode.rotateAuto);
 CA_EXTERN CAAnimationRotationMode const kCAAnimationRotateAutoReverse NS_SWIFT_NAME(CAAnimationRotationMode.rotateAutoReverse);
+API_AVAILABLE(ios(9.0))
 @interface CASpringAnimation : CABasicAnimation
 - (instancetype)initWithPerceptualDuration:(CFTimeInterval)perceptualDuration bounce:(CGFloat)bounce API_AVAILABLE(ios(17.0));
 @property CGFloat mass;

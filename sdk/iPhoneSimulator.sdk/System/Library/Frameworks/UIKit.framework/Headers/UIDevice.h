@@ -35,7 +35,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly, strong) NSString *systemName;
 @property (nonatomic, readonly, strong) NSString *systemVersion;
 @property (nonatomic, readonly) UIDeviceOrientation orientation;
-@property (nullable, nonatomic, readonly, strong) NSUUID *identifierForVendor;
+@property (nullable, nonatomic, readonly, strong) NSUUID *identifierForVendor API_AVAILABLE(ios(6.0));
 @property (nonatomic, readonly, getter=isGeneratingDeviceOrientationNotifications) BOOL generatesDeviceOrientationNotifications;
 - (void)beginGeneratingDeviceOrientationNotifications;
 - (void)endGeneratingDeviceOrientationNotifications;
@@ -44,9 +44,9 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) float batteryLevel;
 @property (nonatomic, getter=isProximityMonitoringEnabled) BOOL proximityMonitoringEnabled;
 @property (nonatomic, readonly) BOOL proximityState;
-@property (nonatomic, readonly, getter=isMultitaskingSupported) BOOL multitaskingSupported;
-@property (nonatomic, readonly) UIUserInterfaceIdiom userInterfaceIdiom;
-- (void)playInputClick;
+@property (nonatomic, readonly, getter=isMultitaskingSupported) BOOL multitaskingSupported API_AVAILABLE(ios(4.0));
+@property (nonatomic, readonly) UIUserInterfaceIdiom userInterfaceIdiom API_AVAILABLE(ios(3.2));
+- (void)playInputClick API_AVAILABLE(ios(4.2));
 @end
 @protocol UIInputViewAudioFeedback <NSObject>
 @optional

@@ -31,9 +31,9 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nullable, nonatomic, strong) UIImage *minimumValueImage;
 @property (nullable, nonatomic, strong) UIImage *maximumValueImage;
 @property (nonatomic, getter=isContinuous) BOOL continuous;
-@property (nullable, nonatomic, strong) UIColor *minimumTrackTintColor UI_APPEARANCE_SELECTOR;
-@property (nullable, nonatomic, strong) UIColor *maximumTrackTintColor UI_APPEARANCE_SELECTOR;
-@property (nullable, nonatomic, strong) UIColor *thumbTintColor UI_APPEARANCE_SELECTOR;
+@property (nullable, nonatomic, strong) UIColor *minimumTrackTintColor UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(5.0));
+@property (nullable, nonatomic, strong) UIColor *maximumTrackTintColor UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(5.0));
+@property (nullable, nonatomic, strong) UIColor *thumbTintColor UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(5.0));
 - (void)setValue:(float)value animated:(BOOL)animated;
 - (void)setThumbImage:(nullable UIImage *)image forState:(UIControlState)state;
 - (void)setMinimumTrackImage:(nullable UIImage *)image forState:(UIControlState)state;

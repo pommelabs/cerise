@@ -3,6 +3,7 @@
 #import <UIKit/UIKitDefines.h>
 NS_ASSUME_NONNULL_BEGIN
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(4.0))
 @interface UINib : NSObject
 + (UINib *)nibWithNibName:(NSString *)name bundle:(nullable NSBundle *)bundleOrNil;
 + (UINib *)nibWithData:(NSData *)data bundle:(nullable NSBundle *)bundleOrNil;

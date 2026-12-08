@@ -15,7 +15,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nullable, nonatomic, strong) NSString *accessibilityValue;
 @property (nonatomic, assign) CGRect accessibilityFrame;
 @property (nonatomic, assign) UIAccessibilityTraits accessibilityTraits;
-@property (nonatomic, assign) CGRect accessibilityFrameInContainerSpace;
+@property (nonatomic, assign) CGRect accessibilityFrameInContainerSpace API_AVAILABLE(ios(10.0));
 @property (nullable, nonatomic, copy) NSString *accessibilityIdentifier;
 @end
 NS_ASSUME_NONNULL_END

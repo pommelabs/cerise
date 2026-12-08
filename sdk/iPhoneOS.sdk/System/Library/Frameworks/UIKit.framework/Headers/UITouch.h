@@ -33,23 +33,23 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) NSTimeInterval timestamp;
 @property (nonatomic, readonly) UITouchPhase phase;
 @property (nonatomic, readonly) NSUInteger tapCount;
-@property (nonatomic, readonly) UITouchType type;
-@property (nonatomic, readonly) CGFloat majorRadius;
-@property (nonatomic, readonly) CGFloat majorRadiusTolerance;
+@property (nonatomic, readonly) UITouchType type API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly) CGFloat majorRadius API_AVAILABLE(ios(8.0));
+@property (nonatomic, readonly) CGFloat majorRadiusTolerance API_AVAILABLE(ios(8.0));
 @property (nullable, nonatomic, readonly, strong) UIWindow *window;
 @property (nullable, nonatomic, readonly, strong) UIView *view;
-@property (nullable, nonatomic, readonly, copy) NSArray<UIGestureRecognizer *> *gestureRecognizers;
+@property (nullable, nonatomic, readonly, copy) NSArray<UIGestureRecognizer *> *gestureRecognizers API_AVAILABLE(ios(3.2));
 - (CGPoint)locationInView:(nullable UIView *)view;
 - (CGPoint)previousLocationInView:(nullable UIView *)view;
-- (CGPoint)preciseLocationInView:(nullable UIView *)view;
-- (CGPoint)precisePreviousLocationInView:(nullable UIView *)view;
-@property (nonatomic, readonly) CGFloat force;
-@property (nonatomic, readonly) CGFloat maximumPossibleForce;
-@property (nonatomic, readonly) CGFloat altitudeAngle;
-- (CGFloat)azimuthAngleInView:(nullable UIView *)view;
-- (CGVector)azimuthUnitVectorInView:(nullable UIView *)view;
-@property (nonatomic, readonly) NSNumber *_Nullable estimationUpdateIndex;
-@property (nonatomic, readonly) UITouchProperties estimatedProperties;
-@property (nonatomic, readonly) UITouchProperties estimatedPropertiesExpectingUpdates;
+- (CGPoint)preciseLocationInView:(nullable UIView *)view API_AVAILABLE(ios(9.1));
+- (CGPoint)precisePreviousLocationInView:(nullable UIView *)view API_AVAILABLE(ios(9.1));
+@property (nonatomic, readonly) CGFloat force API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly) CGFloat maximumPossibleForce API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly) CGFloat altitudeAngle API_AVAILABLE(ios(9.1));
+- (CGFloat)azimuthAngleInView:(nullable UIView *)view API_AVAILABLE(ios(9.1));
+- (CGVector)azimuthUnitVectorInView:(nullable UIView *)view API_AVAILABLE(ios(9.1));
+@property (nonatomic, readonly) NSNumber *_Nullable estimationUpdateIndex API_AVAILABLE(ios(9.1));
+@property (nonatomic, readonly) UITouchProperties estimatedProperties API_AVAILABLE(ios(9.1));
+@property (nonatomic, readonly) UITouchProperties estimatedPropertiesExpectingUpdates API_AVAILABLE(ios(9.1));
 @end
 NS_ASSUME_NONNULL_END

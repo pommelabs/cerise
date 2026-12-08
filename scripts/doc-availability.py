@@ -17,8 +17,8 @@ Source: the "introduced" iOS version on each class's and member's page of
 Apple's public developer documentation
 (developer.apple.com/documentation/<framework>/<class>), read from the JSON
 those pages load, with the member's Objective-C name from its Objective-C
-variant. Only versions after iOS 10 are kept, and members only where they
-are newer than their class. Symbols Apple does not document are left alone.
+variant. Only versions after iPhone OS 3.1 (the SDK's minimum deployment
+target) are kept, and members only where they are newer than their class. Symbols Apple does not document are left alone.
 """
 import concurrent.futures
 import json
@@ -36,8 +36,8 @@ FRAMEWORKS = os.path.join(SDK, "System/Library/Frameworks")
 DATA = os.path.join(ROOT, "scripts/data/ios-introduced.json")
 MEMBERS = os.path.join(ROOT, "scripts/data/ios-introduced-members.json")
 # Older iOS versions than this need no attribute: nothing below it can be a
-# deployment target.
-FLOOR = (10, 0)
+# deployment target (armv6's first, iPhone OS 3.1).
+FLOOR = (3, 1)
 
 yaml.add_multi_constructor("!", lambda loader, suffix, node: loader.construct_mapping(node, deep=True))
 
@@ -101,7 +101,7 @@ def objc_member(path):
 
 
 def fetch_members(known):
-    """Members newer than iOS 10 and than their class, by class."""
+    """Members newer than the floor and than their class, by class."""
     def members(fc):
         # A class's members are on its page and on the topic group pages
         # it links to (UIColor's standard colors, for example).
@@ -141,7 +141,7 @@ def fetch_members(known):
     with open(MEMBERS, "w") as f:
         json.dump(out, f, indent=1, sort_keys=True)
         f.write("\n")
-    print(f"{sum(map(len, out.values()))} members newer than iOS 10 and their class, of {len(jobs)}")
+    print(f"{sum(map(len, out.values()))} members newer than iOS {FLOOR[0]}.{FLOOR[1]} and their class, of {len(jobs)}")
 
 
 def fetch():
@@ -178,7 +178,9 @@ def headers(fw):
 
 
 def ios_version(attr):
-    m = re.search(r"ios\(([\d.]+)\)", attr or "")
+    # API_AVAILABLE(ios(8.0)), else API_DEPRECATED("...", ios(8.0, 17.0)).
+    m = re.search(r"API_AVAILABLE\([^;]*?ios\(([\d.]+)\)", attr or "") \
+        or re.search(r"ios\(([\d.]+)\s*[,)]", attr or "")
     return m.group(1) if m else None
 
 
@@ -312,5 +314,7 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
     if cmd == "fetch":
         fetch()
+    elif cmd == "fetch-members":
+        fetch_members(json.load(open(DATA)))
     else:
         run(cmd == "fix")

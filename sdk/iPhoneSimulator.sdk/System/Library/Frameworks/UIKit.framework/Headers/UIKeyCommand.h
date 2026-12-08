@@ -3,12 +3,13 @@
 #import <UIKit/UICommand.h>
 NS_ASSUME_NONNULL_BEGIN
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(7.0))
 @interface UIKeyCommand : UICommand
 - (instancetype)init NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 @property (nonatomic, copy) NSString *title API_AVAILABLE(ios(13.0));
 @property (nullable, nonatomic, copy) UIImage *image API_AVAILABLE(ios(13.0));
-@property (nullable, nonatomic, copy) NSString *discoverabilityTitle;
+@property (nullable, nonatomic, copy) NSString *discoverabilityTitle API_AVAILABLE(ios(9.0));
 @property (nullable, nonatomic, readonly) SEL action;
 @property (nullable, nonatomic, readonly) NSString *input;
 @property (nonatomic, readonly) UIKeyModifierFlags modifierFlags;

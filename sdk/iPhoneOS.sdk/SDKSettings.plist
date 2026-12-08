@@ -25,6 +25,7 @@
 			<array>
 				<string>arm64</string>
 				<string>armv7</string>
+				<string>armv6</string>
 			</array>
 			<key>BuildVersionPlatformID</key>
 			<string>2</string>
@@ -58,7 +59,7 @@
 			<key>MaximumDeploymentTarget</key>
 			<string>27.2.99</string>
 			<key>MinimumDeploymentTarget</key>
-			<string>10.0</string>
+			<string>3.1</string>
 			<key>PlatformFamilyName</key>
 			<string>iOS</string>
 			<key>SwiftConcurrencyMinimumDeploymentTarget</key>

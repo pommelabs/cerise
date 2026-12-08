@@ -24,15 +24,15 @@ API_AVAILABLE(ios(4.0))
 - (instancetype)initWithAsset:(AVAsset *)asset NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
-@property (nonatomic, readonly) AVAsset *asset;
+@property (nonatomic, readonly) AVAsset *asset API_AVAILABLE(ios(6.0));
 /* Whether images are rotated by the video track's preferred transform. */
 @property (nonatomic) BOOL appliesPreferredTrackTransform;
 /* The largest size an image may have; zero means the video's own size. */
 @property (nonatomic) CGSize maximumSize;
 @property (nonatomic, copy, nullable) AVAssetImageGeneratorApertureMode apertureMode;
 /* How far from a requested time an image may be taken. */
-@property (nonatomic) CMTime requestedTimeToleranceBefore;
-@property (nonatomic) CMTime requestedTimeToleranceAfter;
+@property (nonatomic) CMTime requestedTimeToleranceBefore API_AVAILABLE(ios(5.0));
+@property (nonatomic) CMTime requestedTimeToleranceAfter API_AVAILABLE(ios(5.0));
 /* Makes one image now. The caller releases the image. */
 - (nullable CGImageRef)copyCGImageAtTime:(CMTime)requestedTime actualTime:(nullable CMTime *)actualTime error:(NSError * _Nullable * _Nullable)outError CF_RETURNS_RETAINED API_DEPRECATED("Use generateCGImageAsynchronouslyForTime:completionHandler:", ios(4.0, 16.0));
 /* Makes an image for each time (NSValues holding CMTimes), in order. */

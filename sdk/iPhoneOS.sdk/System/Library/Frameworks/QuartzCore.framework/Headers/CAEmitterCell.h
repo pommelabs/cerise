@@ -1,6 +1,7 @@
 /* cerise: CAEmitterCell, from Apple's documentation. */
 #import <QuartzCore/CALayer.h>
 NS_ASSUME_NONNULL_BEGIN
+API_AVAILABLE(ios(5.0))
 @interface CAEmitterCell : NSObject <NSSecureCoding, CAMediaTiming>
 + (instancetype)emitterCell;
 + (nullable id)defaultValueForKey:(NSString *)key;

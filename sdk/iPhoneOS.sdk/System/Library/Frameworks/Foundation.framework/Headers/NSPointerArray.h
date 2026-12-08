@@ -3,6 +3,7 @@
 #import <Foundation/NSPointerFunctions.h>
 @class NSArray<ObjectType>;
 NS_ASSUME_NONNULL_BEGIN
+API_AVAILABLE(ios(6.0))
 @interface NSPointerArray : NSObject <NSFastEnumeration, NSCopying, NSSecureCoding>
 - (instancetype)initWithOptions:(NSPointerFunctionsOptions)options NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithPointerFunctions:(NSPointerFunctions *)functions NS_DESIGNATED_INITIALIZER;

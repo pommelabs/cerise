@@ -21,6 +21,7 @@ typedef NS_OPTIONS(NSUInteger, NSLineBreakStrategy) {
 typedef NSString *NSTextTabOptionKey NS_TYPED_ENUM;
 UIKIT_EXTERN NSTextTabOptionKey const NSTabColumnTerminatorsAttributeName;
 UIKIT_EXTERN NS_SWIFT_SENDABLE
+API_AVAILABLE(ios(7.0))
 @interface NSTextTab : NSObject <NSCopying, NSCoding, NSSecureCoding>
 + (NSCharacterSet *)columnTerminatorsForLocale:(nullable NSLocale *)aLocale;
 - (instancetype)initWithTextAlignment:(NSTextAlignment)alignment location:(CGFloat)loc options:(NSDictionary<NSTextTabOptionKey, id> *)options NS_DESIGNATED_INITIALIZER;
@@ -29,6 +30,7 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 @property (readonly, nonatomic) NSDictionary<NSTextTabOptionKey, id> *options;
 @end
 UIKIT_EXTERN NS_SWIFT_SENDABLE
+API_AVAILABLE(ios(6.0))
 @interface NSParagraphStyle : NSObject <NSCopying, NSMutableCopying, NSSecureCoding>
 @property (class, readonly, copy, nonatomic) NSParagraphStyle *defaultParagraphStyle;
 + (NSWritingDirection)defaultWritingDirectionForLanguage:(nullable NSString *)languageName;
@@ -46,12 +48,13 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 @property (readonly, nonatomic) CGFloat paragraphSpacingBefore;
 @property (readonly, nonatomic) float hyphenationFactor;
 @property (readonly, nonatomic) BOOL usesDefaultHyphenation API_AVAILABLE(ios(15.0));
-@property (readonly, copy, nonatomic) NSArray<NSTextTab *> *tabStops;
-@property (readonly, nonatomic) CGFloat defaultTabInterval;
-@property (readonly, nonatomic) BOOL allowsDefaultTighteningForTruncation;
-@property (readonly, nonatomic) NSLineBreakStrategy lineBreakStrategy;
+@property (readonly, copy, nonatomic) NSArray<NSTextTab *> *tabStops API_AVAILABLE(ios(7.0));
+@property (readonly, nonatomic) CGFloat defaultTabInterval API_AVAILABLE(ios(7.0));
+@property (readonly, nonatomic) BOOL allowsDefaultTighteningForTruncation API_AVAILABLE(ios(9.0));
+@property (readonly, nonatomic) NSLineBreakStrategy lineBreakStrategy API_AVAILABLE(ios(9.0));
 @end
 UIKIT_EXTERN
+API_AVAILABLE(ios(6.0))
 @interface NSMutableParagraphStyle : NSParagraphStyle
 @property (nonatomic) CGFloat lineSpacing;
 @property (nonatomic) CGFloat paragraphSpacing;
@@ -67,12 +70,12 @@ UIKIT_EXTERN
 @property (nonatomic) CGFloat paragraphSpacingBefore;
 @property (nonatomic) float hyphenationFactor;
 @property (nonatomic) BOOL usesDefaultHyphenation API_AVAILABLE(ios(15.0));
-@property (null_resettable, copy, nonatomic) NSArray<NSTextTab *> *tabStops;
-@property (nonatomic) CGFloat defaultTabInterval;
-@property (nonatomic) BOOL allowsDefaultTighteningForTruncation;
-@property (nonatomic) NSLineBreakStrategy lineBreakStrategy;
-- (void)addTabStop:(NSTextTab *)anObject;
-- (void)removeTabStop:(NSTextTab *)anObject;
-- (void)setParagraphStyle:(NSParagraphStyle *)obj;
+@property (null_resettable, copy, nonatomic) NSArray<NSTextTab *> *tabStops API_AVAILABLE(ios(7.0));
+@property (nonatomic) CGFloat defaultTabInterval API_AVAILABLE(ios(7.0));
+@property (nonatomic) BOOL allowsDefaultTighteningForTruncation API_AVAILABLE(ios(9.0));
+@property (nonatomic) NSLineBreakStrategy lineBreakStrategy API_AVAILABLE(ios(9.0));
+- (void)addTabStop:(NSTextTab *)anObject API_AVAILABLE(ios(9.0));
+- (void)removeTabStop:(NSTextTab *)anObject API_AVAILABLE(ios(9.0));
+- (void)setParagraphStyle:(NSParagraphStyle *)obj API_AVAILABLE(ios(9.0));
 @end
 NS_ASSUME_NONNULL_END

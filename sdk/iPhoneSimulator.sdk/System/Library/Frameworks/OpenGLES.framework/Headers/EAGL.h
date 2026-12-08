@@ -9,7 +9,7 @@ typedef NS_ENUM(NSUInteger, EAGLRenderingAPI) {
 };
 EAGL_EXTERN_CLASS
 @interface EAGLSharegroup : NSObject
-@property (nullable, copy, nonatomic) NSString *debugLabel;
+@property (nullable, copy, nonatomic) NSString *debugLabel API_AVAILABLE(ios(6.0));
 @end
 EAGL_EXTERN_CLASS
 @interface EAGLContext : NSObject
@@ -19,7 +19,7 @@ EAGL_EXTERN_CLASS
 + (nullable EAGLContext *)currentContext;
 @property (readonly) EAGLRenderingAPI API;
 @property (nonnull, readonly) EAGLSharegroup *sharegroup;
-@property (nullable, copy, nonatomic) NSString *debugLabel;
-@property (getter=isMultiThreaded, nonatomic) BOOL multiThreaded;
+@property (nullable, copy, nonatomic) NSString *debugLabel API_AVAILABLE(ios(6.0));
+@property (getter=isMultiThreaded, nonatomic) BOOL multiThreaded API_AVAILABLE(ios(7.1));
 @end
 NS_ASSUME_NONNULL_END

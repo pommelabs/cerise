@@ -134,11 +134,11 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) CGFloat rowHeight;
 @property (nonatomic) CGFloat sectionHeaderHeight;
 @property (nonatomic) CGFloat sectionFooterHeight;
-@property (nonatomic) CGFloat estimatedRowHeight;
-@property (nonatomic) CGFloat estimatedSectionHeaderHeight;
-@property (nonatomic) CGFloat estimatedSectionFooterHeight;
-@property (nonatomic) UIEdgeInsets separatorInset;
-@property (nonatomic, strong, nullable) UIView *backgroundView;
+@property (nonatomic) CGFloat estimatedRowHeight API_AVAILABLE(ios(7.0));
+@property (nonatomic) CGFloat estimatedSectionHeaderHeight API_AVAILABLE(ios(7.0));
+@property (nonatomic) CGFloat estimatedSectionFooterHeight API_AVAILABLE(ios(7.0));
+@property (nonatomic) UIEdgeInsets separatorInset API_AVAILABLE(ios(7.0));
+@property (nonatomic, strong, nullable) UIView *backgroundView API_AVAILABLE(ios(3.2));
 @property (nonatomic, readonly) NSInteger numberOfSections;
 - (NSInteger)numberOfRowsInSection:(NSInteger)section;
 - (CGRect)rectForSection:(NSInteger)section;
@@ -163,7 +163,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, getter=isEditing) BOOL editing;
 - (void)setEditing:(BOOL)editing animated:(BOOL)animated;
 @property (nonatomic) BOOL allowsSelection;
-@property (nonatomic) BOOL allowsMultipleSelection;
+@property (nonatomic) BOOL allowsMultipleSelection API_AVAILABLE(ios(5.0));
 @property (nonatomic, readonly, nullable) NSIndexPath *indexPathForSelectedRow;
 - (void)selectRowAtIndexPath:(nullable NSIndexPath *)indexPath animated:(BOOL)animated scrollPosition:(UITableViewScrollPosition)scrollPosition;
 - (void)deselectRowAtIndexPath:(NSIndexPath *)indexPath animated:(BOOL)animated;
@@ -172,18 +172,18 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, strong, nullable) UIView *tableHeaderView;
 @property (nonatomic, strong, nullable) UIView *tableFooterView;
 - (nullable __kindof UITableViewCell *)dequeueReusableCellWithIdentifier:(NSString *)identifier;
-- (__kindof UITableViewCell *)dequeueReusableCellWithIdentifier:(NSString *)identifier forIndexPath:(NSIndexPath *)indexPath;
-- (void)registerClass:(nullable Class)cellClass forCellReuseIdentifier:(NSString *)identifier;
-- (void)registerNib:(nullable UINib *)nib forCellReuseIdentifier:(NSString *)identifier;
-- (void)registerNib:(nullable UINib *)nib forHeaderFooterViewReuseIdentifier:(NSString *)identifier;
-- (void)registerClass:(nullable Class)aClass forHeaderFooterViewReuseIdentifier:(NSString *)identifier;
-- (nullable __kindof UITableViewHeaderFooterView *)dequeueReusableHeaderFooterViewWithIdentifier:(NSString *)identifier;
-- (nullable UITableViewHeaderFooterView *)headerViewForSection:(NSInteger)section;
-- (nullable UITableViewHeaderFooterView *)footerViewForSection:(NSInteger)section;
+- (__kindof UITableViewCell *)dequeueReusableCellWithIdentifier:(NSString *)identifier forIndexPath:(NSIndexPath *)indexPath API_AVAILABLE(ios(6.0));
+- (void)registerClass:(nullable Class)cellClass forCellReuseIdentifier:(NSString *)identifier API_AVAILABLE(ios(6.0));
+- (void)registerNib:(nullable UINib *)nib forCellReuseIdentifier:(NSString *)identifier API_AVAILABLE(ios(5.0));
+- (void)registerNib:(nullable UINib *)nib forHeaderFooterViewReuseIdentifier:(NSString *)identifier API_AVAILABLE(ios(6.0));
+- (void)registerClass:(nullable Class)aClass forHeaderFooterViewReuseIdentifier:(NSString *)identifier API_AVAILABLE(ios(6.0));
+- (nullable __kindof UITableViewHeaderFooterView *)dequeueReusableHeaderFooterViewWithIdentifier:(NSString *)identifier API_AVAILABLE(ios(6.0));
+- (nullable UITableViewHeaderFooterView *)headerViewForSection:(NSInteger)section API_AVAILABLE(ios(6.0));
+- (nullable UITableViewHeaderFooterView *)footerViewForSection:(NSInteger)section API_AVAILABLE(ios(6.0));
 - (CGRect)rectForHeaderInSection:(NSInteger)section;
 - (CGRect)rectForFooterInSection:(NSInteger)section;
-- (void)moveSection:(NSInteger)section toSection:(NSInteger)newSection;
-- (void)moveRowAtIndexPath:(NSIndexPath *)indexPath toIndexPath:(NSIndexPath *)newIndexPath;
+- (void)moveSection:(NSInteger)section toSection:(NSInteger)newSection API_AVAILABLE(ios(5.0));
+- (void)moveRowAtIndexPath:(NSIndexPath *)indexPath toIndexPath:(NSIndexPath *)newIndexPath API_AVAILABLE(ios(5.0));
 - (void)reloadSectionIndexTitles;
 - (void)reconfigureRowsAtIndexPaths:(NSArray<NSIndexPath *> *)indexPaths API_AVAILABLE(ios(15.0));
 - (void)scrollToNearestSelectedRowAtScrollPosition:(UITableViewScrollPosition)scrollPosition animated:(BOOL)animated;
@@ -196,19 +196,19 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) BOOL hasActiveDrop API_AVAILABLE(ios(11.0));
 @property (nonatomic, readonly) BOOL hasUncommittedUpdates API_AVAILABLE(ios(11.0));
 @property (nonatomic) BOOL allowsSelectionDuringEditing;
-@property (nonatomic) BOOL allowsMultipleSelectionDuringEditing;
+@property (nonatomic) BOOL allowsMultipleSelectionDuringEditing API_AVAILABLE(ios(5.0));
 @property (nonatomic) BOOL allowsFocus API_AVAILABLE(ios(15.0));
 @property (nonatomic) BOOL allowsFocusDuringEditing API_AVAILABLE(ios(15.0));
-@property (nonatomic, readonly, nullable) NSArray<NSIndexPath *> *indexPathsForSelectedRows;
+@property (nonatomic, readonly, nullable) NSArray<NSIndexPath *> *indexPathsForSelectedRows API_AVAILABLE(ios(5.0));
 @property (nonatomic) NSInteger sectionIndexMinimumDisplayRowCount;
-@property (nonatomic, strong, nullable) UIColor *sectionIndexColor;
-@property (nonatomic, strong, nullable) UIColor *sectionIndexBackgroundColor;
-@property (nonatomic, strong, nullable) UIColor *sectionIndexTrackingBackgroundColor;
-@property (nonatomic, copy, nullable) UIVisualEffect *separatorEffect;
+@property (nonatomic, strong, nullable) UIColor *sectionIndexColor API_AVAILABLE(ios(6.0));
+@property (nonatomic, strong, nullable) UIColor *sectionIndexBackgroundColor API_AVAILABLE(ios(7.0));
+@property (nonatomic, strong, nullable) UIColor *sectionIndexTrackingBackgroundColor API_AVAILABLE(ios(6.0));
+@property (nonatomic, copy, nullable) UIVisualEffect *separatorEffect API_AVAILABLE(ios(8.0));
 @property (nonatomic) UITableViewSeparatorInsetReference separatorInsetReference API_AVAILABLE(ios(11.0));
-@property (nonatomic) BOOL cellLayoutMarginsFollowReadableWidth;
+@property (nonatomic) BOOL cellLayoutMarginsFollowReadableWidth API_AVAILABLE(ios(9.0));
 @property (nonatomic) BOOL insetsContentViewsToSafeArea API_AVAILABLE(ios(11.0));
-@property (nonatomic) BOOL remembersLastFocusedIndexPath;
+@property (nonatomic) BOOL remembersLastFocusedIndexPath API_AVAILABLE(ios(9.0));
 @property (nonatomic) BOOL selectionFollowsFocus API_AVAILABLE(ios(14.0));
 @property (nonatomic) CGFloat sectionHeaderTopPadding API_AVAILABLE(ios(15.0));
 @property (nonatomic) CGFloat fillerRowHeight API_AVAILABLE(ios(15.0));
@@ -216,6 +216,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly, nullable) UIContextMenuInteraction *contextMenuInteraction API_AVAILABLE(ios(14.0));
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(6.0))
 @interface UITableViewHeaderFooterView : UIView
 - (instancetype)initWithReuseIdentifier:(nullable NSString *)reuseIdentifier NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;

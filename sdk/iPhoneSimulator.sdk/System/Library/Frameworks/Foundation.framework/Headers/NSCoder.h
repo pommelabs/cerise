@@ -37,7 +37,7 @@ typedef NS_ENUM(NSInteger, NSDecodingFailurePolicy) {
 - (void)encodeBytes:(nullable const uint8_t *)bytes length:(NSUInteger)length forKey:(NSString *)key;
 - (BOOL)containsValueForKey:(NSString *)key;
 - (nullable id)decodeObjectForKey:(NSString *)key;
-- (nullable id)decodeTopLevelObjectForKey:(NSString *)key error:(NSError **)error;
+- (nullable id)decodeTopLevelObjectForKey:(NSString *)key error:(NSError **)error API_AVAILABLE(ios(9.0));
 - (BOOL)decodeBoolForKey:(NSString *)key;
 - (int)decodeIntForKey:(NSString *)key;
 - (int32_t)decodeInt32ForKey:(NSString *)key;
@@ -47,13 +47,13 @@ typedef NS_ENUM(NSInteger, NSDecodingFailurePolicy) {
 - (NSInteger)decodeIntegerForKey:(NSString *)key;
 - (nullable const uint8_t *)decodeBytesForKey:(NSString *)key returnedLength:(nullable NSUInteger *)lengthp NS_RETURNS_INNER_POINTER;
 
-@property (readonly) BOOL requiresSecureCoding;
-- (nullable id)decodeObjectOfClass:(Class)aClass forKey:(NSString *)key NS_REFINED_FOR_SWIFT;
-- (nullable id)decodeObjectOfClasses:(nullable NSSet<Class> *)classes forKey:(NSString *)key NS_SWIFT_NAME(decodeObject(ofClasses:forKey:)) NS_REFINED_FOR_SWIFT;
-@property (nullable, readonly, copy) NSSet<Class> *allowedClasses;
-- (void)failWithError:(NSError *)error;
-@property (nullable, readonly, copy) NSError *error;
-@property (readonly) NSDecodingFailurePolicy decodingFailurePolicy;
+@property (readonly) BOOL requiresSecureCoding API_AVAILABLE(ios(6.0));
+- (nullable id)decodeObjectOfClass:(Class)aClass forKey:(NSString *)key NS_REFINED_FOR_SWIFT API_AVAILABLE(ios(6.0));
+- (nullable id)decodeObjectOfClasses:(nullable NSSet<Class> *)classes forKey:(NSString *)key NS_SWIFT_NAME(decodeObject(ofClasses:forKey:)) NS_REFINED_FOR_SWIFT API_AVAILABLE(ios(6.0));
+@property (nullable, readonly, copy) NSSet<Class> *allowedClasses API_AVAILABLE(ios(6.0));
+- (void)failWithError:(NSError *)error API_AVAILABLE(ios(9.0));
+@property (nullable, readonly, copy) NSError *error API_AVAILABLE(ios(9.0));
+@property (readonly) NSDecodingFailurePolicy decodingFailurePolicy API_AVAILABLE(ios(9.0));
 @end
 
 NS_ASSUME_NONNULL_END

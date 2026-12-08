@@ -11,10 +11,10 @@ typedef NS_ENUM(NSInteger, UISwitchStyle) {
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UISwitch : UIControl <NSCoding>
-@property (nullable, nonatomic, strong) UIColor *onTintColor UI_APPEARANCE_SELECTOR;
-@property (nullable, nonatomic, strong) UIColor *thumbTintColor UI_APPEARANCE_SELECTOR;
-@property (nullable, nonatomic, strong) UIImage *onImage UI_APPEARANCE_SELECTOR;
-@property (nullable, nonatomic, strong) UIImage *offImage UI_APPEARANCE_SELECTOR;
+@property (nullable, nonatomic, strong) UIColor *onTintColor UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(5.0));
+@property (nullable, nonatomic, strong) UIColor *thumbTintColor UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(6.0));
+@property (nullable, nonatomic, strong) UIImage *onImage UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(6.0));
+@property (nullable, nonatomic, strong) UIImage *offImage UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(6.0));
 @property (nullable, nonatomic, copy) NSString *title API_AVAILABLE(ios(14.0));
 @property (nonatomic, readonly) UISwitchStyle style API_AVAILABLE(ios(14.0));
 @property (nonatomic) UISwitchStyle preferredStyle API_AVAILABLE(ios(14.0));

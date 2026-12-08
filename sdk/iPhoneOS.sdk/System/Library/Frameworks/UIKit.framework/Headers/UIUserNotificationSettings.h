@@ -12,11 +12,13 @@ typedef NS_OPTIONS(NSUInteger, UIUserNotificationType) {
 } API_DEPRECATED("", ios(8.0, 10.0));
 
 UIKIT_EXTERN API_DEPRECATED("", ios(8.0, 10.0))
+API_AVAILABLE(ios(8.0))
 @interface UIUserNotificationCategory : NSObject <NSCopying, NSSecureCoding>
 @property (nullable, nonatomic, copy, readonly) NSString *identifier;
 @end
 
 UIKIT_EXTERN API_DEPRECATED("", ios(8.0, 10.0))
+API_AVAILABLE(ios(8.0))
 @interface UIUserNotificationSettings : NSObject
 + (instancetype)settingsForTypes:(UIUserNotificationType)types
                       categories:(nullable NSSet<UIUserNotificationCategory *> *)categories;

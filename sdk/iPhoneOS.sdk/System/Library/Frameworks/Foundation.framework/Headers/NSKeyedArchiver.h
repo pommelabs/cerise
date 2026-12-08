@@ -11,13 +11,13 @@ FOUNDATION_EXPORT NSString * const NSKeyedArchiveRootObjectKey;
 @interface NSKeyedArchiver : NSCoder
 - (instancetype)initRequiringSecureCoding:(BOOL)requiresSecureCoding API_AVAILABLE(ios(11.0));
 + (nullable NSData *)archivedDataWithRootObject:(id)object requiringSecureCoding:(BOOL)requiresSecureCoding error:(NSError **)error API_AVAILABLE(ios(11.0));
-- (instancetype)init;
+- (instancetype)init API_AVAILABLE(ios(10.0));
 - (instancetype)initForWritingWithMutableData:(NSMutableData *)data;
 + (NSData *)archivedDataWithRootObject:(id)rootObject;
 + (BOOL)archiveRootObject:(id)rootObject toFile:(NSString *)path;
 @property (nullable, assign) id <NSKeyedArchiverDelegate> delegate;
 @property NSPropertyListFormat outputFormat;
-@property (readonly, strong) NSData *encodedData;
+@property (readonly, strong) NSData *encodedData API_AVAILABLE(ios(10.0));
 - (void)finishEncoding;
 + (void)setClassName:(nullable NSString *)codedName forClass:(Class)cls;
 - (void)setClassName:(nullable NSString *)codedName forClass:(Class)cls;
@@ -30,7 +30,7 @@ FOUNDATION_EXPORT NSString * const NSKeyedArchiveRootObjectKey;
 - (void)encodeFloat:(float)value forKey:(NSString *)key;
 - (void)encodeDouble:(double)value forKey:(NSString *)key;
 - (void)encodeBytes:(nullable const uint8_t *)bytes length:(NSUInteger)length forKey:(NSString *)key;
-@property (readwrite) BOOL requiresSecureCoding;
+@property (readwrite) BOOL requiresSecureCoding API_AVAILABLE(ios(6.0));
 @end
 @interface NSKeyedUnarchiver : NSCoder
 - (nullable instancetype)initForReadingFromData:(NSData *)data error:(NSError **)error API_AVAILABLE(ios(11.0));
@@ -56,8 +56,8 @@ FOUNDATION_EXPORT NSString * const NSKeyedArchiveRootObjectKey;
 - (float)decodeFloatForKey:(NSString *)key;
 - (double)decodeDoubleForKey:(NSString *)key;
 - (nullable const uint8_t *)decodeBytesForKey:(NSString *)key returnedLength:(nullable NSUInteger *)lengthp NS_RETURNS_INNER_POINTER;
-@property (readwrite) BOOL requiresSecureCoding;
-@property (readwrite) NSDecodingFailurePolicy decodingFailurePolicy;
+@property (readwrite) BOOL requiresSecureCoding API_AVAILABLE(ios(6.0));
+@property (readwrite) NSDecodingFailurePolicy decodingFailurePolicy API_AVAILABLE(ios(9.0));
 @end
 @protocol NSKeyedArchiverDelegate <NSObject>
 @optional

@@ -80,11 +80,11 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly, getter=isZooming) BOOL zooming;
 @property (nonatomic, readonly, getter=isZoomBouncing) BOOL zoomBouncing;
 @property (nonatomic) BOOL scrollsToTop;
-@property (nonatomic, readonly) UIPanGestureRecognizer *panGestureRecognizer;
-@property (nullable, nonatomic, readonly) UIPinchGestureRecognizer *pinchGestureRecognizer;
+@property (nonatomic, readonly) UIPanGestureRecognizer *panGestureRecognizer API_AVAILABLE(ios(5.0));
+@property (nullable, nonatomic, readonly) UIPinchGestureRecognizer *pinchGestureRecognizer API_AVAILABLE(ios(5.0));
 @property (nonatomic, readonly) UIGestureRecognizer *directionalPressGestureRecognizer;
-@property (nonatomic) UIScrollViewKeyboardDismissMode keyboardDismissMode;
-@property (nonatomic, strong, nullable) UIRefreshControl *refreshControl;
+@property (nonatomic) UIScrollViewKeyboardDismissMode keyboardDismissMode API_AVAILABLE(ios(7.0));
+@property (nonatomic, strong, nullable) UIRefreshControl *refreshControl API_AVAILABLE(ios(10.0));
 @property (nonatomic) BOOL allowsKeyboardScrolling API_AVAILABLE(ios(17.0));
 @end
 NS_SWIFT_UI_ACTOR

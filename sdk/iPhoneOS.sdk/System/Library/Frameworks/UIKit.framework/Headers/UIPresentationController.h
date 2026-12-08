@@ -15,6 +15,7 @@ NS_SWIFT_UI_ACTOR
 - (void)presentationControllerDidAttemptToDismiss:(UIPresentationController *)presentationController;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(8.0))
 @interface UIPresentationController : NSObject <UIAppearanceContainer, UITraitEnvironment, UIFocusEnvironment>
 @property (nonatomic, strong, readonly) UIViewController *presentingViewController;
 @property (nonatomic, strong, readonly) UIViewController *presentedViewController;
@@ -24,7 +25,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (instancetype)initWithPresentedViewController:(UIViewController *)presentedViewController presentingViewController:(nullable UIViewController *)presentingViewController NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 @property (nonatomic, readonly) UIModalPresentationStyle adaptivePresentationStyle;
-- (UIModalPresentationStyle)adaptivePresentationStyleForTraitCollection:(UITraitCollection *)traitCollection;
+- (UIModalPresentationStyle)adaptivePresentationStyleForTraitCollection:(UITraitCollection *)traitCollection API_AVAILABLE(ios(8.3));
 - (void)containerViewWillLayoutSubviews;
 - (void)containerViewDidLayoutSubviews;
 @property (nonatomic, readonly) UIView *presentedView;

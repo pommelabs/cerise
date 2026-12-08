@@ -39,7 +39,7 @@ done
 # Device stubs have a section per set of device targets (scripts/archs.py);
 # each becomes a section for the simulator targets that get those symbols.
 # Sections for every simulator target fold into the shared one, and
-# sections for none (armv7's) are dropped.
+# sections for none (32-bit ARM's) are dropped.
 python3 - "$root/scripts" "$dst" <<'PY'
 import os, re, sys
 sys.path.insert(0, sys.argv[1])
@@ -53,6 +53,12 @@ tbds = sorted(os.path.join(d, n) for d, _, names in os.walk(dst) for n in names
 sim = lambda targets: archs.simulator_targets(targets.split(", "))
 for f in tbds:
     text = open(f).read()
+    # Stubs for 32-bit devices only (libgcc_s.1, which clang links for
+    # deployment targets before iOS 5) have no simulator counterpart.
+    top = re.search(r"^targets:\s+\[ (.*?) \]", text, re.M)
+    if top and not sim(top.group(1)):
+        os.remove(f)
+        continue
     exports = re.search(r"^exports:", text, re.M)
     if exports:
         end = re.compile(r"\n(?! )").search(text, exports.end()).start()

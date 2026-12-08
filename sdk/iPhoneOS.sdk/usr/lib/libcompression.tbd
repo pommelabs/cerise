@@ -1,11 +1,11 @@
 --- !tapi-tbd
 tbd-version:     4
-targets:         [ armv7-ios, arm64-ios ]
+targets:         [ armv6-ios, armv7-ios, arm64-ios ]
 install-name:    '/usr/lib/libcompression.dylib'
 current-version: 1.0
 compatibility-version: 1.0
 exports:
-  - targets:         [ armv7-ios, arm64-ios ]
+  - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
     symbols:         [ _compression_encode_scratch_buffer_size, _compression_encode_buffer, _compression_decode_scratch_buffer_size,
                        _compression_decode_buffer, _compression_stream_init, _compression_stream_process, _compression_stream_destroy ]
 ...

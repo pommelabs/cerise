@@ -21,6 +21,7 @@ typedef NS_ENUM(NSInteger, UIPressType) {
     UIPressTypePlayPause = 6,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(9.0))
 @interface UIPress : NSObject
 @property (nonatomic, readonly) NSTimeInterval timestamp;
 @property (nonatomic, readonly) UIPressPhase phase;

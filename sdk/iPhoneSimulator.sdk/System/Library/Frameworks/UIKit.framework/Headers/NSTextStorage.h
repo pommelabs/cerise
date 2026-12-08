@@ -10,6 +10,7 @@ typedef NS_OPTIONS(NSUInteger, NSTextStorageEditActions) {
     NSTextStorageEditedCharacters = 2,
 };
 UIKIT_EXTERN
+API_AVAILABLE(ios(7.0))
 @interface NSTextStorage : NSMutableAttributedString <NSSecureCoding>
 @property (readonly, copy, nonatomic) NSArray<NSLayoutManager *> *layoutManagers;
 - (void)addLayoutManager:(NSLayoutManager *)aLayoutManager;

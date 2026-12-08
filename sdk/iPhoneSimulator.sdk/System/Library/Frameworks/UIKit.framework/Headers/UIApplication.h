@@ -76,7 +76,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, getter=isIdleTimerDisabled) BOOL idleTimerDisabled;
 - (BOOL)openURL:(NSURL *)url NS_SWIFT_NAME(openURL(_:)) API_DEPRECATED("", ios(2.0, 10.0));
 - (BOOL)canOpenURL:(NSURL *)url NS_SWIFT_NAME(canOpenURL(_:));
-- (void)openURL:(NSURL *)url options:(NSDictionary<UIApplicationOpenExternalURLOptionsKey, id> *)options completionHandler:(void (^ _Nullable)(BOOL success))completionHandler;
+- (void)openURL:(NSURL *)url options:(NSDictionary<UIApplicationOpenExternalURLOptionsKey, id> *)options completionHandler:(void (^ _Nullable)(BOOL success))completionHandler API_AVAILABLE(ios(10.0));
 - (void)sendEvent:(UIEvent *)event;
 @property (nullable, nonatomic, readonly) UIWindow *keyWindow API_DEPRECATED("", ios(2.0, 13.0));
 @property (nonatomic, readonly) NSArray<__kindof UIWindow *> *windows API_DEPRECATED("", ios(2.0, 15.0));
@@ -85,40 +85,40 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (readonly, nonatomic) UIStatusBarStyle statusBarStyle API_DEPRECATED("", ios(2.0, 13.0));
 @property (readonly, nonatomic, getter=isStatusBarHidden) BOOL statusBarHidden API_DEPRECATED("", ios(2.0, 13.0));
 @property (readonly, nonatomic) UIInterfaceOrientation statusBarOrientation API_DEPRECATED("", ios(2.0, 13.0));
-- (UIInterfaceOrientationMask)supportedInterfaceOrientationsForWindow:(nullable UIWindow *)window;
+- (UIInterfaceOrientationMask)supportedInterfaceOrientationsForWindow:(nullable UIWindow *)window API_AVAILABLE(ios(6.0));
 @property (nonatomic, readonly) NSTimeInterval statusBarOrientationAnimationDuration API_DEPRECATED("", ios(2.0, 13.0));
 @property (nonatomic, readonly) CGRect statusBarFrame API_DEPRECATED("", ios(2.0, 13.0));
 @property (nonatomic) NSInteger applicationIconBadgeNumber API_DEPRECATED("", ios(2.0, 17.0));
 @property (nonatomic) BOOL applicationSupportsShakeToEdit;
-@property (nonatomic, readonly) UIApplicationState applicationState;
-@property (nonatomic, readonly) NSTimeInterval backgroundTimeRemaining;
-- (UIBackgroundTaskIdentifier)beginBackgroundTaskWithExpirationHandler:(void (^ _Nullable)(void))handler __attribute__((warn_unused_result));
-- (UIBackgroundTaskIdentifier)beginBackgroundTaskWithName:(nullable NSString *)taskName expirationHandler:(void (^ _Nullable)(void))handler __attribute__((warn_unused_result));
-- (void)endBackgroundTask:(UIBackgroundTaskIdentifier)identifier;
+@property (nonatomic, readonly) UIApplicationState applicationState API_AVAILABLE(ios(4.0));
+@property (nonatomic, readonly) NSTimeInterval backgroundTimeRemaining API_AVAILABLE(ios(4.0));
+- (UIBackgroundTaskIdentifier)beginBackgroundTaskWithExpirationHandler:(void (^ _Nullable)(void))handler __attribute__((warn_unused_result)) API_AVAILABLE(ios(4.0));
+- (UIBackgroundTaskIdentifier)beginBackgroundTaskWithName:(nullable NSString *)taskName expirationHandler:(void (^ _Nullable)(void))handler __attribute__((warn_unused_result)) API_AVAILABLE(ios(7.0));
+- (void)endBackgroundTask:(UIBackgroundTaskIdentifier)identifier API_AVAILABLE(ios(4.0));
 - (void)setMinimumBackgroundFetchInterval:(NSTimeInterval)minimumBackgroundFetchInterval API_DEPRECATED("", ios(7.0, 13.0));
-@property (nonatomic, readonly) UIBackgroundRefreshStatus backgroundRefreshStatus;
-@property (nonatomic, readonly, getter=isProtectedDataAvailable) BOOL protectedDataAvailable;
-@property (nonatomic, readonly) UIUserInterfaceLayoutDirection userInterfaceLayoutDirection;
-@property (nonatomic, readonly) UIContentSizeCategory preferredContentSizeCategory;
+@property (nonatomic, readonly) UIBackgroundRefreshStatus backgroundRefreshStatus API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly, getter=isProtectedDataAvailable) BOOL protectedDataAvailable API_AVAILABLE(ios(4.0));
+@property (nonatomic, readonly) UIUserInterfaceLayoutDirection userInterfaceLayoutDirection API_AVAILABLE(ios(5.0));
+@property (nonatomic, readonly) UIContentSizeCategory preferredContentSizeCategory API_AVAILABLE(ios(7.0));
 @property (nonatomic, readonly) NSSet<UIScene *> *connectedScenes API_AVAILABLE(ios(13.0));
 @property (nonatomic, readonly) NSSet<UISceneSession *> *openSessions API_AVAILABLE(ios(13.0));
 - (void)requestSceneSessionActivation:(nullable UISceneSession *)sceneSession userActivity:(nullable NSUserActivity *)userActivity options:(nullable UISceneActivationRequestOptions *)options errorHandler:(nullable void (^)(NSError *error))errorHandler API_AVAILABLE(ios(13.0));
 - (void)requestSceneSessionDestruction:(UISceneSession *)sceneSession options:(nullable UISceneDestructionRequestOptions *)options errorHandler:(nullable void (^)(NSError *error))errorHandler API_AVAILABLE(ios(13.0));
 - (void)requestSceneSessionRefresh:(UISceneSession *)sceneSession API_AVAILABLE(ios(13.0));
 @property (nonatomic, readonly) BOOL supportsMultipleScenes API_AVAILABLE(ios(13.0));
-@property (nullable, nonatomic, copy) NSArray<UIApplicationShortcutItem *> *shortcutItems;
+@property (nullable, nonatomic, copy) NSArray<UIApplicationShortcutItem *> *shortcutItems API_AVAILABLE(ios(9.0));
 @property (nonatomic, readonly) BOOL supportsAlternateIcons API_AVAILABLE(ios(10.3));
 - (void)setAlternateIconName:(nullable NSString *)alternateIconName completionHandler:(void (^ _Nullable)(NSError *_Nullable error))completionHandler API_AVAILABLE(ios(10.3));
 @property (nullable, readonly, nonatomic) NSString *alternateIconName API_AVAILABLE(ios(10.3));
 @end
 @interface UIApplication (UIRemoteNotifications)
-- (void)registerForRemoteNotifications;
+- (void)registerForRemoteNotifications API_AVAILABLE(ios(8.0));
 - (void)unregisterForRemoteNotifications;
-@property (nonatomic, readonly, getter=isRegisteredForRemoteNotifications) BOOL registeredForRemoteNotifications;
+@property (nonatomic, readonly, getter=isRegisteredForRemoteNotifications) BOOL registeredForRemoteNotifications API_AVAILABLE(ios(8.0));
 @end
 @interface UIApplication (UIRemoteControlEvents)
-- (void)beginReceivingRemoteControlEvents;
-- (void)endReceivingRemoteControlEvents;
+- (void)beginReceivingRemoteControlEvents API_AVAILABLE(ios(4.0));
+- (void)endReceivingRemoteControlEvents API_AVAILABLE(ios(4.0));
 @end
 NS_SWIFT_UI_ACTOR
 @protocol UIApplicationDelegate <NSObject>

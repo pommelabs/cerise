@@ -21,6 +21,17 @@ done
 # shellcheck disable=SC2086
 /usr/bin/env python3 "$here/check-symbols.py" "$sdk" armv7-ios $objs
 
+# The first iPhones (armv6, iPhone OS 3.1 to iOS 4.2): the same headers
+# compile there, and the 32-bit stubs list armv6 too. (ARC before iOS 5
+# references entry points banane links itself, so the symbol check is
+# armv7's.)
+clang -target armv6-apple-ios3.1 -isysroot "$sdk" -Wall -Werror -fsyntax-only "$here/Sizes.c"
+for f in main.m AppDelegate.m ViewController.m; do
+  clang -target armv6-apple-ios4.2 -isysroot "$sdk" -fobjc-arc -fmodules \
+    -fmodules-cache-path="$out/mc" -Wall -Werror -Wno-unguarded-availability-new \
+    -c "$here/$f" -o "$out/armv6-${f%.*}.o"
+done
+
 # The smoke test's app, for wider header and stub coverage at 32-bit sizes.
 # It calls iOS 11+ APIs unguarded, so those warnings are expected here.
 smoke="$here/../smoke"

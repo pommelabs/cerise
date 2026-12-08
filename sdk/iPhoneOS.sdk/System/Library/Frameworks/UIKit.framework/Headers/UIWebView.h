@@ -36,7 +36,7 @@ API_DEPRECATED("Use WKWebView", ios(2.0, 12.0))
 UIKIT_EXTERN API_DEPRECATED("Use WKWebView", ios(2.0, 12.0))
 @interface UIWebView : UIView <NSCoding, UIScrollViewDelegate>
 @property (nullable, nonatomic, assign) id<UIWebViewDelegate> delegate;
-@property (nonatomic, readonly, strong) UIScrollView *scrollView;
+@property (nonatomic, readonly, strong) UIScrollView *scrollView API_AVAILABLE(ios(5.0));
 - (void)loadRequest:(NSURLRequest *)request;
 - (void)loadHTMLString:(NSString *)string baseURL:(nullable NSURL *)baseURL;
 - (void)loadData:(NSData *)data MIMEType:(NSString *)MIMEType textEncodingName:(NSString *)textEncodingName baseURL:(NSURL *)baseURL;
@@ -51,17 +51,17 @@ UIKIT_EXTERN API_DEPRECATED("Use WKWebView", ios(2.0, 12.0))
 - (nullable NSString *)stringByEvaluatingJavaScriptFromString:(NSString *)script;
 @property (nonatomic) BOOL scalesPageToFit;
 @property (nonatomic) UIDataDetectorTypes dataDetectorTypes;
-@property (nonatomic) BOOL allowsInlineMediaPlayback;
-@property (nonatomic) BOOL mediaPlaybackRequiresUserAction;
-@property (nonatomic) BOOL mediaPlaybackAllowsAirPlay;
-@property (nonatomic) BOOL suppressesIncrementalRendering;
-@property (nonatomic) BOOL keyboardDisplayRequiresUserAction;
-@property (nonatomic) UIWebPaginationMode paginationMode;
-@property (nonatomic) UIWebPaginationBreakingMode paginationBreakingMode;
-@property (nonatomic) CGFloat pageLength;
-@property (nonatomic) CGFloat gapBetweenPages;
-@property (nonatomic, readonly) NSUInteger pageCount;
-@property (nonatomic) BOOL allowsPictureInPictureMediaPlayback;
-@property (nonatomic) BOOL allowsLinkPreview;
+@property (nonatomic) BOOL allowsInlineMediaPlayback API_AVAILABLE(ios(4.0));
+@property (nonatomic) BOOL mediaPlaybackRequiresUserAction API_AVAILABLE(ios(4.0));
+@property (nonatomic) BOOL mediaPlaybackAllowsAirPlay API_AVAILABLE(ios(5.0));
+@property (nonatomic) BOOL suppressesIncrementalRendering API_AVAILABLE(ios(6.0));
+@property (nonatomic) BOOL keyboardDisplayRequiresUserAction API_AVAILABLE(ios(6.0));
+@property (nonatomic) UIWebPaginationMode paginationMode API_AVAILABLE(ios(7.0));
+@property (nonatomic) UIWebPaginationBreakingMode paginationBreakingMode API_AVAILABLE(ios(7.0));
+@property (nonatomic) CGFloat pageLength API_AVAILABLE(ios(7.0));
+@property (nonatomic) CGFloat gapBetweenPages API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly) NSUInteger pageCount API_AVAILABLE(ios(7.0));
+@property (nonatomic) BOOL allowsPictureInPictureMediaPlayback API_AVAILABLE(ios(9.0));
+@property (nonatomic) BOOL allowsLinkPreview API_AVAILABLE(ios(9.0));
 @end
 NS_ASSUME_NONNULL_END

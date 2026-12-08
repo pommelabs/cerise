@@ -28,8 +28,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) NSInteger numberOfPages;
 @property (nonatomic) NSInteger currentPage;
 @property (nonatomic) BOOL hidesForSinglePage;
-@property (nullable, nonatomic, strong) UIColor *pageIndicatorTintColor;
-@property (nullable, nonatomic, strong) UIColor *currentPageIndicatorTintColor;
+@property (nullable, nonatomic, strong) UIColor *pageIndicatorTintColor API_AVAILABLE(ios(6.0));
+@property (nullable, nonatomic, strong) UIColor *currentPageIndicatorTintColor API_AVAILABLE(ios(6.0));
 @property (nonatomic) UIPageControlBackgroundStyle backgroundStyle API_AVAILABLE(ios(14.0));
 @property (nonatomic) UIPageControlDirection direction API_AVAILABLE(ios(16.0));
 @property (nonatomic, readonly) UIPageControlInteractionState interactionState API_AVAILABLE(ios(14.0));

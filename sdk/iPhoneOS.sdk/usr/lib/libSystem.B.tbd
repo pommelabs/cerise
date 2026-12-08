@@ -1,10 +1,10 @@
 --- !tapi-tbd
 tbd-version:     4
-targets:         [ armv7-ios, arm64-ios ]
+targets:         [ armv6-ios, armv7-ios, arm64-ios ]
 install-name:    '/usr/lib/libSystem.B.dylib'
 current-version: 27.2
 exports:
-  - targets:         [ armv7-ios, arm64-ios ]
+  - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
     symbols:         [ _CCCalibratePBKDF, _CCCrypt, _CCCryptorCreate, _CCCryptorCreateFromData,
                        _CCCryptorCreateWithMode, _CCCryptorFinal, _CCCryptorGetOutputLength,
                        _CCCryptorRelease, _CCCryptorReset, _CCCryptorUpdate, _CCHmac,
@@ -373,7 +373,7 @@ exports:
                        OS_dispatch_semaphore, OS_dispatch_source, OS_object, OS_os_log ]
   - targets:         [ arm64-ios ]
     symbols:         [ ___chkstk_darwin, ___divti3, ___modti3, ___udivti3, ___umodti3 ]
-  - targets:         [ armv7-ios ]
+  - targets:         [ armv6-ios, armv7-ios ]
     symbols:         [ __Unwind_SjLj_ForcedUnwind, __Unwind_SjLj_RaiseException,
                        __Unwind_SjLj_Register, __Unwind_SjLj_Resume,
                        __Unwind_SjLj_Resume_or_Rethrow, __Unwind_SjLj_Unregister, ___ashldi3,

@@ -3,6 +3,7 @@
 #import <UIKit/UICollectionViewLayout.h>
 NS_ASSUME_NONNULL_BEGIN
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(7.0))
 @interface UICollectionViewTransitionLayout : UICollectionViewLayout
 @property (nonatomic) CGFloat transitionProgress;
 @property (nonatomic, readonly) UICollectionViewLayout *currentLayout;
