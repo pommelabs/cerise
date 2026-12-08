@@ -361,38 +361,9 @@ fn panel_path(r: Rect) -> Vec<PathEl> {
     ]
 }
 
+/// A key's outline: Core Animation's rounded rectangle.
 fn rounded(r: Rect, radius: f64) -> Vec<PathEl> {
-    let k = 0.552_284_75 * radius;
-    let (x0, y0, x1, y1) = (r.x, r.y, r.x + r.width, r.y + r.height);
-    let p = |x, y| Point { x, y };
-    vec![
-        PathEl::MoveTo(p(x0 + radius, y0)),
-        PathEl::LineTo(p(x1 - radius, y0)),
-        PathEl::CubicTo(
-            p(x1 - radius + k, y0),
-            p(x1, y0 + radius - k),
-            p(x1, y0 + radius),
-        ),
-        PathEl::LineTo(p(x1, y1 - radius)),
-        PathEl::CubicTo(
-            p(x1, y1 - radius + k),
-            p(x1 - radius + k, y1),
-            p(x1 - radius, y1),
-        ),
-        PathEl::LineTo(p(x0 + radius, y1)),
-        PathEl::CubicTo(
-            p(x0 + radius - k, y1),
-            p(x0, y1 - radius + k),
-            p(x0, y1 - radius),
-        ),
-        PathEl::LineTo(p(x0, y0 + radius)),
-        PathEl::CubicTo(
-            p(x0, y0 + radius - k),
-            p(x0 + radius - k, y0),
-            p(x0 + radius, y0),
-        ),
-        PathEl::Close,
-    ]
+    crate::graphics::rounded_rect(r, [radius; 4])
 }
 
 /// An ellipse centred on `c` with radii `rx` and `ry`.
