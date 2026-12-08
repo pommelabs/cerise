@@ -26,7 +26,7 @@ __attribute__((__objc_exception__))
 @property (nullable, readonly, copy) NSString *reason;
 @property (nullable, readonly, copy) NSDictionary *userInfo;
 @property (readonly, copy) NSArray<NSNumber *> *callStackReturnAddresses;
-@property (readonly, copy) NSArray<NSString *> *callStackSymbols;
+@property (readonly, copy) NSArray<NSString *> *callStackSymbols API_AVAILABLE(ios(4.0));
 - (void)raise NS_NORETURN;
 @end
 

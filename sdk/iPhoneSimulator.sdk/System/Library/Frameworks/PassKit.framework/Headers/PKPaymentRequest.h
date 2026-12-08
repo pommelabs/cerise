@@ -15,7 +15,7 @@ PK_EXTERN API_AVAILABLE(ios(8.0))
 @property (nonatomic, strong) NSSet<PKContactField> *requiredBillingContactFields API_AVAILABLE(ios(11.0));
 @property (nonatomic, strong) NSSet<PKContactField> *requiredShippingContactFields API_AVAILABLE(ios(11.0));
 @property (nonatomic, strong, nullable) PKContact *billingContact API_AVAILABLE(ios(9.0));
-@property (nonatomic, strong, nullable) PKContact *shippingContact;
+@property (nonatomic, strong, nullable) PKContact *shippingContact API_AVAILABLE(ios(9.0));
 @property (nonatomic, copy, nullable) NSData *applicationData;
 @property (nonatomic, copy, nullable) NSSet<NSString *> *supportedCountries API_AVAILABLE(ios(11.0));
 @end

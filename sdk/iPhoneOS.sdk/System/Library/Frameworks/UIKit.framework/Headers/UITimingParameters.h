@@ -5,6 +5,7 @@
 #import <UIKit/UITimingCurveProvider.h>
 NS_ASSUME_NONNULL_BEGIN
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(10.0))
 @interface UICubicTimingParameters : NSObject <UITimingCurveProvider>
 @property (nonatomic, readonly) CAMediaTimingFunction *animationCurve;
 @property (nonatomic, readonly) CGPoint controlPoint1;
@@ -15,6 +16,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(10.0))
 @interface UISpringTimingParameters : NSObject <UITimingCurveProvider>
 @property (nonatomic, readonly) CGVector initialVelocity;
 - (instancetype)init NS_DESIGNATED_INITIALIZER;

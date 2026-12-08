@@ -49,6 +49,7 @@ typedef NS_ENUM(NSInteger, UISplitViewControllerDisplayModeButtonVisibility) {
 };
 UIKIT_EXTERN CGFloat const UISplitViewControllerAutomaticDimension;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(3.2))
 @interface UISplitViewController : UIViewController
 - (instancetype)initWithStyle:(UISplitViewControllerStyle)style NS_DESIGNATED_INITIALIZER API_AVAILABLE(ios(14.0));
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
@@ -62,19 +63,19 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)showColumn:(UISplitViewControllerColumn)column API_AVAILABLE(ios(14.0));
 - (BOOL)isShowingColumn:(UISplitViewControllerColumn)column API_AVAILABLE(ios(26.0));
 @property (nonatomic, copy) NSArray<__kindof UIViewController *> *viewControllers;
-@property (nonatomic) BOOL presentsWithGesture;
-@property (nonatomic, readonly, getter=isCollapsed) BOOL collapsed;
-@property (nonatomic) UISplitViewControllerDisplayMode preferredDisplayMode;
-@property (nonatomic, readonly) UISplitViewControllerDisplayMode displayMode;
-@property (nonatomic, readonly) UIBarButtonItem *displayModeButtonItem;
+@property (nonatomic) BOOL presentsWithGesture API_AVAILABLE(ios(5.1));
+@property (nonatomic, readonly, getter=isCollapsed) BOOL collapsed API_AVAILABLE(ios(8.0));
+@property (nonatomic) UISplitViewControllerDisplayMode preferredDisplayMode API_AVAILABLE(ios(8.0));
+@property (nonatomic, readonly) UISplitViewControllerDisplayMode displayMode API_AVAILABLE(ios(8.0));
+@property (nonatomic, readonly) UIBarButtonItem *displayModeButtonItem API_AVAILABLE(ios(8.0));
 @property (nonatomic) UISplitViewControllerDisplayModeButtonVisibility displayModeButtonVisibility API_AVAILABLE(ios(14.5));
 @property (nonatomic) UISplitViewControllerSplitBehavior preferredSplitBehavior API_AVAILABLE(ios(14.0));
 @property (nonatomic, readonly) UISplitViewControllerSplitBehavior splitBehavior API_AVAILABLE(ios(14.0));
-@property (nonatomic, assign) CGFloat preferredPrimaryColumnWidthFraction;
+@property (nonatomic, assign) CGFloat preferredPrimaryColumnWidthFraction API_AVAILABLE(ios(8.0));
 @property (nonatomic, assign) CGFloat preferredPrimaryColumnWidth API_AVAILABLE(ios(14.0));
-@property (nonatomic, assign) CGFloat minimumPrimaryColumnWidth;
-@property (nonatomic, assign) CGFloat maximumPrimaryColumnWidth;
-@property (nonatomic, readonly) CGFloat primaryColumnWidth;
+@property (nonatomic, assign) CGFloat minimumPrimaryColumnWidth API_AVAILABLE(ios(8.0));
+@property (nonatomic, assign) CGFloat maximumPrimaryColumnWidth API_AVAILABLE(ios(8.0));
+@property (nonatomic, readonly) CGFloat primaryColumnWidth API_AVAILABLE(ios(8.0));
 @property (nonatomic, assign) CGFloat preferredSupplementaryColumnWidthFraction API_AVAILABLE(ios(14.0));
 @property (nonatomic, assign) CGFloat preferredSupplementaryColumnWidth API_AVAILABLE(ios(14.0));
 @property (nonatomic, assign) CGFloat minimumSupplementaryColumnWidth API_AVAILABLE(ios(14.0));
@@ -91,8 +92,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) CGFloat inspectorColumnWidth API_AVAILABLE(ios(26.0));
 @property (nonatomic) UISplitViewControllerPrimaryEdge primaryEdge API_AVAILABLE(ios(11.0));
 @property (nonatomic) UISplitViewControllerBackgroundStyle primaryBackgroundStyle API_AVAILABLE(ios(13.0));
-- (void)showViewController:(UIViewController *)vc sender:(nullable id)sender;
-- (void)showDetailViewController:(UIViewController *)vc sender:(nullable id)sender;
+- (void)showViewController:(UIViewController *)vc sender:(nullable id)sender API_AVAILABLE(ios(8.0));
+- (void)showDetailViewController:(UIViewController *)vc sender:(nullable id)sender API_AVAILABLE(ios(8.0));
 @end
 NS_SWIFT_UI_ACTOR
 @protocol UISplitViewControllerDelegate <NSObject>
@@ -115,7 +116,7 @@ NS_SWIFT_UI_ACTOR
 - (nullable UIViewController *)splitViewController:(UISplitViewController *)splitViewController separateSecondaryViewControllerFromPrimaryViewController:(UIViewController *)primaryViewController;
 @end
 @interface UIViewController (UISplitViewControllerAdditions)
-- (void)collapseSecondaryViewController:(UIViewController *)secondaryViewController forSplitViewController:(UISplitViewController *)splitViewController;
-- (nullable UIViewController *)separateSecondaryViewControllerForSplitViewController:(UISplitViewController *)splitViewController;
+- (void)collapseSecondaryViewController:(UIViewController *)secondaryViewController forSplitViewController:(UISplitViewController *)splitViewController API_AVAILABLE(ios(8.0));
+- (nullable UIViewController *)separateSecondaryViewControllerForSplitViewController:(UISplitViewController *)splitViewController API_AVAILABLE(ios(8.0));
 @end
 NS_ASSUME_NONNULL_END

@@ -28,13 +28,15 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) CGSize visibleSize;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(9.0))
 @interface UIFocusUpdateContext : NSObject
-@property (nonatomic, weak, readonly, nullable) id<UIFocusItem> previouslyFocusedItem;
-@property (nonatomic, weak, readonly, nullable) id<UIFocusItem> nextFocusedItem;
+@property (nonatomic, weak, readonly, nullable) id<UIFocusItem> previouslyFocusedItem API_AVAILABLE(ios(10.0));
+@property (nonatomic, weak, readonly, nullable) id<UIFocusItem> nextFocusedItem API_AVAILABLE(ios(10.0));
 @property (nonatomic, weak, readonly, nullable) UIView *previouslyFocusedView;
 @property (nonatomic, weak, readonly, nullable) UIView *nextFocusedView;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(9.0))
 @interface UIFocusAnimationCoordinator : NSObject
 - (void)addCoordinatedAnimations:(nullable void (^)(void))animations completion:(nullable void (^)(void))completion;
 @end

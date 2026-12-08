@@ -35,32 +35,32 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(nullable UIEvent *)event;
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(nullable UIEvent *)event;
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(nullable UIEvent *)event;
-- (void)touchesEstimatedPropertiesUpdated:(NSSet<UITouch *> *)touches;
-- (void)pressesBegan:(NSSet<UIPress *> *)presses withEvent:(nullable UIPressesEvent *)event;
-- (void)pressesChanged:(NSSet<UIPress *> *)presses withEvent:(nullable UIPressesEvent *)event;
-- (void)pressesEnded:(NSSet<UIPress *> *)presses withEvent:(nullable UIPressesEvent *)event;
-- (void)pressesCancelled:(NSSet<UIPress *> *)presses withEvent:(nullable UIPressesEvent *)event;
+- (void)touchesEstimatedPropertiesUpdated:(NSSet<UITouch *> *)touches API_AVAILABLE(ios(9.1));
+- (void)pressesBegan:(NSSet<UIPress *> *)presses withEvent:(nullable UIPressesEvent *)event API_AVAILABLE(ios(9.0));
+- (void)pressesChanged:(NSSet<UIPress *> *)presses withEvent:(nullable UIPressesEvent *)event API_AVAILABLE(ios(9.0));
+- (void)pressesEnded:(NSSet<UIPress *> *)presses withEvent:(nullable UIPressesEvent *)event API_AVAILABLE(ios(9.0));
+- (void)pressesCancelled:(NSSet<UIPress *> *)presses withEvent:(nullable UIPressesEvent *)event API_AVAILABLE(ios(9.0));
 - (void)motionBegan:(UIEventSubtype)motion withEvent:(nullable UIEvent *)event;
 - (void)motionEnded:(UIEventSubtype)motion withEvent:(nullable UIEvent *)event;
 - (void)motionCancelled:(UIEventSubtype)motion withEvent:(nullable UIEvent *)event;
-- (void)remoteControlReceivedWithEvent:(nullable UIEvent *)event;
+- (void)remoteControlReceivedWithEvent:(nullable UIEvent *)event API_AVAILABLE(ios(4.0));
 - (BOOL)canPerformAction:(SEL)action withSender:(nullable id)sender;
-- (nullable id)targetForAction:(SEL)action withSender:(nullable id)sender;
+- (nullable id)targetForAction:(SEL)action withSender:(nullable id)sender API_AVAILABLE(ios(7.0));
 - (void)validateCommand:(UICommand *)command API_AVAILABLE(ios(13.0));
 @property (nullable, nonatomic, readonly) NSUndoManager *undoManager;
 @end
 @interface UIResponder (UIResponderKeyCommands)
-@property (nullable, nonatomic, readonly) NSArray<UIKeyCommand *> *keyCommands;
+@property (nullable, nonatomic, readonly) NSArray<UIKeyCommand *> *keyCommands API_AVAILABLE(ios(7.0));
 @end
 @interface UIResponder (UIResponderInputViewAdditions)
-@property (nullable, nonatomic, readonly, strong) __kindof UIView *inputView;
-@property (nullable, nonatomic, readonly, strong) __kindof UIView *inputAccessoryView;
-@property (nullable, nonatomic, readonly, strong) UIInputViewController *inputViewController;
-@property (nullable, nonatomic, readonly, strong) UIInputViewController *inputAccessoryViewController;
-@property (nullable, nonatomic, readonly, strong) UITextInputMode *textInputMode;
-@property (nullable, nonatomic, readonly, strong) NSString *textInputContextIdentifier;
-+ (void)clearTextInputContextIdentifier:(NSString *)identifier;
-- (void)reloadInputViews;
+@property (nullable, nonatomic, readonly, strong) __kindof UIView *inputView API_AVAILABLE(ios(3.2));
+@property (nullable, nonatomic, readonly, strong) __kindof UIView *inputAccessoryView API_AVAILABLE(ios(3.2));
+@property (nullable, nonatomic, readonly, strong) UIInputViewController *inputViewController API_AVAILABLE(ios(8.0));
+@property (nullable, nonatomic, readonly, strong) UIInputViewController *inputAccessoryViewController API_AVAILABLE(ios(8.0));
+@property (nullable, nonatomic, readonly, strong) UITextInputMode *textInputMode API_AVAILABLE(ios(7.0));
+@property (nullable, nonatomic, readonly, strong) NSString *textInputContextIdentifier API_AVAILABLE(ios(7.0));
++ (void)clearTextInputContextIdentifier:(NSString *)identifier API_AVAILABLE(ios(7.0));
+- (void)reloadInputViews API_AVAILABLE(ios(3.2));
 @end
 UIKIT_EXTERN NSString *const UIKeyInputUpArrow;
 UIKIT_EXTERN NSString *const UIKeyInputDownArrow;
@@ -85,9 +85,9 @@ UIKIT_EXTERN NSString *const UIKeyInputF11 API_AVAILABLE(ios(13.4));
 UIKIT_EXTERN NSString *const UIKeyInputF12 API_AVAILABLE(ios(13.4));
 UIKIT_EXTERN NSString *const UIKeyInputDelete;
 @interface UIResponder (ActivityContinuation)
-@property (nullable, nonatomic, strong) NSUserActivity *userActivity;
-- (void)updateUserActivityState:(NSUserActivity *)activity;
-- (void)restoreUserActivityState:(NSUserActivity *)activity;
+@property (nullable, nonatomic, strong) NSUserActivity *userActivity API_AVAILABLE(ios(8.0));
+- (void)updateUserActivityState:(NSUserActivity *)activity API_AVAILABLE(ios(8.0));
+- (void)restoreUserActivityState:(NSUserActivity *)activity API_AVAILABLE(ios(8.0));
 @end
 @interface UIResponder (UIPasteConfigurationSupporting) <UIPasteConfigurationSupporting>
 @end

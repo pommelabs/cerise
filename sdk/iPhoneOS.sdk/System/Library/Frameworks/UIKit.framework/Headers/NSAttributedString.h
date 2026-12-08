@@ -59,14 +59,14 @@ UIKIT_EXTERN NSAttributedStringDocumentReadingOptionKey const NSDocumentTypeDocu
 UIKIT_EXTERN NSAttributedStringDocumentReadingOptionKey const NSDefaultAttributesDocumentOption;
 UIKIT_EXTERN NSAttributedStringDocumentReadingOptionKey const NSCharacterEncodingDocumentOption;
 @interface NSAttributedString (NSAttributedStringDocumentFormats)
-- (nullable instancetype)initWithURL:(NSURL *)url options:(NSDictionary<NSAttributedStringDocumentReadingOptionKey, id> *)options documentAttributes:(NSDictionary<NSAttributedStringDocumentAttributeKey, id> * _Nullable * _Nullable)dict error:(NSError **)error;
-- (nullable instancetype)initWithData:(NSData *)data options:(NSDictionary<NSAttributedStringDocumentReadingOptionKey, id> *)options documentAttributes:(NSDictionary<NSAttributedStringDocumentAttributeKey, id> * _Nullable * _Nullable)dict error:(NSError **)error;
-- (nullable NSData *)dataFromRange:(NSRange)range documentAttributes:(NSDictionary<NSAttributedStringDocumentAttributeKey, id> *)dict error:(NSError **)error;
+- (nullable instancetype)initWithURL:(NSURL *)url options:(NSDictionary<NSAttributedStringDocumentReadingOptionKey, id> *)options documentAttributes:(NSDictionary<NSAttributedStringDocumentAttributeKey, id> * _Nullable * _Nullable)dict error:(NSError **)error API_AVAILABLE(ios(9.0));
+- (nullable instancetype)initWithData:(NSData *)data options:(NSDictionary<NSAttributedStringDocumentReadingOptionKey, id> *)options documentAttributes:(NSDictionary<NSAttributedStringDocumentAttributeKey, id> * _Nullable * _Nullable)dict error:(NSError **)error API_AVAILABLE(ios(7.0));
+- (nullable NSData *)dataFromRange:(NSRange)range documentAttributes:(NSDictionary<NSAttributedStringDocumentAttributeKey, id> *)dict error:(NSError **)error API_AVAILABLE(ios(7.0));
 @end
 @interface NSAttributedString (NSAttributedStringKitAdditions)
-- (BOOL)containsAttachmentsInRange:(NSRange)range;
+- (BOOL)containsAttachmentsInRange:(NSRange)range API_AVAILABLE(ios(9.0));
 @end
 @interface NSMutableAttributedString (NSAttributedStringKitAdditions)
-- (void)fixAttributesInRange:(NSRange)range;
+- (void)fixAttributesInRange:(NSRange)range API_AVAILABLE(ios(7.0));
 @end
 NS_ASSUME_NONNULL_END

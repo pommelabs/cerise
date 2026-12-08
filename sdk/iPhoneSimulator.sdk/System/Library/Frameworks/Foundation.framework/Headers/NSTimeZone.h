@@ -28,8 +28,8 @@ typedef NS_ENUM(NSInteger, NSTimeZoneNameStyle) {
 @property (class, copy) NSTimeZone *defaultTimeZone;
 @property (class, readonly, copy) NSTimeZone *localTimeZone;
 @property (class, readonly, copy) NSArray<NSString *> *knownTimeZoneNames;
-@property (class, readonly, copy) NSString *timeZoneDataVersion;
-@property (class, copy) NSDictionary<NSString *, NSString *> *abbreviationDictionary;
+@property (class, readonly, copy) NSString *timeZoneDataVersion API_AVAILABLE(ios(4.0));
+@property (class, copy) NSDictionary<NSString *, NSString *> *abbreviationDictionary API_AVAILABLE(ios(4.0));
 @property (readonly) NSInteger secondsFromGMT;
 @property (nullable, readonly, copy) NSString *abbreviation;
 @property (readonly, getter=isDaylightSavingTime) BOOL daylightSavingTime;

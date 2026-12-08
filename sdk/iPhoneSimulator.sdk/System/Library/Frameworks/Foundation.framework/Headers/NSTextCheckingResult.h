@@ -21,6 +21,7 @@ typedef NS_OPTIONS(uint64_t, NSTextCheckingType) {
 };
 typedef uint64_t NSTextCheckingTypes;
 typedef NSString *NSTextCheckingKey NS_TYPED_EXTENSIBLE_ENUM;
+API_AVAILABLE(ios(4.0))
 @interface NSTextCheckingResult : NSObject <NSCopying, NSSecureCoding>
 @property (readonly) NSTextCheckingType resultType;
 @property (readonly) NSRange range;
@@ -36,6 +37,6 @@ typedef NSString *NSTextCheckingKey NS_TYPED_EXTENSIBLE_ENUM;
 @property (readonly) NSUInteger numberOfRanges;
 - (NSRange)rangeAtIndex:(NSUInteger)idx;
 - (NSRange)rangeWithName:(NSString *)name API_AVAILABLE(ios(11.0));
-- (NSTextCheckingResult *)resultByAdjustingRangesWithOffset:(NSInteger)offset;
+- (NSTextCheckingResult *)resultByAdjustingRangesWithOffset:(NSInteger)offset API_AVAILABLE(ios(5.0));
 @end
 NS_ASSUME_NONNULL_END

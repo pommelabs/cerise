@@ -6,6 +6,7 @@
 #import <UIKit/UITimingParameters.h>
 NS_ASSUME_NONNULL_BEGIN
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(10.0))
 @interface UIViewPropertyAnimator : NSObject <UIViewImplicitlyAnimating, NSCopying>
 @property (nullable, nonatomic, copy, readonly) id <UITimingCurveProvider> timingParameters;
 @property (nonatomic, readonly) NSTimeInterval duration;

@@ -132,13 +132,13 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, getter=isUserInteractionEnabled) BOOL userInteractionEnabled;
 @property (nonatomic) NSInteger tag;
 @property (nonatomic, readonly, strong) CALayer *layer;
-@property (nonatomic, readonly) BOOL canBecomeFocused;
-@property (readonly, nonatomic, getter=isFocused) BOOL focused;
+@property (nonatomic, readonly) BOOL canBecomeFocused API_AVAILABLE(ios(9.0));
+@property (readonly, nonatomic, getter=isFocused) BOOL focused API_AVAILABLE(ios(9.0));
 @property (nonatomic, copy, nullable) NSString *focusGroupIdentifier API_AVAILABLE(ios(14.0));
-@property (nonatomic) UISemanticContentAttribute semanticContentAttribute;
-+ (UIUserInterfaceLayoutDirection)userInterfaceLayoutDirectionForSemanticContentAttribute:(UISemanticContentAttribute)attribute;
-+ (UIUserInterfaceLayoutDirection)userInterfaceLayoutDirectionForSemanticContentAttribute:(UISemanticContentAttribute)semanticContentAttribute relativeToLayoutDirection:(UIUserInterfaceLayoutDirection)layoutDirection;
-@property (readonly, nonatomic) UIUserInterfaceLayoutDirection effectiveUserInterfaceLayoutDirection;
+@property (nonatomic) UISemanticContentAttribute semanticContentAttribute API_AVAILABLE(ios(9.0));
++ (UIUserInterfaceLayoutDirection)userInterfaceLayoutDirectionForSemanticContentAttribute:(UISemanticContentAttribute)attribute API_AVAILABLE(ios(9.0));
++ (UIUserInterfaceLayoutDirection)userInterfaceLayoutDirectionForSemanticContentAttribute:(UISemanticContentAttribute)semanticContentAttribute relativeToLayoutDirection:(UIUserInterfaceLayoutDirection)layoutDirection API_AVAILABLE(ios(10.0));
+@property (readonly, nonatomic) UIUserInterfaceLayoutDirection effectiveUserInterfaceLayoutDirection API_AVAILABLE(ios(10.0));
 @end
 @interface UIView (UIViewGeometry)
 @property (nonatomic) CGRect frame;
@@ -146,7 +146,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) CGPoint center;
 @property (nonatomic) CGAffineTransform transform;
 @property (nonatomic) CATransform3D transform3D API_AVAILABLE(ios(13.0));
-@property (nonatomic) CGFloat contentScaleFactor;
+@property (nonatomic) CGFloat contentScaleFactor API_AVAILABLE(ios(4.0));
 @property (nonatomic) CGPoint anchorPoint API_AVAILABLE(ios(16.0));
 @property (nonatomic, getter=isMultipleTouchEnabled) BOOL multipleTouchEnabled;
 @property (nonatomic, getter=isExclusiveTouch) BOOL exclusiveTouch;
@@ -184,15 +184,15 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)setNeedsLayout;
 - (void)layoutIfNeeded;
 - (void)layoutSubviews;
-@property (nonatomic) UIEdgeInsets layoutMargins;
+@property (nonatomic) UIEdgeInsets layoutMargins API_AVAILABLE(ios(8.0));
 @property (nonatomic) NSDirectionalEdgeInsets directionalLayoutMargins API_AVAILABLE(ios(11.0));
-@property (nonatomic) BOOL preservesSuperviewLayoutMargins;
+@property (nonatomic) BOOL preservesSuperviewLayoutMargins API_AVAILABLE(ios(8.0));
 @property (nonatomic) BOOL insetsLayoutMarginsFromSafeArea API_AVAILABLE(ios(11.0));
-- (void)layoutMarginsDidChange;
+- (void)layoutMarginsDidChange API_AVAILABLE(ios(8.0));
 @property (nonatomic, readonly) UIEdgeInsets safeAreaInsets API_AVAILABLE(ios(11.0));
 - (void)safeAreaInsetsDidChange API_AVAILABLE(ios(11.0));
-@property (nonatomic, readonly, strong) UILayoutGuide *layoutMarginsGuide;
-@property (nonatomic, readonly, strong) UILayoutGuide *readableContentGuide;
+@property (nonatomic, readonly, strong) UILayoutGuide *layoutMarginsGuide API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, strong) UILayoutGuide *readableContentGuide API_AVAILABLE(ios(9.0));
 @property (nonatomic, readonly, strong) UILayoutGuide *safeAreaLayoutGuide API_AVAILABLE(ios(11.0));
 @property (nonatomic, readonly, strong) UILayoutGuide *keyboardLayoutGuide API_AVAILABLE(ios(15.0));
 @end
@@ -207,52 +207,52 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) BOOL clearsContextBeforeDrawing;
 @property (nonatomic, getter=isHidden) BOOL hidden;
 @property (nonatomic) UIViewContentMode contentMode;
-@property (nullable, nonatomic, strong) UIView *maskView;
-@property (null_resettable, nonatomic, strong) UIColor *tintColor;
-@property (nonatomic) UIViewTintAdjustmentMode tintAdjustmentMode;
-- (void)tintColorDidChange;
+@property (nullable, nonatomic, strong) UIView *maskView API_AVAILABLE(ios(8.0));
+@property (null_resettable, nonatomic, strong) UIColor *tintColor API_AVAILABLE(ios(7.0));
+@property (nonatomic) UIViewTintAdjustmentMode tintAdjustmentMode API_AVAILABLE(ios(7.0));
+- (void)tintColorDidChange API_AVAILABLE(ios(7.0));
 @end
 @interface UIView (UIViewAnimationWithBlocks)
-+ (void)animateWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay options:(UIViewAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
-+ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
-+ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations;
++ (void)animateWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay options:(UIViewAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion API_AVAILABLE(ios(4.0));
++ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion API_AVAILABLE(ios(4.0));
++ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations API_AVAILABLE(ios(4.0));
 + (void)animateWithOptions:(UIViewAnimationOptions)options animations:(void (^)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion API_AVAILABLE(ios(26.0));
-+ (void)animateWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay usingSpringWithDamping:(CGFloat)dampingRatio initialSpringVelocity:(CGFloat)velocity options:(UIViewAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
-+ (void)transitionWithView:(UIView *)view duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
-+ (void)transitionFromView:(UIView *)fromView toView:(UIView *)toView duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
-+ (void)performSystemAnimation:(UISystemAnimation)animation onViews:(NSArray<__kindof UIView *> *)views options:(UIViewAnimationOptions)options animations:(void (^ _Nullable)(void))parallelAnimations completion:(void (^ _Nullable)(BOOL finished))completion;
-+ (void)performWithoutAnimation:(void (NS_NOESCAPE ^)(void))actionsWithoutAnimation;
++ (void)animateWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay usingSpringWithDamping:(CGFloat)dampingRatio initialSpringVelocity:(CGFloat)velocity options:(UIViewAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion API_AVAILABLE(ios(7.0));
++ (void)transitionWithView:(UIView *)view duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion API_AVAILABLE(ios(4.0));
++ (void)transitionFromView:(UIView *)fromView toView:(UIView *)toView duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion API_AVAILABLE(ios(4.0));
++ (void)performSystemAnimation:(UISystemAnimation)animation onViews:(NSArray<__kindof UIView *> *)views options:(UIViewAnimationOptions)options animations:(void (^ _Nullable)(void))parallelAnimations completion:(void (^ _Nullable)(BOOL finished))completion API_AVAILABLE(ios(7.0));
++ (void)performWithoutAnimation:(void (NS_NOESCAPE ^)(void))actionsWithoutAnimation API_AVAILABLE(ios(7.0));
 + (void)setAnimationsEnabled:(BOOL)enabled;
 @property (class, nonatomic, readonly) BOOL areAnimationsEnabled;
-@property (class, nonatomic, readonly) NSTimeInterval inheritedAnimationDuration;
+@property (class, nonatomic, readonly) NSTimeInterval inheritedAnimationDuration API_AVAILABLE(ios(9.0));
 @end
 @interface UIView (UIViewKeyframeAnimations)
-+ (void)animateKeyframesWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay options:(UIViewKeyframeAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion;
-+ (void)addKeyframeWithRelativeStartTime:(double)frameStartTime relativeDuration:(double)frameDuration animations:(void (^)(void))animations;
++ (void)animateKeyframesWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay options:(UIViewKeyframeAnimationOptions)options animations:(void (NS_SWIFT_UI_ACTOR ^)(void))animations completion:(void (NS_SWIFT_UI_ACTOR ^ _Nullable)(BOOL finished))completion API_AVAILABLE(ios(7.0));
++ (void)addKeyframeWithRelativeStartTime:(double)frameStartTime relativeDuration:(double)frameDuration animations:(void (^)(void))animations API_AVAILABLE(ios(7.0));
 @end
 @interface UIView (UIViewGestureRecognizers)
-@property (nullable, nonatomic, copy) NSArray<__kindof UIGestureRecognizer *> *gestureRecognizers;
-- (void)addGestureRecognizer:(UIGestureRecognizer *)gestureRecognizer;
-- (void)removeGestureRecognizer:(UIGestureRecognizer *)gestureRecognizer;
-- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer;
+@property (nullable, nonatomic, copy) NSArray<__kindof UIGestureRecognizer *> *gestureRecognizers API_AVAILABLE(ios(3.2));
+- (void)addGestureRecognizer:(UIGestureRecognizer *)gestureRecognizer API_AVAILABLE(ios(3.2));
+- (void)removeGestureRecognizer:(UIGestureRecognizer *)gestureRecognizer API_AVAILABLE(ios(3.2));
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer API_AVAILABLE(ios(6.0));
 @end
 @interface UIView (UIViewMotionEffects)
-- (void)addMotionEffect:(UIMotionEffect *)effect;
-- (void)removeMotionEffect:(UIMotionEffect *)effect;
-@property (copy, nonatomic) NSArray<__kindof UIMotionEffect *> *motionEffects;
+- (void)addMotionEffect:(UIMotionEffect *)effect API_AVAILABLE(ios(7.0));
+- (void)removeMotionEffect:(UIMotionEffect *)effect API_AVAILABLE(ios(7.0));
+@property (copy, nonatomic) NSArray<__kindof UIMotionEffect *> *motionEffects API_AVAILABLE(ios(7.0));
 @end
 @interface UIView (UIConstraintBasedLayoutInstallingConstraints)
-@property (nonatomic, readonly) NSArray<__kindof NSLayoutConstraint *> *constraints;
-- (void)addConstraint:(NSLayoutConstraint *)constraint;
-- (void)addConstraints:(NSArray<__kindof NSLayoutConstraint *> *)constraints;
-- (void)removeConstraint:(NSLayoutConstraint *)constraint;
-- (void)removeConstraints:(NSArray<__kindof NSLayoutConstraint *> *)constraints;
+@property (nonatomic, readonly) NSArray<__kindof NSLayoutConstraint *> *constraints API_AVAILABLE(ios(6.0));
+- (void)addConstraint:(NSLayoutConstraint *)constraint API_AVAILABLE(ios(6.0));
+- (void)addConstraints:(NSArray<__kindof NSLayoutConstraint *> *)constraints API_AVAILABLE(ios(6.0));
+- (void)removeConstraint:(NSLayoutConstraint *)constraint API_AVAILABLE(ios(6.0));
+- (void)removeConstraints:(NSArray<__kindof NSLayoutConstraint *> *)constraints API_AVAILABLE(ios(6.0));
 @end
 @interface UIView (UIConstraintBasedLayoutCoreMethods)
-- (void)updateConstraintsIfNeeded;
-- (void)updateConstraints NS_REQUIRES_SUPER;
-- (BOOL)needsUpdateConstraints;
-- (void)setNeedsUpdateConstraints;
+- (void)updateConstraintsIfNeeded API_AVAILABLE(ios(6.0));
+- (void)updateConstraints NS_REQUIRES_SUPER API_AVAILABLE(ios(6.0));
+- (BOOL)needsUpdateConstraints API_AVAILABLE(ios(6.0));
+- (void)setNeedsUpdateConstraints API_AVAILABLE(ios(6.0));
 @end
 @interface UIView (UIContentSizeCategoryLimit)
 @property (nonatomic, copy, nullable) UIContentSizeCategory minimumContentSizeCategory API_AVAILABLE(ios(15.0));
@@ -260,63 +260,63 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, copy, readonly) NSString *appliedContentSizeCategoryLimitsDescription API_AVAILABLE(ios(15.0));
 @end
 @interface UIView (UIConstraintBasedCompatibility)
-@property (nonatomic) BOOL translatesAutoresizingMaskIntoConstraints;
-@property (class, nonatomic, readonly) BOOL requiresConstraintBasedLayout;
+@property (nonatomic) BOOL translatesAutoresizingMaskIntoConstraints API_AVAILABLE(ios(6.0));
+@property (class, nonatomic, readonly) BOOL requiresConstraintBasedLayout API_AVAILABLE(ios(6.0));
 @end
 @interface UIView (UIConstraintBasedLayoutLayering)
-- (CGRect)alignmentRectForFrame:(CGRect)frame;
-- (CGRect)frameForAlignmentRect:(CGRect)alignmentRect;
-@property (nonatomic, readonly) UIEdgeInsets alignmentRectInsets;
+- (CGRect)alignmentRectForFrame:(CGRect)frame API_AVAILABLE(ios(6.0));
+- (CGRect)frameForAlignmentRect:(CGRect)alignmentRect API_AVAILABLE(ios(6.0));
+@property (nonatomic, readonly) UIEdgeInsets alignmentRectInsets API_AVAILABLE(ios(6.0));
 - (UIView *)viewForBaselineLayout API_DEPRECATED("Use viewForFirstBaselineLayout or viewForLastBaselineLayout", ios(6.0, 9.0));
-@property (nonatomic, readonly, strong) UIView *viewForFirstBaselineLayout;
-@property (nonatomic, readonly, strong) UIView *viewForLastBaselineLayout;
+@property (nonatomic, readonly, strong) UIView *viewForFirstBaselineLayout API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, strong) UIView *viewForLastBaselineLayout API_AVAILABLE(ios(9.0));
 UIKIT_EXTERN const CGFloat UIViewNoIntrinsicMetric;
-@property (nonatomic, readonly) CGSize intrinsicContentSize;
-- (void)invalidateIntrinsicContentSize;
-- (UILayoutPriority)contentHuggingPriorityForAxis:(UILayoutConstraintAxis)axis;
-- (void)setContentHuggingPriority:(UILayoutPriority)priority forAxis:(UILayoutConstraintAxis)axis;
-- (UILayoutPriority)contentCompressionResistancePriorityForAxis:(UILayoutConstraintAxis)axis;
-- (void)setContentCompressionResistancePriority:(UILayoutPriority)priority forAxis:(UILayoutConstraintAxis)axis;
+@property (nonatomic, readonly) CGSize intrinsicContentSize API_AVAILABLE(ios(6.0));
+- (void)invalidateIntrinsicContentSize API_AVAILABLE(ios(6.0));
+- (UILayoutPriority)contentHuggingPriorityForAxis:(UILayoutConstraintAxis)axis API_AVAILABLE(ios(6.0));
+- (void)setContentHuggingPriority:(UILayoutPriority)priority forAxis:(UILayoutConstraintAxis)axis API_AVAILABLE(ios(6.0));
+- (UILayoutPriority)contentCompressionResistancePriorityForAxis:(UILayoutConstraintAxis)axis API_AVAILABLE(ios(6.0));
+- (void)setContentCompressionResistancePriority:(UILayoutPriority)priority forAxis:(UILayoutConstraintAxis)axis API_AVAILABLE(ios(6.0));
 @end
 UIKIT_EXTERN const CGSize UILayoutFittingCompressedSize;
 UIKIT_EXTERN const CGSize UILayoutFittingExpandedSize;
 @interface UIView (UIConstraintBasedLayoutFittingSize)
-- (CGSize)systemLayoutSizeFittingSize:(CGSize)targetSize;
-- (CGSize)systemLayoutSizeFittingSize:(CGSize)targetSize withHorizontalFittingPriority:(UILayoutPriority)horizontalFittingPriority verticalFittingPriority:(UILayoutPriority)verticalFittingPriority;
+- (CGSize)systemLayoutSizeFittingSize:(CGSize)targetSize API_AVAILABLE(ios(6.0));
+- (CGSize)systemLayoutSizeFittingSize:(CGSize)targetSize withHorizontalFittingPriority:(UILayoutPriority)horizontalFittingPriority verticalFittingPriority:(UILayoutPriority)verticalFittingPriority API_AVAILABLE(ios(8.0));
 @end
 @interface UIView (UILayoutGuideSupport)
-@property (nonatomic, readonly, copy) NSArray<__kindof UILayoutGuide *> *layoutGuides;
-- (void)addLayoutGuide:(UILayoutGuide *)layoutGuide;
-- (void)removeLayoutGuide:(UILayoutGuide *)layoutGuide;
+@property (nonatomic, readonly, copy) NSArray<__kindof UILayoutGuide *> *layoutGuides API_AVAILABLE(ios(9.0));
+- (void)addLayoutGuide:(UILayoutGuide *)layoutGuide API_AVAILABLE(ios(9.0));
+- (void)removeLayoutGuide:(UILayoutGuide *)layoutGuide API_AVAILABLE(ios(9.0));
 @end
 @interface UIView (UIViewLayoutConstraintCreation)
-@property (nonatomic, readonly, strong) NSLayoutXAxisAnchor *leadingAnchor;
-@property (nonatomic, readonly, strong) NSLayoutXAxisAnchor *trailingAnchor;
-@property (nonatomic, readonly, strong) NSLayoutXAxisAnchor *leftAnchor;
-@property (nonatomic, readonly, strong) NSLayoutXAxisAnchor *rightAnchor;
-@property (nonatomic, readonly, strong) NSLayoutYAxisAnchor *topAnchor;
-@property (nonatomic, readonly, strong) NSLayoutYAxisAnchor *bottomAnchor;
-@property (nonatomic, readonly, strong) NSLayoutDimension *widthAnchor;
-@property (nonatomic, readonly, strong) NSLayoutDimension *heightAnchor;
-@property (nonatomic, readonly, strong) NSLayoutXAxisAnchor *centerXAnchor;
-@property (nonatomic, readonly, strong) NSLayoutYAxisAnchor *centerYAnchor;
-@property (nonatomic, readonly, strong) NSLayoutYAxisAnchor *firstBaselineAnchor;
-@property (nonatomic, readonly, strong) NSLayoutYAxisAnchor *lastBaselineAnchor;
+@property (nonatomic, readonly, strong) NSLayoutXAxisAnchor *leadingAnchor API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, strong) NSLayoutXAxisAnchor *trailingAnchor API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, strong) NSLayoutXAxisAnchor *leftAnchor API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, strong) NSLayoutXAxisAnchor *rightAnchor API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, strong) NSLayoutYAxisAnchor *topAnchor API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, strong) NSLayoutYAxisAnchor *bottomAnchor API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, strong) NSLayoutDimension *widthAnchor API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, strong) NSLayoutDimension *heightAnchor API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, strong) NSLayoutXAxisAnchor *centerXAnchor API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, strong) NSLayoutYAxisAnchor *centerYAnchor API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, strong) NSLayoutYAxisAnchor *firstBaselineAnchor API_AVAILABLE(ios(9.0));
+@property (nonatomic, readonly, strong) NSLayoutYAxisAnchor *lastBaselineAnchor API_AVAILABLE(ios(9.0));
 @end
 @interface UIView (UIConstraintBasedLayoutDebugging)
-- (NSArray<__kindof NSLayoutConstraint *> *)constraintsAffectingLayoutForAxis:(UILayoutConstraintAxis)axis;
-@property (nonatomic, readonly) BOOL hasAmbiguousLayout;
-- (void)exerciseAmbiguityInLayout;
+- (NSArray<__kindof NSLayoutConstraint *> *)constraintsAffectingLayoutForAxis:(UILayoutConstraintAxis)axis API_AVAILABLE(ios(6.0));
+@property (nonatomic, readonly) BOOL hasAmbiguousLayout API_AVAILABLE(ios(6.0));
+- (void)exerciseAmbiguityInLayout API_AVAILABLE(ios(6.0));
 @end
 @interface UIView (UIStateRestoration)
-@property (nullable, nonatomic, copy) NSString *restorationIdentifier;
-- (void)encodeRestorableStateWithCoder:(NSCoder *)coder;
-- (void)decodeRestorableStateWithCoder:(NSCoder *)coder;
+@property (nullable, nonatomic, copy) NSString *restorationIdentifier API_AVAILABLE(ios(6.0));
+- (void)encodeRestorableStateWithCoder:(NSCoder *)coder API_AVAILABLE(ios(6.0));
+- (void)decodeRestorableStateWithCoder:(NSCoder *)coder API_AVAILABLE(ios(6.0));
 @end
 @interface UIView (UISnapshotting)
-- (nullable UIView *)snapshotViewAfterScreenUpdates:(BOOL)afterUpdates;
-- (nullable UIView *)resizableSnapshotViewFromRect:(CGRect)rect afterScreenUpdates:(BOOL)afterUpdates withCapInsets:(UIEdgeInsets)capInsets;
-- (BOOL)drawViewHierarchyInRect:(CGRect)rect afterScreenUpdates:(BOOL)afterUpdates;
+- (nullable UIView *)snapshotViewAfterScreenUpdates:(BOOL)afterUpdates API_AVAILABLE(ios(7.0));
+- (nullable UIView *)resizableSnapshotViewFromRect:(CGRect)rect afterScreenUpdates:(BOOL)afterUpdates withCapInsets:(UIEdgeInsets)capInsets API_AVAILABLE(ios(7.0));
+- (BOOL)drawViewHierarchyInRect:(CGRect)rect afterScreenUpdates:(BOOL)afterUpdates API_AVAILABLE(ios(7.0));
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR NS_SWIFT_SENDABLE
 API_AVAILABLE(ios(26.0))

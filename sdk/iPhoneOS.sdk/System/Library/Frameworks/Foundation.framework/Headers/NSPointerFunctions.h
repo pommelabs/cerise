@@ -15,6 +15,7 @@ typedef NS_OPTIONS(NSUInteger, NSPointerFunctionsOptions) {
     NSPointerFunctionsIntegerPersonality = 1280,
     NSPointerFunctionsCopyIn = 0x10000,
 };
+API_AVAILABLE(ios(6.0))
 @interface NSPointerFunctions : NSObject <NSCopying>
 - (instancetype)initWithOptions:(NSPointerFunctionsOptions)options NS_DESIGNATED_INITIALIZER;
 + (NSPointerFunctions *)pointerFunctionsWithOptions:(NSPointerFunctionsOptions)options;

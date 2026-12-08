@@ -6,6 +6,7 @@ CORESPOTLIGHT_EXPORT NSString * const CSSearchableItemActionType;
 CORESPOTLIGHT_EXPORT NSString * const CSSearchableItemActivityIdentifier;
 CORESPOTLIGHT_EXPORT NSString * const CSQueryContinuationActionType;
 CORESPOTLIGHT_EXPORT NSString * const CSSearchQueryString;
+API_AVAILABLE(ios(9.0))
 @interface CSSearchableItem : NSObject <NSSecureCoding, NSCopying>
 - (instancetype)initWithUniqueIdentifier:(nullable NSString *)uniqueIdentifier
                         domainIdentifier:(nullable NSString *)domainIdentifier

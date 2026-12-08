@@ -28,6 +28,7 @@ typedef NS_OPTIONS(NSUInteger, NSMatchingFlags) {
     NSMatchingInternalError = 16,
 };
 NS_SWIFT_SENDABLE
+API_AVAILABLE(ios(4.0))
 @interface NSRegularExpression : NSObject <NSCopying, NSSecureCoding>
 + (nullable NSRegularExpression *)regularExpressionWithPattern:(NSString *)pattern options:(NSRegularExpressionOptions)options error:(NSError **)error;
 - (nullable instancetype)initWithPattern:(NSString *)pattern options:(NSRegularExpressionOptions)options error:(NSError **)error NS_DESIGNATED_INITIALIZER;
@@ -49,6 +50,7 @@ NS_SWIFT_SENDABLE
 - (NSString *)replacementStringForResult:(NSTextCheckingResult *)result inString:(NSString *)string offset:(NSInteger)offset template:(NSString *)templ;
 + (NSString *)escapedTemplateForString:(NSString *)string;
 @end
+API_AVAILABLE(ios(4.0))
 @interface NSDataDetector : NSRegularExpression
 + (nullable NSDataDetector *)dataDetectorWithTypes:(NSTextCheckingTypes)checkingTypes error:(NSError **)error;
 - (nullable instancetype)initWithTypes:(NSTextCheckingTypes)checkingTypes error:(NSError **)error NS_DESIGNATED_INITIALIZER;

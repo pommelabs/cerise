@@ -12,6 +12,7 @@ typedef NS_ENUM(NSInteger, UICollectionViewFlowLayoutSectionInsetReference) {
     UICollectionViewFlowLayoutSectionInsetFromLayoutMargins,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(7.0))
 @interface UICollectionViewFlowLayoutInvalidationContext : UICollectionViewLayoutInvalidationContext
 @property (nonatomic) BOOL invalidateFlowLayoutDelegateMetrics;
 @property (nonatomic) BOOL invalidateFlowLayoutAttributes;
@@ -27,17 +28,18 @@ NS_SWIFT_UI_ACTOR
 - (CGSize)collectionView:(UICollectionView *)collectionView layout:(UICollectionViewLayout *)collectionViewLayout referenceSizeForFooterInSection:(NSInteger)section;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(6.0))
 @interface UICollectionViewFlowLayout : UICollectionViewLayout
 @property (nonatomic) CGFloat minimumLineSpacing;
 @property (nonatomic) CGFloat minimumInteritemSpacing;
 @property (nonatomic) CGSize itemSize;
-@property (nonatomic) CGSize estimatedItemSize;
+@property (nonatomic) CGSize estimatedItemSize API_AVAILABLE(ios(8.0));
 @property (nonatomic) UICollectionViewScrollDirection scrollDirection;
 @property (nonatomic) CGSize headerReferenceSize;
 @property (nonatomic) CGSize footerReferenceSize;
 @property (nonatomic) UIEdgeInsets sectionInset;
 @property (nonatomic) UICollectionViewFlowLayoutSectionInsetReference sectionInsetReference API_AVAILABLE(ios(11.0));
-@property (nonatomic) BOOL sectionHeadersPinToVisibleBounds;
-@property (nonatomic) BOOL sectionFootersPinToVisibleBounds;
+@property (nonatomic) BOOL sectionHeadersPinToVisibleBounds API_AVAILABLE(ios(9.0));
+@property (nonatomic) BOOL sectionFootersPinToVisibleBounds API_AVAILABLE(ios(9.0));
 @end
 NS_ASSUME_NONNULL_END

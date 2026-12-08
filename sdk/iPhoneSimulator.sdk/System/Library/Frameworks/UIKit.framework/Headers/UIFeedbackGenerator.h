@@ -5,10 +5,12 @@
 NS_ASSUME_NONNULL_BEGIN
 @class UIView;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(10.0))
 @interface UIFeedbackGenerator : NSObject
 - (void)prepare;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(10.0))
 @interface UISelectionFeedbackGenerator : UIFeedbackGenerator
 - (void)selectionChanged;
 @end
@@ -20,6 +22,7 @@ typedef NS_ENUM(NSInteger, UIImpactFeedbackStyle) {
     UIImpactFeedbackStyleRigid = 4,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(10.0))
 @interface UIImpactFeedbackGenerator : UIFeedbackGenerator
 - (instancetype)initWithStyle:(UIImpactFeedbackStyle)style;
 - (void)impactOccurred;
@@ -31,6 +34,7 @@ typedef NS_ENUM(NSInteger, UINotificationFeedbackType) {
     UINotificationFeedbackTypeError = 2,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(10.0))
 @interface UINotificationFeedbackGenerator : UIFeedbackGenerator
 - (void)notificationOccurred:(UINotificationFeedbackType)notificationType;
 @end

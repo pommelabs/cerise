@@ -19,26 +19,26 @@ typedef NS_ENUM(NSUInteger, NSLocaleLanguageDirection) {
 @end
 @interface NSLocale (NSExtendedLocale)
 @property (readonly, copy) NSString *localeIdentifier;
-@property (nullable, readonly, copy) NSString *languageCode;
-@property (nullable, readonly, copy) NSString *countryCode;
+@property (nullable, readonly, copy) NSString *languageCode API_AVAILABLE(ios(10.0));
+@property (nullable, readonly, copy) NSString *countryCode API_AVAILABLE(ios(10.0));
 @property (nullable, readonly, copy) NSString *regionCode API_AVAILABLE(ios(17.0));
-@property (nullable, readonly, copy) NSString *scriptCode;
-@property (nullable, readonly, copy) NSString *variantCode;
-@property (nullable, readonly, copy) NSString *currencySymbol;
-@property (nullable, readonly, copy) NSString *currencyCode;
-@property (readonly, copy) NSString *decimalSeparator;
-@property (nullable, readonly, copy) NSString *groupingSeparator;
-@property (readonly) BOOL usesMetricSystem;
-@property (readonly, copy) NSString *calendarIdentifier;
-- (NSString *)localizedStringForLocaleIdentifier:(NSString *)localeIdentifier;
-- (nullable NSString *)localizedStringForLanguageCode:(NSString *)languageCode;
-- (nullable NSString *)localizedStringForCountryCode:(NSString *)countryCode;
+@property (nullable, readonly, copy) NSString *scriptCode API_AVAILABLE(ios(10.0));
+@property (nullable, readonly, copy) NSString *variantCode API_AVAILABLE(ios(10.0));
+@property (nullable, readonly, copy) NSString *currencySymbol API_AVAILABLE(ios(10.0));
+@property (nullable, readonly, copy) NSString *currencyCode API_AVAILABLE(ios(10.0));
+@property (readonly, copy) NSString *decimalSeparator API_AVAILABLE(ios(10.0));
+@property (nullable, readonly, copy) NSString *groupingSeparator API_AVAILABLE(ios(10.0));
+@property (readonly) BOOL usesMetricSystem API_AVAILABLE(ios(10.0));
+@property (readonly, copy) NSString *calendarIdentifier API_AVAILABLE(ios(10.0));
+- (NSString *)localizedStringForLocaleIdentifier:(NSString *)localeIdentifier API_AVAILABLE(ios(10.0));
+- (nullable NSString *)localizedStringForLanguageCode:(NSString *)languageCode API_AVAILABLE(ios(10.0));
+- (nullable NSString *)localizedStringForCountryCode:(NSString *)countryCode API_AVAILABLE(ios(10.0));
 @end
 @interface NSLocale (NSLocaleCreation)
 @property (class, readonly, strong) NSLocale *autoupdatingCurrentLocale;
 @property (class, readonly, copy) NSLocale *currentLocale;
 @property (class, readonly, copy) NSLocale *systemLocale;
-+ (instancetype)localeWithLocaleIdentifier:(NSString *)ident;
++ (instancetype)localeWithLocaleIdentifier:(NSString *)ident API_AVAILABLE(ios(4.0));
 - (instancetype)init NS_UNAVAILABLE;
 @end
 @interface NSLocale (NSLocaleGeneralInfo)
@@ -52,10 +52,10 @@ typedef NS_ENUM(NSUInteger, NSLocaleLanguageDirection) {
 + (NSString *)canonicalLocaleIdentifierFromString:(NSString *)string;
 + (NSString *)canonicalLanguageIdentifierFromString:(NSString *)string;
 @property (class, readonly, copy) NSArray<NSString *> *commonISOCurrencyCodes;
-+ (nullable NSString *)localeIdentifierFromWindowsLocaleCode:(uint32_t)lcid;
-+ (uint32_t)windowsLocaleCodeFromLocaleIdentifier:(NSString *)localeIdentifier;
-+ (NSLocaleLanguageDirection)characterDirectionForLanguage:(NSString *)isoLangCode;
-+ (NSLocaleLanguageDirection)lineDirectionForLanguage:(NSString *)isoLangCode;
++ (nullable NSString *)localeIdentifierFromWindowsLocaleCode:(uint32_t)lcid API_AVAILABLE(ios(4.0));
++ (uint32_t)windowsLocaleCodeFromLocaleIdentifier:(NSString *)localeIdentifier API_AVAILABLE(ios(4.0));
++ (NSLocaleLanguageDirection)characterDirectionForLanguage:(NSString *)isoLangCode API_AVAILABLE(ios(4.0));
++ (NSLocaleLanguageDirection)lineDirectionForLanguage:(NSString *)isoLangCode API_AVAILABLE(ios(4.0));
 @end
 FOUNDATION_EXPORT NSNotificationName const NSCurrentLocaleDidChangeNotification;
 FOUNDATION_EXPORT NSLocaleKey const NSLocaleIdentifier;

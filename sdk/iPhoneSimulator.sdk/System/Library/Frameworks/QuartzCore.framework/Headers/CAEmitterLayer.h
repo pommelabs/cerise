@@ -5,6 +5,7 @@ NS_ASSUME_NONNULL_BEGIN
 typedef NSString *CAEmitterLayerEmitterShape NS_TYPED_ENUM;
 typedef NSString *CAEmitterLayerEmitterMode NS_TYPED_ENUM;
 typedef NSString *CAEmitterLayerRenderMode NS_TYPED_ENUM;
+API_AVAILABLE(ios(5.0))
 @interface CAEmitterLayer : CALayer
 @property (nullable, copy) NSArray<CAEmitterCell *> *emitterCells;
 @property float birthRate;

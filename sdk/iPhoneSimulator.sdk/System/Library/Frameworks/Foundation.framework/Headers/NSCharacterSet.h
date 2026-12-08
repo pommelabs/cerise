@@ -41,11 +41,11 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 @interface NSCharacterSet (NSURLUtilities)
-@property (class, readonly, copy) NSCharacterSet *URLUserAllowedCharacterSet;
-@property (class, readonly, copy) NSCharacterSet *URLPasswordAllowedCharacterSet;
-@property (class, readonly, copy) NSCharacterSet *URLHostAllowedCharacterSet;
-@property (class, readonly, copy) NSCharacterSet *URLPathAllowedCharacterSet;
-@property (class, readonly, copy) NSCharacterSet *URLQueryAllowedCharacterSet;
-@property (class, readonly, copy) NSCharacterSet *URLFragmentAllowedCharacterSet;
+@property (class, readonly, copy) NSCharacterSet *URLUserAllowedCharacterSet API_AVAILABLE(ios(7.0));
+@property (class, readonly, copy) NSCharacterSet *URLPasswordAllowedCharacterSet API_AVAILABLE(ios(7.0));
+@property (class, readonly, copy) NSCharacterSet *URLHostAllowedCharacterSet API_AVAILABLE(ios(7.0));
+@property (class, readonly, copy) NSCharacterSet *URLPathAllowedCharacterSet API_AVAILABLE(ios(7.0));
+@property (class, readonly, copy) NSCharacterSet *URLQueryAllowedCharacterSet API_AVAILABLE(ios(7.0));
+@property (class, readonly, copy) NSCharacterSet *URLFragmentAllowedCharacterSet API_AVAILABLE(ios(7.0));
 @end
 NS_ASSUME_NONNULL_END

@@ -34,50 +34,50 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 @property (null_resettable, nonatomic, strong) UIView *view;
 - (void)loadView;
-- (void)loadViewIfNeeded;
-@property (nullable, nonatomic, readonly, strong) UIView *viewIfLoaded;
+- (void)loadViewIfNeeded API_AVAILABLE(ios(9.0));
+@property (nullable, nonatomic, readonly, strong) UIView *viewIfLoaded API_AVAILABLE(ios(9.0));
 @property (nonatomic, readonly, getter=isViewLoaded) BOOL viewLoaded;
 @property (nullable, nonatomic, readonly, copy) NSString *nibName;
 @property (nullable, nonatomic, readonly, strong) NSBundle *nibBundle;
-@property (nullable, nonatomic, readonly, strong) UIStoryboard *storyboard;
+@property (nullable, nonatomic, readonly, strong) UIStoryboard *storyboard API_AVAILABLE(ios(5.0));
 - (void)viewDidLoad;
-- (void)performSegueWithIdentifier:(NSString *)identifier sender:(nullable id)sender;
+- (void)performSegueWithIdentifier:(NSString *)identifier sender:(nullable id)sender API_AVAILABLE(ios(5.0));
 @property (nullable, nonatomic, copy) NSString *title;
 - (void)viewWillAppear:(BOOL)animated;
 - (void)viewIsAppearing:(BOOL)animated API_AVAILABLE(ios(13.0));
 - (void)viewDidAppear:(BOOL)animated;
 - (void)viewWillDisappear:(BOOL)animated;
 - (void)viewDidDisappear:(BOOL)animated;
-- (void)viewWillLayoutSubviews;
-- (void)viewDidLayoutSubviews;
+- (void)viewWillLayoutSubviews API_AVAILABLE(ios(5.0));
+- (void)viewDidLayoutSubviews API_AVAILABLE(ios(5.0));
 - (void)didReceiveMemoryWarning;
 @property (nullable, nonatomic, weak, readonly) UIViewController *parentViewController;
-@property (nullable, nonatomic, readonly) UIViewController *presentedViewController;
-@property (nullable, nonatomic, readonly) UIViewController *presentingViewController;
-@property (nonatomic, assign) BOOL definesPresentationContext;
-@property (nonatomic, assign) BOOL providesPresentationContextTransitionStyle;
-@property (nonatomic) BOOL restoresFocusAfterTransition;
-@property (nonatomic, readonly, getter=isBeingPresented) BOOL beingPresented;
-@property (nonatomic, readonly, getter=isBeingDismissed) BOOL beingDismissed;
-@property (nonatomic, readonly, getter=isMovingToParentViewController) BOOL movingToParentViewController;
-@property (nonatomic, readonly, getter=isMovingFromParentViewController) BOOL movingFromParentViewController;
-- (void)presentViewController:(UIViewController *)viewControllerToPresent animated:(BOOL)flag completion:(void (^ _Nullable)(void))completion NS_SWIFT_DISABLE_ASYNC;
-- (void)dismissViewControllerAnimated:(BOOL)flag completion:(void (^ _Nullable)(void))completion NS_SWIFT_DISABLE_ASYNC;
+@property (nullable, nonatomic, readonly) UIViewController *presentedViewController API_AVAILABLE(ios(5.0));
+@property (nullable, nonatomic, readonly) UIViewController *presentingViewController API_AVAILABLE(ios(5.0));
+@property (nonatomic, assign) BOOL definesPresentationContext API_AVAILABLE(ios(5.0));
+@property (nonatomic, assign) BOOL providesPresentationContextTransitionStyle API_AVAILABLE(ios(5.0));
+@property (nonatomic) BOOL restoresFocusAfterTransition API_AVAILABLE(ios(10.0));
+@property (nonatomic, readonly, getter=isBeingPresented) BOOL beingPresented API_AVAILABLE(ios(5.0));
+@property (nonatomic, readonly, getter=isBeingDismissed) BOOL beingDismissed API_AVAILABLE(ios(5.0));
+@property (nonatomic, readonly, getter=isMovingToParentViewController) BOOL movingToParentViewController API_AVAILABLE(ios(5.0));
+@property (nonatomic, readonly, getter=isMovingFromParentViewController) BOOL movingFromParentViewController API_AVAILABLE(ios(5.0));
+- (void)presentViewController:(UIViewController *)viewControllerToPresent animated:(BOOL)flag completion:(void (^ _Nullable)(void))completion NS_SWIFT_DISABLE_ASYNC API_AVAILABLE(ios(5.0));
+- (void)dismissViewControllerAnimated:(BOOL)flag completion:(void (^ _Nullable)(void))completion NS_SWIFT_DISABLE_ASYNC API_AVAILABLE(ios(5.0));
 @property (nonatomic, assign) UIModalTransitionStyle modalTransitionStyle;
-@property (nonatomic, assign) UIModalPresentationStyle modalPresentationStyle;
-@property (nonatomic, assign) BOOL modalPresentationCapturesStatusBarAppearance;
-@property (nonatomic, readonly) BOOL disablesAutomaticKeyboardDismissal;
-@property (nonatomic, assign) UIRectEdge edgesForExtendedLayout;
-@property (nonatomic, assign) BOOL extendedLayoutIncludesOpaqueBars;
+@property (nonatomic, assign) UIModalPresentationStyle modalPresentationStyle API_AVAILABLE(ios(3.2));
+@property (nonatomic, assign) BOOL modalPresentationCapturesStatusBarAppearance API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly) BOOL disablesAutomaticKeyboardDismissal API_AVAILABLE(ios(4.3));
+@property (nonatomic, assign) UIRectEdge edgesForExtendedLayout API_AVAILABLE(ios(7.0));
+@property (nonatomic, assign) BOOL extendedLayoutIncludesOpaqueBars API_AVAILABLE(ios(7.0));
 @property (nonatomic, assign) BOOL automaticallyAdjustsScrollViewInsets API_DEPRECATED("", ios(7.0, 11.0));
-@property (nonatomic) CGSize preferredContentSize;
-@property (nonatomic, readonly) UIStatusBarStyle preferredStatusBarStyle;
-@property (nonatomic, readonly) BOOL prefersStatusBarHidden;
-@property (nonatomic, readonly) UIStatusBarAnimation preferredStatusBarUpdateAnimation;
-- (void)setNeedsStatusBarAppearanceUpdate;
-- (nullable UIViewController *)targetViewControllerForAction:(SEL)action sender:(nullable id)sender;
-- (void)showViewController:(UIViewController *)vc sender:(nullable id)sender;
-- (void)showDetailViewController:(UIViewController *)vc sender:(nullable id)sender;
+@property (nonatomic) CGSize preferredContentSize API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly) UIStatusBarStyle preferredStatusBarStyle API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly) BOOL prefersStatusBarHidden API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly) UIStatusBarAnimation preferredStatusBarUpdateAnimation API_AVAILABLE(ios(7.0));
+- (void)setNeedsStatusBarAppearanceUpdate API_AVAILABLE(ios(7.0));
+- (nullable UIViewController *)targetViewControllerForAction:(SEL)action sender:(nullable id)sender API_AVAILABLE(ios(8.0));
+- (void)showViewController:(UIViewController *)vc sender:(nullable id)sender API_AVAILABLE(ios(8.0));
+- (void)showDetailViewController:(UIViewController *)vc sender:(nullable id)sender API_AVAILABLE(ios(8.0));
 @property (nonatomic, readonly) UIUserInterfaceStyle preferredUserInterfaceStyle;
 - (void)setNeedsUserInterfaceAppearanceUpdate;
 @property (nonatomic) UIUserInterfaceStyle overrideUserInterfaceStyle API_AVAILABLE(ios(13.0));
@@ -86,9 +86,9 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nullable, nonatomic, readonly, strong) NSExtensionContext *extensionContext API_AVAILABLE(ios(8.0));
 @end
 @interface UIViewController (UIViewControllerRotation)
-@property (nonatomic, readonly) BOOL shouldAutorotate;
-@property (nonatomic, readonly) UIInterfaceOrientationMask supportedInterfaceOrientations;
-@property (nonatomic, readonly) UIInterfaceOrientation preferredInterfaceOrientationForPresentation;
+@property (nonatomic, readonly) BOOL shouldAutorotate API_AVAILABLE(ios(6.0));
+@property (nonatomic, readonly) UIInterfaceOrientationMask supportedInterfaceOrientations API_AVAILABLE(ios(6.0));
+@property (nonatomic, readonly) UIInterfaceOrientation preferredInterfaceOrientationForPresentation API_AVAILABLE(ios(6.0));
 + (void)attemptRotationToDeviceOrientation API_DEPRECATED("", ios(5.0, 16.0));
 - (void)setNeedsUpdateOfSupportedInterfaceOrientations API_AVAILABLE(ios(16.0));
 @end
@@ -97,40 +97,40 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)setEditing:(BOOL)editing animated:(BOOL)animated;
 @end
 @interface UIViewController (UIContainerViewControllerProtectedMethods)
-@property (nonatomic, readonly) NSArray<__kindof UIViewController *> *childViewControllers NS_SWIFT_NAME(children);
+@property (nonatomic, readonly) NSArray<__kindof UIViewController *> *childViewControllers NS_SWIFT_NAME(children) API_AVAILABLE(ios(5.0));
 - (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator;
 - (void)willRotateToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation duration:(NSTimeInterval)duration API_DEPRECATED("Implement viewWillTransitionToSize:withTransitionCoordinator: instead", ios(2.0, 8.0));
 - (void)willAnimateRotationToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation duration:(NSTimeInterval)duration API_DEPRECATED("Implement viewWillTransitionToSize:withTransitionCoordinator: instead", ios(3.0, 8.0));
 - (void)didRotateFromInterfaceOrientation:(UIInterfaceOrientation)fromInterfaceOrientation API_DEPRECATED("", ios(2.0, 8.0));
 - (void)willTransitionToTraitCollection:(UITraitCollection *)newCollection withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator API_AVAILABLE(ios(8.0));
-- (void)addChildViewController:(UIViewController *)childController;
-- (void)removeFromParentViewController;
-- (void)transitionFromViewController:(UIViewController *)fromViewController toViewController:(UIViewController *)toViewController duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options animations:(void (^ _Nullable)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion;
-@property (nonatomic, readonly) BOOL shouldAutomaticallyForwardAppearanceMethods;
-- (void)beginAppearanceTransition:(BOOL)isAppearing animated:(BOOL)animated;
-- (void)endAppearanceTransition;
-@property (nonatomic, readonly, nullable) UIViewController *childViewControllerForStatusBarStyle;
-@property (nonatomic, readonly, nullable) UIViewController *childViewControllerForStatusBarHidden;
+- (void)addChildViewController:(UIViewController *)childController API_AVAILABLE(ios(5.0));
+- (void)removeFromParentViewController API_AVAILABLE(ios(5.0));
+- (void)transitionFromViewController:(UIViewController *)fromViewController toViewController:(UIViewController *)toViewController duration:(NSTimeInterval)duration options:(UIViewAnimationOptions)options animations:(void (^ _Nullable)(void))animations completion:(void (^ _Nullable)(BOOL finished))completion API_AVAILABLE(ios(5.0));
+@property (nonatomic, readonly) BOOL shouldAutomaticallyForwardAppearanceMethods API_AVAILABLE(ios(6.0));
+- (void)beginAppearanceTransition:(BOOL)isAppearing animated:(BOOL)animated API_AVAILABLE(ios(5.0));
+- (void)endAppearanceTransition API_AVAILABLE(ios(5.0));
+@property (nonatomic, readonly, nullable) UIViewController *childViewControllerForStatusBarStyle API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly, nullable) UIViewController *childViewControllerForStatusBarHidden API_AVAILABLE(ios(7.0));
 @property (nonatomic, readonly, nullable) UIViewController *childViewControllerForHomeIndicatorAutoHidden API_AVAILABLE(ios(11.0));
 @property (nonatomic, readonly, nullable) UIViewController *childViewControllerForScreenEdgesDeferringSystemGestures API_AVAILABLE(ios(11.0));
 @property (nonatomic, readonly, nullable) UIViewController *childViewControllerForUserInterfaceStyle;
 @end
 @interface UIViewController (UIContainerViewControllerCallbacks)
-- (void)willMoveToParentViewController:(nullable UIViewController *)parent;
-- (void)didMoveToParentViewController:(nullable UIViewController *)parent;
+- (void)willMoveToParentViewController:(nullable UIViewController *)parent API_AVAILABLE(ios(5.0));
+- (void)didMoveToParentViewController:(nullable UIViewController *)parent API_AVAILABLE(ios(5.0));
 @end
 @interface UIViewController (UIStateRestoration) <UIStateRestoring>
-@property (nullable, nonatomic, copy) NSString *restorationIdentifier;
-@property (nullable, nonatomic, readwrite, assign) Class<UIViewControllerRestoration> restorationClass;
-- (void)encodeRestorableStateWithCoder:(NSCoder *)coder;
-- (void)decodeRestorableStateWithCoder:(NSCoder *)coder;
-- (void)applicationFinishedRestoringState;
+@property (nullable, nonatomic, copy) NSString *restorationIdentifier API_AVAILABLE(ios(6.0));
+@property (nullable, nonatomic, readwrite, assign) Class<UIViewControllerRestoration> restorationClass API_AVAILABLE(ios(6.0));
+- (void)encodeRestorableStateWithCoder:(NSCoder *)coder API_AVAILABLE(ios(6.0));
+- (void)decodeRestorableStateWithCoder:(NSCoder *)coder API_AVAILABLE(ios(6.0));
+- (void)applicationFinishedRestoringState API_AVAILABLE(ios(7.0));
 @end
 @interface UIViewController (UIConstraintBasedLayoutCoreMethods)
-- (void)updateViewConstraints;
+- (void)updateViewConstraints API_AVAILABLE(ios(6.0));
 @end
 @interface UIViewController (UIViewControllerTransitioning)
-@property (nullable, nonatomic, weak) id <UIViewControllerTransitioningDelegate> transitioningDelegate;
+@property (nullable, nonatomic, weak) id <UIViewControllerTransitioningDelegate> transitioningDelegate API_AVAILABLE(ios(7.0));
 @end
 @interface UIViewController (UILayoutSupport)
 @property (nonatomic) UIEdgeInsets additionalSafeAreaInsets API_AVAILABLE(ios(11.0));
@@ -140,9 +140,9 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)viewSafeAreaInsetsDidChange NS_REQUIRES_SUPER API_AVAILABLE(ios(11.0));
 @end
 @interface UIViewController (UIPresentationController)
-@property (nullable, nonatomic, readonly) UIPresentationController *presentationController;
+@property (nullable, nonatomic, readonly) UIPresentationController *presentationController API_AVAILABLE(ios(8.0));
 @property (nullable, nonatomic, readonly) UISheetPresentationController *sheetPresentationController API_AVAILABLE(ios(15.0));
-@property (nullable, nonatomic, readonly) UIPopoverPresentationController *popoverPresentationController;
+@property (nullable, nonatomic, readonly) UIPopoverPresentationController *popoverPresentationController API_AVAILABLE(ios(8.0));
 @property (nonatomic, getter=isModalInPresentation) BOOL modalInPresentation API_AVAILABLE(ios(13.0));
 @end
 @interface UIViewController (UIViewControllerHomeIndicatorAutoHidden)

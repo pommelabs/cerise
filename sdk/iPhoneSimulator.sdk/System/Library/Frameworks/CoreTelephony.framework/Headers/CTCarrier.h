@@ -4,6 +4,7 @@
 #import <CoreTelephony/CoreTelephonyDefines.h>
 NS_ASSUME_NONNULL_BEGIN
 API_DEPRECATED("No replacement", ios(4.0, 16.0))
+API_AVAILABLE(ios(4.0))
 @interface CTCarrier : NSObject
 @property (nonatomic, readonly, retain, nullable) NSString *carrierName;
 @property (nonatomic, readonly, retain, nullable) NSString *mobileCountryCode;

@@ -108,9 +108,9 @@ API_AVAILABLE(ios(3.0))
 @interface AVAudioSession : NSObject
 + (AVAudioSession *)sharedInstance;
 - (BOOL)setCategory:(AVAudioSessionCategory)category error:(NSError **)outError;
-- (BOOL)setCategory:(AVAudioSessionCategory)category withOptions:(AVAudioSessionCategoryOptions)options error:(NSError **)outError NS_SWIFT_NAME(setCategory(_:options:));
+- (BOOL)setCategory:(AVAudioSessionCategory)category withOptions:(AVAudioSessionCategoryOptions)options error:(NSError **)outError NS_SWIFT_NAME(setCategory(_:options:)) API_AVAILABLE(ios(6.0));
 @property (readonly) AVAudioSessionCategory category;
-@property (readonly) AVAudioSessionCategoryOptions categoryOptions;
+@property (readonly) AVAudioSessionCategoryOptions categoryOptions API_AVAILABLE(ios(6.0));
 - (BOOL)setCategory:(AVAudioSessionCategory)category mode:(AVAudioSessionMode)mode options:(AVAudioSessionCategoryOptions)options error:(NSError **)outError API_AVAILABLE(ios(10.0));
 - (BOOL)setMode:(AVAudioSessionMode)mode error:(NSError **)outError API_AVAILABLE(ios(5.0));
 @property (readonly) AVAudioSessionMode mode API_AVAILABLE(ios(5.0));
@@ -121,12 +121,12 @@ API_AVAILABLE(ios(3.0))
 @property (readonly, getter=isInputAvailable) BOOL inputAvailable API_AVAILABLE(ios(6.0));
 @property (readonly) NSInteger inputNumberOfChannels API_AVAILABLE(ios(6.0));
 @property (readonly) NSInteger outputNumberOfChannels API_AVAILABLE(ios(6.0));
-@property (readonly) double sampleRate;
-@property (readonly) NSTimeInterval IOBufferDuration;
-@property (readonly) float outputVolume;
-@property (readonly, getter=isOtherAudioPlaying) BOOL otherAudioPlaying;
+@property (readonly) double sampleRate API_AVAILABLE(ios(6.0));
+@property (readonly) NSTimeInterval IOBufferDuration API_AVAILABLE(ios(6.0));
+@property (readonly) float outputVolume API_AVAILABLE(ios(6.0));
+@property (readonly, getter=isOtherAudioPlaying) BOOL otherAudioPlaying API_AVAILABLE(ios(6.0));
 @property (readonly) AVAudioSessionRouteDescription *currentRoute API_AVAILABLE(ios(6.0));
-- (BOOL)setPreferredSampleRate:(double)sampleRate error:(NSError **)outError;
+- (BOOL)setPreferredSampleRate:(double)sampleRate error:(NSError **)outError API_AVAILABLE(ios(6.0));
 - (BOOL)setPreferredIOBufferDuration:(NSTimeInterval)duration error:(NSError **)outError;
 @end
 NS_ASSUME_NONNULL_END

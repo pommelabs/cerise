@@ -49,7 +49,7 @@ API_AVAILABLE(ios(4.0))
 @property (nonatomic, getter=isEnabled) BOOL enabled;
 @property (nonatomic, readonly, getter=isActive) BOOL active;
 @property (nonatomic, readonly, getter=isVideoMirroringSupported) BOOL supportsVideoMirroring;
-@property (nonatomic) BOOL automaticallyAdjustsVideoMirroring;
+@property (nonatomic) BOOL automaticallyAdjustsVideoMirroring API_AVAILABLE(ios(6.0));
 @property (nonatomic, getter=isVideoMirrored) BOOL videoMirrored;
 @property (nonatomic, readonly, getter=isVideoOrientationSupported) BOOL supportsVideoOrientation API_DEPRECATED("Use isVideoRotationAngleSupported: instead", ios(4.0, 17.0));
 @property (nonatomic) AVCaptureVideoOrientation videoOrientation API_DEPRECATED("Use videoRotationAngle instead", ios(4.0, 17.0));

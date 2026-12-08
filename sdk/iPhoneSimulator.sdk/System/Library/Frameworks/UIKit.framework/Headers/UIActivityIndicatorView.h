@@ -17,7 +17,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 @property (nonatomic) UIActivityIndicatorViewStyle activityIndicatorViewStyle NS_SWIFT_NAME(style);
 @property (nonatomic) BOOL hidesWhenStopped;
-@property (null_resettable, readwrite, nonatomic, strong) UIColor *color;
+@property (null_resettable, readwrite, nonatomic, strong) UIColor *color API_AVAILABLE(ios(5.0));
 - (void)startAnimating;
 - (void)stopAnimating;
 @property (nonatomic, readonly, getter=isAnimating) BOOL animating;

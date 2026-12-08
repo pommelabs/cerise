@@ -27,7 +27,7 @@ API_AVAILABLE(ios(4.0))
 @property (nonatomic, readonly) AVPlayerItemStatus status;
 @property (nonatomic, readonly, nullable) NSError *error;
 @property (nonatomic, readonly) AVAsset *asset;
-@property (nonatomic, readonly) CMTime duration;
+@property (nonatomic, readonly) CMTime duration API_AVAILABLE(ios(4.3));
 @property (nonatomic, readonly) CGSize presentationSize;
 - (CMTime)currentTime;
 - (void)seekToTime:(CMTime)time completionHandler:(void (^_Nullable)(BOOL finished))completionHandler API_AVAILABLE(ios(5.0));

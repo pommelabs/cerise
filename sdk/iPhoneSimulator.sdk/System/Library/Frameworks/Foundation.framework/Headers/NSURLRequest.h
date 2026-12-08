@@ -38,8 +38,8 @@ NS_SWIFT_SENDABLE
 @property (readonly) NSURLRequestCachePolicy cachePolicy;
 @property (readonly) NSTimeInterval timeoutInterval;
 @property (nullable, readonly, copy) NSURL *mainDocumentURL;
-@property (readonly) NSURLRequestNetworkServiceType networkServiceType;
-@property (readonly) BOOL allowsCellularAccess;
+@property (readonly) NSURLRequestNetworkServiceType networkServiceType API_AVAILABLE(ios(4.0));
+@property (readonly) BOOL allowsCellularAccess API_AVAILABLE(ios(6.0));
 @property (readonly) BOOL allowsExpensiveNetworkAccess API_AVAILABLE(ios(13.0));
 @property (readonly) BOOL allowsConstrainedNetworkAccess API_AVAILABLE(ios(13.0));
 @property (readonly) BOOL assumesHTTP3Capable API_AVAILABLE(ios(14.5));
@@ -51,8 +51,8 @@ NS_SWIFT_SENDABLE
 @property NSURLRequestCachePolicy cachePolicy;
 @property NSTimeInterval timeoutInterval;
 @property (nullable, copy) NSURL *mainDocumentURL;
-@property NSURLRequestNetworkServiceType networkServiceType;
-@property BOOL allowsCellularAccess;
+@property NSURLRequestNetworkServiceType networkServiceType API_AVAILABLE(ios(4.0));
+@property BOOL allowsCellularAccess API_AVAILABLE(ios(6.0));
 @property BOOL allowsExpensiveNetworkAccess API_AVAILABLE(ios(13.0));
 @property BOOL allowsConstrainedNetworkAccess API_AVAILABLE(ios(13.0));
 @property BOOL assumesHTTP3Capable API_AVAILABLE(ios(14.5));
@@ -66,7 +66,7 @@ NS_SWIFT_SENDABLE
 @property (nullable, readonly, copy) NSData *HTTPBody;
 @property (nullable, readonly, retain) NSInputStream *HTTPBodyStream;
 @property (readonly) BOOL HTTPShouldHandleCookies;
-@property (readonly) BOOL HTTPShouldUsePipelining;
+@property (readonly) BOOL HTTPShouldUsePipelining API_AVAILABLE(ios(4.0));
 @end
 @interface NSMutableURLRequest (NSMutableHTTPURLRequest)
 @property (copy) NSString *HTTPMethod;
@@ -76,6 +76,6 @@ NS_SWIFT_SENDABLE
 @property (nullable, copy) NSData *HTTPBody;
 @property (nullable, retain) NSInputStream *HTTPBodyStream;
 @property BOOL HTTPShouldHandleCookies;
-@property BOOL HTTPShouldUsePipelining;
+@property BOOL HTTPShouldUsePipelining API_AVAILABLE(ios(4.0));
 @end
 NS_ASSUME_NONNULL_END

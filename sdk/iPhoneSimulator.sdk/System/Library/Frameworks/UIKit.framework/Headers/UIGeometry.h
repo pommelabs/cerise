@@ -104,7 +104,7 @@ UIKIT_EXTERN UIOffset UIOffsetFromString(NSString *string);
 + (NSValue *)valueWithCGAffineTransform:(CGAffineTransform)transform;
 + (NSValue *)valueWithUIEdgeInsets:(UIEdgeInsets)insets;
 + (NSValue *)valueWithDirectionalEdgeInsets:(NSDirectionalEdgeInsets)insets API_AVAILABLE(ios(11.0));
-+ (NSValue *)valueWithUIOffset:(UIOffset)insets;
++ (NSValue *)valueWithUIOffset:(UIOffset)insets API_AVAILABLE(ios(5.0));
 @property (nonatomic, readonly) CGPoint CGPointValue;
 @property (nonatomic, readonly) CGVector CGVectorValue;
 @property (nonatomic, readonly) CGSize CGSizeValue;
@@ -112,7 +112,7 @@ UIKIT_EXTERN UIOffset UIOffsetFromString(NSString *string);
 @property (nonatomic, readonly) CGAffineTransform CGAffineTransformValue;
 @property (nonatomic, readonly) UIEdgeInsets UIEdgeInsetsValue;
 @property (nonatomic, readonly) NSDirectionalEdgeInsets directionalEdgeInsetsValue API_AVAILABLE(ios(11.0));
-@property (nonatomic, readonly) UIOffset UIOffsetValue;
+@property (nonatomic, readonly) UIOffset UIOffsetValue API_AVAILABLE(ios(5.0));
 @end
 @interface NSCoder (UIGeometryKeyedCoding)
 - (void)encodeCGPoint:(CGPoint)point forKey:(NSString *)key;
@@ -122,7 +122,7 @@ UIKIT_EXTERN UIOffset UIOffsetFromString(NSString *string);
 - (void)encodeCGAffineTransform:(CGAffineTransform)transform forKey:(NSString *)key;
 - (void)encodeUIEdgeInsets:(UIEdgeInsets)insets forKey:(NSString *)key;
 - (void)encodeDirectionalEdgeInsets:(NSDirectionalEdgeInsets)insets forKey:(NSString *)key API_AVAILABLE(ios(11.0));
-- (void)encodeUIOffset:(UIOffset)offset forKey:(NSString *)key;
+- (void)encodeUIOffset:(UIOffset)offset forKey:(NSString *)key API_AVAILABLE(ios(5.0));
 - (CGPoint)decodeCGPointForKey:(NSString *)key;
 - (CGVector)decodeCGVectorForKey:(NSString *)key;
 - (CGSize)decodeCGSizeForKey:(NSString *)key;
@@ -130,6 +130,6 @@ UIKIT_EXTERN UIOffset UIOffsetFromString(NSString *string);
 - (CGAffineTransform)decodeCGAffineTransformForKey:(NSString *)key;
 - (UIEdgeInsets)decodeUIEdgeInsetsForKey:(NSString *)key;
 - (NSDirectionalEdgeInsets)decodeDirectionalEdgeInsetsForKey:(NSString *)key API_AVAILABLE(ios(11.0));
-- (UIOffset)decodeUIOffsetForKey:(NSString *)key;
+- (UIOffset)decodeUIOffsetForKey:(NSString *)key API_AVAILABLE(ios(5.0));
 @end
 NS_ASSUME_NONNULL_END

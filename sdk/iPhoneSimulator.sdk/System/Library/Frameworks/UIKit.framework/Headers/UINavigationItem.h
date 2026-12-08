@@ -50,11 +50,11 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)setHidesBackButton:(BOOL)hidesBackButton animated:(BOOL)animated;
 @property (nonatomic, assign) UINavigationItemBackButtonDisplayMode backButtonDisplayMode API_AVAILABLE(ios(14.0));
 @property (nullable, nonatomic, copy) UIAction *backAction API_AVAILABLE(ios(16.0));
-@property (nullable, nonatomic, copy) NSArray<UIBarButtonItem *> *leftBarButtonItems;
-@property (nullable, nonatomic, copy) NSArray<UIBarButtonItem *> *rightBarButtonItems;
-- (void)setLeftBarButtonItems:(nullable NSArray<UIBarButtonItem *> *)items animated:(BOOL)animated;
-- (void)setRightBarButtonItems:(nullable NSArray<UIBarButtonItem *> *)items animated:(BOOL)animated;
-@property (nonatomic) BOOL leftItemsSupplementBackButton;
+@property (nullable, nonatomic, copy) NSArray<UIBarButtonItem *> *leftBarButtonItems API_AVAILABLE(ios(5.0));
+@property (nullable, nonatomic, copy) NSArray<UIBarButtonItem *> *rightBarButtonItems API_AVAILABLE(ios(5.0));
+- (void)setLeftBarButtonItems:(nullable NSArray<UIBarButtonItem *> *)items animated:(BOOL)animated API_AVAILABLE(ios(5.0));
+- (void)setRightBarButtonItems:(nullable NSArray<UIBarButtonItem *> *)items animated:(BOOL)animated API_AVAILABLE(ios(5.0));
+@property (nonatomic) BOOL leftItemsSupplementBackButton API_AVAILABLE(ios(5.0));
 @property (nullable, nonatomic, strong) UIBarButtonItem *leftBarButtonItem;
 @property (nullable, nonatomic, strong) UIBarButtonItem *rightBarButtonItem;
 - (void)setLeftBarButtonItem:(nullable UIBarButtonItem *)item animated:(BOOL)animated;

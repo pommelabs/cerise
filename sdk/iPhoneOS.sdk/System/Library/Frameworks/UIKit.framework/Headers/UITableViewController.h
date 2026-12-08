@@ -9,7 +9,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (instancetype)initWithNibName:(nullable NSString *)nibNameOrNil bundle:(nullable NSBundle *)nibBundleOrNil NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 @property (null_resettable, nonatomic, strong) UITableView *tableView;
-@property (nonatomic) BOOL clearsSelectionOnViewWillAppear;
-@property (nonatomic, strong, nullable) UIRefreshControl *refreshControl;
+@property (nonatomic) BOOL clearsSelectionOnViewWillAppear API_AVAILABLE(ios(3.2));
+@property (nonatomic, strong, nullable) UIRefreshControl *refreshControl API_AVAILABLE(ios(6.0));
 @end
 NS_ASSUME_NONNULL_END

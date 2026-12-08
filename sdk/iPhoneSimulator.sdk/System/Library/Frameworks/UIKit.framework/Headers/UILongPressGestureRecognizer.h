@@ -4,6 +4,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(3.2))
 @interface UILongPressGestureRecognizer : UIGestureRecognizer
 @property (nonatomic) NSUInteger numberOfTapsRequired;
 @property (nonatomic) NSUInteger numberOfTouchesRequired;

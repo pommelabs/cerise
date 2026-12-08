@@ -25,6 +25,7 @@ NS_SWIFT_UI_ACTOR
 @end
 
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(8.0))
 @interface UIDocumentPickerViewController : UIViewController
 - (instancetype)initWithDocumentTypes:(NSArray<NSString *> *)allowedUTIs inMode:(UIDocumentPickerMode)mode NS_DESIGNATED_INITIALIZER API_DEPRECATED("Use initForOpeningContentTypes:asCopy:", ios(8.0, 14.0));
 - (instancetype)initWithURL:(NSURL *)url inMode:(UIDocumentPickerMode)mode NS_DESIGNATED_INITIALIZER API_DEPRECATED("Use initForExportingURLs:asCopy:", ios(8.0, 14.0));

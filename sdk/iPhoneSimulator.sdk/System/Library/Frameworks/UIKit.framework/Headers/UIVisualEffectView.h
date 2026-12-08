@@ -5,6 +5,7 @@
 #import <UIKit/UIVibrancyEffect.h>
 NS_ASSUME_NONNULL_BEGIN
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(8.0))
 @interface UIVisualEffectView : UIView <NSSecureCoding>
 @property (nonatomic, strong, readonly) UIView *contentView;
 @property (nonatomic, copy, nullable) UIVisualEffect *effect;

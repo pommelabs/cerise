@@ -17,6 +17,7 @@ typedef NS_ENUM(NSInteger, UIAlertControllerSeverity) {
     UIAlertControllerSeverityCritical = 1,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(8.0))
 @interface UIAlertAction : NSObject <NSCopying>
 + (instancetype)actionWithTitle:(nullable NSString *)title style:(UIAlertActionStyle)style handler:(void (^ _Nullable)(UIAlertAction *action))handler;
 @property (nullable, nonatomic, readonly) NSString *title;
@@ -24,11 +25,12 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, getter=isEnabled) BOOL enabled;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(8.0))
 @interface UIAlertController : UIViewController
 + (instancetype)alertControllerWithTitle:(nullable NSString *)title message:(nullable NSString *)message preferredStyle:(UIAlertControllerStyle)preferredStyle;
 - (void)addAction:(UIAlertAction *)action;
 @property (nonatomic, readonly) NSArray<UIAlertAction *> *actions;
-@property (nonatomic, strong, nullable) UIAlertAction *preferredAction;
+@property (nonatomic, strong, nullable) UIAlertAction *preferredAction API_AVAILABLE(ios(9.0));
 - (void)addTextFieldWithConfigurationHandler:(void (^ _Nullable)(UITextField *textField))configurationHandler;
 @property (nullable, nonatomic, readonly) NSArray<UITextField *> *textFields;
 @property (nullable, nonatomic, copy) NSString *title;

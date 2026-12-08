@@ -36,7 +36,7 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 - (nullable NSArray<NSData *> *)dataForPasteboardType:(NSString *)pasteboardType inItemSet:(nullable NSIndexSet *)itemSet;
 @property (nonatomic, copy) NSArray<NSDictionary<NSString *, id> *> *items;
 - (void)addItems:(NSArray<NSDictionary<NSString *, id> *> *)items;
-- (void)setItems:(NSArray<NSDictionary<NSString *, id> *> *)items options:(NSDictionary<UIPasteboardOption, id> *)options;
+- (void)setItems:(NSArray<NSDictionary<NSString *, id> *> *)items options:(NSDictionary<UIPasteboardOption, id> *)options API_AVAILABLE(ios(10.0));
 @property (nullable, nonatomic, copy) NSString *string;
 @property (nullable, nonatomic, copy) NSArray<NSString *> *strings;
 @property (nullable, nonatomic, copy) NSURL *URL;
@@ -45,10 +45,10 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 @property (nullable, nonatomic, copy) NSArray<UIImage *> *images;
 @property (nullable, nonatomic, copy) UIColor *color;
 @property (nullable, nonatomic, copy) NSArray<UIColor *> *colors;
-@property (nonatomic, readonly) BOOL hasStrings;
-@property (nonatomic, readonly) BOOL hasURLs;
-@property (nonatomic, readonly) BOOL hasImages;
-@property (nonatomic, readonly) BOOL hasColors;
+@property (nonatomic, readonly) BOOL hasStrings API_AVAILABLE(ios(10.0));
+@property (nonatomic, readonly) BOOL hasURLs API_AVAILABLE(ios(10.0));
+@property (nonatomic, readonly) BOOL hasImages API_AVAILABLE(ios(10.0));
+@property (nonatomic, readonly) BOOL hasColors API_AVAILABLE(ios(10.0));
 @end
 UIKIT_EXTERN NSNotificationName const UIPasteboardChangedNotification;
 UIKIT_EXTERN NSString *const UIPasteboardChangedTypesAddedKey;

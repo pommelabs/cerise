@@ -28,18 +28,18 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, getter=isNavigationBarHidden) BOOL navigationBarHidden;
 - (void)setNavigationBarHidden:(BOOL)hidden animated:(BOOL)animated;
 @property (nonatomic, readonly) UINavigationBar *navigationBar;
-- (instancetype)initWithNavigationBarClass:(nullable Class)navigationBarClass toolbarClass:(nullable Class)toolbarClass;
+- (instancetype)initWithNavigationBarClass:(nullable Class)navigationBarClass toolbarClass:(nullable Class)toolbarClass API_AVAILABLE(ios(5.0));
 @property (nonatomic, getter=isToolbarHidden) BOOL toolbarHidden;
 - (void)setToolbarHidden:(BOOL)hidden animated:(BOOL)animated;
 @property (null_resettable, nonatomic, readonly) UIToolbar *toolbar;
-@property (nullable, nonatomic, readonly) UIGestureRecognizer *interactivePopGestureRecognizer;
+@property (nullable, nonatomic, readonly) UIGestureRecognizer *interactivePopGestureRecognizer API_AVAILABLE(ios(7.0));
 @property (nullable, nonatomic, readonly) UIGestureRecognizer *interactiveContentPopGestureRecognizer API_AVAILABLE(ios(26.0));
-@property (nonatomic, readwrite, assign) BOOL hidesBarsWhenKeyboardAppears;
-@property (nonatomic, readwrite, assign) BOOL hidesBarsOnSwipe;
-@property (nonatomic, readonly, strong) UIPanGestureRecognizer *barHideOnSwipeGestureRecognizer;
-@property (nonatomic, readwrite, assign) BOOL hidesBarsWhenVerticallyCompact;
-@property (nonatomic, readwrite, assign) BOOL hidesBarsOnTap;
-@property (nonatomic, readonly, assign) UITapGestureRecognizer *barHideOnTapGestureRecognizer;
+@property (nonatomic, readwrite, assign) BOOL hidesBarsWhenKeyboardAppears API_AVAILABLE(ios(8.0));
+@property (nonatomic, readwrite, assign) BOOL hidesBarsOnSwipe API_AVAILABLE(ios(8.0));
+@property (nonatomic, readonly, strong) UIPanGestureRecognizer *barHideOnSwipeGestureRecognizer API_AVAILABLE(ios(8.0));
+@property (nonatomic, readwrite, assign) BOOL hidesBarsWhenVerticallyCompact API_AVAILABLE(ios(8.0));
+@property (nonatomic, readwrite, assign) BOOL hidesBarsOnTap API_AVAILABLE(ios(8.0));
+@property (nonatomic, readonly, assign) UITapGestureRecognizer *barHideOnTapGestureRecognizer API_AVAILABLE(ios(8.0));
 @property (nullable, nonatomic, weak) id<UINavigationControllerDelegate> delegate;
 @end
 @interface UIViewController (UINavigationControllerContextualToolbarItems)

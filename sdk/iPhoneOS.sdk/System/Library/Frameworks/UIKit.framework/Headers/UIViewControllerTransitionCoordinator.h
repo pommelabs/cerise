@@ -28,6 +28,6 @@ NS_SWIFT_UI_ACTOR
 - (void)notifyWhenInteractionChangesUsingBlock:(void (^)(id <UIViewControllerTransitionCoordinatorContext> context))handler;
 @end
 @interface UIViewController (UIViewControllerTransitionCoordinator)
-@property (nullable, nonatomic, readonly) id <UIViewControllerTransitionCoordinator> transitionCoordinator;
+@property (nullable, nonatomic, readonly) id <UIViewControllerTransitionCoordinator> transitionCoordinator API_AVAILABLE(ios(7.0));
 @end
 NS_ASSUME_NONNULL_END

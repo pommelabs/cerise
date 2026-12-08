@@ -9,6 +9,7 @@ typedef NS_OPTIONS(NSUInteger, UISwipeGestureRecognizerDirection) {
     UISwipeGestureRecognizerDirectionDown = 8,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(3.2))
 @interface UISwipeGestureRecognizer : UIGestureRecognizer
 @property (nonatomic) NSUInteger numberOfTouchesRequired;
 @property (nonatomic) UISwipeGestureRecognizerDirection direction;

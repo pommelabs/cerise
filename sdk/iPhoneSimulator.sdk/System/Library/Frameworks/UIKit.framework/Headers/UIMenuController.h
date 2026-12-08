@@ -21,8 +21,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_DEPRECATED("Use UIEditMenuInteraction", ios(3
 - (void)showMenuFromView:(UIView *)targetView rect:(CGRect)targetRect API_AVAILABLE(ios(13.0));
 - (void)hideMenuFromView:(UIView *)targetView API_AVAILABLE(ios(13.0));
 - (void)hideMenu API_AVAILABLE(ios(13.0));
-@property (nonatomic) UIMenuControllerArrowDirection arrowDirection;
-@property (nullable, nonatomic, copy) NSArray<UIMenuItem *> *menuItems;
+@property (nonatomic) UIMenuControllerArrowDirection arrowDirection API_AVAILABLE(ios(3.2));
+@property (nullable, nonatomic, copy) NSArray<UIMenuItem *> *menuItems API_AVAILABLE(ios(3.2));
 - (void)update;
 @property (nonatomic, readonly) CGRect menuFrame;
 @end
@@ -32,6 +32,7 @@ UIKIT_EXTERN NSNotificationName const UIMenuControllerWillHideMenuNotification;
 UIKIT_EXTERN NSNotificationName const UIMenuControllerDidHideMenuNotification;
 UIKIT_EXTERN NSNotificationName const UIMenuControllerMenuFrameDidChangeNotification;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_DEPRECATED("Use UIEditMenuInteraction", ios(3.2, 16.0))
+API_AVAILABLE(ios(3.2))
 @interface UIMenuItem : NSObject
 - (instancetype)initWithTitle:(NSString *)title action:(SEL)action NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;

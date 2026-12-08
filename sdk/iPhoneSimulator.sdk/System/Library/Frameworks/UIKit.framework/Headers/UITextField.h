@@ -28,14 +28,14 @@ typedef NS_ENUM(NSInteger, UITextFieldDidEndEditingReason) {
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UITextField : UIControl <UITextInput, NSCoding, UIContentSizeCategoryAdjusting>
 @property (nullable, nonatomic, copy) NSString *text;
-@property (nullable, nonatomic, copy) NSAttributedString *attributedText;
+@property (nullable, nonatomic, copy) NSAttributedString *attributedText API_AVAILABLE(ios(6.0));
 @property (nullable, nonatomic, strong) UIColor *textColor;
 @property (nullable, nonatomic, strong) UIFont *font;
 @property (nonatomic) NSTextAlignment textAlignment;
 @property (nonatomic) UITextBorderStyle borderStyle;
-@property (nonatomic, copy) NSDictionary<NSAttributedStringKey, id> *defaultTextAttributes;
+@property (nonatomic, copy) NSDictionary<NSAttributedStringKey, id> *defaultTextAttributes API_AVAILABLE(ios(7.0));
 @property (nullable, nonatomic, copy) NSString *placeholder;
-@property (nullable, nonatomic, copy) NSAttributedString *attributedPlaceholder;
+@property (nullable, nonatomic, copy) NSAttributedString *attributedPlaceholder API_AVAILABLE(ios(6.0));
 @property (nonatomic) BOOL clearsOnBeginEditing;
 @property (nonatomic) BOOL adjustsFontSizeToFitWidth;
 @property (nonatomic) CGFloat minimumFontSize;
@@ -43,8 +43,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nullable, nonatomic, strong) UIImage *background;
 @property (nullable, nonatomic, strong) UIImage *disabledBackground;
 @property (nonatomic, readonly, getter=isEditing) BOOL editing;
-@property (nonatomic) BOOL allowsEditingTextAttributes;
-@property (nullable, nonatomic, copy) NSDictionary<NSAttributedStringKey, id> *typingAttributes;
+@property (nonatomic) BOOL allowsEditingTextAttributes API_AVAILABLE(ios(6.0));
+@property (nullable, nonatomic, copy) NSDictionary<NSAttributedStringKey, id> *typingAttributes API_AVAILABLE(ios(6.0));
 @property (nonatomic) UITextFieldViewMode clearButtonMode;
 @property (nullable, nonatomic, strong) UIView *leftView;
 @property (nonatomic) UITextFieldViewMode leftViewMode;
@@ -61,7 +61,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)drawPlaceholderInRect:(CGRect)rect;
 @property (nullable, readwrite, strong) UIView *inputView;
 @property (nullable, readwrite, strong) UIView *inputAccessoryView;
-@property (nonatomic) BOOL clearsOnInsertion;
+@property (nonatomic) BOOL clearsOnInsertion API_AVAILABLE(ios(6.0));
 @end
 @interface UIView (UITextField)
 - (BOOL)endEditing:(BOOL)force;

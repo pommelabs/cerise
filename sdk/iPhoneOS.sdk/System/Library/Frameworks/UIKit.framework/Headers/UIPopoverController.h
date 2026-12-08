@@ -15,6 +15,7 @@ API_DEPRECATED("Use UIPopoverPresentationController", ios(3.2, 9.0))
 - (void)popoverControllerDidDismissPopover:(UIPopoverController *)popoverController;
 @end
 UIKIT_EXTERN API_DEPRECATED("Use UIPopoverPresentationController", ios(3.2, 9.0))
+API_AVAILABLE(ios(3.2))
 @interface UIPopoverController : NSObject <UIAppearanceContainer>
 - (instancetype)initWithContentViewController:(UIViewController *)viewController;
 @property (nullable, nonatomic, weak) id<UIPopoverControllerDelegate> delegate;
@@ -28,7 +29,7 @@ UIKIT_EXTERN API_DEPRECATED("Use UIPopoverPresentationController", ios(3.2, 9.0)
 - (void)presentPopoverFromRect:(CGRect)rect inView:(UIView *)view permittedArrowDirections:(UIPopoverArrowDirection)arrowDirections animated:(BOOL)animated;
 - (void)presentPopoverFromBarButtonItem:(UIBarButtonItem *)item permittedArrowDirections:(UIPopoverArrowDirection)arrowDirections animated:(BOOL)animated;
 - (void)dismissPopoverAnimated:(BOOL)animated;
-@property (nullable, nonatomic, copy) UIColor *backgroundColor;
-@property (nonatomic) UIEdgeInsets popoverLayoutMargins;
+@property (nullable, nonatomic, copy) UIColor *backgroundColor API_AVAILABLE(ios(7.0));
+@property (nonatomic) UIEdgeInsets popoverLayoutMargins API_AVAILABLE(ios(5.0));
 @end
 NS_ASSUME_NONNULL_END

@@ -13,7 +13,7 @@ API_AVAILABLE(ios(4.0))
 @property (nonatomic, retain, nullable) AVPlayer *player;
 @property (copy) AVLayerVideoGravity videoGravity;
 @property (nonatomic, readonly, getter=isReadyForDisplay) BOOL readyForDisplay;
-@property (nonatomic, readonly) CGRect videoRect;
+@property (nonatomic, readonly) CGRect videoRect API_AVAILABLE(ios(7.0));
 @end
 
 NS_ASSUME_NONNULL_END

@@ -13,6 +13,7 @@ typedef NS_ENUM(NSUInteger, CTCellularDataRestrictedState) {
 typedef void (^CellularDataRestrictionDidUpdateNotifier)(CTCellularDataRestrictedState);
 
 CORETELEPHONY_CLASS_AVAILABLE(9.0)
+API_AVAILABLE(ios(9.0))
 @interface CTCellularData : NSObject
 @property (copy, nullable) CellularDataRestrictionDidUpdateNotifier cellularDataRestrictionDidUpdateNotifier;
 @property (nonatomic, readonly) CTCellularDataRestrictedState restrictedState;

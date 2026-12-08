@@ -33,11 +33,11 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) UISearchTextField *searchTextField API_AVAILABLE(ios(13.0));
 @property (nonatomic) BOOL showsCancelButton;
 - (void)setShowsCancelButton:(BOOL)showsCancelButton animated:(BOOL)animated;
-@property (nonatomic) BOOL showsSearchResultsButton;
-@property (nonatomic, getter=isSearchResultsButtonSelected) BOOL searchResultsButtonSelected;
+@property (nonatomic) BOOL showsSearchResultsButton API_AVAILABLE(ios(3.2));
+@property (nonatomic, getter=isSearchResultsButtonSelected) BOOL searchResultsButtonSelected API_AVAILABLE(ios(3.2));
 @property (null_resettable, nonatomic, strong) UIColor *tintColor;
-@property (nullable, nonatomic, strong) UIColor *barTintColor UI_APPEARANCE_SELECTOR;
-@property (nonatomic) UISearchBarStyle searchBarStyle;
+@property (nullable, nonatomic, strong) UIColor *barTintColor UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(7.0));
+@property (nonatomic) UISearchBarStyle searchBarStyle API_AVAILABLE(ios(7.0));
 @property (nonatomic, assign, getter=isTranslucent) BOOL translucent;
 @property (nullable, nonatomic, copy) NSArray<NSString *> *scopeButtonTitles;
 @property (nonatomic) NSInteger selectedScopeButtonIndex;
@@ -46,12 +46,12 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, getter=isEnabled) BOOL enabled API_AVAILABLE(ios(16.4));
 @property (nonatomic, getter=isLookToDictateEnabled) BOOL lookToDictateEnabled API_AVAILABLE(ios(17.0));
 @property (nullable, nonatomic, readwrite, strong) UIView *inputAccessoryView;
-@property (nullable, nonatomic, strong) UIImage *backgroundImage UI_APPEARANCE_SELECTOR;
-@property (nullable, nonatomic, strong) UIImage *scopeBarBackgroundImage UI_APPEARANCE_SELECTOR;
-- (void)setImage:(nullable UIImage *)iconImage forSearchBarIcon:(UISearchBarIcon)icon state:(UIControlState)state UI_APPEARANCE_SELECTOR;
-- (nullable UIImage *)imageForSearchBarIcon:(UISearchBarIcon)icon state:(UIControlState)state UI_APPEARANCE_SELECTOR;
-@property (nonatomic) UIOffset searchFieldBackgroundPositionAdjustment UI_APPEARANCE_SELECTOR;
-@property (nonatomic) UIOffset searchTextPositionAdjustment UI_APPEARANCE_SELECTOR;
+@property (nullable, nonatomic, strong) UIImage *backgroundImage UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(5.0));
+@property (nullable, nonatomic, strong) UIImage *scopeBarBackgroundImage UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(5.0));
+- (void)setImage:(nullable UIImage *)iconImage forSearchBarIcon:(UISearchBarIcon)icon state:(UIControlState)state UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(5.0));
+- (nullable UIImage *)imageForSearchBarIcon:(UISearchBarIcon)icon state:(UIControlState)state UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(5.0));
+@property (nonatomic) UIOffset searchFieldBackgroundPositionAdjustment UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(5.0));
+@property (nonatomic) UIOffset searchTextPositionAdjustment UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(5.0));
 @end
 NS_SWIFT_UI_ACTOR
 @protocol UISearchBarDelegate <UIBarPositioningDelegate>

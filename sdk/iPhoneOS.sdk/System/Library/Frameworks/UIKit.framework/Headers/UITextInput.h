@@ -82,15 +82,18 @@ UIKIT_EXTERN NSString *const UITextInputTextBackgroundColorKey API_DEPRECATED(""
 UIKIT_EXTERN NSString *const UITextInputTextColorKey API_DEPRECATED("", ios(3.2, 8.0));
 UIKIT_EXTERN NSString *const UITextInputTextFontKey API_DEPRECATED("", ios(3.2, 8.0));
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(3.2))
 @interface UITextPosition : NSObject
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(3.2))
 @interface UITextRange : NSObject
 @property (nonatomic, readonly, getter=isEmpty) BOOL empty;
 @property (nonatomic, readonly) UITextPosition *start;
 @property (nonatomic, readonly) UITextPosition *end;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(6.0))
 @interface UITextSelectionRect : NSObject
 @property (nonatomic, readonly) CGRect rect;
 @property (nonatomic, readonly) NSWritingDirection writingDirection;
@@ -112,10 +115,12 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (BOOL)isPosition:(UITextPosition *)position withinTextUnit:(UITextGranularity)granularity inDirection:(UITextDirection)direction;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(3.2))
 @interface UITextInputStringTokenizer : NSObject <UITextInputTokenizer>
 - (instancetype)initWithTextInput:(UIResponder <UITextInput> *)textInput;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(4.2))
 @interface UITextInputMode : NSObject <NSSecureCoding>
 @property (nullable, nonatomic, readonly, strong) NSString *primaryLanguage;
 @property (class, nonatomic, readonly) NSArray<UITextInputMode *> *activeInputModes;

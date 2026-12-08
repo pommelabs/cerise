@@ -27,6 +27,7 @@ NS_SWIFT_UI_ACTOR
 - (void)updateSearchResultsForSearchController:(UISearchController *)searchController;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(8.0))
 @interface UISearchController : UIViewController <UIViewControllerTransitioningDelegate, UIViewControllerAnimatedTransitioning>
 - (instancetype)initWithSearchResultsController:(nullable UIViewController *)searchResultsController;
 - (instancetype)initWithNibName:(nullable NSString *)nibNameOrNil bundle:(nullable NSBundle *)nibBundleOrNil NS_DESIGNATED_INITIALIZER;
@@ -34,7 +35,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nullable, nonatomic, weak) id <UISearchResultsUpdating> searchResultsUpdater;
 @property (nonatomic, assign, getter = isActive) BOOL active;
 @property (nullable, nonatomic, weak) id <UISearchControllerDelegate> delegate;
-@property (nonatomic, assign) BOOL obscuresBackgroundDuringPresentation;
+@property (nonatomic, assign) BOOL obscuresBackgroundDuringPresentation API_AVAILABLE(ios(9.1));
 @property (nonatomic, assign) BOOL dimsBackgroundDuringPresentation API_DEPRECATED_WITH_REPLACEMENT("obscuresBackgroundDuringPresentation", ios(8.0, 12.0));
 @property (nonatomic, assign) BOOL hidesNavigationBarDuringPresentation;
 @property (nullable, nonatomic, strong, readonly) UIViewController *searchResultsController;

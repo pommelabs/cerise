@@ -26,6 +26,7 @@ typedef NSInteger NSItemProviderFileOptions; /* enumerators await measurement */
 @end
 typedef void (^NSItemProviderCompletionHandler)(__nullable id <NSSecureCoding> item, NSError * __null_unspecified error) NS_SWIFT_NAME(NSItemProvider.CompletionHandler);
 typedef void (^NSItemProviderLoadHandler)(__null_unspecified NSItemProviderCompletionHandler completionHandler, __null_unspecified Class expectedValueClass, NSDictionary * __null_unspecified options) NS_SWIFT_NAME(NSItemProvider.LoadHandler);
+API_AVAILABLE(ios(8.0))
 @interface NSItemProvider : NSObject <NSCopying>
 - (instancetype)init NS_DESIGNATED_INITIALIZER;
 - (void)registerDataRepresentationForTypeIdentifier:(NSString *)typeIdentifier visibility:(NSItemProviderRepresentationVisibility)visibility loadHandler:(NSProgress * _Nullable (^)(void (^completionHandler)(NSData * _Nullable data, NSError * _Nullable error)))loadHandler API_AVAILABLE(ios(11.0));

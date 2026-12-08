@@ -15,11 +15,11 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (instancetype)initWithProgressViewStyle:(UIProgressViewStyle)style;
 @property (nonatomic) UIProgressViewStyle progressViewStyle;
 @property (nonatomic) float progress;
-@property (nonatomic, strong, nullable) UIColor *progressTintColor;
-@property (nonatomic, strong, nullable) UIColor *trackTintColor;
-@property (nonatomic, strong, nullable) UIImage *progressImage;
-@property (nonatomic, strong, nullable) UIImage *trackImage;
-- (void)setProgress:(float)progress animated:(BOOL)animated;
-@property (nonatomic, strong, nullable) NSProgress *observedProgress;
+@property (nonatomic, strong, nullable) UIColor *progressTintColor API_AVAILABLE(ios(5.0));
+@property (nonatomic, strong, nullable) UIColor *trackTintColor API_AVAILABLE(ios(5.0));
+@property (nonatomic, strong, nullable) UIImage *progressImage API_AVAILABLE(ios(5.0));
+@property (nonatomic, strong, nullable) UIImage *trackImage API_AVAILABLE(ios(5.0));
+- (void)setProgress:(float)progress animated:(BOOL)animated API_AVAILABLE(ios(5.0));
+@property (nonatomic, strong, nullable) NSProgress *observedProgress API_AVAILABLE(ios(9.0));
 @end
 NS_ASSUME_NONNULL_END

@@ -8,13 +8,13 @@ API_DEPRECATED("Use NSURLSession", ios(2.0, 9.0))
 - (nullable instancetype)initWithRequest:(NSURLRequest *)request delegate:(nullable id)delegate startImmediately:(BOOL)startImmediately;
 - (nullable instancetype)initWithRequest:(NSURLRequest *)request delegate:(nullable id)delegate;
 + (nullable NSURLConnection *)connectionWithRequest:(NSURLRequest *)request delegate:(nullable id)delegate;
-@property (readonly, copy) NSURLRequest *originalRequest;
-@property (readonly, copy) NSURLRequest *currentRequest;
+@property (readonly, copy) NSURLRequest *originalRequest API_AVAILABLE(ios(5.0));
+@property (readonly, copy) NSURLRequest *currentRequest API_AVAILABLE(ios(5.0));
 - (void)start;
 - (void)cancel;
 - (void)scheduleInRunLoop:(NSRunLoop *)aRunLoop forMode:(NSRunLoopMode)mode;
 - (void)unscheduleFromRunLoop:(NSRunLoop *)aRunLoop forMode:(NSRunLoopMode)mode;
-- (void)setDelegateQueue:(nullable NSOperationQueue *)queue;
+- (void)setDelegateQueue:(nullable NSOperationQueue *)queue API_AVAILABLE(ios(5.0));
 + (BOOL)canHandleRequest:(NSURLRequest *)request;
 @end
 @protocol NSURLConnectionDelegate <NSObject>

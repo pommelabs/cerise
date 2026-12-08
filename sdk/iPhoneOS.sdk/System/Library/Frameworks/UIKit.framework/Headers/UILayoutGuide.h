@@ -7,6 +7,7 @@
 NS_ASSUME_NONNULL_BEGIN
 @class UIView;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(9.0))
 @interface UILayoutGuide : NSObject <NSCoding>
 @property (nonatomic, readonly) CGRect layoutFrame;
 @property (nonatomic, weak, nullable) UIView *owningView;

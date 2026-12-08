@@ -49,7 +49,7 @@ UIKIT_EXTERN API_AVAILABLE(ios(17.0)) NS_SWIFT_UI_ACTOR
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UITextView : UIScrollView <UITextInput, UIContentSizeCategoryAdjusting>
-- (instancetype)initWithFrame:(CGRect)frame textContainer:(nullable NSTextContainer *)textContainer NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithFrame:(CGRect)frame textContainer:(nullable NSTextContainer *)textContainer NS_DESIGNATED_INITIALIZER API_AVAILABLE(ios(7.0));
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 + (instancetype)textViewUsingTextLayoutManager:(BOOL)usingTextLayoutManager API_AVAILABLE(ios(16.0));
 @property (nullable, nonatomic, weak) id <UITextViewDelegate> delegate;
@@ -60,19 +60,19 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) NSRange selectedRange;
 - (void)scrollRangeToVisible:(NSRange)range;
 @property (nonatomic, getter=isEditable) BOOL editable;
-@property (nonatomic, getter=isSelectable) BOOL selectable;
+@property (nonatomic, getter=isSelectable) BOOL selectable API_AVAILABLE(ios(7.0));
 @property (nonatomic) UIDataDetectorTypes dataDetectorTypes;
-@property (nonatomic) BOOL allowsEditingTextAttributes;
-@property (null_resettable, copy) NSAttributedString *attributedText;
-@property (nonatomic, copy) NSDictionary<NSAttributedStringKey, id> *typingAttributes;
+@property (nonatomic) BOOL allowsEditingTextAttributes API_AVAILABLE(ios(6.0));
+@property (null_resettable, copy) NSAttributedString *attributedText API_AVAILABLE(ios(6.0));
+@property (nonatomic, copy) NSDictionary<NSAttributedStringKey, id> *typingAttributes API_AVAILABLE(ios(6.0));
 @property (nullable, readwrite, strong) UIView *inputView;
 @property (nullable, readwrite, strong) UIView *inputAccessoryView;
-@property (nonatomic) BOOL clearsOnInsertion;
-@property (nonatomic, readonly) NSTextContainer *textContainer;
-@property (nonatomic, assign) UIEdgeInsets textContainerInset;
-@property (nonatomic, readonly) NSLayoutManager *layoutManager;
-@property (nonatomic, readonly, strong) NSTextStorage *textStorage;
-@property (null_resettable, nonatomic, copy) NSDictionary<NSAttributedStringKey, id> *linkTextAttributes;
+@property (nonatomic) BOOL clearsOnInsertion API_AVAILABLE(ios(6.0));
+@property (nonatomic, readonly) NSTextContainer *textContainer API_AVAILABLE(ios(7.0));
+@property (nonatomic, assign) UIEdgeInsets textContainerInset API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly) NSLayoutManager *layoutManager API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly, strong) NSTextStorage *textStorage API_AVAILABLE(ios(7.0));
+@property (null_resettable, nonatomic, copy) NSDictionary<NSAttributedStringKey, id> *linkTextAttributes API_AVAILABLE(ios(7.0));
 @property (nonatomic) BOOL usesStandardTextScaling API_AVAILABLE(ios(13.0));
 @end
 UIKIT_EXTERN NSNotificationName const UITextViewTextDidBeginEditingNotification;

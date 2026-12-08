@@ -51,8 +51,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly, nullable) NSSet<UITouch *> *allTouches;
 - (nullable NSSet<UITouch *> *)touchesForWindow:(UIWindow *)window;
 - (nullable NSSet<UITouch *> *)touchesForView:(UIView *)view;
-- (nullable NSSet<UITouch *> *)touchesForGestureRecognizer:(UIGestureRecognizer *)gesture;
-- (nullable NSArray<UITouch *> *)coalescedTouchesForTouch:(UITouch *)touch;
-- (nullable NSArray<UITouch *> *)predictedTouchesForTouch:(UITouch *)touch;
+- (nullable NSSet<UITouch *> *)touchesForGestureRecognizer:(UIGestureRecognizer *)gesture API_AVAILABLE(ios(3.2));
+- (nullable NSArray<UITouch *> *)coalescedTouchesForTouch:(UITouch *)touch API_AVAILABLE(ios(9.0));
+- (nullable NSArray<UITouch *> *)predictedTouchesForTouch:(UITouch *)touch API_AVAILABLE(ios(9.0));
 @end
 NS_ASSUME_NONNULL_END

@@ -57,14 +57,15 @@ NS_SWIFT_UI_ACTOR
 - (nullable UIPresentationController *)presentationControllerForPresentedViewController:(UIViewController *)presented presentingViewController:(nullable UIViewController *)presenting sourceViewController:(UIViewController *)source NS_SWIFT_NAME(presentationController(forPresented:presenting:source:));
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(7.0))
 @interface UIPercentDrivenInteractiveTransition : NSObject <UIViewControllerInteractiveTransitioning>
 @property (readonly) CGFloat duration;
 @property (readonly) CGFloat percentComplete;
 @property (nonatomic, assign) CGFloat completionSpeed;
 @property (nonatomic, assign) UIViewAnimationCurve completionCurve;
-@property (nullable, nonatomic, strong) id <UITimingCurveProvider> timingCurve;
-@property (nonatomic) BOOL wantsInteractiveStart;
-- (void)pauseInteractiveTransition;
+@property (nullable, nonatomic, strong) id <UITimingCurveProvider> timingCurve API_AVAILABLE(ios(10.0));
+@property (nonatomic) BOOL wantsInteractiveStart API_AVAILABLE(ios(10.0));
+- (void)pauseInteractiveTransition API_AVAILABLE(ios(10.0));
 - (void)updateInteractiveTransition:(CGFloat)percentComplete;
 - (void)cancelInteractiveTransition;
 - (void)finishInteractiveTransition;

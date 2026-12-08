@@ -90,8 +90,8 @@ UIKIT_EXTERN API_AVAILABLE(ios(4.2)) NS_SWIFT_UI_ACTOR
 @property (class, nonatomic, readonly) UIPrintInteractionController *sharedPrintController NS_SWIFT_NAME(shared);
 @property (nullable, nonatomic, strong) UIPrintInfo *printInfo;
 @property (nullable, nonatomic, weak) id<UIPrintInteractionControllerDelegate> delegate;
-@property (nonatomic) BOOL showsNumberOfCopies;
-@property (nonatomic) BOOL showsPaperSelectionForLoadedPapers;
+@property (nonatomic) BOOL showsNumberOfCopies API_AVAILABLE(ios(7.0));
+@property (nonatomic) BOOL showsPaperSelectionForLoadedPapers API_AVAILABLE(ios(8.0));
 @property (nullable, nonatomic, strong) UIPrintPageRenderer *printPageRenderer;
 @property (nullable, nonatomic, strong) UIPrintFormatter *printFormatter;
 @property (nullable, nonatomic, copy) id printingItem;

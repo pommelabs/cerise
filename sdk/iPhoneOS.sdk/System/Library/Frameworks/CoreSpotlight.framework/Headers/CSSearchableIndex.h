@@ -12,6 +12,7 @@ typedef NS_ERROR_ENUM(CSIndexErrorDomain, CSIndexErrorCode) {
   CSIndexErrorCodeQuotaExceeded = -1004,
   CSIndexErrorCodeIndexingUnsupported = -1005,
 };
+API_AVAILABLE(ios(9.0))
 @interface CSSearchableIndex : NSObject
 + (BOOL)isIndexingAvailable;
 + (instancetype)defaultSearchableIndex NS_SWIFT_NAME(default());

@@ -21,7 +21,7 @@ API_AVAILABLE(ios(4.1))
 @property (nonatomic, readonly) BOOL isInvitable API_AVAILABLE(ios(18.0));
 + (instancetype)anonymousGuestPlayerWithIdentifier:(NSString *)guestIdentifier API_AVAILABLE(ios(9.0));
 @property (nonatomic, readonly, nullable) NSString *guestIdentifier API_AVAILABLE(ios(9.0));
-- (void)loadPhotoForSize:(GKPhotoSize)size withCompletionHandler:(void (^_Nullable)(UIImage *_Nullable photo, NSError *_Nullable error))completionHandler;
+- (void)loadPhotoForSize:(GKPhotoSize)size withCompletionHandler:(void (^_Nullable)(UIImage *_Nullable photo, NSError *_Nullable error))completionHandler API_AVAILABLE(ios(5.0));
 @end
 
 GK_EXTERN NSNotificationName const GKPlayerDidChangeNotificationName;
