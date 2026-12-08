@@ -2394,13 +2394,15 @@ impl<'l, 'a> Fx<'l, 'a> {
                     self.math(fun, &a)
                 }
             }
+            // Fine: each pixel's own neighbours, as Apple GPUs and the
+            // interpreter take them, not one value per 2x2 quad.
             "dfdx" | "dfdy" | "fwidth" => self.e(E::Derivative {
                 axis: match base {
                     "dfdx" => naga::DerivativeAxis::X,
                     "dfdy" => naga::DerivativeAxis::Y,
                     _ => naga::DerivativeAxis::Width,
                 },
-                ctrl: naga::DerivativeControl::None,
+                ctrl: naga::DerivativeControl::Fine,
                 expr: a[0],
             }),
             "any" | "all" => self.e(E::Relational {
