@@ -170,6 +170,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     spotlight_index(m)?;
     locale_display_names(m)?;
     layer_renders_label(m)?;
+    readding_subview_lays_out(m)?;
     tint_dimming(m)?;
     preferred_content_size(m)?;
     popover(m)?;
@@ -226,9 +227,12 @@ fn page_view_controller(m: &mut dyn Machine) -> Result<()> {
     Ok(())
 }
 
+static EXTRA_ROWS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 fn rows(m: &mut dyn Machine) -> Result<()> {
     let section = m.x(3);
-    m.set_x(0, if section == 0 { 2 } else { 3 });
+    let extra = EXTRA_ROWS.load(std::sync::atomic::Ordering::Relaxed);
+    m.set_x(0, if section == 0 { 2 + extra } else { 3 });
     Ok(())
 }
 
@@ -338,6 +342,15 @@ fn table_view(m: &mut dyn Machine) -> Result<()> {
     let hl = objc::send(m, header, "textLabel", &[])?;
     let ht = objc::send(m, hl, "text", &[])?;
     assert_eq!(foundation::string_value(ht).as_deref(), Some("GENERAL"));
+    // The content size follows a reload straight away, before the next
+    // layout pass, as UIKit's does.
+    objc::send(m, table, "contentSize", &[])?;
+    let before = m.d(1);
+    EXTRA_ROWS.store(1, std::sync::atomic::Ordering::Relaxed);
+    objc::send(m, table, "reloadData", &[])?;
+    objc::send(m, table, "contentSize", &[])?;
+    assert_eq!(m.d(1), before + 52.0);
+    EXTRA_ROWS.store(0, std::sync::atomic::Ordering::Relaxed);
     objc::release(m, table)?;
     objc::release(m, ds)
 }
@@ -3600,4 +3613,32 @@ fn gradient_layer_masks_a_view(m: &mut dyn Machine, scene: objc::Id) -> Result<(
         objc::release(m, o)?;
     }
     Ok(())
+}
+
+static BOX_LAYOUTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn box_layout(_m: &mut dyn Machine) -> Result<()> {
+    BOX_LAYOUTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    Ok(())
+}
+
+/// Adding a view's front-most subview to it again lays the view out
+/// again, as in UIKit.
+fn readding_subview_lays_out(m: &mut dyn Machine) -> Result<()> {
+    let cls = objc::define_class("LayoutBox", objc::class_named("UIView"), false);
+    objc::add_method(cls, "layoutSubviews", box_layout);
+    let b = objc::send(m, cls, "new", &[])?;
+    let sub = objc::send(m, objc::class_named("UIView").unwrap(), "new", &[])?;
+    objc::send(m, b, "addSubview:", &[sub])?;
+    objc::send(m, b, "layoutIfNeeded", &[])?;
+    let count = || BOX_LAYOUTS.load(std::sync::atomic::Ordering::Relaxed);
+    let first = count();
+    assert!(first >= 1);
+    objc::send(m, b, "layoutIfNeeded", &[])?;
+    assert_eq!(count(), first);
+    objc::send(m, b, "addSubview:", &[sub])?;
+    objc::send(m, b, "layoutIfNeeded", &[])?;
+    assert_eq!(count(), first + 1);
+    objc::release(m, sub)?;
+    objc::release(m, b)
 }

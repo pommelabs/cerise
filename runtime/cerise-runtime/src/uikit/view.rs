@@ -749,10 +749,15 @@ pub(crate) fn add_subview(m: &mut dyn Machine, obj: Id, sub: Id) -> Result<()> {
     }
     let old_super = view(sub, |v| v.superview);
     if old_super == obj {
-        // Already a subview: move it to the front.
+        // Already a subview: move it to the front. UIKit still lays the
+        // superview out again: in the iOS 27.2 Simulator, adding a table
+        // that is already a view's front-most subview calls the view's
+        // layoutSubviews once on the next pass. Firefox's menu re-adds its
+        // table on each reload and measures its height there.
         view(obj, |v| {
             v.subviews.retain(|&s| s != sub);
             v.subviews.push(sub);
+            v.needs_layout = true;
         });
         return Ok(());
     }
