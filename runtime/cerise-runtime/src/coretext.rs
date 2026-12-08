@@ -124,9 +124,10 @@ fn faces() -> Vec<Arc<FaceInfo>> {
 }
 
 /// The face to draw `text` in, starting from `current`: `current` when it
-/// has every character, otherwise the first system face that has the
-/// first character `current` lacks.
-fn face_for_text(current: usize, text: &str) -> usize {
+/// has every character, otherwise the system face that has the first
+/// character `current` lacks, tried in [`fallback_rank`] order with `first`
+/// the preferred CJK font.
+fn face_for_text(current: usize, text: &str, first: Cjk) -> usize {
     let all = faces();
     let has = |i: usize, c: char| all[i].with(|t| t.glyph_index(c).is_some()) == Some(true);
     let Some(missing) = text
@@ -136,8 +137,86 @@ fn face_for_text(current: usize, text: &str) -> usize {
         return current;
     };
     (0..all.len())
-        .find(|&i| all[i].system && has(i, missing))
+        .filter(|&i| all[i].system && has(i, missing))
+        .min_by_key(|&i| fallback_rank(i, &all[i].family, first))
         .unwrap_or(current)
+}
+
+/// The Noto Sans fonts for Chinese, Japanese and Korean, which stand in
+/// for the fonts iOS falls back to for those languages: PingFang SC, TC
+/// and HK, Hiragino Sans and Apple SD Gothic Neo.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Cjk {
+    Sc,
+    Tc,
+    Hk,
+    Jp,
+    Kr,
+}
+
+impl Cjk {
+    const ALL: [Cjk; 5] = [Cjk::Sc, Cjk::Tc, Cjk::Hk, Cjk::Jp, Cjk::Kr];
+
+    /// The CJK font a family is: Noto Sans SC or Noto Sans CJK SC, say.
+    fn of_family(family: &str) -> Option<Cjk> {
+        let region = family
+            .strip_prefix("Noto Sans CJK ")
+            .or_else(|| family.strip_prefix("Noto Sans "))?;
+        Some(match region {
+            "SC" => Cjk::Sc,
+            "TC" => Cjk::Tc,
+            "HK" => Cjk::Hk,
+            "JP" => Cjk::Jp,
+            "KR" => Cjk::Kr,
+            _ => return None,
+        })
+    }
+}
+
+/// The CJK font iOS draws Han characters in: the one for the first Chinese,
+/// Japanese or Korean language among the device's preferred languages, or
+/// Simplified Chinese's when there is none. An app run in the iOS 27.2
+/// Simulator shows it: English and zh-Hans give PingFang SC, zh-Hant
+/// PingFang TC, zh-HK PingFang HK, ja Hiragino Sans and ko Apple SD Gothic
+/// Neo, and with "en, ja" or "fr, zh-Hant, ja" the first such language
+/// decides.
+fn preferred_cjk(languages: &[String]) -> Cjk {
+    for l in languages {
+        let l = l.to_ascii_lowercase();
+        let tags: Vec<&str> = l.split(['-', '_']).collect();
+        match tags[0] {
+            "ja" => return Cjk::Jp,
+            "ko" => return Cjk::Kr,
+            "zh" => {
+                return if tags.iter().any(|&t| t == "hk" || t == "mo") {
+                    Cjk::Hk
+                } else if tags.iter().any(|&t| t == "hant" || t == "tw") {
+                    Cjk::Tc
+                } else {
+                    Cjk::Sc
+                };
+            }
+            _ => {}
+        }
+    }
+    Cjk::Sc
+}
+
+/// The order fallback tries the system faces in: the bundled ones first,
+/// then the preferred CJK font and the other CJK fonts in Simplified
+/// Chinese, Traditional, Hong Kong, Japanese, Korean order, then the rest.
+/// Hangul is only in the Korean font, so it is drawn there whatever the
+/// language, and kana in the preferred CJK font, as on iOS.
+fn fallback_rank(i: usize, family: &str, first: Cjk) -> (usize, usize) {
+    let bundled = crate::text::Face::all().count();
+    if i < bundled {
+        return (0, i);
+    }
+    match Cjk::of_family(family) {
+        Some(c) if c == first => (1, 0),
+        Some(c) => (1, 1 + Cjk::ALL.iter().position(|&x| x == c).unwrap_or(0)),
+        None => (2, i),
+    }
 }
 
 fn face(i: usize) -> Arc<FaceInfo> {
@@ -583,18 +662,16 @@ struct LineMetrics {
 ///
 /// - The bundled faces report the system font's (or Menlo's), as UIKit
 ///   text does: Inter's own ascender is taller than San Francisco's.
-/// - Noto Sans for Chinese stands in for PingFang, which iOS uses for
-///   Chinese text falling back from the system font. Below the display
-///   optical size iOS gives that fallback the system font's ascent and
-///   descent; from it, PingFang Display's own. Noto's own are much taller
-///   (1.16 and 0.288), which made each line of Chinese about 21% taller
-///   than on iOS at text sizes and 45% taller at display sizes. PingFang's
-///   SC, TC and HK faces share these metrics.
+/// - The CJK Noto fonts report what iOS gives the font each stands in for
+///   when text falls back to it from the system font; see
+///   [`cjk_line_metrics`]. Noto's own are much taller (1.16 and 0.288
+///   ems), which made each line of Chinese about 21% taller than on iOS
+///   at text sizes and 45% taller at display sizes.
 fn stand_in_line_metrics(i: usize, size: f64) -> Option<LineMetrics> {
     if let Some(face) = crate::text::Face::all().nth(i) {
         return Some(system_line_metrics(face));
     }
-    pingfang_line_metrics(&face(i).family, size)
+    cjk_line_metrics(Cjk::of_family(&face(i).family)?, size)
 }
 
 fn system_line_metrics(face: crate::text::Face) -> LineMetrics {
@@ -606,26 +683,24 @@ fn system_line_metrics(face: crate::text::Face) -> LineMetrics {
     }
 }
 
-fn pingfang_line_metrics(family: &str, size: f64) -> Option<LineMetrics> {
-    const CHINESE: [&str; 6] = [
-        "Noto Sans SC",
-        "Noto Sans TC",
-        "Noto Sans HK",
-        "Noto Sans CJK SC",
-        "Noto Sans CJK TC",
-        "Noto Sans CJK HK",
-    ];
-    if !CHINESE.contains(&family) {
-        return None;
-    }
-    Some(if size < crate::text::DISPLAY_SIZE {
-        system_line_metrics(crate::text::Face::REGULAR)
-    } else {
-        LineMetrics {
-            ascent: 0.86,
-            descent: 0.14,
-            leading: 0.0,
-        }
+/// - PingFang SC, TC and HK: the system font's ascent and descent below
+///   the display optical size, 0.86 and 0.14 from it.
+/// - Hiragino Sans: the system font's at every size.
+/// - Apple SD Gothic Neo: 0.86 and 0.14 with a leading of 0.03 at every
+///   size.
+fn cjk_line_metrics(font: Cjk, size: f64) -> Option<LineMetrics> {
+    let gothic = LineMetrics {
+        ascent: 0.86,
+        descent: 0.14,
+        leading: 0.0,
+    };
+    Some(match font {
+        Cjk::Sc | Cjk::Tc | Cjk::Hk if size >= crate::text::DISPLAY_SIZE => gothic,
+        Cjk::Sc | Cjk::Tc | Cjk::Hk | Cjk::Jp => system_line_metrics(crate::text::Face::REGULAR),
+        Cjk::Kr => LineMetrics {
+            leading: 0.03,
+            ..gothic
+        },
     })
 }
 
@@ -766,6 +841,19 @@ fn draw_glyphs(m: &mut dyn Machine) -> Result<()> {
 /// `CTFontCreateForString(font, string, range)`: a font that can draw
 /// the range, falling back to other system faces.
 fn font_for_string(m: &mut dyn Machine) -> Result<()> {
+    for_string(m, None)
+}
+
+/// `CTFontCreateForStringWithLanguage(font, string, range, language)`: as
+/// `CTFontCreateForString`, but a Chinese, Japanese or Korean `language`
+/// picks the CJK font over the device's languages (another language, or
+/// none, leaves them to decide), as on iOS.
+fn font_for_string_with_language(m: &mut dyn Machine) -> Result<()> {
+    let language = string_value(m.x(4));
+    for_string(m, language)
+}
+
+fn for_string(m: &mut dyn Machine, language: Option<String>) -> Result<()> {
     let (font, string, start, len) = (m.x(0), m.x(1), m.x(2) as usize, m.x(3) as usize);
     let Some(f) = font_of(font) else {
         return ret(m, 0);
@@ -775,7 +863,9 @@ fn font_for_string(m: &mut dyn Machine) -> Result<()> {
         .unwrap_or_default();
     let end = start.saturating_add(len).min(units.len());
     let text = String::from_utf16_lossy(&units[start.min(end)..end]);
-    let face = face_for_text(f.face, &text);
+    let mut languages: Vec<String> = language.into_iter().collect();
+    languages.extend(crate::host::current().environment().preferred_languages());
+    let face = face_for_text(f.face, &text, preferred_cjk(&languages));
     ret(m, new_font(face, f.size))
 }
 
@@ -1216,7 +1306,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             ret(m, v)
         }),
         ("_CTFontCreateForString", font_for_string as HostFn),
-        ("_CTFontCreateForStringWithLanguage", font_for_string),
+        (
+            "_CTFontCreateForStringWithLanguage",
+            font_for_string_with_language,
+        ),
         ("_CTFontCopyFontDescriptor", |m| {
             let v = font_of(m.x(0)).map_or(0, |f| {
                 new_descriptor(Desc {
@@ -1559,18 +1652,43 @@ mod tests {
     }
 
     #[test]
-    fn chinese_noto_reports_pingfang_line_metrics() {
-        let text = pingfang_line_metrics("Noto Sans SC", 17.0).unwrap();
-        assert!((text.ascent - 0.9522).abs() < 1e-4);
-        assert!((text.descent - 0.2412).abs() < 1e-4);
-        let display = pingfang_line_metrics("Noto Sans SC", 20.0).unwrap();
-        assert_eq!((display.ascent, display.descent), (0.86, 0.14));
+    fn cjk_noto_reports_ios_line_metrics() {
+        let sc = |size| cjk_line_metrics(Cjk::of_family("Noto Sans SC").unwrap(), size).unwrap();
+        assert!((sc(17.0).ascent - 0.9522).abs() < 1e-4);
+        assert!((sc(17.0).descent - 0.2412).abs() < 1e-4);
+        assert_eq!((sc(20.0).ascent, sc(20.0).descent), (0.86, 0.14));
         assert_eq!(
-            pingfang_line_metrics("Noto Sans CJK TC", 34.0),
-            Some(display)
+            cjk_line_metrics(Cjk::of_family("Noto Sans CJK TC").unwrap(), 34.0),
+            Some(sc(20.0))
         );
-        assert_eq!(pingfang_line_metrics("Noto Sans JP", 17.0), None);
-        assert_eq!(pingfang_line_metrics("Roboto", 17.0), None);
+        let jp = cjk_line_metrics(Cjk::Jp, 34.0).unwrap();
+        assert!((jp.ascent - 0.9522).abs() < 1e-4);
+        let kr = cjk_line_metrics(Cjk::Kr, 17.0).unwrap();
+        assert_eq!((kr.ascent, kr.descent, kr.leading), (0.86, 0.14, 0.03));
+        assert_eq!(Cjk::of_family("Noto Sans Thai"), None);
+        assert_eq!(Cjk::of_family("Roboto"), None);
+    }
+
+    #[test]
+    fn han_follows_the_first_cjk_language() {
+        let langs =
+            |l: &[&str]| preferred_cjk(&l.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        assert_eq!(langs(&["en-US"]), Cjk::Sc);
+        assert_eq!(langs(&["zh-Hans-CN"]), Cjk::Sc);
+        assert_eq!(langs(&["zh-Hant-TW"]), Cjk::Tc);
+        assert_eq!(langs(&["zh-HK"]), Cjk::Hk);
+        assert_eq!(langs(&["zh-Hant-HK"]), Cjk::Hk);
+        assert_eq!(langs(&["en", "ja"]), Cjk::Jp);
+        assert_eq!(langs(&["fr", "zh-Hant", "ja"]), Cjk::Tc);
+        assert_eq!(langs(&["ko-KR"]), Cjk::Kr);
+        // Bundled faces first, then the preferred CJK font, the other CJK
+        // fonts, and the rest.
+        let bundled = crate::text::Face::all().count();
+        let rank = |family: &str, first| fallback_rank(bundled + 10, family, first);
+        assert!(fallback_rank(0, "Inter", Cjk::Jp) < rank("Noto Sans JP", Cjk::Jp));
+        assert!(rank("Noto Sans JP", Cjk::Jp) < rank("Noto Sans SC", Cjk::Jp));
+        assert!(rank("Noto Sans SC", Cjk::Sc) < rank("Noto Sans HK", Cjk::Sc));
+        assert!(rank("Noto Sans KR", Cjk::Sc) < rank("Noto Sans Thai", Cjk::Sc));
     }
 
     #[test]

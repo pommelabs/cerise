@@ -210,7 +210,7 @@ laid out like the device's root file system:
 | `usr/lib/swift/libswift{ObjectiveC,Foundation,UIKit}.dylib` | The overlays in `swift/overlays/`, with their bodies |
 | `System/Library/Frameworks/{SwiftUI,DeveloperToolsSupport,Network,WidgetKit,ActivityKit,TipKit,AppIntents,Combine,CryptoKit,VisionKit}.framework` | The Swift-only frameworks in `swift/frameworks/`, with their bodies. SwiftUI's library holds SwiftUICore too |
 | `usr/lib/libc++.1.dylib`, `usr/lib/libc++abi.dylib` | libc++ and libc++abi from LLVM (`llvmorg-21.1.8`) |
-| `System/Library/Fonts/NotoSansSC-Regular.otf` | Noto Sans SC (SIL OFL 1.1, `notofonts/noto-cjk` at `Sans2.004`, checked by SHA-256), standing in for PingFang. Core Text falls back to it for Chinese text, so it is fetched rather than built |
+| `System/Library/Fonts/NotoSans{SC,TC,HK,JP,KR}-Regular.otf` | Noto Sans SC, TC, HK, JP and KR (SIL OFL 1.1, `notofonts/noto-cjk` at `Sans2.004`, the subset fonts, checked by SHA-256), standing in for PingFang SC, TC and HK, Hiragino Sans and Apple SD Gothic Neo. Core Text falls back to them for Chinese, Japanese and Korean text, preferring the one for the device's first CJK language, so they are fetched rather than built |
 
 ```sh
 swift/build-runtime.py --toolchain ~/swift-6.4.3-RELEASE-ubuntu24.04/usr \

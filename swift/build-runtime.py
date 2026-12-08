@@ -186,12 +186,22 @@ def sparse_clone(url, tag, paths, dest, marker):
 
 
 # Fonts the system root adds for text the bundled fonts can't draw:
-# Noto Sans SC (SIL OFL 1.1) stands in for PingFang. Pomme points
-# Core Text's fallback at System/Library/Fonts.
+# Noto Sans (SIL OFL 1.1) for Chinese, Japanese and Korean, standing in for
+# PingFang SC, TC and HK, Hiragino Sans and Apple SD Gothic Neo. Pomme
+# points Core Text's fallback at System/Library/Fonts, which picks among
+# them by the device's languages.
 NOTO_CJK_TAG = "Sans2.004"
 FONTS = [
     ("Sans/SubsetOTF/SC/NotoSansSC-Regular.otf", "NotoSansSC-Regular.otf",
      "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9"),
+    ("Sans/SubsetOTF/TC/NotoSansTC-Regular.otf", "NotoSansTC-Regular.otf",
+     "5bab0cb3c1cf89dde07c4a95a4054b195afbcfe784d69d75c340780712237537"),
+    ("Sans/SubsetOTF/HK/NotoSansHK-Regular.otf", "NotoSansHK-Regular.otf",
+     "8a43afea92bb58dfd9027bd7ac6f5b0b2662e2ffb3e7c1edc02c62b2b21924f1"),
+    ("Sans/SubsetOTF/JP/NotoSansJP-Regular.otf", "NotoSansJP-Regular.otf",
+     "dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073"),
+    ("Sans/SubsetOTF/KR/NotoSansKR-Regular.otf", "NotoSansKR-Regular.otf",
+     "69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68"),
     ("LICENSE", "NotoSansCJK-LICENSE.txt",
      "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"),
 ]
