@@ -980,15 +980,16 @@ final class _ButtonControl: UIControl {
 // MARK: - Navigation bars
 
 /// A navigation view: its root below the bar, which shows the toolbar's
-/// items as glass circles at its sides. Measured from a Simulator
-/// screenshot of iOS 26 on an iPhone 16 Pro, a navigation view in a sheet:
-/// the bar is 73 points tall, its items 44-point circles 15.33 points
-/// from its top and 14.67 from its sides, 8 points apart.
+/// items as glass circles at its sides, 15.33 points from its top and
+/// 14.67 from its sides, 8 points apart.
 @available(iOS 13.0, *)
 final class _NavigationNode: _Node {
-  /// Measured in the iOS 27.2 Simulator: content below an inline bar in
-  /// a sheet starts 62pt down.
-  static let barHeight: CGFloat = 62
+  /// Measured in the iOS 27.2 Simulator (iPhone 16 Pro): Firefox's VPN
+  /// sheet, a `NavigationView` with only a toolbar item, starts its
+  /// scrolling content 69.33pt below the sheet's top edge, where its
+  /// 24pt top padding puts the hero image (370.33pt on screen, the sheet's
+  /// edge at 273pt and the image's own 4pt inset).
+  static let barHeight: CGFloat = 69.33
   static let itemTop: CGFloat = 15.33
   static let itemSide: CGFloat = 14.67
   static let itemSpacing: CGFloat = 8
