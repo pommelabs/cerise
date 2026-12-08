@@ -266,11 +266,6 @@ pub fn new_bitmap_image(bitmap: Arc<Bitmap>, scale: f64, name: Option<String>) -
     obj
 }
 
-/// An image's pixels and their scale, for one made of pixels.
-pub(crate) fn bitmap_of(img: Id) -> Option<Arc<Bitmap>> {
-    objc::try_payload(img, |d: &mut ImageData| d.bitmap.clone()).flatten()
-}
-
 /// The scale a `...CGImage:scale:orientation:` message gives, else 1.
 fn cgimage_scale(m: &dyn Machine) -> f64 {
     if objc::sel_name(m.x(1)).contains("scale") {
