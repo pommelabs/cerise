@@ -30,7 +30,7 @@ pub fn deadline_in(seconds: f64) -> Option<Instant> {
     if !seconds.is_finite() || seconds > 1e9 {
         return None;
     }
-    Some(Instant::now() + Duration::from_secs_f64(seconds.max(0.0)))
+    Some(crate::sched::now() + Duration::from_secs_f64(seconds.max(0.0)))
 }
 
 /// The host deadline for a reference-date time.

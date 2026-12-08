@@ -261,18 +261,18 @@ fn sleep_for(seconds: f64) -> Result<()> {
             if process::ending() {
                 return Err(Trap::Exit(0));
             }
-            std::thread::sleep(std::time::Duration::from_millis(50));
+            crate::sched::sleep(std::time::Duration::from_millis(50));
         }
     };
     loop {
         if process::ending() {
             return Err(Trap::Exit(0));
         }
-        let now = std::time::Instant::now();
+        let now = crate::sched::now();
         if now >= until {
             return Ok(());
         }
-        std::thread::sleep((until - now).min(std::time::Duration::from_millis(50)));
+        crate::sched::sleep((until - now).min(std::time::Duration::from_millis(50)));
     }
 }
 

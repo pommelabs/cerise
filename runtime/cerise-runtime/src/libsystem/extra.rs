@@ -246,6 +246,13 @@ fn sysctl(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn random_bytes(m: &mut dyn Machine, p: u64, n: u64) -> Result<()> {
+    if crate::sched::deterministic() {
+        for i in 0..n {
+            // SAFETY: the caller passes `n` writable bytes.
+            unsafe { mem::write(p + i, (super::process::random() >> 56) as u8) };
+        }
+        return ret(m, 0);
+    }
     let nanos = crate::host::platform::since_epoch().as_nanos() as u64;
     let mut seed = if nanos == 0 {
         0x9e37_79b9_7f4a_7c15

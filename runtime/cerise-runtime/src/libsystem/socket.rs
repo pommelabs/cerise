@@ -11,7 +11,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::host::net::{Family, Kind, Opt, Socket};
 use cerise_abi::{HostFn, Machine, Result};
@@ -600,6 +600,7 @@ pub(super) fn readiness(fd: i32, want: u16) -> u16 {
             POLLNVAL
         };
     };
+    SAW_SOCKET.with(|s| s.set(true));
     let mut st = s.lock().unwrap();
     let mut r = 0;
     let restore = !st.nonblocking;
@@ -649,16 +650,30 @@ pub(super) fn readiness(fd: i32, want: u16) -> u16 {
     r & (want | POLLERR | POLLHUP | POLLNVAL)
 }
 
+thread_local! {
+    /// Set when [`readiness`] looks at a host socket, whose readiness
+    /// comes from outside the app.
+    static SAW_SOCKET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// Waits until `check` finds something ready or `timeout` passes.
 pub(super) fn wait_until(timeout: Option<Duration>, mut check: impl FnMut() -> usize) -> usize {
-    let deadline = timeout.map(|t| Instant::now() + t);
+    let deadline = timeout.map(|t| crate::sched::now() + t);
     let mut nap = Duration::from_micros(200);
     loop {
+        SAW_SOCKET.with(|s| s.set(false));
         let n = check();
-        if n > 0 || deadline.is_some_and(|d| Instant::now() >= d) || crate::process::ending() {
+        if n > 0 || deadline.is_some_and(|d| crate::sched::now() >= d) || crate::process::ending() {
             return n;
         }
-        std::thread::sleep(nap);
+        // Pipes, user events and timers change only as the app's threads
+        // run, so in a deterministic run the wait takes turns with them.
+        // Sockets wait on the network.
+        if SAW_SOCKET.with(|s| s.get()) {
+            crate::sched::external(|| std::thread::sleep(nap));
+        } else {
+            crate::sched::sleep(nap);
+        }
         nap = (nap * 2).min(Duration::from_millis(10));
     }
 }

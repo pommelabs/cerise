@@ -13,6 +13,16 @@ use super::shaders::{FragmentIn, VertexIn, VertexOut, MAX_VARYINGS};
 use super::texture::Texture;
 use super::{trace, ColorTarget, StencilFace};
 
+thread_local! {
+    /// Fragments shaded on this thread, for [`take_fragments`].
+    static FRAGMENTS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// The fragments this thread has shaded since the last call.
+pub(crate) fn take_fragments() -> u64 {
+    FRAGMENTS.with(|f| f.replace(0))
+}
+
 pub(crate) fn run(pass: &RenderPass) {
     // Load actions: 2 is clear.
     for c in pass.colors.iter().flatten() {
@@ -163,7 +173,10 @@ fn run_draw(pass: &RenderPass, draw: &Draw) {
         return;
     };
     let neighbours = fs.derivatives;
-    let mut fragment_fn = |input: &FragmentIn| fragment_runner.run(input);
+    let mut fragment_fn = |input: &FragmentIn| {
+        FRAGMENTS.with(|f| f.set(f.get() + 1));
+        fragment_runner.run(input)
+    };
     let vp = state.viewport;
     for instance in draw.base_instance..draw.base_instance + draw.instances {
         let mut cache: std::collections::HashMap<usize, Option<Vert>> = Default::default();

@@ -390,6 +390,11 @@ fn commit(m: &mut dyn Machine) -> Result<()> {
             Pass::Blit(ops) => run_blit(ops),
         }
     }
+    // The software rasteriser is far slower than a GPU. In a
+    // deterministic run, the time the GPU takes is virtual too: the
+    // committing thread waits for it, so the app drops frames as it would
+    // on a slow GPU instead of drawing every one.
+    crate::sched::gpu(super::raster::take_fragments());
     let scheduled = with_cb(cb, |c| {
         c.status = 3;
         std::mem::take(&mut c.scheduled)
