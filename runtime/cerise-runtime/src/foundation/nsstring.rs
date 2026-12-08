@@ -1728,7 +1728,10 @@ mod tests {
             assert_eq!(super::decode(&b, e).as_deref(), Some(s));
         }
         // Skia's UTF-32LE code points, without a byte order mark.
-        assert_eq!(super::decode(&[0xfe, 0x56, 0, 0], super::UTF32_LE).as_deref(), Some("图"));
+        assert_eq!(
+            super::decode(&[0xfe, 0x56, 0, 0], super::UTF32_LE).as_deref(),
+            Some("图")
+        );
     }
 
     use super::*;

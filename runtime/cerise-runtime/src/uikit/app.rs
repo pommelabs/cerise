@@ -1048,17 +1048,17 @@ pub(crate) fn setup() {
     }
     // cerise's screen stays in portrait, so a request for another
     // orientation is accepted and changes nothing.
-    im(window_scene, "requestGeometryUpdateWithPreferences:errorHandler:", |m| {
-        ret(m, 0)
-    });
+    im(
+        window_scene,
+        "requestGeometryUpdateWithPreferences:errorHandler:",
+        |m| ret(m, 0),
+    );
 
     // Geometry preferences carry the orientations an app asks for.
-    let base = objc::class_named("UIWindowSceneGeometryPreferences").unwrap_or_else(|| {
-        define_class("UIWindowSceneGeometryPreferences", Some(nsobject), true)
-    });
-    let prefs = objc::class_named("UIWindowSceneGeometryPreferencesIOS").unwrap_or_else(|| {
-        define_class("UIWindowSceneGeometryPreferencesIOS", Some(base), true)
-    });
+    let base = objc::class_named("UIWindowSceneGeometryPreferences")
+        .unwrap_or_else(|| define_class("UIWindowSceneGeometryPreferences", Some(nsobject), true));
+    let prefs = objc::class_named("UIWindowSceneGeometryPreferencesIOS")
+        .unwrap_or_else(|| define_class("UIWindowSceneGeometryPreferencesIOS", Some(base), true));
     // UIInterfaceOrientationMaskPortrait.
     props::scalars(prefs, &[("interfaceOrientations", 2)]);
     im(prefs, "initWithInterfaceOrientations:", |m| {

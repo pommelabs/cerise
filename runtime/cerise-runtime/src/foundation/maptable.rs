@@ -420,7 +420,11 @@ fn pointer_array_setup(nsobject: Class) {
         let p = pointer_items(obj).get(i).copied();
         match p {
             Some(p) => ret(m, p),
-            None => super::exception::raise(m, super::exception::RANGE, "-[NSPointerArray pointerAtIndex:]: index beyond bounds"),
+            None => super::exception::raise(
+                m,
+                super::exception::RANGE,
+                "-[NSPointerArray pointerAtIndex:]: index beyond bounds",
+            ),
         }
     });
     im(pa, "addPointer:", |m| {
