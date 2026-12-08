@@ -16,6 +16,6 @@ typedef NS_ENUM(NSInteger, UIVibrancyEffectStyle) {
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIVibrancyEffect : UIVisualEffect
 + (UIVibrancyEffect *)effectForBlurEffect:(UIBlurEffect *)blurEffect;
-+ (UIVibrancyEffect *)effectForBlurEffect:(UIBlurEffect *)blurEffect style:(UIVibrancyEffectStyle)style;
++ (UIVibrancyEffect *)effectForBlurEffect:(UIBlurEffect *)blurEffect style:(UIVibrancyEffectStyle)style API_AVAILABLE(ios(13.0));
 @end
 NS_ASSUME_NONNULL_END

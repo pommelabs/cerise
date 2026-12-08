@@ -5,6 +5,7 @@
 NS_ASSUME_NONNULL_BEGIN
 @class UIImage;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UIBarButtonItemStateAppearance : NSObject
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
@@ -14,6 +15,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readwrite, assign) UIOffset backgroundImagePositionAdjustment;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UIBarButtonItemAppearance : NSObject <NSCopying, NSSecureCoding>
 - (instancetype)init;
 - (instancetype)initWithStyle:(UIBarButtonItemStyle)style NS_DESIGNATED_INITIALIZER;

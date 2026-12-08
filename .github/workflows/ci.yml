@@ -14,10 +14,14 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y clang lld
+      - run: sudo apt-get update && sudo apt-get install -y clang lld llvm python3-yaml
       - name: Simulator SDK is in sync with iPhoneOS.sdk
         run: scripts/make-simulator-sdk.sh && git diff --exit-code -- sdk/
       - run: tests/smoke/run.sh
+      - name: 32-bit (armv7) headers and stubs
+        run: tests/armv7/run.sh
+      - name: Classes carry the iOS version Apple documents
+        run: /usr/bin/python3 scripts/doc-availability.py check
 
   runtime:
     strategy:

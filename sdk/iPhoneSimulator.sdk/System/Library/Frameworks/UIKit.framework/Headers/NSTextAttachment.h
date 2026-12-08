@@ -15,7 +15,7 @@ UIKIT_EXTERN
 @property (nullable, copy, nonatomic) NSString *fileType;
 @property (nullable, strong, nonatomic) UIImage *image;
 @property (nonatomic) CGRect bounds;
-+ (NSTextAttachment *)textAttachmentWithImage:(UIImage *)image;
++ (NSTextAttachment *)textAttachmentWithImage:(UIImage *)image API_AVAILABLE(ios(13.0));
 @end
 @interface NSAttributedString (NSAttributedStringAttachmentConveniences)
 + (instancetype)attributedStringWithAttachment:(NSTextAttachment *)attachment;

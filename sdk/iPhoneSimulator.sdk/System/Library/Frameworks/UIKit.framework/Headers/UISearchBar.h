@@ -30,7 +30,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nullable, nonatomic, copy) NSString *prompt;
 @property (nullable, nonatomic, copy) NSString *placeholder;
 @property (nonatomic) BOOL showsBookmarkButton;
-@property (nonatomic, readonly) UISearchTextField *searchTextField;
+@property (nonatomic, readonly) UISearchTextField *searchTextField API_AVAILABLE(ios(13.0));
 @property (nonatomic) BOOL showsCancelButton;
 - (void)setShowsCancelButton:(BOOL)showsCancelButton animated:(BOOL)animated;
 @property (nonatomic) BOOL showsSearchResultsButton;
@@ -43,8 +43,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) NSInteger selectedScopeButtonIndex;
 @property (nonatomic) BOOL showsScopeBar;
 - (void)setShowsScope:(BOOL)show animated:(BOOL)animate;
-@property (nonatomic, getter=isEnabled) BOOL enabled;
-@property (nonatomic, getter=isLookToDictateEnabled) BOOL lookToDictateEnabled;
+@property (nonatomic, getter=isEnabled) BOOL enabled API_AVAILABLE(ios(16.4));
+@property (nonatomic, getter=isLookToDictateEnabled) BOOL lookToDictateEnabled API_AVAILABLE(ios(17.0));
 @property (nullable, nonatomic, readwrite, strong) UIView *inputAccessoryView;
 @property (nullable, nonatomic, strong) UIImage *backgroundImage UI_APPEARANCE_SELECTOR;
 @property (nullable, nonatomic, strong) UIImage *scopeBarBackgroundImage UI_APPEARANCE_SELECTOR;

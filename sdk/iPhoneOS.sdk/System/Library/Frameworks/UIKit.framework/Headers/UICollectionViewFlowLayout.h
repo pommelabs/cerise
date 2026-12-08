@@ -36,7 +36,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) CGSize headerReferenceSize;
 @property (nonatomic) CGSize footerReferenceSize;
 @property (nonatomic) UIEdgeInsets sectionInset;
-@property (nonatomic) UICollectionViewFlowLayoutSectionInsetReference sectionInsetReference;
+@property (nonatomic) UICollectionViewFlowLayoutSectionInsetReference sectionInsetReference API_AVAILABLE(ios(11.0));
 @property (nonatomic) BOOL sectionHeadersPinToVisibleBounds;
 @property (nonatomic) BOOL sectionFootersPinToVisibleBounds;
 @end

@@ -12,15 +12,15 @@ UIKIT_EXTERN const UIWindowLevel UIWindowLevelAlert;
 UIKIT_EXTERN const UIWindowLevel UIWindowLevelStatusBar;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIWindow : UIView
-- (instancetype)initWithWindowScene:(UIWindowScene *)windowScene NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithWindowScene:(UIWindowScene *)windowScene NS_DESIGNATED_INITIALIZER API_AVAILABLE(ios(13.0));
 - (instancetype)initWithFrame:(CGRect)frame NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
-@property (nullable, nonatomic, weak) UIWindowScene *windowScene;
+@property (nullable, nonatomic, weak) UIWindowScene *windowScene API_AVAILABLE(ios(13.0));
 @property (nonatomic, setter=setCanResizeToFitContent:, getter=canResizeToFitContent) BOOL canResizeToFitContent;
 @property (nonatomic, strong) UIScreen *screen;
 @property (nonatomic) UIWindowLevel windowLevel;
 @property (nonatomic, readonly, getter=isKeyWindow) BOOL keyWindow;
-@property (nonatomic, readonly) BOOL canBecomeKeyWindow;
+@property (nonatomic, readonly) BOOL canBecomeKeyWindow API_AVAILABLE(ios(15.0));
 - (void)becomeKeyWindow;
 - (void)resignKeyWindow;
 - (void)makeKeyWindow NS_SWIFT_NAME(makeKey());

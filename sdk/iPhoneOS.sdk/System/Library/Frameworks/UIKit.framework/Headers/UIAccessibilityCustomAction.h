@@ -7,16 +7,16 @@ typedef BOOL(^UIAccessibilityCustomActionHandler)(UIAccessibilityCustomAction *c
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIAccessibilityCustomAction : NSObject
 - (instancetype)initWithName:(NSString *)name target:(nullable id)target selector:(SEL)selector;
-- (instancetype)initWithAttributedName:(NSAttributedString *)attributedName target:(nullable id)target selector:(SEL)selector;
-- (instancetype)initWithName:(NSString *)name image:(nullable UIImage *)image target:(nullable id)target selector:(SEL)selector;
-- (instancetype)initWithName:(NSString *)name actionHandler:(UIAccessibilityCustomActionHandler)actionHandler;
-- (instancetype)initWithAttributedName:(NSAttributedString *)attributedName actionHandler:(UIAccessibilityCustomActionHandler)actionHandler;
-- (instancetype)initWithName:(NSString *)name image:(nullable UIImage *)image actionHandler:(UIAccessibilityCustomActionHandler)actionHandler;
+- (instancetype)initWithAttributedName:(NSAttributedString *)attributedName target:(nullable id)target selector:(SEL)selector API_AVAILABLE(ios(11.0));
+- (instancetype)initWithName:(NSString *)name image:(nullable UIImage *)image target:(nullable id)target selector:(SEL)selector API_AVAILABLE(ios(14.0));
+- (instancetype)initWithName:(NSString *)name actionHandler:(UIAccessibilityCustomActionHandler)actionHandler API_AVAILABLE(ios(13.0));
+- (instancetype)initWithAttributedName:(NSAttributedString *)attributedName actionHandler:(UIAccessibilityCustomActionHandler)actionHandler API_AVAILABLE(ios(13.0));
+- (instancetype)initWithName:(NSString *)name image:(nullable UIImage *)image actionHandler:(UIAccessibilityCustomActionHandler)actionHandler API_AVAILABLE(ios(14.0));
 @property (nonatomic, copy) NSString *name;
 @property (nullable, nonatomic, strong) UIImage *image;
-@property (nonatomic, copy) NSAttributedString *attributedName;
+@property (nonatomic, copy) NSAttributedString *attributedName API_AVAILABLE(ios(11.0));
 @property (nullable, nonatomic, weak) id target;
 @property (nonatomic, assign) SEL selector;
-@property (nullable, nonatomic, copy) UIAccessibilityCustomActionHandler actionHandler;
+@property (nullable, nonatomic, copy) UIAccessibilityCustomActionHandler actionHandler API_AVAILABLE(ios(13.0));
 @end
 NS_ASSUME_NONNULL_END

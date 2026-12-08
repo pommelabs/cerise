@@ -29,7 +29,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) UIBaselineAdjustment baselineAdjustment;
 @property (nonatomic) CGFloat minimumScaleFactor;
 @property (nonatomic) BOOL allowsDefaultTighteningForTruncation;
-@property (nonatomic) NSLineBreakStrategy lineBreakStrategy;
+@property (nonatomic) NSLineBreakStrategy lineBreakStrategy API_AVAILABLE(ios(14.0));
 - (CGRect)textRectForBounds:(CGRect)bounds limitedToNumberOfLines:(NSInteger)numberOfLines;
 - (void)drawTextInRect:(CGRect)rect;
 @property (nonatomic) CGFloat preferredMaxLayoutWidth;

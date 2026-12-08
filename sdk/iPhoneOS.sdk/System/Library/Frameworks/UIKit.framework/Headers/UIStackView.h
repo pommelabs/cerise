@@ -32,8 +32,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) UIStackViewDistribution distribution;
 @property (nonatomic) UIStackViewAlignment alignment;
 @property (nonatomic) CGFloat spacing;
-- (void)setCustomSpacing:(CGFloat)spacing afterView:(UIView *)arrangedSubview;
-- (CGFloat)customSpacingAfterView:(UIView *)arrangedSubview;
+- (void)setCustomSpacing:(CGFloat)spacing afterView:(UIView *)arrangedSubview API_AVAILABLE(ios(11.0));
+- (CGFloat)customSpacingAfterView:(UIView *)arrangedSubview API_AVAILABLE(ios(11.0));
 @property (nonatomic, getter=isBaselineRelativeArrangement) BOOL baselineRelativeArrangement;
 @property (nonatomic, getter=isLayoutMarginsRelativeArrangement) BOOL layoutMarginsRelativeArrangement;
 @end

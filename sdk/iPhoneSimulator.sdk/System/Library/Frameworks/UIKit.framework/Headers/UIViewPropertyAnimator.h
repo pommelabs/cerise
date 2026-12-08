@@ -13,8 +13,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, getter=isUserInteractionEnabled) BOOL userInteractionEnabled;
 @property (nonatomic, getter=isManualHitTestingEnabled) BOOL manualHitTestingEnabled;
 @property (nonatomic, getter=isInterruptible) BOOL interruptible;
-@property (nonatomic) BOOL scrubsLinearly;
-@property (nonatomic) BOOL pausesOnCompletion;
+@property (nonatomic) BOOL scrubsLinearly API_AVAILABLE(ios(11.0));
+@property (nonatomic) BOOL pausesOnCompletion API_AVAILABLE(ios(11.0));
 - (instancetype)initWithDuration:(NSTimeInterval)duration timingParameters:(id <UITimingCurveProvider>)parameters NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithDuration:(NSTimeInterval)duration curve:(UIViewAnimationCurve)curve animations:(void (^ _Nullable)(void))animations;
 - (instancetype)initWithDuration:(NSTimeInterval)duration controlPoint1:(CGPoint)point1 controlPoint2:(CGPoint)point2 animations:(void (^ _Nullable)(void))animations;

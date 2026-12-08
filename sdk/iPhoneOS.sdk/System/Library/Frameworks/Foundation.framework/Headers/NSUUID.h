@@ -9,7 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable instancetype)initWithUUIDString:(NSString *)string;
 - (instancetype)initWithUUIDBytes:(const uuid_t _Nullable)bytes;
 - (void)getUUIDBytes:(uuid_t _Nonnull)uuid;
-- (NSComparisonResult)compare:(NSUUID *)otherUUID;
+- (NSComparisonResult)compare:(NSUUID *)otherUUID API_AVAILABLE(ios(15.0));
 @property (readonly, copy) NSString *UUIDString;
 @end
 NS_ASSUME_NONNULL_END

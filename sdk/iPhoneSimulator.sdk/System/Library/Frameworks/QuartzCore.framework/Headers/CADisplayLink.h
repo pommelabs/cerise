@@ -14,6 +14,6 @@ NS_ASSUME_NONNULL_BEGIN
 @property (getter=isPaused, nonatomic) BOOL paused;
 @property (nonatomic) NSInteger frameInterval;
 @property (nonatomic) NSInteger preferredFramesPerSecond;
-@property (nonatomic) CAFrameRateRange preferredFrameRateRange;
+@property (nonatomic) CAFrameRateRange preferredFrameRateRange API_AVAILABLE(ios(15.0));
 @end
 NS_ASSUME_NONNULL_END

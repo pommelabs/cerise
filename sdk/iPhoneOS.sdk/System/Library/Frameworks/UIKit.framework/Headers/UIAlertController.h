@@ -34,6 +34,6 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nullable, nonatomic, copy) NSString *title;
 @property (nullable, nonatomic, copy) NSString *message;
 @property (nonatomic, readonly) UIAlertControllerStyle preferredStyle;
-@property (nonatomic) UIAlertControllerSeverity severity;
+@property (nonatomic) UIAlertControllerSeverity severity API_AVAILABLE(ios(16.0));
 @end
 NS_ASSUME_NONNULL_END

@@ -44,7 +44,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)performSegueWithIdentifier:(NSString *)identifier sender:(nullable id)sender;
 @property (nullable, nonatomic, copy) NSString *title;
 - (void)viewWillAppear:(BOOL)animated;
-- (void)viewIsAppearing:(BOOL)animated;
+- (void)viewIsAppearing:(BOOL)animated API_AVAILABLE(ios(13.0));
 - (void)viewDidAppear:(BOOL)animated;
 - (void)viewWillDisappear:(BOOL)animated;
 - (void)viewDidDisappear:(BOOL)animated;
@@ -80,7 +80,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)showDetailViewController:(UIViewController *)vc sender:(nullable id)sender;
 @property (nonatomic, readonly) UIUserInterfaceStyle preferredUserInterfaceStyle;
 - (void)setNeedsUserInterfaceAppearanceUpdate;
-@property (nonatomic) UIUserInterfaceStyle overrideUserInterfaceStyle;
+@property (nonatomic) UIUserInterfaceStyle overrideUserInterfaceStyle API_AVAILABLE(ios(13.0));
 @end
 @interface UIViewController (NSExtensionAdditions) <NSExtensionRequestHandling>
 @property (nullable, nonatomic, readonly, strong) NSExtensionContext *extensionContext API_AVAILABLE(ios(8.0));
@@ -90,7 +90,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) UIInterfaceOrientationMask supportedInterfaceOrientations;
 @property (nonatomic, readonly) UIInterfaceOrientation preferredInterfaceOrientationForPresentation;
 + (void)attemptRotationToDeviceOrientation API_DEPRECATED("", ios(5.0, 16.0));
-- (void)setNeedsUpdateOfSupportedInterfaceOrientations;
+- (void)setNeedsUpdateOfSupportedInterfaceOrientations API_AVAILABLE(ios(16.0));
 @end
 @interface UIViewController (UIViewControllerEditing)
 @property (nonatomic, getter=isEditing) BOOL editing;
@@ -111,8 +111,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)endAppearanceTransition;
 @property (nonatomic, readonly, nullable) UIViewController *childViewControllerForStatusBarStyle;
 @property (nonatomic, readonly, nullable) UIViewController *childViewControllerForStatusBarHidden;
-@property (nonatomic, readonly, nullable) UIViewController *childViewControllerForHomeIndicatorAutoHidden;
-@property (nonatomic, readonly, nullable) UIViewController *childViewControllerForScreenEdgesDeferringSystemGestures;
+@property (nonatomic, readonly, nullable) UIViewController *childViewControllerForHomeIndicatorAutoHidden API_AVAILABLE(ios(11.0));
+@property (nonatomic, readonly, nullable) UIViewController *childViewControllerForScreenEdgesDeferringSystemGestures API_AVAILABLE(ios(11.0));
 @property (nonatomic, readonly, nullable) UIViewController *childViewControllerForUserInterfaceStyle;
 @end
 @interface UIViewController (UIContainerViewControllerCallbacks)
@@ -133,23 +133,23 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nullable, nonatomic, weak) id <UIViewControllerTransitioningDelegate> transitioningDelegate;
 @end
 @interface UIViewController (UILayoutSupport)
-@property (nonatomic) UIEdgeInsets additionalSafeAreaInsets;
-@property (nonatomic, readonly) NSDirectionalEdgeInsets systemMinimumLayoutMargins;
-@property (nonatomic) BOOL viewRespectsSystemMinimumLayoutMargins;
-- (void)viewLayoutMarginsDidChange NS_REQUIRES_SUPER;
-- (void)viewSafeAreaInsetsDidChange NS_REQUIRES_SUPER;
+@property (nonatomic) UIEdgeInsets additionalSafeAreaInsets API_AVAILABLE(ios(11.0));
+@property (nonatomic, readonly) NSDirectionalEdgeInsets systemMinimumLayoutMargins API_AVAILABLE(ios(11.0));
+@property (nonatomic) BOOL viewRespectsSystemMinimumLayoutMargins API_AVAILABLE(ios(11.0));
+- (void)viewLayoutMarginsDidChange NS_REQUIRES_SUPER API_AVAILABLE(ios(11.0));
+- (void)viewSafeAreaInsetsDidChange NS_REQUIRES_SUPER API_AVAILABLE(ios(11.0));
 @end
 @interface UIViewController (UIPresentationController)
 @property (nullable, nonatomic, readonly) UIPresentationController *presentationController;
-@property (nullable, nonatomic, readonly) UISheetPresentationController *sheetPresentationController;
+@property (nullable, nonatomic, readonly) UISheetPresentationController *sheetPresentationController API_AVAILABLE(ios(15.0));
 @property (nullable, nonatomic, readonly) UIPopoverPresentationController *popoverPresentationController;
-@property (nonatomic, getter=isModalInPresentation) BOOL modalInPresentation;
+@property (nonatomic, getter=isModalInPresentation) BOOL modalInPresentation API_AVAILABLE(ios(13.0));
 @end
 @interface UIViewController (UIViewControllerHomeIndicatorAutoHidden)
-@property (nonatomic, readonly) BOOL prefersHomeIndicatorAutoHidden;
-- (void)setNeedsUpdateOfHomeIndicatorAutoHidden;
-@property (nonatomic, readonly) UIRectEdge preferredScreenEdgesDeferringSystemGestures;
-- (void)setNeedsUpdateOfScreenEdgesDeferringSystemGestures;
+@property (nonatomic, readonly) BOOL prefersHomeIndicatorAutoHidden API_AVAILABLE(ios(11.0));
+- (void)setNeedsUpdateOfHomeIndicatorAutoHidden API_AVAILABLE(ios(11.0));
+@property (nonatomic, readonly) UIRectEdge preferredScreenEdgesDeferringSystemGestures API_AVAILABLE(ios(11.0));
+- (void)setNeedsUpdateOfScreenEdgesDeferringSystemGestures API_AVAILABLE(ios(11.0));
 @end
 @interface UIViewController (UINavigationControllerItem)
 @property (nonatomic, readonly, strong) UINavigationItem *navigationItem;

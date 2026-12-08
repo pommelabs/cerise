@@ -42,7 +42,7 @@ UIKIT_EXTERN API_AVAILABLE(ios(2.0)) NS_SWIFT_SENDABLE
 - (BOOL)getRed:(nullable CGFloat *)red green:(nullable CGFloat *)green blue:(nullable CGFloat *)blue alpha:(nullable CGFloat *)alpha;
 - (UIColor *)colorWithAlphaComponent:(CGFloat)alpha;
 @property (nonatomic, readonly) CGColorRef CGColor NS_RETURNS_INNER_POINTER CF_RETURNS_NOT_RETAINED;
-@property (nonatomic, readonly) NSString *accessibilityName;
+@property (nonatomic, readonly) NSString *accessibilityName API_AVAILABLE(ios(14.0));
 @end
 @interface UIColor (UINativeColors)
 @property (class, nonatomic, readonly) UIColor *systemRedColor;
@@ -53,43 +53,43 @@ UIKIT_EXTERN API_AVAILABLE(ios(2.0)) NS_SWIFT_SENDABLE
 @property (class, nonatomic, readonly) UIColor *systemPinkColor;
 @property (class, nonatomic, readonly) UIColor *systemPurpleColor;
 @property (class, nonatomic, readonly) UIColor *systemTealColor;
-@property (class, nonatomic, readonly) UIColor *systemIndigoColor;
-@property (class, nonatomic, readonly) UIColor *systemBrownColor;
-@property (class, nonatomic, readonly) UIColor *systemMintColor;
-@property (class, nonatomic, readonly) UIColor *systemCyanColor;
+@property (class, nonatomic, readonly) UIColor *systemIndigoColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *systemBrownColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *systemMintColor API_AVAILABLE(ios(15.0));
+@property (class, nonatomic, readonly) UIColor *systemCyanColor API_AVAILABLE(ios(15.0));
 @property (class, nonatomic, readonly) UIColor *systemGrayColor;
-@property (class, nonatomic, readonly) UIColor *systemGray2Color;
-@property (class, nonatomic, readonly) UIColor *systemGray3Color;
-@property (class, nonatomic, readonly) UIColor *systemGray4Color;
-@property (class, nonatomic, readonly) UIColor *systemGray5Color;
-@property (class, nonatomic, readonly) UIColor *systemGray6Color;
-@property (class, nonatomic, readonly) UIColor *tintColor;
-@property (class, nonatomic, readonly) UIColor *labelColor;
-@property (class, nonatomic, readonly) UIColor *secondaryLabelColor;
-@property (class, nonatomic, readonly) UIColor *tertiaryLabelColor;
-@property (class, nonatomic, readonly) UIColor *quaternaryLabelColor;
-@property (class, nonatomic, readonly) UIColor *linkColor;
-@property (class, nonatomic, readonly) UIColor *placeholderTextColor;
-@property (class, nonatomic, readonly) UIColor *separatorColor;
-@property (class, nonatomic, readonly) UIColor *opaqueSeparatorColor;
-@property (class, nonatomic, readonly) UIColor *systemBackgroundColor;
-@property (class, nonatomic, readonly) UIColor *secondarySystemBackgroundColor;
-@property (class, nonatomic, readonly) UIColor *tertiarySystemBackgroundColor;
-@property (class, nonatomic, readonly) UIColor *systemGroupedBackgroundColor;
-@property (class, nonatomic, readonly) UIColor *secondarySystemGroupedBackgroundColor;
-@property (class, nonatomic, readonly) UIColor *tertiarySystemGroupedBackgroundColor;
-@property (class, nonatomic, readonly) UIColor *systemFillColor;
-@property (class, nonatomic, readonly) UIColor *secondarySystemFillColor;
-@property (class, nonatomic, readonly) UIColor *tertiarySystemFillColor;
-@property (class, nonatomic, readonly) UIColor *quaternarySystemFillColor;
+@property (class, nonatomic, readonly) UIColor *systemGray2Color API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *systemGray3Color API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *systemGray4Color API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *systemGray5Color API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *systemGray6Color API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *tintColor API_AVAILABLE(ios(15.0));
+@property (class, nonatomic, readonly) UIColor *labelColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *secondaryLabelColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *tertiaryLabelColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *quaternaryLabelColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *linkColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *placeholderTextColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *separatorColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *opaqueSeparatorColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *systemBackgroundColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *secondarySystemBackgroundColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *tertiarySystemBackgroundColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *systemGroupedBackgroundColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *secondarySystemGroupedBackgroundColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *tertiarySystemGroupedBackgroundColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *systemFillColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *secondarySystemFillColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *tertiarySystemFillColor API_AVAILABLE(ios(13.0));
+@property (class, nonatomic, readonly) UIColor *quaternarySystemFillColor API_AVAILABLE(ios(13.0));
 @property (class, nonatomic, readonly) UIColor *lightTextColor;
 @property (class, nonatomic, readonly) UIColor *darkTextColor;
 @property (class, nonatomic, readonly) UIColor *groupTableViewBackgroundColor;
 @end
 @interface UIColor (DynamicColors)
-+ (UIColor *)colorWithDynamicProvider:(UIColor * (^)(UITraitCollection *traitCollection))dynamicProvider;
-- (UIColor *)initWithDynamicProvider:(UIColor * (^)(UITraitCollection *traitCollection))dynamicProvider;
-- (UIColor *)resolvedColorWithTraitCollection:(UITraitCollection *)traitCollection;
++ (UIColor *)colorWithDynamicProvider:(UIColor * (^)(UITraitCollection *traitCollection))dynamicProvider API_AVAILABLE(ios(13.0));
+- (UIColor *)initWithDynamicProvider:(UIColor * (^)(UITraitCollection *traitCollection))dynamicProvider API_AVAILABLE(ios(13.0));
+- (UIColor *)resolvedColorWithTraitCollection:(UITraitCollection *)traitCollection API_AVAILABLE(ios(13.0));
 @end
 /* Core Image colours made from UIKit colours (CIColor's init(color:) in
    Apple's documentation). UIKit declares it, since Core Image can't see
@@ -99,7 +99,7 @@ API_AVAILABLE(ios(5.0))
 - (instancetype)initWithColor:(UIColor *)color;
 @end
 @interface UIColor (UIColorNamedColors)
-+ (nullable UIColor *)colorNamed:(NSString *)name;
-+ (nullable UIColor *)colorNamed:(NSString *)name inBundle:(nullable NSBundle *)bundle compatibleWithTraitCollection:(nullable UITraitCollection *)traitCollection;
++ (nullable UIColor *)colorNamed:(NSString *)name API_AVAILABLE(ios(11.0));
++ (nullable UIColor *)colorNamed:(NSString *)name inBundle:(nullable NSBundle *)bundle compatibleWithTraitCollection:(nullable UITraitCollection *)traitCollection API_AVAILABLE(ios(11.0));
 @end
 NS_ASSUME_NONNULL_END

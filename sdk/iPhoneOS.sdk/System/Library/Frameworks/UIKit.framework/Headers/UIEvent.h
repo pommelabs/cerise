@@ -46,8 +46,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) UIEventType type;
 @property (nonatomic, readonly) UIEventSubtype subtype;
 @property (nonatomic, readonly) NSTimeInterval timestamp;
-@property (nonatomic, readonly) NSInteger modifierFlags;
-@property (nonatomic, readonly) UIEventButtonMask buttonMask;
+@property (nonatomic, readonly) NSInteger modifierFlags API_AVAILABLE(ios(13.4));
+@property (nonatomic, readonly) UIEventButtonMask buttonMask API_AVAILABLE(ios(13.4));
 @property (nonatomic, readonly, nullable) NSSet<UITouch *> *allTouches;
 - (nullable NSSet<UITouch *> *)touchesForWindow:(UIWindow *)window;
 - (nullable NSSet<UITouch *> *)touchesForView:(UIView *)view;

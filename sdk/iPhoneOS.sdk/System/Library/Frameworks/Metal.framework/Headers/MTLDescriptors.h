@@ -25,13 +25,13 @@ MTL_EXPORT API_AVAILABLE(ios(14.0))
 MTL_EXPORT API_AVAILABLE(ios(8.0))
 @interface MTLCompileOptions : NSObject <NSCopying>
 @property (nullable, readwrite, copy, nonatomic) NSDictionary<NSString *, NSObject *> *preprocessorMacros;
-@property (readwrite, nonatomic) BOOL preserveInvariance;
+@property (readwrite, nonatomic) BOOL preserveInvariance API_AVAILABLE(ios(14.0));
 @end
 MTL_EXPORT API_AVAILABLE(ios(9.0))
 @interface MTLComputePipelineDescriptor : NSObject <NSCopying>
 @property (nullable, copy, nonatomic) NSString *label;
 @property (readwrite, nonatomic) BOOL threadGroupSizeIsMultipleOfThreadExecutionWidth;
-@property (readwrite, nonatomic) NSUInteger maxTotalThreadsPerThreadgroup;
+@property (readwrite, nonatomic) NSUInteger maxTotalThreadsPerThreadgroup API_AVAILABLE(ios(12.0));
 - (void)reset;
 @end
 MTL_EXPORT API_AVAILABLE(ios(14.0))
@@ -57,10 +57,10 @@ MTL_EXPORT API_AVAILABLE(ios(10.0))
 MTL_EXPORT API_AVAILABLE(ios(8.0))
 @interface MTLRenderPassDescriptor : NSObject <NSCopying>
 + (MTLRenderPassDescriptor *)renderPassDescriptor;
-@property (nonatomic) NSUInteger renderTargetWidth;
-@property (nonatomic) NSUInteger renderTargetHeight;
-@property (nonatomic) NSUInteger renderTargetArrayLength;
-@property (nonatomic) NSUInteger defaultRasterSampleCount;
+@property (nonatomic) NSUInteger renderTargetWidth API_AVAILABLE(ios(11.0));
+@property (nonatomic) NSUInteger renderTargetHeight API_AVAILABLE(ios(11.0));
+@property (nonatomic) NSUInteger renderTargetArrayLength API_AVAILABLE(ios(12.0));
+@property (nonatomic) NSUInteger defaultRasterSampleCount API_AVAILABLE(ios(11.0));
 @end
 MTL_EXPORT API_AVAILABLE(ios(8.0))
 @interface MTLRenderPipelineDescriptor : NSObject <NSCopying>
@@ -82,7 +82,7 @@ MTL_EXPORT API_AVAILABLE(ios(8.0))
 @property (nonatomic) NSUInteger maxAnisotropy;
 @property (nonatomic) float lodMinClamp;
 @property (nonatomic) float lodMaxClamp;
-@property (nonatomic) BOOL supportArgumentBuffers;
+@property (nonatomic) BOOL supportArgumentBuffers API_AVAILABLE(ios(11.0));
 @property (nullable, copy, nonatomic) NSString *label;
 @end
 MTL_EXPORT API_AVAILABLE(ios(12.0))

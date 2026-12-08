@@ -12,7 +12,7 @@ typedef NS_ENUM(NSInteger, NSDecodingFailurePolicy) {
 - (void)encodeValueOfObjCType:(const char *)type at:(const void *)addr;
 - (void)encodeDataObject:(NSData *)data;
 - (nullable NSData *)decodeDataObject;
-- (void)decodeValueOfObjCType:(const char *)type at:(void *)data size:(NSUInteger)size;
+- (void)decodeValueOfObjCType:(const char *)type at:(void *)data size:(NSUInteger)size API_AVAILABLE(ios(11.0));
 - (NSInteger)versionForClassName:(NSString *)className;
 
 - (void)encodeObject:(nullable id)object;

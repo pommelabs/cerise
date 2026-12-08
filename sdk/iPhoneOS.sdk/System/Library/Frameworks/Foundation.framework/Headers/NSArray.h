@@ -65,12 +65,12 @@ typedef NS_OPTIONS(NSUInteger, NSBinarySearchingOptions) {
 - (instancetype)initWithObjects:(ObjectType)firstObj, ... NS_REQUIRES_NIL_TERMINATION;
 - (instancetype)initWithArray:(NSArray<ObjectType> *)array;
 - (instancetype)initWithArray:(NSArray<ObjectType> *)array copyItems:(BOOL)flag;
-- (nullable NSArray<ObjectType> *)initWithContentsOfURL:(NSURL *)url error:(NSError **)error;
+- (nullable NSArray<ObjectType> *)initWithContentsOfURL:(NSURL *)url error:(NSError **)error API_AVAILABLE(ios(11.0));
 - (nullable NSArray<ObjectType> *)initWithContentsOfFile:(NSString *)path;
 - (nullable NSArray<ObjectType> *)initWithContentsOfURL:(NSURL *)url;
 + (nullable NSArray<ObjectType> *)arrayWithContentsOfFile:(NSString *)path;
 + (nullable NSArray<ObjectType> *)arrayWithContentsOfURL:(NSURL *)url;
-+ (nullable NSArray<ObjectType> *)arrayWithContentsOfURL:(NSURL *)url error:(NSError **)error;
++ (nullable NSArray<ObjectType> *)arrayWithContentsOfURL:(NSURL *)url error:(NSError **)error API_AVAILABLE(ios(11.0));
 @end
 
 @interface NSMutableArray<ObjectType> : NSArray<ObjectType>

@@ -104,6 +104,7 @@ typedef NS_ENUM(NSInteger, NSURLSessionWebSocketMessageType) {
     NSURLSessionWebSocketMessageTypeData = 0,
     NSURLSessionWebSocketMessageTypeString = 1,
 };
+API_AVAILABLE(ios(13.0))
 @interface NSURLSessionWebSocketMessage : NSObject
 - (instancetype)initWithData:(NSData *)data NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithString:(NSString *)string NS_DESIGNATED_INITIALIZER;

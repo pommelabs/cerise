@@ -46,7 +46,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)remoteControlReceivedWithEvent:(nullable UIEvent *)event;
 - (BOOL)canPerformAction:(SEL)action withSender:(nullable id)sender;
 - (nullable id)targetForAction:(SEL)action withSender:(nullable id)sender;
-- (void)validateCommand:(UICommand *)command;
+- (void)validateCommand:(UICommand *)command API_AVAILABLE(ios(13.0));
 @property (nullable, nonatomic, readonly) NSUndoManager *undoManager;
 @end
 @interface UIResponder (UIResponderKeyCommands)

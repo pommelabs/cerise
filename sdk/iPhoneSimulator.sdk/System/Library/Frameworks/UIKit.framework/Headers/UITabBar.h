@@ -24,8 +24,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) CGFloat itemSpacing UI_APPEARANCE_SELECTOR;
 @property (nonatomic) UIBarStyle barStyle UI_APPEARANCE_SELECTOR;
 @property (nonatomic, getter=isTranslucent) BOOL translucent;
-@property (nonatomic, readwrite, copy) UITabBarAppearance *standardAppearance UI_APPEARANCE_SELECTOR;
-@property (nonatomic, readwrite, copy, nullable) UITabBarAppearance *scrollEdgeAppearance UI_APPEARANCE_SELECTOR;
+@property (nonatomic, readwrite, copy) UITabBarAppearance *standardAppearance UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(13.0));
+@property (nonatomic, readwrite, copy, nullable) UITabBarAppearance *scrollEdgeAppearance UI_APPEARANCE_SELECTOR API_AVAILABLE(ios(15.0));
 @end
 NS_SWIFT_UI_ACTOR
 @protocol UITabBarDelegate <NSObject>

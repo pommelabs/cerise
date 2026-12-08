@@ -3,6 +3,7 @@
 #import <UIKit/UIBarButtonItemAppearance.h>
 NS_ASSUME_NONNULL_BEGIN
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UINavigationBarAppearance : UIBarAppearance
 @property (nonatomic, readwrite, copy) NSDictionary<NSAttributedStringKey, id> *titleTextAttributes;
 @property (nonatomic, readwrite, assign) UIOffset titlePositionAdjustment;

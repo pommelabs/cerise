@@ -38,9 +38,9 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (CGPoint)locationInView:(nullable UIView *)view;
 @property (nonatomic, readonly) NSUInteger numberOfTouches;
 - (CGPoint)locationOfTouch:(NSUInteger)touchIndex inView:(nullable UIView *)view;
-@property (nullable, nonatomic, copy) NSString *name;
-@property (nonatomic, readonly) UIKeyModifierFlags modifierFlags;
-@property (nonatomic, readonly) UIEventButtonMask buttonMask;
+@property (nullable, nonatomic, copy) NSString *name API_AVAILABLE(ios(11.0));
+@property (nonatomic, readonly) UIKeyModifierFlags modifierFlags API_AVAILABLE(ios(13.4));
+@property (nonatomic, readonly) UIEventButtonMask buttonMask API_AVAILABLE(ios(13.4));
 @end
 NS_SWIFT_UI_ACTOR
 @protocol UIGestureRecognizerDelegate <NSObject>

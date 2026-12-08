@@ -38,17 +38,17 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) CGPoint contentOffset;
 @property (nonatomic) CGSize contentSize;
 @property (nonatomic) UIEdgeInsets contentInset;
-@property (nonatomic, readonly) UIEdgeInsets adjustedContentInset;
-- (void)adjustedContentInsetDidChange NS_REQUIRES_SUPER;
-@property (nonatomic) UIScrollViewContentInsetAdjustmentBehavior contentInsetAdjustmentBehavior;
-@property (nonatomic) BOOL automaticallyAdjustsScrollIndicatorInsets;
-@property (nonatomic, readonly, strong) UILayoutGuide *contentLayoutGuide;
-@property (nonatomic, readonly, strong) UILayoutGuide *frameLayoutGuide;
+@property (nonatomic, readonly) UIEdgeInsets adjustedContentInset API_AVAILABLE(ios(11.0));
+- (void)adjustedContentInsetDidChange NS_REQUIRES_SUPER API_AVAILABLE(ios(11.0));
+@property (nonatomic) UIScrollViewContentInsetAdjustmentBehavior contentInsetAdjustmentBehavior API_AVAILABLE(ios(11.0));
+@property (nonatomic) BOOL automaticallyAdjustsScrollIndicatorInsets API_AVAILABLE(ios(13.0));
+@property (nonatomic, readonly, strong) UILayoutGuide *contentLayoutGuide API_AVAILABLE(ios(11.0));
+@property (nonatomic, readonly, strong) UILayoutGuide *frameLayoutGuide API_AVAILABLE(ios(11.0));
 @property (nullable, nonatomic, weak) id <UIScrollViewDelegate> delegate;
 @property (nonatomic, getter=isDirectionalLockEnabled) BOOL directionalLockEnabled;
 @property (nonatomic) BOOL bounces;
-@property (nonatomic) BOOL bouncesHorizontally;
-@property (nonatomic) BOOL bouncesVertically;
+@property (nonatomic) BOOL bouncesHorizontally API_AVAILABLE(ios(17.4));
+@property (nonatomic) BOOL bouncesVertically API_AVAILABLE(ios(17.4));
 @property (nonatomic) BOOL alwaysBounceVertical;
 @property (nonatomic) BOOL alwaysBounceHorizontal;
 @property (nonatomic, getter=isPagingEnabled) BOOL pagingEnabled;
@@ -56,8 +56,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) BOOL showsVerticalScrollIndicator;
 @property (nonatomic) BOOL showsHorizontalScrollIndicator;
 @property (nonatomic) UIScrollViewIndicatorStyle indicatorStyle;
-@property (nonatomic) UIEdgeInsets verticalScrollIndicatorInsets;
-@property (nonatomic) UIEdgeInsets horizontalScrollIndicatorInsets;
+@property (nonatomic) UIEdgeInsets verticalScrollIndicatorInsets API_AVAILABLE(ios(11.1));
+@property (nonatomic) UIEdgeInsets horizontalScrollIndicatorInsets API_AVAILABLE(ios(11.1));
 @property (nonatomic) UIEdgeInsets scrollIndicatorInsets;
 @property (nonatomic) UIScrollViewDecelerationRate decelerationRate;
 @property (nonatomic) UIScrollViewIndexDisplayMode indexDisplayMode;
@@ -85,7 +85,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) UIGestureRecognizer *directionalPressGestureRecognizer;
 @property (nonatomic) UIScrollViewKeyboardDismissMode keyboardDismissMode;
 @property (nonatomic, strong, nullable) UIRefreshControl *refreshControl;
-@property (nonatomic) BOOL allowsKeyboardScrolling;
+@property (nonatomic) BOOL allowsKeyboardScrolling API_AVAILABLE(ios(17.0));
 @end
 NS_SWIFT_UI_ACTOR
 @protocol UIScrollViewDelegate <NSObject>

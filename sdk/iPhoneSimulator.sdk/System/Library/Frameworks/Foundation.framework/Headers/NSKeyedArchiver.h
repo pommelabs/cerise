@@ -9,8 +9,8 @@ FOUNDATION_EXPORT NSExceptionName const NSInvalidArchiveOperationException;
 FOUNDATION_EXPORT NSExceptionName const NSInvalidUnarchiveOperationException;
 FOUNDATION_EXPORT NSString * const NSKeyedArchiveRootObjectKey;
 @interface NSKeyedArchiver : NSCoder
-- (instancetype)initRequiringSecureCoding:(BOOL)requiresSecureCoding;
-+ (nullable NSData *)archivedDataWithRootObject:(id)object requiringSecureCoding:(BOOL)requiresSecureCoding error:(NSError **)error;
+- (instancetype)initRequiringSecureCoding:(BOOL)requiresSecureCoding API_AVAILABLE(ios(11.0));
++ (nullable NSData *)archivedDataWithRootObject:(id)object requiringSecureCoding:(BOOL)requiresSecureCoding error:(NSError **)error API_AVAILABLE(ios(11.0));
 - (instancetype)init;
 - (instancetype)initForWritingWithMutableData:(NSMutableData *)data;
 + (NSData *)archivedDataWithRootObject:(id)rootObject;
@@ -33,9 +33,9 @@ FOUNDATION_EXPORT NSString * const NSKeyedArchiveRootObjectKey;
 @property (readwrite) BOOL requiresSecureCoding;
 @end
 @interface NSKeyedUnarchiver : NSCoder
-- (nullable instancetype)initForReadingFromData:(NSData *)data error:(NSError **)error;
-+ (nullable id)unarchivedObjectOfClass:(Class)cls fromData:(NSData *)data error:(NSError **)error;
-+ (nullable id)unarchivedObjectOfClasses:(NSSet<Class> *)classes fromData:(NSData *)data error:(NSError **)error;
+- (nullable instancetype)initForReadingFromData:(NSData *)data error:(NSError **)error API_AVAILABLE(ios(11.0));
++ (nullable id)unarchivedObjectOfClass:(Class)cls fromData:(NSData *)data error:(NSError **)error API_AVAILABLE(ios(11.0));
++ (nullable id)unarchivedObjectOfClasses:(NSSet<Class> *)classes fromData:(NSData *)data error:(NSError **)error API_AVAILABLE(ios(11.0));
 + (nullable id)unarchiveTopLevelObjectWithData:(NSData *)data error:(NSError **)error;
 + (nullable id)unarchiveObjectWithData:(NSData *)data;
 + (nullable id)unarchiveObjectWithFile:(NSString *)path;

@@ -10,8 +10,8 @@ NS_SWIFT_UI_ACTOR
 - (void)didMoveToView:(nullable UIView *)view;
 @end
 @interface UIView (Interactions)
-- (void)addInteraction:(id<UIInteraction>)interaction;
-- (void)removeInteraction:(id<UIInteraction>)interaction;
-@property (nonatomic, copy) NSArray<id<UIInteraction>> *interactions;
+- (void)addInteraction:(id<UIInteraction>)interaction API_AVAILABLE(ios(11.0));
+- (void)removeInteraction:(id<UIInteraction>)interaction API_AVAILABLE(ios(11.0));
+@property (nonatomic, copy) NSArray<id<UIInteraction>> *interactions API_AVAILABLE(ios(11.0));
 @end
 NS_ASSUME_NONNULL_END

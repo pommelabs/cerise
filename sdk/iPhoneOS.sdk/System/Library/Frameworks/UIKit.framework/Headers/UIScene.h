@@ -7,6 +7,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class UISceneSession, UISceneConnectionOptions, UIOpenURLContext, UISceneOpenExternalURLOptions, UISceneActivationConditions;
 @protocol UISceneDelegate;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UIScene : UIResponder
 - (instancetype)initWithSession:(UISceneSession *)session connectionOptions:(UISceneConnectionOptions *)connectionOptions NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
@@ -16,7 +17,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) UISceneActivationState activationState;
 - (void)openURL:(NSURL *)url options:(nullable UISceneOpenExternalURLOptions *)options completionHandler:(void (^ _Nullable)(BOOL success))completionHandler;
 @property (null_resettable, nonatomic, copy) NSString *title;
-@property (nonatomic, copy, null_resettable) NSString *subtitle;
+@property (nonatomic, copy, null_resettable) NSString *subtitle API_AVAILABLE(ios(15.0));
 @property (nonatomic, strong) UISceneActivationConditions *activationConditions;
 @end
 NS_SWIFT_UI_ACTOR

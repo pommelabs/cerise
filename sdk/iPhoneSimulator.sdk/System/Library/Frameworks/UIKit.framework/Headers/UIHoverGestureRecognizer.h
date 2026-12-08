@@ -4,6 +4,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UIHoverGestureRecognizer : UIGestureRecognizer
 @property (nonatomic, readonly) CGFloat zOffset API_AVAILABLE(ios(16.1));
 @property (nonatomic, readonly) CGFloat altitudeAngle API_AVAILABLE(ios(16.4));

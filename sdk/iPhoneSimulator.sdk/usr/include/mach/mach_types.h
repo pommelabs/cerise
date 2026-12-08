@@ -26,7 +26,7 @@ typedef natural_t task_flavor_t;
 typedef natural_t thread_flavor_t;
 typedef natural_t mach_msg_type_number_t;
 typedef integer_t host_flavor_t;
-#if defined(__arm64__) || defined(__aarch64__)
+#if defined(__arm64__) || defined(__aarch64__) || defined(__arm__)
 typedef int boolean_t;
 #else
 typedef unsigned int boolean_t;

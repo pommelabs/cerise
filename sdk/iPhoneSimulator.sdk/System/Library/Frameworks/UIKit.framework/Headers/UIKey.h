@@ -42,6 +42,7 @@ typedef NS_ENUM(NSInteger, UIKeyboardHIDUsage) {
     UIKeyboardHIDUsageKeyboardRightGUI = 231,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.4))
 @interface UIKey : NSObject <NSCopying, NSCoding>
 @property (nonatomic, readonly) NSString *characters;
 @property (nonatomic, readonly) NSString *charactersIgnoringModifiers;

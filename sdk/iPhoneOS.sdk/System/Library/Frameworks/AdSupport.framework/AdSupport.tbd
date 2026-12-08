@@ -1,9 +1,9 @@
 --- !tapi-tbd
 tbd-version:     4
-targets:         [ arm64-ios ]
+targets:         [ armv7-ios, arm64-ios ]
 install-name:    '/System/Library/Frameworks/AdSupport.framework/AdSupport'
 current-version: 27.2
 exports:
-  - targets:         [ arm64-ios ]
+  - targets:         [ armv7-ios, arm64-ios ]
     objc-classes:    [ ASIdentifierManager ]
 ...
