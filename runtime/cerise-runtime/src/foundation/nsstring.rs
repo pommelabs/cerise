@@ -78,8 +78,15 @@ fn units_eq(a: &[u16], b: &[u16], ci: bool) -> bool {
             .all(|(&x, &y)| x == y || (ci && fold(x) == fold(y)))
 }
 
-/// Finds `needle` in `hay[start..end]`.
-fn find(hay: &[u16], needle: &[u16], options: u64, start: usize, end: usize) -> Option<usize> {
+/// Finds `needle` in `hay[start..end]` with `NSStringCompareOptions`, which
+/// `CFStringCompareFlags` share.
+pub(crate) fn find(
+    hay: &[u16],
+    needle: &[u16],
+    options: u64,
+    start: usize,
+    end: usize,
+) -> Option<usize> {
     let ci = options & CASE_INSENSITIVE != 0;
     if needle.is_empty() || end < start || end - start < needle.len() {
         return None;
@@ -99,7 +106,8 @@ fn find(hay: &[u16], needle: &[u16], options: u64, start: usize, end: usize) -> 
     }
 }
 
-/// Compares two strings with `NSStringCompareOptions`.
+/// Compares two strings with `NSStringCompareOptions`, which
+/// `CFStringCompareFlags` share.
 pub(crate) fn compare_with(a: &[u16], b: &[u16], options: u64) -> std::cmp::Ordering {
     use std::cmp::Ordering;
     let ci = options & CASE_INSENSITIVE != 0;
@@ -1768,6 +1776,45 @@ fn composed_range(u: &[u16], loc: usize, len: usize) -> (usize, usize) {
 
 #[cfg(test)]
 mod tests {
+    fn u(s: &str) -> Vec<u16> {
+        s.encode_utf16().collect()
+    }
+
+    /// Searches the whole string, as `CFStringFind` does.
+    fn find_all(hay: &str, needle: &str, options: u64) -> Option<usize> {
+        let hay = u(hay);
+        super::find(&hay, &u(needle), options, 0, hay.len())
+    }
+
+    #[test]
+    fn finds_with_flags() {
+        assert_eq!(find_all("Menlo-Bold", "bold", 1 | 4 | 8), Some(6));
+        assert_eq!(find_all("Menlo-Bold", "bold", 4 | 8), None);
+        assert_eq!(find_all("Menlo-BoldItalic", "bold", 1 | 4 | 8), None);
+        assert_eq!(find_all("abcabc", "bc", 0), Some(1));
+        assert_eq!(find_all("abcabc", "bc", 4), Some(4));
+        assert_eq!(find_all("abc", "ab", 8), Some(0));
+        // Case folding is not limited to ASCII.
+        assert_eq!(find_all("ÉCOLE", "école", 1), Some(0));
+    }
+
+    #[test]
+    fn compares_numerically() {
+        use std::cmp::Ordering;
+        assert_eq!(
+            super::compare_with(&u("file10"), &u("file9"), 0),
+            Ordering::Less
+        );
+        assert_eq!(
+            super::compare_with(&u("file10"), &u("file9"), 64),
+            Ordering::Greater
+        );
+        assert_eq!(
+            super::compare_with(&u("Straße"), &u("STRASSE"), 0),
+            Ordering::Greater
+        );
+    }
+
     #[test]
     fn utf32_round_trips() {
         let s = "图标 Icon";

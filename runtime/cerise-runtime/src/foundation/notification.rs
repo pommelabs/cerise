@@ -5,6 +5,10 @@
 //! observers are held by the center until removed. Posting delivers
 //! synchronously on the posting thread; a block observer registered with a
 //! queue other than the current one gets it on that queue.
+//!
+//! CoreFoundation's local center shares the default center's observers, as
+//! on iOS: a notification posted through either reaches observers added
+//! through either.
 
 use std::sync::Mutex;
 
@@ -28,6 +32,17 @@ struct Observer {
     /// retained, the sender compared by pointer.
     name: Id,
     sender: Id,
+    /// A CFNotificationCenter observer: its callback is called instead.
+    cf: Option<CfObserver>,
+}
+
+/// A callback added with `CFNotificationCenterAddObserver` on the local
+/// center: the center it was added through, and the observer pointer.
+#[derive(Clone, Copy)]
+struct CfObserver {
+    center: u64,
+    observer: u64,
+    callback: u64,
 }
 
 impl Observer {
@@ -104,6 +119,7 @@ fn names_match(m: &mut dyn Machine, want: Id, name: Id) -> Result<bool> {
 enum Delivery {
     Selector(Id, u64),
     Block(u64, Id),
+    Cf(CfObserver),
 }
 
 fn post(m: &mut dyn Machine, center: Id, note: Id) -> Result<()> {
@@ -115,7 +131,9 @@ fn post(m: &mut dyn Machine, center: Id, note: Id) -> Result<()> {
             .iter()
             .filter(|o| o.sender == 0 || o.sender == sender)
             .filter_map(|o| {
-                let d = if o.block != 0 {
+                let d = if let Some(cf) = o.cf {
+                    Delivery::Cf(cf)
+                } else if o.block != 0 {
                     Delivery::Block(crate::blocks::retain(o.block), objc::retain(o.queue))
                 } else {
                     let t = weak::load_retained(o.cell);
@@ -146,6 +164,18 @@ fn post(m: &mut dyn Machine, center: Id, note: Id) -> Result<()> {
                 }
                 crate::blocks::release(m, block)?;
                 objc::release(m, queue)?;
+            }
+            Delivery::Cf(cf) => {
+                if matches {
+                    let info = props::get(note, "userInfo");
+                    result = m
+                        .call(
+                            cf.callback,
+                            &[cf.center, cf.observer, name, sender, info],
+                            &[],
+                        )
+                        .map(drop);
+                }
             }
         }
     }
@@ -214,6 +244,7 @@ fn add_selector_observer(m: &mut dyn Machine) -> Result<()> {
             token: 0,
             name,
             sender,
+            cf: None,
         },
     );
     Ok(())
@@ -241,6 +272,7 @@ fn add_block_observer(m: &mut dyn Machine) -> Result<()> {
             token: objc::retain(token),
             name,
             sender,
+            cf: None,
         },
     );
     ret(m, objc::autorelease(token))
@@ -263,15 +295,80 @@ fn remove_observer(m: &mut dyn Machine) -> Result<()> {
     })
 }
 
+/// The default center, made when first asked for.
+fn default() -> Id {
+    DEFAULT.with(|d| {
+        let mut d = d.lock().unwrap();
+        if *d == 0 {
+            let cls = CLASSES.with(|c| c.get()).1;
+            *d = objc::make_immortal(objc::create_instance(cls));
+        }
+        *d
+    })
+}
+
 fn default_center(m: &mut dyn Machine) -> Result<()> {
-    let existing = DEFAULT.with(|d| *d.lock().unwrap());
-    if existing != 0 {
-        return ret(m, existing);
-    }
-    let cls = CLASSES.with(|c| c.get()).1;
-    let obj = objc::make_immortal(objc::create_instance(cls));
-    DEFAULT.with(|d| *d.lock().unwrap() = obj);
-    ret(m, obj)
+    ret(m, default())
+}
+
+/// `CFNotificationCenterAddObserver` on the local center (`center`): the
+/// default center calls `callback` for matching notifications.
+pub(crate) fn add_cf_observer(
+    m: &mut dyn Machine,
+    center: u64,
+    observer: u64,
+    callback: u64,
+    name: Id,
+    sender: Id,
+) -> Result<()> {
+    let name = if name == 0 {
+        0
+    } else {
+        let n = objc::send(m, name, "copy", &[])?;
+        objc::autorelease(n)
+    };
+    add(
+        default(),
+        Observer {
+            cell: 0,
+            selector: 0,
+            block: 0,
+            queue: 0,
+            token: 0,
+            name,
+            sender,
+            cf: Some(CfObserver {
+                center,
+                observer,
+                callback,
+            }),
+        },
+    );
+    Ok(())
+}
+
+/// `CFNotificationCenterRemoveObserver` (with a name and sender, each nil
+/// for any) and `CFNotificationCenterRemoveEveryObserver` (neither) on the
+/// local center.
+pub(crate) fn remove_cf_observer(
+    m: &mut dyn Machine,
+    observer: u64,
+    name: Option<String>,
+    sender: Id,
+) -> Result<()> {
+    remove_where(m, default(), |o| {
+        o.cf.is_some_and(|cf| cf.observer == observer)
+            && (name.is_none() || string_value(o.name) == name)
+            && (sender == 0 || o.sender == sender)
+    })
+}
+
+/// `CFNotificationCenterPostNotification` on the local center.
+pub(crate) fn post_cf(m: &mut dyn Machine, name: Id, sender: Id, info: Id) -> Result<()> {
+    let note = new_notification(m, name, sender, info)?;
+    let r = post(m, default(), note);
+    objc::release(m, note)?;
+    r
 }
 
 pub(crate) fn setup(nsobject: Class) {

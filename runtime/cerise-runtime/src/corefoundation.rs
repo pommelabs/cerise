@@ -8,7 +8,7 @@ use cerise_abi::{HostFn, Machine, Result};
 
 use crate::foundation::collections::{self, classes as collection_classes};
 use crate::foundation::value::{self, Number};
-use crate::foundation::{self, data as nsdata, string_value};
+use crate::foundation::{self, data as nsdata, nsstring, string_value};
 use crate::locale_names;
 use crate::mem;
 use crate::objc::{self, Class, Id};
@@ -488,11 +488,13 @@ fn string_functions() -> Vec<(&'static str, HostFn)> {
         ("_CFStringGetSystemEncoding", |m| ret(m, 0)),
         ("_CFStringGetFastestEncoding", |m| ret(m, 0x0800_0100)),
         // Returns a CFRange in x0 and x1; kCFNotFound (-1) when absent.
+        // The NSString search and comparison, as CFString and NSString are
+        // the same objects.
         ("_CFStringFind", |m| {
             let (a, b, opts) = (m.x(0), m.x(1), m.x(2));
             let a: Vec<u16> = string_value(a).unwrap_or_default().encode_utf16().collect();
             let b: Vec<u16> = string_value(b).unwrap_or_default().encode_utf16().collect();
-            let (location, length) = match string_find(&a, &b, opts) {
+            let (location, length) = match nsstring::find(&a, &b, opts, 0, a.len()) {
                 Some(i) => (i as i64, b.len() as i64),
                 None => (-1, 0),
             };
@@ -501,18 +503,9 @@ fn string_functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_CFStringCompare", |m| {
             let (a, b, opts) = (m.x(0), m.x(1), m.x(2));
-            let a = string_value(a).unwrap_or_default();
-            let b = string_value(b).unwrap_or_default();
-            let (a, b) = if opts & 1 != 0 {
-                (a.to_lowercase(), b.to_lowercase())
-            } else {
-                (a, b)
-            };
-            let r = match a.cmp(&b) {
-                std::cmp::Ordering::Less => -1i64,
-                std::cmp::Ordering::Equal => 0,
-                std::cmp::Ordering::Greater => 1,
-            };
+            let a: Vec<u16> = string_value(a).unwrap_or_default().encode_utf16().collect();
+            let b: Vec<u16> = string_value(b).unwrap_or_default().encode_utf16().collect();
+            let r = nsstring::compare_with(&a, &b, opts) as i64;
             ret(m, r as u64)
         }),
     ]
@@ -1028,7 +1021,7 @@ fn error_functions() -> Vec<(&'static str, HostFn)> {
 
 // ---- Notification centers ---------------------------------------------------------
 
-/// An observer added to a CFNotificationCenter: the center, the observer
+/// An observer added to the Darwin center: the center, the observer
 /// pointer, its callback, and the name it wants (None for every name).
 #[derive(Clone)]
 struct CfObserver {
@@ -1039,7 +1032,8 @@ struct CfObserver {
 }
 
 crate::process_local! {
-    /// The local and Darwin centers, made when first asked for.
+    /// The local and Darwin centers, made when first asked for, and the
+    /// Darwin center's observers.
     static CF_CENTERS: std::sync::Mutex<[u64; 2]> = std::sync::Mutex::new([0, 0]);
     static CF_OBSERVERS: std::sync::Mutex<Vec<CfObserver>> = std::sync::Mutex::new(Vec::new());
 }
@@ -1054,10 +1048,11 @@ fn cf_center(which: usize) -> u64 {
     })
 }
 
-/// CFNotificationCenter's local and Darwin centers. There are no other
-/// processes here, so a Darwin notification reaches only this app's own
-/// observers; posting calls them at once, without object or user info for
-/// the Darwin center, as on iOS.
+/// CFNotificationCenter's local and Darwin centers. The local center is
+/// its own object, but shares NSNotificationCenter's default center's
+/// observers, as on iOS. There are no other processes here, so a Darwin
+/// notification reaches only this app's own observers; posting calls them
+/// at once, without object or user info, as on iOS.
 fn notification_functions() -> Vec<(&'static str, HostFn)> {
     vec![
         ("_CFNotificationCenterGetLocalCenter", |m| {
@@ -1067,7 +1062,13 @@ fn notification_functions() -> Vec<(&'static str, HostFn)> {
             ret(m, cf_center(1))
         }),
         ("_CFNotificationCenterAddObserver", |m| {
-            let (center, observer, callback, name) = (m.x(0), m.x(1), m.x(2), m.x(3));
+            let (center, observer, callback, name, object) =
+                (m.x(0), m.x(1), m.x(2), m.x(3), m.x(4));
+            if center == cf_center(0) {
+                return foundation::notification::add_cf_observer(
+                    m, center, observer, callback, name, object,
+                );
+            }
             let name = string_value(name);
             CF_OBSERVERS.with(|o| {
                 o.lock().unwrap().push(CfObserver {
@@ -1080,8 +1081,11 @@ fn notification_functions() -> Vec<(&'static str, HostFn)> {
             Ok(())
         }),
         ("_CFNotificationCenterRemoveObserver", |m| {
-            let (center, observer, name) = (m.x(0), m.x(1), m.x(2));
+            let (center, observer, name, object) = (m.x(0), m.x(1), m.x(2), m.x(3));
             let name = string_value(name);
+            if center == cf_center(0) {
+                return foundation::notification::remove_cf_observer(m, observer, name, object);
+            }
             CF_OBSERVERS.with(|o| {
                 o.lock().unwrap().retain(|x| {
                     !(x.center == center
@@ -1093,6 +1097,9 @@ fn notification_functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_CFNotificationCenterRemoveEveryObserver", |m| {
             let (center, observer) = (m.x(0), m.x(1));
+            if center == cf_center(0) {
+                return foundation::notification::remove_cf_observer(m, observer, None, 0);
+            }
             CF_OBSERVERS.with(|o| {
                 o.lock()
                     .unwrap()
@@ -1113,9 +1120,11 @@ fn notification_functions() -> Vec<(&'static str, HostFn)> {
 
 fn post_cf_notification(m: &mut dyn Machine) -> Result<()> {
     let (center, name_obj, object, info) = (m.x(0), m.x(1), m.x(2), m.x(3));
+    if center == cf_center(0) {
+        return foundation::notification::post_cf(m, name_obj, object, info);
+    }
+    // The Darwin center.
     let name = string_value(name_obj);
-    let darwin = center == cf_center(1);
-    let (object, info) = if darwin { (0, 0) } else { (object, info) };
     let observers: Vec<CfObserver> = CF_OBSERVERS.with(|o| {
         o.lock()
             .unwrap()
@@ -1125,70 +1134,13 @@ fn post_cf_notification(m: &mut dyn Machine) -> Result<()> {
             .collect()
     });
     for o in observers {
-        m.call(
-            o.callback,
-            &[center, o.observer, name_obj, object, info],
-            &[],
-        )?;
+        m.call(o.callback, &[center, o.observer, name_obj, 0, 0], &[])?;
     }
     Ok(())
 }
 
 pub(crate) fn setup() {
     locale_setup();
-}
-
-/// Where `needle` occurs in `hay` (UTF-16), with `CFStringCompareFlags`:
-/// case-insensitive (1, ASCII), backwards (4) and anchored (8).
-fn string_find(hay: &[u16], needle: &[u16], opts: u64) -> Option<usize> {
-    if needle.is_empty() || needle.len() > hay.len() {
-        return None;
-    }
-    let fold = |c: u16| {
-        if opts & 1 != 0 && (b'A' as u16..=b'Z' as u16).contains(&c) {
-            c + 32
-        } else {
-            c
-        }
-    };
-    let at = |i: usize| {
-        hay[i..i + needle.len()]
-            .iter()
-            .zip(needle)
-            .all(|(&x, &y)| fold(x) == fold(y))
-    };
-    let last = hay.len() - needle.len();
-    match (opts & 4 != 0, opts & 8 != 0) {
-        (false, true) => at(0).then_some(0),
-        (true, true) => at(last).then_some(last),
-        (false, false) => (0..=last).find(|&i| at(i)),
-        (true, false) => (0..=last).rev().find(|&i| at(i)),
-    }
-}
-
-#[cfg(test)]
-mod find_tests {
-    use super::string_find;
-
-    fn u(s: &str) -> Vec<u16> {
-        s.encode_utf16().collect()
-    }
-
-    #[test]
-    fn finds_with_flags() {
-        assert_eq!(
-            string_find(&u("Menlo-Bold"), &u("bold"), 1 | 4 | 8),
-            Some(6)
-        );
-        assert_eq!(string_find(&u("Menlo-Bold"), &u("bold"), 4 | 8), None);
-        assert_eq!(
-            string_find(&u("Menlo-BoldItalic"), &u("bold"), 1 | 4 | 8),
-            None
-        );
-        assert_eq!(string_find(&u("abcabc"), &u("bc"), 0), Some(1));
-        assert_eq!(string_find(&u("abcabc"), &u("bc"), 4), Some(4));
-        assert_eq!(string_find(&u("abc"), &u("ab"), 8), Some(0));
-    }
 }
 
 #[cfg(test)]
