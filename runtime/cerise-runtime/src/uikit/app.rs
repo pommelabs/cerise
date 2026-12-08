@@ -1046,6 +1046,30 @@ pub(crate) fn setup() {
     ] {
         im(window_scene, sel, f);
     }
+    // cerise's screen stays in portrait, so a request for another
+    // orientation is accepted and changes nothing.
+    im(window_scene, "requestGeometryUpdateWithPreferences:errorHandler:", |m| {
+        ret(m, 0)
+    });
+
+    // Geometry preferences carry the orientations an app asks for.
+    let base = objc::class_named("UIWindowSceneGeometryPreferences").unwrap_or_else(|| {
+        define_class("UIWindowSceneGeometryPreferences", Some(nsobject), true)
+    });
+    let prefs = objc::class_named("UIWindowSceneGeometryPreferencesIOS").unwrap_or_else(|| {
+        define_class("UIWindowSceneGeometryPreferencesIOS", Some(base), true)
+    });
+    // UIInterfaceOrientationMaskPortrait.
+    props::scalars(prefs, &[("interfaceOrientations", 2)]);
+    im(prefs, "initWithInterfaceOrientations:", |m| {
+        let (obj, mask) = (m.x(0), m.x(2));
+        props::set_raw(obj, "interfaceOrientations", mask);
+        ret(m, obj)
+    });
+    im(prefs, "copyWithZone:", |m| {
+        let obj = objc::retain(m.x(0));
+        ret(m, obj)
+    });
 
     // The status bar sits in the top safe-area inset, in the default style.
     let status_bar = define_class("UIStatusBarManager", Some(nsobject), true);
