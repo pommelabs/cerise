@@ -12,6 +12,7 @@ typedef NS_OPTIONS(NSInteger, UIKeyModifierFlags) {
     UIKeyModifierNumericPad = 0x200000,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UICommandAlternate : NSObject <NSCopying, NSSecureCoding>
 @property (nonatomic, readonly) NSString *title;
 @property (nonatomic, readonly) SEL action;
@@ -21,6 +22,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 + (instancetype)new NS_UNAVAILABLE;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UICommand : UIMenuElement
 @property (nonatomic, copy) NSString *title;
 @property (nullable, nonatomic, copy) UIImage *image;

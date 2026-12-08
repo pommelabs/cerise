@@ -8,6 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 @protocol UIPointerInteractionDelegate, UIPointerInteractionAnimating;
 @class UIPointerRegion, UIPointerRegionRequest;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.4))
 @interface UIPointerInteraction : NSObject <UIInteraction>
 @property (nonatomic, weak, readonly, nullable) id<UIPointerInteractionDelegate> delegate;
 @property (nonatomic, getter=isEnabled) BOOL enabled;
@@ -30,6 +31,7 @@ NS_SWIFT_UI_ACTOR
 - (void)pointerInteraction:(UIPointerInteraction *)interaction willExitRegion:(UIPointerRegion *)region animator:(id<UIPointerInteractionAnimating>)animator;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.4))
 @interface UIPointerRegion : NSObject <NSCopying>
 @property (nonatomic, readonly) CGRect rect;
 @property (nonatomic, readonly, nullable) id<NSObject> identifier;
@@ -39,6 +41,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 + (instancetype)new NS_UNAVAILABLE;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.4))
 @interface UIPointerRegionRequest : NSObject
 @property (nonatomic, readonly) CGPoint location;
 @property (nonatomic, readonly) UIKeyModifierFlags modifiers;

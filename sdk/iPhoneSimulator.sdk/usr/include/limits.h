@@ -17,14 +17,21 @@
 #define UINT_MAX 0xffffffffU
 #define INT_MAX 2147483647
 #define INT_MIN (-2147483647 - 1)
+#if __LP64__
 #define ULONG_MAX 0xffffffffffffffffUL
 #define LONG_MAX 0x7fffffffffffffffL
 #define LONG_MIN (-0x7fffffffffffffffL - 1)
+#define LONG_BIT 64
+#else
+#define ULONG_MAX 0xffffffffUL
+#define LONG_MAX 2147483647L
+#define LONG_MIN (-2147483647L - 1)
+#define LONG_BIT 32
+#endif
 #define ULLONG_MAX 0xffffffffffffffffULL
 #define LLONG_MAX 0x7fffffffffffffffLL
 #define LLONG_MIN (-0x7fffffffffffffffLL - 1)
 #define SSIZE_MAX LONG_MAX
-#define LONG_BIT 64
 #define WORD_BIT 32
 #define SIZE_T_MAX ULONG_MAX
 #define UQUAD_MAX ULLONG_MAX

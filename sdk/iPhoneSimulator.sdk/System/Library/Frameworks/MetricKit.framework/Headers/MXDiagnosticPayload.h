@@ -2,6 +2,7 @@
 #import <Foundation/Foundation.h>
 #import <MetricKit/MXDiagnostic.h>
 NS_ASSUME_NONNULL_BEGIN
+API_AVAILABLE(ios(14.0))
 @interface MXDiagnosticPayload : NSObject <NSSecureCoding>
 @property (readonly, strong, nonatomic, nullable) NSArray<MXCPUExceptionDiagnostic *> *cpuExceptionDiagnostics;
 @property (readonly, strong, nonatomic, nullable) NSArray<MXDiskWriteExceptionDiagnostic *> *diskWriteExceptionDiagnostics;

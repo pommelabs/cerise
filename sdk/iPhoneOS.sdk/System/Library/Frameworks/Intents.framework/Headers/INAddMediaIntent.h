@@ -17,7 +17,7 @@ typedef NS_ENUM(NSInteger, INAddMediaIntentResponseCode) {
     INAddMediaIntentResponseCodeFailure,
     INAddMediaIntentResponseCodeFailureRequiringAppLaunch,
 } API_AVAILABLE(ios(14.0));
-INTENTS_EXTERN API_AVAILABLE(ios(14.0))
+INTENTS_EXTERN API_AVAILABLE(ios(13.0))
 @interface INAddMediaIntent : INIntent
 - (instancetype)initWithMediaItems:(nullable NSArray<INMediaItem *> *)mediaItems
                        mediaSearch:(nullable INMediaSearch *)mediaSearch
@@ -26,13 +26,13 @@ INTENTS_EXTERN API_AVAILABLE(ios(14.0))
 @property (readonly, copy, nullable, NS_NONATOMIC_IOSONLY) INMediaSearch *mediaSearch;
 @property (readonly, copy, nullable, NS_NONATOMIC_IOSONLY) INMediaDestination *mediaDestination;
 @end
-INTENTS_EXTERN API_AVAILABLE(ios(14.0))
+INTENTS_EXTERN API_AVAILABLE(ios(13.0))
 @interface INAddMediaIntentResponse : INIntentResponse
 - (instancetype)init NS_UNAVAILABLE;
 - (instancetype)initWithCode:(INAddMediaIntentResponseCode)code userActivity:(nullable NSUserActivity *)userActivity NS_DESIGNATED_INITIALIZER;
 @property (readonly, NS_NONATOMIC_IOSONLY) INAddMediaIntentResponseCode code;
 @end
-INTENTS_EXTERN API_AVAILABLE(ios(14.0))
+INTENTS_EXTERN API_AVAILABLE(ios(13.0))
 @interface INAddMediaMediaItemResolutionResult : INMediaItemResolutionResult
 - (instancetype)initWithMediaItemResolutionResult:(INMediaItemResolutionResult *)mediaItemResolutionResult;
 @end

@@ -68,6 +68,7 @@ typedef __uintmax_t uintmax_t;
 #define UINT_FAST16_MAX UINT16_MAX
 #define UINT_FAST32_MAX UINT32_MAX
 #define UINT_FAST64_MAX UINT64_MAX
+#if __LP64__
 #define INTPTR_MAX 9223372036854775807L
 #define INTPTR_MIN (-INTPTR_MAX - 1)
 #define UINTPTR_MAX 18446744073709551615UL
@@ -77,6 +78,17 @@ typedef __uintmax_t uintmax_t;
 #define PTRDIFF_MAX INTPTR_MAX
 #define PTRDIFF_MIN INTPTR_MIN
 #define SIZE_MAX UINTPTR_MAX
+#else
+#define INTPTR_MAX 2147483647L
+#define INTPTR_MIN (-INTPTR_MAX - 1)
+#define UINTPTR_MAX 4294967295UL
+#define INTMAX_MAX INT64_MAX
+#define INTMAX_MIN INT64_MIN
+#define UINTMAX_MAX UINT64_MAX
+#define PTRDIFF_MAX INT32_MAX
+#define PTRDIFF_MIN INT32_MIN
+#define SIZE_MAX UINTPTR_MAX
+#endif
 #define RSIZE_MAX (SIZE_MAX >> 1)
 #define WCHAR_MAX __WCHAR_MAX__
 #define WCHAR_MIN (-WCHAR_MAX - 1)
@@ -93,6 +105,11 @@ typedef __uintmax_t uintmax_t;
 #define UINT16_C(v) (v)
 #define UINT32_C(v) (v ## U)
 #define UINT64_C(v) (v ## ULL)
+#if __LP64__
 #define INTMAX_C(v) (v ## L)
 #define UINTMAX_C(v) (v ## UL)
+#else
+#define INTMAX_C(v) (v ## LL)
+#define UINTMAX_C(v) (v ## ULL)
+#endif
 #endif

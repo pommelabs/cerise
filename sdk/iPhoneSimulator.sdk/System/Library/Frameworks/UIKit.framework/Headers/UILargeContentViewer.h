@@ -23,6 +23,7 @@ NS_SWIFT_UI_ACTOR
 @property (nonatomic, readwrite) UIEdgeInsets largeContentImageInsets;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UILargeContentViewerInteraction : NSObject <UIInteraction>
 - (instancetype)initWithDelegate:(nullable id<UILargeContentViewerInteractionDelegate>)delegate NS_DESIGNATED_INITIALIZER;
 - (instancetype)init;

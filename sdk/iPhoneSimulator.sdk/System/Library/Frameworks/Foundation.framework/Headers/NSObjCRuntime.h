@@ -80,9 +80,15 @@
 
 #include <CoreFoundation/CFBase.h>
 
+#if __LP64__
 #define NSIntegerMax LONG_MAX
 #define NSIntegerMin LONG_MIN
 #define NSUIntegerMax ULONG_MAX
+#else
+#define NSIntegerMax INT_MAX
+#define NSIntegerMin INT_MIN
+#define NSUIntegerMax UINT_MAX
+#endif
 #define NSINTEGER_DEFINED 1
 
 typedef double NSTimeInterval;

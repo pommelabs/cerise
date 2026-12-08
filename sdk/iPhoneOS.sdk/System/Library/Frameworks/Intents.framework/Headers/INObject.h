@@ -2,7 +2,7 @@
 #import <Intents/IntentsDefines.h>
 #import <Intents/INImage.h>
 NS_ASSUME_NONNULL_BEGIN
-INTENTS_EXTERN API_AVAILABLE(ios(13.0))
+INTENTS_EXTERN API_AVAILABLE(ios(12.0))
 @interface INObject : NSObject <NSCopying, NSSecureCoding>
 - (instancetype)init NS_UNAVAILABLE;
 - (instancetype)initWithIdentifier:(nullable NSString *)identifier displayString:(NSString *)displayString pronunciationHint:(nullable NSString *)pronunciationHint;

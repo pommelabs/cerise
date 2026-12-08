@@ -6,6 +6,7 @@
 #import <UIKit/UIBezierPath.h>
 NS_ASSUME_NONNULL_BEGIN
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UIPreviewParameters : NSObject <NSCopying>
 - (instancetype)init NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithTextLineRects:(NSArray<NSValue *> *)textLineRects;
@@ -14,6 +15,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, copy, null_resettable) UIColor *backgroundColor;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UIPreviewTarget : NSObject <NSCopying>
 - (instancetype)initWithContainer:(UIView *)container center:(CGPoint)center transform:(CGAffineTransform)transform NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithContainer:(UIView *)container center:(CGPoint)center;
@@ -24,6 +26,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 + (instancetype)new NS_UNAVAILABLE;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UITargetedPreview : NSObject <NSCopying>
 - (instancetype)initWithView:(UIView *)view parameters:(UIPreviewParameters *)parameters target:(UIPreviewTarget *)target NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithView:(UIView *)view parameters:(UIPreviewParameters *)parameters;

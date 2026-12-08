@@ -112,6 +112,7 @@ typedef NS_ENUM(NSInteger, UICollectionViewDropIntent) {
     UICollectionViewDropIntentInsertIntoDestinationIndexPath,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(11.0))
 @interface UICollectionViewDropProposal : UIDropProposal
 - (instancetype)initWithDropOperation:(UIDropOperation)operation intent:(UICollectionViewDropIntent)intent;
 @property (nonatomic, readonly) UICollectionViewDropIntent intent;

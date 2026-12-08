@@ -3,6 +3,7 @@
 #import <Foundation/Foundation.h>
 #import <MetricKit/MXMetaData.h>
 NS_ASSUME_NONNULL_BEGIN
+API_AVAILABLE(ios(13.0))
 @interface MXMetricPayload : NSObject <NSSecureCoding>
 @property (readonly, strong, nonatomic) NSString *latestApplicationVersion;
 @property (readonly, nonatomic) BOOL includesMultipleApplicationVersions;

@@ -20,6 +20,27 @@ typedef unsigned short fexcept_t;
 #define FE_UPWARD 0x00400000
 #define FE_DOWNWARD 0x00800000
 #define FE_TOWARDZERO 0x00c00000
+#elif defined(__arm__)
+/* The VFP FPSCR: the same exception and rounding bits as arm64's FPSR and
+   FPCR, in one register. */
+typedef struct {
+	unsigned int __fpscr;
+	unsigned int __reserved0;
+	unsigned int __reserved1;
+	unsigned int __reserved2;
+} fenv_t;
+typedef unsigned short fexcept_t;
+#define FE_INEXACT 0x0010
+#define FE_UNDERFLOW 0x0008
+#define FE_OVERFLOW 0x0004
+#define FE_DIVBYZERO 0x0002
+#define FE_INVALID 0x0001
+#define FE_FLUSHTOZERO 0x0080
+#define FE_ALL_EXCEPT 0x009f
+#define FE_TONEAREST 0x00000000
+#define FE_UPWARD 0x00400000
+#define FE_DOWNWARD 0x00800000
+#define FE_TOWARDZERO 0x00c00000
 #else
 typedef struct {
 	unsigned short __control;

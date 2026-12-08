@@ -6,6 +6,7 @@ NS_ASSUME_NONNULL_BEGIN
 typedef NSString *UIActionIdentifier NS_TYPED_EXTENSIBLE_ENUM;
 typedef void (^UIActionHandler)(__kindof UIAction *action);
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UIAction : UIMenuElement
 @property (nonatomic, copy) NSString *title;
 @property (nullable, nonatomic, copy) UIImage *image;

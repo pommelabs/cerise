@@ -9,6 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)didReceiveMetricPayloads:(NSArray<MXMetricPayload *> *)payloads NS_SWIFT_NAME(didReceive(_:));
 - (void)didReceiveDiagnosticPayloads:(NSArray<MXDiagnosticPayload *> *)payloads NS_SWIFT_NAME(didReceive(_:));
 @end
+API_AVAILABLE(ios(13.0))
 @interface MXMetricManager : NSObject
 @property (class, readonly, strong) MXMetricManager *sharedManager NS_SWIFT_NAME(shared);
 @property (readonly, nonatomic, strong) NSArray<MXMetricPayload *> *pastPayloads;

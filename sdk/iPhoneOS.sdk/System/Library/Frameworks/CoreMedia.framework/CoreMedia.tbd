@@ -1,10 +1,10 @@
 --- !tapi-tbd
 tbd-version:     4
-targets:         [ arm64-ios ]
+targets:         [ armv7-ios, arm64-ios ]
 install-name:    '/System/Library/Frameworks/CoreMedia.framework/CoreMedia'
 current-version: 27.2
 exports:
-  - targets:         [ arm64-ios ]
+  - targets:         [ armv7-ios, arm64-ios ]
     symbols:         [ _CMTimeAdd, _CMTimeCompare, _CMTimeConvertScale, _CMTimeGetSeconds,
                        _CMTimeMake, _CMTimeMakeWithSeconds, _CMTimeSubtract, _kCMTimeIndefinite,
                        _kCMTimeInvalid, _kCMTimeNegativeInfinity, _kCMTimePositiveInfinity,

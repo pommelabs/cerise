@@ -319,6 +319,7 @@ UIKIT_EXTERN const CGSize UILayoutFittingExpandedSize;
 - (BOOL)drawViewHierarchyInRect:(CGRect)rect afterScreenUpdates:(BOOL)afterUpdates;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR NS_SWIFT_SENDABLE
+API_AVAILABLE(ios(26.0))
 @interface UIViewLayoutRegion : NSObject <NSCopying>
 + (instancetype)safeAreaLayoutRegionWithCornerAdaptation:(UIViewLayoutRegionAdaptivityAxis)adaptivityAxis;
 + (instancetype)marginsLayoutRegionWithCornerAdaptation:(UIViewLayoutRegionAdaptivityAxis)adaptivityAxis;

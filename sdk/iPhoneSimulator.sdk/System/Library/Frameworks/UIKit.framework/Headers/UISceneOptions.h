@@ -32,6 +32,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR NS_SWIFT_NAME(UIScene.ActivationRequestOptions)
 @property (nullable, nonatomic, readwrite, strong) UIScene *requestingScene;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR NS_SWIFT_NAME(UIScene.DestructionRequestOptions)
+API_AVAILABLE(ios(13.0))
 @interface UISceneDestructionRequestOptions : NSObject
 @end
 NS_ASSUME_NONNULL_END

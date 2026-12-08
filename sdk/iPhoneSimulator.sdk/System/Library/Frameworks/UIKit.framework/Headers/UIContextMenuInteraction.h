@@ -28,6 +28,7 @@ NS_SWIFT_UI_ACTOR
 @property (nonatomic) UIContextMenuInteractionCommitStyle preferredCommitStyle;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UIContextMenuInteraction : NSObject <UIInteraction>
 @property (nonatomic, weak, readonly) id<UIContextMenuInteractionDelegate> delegate;
 @property (nonatomic, readonly) UIContextMenuInteractionAppearance menuAppearance;

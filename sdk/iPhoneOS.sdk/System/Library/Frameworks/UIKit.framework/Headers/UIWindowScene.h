@@ -8,6 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class UIScreen, UIWindow, UIStatusBarManager, UIApplicationShortcutItem;
 @protocol UICoordinateSpace;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UIWindowScene : UIScene
 @property (nonatomic, readonly) UIScreen *screen;
 @property (nonatomic, readonly) UIInterfaceOrientation interfaceOrientation;

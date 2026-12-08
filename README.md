@@ -15,6 +15,17 @@ UIKit links it automatically. Without modules, name frameworks on the link line
 (`-framework UIKit -framework Foundation`); Foundation re-exports libobjc and
 CoreFoundation, as on iOS.
 
+The device SDK also builds for 32-bit iPhones and iPods (armv7, iOS 10 and
+earlier): its headers have the 32-bit sizes (`CGFloat` is `float`,
+`NSInteger` is `int`, `BOOL` is `signed char`) and its stubs list armv7 with
+the symbols only 32-bit code uses (`objc_msgSend_stret`, SjLj unwinding,
+compiler-rt's division helpers). LLVM's ld64.lld cannot link 32-bit ARM;
+banane links armv7 with ld64 from
+[cctools-port](https://github.com/tpoechtrager/cctools-port). Classes newer
+than iOS 10 carry the version Apple's documentation gives
+(`scripts/doc-availability.py`), so they are weak-linked; methods and
+properties from iOS 11 to 14 are not all tagged yet.
+
 There are two SDKs, as on a Mac: `sdk/iPhoneOS.sdk` for devices and
 `sdk/iPhoneSimulator.sdk` for Apple's iOS Simulator (arm64 and x86_64). They
 share every header; edit `iPhoneOS.sdk` and run `scripts/make-simulator-sdk.sh`
@@ -186,3 +197,6 @@ files. Work only from public documentation and observed public behaviour.
 
 `tests/smoke/run.sh` compiles and links a small UIKit app against the SDK. It
 needs clang and lld.
+`tests/armv7/run.sh` compiles an iOS 10-era app (and the smoke test's app)
+for armv7 and checks that every symbol they use is in the armv7 stubs. It
+needs clang, llvm-nm and PyYAML.

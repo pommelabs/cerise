@@ -16,6 +16,7 @@ typedef NS_OPTIONS(NSUInteger, UIMenuElementAttributes) {
     UIMenuElementAttributesKeepsMenuPresented = 8,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UIMenuElement : NSObject <NSCopying, NSSecureCoding, UIAccessibilityIdentification>
 @property (nonatomic, readonly) NSString *title;
 @property (nonatomic, nullable, copy) NSString *subtitle;

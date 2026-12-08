@@ -14,7 +14,7 @@ API_AVAILABLE(ios(13.0))
 API_AVAILABLE(ios(13.0))
 @interface BGProcessingTask : BGTask
 @end
-API_AVAILABLE(ios(13.0))
+API_AVAILABLE(ios(17.0))
 @interface BGHealthResearchTask : BGProcessingTask
 @end
 API_AVAILABLE(ios(13.0))

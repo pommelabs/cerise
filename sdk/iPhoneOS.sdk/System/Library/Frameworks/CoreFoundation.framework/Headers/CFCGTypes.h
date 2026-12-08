@@ -14,12 +14,22 @@
 #define CF_BOXABLE
 #endif
 
+/* CGFloat is double on 64-bit iOS and float on 32-bit (armv7). */
+#if __LP64__
 typedef double CGFloat;
 #define CGFLOAT_TYPE double
 #define CGFLOAT_IS_DOUBLE 1
 #define CGFLOAT_MIN DBL_MIN
 #define CGFLOAT_MAX DBL_MAX
 #define CGFLOAT_EPSILON DBL_EPSILON
+#else
+typedef float CGFloat;
+#define CGFLOAT_TYPE float
+#define CGFLOAT_IS_DOUBLE 0
+#define CGFLOAT_MIN FLT_MIN
+#define CGFLOAT_MAX FLT_MAX
+#define CGFLOAT_EPSILON FLT_EPSILON
+#endif
 #define CGFLOAT_DEFINED 1
 
 struct CGPoint { CGFloat x; CGFloat y; };

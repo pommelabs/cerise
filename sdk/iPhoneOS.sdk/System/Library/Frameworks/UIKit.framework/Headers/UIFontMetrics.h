@@ -4,6 +4,7 @@
 @class UITraitCollection;
 NS_ASSUME_NONNULL_BEGIN
 UIKIT_EXTERN NS_SWIFT_SENDABLE
+API_AVAILABLE(ios(11.0))
 @interface UIFontMetrics : NSObject
 @property (class, readonly, strong) UIFontMetrics *defaultMetrics;
 + (instancetype)metricsForTextStyle:(UIFontTextStyle)textStyle;

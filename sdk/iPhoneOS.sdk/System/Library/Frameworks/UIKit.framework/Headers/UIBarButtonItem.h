@@ -99,6 +99,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 
 UIKIT_EXTERN API_AVAILABLE(ios(26.0)) NS_SWIFT_UI_ACTOR
 NS_SWIFT_NAME(UIBarButtonItem.Badge)
+API_AVAILABLE(ios(26.0))
 @interface UIBarButtonItemBadge : NSObject <NSCopying, NSSecureCoding>
 + (instancetype)badgeWithCount:(NSUInteger)count NS_SWIFT_NAME(count(_:));
 + (instancetype)badgeWithString:(NSString *)string NS_SWIFT_NAME(string(_:));

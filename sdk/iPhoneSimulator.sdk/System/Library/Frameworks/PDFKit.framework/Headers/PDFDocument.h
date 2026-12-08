@@ -4,6 +4,7 @@
 NS_ASSUME_NONNULL_BEGIN
 @protocol PDFDocumentDelegate <NSObject>
 @end
+API_AVAILABLE(ios(11.0))
 @interface PDFDocument : NSObject <NSCopying>
 - (instancetype)init NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithURL:(NSURL *)url;

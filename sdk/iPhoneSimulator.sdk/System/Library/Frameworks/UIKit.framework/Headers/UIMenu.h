@@ -16,6 +16,7 @@ typedef NS_ENUM(NSInteger, UIMenuElementSize) {
     UIMenuElementSizeAutomatic API_AVAILABLE(ios(17.0)) = -1,
 } NS_SWIFT_NAME(UIMenu.ElementSize) API_AVAILABLE(ios(16.0));
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UIMenu : UIMenuElement
 @property (nonatomic, readonly) UIMenuIdentifier identifier;
 @property (nonatomic, readonly) UIMenuOptions options;

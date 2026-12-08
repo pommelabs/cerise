@@ -11,6 +11,7 @@ typedef NS_ENUM(NSInteger, UIPointerEffectTintMode) {
     UIPointerEffectTintModeUnderlay,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.4))
 @interface UIPointerStyle : NSObject <NSCopying>
 + (instancetype)styleWithEffect:(UIPointerEffect *)effect shape:(nullable UIPointerShape *)shape;
 + (instancetype)styleWithShape:(UIPointerShape *)shape constrainedAxes:(UIAxis)axes;
@@ -27,12 +28,15 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 + (instancetype)new NS_UNAVAILABLE;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.4))
 @interface UIPointerHighlightEffect : UIPointerEffect
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.4))
 @interface UIPointerLiftEffect : UIPointerEffect
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.4))
 @interface UIPointerHoverEffect : UIPointerEffect
 @property (nonatomic) UIPointerEffectTintMode preferredTintMode;
 @property (nonatomic) BOOL prefersShadow;
