@@ -1313,6 +1313,28 @@ pub(crate) fn setup() {
     ] {
         im(image_view, sel, f);
     }
+    // Frame animations: the images and timing are kept, and the view
+    // shows its still image (VLC's now-playing indicator in song rows).
+    foundation::props::objects(
+        image_view,
+        &["animationImages", "highlightedAnimationImages"],
+    );
+    foundation::props::scalars(
+        image_view,
+        &[
+            ("animationDuration", 0),
+            ("animationRepeatCount", 0),
+            ("isAnimating", 0),
+        ],
+    );
+    im(image_view, "startAnimating", |m| {
+        foundation::props::set_raw(m.x(0), "isAnimating", 1);
+        Ok(())
+    });
+    im(image_view, "stopAnimating", |m| {
+        foundation::props::set_raw(m.x(0), "isAnimating", 0);
+        Ok(())
+    });
 }
 
 #[cfg(test)]
