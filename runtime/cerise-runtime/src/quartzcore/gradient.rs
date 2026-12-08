@@ -120,8 +120,15 @@ pub(crate) fn color_at(stops: &[(f64, Color)], t: f64) -> [f64; 4] {
 
 /// The layer drawn as an image filling `rect`, or `None` with no colours.
 pub(crate) fn draw(layer: Id, rect: Rect, alpha: f64, clip: Option<Rect>) -> Option<DrawOp> {
+    if rect.width <= 0.0 || rect.height <= 0.0 {
+        return None;
+    }
+    // Nothing of it would show: a row scrolled out of its table, say.
+    if clip.is_some_and(|c| c.intersection(&rect).is_none()) {
+        return None;
+    }
     let stops = stops(layer);
-    if stops.is_empty() || rect.width <= 0.0 || rect.height <= 0.0 {
+    if stops.is_empty() {
         return None;
     }
     let kind = foundation::string_value(props::get(layer, "type"));
@@ -136,16 +143,73 @@ pub(crate) fn draw(layer: Id, rect: Rect, alpha: f64, clip: Option<Rect>) -> Opt
             ))
         });
     }
-    let scale = crate::env::device().scale;
-    let w = (rect.width * scale).ceil().clamp(1.0, MAX_SIDE) as u32;
-    let h = (rect.height * scale).ceil().clamp(1.0, MAX_SIDE) as u32;
-    let (sx, sy) = (rect.width / w as f64, rect.height / h as f64);
-    // The axis, in points relative to the layer.
-    let (s, e) = (start_point(layer), end_point(layer));
-    let (ax, ay) = (s.x * rect.width, s.y * rect.height);
-    let (dx, dy) = ((e.x - s.x) * rect.width, (e.y - s.y) * rect.height);
-    let len2 = dx * dx + dy * dy;
     let axial = kind.as_deref().is_none_or(|k| k == "axial");
+    let bitmap = bitmap(
+        &stops,
+        axial,
+        start_point(layer),
+        end_point(layer),
+        rect.width,
+        rect.height,
+        crate::env::device().scale,
+    );
+    Some(DrawOp::Image {
+        rect,
+        bitmap,
+        alpha,
+        clip,
+    })
+}
+
+/// What a gradient's pixels depend on, as bits: its stops, kind, axis,
+/// size in points and the screen scale.
+#[derive(PartialEq, Eq, Hash)]
+struct Key(Vec<u64>);
+
+/// Gradients drawn so far. A layer's gradient is drawn again every frame
+/// it shows, and its pixels only change with what's in its [`Key`], so
+/// each is computed once and shared, as Core Animation keeps a layer's
+/// contents between frames.
+static DRAWN: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<Key, Arc<Bitmap>>>> =
+    std::sync::LazyLock::new(Default::default);
+
+/// How many gradients [`DRAWN`] keeps before starting over.
+const KEEP: usize = 512;
+
+/// The gradient's pixels at device resolution, `width`×`height` points.
+fn bitmap(
+    stops: &[(f64, Color)],
+    axial: bool,
+    s: Point,
+    e: Point,
+    width: f64,
+    height: f64,
+    scale: f64,
+) -> Arc<Bitmap> {
+    let mut key = vec![
+        u64::from(axial),
+        s.x.to_bits(),
+        s.y.to_bits(),
+        e.x.to_bits(),
+        e.y.to_bits(),
+        width.to_bits(),
+        height.to_bits(),
+        scale.to_bits(),
+    ];
+    for (t, c) in stops {
+        key.extend([t, &c.r, &c.g, &c.b, &c.a].map(|v| v.to_bits()));
+    }
+    let key = Key(key);
+    if let Some(b) = DRAWN.lock().unwrap().get(&key) {
+        return b.clone();
+    }
+    let w = (width * scale).ceil().clamp(1.0, MAX_SIDE) as u32;
+    let h = (height * scale).ceil().clamp(1.0, MAX_SIDE) as u32;
+    let (sx, sy) = (width / w as f64, height / h as f64);
+    // The axis, in points relative to the layer.
+    let (ax, ay) = (s.x * width, s.y * height);
+    let (dx, dy) = ((e.x - s.x) * width, (e.y - s.y) * height);
+    let len2 = dx * dx + dy * dy;
     let mut rgba = Vec::with_capacity((w * h * 4) as usize);
     for j in 0..h {
         for i in 0..w {
@@ -155,20 +219,21 @@ pub(crate) fn draw(layer: Id, rect: Rect, alpha: f64, clip: Option<Rect>) -> Opt
             } else {
                 0.0
             };
-            let c = color_at(&stops, t);
+            let c = color_at(stops, t);
             rgba.extend(c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8));
         }
     }
-    Some(DrawOp::Image {
-        rect,
-        bitmap: Arc::new(Bitmap {
-            width: w,
-            height: h,
-            rgba,
-        }),
-        alpha,
-        clip,
-    })
+    let bitmap = Arc::new(Bitmap {
+        width: w,
+        height: h,
+        rgba,
+    });
+    let mut drawn = DRAWN.lock().unwrap();
+    if drawn.len() >= KEEP {
+        drawn.clear();
+    }
+    drawn.insert(key, bitmap.clone());
+    bitmap
 }
 
 /// A gradient layer used as another layer's `mask`, over the masked
@@ -213,6 +278,22 @@ mod tests {
         let [r, g, b, a] = color_at(&stops, 0.5);
         assert_eq!((r, g, b), (1.0, 0.0, 0.0));
         assert!((a - 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn the_same_gradient_is_drawn_once() {
+        let stops = [
+            (0.0, Color::rgba(1.0, 0.0, 0.0, 1.0)),
+            (1.0, Color::rgba(0.0, 0.0, 1.0, 1.0)),
+        ];
+        let (s, e) = (Point { x: 0.0, y: 0.0 }, Point { x: 1.0, y: 1.0 });
+        let a = bitmap(&stops, true, s, e, 44.0, 44.0, 3.0);
+        let b = bitmap(&stops, true, s, e, 44.0, 44.0, 3.0);
+        assert!(Arc::ptr_eq(&a, &b));
+        assert_eq!((a.width, a.height), (132, 132));
+        let c = bitmap(&stops, true, s, e, 44.0, 45.0, 3.0);
+        assert!(!Arc::ptr_eq(&a, &c));
+        assert_eq!(c.height, 135);
     }
 
     #[test]
