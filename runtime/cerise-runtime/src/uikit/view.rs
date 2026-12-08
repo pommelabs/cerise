@@ -2347,13 +2347,80 @@ pub(crate) fn setup() {
     for (sel, f) in [
         ("nextResponder", responder_next as HostFn),
         ("canBecomeFirstResponder", no),
-        ("becomeFirstResponder", no),
         ("canResignFirstResponder", yes),
-        ("resignFirstResponder", yes),
-        ("isFirstResponder", no),
     ] {
         im(responder, sel, f);
     }
+    // A responder that can become first responder and takes key input
+    // itself (`UIKeyInput`) gets the keyboard, as on iOS.
+    im(responder, "becomeFirstResponder", |m| {
+        let obj = m.x(0);
+        if objc::send(m, obj, "canBecomeFirstResponder", &[])? & 1 == 0 {
+            return ret(m, 0);
+        }
+        let insert = objc::sel("insertText:");
+        if objc::responds_to(obj, insert) {
+            super::textinput::begin_key_input(m, obj)?;
+        }
+        ret(m, 1)
+    });
+    im(responder, "resignFirstResponder", |m| {
+        let obj = m.x(0);
+        super::textinput::end_key_input(m, obj)?;
+        ret(m, 1)
+    });
+    im(responder, "isFirstResponder", |m| {
+        let v = super::textinput::is_key_input(m.x(0));
+        ret(m, v as u64)
+    });
+    // Input views and accessories aren't drawn, so there's nothing to
+    // reload: the keyboard follows the responder's traits as it comes up.
+    im(responder, "reloadInputViews", |_| Ok(()));
+    // What UIResponder declares for text input: no input views of its own,
+    // and an assistant item (the shortcut bar above the keyboard) made on
+    // first use.
+    for sel in [
+        "inputView",
+        "inputAccessoryView",
+        "inputViewController",
+        "inputAccessoryViewController",
+        "textInputContextIdentifier",
+        "textInputMode",
+        "keyCommands",
+    ] {
+        im(responder, sel, |m| ret(m, 0));
+    }
+    let assistant = objc::class_named("UITextInputAssistantItem")
+        .unwrap_or_else(|| define_class("UITextInputAssistantItem", Some(nsobject), true));
+    crate::foundation::props::copies(
+        assistant,
+        &["leadingBarButtonGroups", "trailingBarButtonGroups"],
+    );
+    crate::foundation::props::scalars(assistant, &[("allowsHidingShortcuts", 1)]);
+    crate::foundation::props::objects(responder, &["_inputAssistantItem"]);
+    im(responder, "inputAssistantItem", |m| {
+        let obj = m.x(0);
+        let mut item = crate::foundation::props::get(obj, "_inputAssistantItem");
+        if item == 0 {
+            let cls = objc::class_named("UITextInputAssistantItem").expect("assistant item");
+            let alloc = objc::send(m, cls, "alloc", &[])?;
+            item = objc::send(m, alloc, "init", &[])?;
+            crate::foundation::props::set_object(m, obj, "_inputAssistantItem", item)?;
+            objc::release(m, item)?;
+        }
+        ret(m, item)
+    });
+    // The undo manager up the responder chain; a window has one.
+    im(responder, "undoManager", |m| {
+        let obj = m.x(0);
+        let next = objc::send(m, obj, "nextResponder", &[])?;
+        let v = if next == 0 {
+            0
+        } else {
+            objc::send(m, next, "undoManager", &[])?
+        };
+        ret(m, v)
+    });
     // The activity a responder (or scene) advertises; UIKit asks it to
     // update its state, which a subclass does in `updateUserActivityState:`.
     // A responder can perform an action it implements, or else one its
@@ -2741,6 +2808,19 @@ pub(crate) fn setup() {
     }
 
     let window_cls = define_class("UIWindow", Some(view_cls), true);
+    crate::foundation::props::objects(window_cls, &["_undoManager"]);
+    im(window_cls, "undoManager", |m| {
+        let obj = m.x(0);
+        let mut u = crate::foundation::props::get(obj, "_undoManager");
+        if u == 0 {
+            let cls = objc::class_named("NSUndoManager").expect("NSUndoManager");
+            let alloc = objc::send(m, cls, "alloc", &[])?;
+            u = objc::send(m, alloc, "init", &[])?;
+            crate::foundation::props::set_object(m, obj, "_undoManager", u)?;
+            objc::release(m, u)?;
+        }
+        ret(m, u)
+    });
     for (sel, f) in [
         ("init", window_init as HostFn),
         ("initWithWindowScene:", window_init_with_scene),
