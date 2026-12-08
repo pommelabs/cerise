@@ -184,6 +184,9 @@ pub(crate) fn setup(nsobject: Class) {
         ret(m, objc::autorelease(obj))
     });
     cm(anim, "defaultValueForKey:", |m| ret(m, 0));
+    // Like Core Animation's, an animation keeps a value for any key, so
+    // apps can tag one (VLC's MLAnimationCompletion).
+    extra_keys(anim);
     // CAAnimation retains its delegate.
     props::objects(anim, &["delegate", "timingFunction"]);
     props::copies(anim, &["fillMode"]);
@@ -268,4 +271,20 @@ pub(crate) fn setup(nsobject: Class) {
     props::objects(group, &["animations"]);
     let transition = define_class("CATransition", Some(anim), true);
     props::copies(transition, &["type", "subtype"]);
+}
+
+/// Key-value coding for keys a class doesn't declare: kept per object, as
+/// CALayer and CAAnimation do for any key.
+pub(crate) fn extra_keys(cls: crate::objc::Class) {
+    use crate::objc::add_method as im;
+    im(cls, "setValue:forUndefinedKey:", |m| {
+        let (obj, value, key) = (m.x(0), m.x(2), m.x(3));
+        let k = crate::foundation::string_value(key).unwrap_or_default();
+        props::set_object(m, obj, &format!("_kvc.{k}"), value)
+    });
+    im(cls, "valueForUndefinedKey:", |m| {
+        let (obj, key) = (m.x(0), m.x(2));
+        let k = crate::foundation::string_value(key).unwrap_or_default();
+        ret(m, props::get(obj, &format!("_kvc.{k}")))
+    });
 }

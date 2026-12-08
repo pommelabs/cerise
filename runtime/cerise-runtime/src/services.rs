@@ -396,6 +396,39 @@ pub(crate) fn setup() {
         ],
     );
 
+    // Scene geometry requests: the preferences are kept; the scene stays
+    // as it is (pomme shows one portrait screen), so requests succeed
+    // without calling their error handler.
+    if let Some(c) = class("UIWindowSceneGeometryPreferencesIOS") {
+        props::scalars(c, &[("interfaceOrientations", 0)]);
+        objc::add_method(c, "initWithInterfaceOrientations:", |m| {
+            let (obj, o) = (m.x(0), m.x(2));
+            let base = class("NSObject").unwrap_or(0);
+            let obj = objc::send_super(m, obj, base, "init", &[], &[])?;
+            props::set_raw(obj, "interfaceOrientations", o);
+            ret(m, obj)
+        });
+    }
+    if let Some(c) = class("UIWindowScene") {
+        objc::add_method(
+            c,
+            "requestGeometryUpdateWithPreferences:errorHandler:",
+            |_| Ok(()),
+        );
+    }
+    // AVKit's AirPlay route button: kept settings; it draws nothing here
+    // (there is nowhere to route to).
+    if let Some(c) = class("AVRoutePickerView") {
+        props::objects(c, &["activeTintColor", "customRoutingController"]);
+        props::scalars(
+            c,
+            &[
+                ("delegate", 0),
+                ("prioritizesVideoDevices", 0),
+                ("routePickerButtonStyle", 0),
+            ],
+        );
+    }
     for (name, objects) in [
         (
             "AVAudioSessionPortDescription",

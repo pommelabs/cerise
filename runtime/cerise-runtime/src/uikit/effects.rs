@@ -272,6 +272,8 @@ pub(crate) fn setup() {
         return;
     };
     let view = define_class("UIVisualEffectView", Some(uiview), true);
+    // The content view a nib archives inside a visual effect view.
+    define_class("_UIVisualEffectContentView", Some(uiview), false);
     props::objects(view, &["_contentView"]);
     props::copies(view, &["_effect"]);
     im(view, "initWithEffect:", |m| {
@@ -303,6 +305,14 @@ pub(crate) fn setup() {
         let existing = props::get(obj, "_contentView");
         if existing != 0 {
             return ret(m, existing);
+        }
+        // A view from a nib brings its content view as a subview.
+        let from_nib = super::view::view(obj, |v| v.subviews.clone())
+            .into_iter()
+            .find(|&v| objc::is_kind_of(v, "_UIVisualEffectContentView"));
+        if let Some(content) = from_nib {
+            props::set_raw(obj, "_contentView", objc::retain(content));
+            return ret(m, content);
         }
         let b = super::view::view(obj, |v| v.frame);
         let cls = objc::class_named("UIView").unwrap_or(0);
