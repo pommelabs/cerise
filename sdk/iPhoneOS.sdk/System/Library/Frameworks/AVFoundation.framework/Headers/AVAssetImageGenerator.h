@@ -15,9 +15,9 @@ typedef NS_ENUM(NSInteger, AVAssetImageGeneratorResult) {
 typedef void (^AVAssetImageGeneratorCompletionHandler)(CMTime requestedTime, CGImageRef _Nullable image,
     CMTime actualTime, AVAssetImageGeneratorResult result, NSError * _Nullable error);
 typedef NSString * AVAssetImageGeneratorApertureMode NS_TYPED_ENUM;
-FOUNDATION_EXPORT AVAssetImageGeneratorApertureMode const AVAssetImageGeneratorApertureModeCleanAperture;
-FOUNDATION_EXPORT AVAssetImageGeneratorApertureMode const AVAssetImageGeneratorApertureModeProductionAperture;
-FOUNDATION_EXPORT AVAssetImageGeneratorApertureMode const AVAssetImageGeneratorApertureModeEncodedPixels;
+FOUNDATION_EXPORT AVAssetImageGeneratorApertureMode const AVAssetImageGeneratorApertureModeCleanAperture API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT AVAssetImageGeneratorApertureMode const AVAssetImageGeneratorApertureModeProductionAperture API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT AVAssetImageGeneratorApertureMode const AVAssetImageGeneratorApertureModeEncodedPixels API_AVAILABLE(ios(4.0));
 API_AVAILABLE(ios(4.0))
 @interface AVAssetImageGenerator : NSObject
 + (instancetype)assetImageGeneratorWithAsset:(AVAsset *)asset;

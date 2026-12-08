@@ -130,7 +130,7 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 @end
 UIKIT_EXTERN NSData * _Nullable UIImagePNGRepresentation(UIImage *image);
 UIKIT_EXTERN NSData * _Nullable UIImageJPEGRepresentation(UIImage *image, CGFloat compressionQuality);
-UIKIT_EXTERN NSData * _Nullable UIImageHEICRepresentation(UIImage *image);
+UIKIT_EXTERN NSData * _Nullable UIImageHEICRepresentation(UIImage *image) API_AVAILABLE(ios(17.0));
 UIKIT_EXTERN NS_SWIFT_SENDABLE
 @interface UIImageConfiguration : NSObject <NSCopying, NSSecureCoding>
 @property (nonatomic, nullable, readonly) UITraitCollection *traitCollection;

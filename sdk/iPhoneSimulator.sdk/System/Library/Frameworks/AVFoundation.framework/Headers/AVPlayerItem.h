@@ -12,11 +12,11 @@ typedef NS_ENUM(NSInteger, AVPlayerItemStatus) {
     AVPlayerItemStatusFailed,
 };
 
-FOUNDATION_EXPORT NSNotificationName const AVPlayerItemTimeJumpedNotification;
-FOUNDATION_EXPORT NSNotificationName const AVPlayerItemDidPlayToEndTimeNotification;
-FOUNDATION_EXPORT NSNotificationName const AVPlayerItemFailedToPlayToEndTimeNotification;
-FOUNDATION_EXPORT NSNotificationName const AVPlayerItemPlaybackStalledNotification;
-FOUNDATION_EXPORT NSString *const AVPlayerItemFailedToPlayToEndTimeErrorKey;
+FOUNDATION_EXPORT NSNotificationName const AVPlayerItemTimeJumpedNotification API_AVAILABLE(ios(5.0));
+FOUNDATION_EXPORT NSNotificationName const AVPlayerItemDidPlayToEndTimeNotification API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSNotificationName const AVPlayerItemFailedToPlayToEndTimeNotification API_AVAILABLE(ios(4.3));
+FOUNDATION_EXPORT NSNotificationName const AVPlayerItemPlaybackStalledNotification API_AVAILABLE(ios(6.0));
+FOUNDATION_EXPORT NSString *const AVPlayerItemFailedToPlayToEndTimeErrorKey API_AVAILABLE(ios(4.3));
 
 API_AVAILABLE(ios(4.0))
 @interface AVPlayerItem : NSObject <NSCopying>

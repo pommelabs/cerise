@@ -5,28 +5,28 @@
 #import <UIKit/NSText.h>
 NS_ASSUME_NONNULL_BEGIN
 @class NSTextAttachment, NSAttributedString;
-UIKIT_EXTERN NSAttributedStringKey const NSFontAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSParagraphStyleAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSForegroundColorAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSBackgroundColorAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSLigatureAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSKernAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSTrackingAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSStrikethroughStyleAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSUnderlineStyleAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSStrokeColorAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSStrokeWidthAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSShadowAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSTextEffectAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSAttachmentAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSLinkAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSBaselineOffsetAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSUnderlineColorAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSStrikethroughColorAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSObliquenessAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSExpansionAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSWritingDirectionAttributeName;
-UIKIT_EXTERN NSAttributedStringKey const NSVerticalGlyphFormAttributeName;
+UIKIT_EXTERN NSAttributedStringKey const NSFontAttributeName API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringKey const NSParagraphStyleAttributeName API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringKey const NSForegroundColorAttributeName API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringKey const NSBackgroundColorAttributeName API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringKey const NSLigatureAttributeName API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringKey const NSKernAttributeName API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringKey const NSTrackingAttributeName API_AVAILABLE(ios(14.0));
+UIKIT_EXTERN NSAttributedStringKey const NSStrikethroughStyleAttributeName API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringKey const NSUnderlineStyleAttributeName API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringKey const NSStrokeColorAttributeName API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringKey const NSStrokeWidthAttributeName API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringKey const NSShadowAttributeName API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringKey const NSTextEffectAttributeName API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringKey const NSAttachmentAttributeName API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSAttributedStringKey const NSLinkAttributeName API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSAttributedStringKey const NSBaselineOffsetAttributeName API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSAttributedStringKey const NSUnderlineColorAttributeName API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSAttributedStringKey const NSStrikethroughColorAttributeName API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSAttributedStringKey const NSObliquenessAttributeName API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSAttributedStringKey const NSExpansionAttributeName API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSAttributedStringKey const NSWritingDirectionAttributeName API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringKey const NSVerticalGlyphFormAttributeName API_AVAILABLE(ios(7.0));
 typedef NS_OPTIONS(NSInteger, NSUnderlineStyle) {
     NSUnderlineStyleNone = 0,
     NSUnderlineStylePatternSolid = 0,
@@ -44,20 +44,20 @@ typedef NS_ENUM(NSInteger, NSWritingDirectionFormatType) {
     NSWritingDirectionOverride = 2,
 };
 typedef NSString *NSTextEffectStyle NS_TYPED_ENUM;
-UIKIT_EXTERN NSTextEffectStyle const NSTextEffectLetterpressStyle;
+UIKIT_EXTERN NSTextEffectStyle const NSTextEffectLetterpressStyle API_AVAILABLE(ios(7.0));
 typedef NSString *NSAttributedStringDocumentType NS_TYPED_EXTENSIBLE_ENUM;
-UIKIT_EXTERN NSAttributedStringDocumentType const NSPlainTextDocumentType;
-UIKIT_EXTERN NSAttributedStringDocumentType const NSRTFTextDocumentType;
-UIKIT_EXTERN NSAttributedStringDocumentType const NSRTFDTextDocumentType;
-UIKIT_EXTERN NSAttributedStringDocumentType const NSHTMLTextDocumentType;
+UIKIT_EXTERN NSAttributedStringDocumentType const NSPlainTextDocumentType API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSAttributedStringDocumentType const NSRTFTextDocumentType API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSAttributedStringDocumentType const NSRTFDTextDocumentType API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSAttributedStringDocumentType const NSHTMLTextDocumentType API_AVAILABLE(ios(7.0));
 typedef NSString *NSAttributedStringDocumentAttributeKey NS_TYPED_EXTENSIBLE_ENUM;
-UIKIT_EXTERN NSAttributedStringDocumentAttributeKey const NSDocumentTypeDocumentAttribute;
-UIKIT_EXTERN NSAttributedStringDocumentAttributeKey const NSCharacterEncodingDocumentAttribute;
-UIKIT_EXTERN NSAttributedStringDocumentAttributeKey const NSDefaultAttributesDocumentAttribute;
+UIKIT_EXTERN NSAttributedStringDocumentAttributeKey const NSDocumentTypeDocumentAttribute API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSAttributedStringDocumentAttributeKey const NSCharacterEncodingDocumentAttribute API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSAttributedStringDocumentAttributeKey const NSDefaultAttributesDocumentAttribute API_AVAILABLE(ios(6.0));
 typedef NSString *NSAttributedStringDocumentReadingOptionKey NS_TYPED_EXTENSIBLE_ENUM;
-UIKIT_EXTERN NSAttributedStringDocumentReadingOptionKey const NSDocumentTypeDocumentOption;
-UIKIT_EXTERN NSAttributedStringDocumentReadingOptionKey const NSDefaultAttributesDocumentOption;
-UIKIT_EXTERN NSAttributedStringDocumentReadingOptionKey const NSCharacterEncodingDocumentOption;
+UIKIT_EXTERN NSAttributedStringDocumentReadingOptionKey const NSDocumentTypeDocumentOption API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringDocumentReadingOptionKey const NSDefaultAttributesDocumentOption API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSAttributedStringDocumentReadingOptionKey const NSCharacterEncodingDocumentOption API_AVAILABLE(ios(6.0));
 @interface NSAttributedString (NSAttributedStringDocumentFormats)
 - (nullable instancetype)initWithURL:(NSURL *)url options:(NSDictionary<NSAttributedStringDocumentReadingOptionKey, id> *)options documentAttributes:(NSDictionary<NSAttributedStringDocumentAttributeKey, id> * _Nullable * _Nullable)dict error:(NSError **)error API_AVAILABLE(ios(9.0));
 - (nullable instancetype)initWithData:(NSData *)data options:(NSDictionary<NSAttributedStringDocumentReadingOptionKey, id> *)options documentAttributes:(NSDictionary<NSAttributedStringDocumentAttributeKey, id> * _Nullable * _Nullable)dict error:(NSError **)error API_AVAILABLE(ios(7.0));

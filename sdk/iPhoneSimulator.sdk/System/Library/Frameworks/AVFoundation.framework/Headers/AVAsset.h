@@ -9,7 +9,7 @@ API_AVAILABLE(ios(4.0))
 @property (nonatomic, readonly) CMTime duration;
 @end
 
-FOUNDATION_EXPORT NSString *const AVURLAssetPreferPreciseDurationAndTimingKey;
+FOUNDATION_EXPORT NSString *const AVURLAssetPreferPreciseDurationAndTimingKey API_AVAILABLE(ios(4.0));
 
 API_AVAILABLE(ios(4.0))
 @interface AVURLAsset : AVAsset

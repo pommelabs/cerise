@@ -49,10 +49,10 @@ typedef NS_ENUM(NSUInteger, UIBackgroundFetchResult) {
     UIBackgroundFetchResultFailed = 2,
 };
 typedef unsigned long UIBackgroundTaskIdentifier NS_TYPED_ENUM;
-UIKIT_EXTERN const UIBackgroundTaskIdentifier UIBackgroundTaskInvalid;
-UIKIT_EXTERN const NSTimeInterval UIMinimumKeepAliveTimeout;
-UIKIT_EXTERN const NSTimeInterval UIApplicationBackgroundFetchIntervalMinimum;
-UIKIT_EXTERN const NSTimeInterval UIApplicationBackgroundFetchIntervalNever;
+UIKIT_EXTERN const UIBackgroundTaskIdentifier UIBackgroundTaskInvalid API_AVAILABLE(ios(4.0));
+UIKIT_EXTERN const NSTimeInterval UIMinimumKeepAliveTimeout API_AVAILABLE(ios(4.0));
+UIKIT_EXTERN const NSTimeInterval UIApplicationBackgroundFetchIntervalMinimum API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN const NSTimeInterval UIApplicationBackgroundFetchIntervalNever API_AVAILABLE(ios(7.0));
 static inline BOOL UIInterfaceOrientationIsPortrait(UIInterfaceOrientation orientation) {
     return ((orientation) == UIInterfaceOrientationPortrait || (orientation) == UIInterfaceOrientationPortraitUpsideDown);
 }
@@ -155,8 +155,8 @@ NS_SWIFT_UI_ACTOR
 @end
 UIKIT_EXTERN int UIApplicationMain(int argc, char * _Nullable argv[_Nonnull], NSString * _Nullable principalClassName, NSString * _Nullable delegateClassName) NS_REFINED_FOR_SWIFT;
 UIKIT_EXTERN NSRunLoopMode const UITrackingRunLoopMode;
-UIKIT_EXTERN NSNotificationName const UIApplicationDidEnterBackgroundNotification;
-UIKIT_EXTERN NSNotificationName const UIApplicationWillEnterForegroundNotification;
+UIKIT_EXTERN NSNotificationName const UIApplicationDidEnterBackgroundNotification API_AVAILABLE(ios(4.0));
+UIKIT_EXTERN NSNotificationName const UIApplicationWillEnterForegroundNotification API_AVAILABLE(ios(4.0));
 UIKIT_EXTERN NSNotificationName const UIApplicationDidFinishLaunchingNotification;
 UIKIT_EXTERN NSNotificationName const UIApplicationDidBecomeActiveNotification;
 UIKIT_EXTERN NSNotificationName const UIApplicationWillResignActiveNotification;
@@ -166,24 +166,24 @@ UIKIT_EXTERN NSNotificationName const UIApplicationSignificantTimeChangeNotifica
 UIKIT_EXTERN NSNotificationName const UIApplicationWillChangeStatusBarFrameNotification API_DEPRECATED("", ios(2.0, 13.0));
 UIKIT_EXTERN NSNotificationName const UIApplicationDidChangeStatusBarFrameNotification API_DEPRECATED("", ios(2.0, 13.0));
 UIKIT_EXTERN NSString *const UIApplicationStatusBarFrameUserInfoKey API_DEPRECATED("", ios(2.0, 13.0));
-UIKIT_EXTERN NSNotificationName const UIApplicationBackgroundRefreshStatusDidChangeNotification;
-UIKIT_EXTERN NSNotificationName const UIApplicationProtectedDataWillBecomeUnavailable;
-UIKIT_EXTERN NSNotificationName const UIApplicationProtectedDataDidBecomeAvailable;
+UIKIT_EXTERN NSNotificationName const UIApplicationBackgroundRefreshStatusDidChangeNotification API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSNotificationName const UIApplicationProtectedDataWillBecomeUnavailable API_AVAILABLE(ios(4.0));
+UIKIT_EXTERN NSNotificationName const UIApplicationProtectedDataDidBecomeAvailable API_AVAILABLE(ios(4.0));
 UIKIT_EXTERN UIApplicationLaunchOptionsKey const UIApplicationLaunchOptionsURLKey;
 UIKIT_EXTERN UIApplicationLaunchOptionsKey const UIApplicationLaunchOptionsSourceApplicationKey;
 UIKIT_EXTERN UIApplicationLaunchOptionsKey const UIApplicationLaunchOptionsRemoteNotificationKey;
-UIKIT_EXTERN UIApplicationLaunchOptionsKey const UIApplicationLaunchOptionsAnnotationKey;
-UIKIT_EXTERN UIApplicationLaunchOptionsKey const UIApplicationLaunchOptionsLocationKey;
-UIKIT_EXTERN UIApplicationLaunchOptionsKey const UIApplicationLaunchOptionsUserActivityDictionaryKey;
-UIKIT_EXTERN UIApplicationLaunchOptionsKey const UIApplicationLaunchOptionsUserActivityTypeKey;
+UIKIT_EXTERN UIApplicationLaunchOptionsKey const UIApplicationLaunchOptionsAnnotationKey API_AVAILABLE(ios(3.2));
+UIKIT_EXTERN UIApplicationLaunchOptionsKey const UIApplicationLaunchOptionsLocationKey API_AVAILABLE(ios(4.0));
+UIKIT_EXTERN UIApplicationLaunchOptionsKey const UIApplicationLaunchOptionsUserActivityDictionaryKey API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN UIApplicationLaunchOptionsKey const UIApplicationLaunchOptionsUserActivityTypeKey API_AVAILABLE(ios(8.0));
 UIKIT_EXTERN UIApplicationLaunchOptionsKey const UIApplicationLaunchOptionsShortcutItemKey;
-UIKIT_EXTERN UIApplicationOpenURLOptionsKey const UIApplicationOpenURLOptionsSourceApplicationKey;
-UIKIT_EXTERN UIApplicationOpenURLOptionsKey const UIApplicationOpenURLOptionsAnnotationKey;
-UIKIT_EXTERN UIApplicationOpenURLOptionsKey const UIApplicationOpenURLOptionsOpenInPlaceKey;
-UIKIT_EXTERN UIApplicationOpenExternalURLOptionsKey const UIApplicationOpenURLOptionUniversalLinksOnly;
-UIKIT_EXTERN UIApplicationExtensionPointIdentifier const UIApplicationKeyboardExtensionPointIdentifier;
-UIKIT_EXTERN NSString *const UIApplicationOpenSettingsURLString;
-UIKIT_EXTERN NSNotificationName const UIApplicationUserDidTakeScreenshotNotification;
+UIKIT_EXTERN UIApplicationOpenURLOptionsKey const UIApplicationOpenURLOptionsSourceApplicationKey API_AVAILABLE(ios(9.0));
+UIKIT_EXTERN UIApplicationOpenURLOptionsKey const UIApplicationOpenURLOptionsAnnotationKey API_AVAILABLE(ios(9.0));
+UIKIT_EXTERN UIApplicationOpenURLOptionsKey const UIApplicationOpenURLOptionsOpenInPlaceKey API_AVAILABLE(ios(9.0));
+UIKIT_EXTERN UIApplicationOpenExternalURLOptionsKey const UIApplicationOpenURLOptionUniversalLinksOnly API_AVAILABLE(ios(10.0));
+UIKIT_EXTERN UIApplicationExtensionPointIdentifier const UIApplicationKeyboardExtensionPointIdentifier API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN NSString *const UIApplicationOpenSettingsURLString API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN NSNotificationName const UIApplicationUserDidTakeScreenshotNotification API_AVAILABLE(ios(7.0));
 typedef NS_ENUM(NSInteger, UIApplicationCategory) {
     UIApplicationCategoryWebBrowser = 1,
 } NS_SWIFT_NAME(UIApplication.Category) API_AVAILABLE(ios(18.2));

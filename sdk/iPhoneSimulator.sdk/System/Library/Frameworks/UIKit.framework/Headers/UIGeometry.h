@@ -78,7 +78,7 @@ UIKIT_STATIC_INLINE BOOL UIOffsetEqualToOffset(UIOffset offset1, UIOffset offset
     return offset1.horizontal == offset2.horizontal && offset1.vertical == offset2.vertical;
 }
 UIKIT_EXTERN const UIEdgeInsets UIEdgeInsetsZero;
-UIKIT_EXTERN const NSDirectionalEdgeInsets NSDirectionalEdgeInsetsZero;
+UIKIT_EXTERN const NSDirectionalEdgeInsets NSDirectionalEdgeInsetsZero API_AVAILABLE(ios(11.0));
 UIKIT_EXTERN const UIOffset UIOffsetZero;
 UIKIT_EXTERN NSString *NSStringFromCGPoint(CGPoint point);
 UIKIT_EXTERN NSString *NSStringFromCGVector(CGVector vector);
@@ -86,7 +86,7 @@ UIKIT_EXTERN NSString *NSStringFromCGSize(CGSize size);
 UIKIT_EXTERN NSString *NSStringFromCGRect(CGRect rect);
 UIKIT_EXTERN NSString *NSStringFromCGAffineTransform(CGAffineTransform transform);
 UIKIT_EXTERN NSString *NSStringFromUIEdgeInsets(UIEdgeInsets insets);
-UIKIT_EXTERN NSString *NSStringFromDirectionalEdgeInsets(NSDirectionalEdgeInsets insets);
+UIKIT_EXTERN NSString *NSStringFromDirectionalEdgeInsets(NSDirectionalEdgeInsets insets) API_AVAILABLE(ios(11.0));
 UIKIT_EXTERN NSString *NSStringFromUIOffset(UIOffset offset);
 UIKIT_EXTERN CGPoint CGPointFromString(NSString *string);
 UIKIT_EXTERN CGVector CGVectorFromString(NSString *string);
@@ -94,7 +94,7 @@ UIKIT_EXTERN CGSize CGSizeFromString(NSString *string);
 UIKIT_EXTERN CGRect CGRectFromString(NSString *string);
 UIKIT_EXTERN CGAffineTransform CGAffineTransformFromString(NSString *string);
 UIKIT_EXTERN UIEdgeInsets UIEdgeInsetsFromString(NSString *string);
-UIKIT_EXTERN NSDirectionalEdgeInsets NSDirectionalEdgeInsetsFromString(NSString *string);
+UIKIT_EXTERN NSDirectionalEdgeInsets NSDirectionalEdgeInsetsFromString(NSString *string) API_AVAILABLE(ios(11.0));
 UIKIT_EXTERN UIOffset UIOffsetFromString(NSString *string);
 @interface NSValue (NSValueUIGeometryExtensions)
 + (NSValue *)valueWithCGPoint:(CGPoint)point;

@@ -44,6 +44,6 @@ FOUNDATION_EXPORT NSString * const NSRegistrationDomain;
 - (BOOL)objectIsForcedForKey:(NSString *)key;
 - (BOOL)objectIsForcedForKey:(NSString *)key inDomain:(NSString *)domain;
 @end
-FOUNDATION_EXPORT NSNotificationName const NSUserDefaultsSizeLimitExceededNotification;
+FOUNDATION_EXPORT NSNotificationName const NSUserDefaultsSizeLimitExceededNotification API_AVAILABLE(ios(9.3));
 FOUNDATION_EXPORT NSNotificationName const NSUserDefaultsDidChangeNotification;
 NS_ASSUME_NONNULL_END

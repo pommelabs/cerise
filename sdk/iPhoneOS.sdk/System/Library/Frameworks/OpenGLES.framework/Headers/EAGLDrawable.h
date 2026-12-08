@@ -6,7 +6,7 @@ EAGL_EXTERN NSString *const kEAGLDrawablePropertyRetainedBacking;
 EAGL_EXTERN NSString *const kEAGLDrawablePropertyColorFormat;
 EAGL_EXTERN NSString *const kEAGLColorFormatRGBA8;
 EAGL_EXTERN NSString *const kEAGLColorFormatRGB565;
-EAGL_EXTERN NSString *const kEAGLColorFormatSRGBA8;
+EAGL_EXTERN NSString *const kEAGLColorFormatSRGBA8 API_AVAILABLE(ios(7.0));
 @protocol EAGLDrawable
 @property (nullable, copy) NSDictionary<NSString *, id> *drawableProperties;
 @end

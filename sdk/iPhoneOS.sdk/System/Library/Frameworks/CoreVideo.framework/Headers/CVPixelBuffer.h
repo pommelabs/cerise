@@ -20,27 +20,27 @@ typedef CF_OPTIONS(CVOptionFlags, CVPixelBufferLockFlags) {
 
 typedef CVImageBufferRef CVPixelBufferRef;
 
-CV_EXPORT CFTypeID CVPixelBufferGetTypeID(void);
-CV_EXPORT CVPixelBufferRef _Nullable CVPixelBufferRetain(CVPixelBufferRef _Nullable texture);
-CV_EXPORT void CVPixelBufferRelease(CV_RELEASES_ARGUMENT CVPixelBufferRef _Nullable texture);
+CV_EXPORT CFTypeID CVPixelBufferGetTypeID(void) API_AVAILABLE(ios(4.0));
+CV_EXPORT CVPixelBufferRef _Nullable CVPixelBufferRetain(CVPixelBufferRef _Nullable texture) API_AVAILABLE(ios(4.0));
+CV_EXPORT void CVPixelBufferRelease(CV_RELEASES_ARGUMENT CVPixelBufferRef _Nullable texture) API_AVAILABLE(ios(4.0));
 CV_EXPORT CVReturn CVPixelBufferCreate(CFAllocatorRef _Nullable allocator, size_t width,
                                        size_t height, OSType pixelFormatType,
                                        CFDictionaryRef _Nullable pixelBufferAttributes,
-                                       CV_RETURNS_RETAINED_PARAMETER CVPixelBufferRef _Nullable *_Nonnull pixelBufferOut);
-CV_EXPORT size_t CVPixelBufferGetWidth(CVPixelBufferRef pixelBuffer);
-CV_EXPORT size_t CVPixelBufferGetHeight(CVPixelBufferRef pixelBuffer);
-CV_EXPORT OSType CVPixelBufferGetPixelFormatType(CVPixelBufferRef pixelBuffer);
-CV_EXPORT size_t CVPixelBufferGetBytesPerRow(CVPixelBufferRef pixelBuffer);
-CV_EXPORT size_t CVPixelBufferGetDataSize(CVPixelBufferRef pixelBuffer);
-CV_EXPORT Boolean CVPixelBufferIsPlanar(CVPixelBufferRef pixelBuffer);
-CV_EXPORT size_t CVPixelBufferGetPlaneCount(CVPixelBufferRef pixelBuffer);
-CV_EXPORT size_t CVPixelBufferGetWidthOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex);
-CV_EXPORT size_t CVPixelBufferGetHeightOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex);
-CV_EXPORT size_t CVPixelBufferGetBytesPerRowOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex);
-CV_EXPORT void *_Nullable CVPixelBufferGetBaseAddress(CVPixelBufferRef pixelBuffer);
-CV_EXPORT void *_Nullable CVPixelBufferGetBaseAddressOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex);
-CV_EXPORT CVReturn CVPixelBufferLockBaseAddress(CVPixelBufferRef pixelBuffer, CVPixelBufferLockFlags lockFlags);
-CV_EXPORT CVReturn CVPixelBufferUnlockBaseAddress(CVPixelBufferRef pixelBuffer, CVPixelBufferLockFlags unlockFlags);
+                                       CV_RETURNS_RETAINED_PARAMETER CVPixelBufferRef _Nullable *_Nonnull pixelBufferOut) API_AVAILABLE(ios(4.0));
+CV_EXPORT size_t CVPixelBufferGetWidth(CVPixelBufferRef pixelBuffer) API_AVAILABLE(ios(4.0));
+CV_EXPORT size_t CVPixelBufferGetHeight(CVPixelBufferRef pixelBuffer) API_AVAILABLE(ios(4.0));
+CV_EXPORT OSType CVPixelBufferGetPixelFormatType(CVPixelBufferRef pixelBuffer) API_AVAILABLE(ios(4.0));
+CV_EXPORT size_t CVPixelBufferGetBytesPerRow(CVPixelBufferRef pixelBuffer) API_AVAILABLE(ios(4.0));
+CV_EXPORT size_t CVPixelBufferGetDataSize(CVPixelBufferRef pixelBuffer) API_AVAILABLE(ios(4.0));
+CV_EXPORT Boolean CVPixelBufferIsPlanar(CVPixelBufferRef pixelBuffer) API_AVAILABLE(ios(4.0));
+CV_EXPORT size_t CVPixelBufferGetPlaneCount(CVPixelBufferRef pixelBuffer) API_AVAILABLE(ios(4.0));
+CV_EXPORT size_t CVPixelBufferGetWidthOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex) API_AVAILABLE(ios(4.0));
+CV_EXPORT size_t CVPixelBufferGetHeightOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex) API_AVAILABLE(ios(4.0));
+CV_EXPORT size_t CVPixelBufferGetBytesPerRowOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex) API_AVAILABLE(ios(4.0));
+CV_EXPORT void *_Nullable CVPixelBufferGetBaseAddress(CVPixelBufferRef pixelBuffer) API_AVAILABLE(ios(4.0));
+CV_EXPORT void *_Nullable CVPixelBufferGetBaseAddressOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex) API_AVAILABLE(ios(4.0));
+CV_EXPORT CVReturn CVPixelBufferLockBaseAddress(CVPixelBufferRef pixelBuffer, CVPixelBufferLockFlags lockFlags) API_AVAILABLE(ios(4.0));
+CV_EXPORT CVReturn CVPixelBufferUnlockBaseAddress(CVPixelBufferRef pixelBuffer, CVPixelBufferLockFlags unlockFlags) API_AVAILABLE(ios(4.0));
 
 CF_IMPLICIT_BRIDGING_DISABLED
 CF_ASSUME_NONNULL_END

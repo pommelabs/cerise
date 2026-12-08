@@ -26,7 +26,7 @@ typedef NS_ENUM(NSInteger, UIPageViewControllerTransitionStyle) {
 };
 typedef NSString *UIPageViewControllerOptionsKey NS_TYPED_ENUM;
 UIKIT_EXTERN UIPageViewControllerOptionsKey const UIPageViewControllerOptionSpineLocationKey;
-UIKIT_EXTERN UIPageViewControllerOptionsKey const UIPageViewControllerOptionInterPageSpacingKey;
+UIKIT_EXTERN UIPageViewControllerOptionsKey const UIPageViewControllerOptionInterPageSpacingKey API_AVAILABLE(ios(6.0));
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 API_AVAILABLE(ios(5.0))
 @interface UIPageViewController : UIViewController

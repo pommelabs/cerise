@@ -19,7 +19,7 @@ typedef NS_OPTIONS(NSUInteger, NSLineBreakStrategy) {
     NSLineBreakStrategyStandard = 65535,
 };
 typedef NSString *NSTextTabOptionKey NS_TYPED_ENUM;
-UIKIT_EXTERN NSTextTabOptionKey const NSTabColumnTerminatorsAttributeName;
+UIKIT_EXTERN NSTextTabOptionKey const NSTabColumnTerminatorsAttributeName API_AVAILABLE(ios(7.0));
 UIKIT_EXTERN NS_SWIFT_SENDABLE
 API_AVAILABLE(ios(7.0))
 @interface NSTextTab : NSObject <NSCopying, NSCoding, NSSecureCoding>

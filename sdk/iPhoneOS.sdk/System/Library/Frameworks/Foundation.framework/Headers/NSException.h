@@ -39,7 +39,7 @@ typedef void NSUncaughtExceptionHandler(NSException *exception);
 FOUNDATION_EXPORT NSUncaughtExceptionHandler * _Nullable NSGetUncaughtExceptionHandler(void);
 FOUNDATION_EXPORT void NSSetUncaughtExceptionHandler(NSUncaughtExceptionHandler * _Nullable);
 
-FOUNDATION_EXPORT NSString * const NSAssertionHandlerKey;
+FOUNDATION_EXPORT NSString * const NSAssertionHandlerKey API_AVAILABLE(ios(4.0));
 
 @interface NSAssertionHandler : NSObject
 @property (class, readonly, strong) NSAssertionHandler *currentHandler;

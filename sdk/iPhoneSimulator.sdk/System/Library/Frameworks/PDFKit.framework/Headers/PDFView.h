@@ -12,9 +12,9 @@ typedef NS_ENUM(NSInteger, PDFDisplayDirection) {
     kPDFDisplayDirectionVertical = 0,
     kPDFDisplayDirectionHorizontal = 1
 };
-extern NSNotificationName const PDFViewDocumentChangedNotification;
-extern NSNotificationName const PDFViewPageChangedNotification;
-extern NSNotificationName const PDFViewScaleChangedNotification;
+extern NSNotificationName const PDFViewDocumentChangedNotification API_AVAILABLE(ios(11.0));
+extern NSNotificationName const PDFViewPageChangedNotification API_AVAILABLE(ios(11.0));
+extern NSNotificationName const PDFViewScaleChangedNotification API_AVAILABLE(ios(11.0));
 API_AVAILABLE(ios(11.0))
 @interface PDFView : UIView
 @property (nonatomic, strong, nullable) PDFDocument *document;

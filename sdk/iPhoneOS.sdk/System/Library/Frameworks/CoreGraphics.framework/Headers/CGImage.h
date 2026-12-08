@@ -74,9 +74,9 @@ CG_EXTERN const CGFloat * _Nullable CGImageGetDecode(CGImageRef _Nullable image)
 CG_EXTERN bool CGImageGetShouldInterpolate(CGImageRef _Nullable image);
 CG_EXTERN CGColorRenderingIntent CGImageGetRenderingIntent(CGImageRef _Nullable image);
 CG_EXTERN CGBitmapInfo CGImageGetBitmapInfo(CGImageRef _Nullable image);
-CG_EXTERN CFStringRef _Nullable CGImageGetUTType(CGImageRef _Nullable image);
-CG_EXTERN CGImageByteOrderInfo CGImageGetByteOrderInfo(CGImageRef _Nullable image);
-CG_EXTERN CGImagePixelFormatInfo CGImageGetPixelFormatInfo(CGImageRef _Nullable image);
+CG_EXTERN CFStringRef _Nullable CGImageGetUTType(CGImageRef _Nullable image) API_AVAILABLE(ios(9.0));
+CG_EXTERN CGImageByteOrderInfo CGImageGetByteOrderInfo(CGImageRef _Nullable image) API_AVAILABLE(ios(12.0));
+CG_EXTERN CGImagePixelFormatInfo CGImageGetPixelFormatInfo(CGImageRef _Nullable image) API_AVAILABLE(ios(12.0));
 CG_EXTERN_C_END
 CF_ASSUME_NONNULL_END
 CF_IMPLICIT_BRIDGING_DISABLED

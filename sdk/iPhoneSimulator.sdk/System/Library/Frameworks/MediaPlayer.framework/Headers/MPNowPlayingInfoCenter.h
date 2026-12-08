@@ -15,13 +15,13 @@ typedef NS_ENUM(NSUInteger, MPNowPlayingPlaybackState) {
     MPNowPlayingPlaybackStateStopped,
     MPNowPlayingPlaybackStateInterrupted,
 } API_AVAILABLE(ios(13.0));
-MP_EXTERN NSString *const MPNowPlayingInfoPropertyElapsedPlaybackTime;
-MP_EXTERN NSString *const MPNowPlayingInfoPropertyPlaybackRate;
-MP_EXTERN NSString *const MPNowPlayingInfoPropertyDefaultPlaybackRate;
-MP_EXTERN NSString *const MPNowPlayingInfoPropertyPlaybackQueueIndex;
-MP_EXTERN NSString *const MPNowPlayingInfoPropertyPlaybackQueueCount;
-MP_EXTERN NSString *const MPNowPlayingInfoPropertyChapterNumber;
-MP_EXTERN NSString *const MPNowPlayingInfoPropertyChapterCount;
+MP_EXTERN NSString *const MPNowPlayingInfoPropertyElapsedPlaybackTime API_AVAILABLE(ios(5.0));
+MP_EXTERN NSString *const MPNowPlayingInfoPropertyPlaybackRate API_AVAILABLE(ios(5.0));
+MP_EXTERN NSString *const MPNowPlayingInfoPropertyDefaultPlaybackRate API_AVAILABLE(ios(8.0));
+MP_EXTERN NSString *const MPNowPlayingInfoPropertyPlaybackQueueIndex API_AVAILABLE(ios(5.0));
+MP_EXTERN NSString *const MPNowPlayingInfoPropertyPlaybackQueueCount API_AVAILABLE(ios(5.0));
+MP_EXTERN NSString *const MPNowPlayingInfoPropertyChapterNumber API_AVAILABLE(ios(5.0));
+MP_EXTERN NSString *const MPNowPlayingInfoPropertyChapterCount API_AVAILABLE(ios(5.0));
 MP_EXTERN NSString *const MPNowPlayingInfoPropertyIsLiveStream API_AVAILABLE(ios(10.0));
 MP_EXTERN NSString *const MPNowPlayingInfoPropertyAvailableLanguageOptions API_AVAILABLE(ios(9.0));
 MP_EXTERN NSString *const MPNowPlayingInfoPropertyCurrentLanguageOptions API_AVAILABLE(ios(9.0));

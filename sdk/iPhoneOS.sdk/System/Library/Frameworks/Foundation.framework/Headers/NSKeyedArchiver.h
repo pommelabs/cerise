@@ -7,7 +7,7 @@
 NS_ASSUME_NONNULL_BEGIN
 FOUNDATION_EXPORT NSExceptionName const NSInvalidArchiveOperationException;
 FOUNDATION_EXPORT NSExceptionName const NSInvalidUnarchiveOperationException;
-FOUNDATION_EXPORT NSString * const NSKeyedArchiveRootObjectKey;
+FOUNDATION_EXPORT NSString * const NSKeyedArchiveRootObjectKey API_AVAILABLE(ios(7.0));
 @interface NSKeyedArchiver : NSCoder
 - (instancetype)initRequiringSecureCoding:(BOOL)requiresSecureCoding API_AVAILABLE(ios(11.0));
 + (nullable NSData *)archivedDataWithRootObject:(id)object requiringSecureCoding:(BOOL)requiresSecureCoding error:(NSError **)error API_AVAILABLE(ios(11.0));

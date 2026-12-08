@@ -72,9 +72,9 @@ FOUNDATION_EXPORT NSLocaleKey const NSLocaleDecimalSeparator;
 FOUNDATION_EXPORT NSLocaleKey const NSLocaleGroupingSeparator;
 FOUNDATION_EXPORT NSLocaleKey const NSLocaleCurrencySymbol;
 FOUNDATION_EXPORT NSLocaleKey const NSLocaleCurrencyCode;
-FOUNDATION_EXPORT NSLocaleKey const NSLocaleCollatorIdentifier;
-FOUNDATION_EXPORT NSLocaleKey const NSLocaleQuotationBeginDelimiterKey;
-FOUNDATION_EXPORT NSLocaleKey const NSLocaleQuotationEndDelimiterKey;
-FOUNDATION_EXPORT NSLocaleKey const NSLocaleAlternateQuotationBeginDelimiterKey;
-FOUNDATION_EXPORT NSLocaleKey const NSLocaleAlternateQuotationEndDelimiterKey;
+FOUNDATION_EXPORT NSLocaleKey const NSLocaleCollatorIdentifier API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSLocaleKey const NSLocaleQuotationBeginDelimiterKey API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSLocaleKey const NSLocaleQuotationEndDelimiterKey API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSLocaleKey const NSLocaleAlternateQuotationBeginDelimiterKey API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSLocaleKey const NSLocaleAlternateQuotationEndDelimiterKey API_AVAILABLE(ios(4.0));
 NS_ASSUME_NONNULL_END

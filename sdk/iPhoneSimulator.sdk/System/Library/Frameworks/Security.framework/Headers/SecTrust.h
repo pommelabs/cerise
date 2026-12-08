@@ -17,15 +17,15 @@ typedef CF_ENUM(uint32_t, SecTrustResultType) {
 };
 typedef void (^SecTrustCallback)(SecTrustRef trustRef, SecTrustResultType trustResult);
 typedef void (^SecTrustWithErrorCallback)(SecTrustRef trustRef, bool result, CFErrorRef _Nullable error);
-extern const CFStringRef kSecPropertyTypeTitle;
-extern const CFStringRef kSecPropertyTypeError;
-extern const CFStringRef kSecTrustEvaluationDate;
-extern const CFStringRef kSecTrustExtendedValidation;
-extern const CFStringRef kSecTrustOrganizationName;
-extern const CFStringRef kSecTrustResultValue;
-extern const CFStringRef kSecTrustRevocationChecked;
-extern const CFStringRef kSecTrustRevocationValidUntilDate;
-extern const CFStringRef kSecTrustCertificateTransparency;
+extern const CFStringRef kSecPropertyTypeTitle API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecPropertyTypeError API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecTrustEvaluationDate API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecTrustExtendedValidation API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecTrustOrganizationName API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecTrustResultValue API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecTrustRevocationChecked API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecTrustRevocationValidUntilDate API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecTrustCertificateTransparency API_AVAILABLE(ios(9.0));
 CF_IMPLICIT_BRIDGING_ENABLED
 CFTypeID SecTrustGetTypeID(void);
 OSStatus SecTrustCreateWithCertificates(CFTypeRef certificates, CFTypeRef _Nullable policies, SecTrustRef * _Nonnull CF_RETURNS_RETAINED trust);

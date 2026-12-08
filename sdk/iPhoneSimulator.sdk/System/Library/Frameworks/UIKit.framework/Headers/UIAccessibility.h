@@ -29,8 +29,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (null_resettable, nonatomic, strong) NSArray<NSString *> *accessibilityUserInputLabels NS_SWIFT_UI_ACTOR;
 @property (nullable, nonatomic, copy) UIAccessibilityTextualContext accessibilityTextualContext NS_SWIFT_UI_ACTOR;
 @end
-UIKIT_EXTERN CGRect UIAccessibilityConvertFrameToScreenCoordinates(CGRect rect, UIView *view);
-UIKIT_EXTERN UIBezierPath *UIAccessibilityConvertPathToScreenCoordinates(UIBezierPath *path, UIView *view);
+UIKIT_EXTERN CGRect UIAccessibilityConvertFrameToScreenCoordinates(CGRect rect, UIView *view) API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN UIBezierPath *UIAccessibilityConvertPathToScreenCoordinates(UIBezierPath *path, UIView *view) API_AVAILABLE(ios(7.0));
 @interface NSObject (UIAccessibilityFocus)
 - (void)accessibilityElementDidBecomeFocused NS_SWIFT_UI_ACTOR;
 - (void)accessibilityElementDidLoseFocus NS_SWIFT_UI_ACTOR;
@@ -57,31 +57,31 @@ UIKIT_EXTERN UIBezierPath *UIAccessibilityConvertPathToScreenCoordinates(UIBezie
 @property (nullable, nonatomic, copy) NSString *accessibilityIdentifier;
 @end
 UIKIT_EXTERN void UIAccessibilityPostNotification(UIAccessibilityNotifications notification, id _Nullable argument);
-UIKIT_EXTERN BOOL UIAccessibilityIsVoiceOverRunning(void);
-UIKIT_EXTERN NSNotificationName const UIAccessibilityVoiceOverStatusDidChangeNotification;
-UIKIT_EXTERN BOOL UIAccessibilityIsMonoAudioEnabled(void);
-UIKIT_EXTERN BOOL UIAccessibilityIsClosedCaptioningEnabled(void);
-UIKIT_EXTERN BOOL UIAccessibilityIsInvertColorsEnabled(void);
-UIKIT_EXTERN NSNotificationName const UIAccessibilityInvertColorsStatusDidChangeNotification;
-UIKIT_EXTERN BOOL UIAccessibilityIsGuidedAccessEnabled(void);
-UIKIT_EXTERN BOOL UIAccessibilityIsBoldTextEnabled(void);
-UIKIT_EXTERN NSNotificationName const UIAccessibilityBoldTextStatusDidChangeNotification;
-UIKIT_EXTERN BOOL UIAccessibilityButtonShapesEnabled(void);
-UIKIT_EXTERN BOOL UIAccessibilityIsGrayscaleEnabled(void);
-UIKIT_EXTERN NSNotificationName const UIAccessibilityGrayscaleStatusDidChangeNotification;
-UIKIT_EXTERN BOOL UIAccessibilityIsReduceTransparencyEnabled(void);
-UIKIT_EXTERN NSNotificationName const UIAccessibilityReduceTransparencyStatusDidChangeNotification;
-UIKIT_EXTERN BOOL UIAccessibilityIsReduceMotionEnabled(void);
-UIKIT_EXTERN NSNotificationName const UIAccessibilityReduceMotionStatusDidChangeNotification;
-UIKIT_EXTERN BOOL UIAccessibilityPrefersCrossFadeTransitions(void);
+UIKIT_EXTERN BOOL UIAccessibilityIsVoiceOverRunning(void) API_AVAILABLE(ios(4.0));
+UIKIT_EXTERN NSNotificationName const UIAccessibilityVoiceOverStatusDidChangeNotification API_AVAILABLE(ios(11.0));
+UIKIT_EXTERN BOOL UIAccessibilityIsMonoAudioEnabled(void) API_AVAILABLE(ios(5.0));
+UIKIT_EXTERN BOOL UIAccessibilityIsClosedCaptioningEnabled(void) API_AVAILABLE(ios(5.0));
+UIKIT_EXTERN BOOL UIAccessibilityIsInvertColorsEnabled(void) API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN NSNotificationName const UIAccessibilityInvertColorsStatusDidChangeNotification API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN BOOL UIAccessibilityIsGuidedAccessEnabled(void) API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN BOOL UIAccessibilityIsBoldTextEnabled(void) API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN NSNotificationName const UIAccessibilityBoldTextStatusDidChangeNotification API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN BOOL UIAccessibilityButtonShapesEnabled(void) API_AVAILABLE(ios(14.0));
+UIKIT_EXTERN BOOL UIAccessibilityIsGrayscaleEnabled(void) API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN NSNotificationName const UIAccessibilityGrayscaleStatusDidChangeNotification API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN BOOL UIAccessibilityIsReduceTransparencyEnabled(void) API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN NSNotificationName const UIAccessibilityReduceTransparencyStatusDidChangeNotification API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN BOOL UIAccessibilityIsReduceMotionEnabled(void) API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN NSNotificationName const UIAccessibilityReduceMotionStatusDidChangeNotification API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN BOOL UIAccessibilityPrefersCrossFadeTransitions(void) API_AVAILABLE(ios(14.0));
 UIKIT_EXTERN NSNotificationName const UIAccessibilityPrefersCrossFadeTransitionsStatusDidChangeNotification;
-UIKIT_EXTERN BOOL UIAccessibilityIsVideoAutoplayEnabled(void);
-UIKIT_EXTERN BOOL UIAccessibilityDarkerSystemColorsEnabled(void);
-UIKIT_EXTERN NSNotificationName const UIAccessibilityDarkerSystemColorsStatusDidChangeNotification;
-UIKIT_EXTERN BOOL UIAccessibilityIsSwitchControlRunning(void);
-UIKIT_EXTERN BOOL UIAccessibilityIsSpeakSelectionEnabled(void);
-UIKIT_EXTERN BOOL UIAccessibilityIsSpeakScreenEnabled(void);
-UIKIT_EXTERN BOOL UIAccessibilityIsShakeToUndoEnabled(void);
-UIKIT_EXTERN BOOL UIAccessibilityIsOnOffSwitchLabelsEnabled(void);
-UIKIT_EXTERN CGRect UIAccessibilityConvertFrameToScreenCoordinates(CGRect rect, UIView *view);
+UIKIT_EXTERN BOOL UIAccessibilityIsVideoAutoplayEnabled(void) API_AVAILABLE(ios(13.0));
+UIKIT_EXTERN BOOL UIAccessibilityDarkerSystemColorsEnabled(void) API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN NSNotificationName const UIAccessibilityDarkerSystemColorsStatusDidChangeNotification API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN BOOL UIAccessibilityIsSwitchControlRunning(void) API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN BOOL UIAccessibilityIsSpeakSelectionEnabled(void) API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN BOOL UIAccessibilityIsSpeakScreenEnabled(void) API_AVAILABLE(ios(8.0));
+UIKIT_EXTERN BOOL UIAccessibilityIsShakeToUndoEnabled(void) API_AVAILABLE(ios(9.0));
+UIKIT_EXTERN BOOL UIAccessibilityIsOnOffSwitchLabelsEnabled(void) API_AVAILABLE(ios(13.0));
+UIKIT_EXTERN CGRect UIAccessibilityConvertFrameToScreenCoordinates(CGRect rect, UIView *view) API_AVAILABLE(ios(7.0));
 NS_ASSUME_NONNULL_END

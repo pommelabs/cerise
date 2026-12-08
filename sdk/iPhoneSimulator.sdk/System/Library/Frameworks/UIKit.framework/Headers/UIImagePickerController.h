@@ -42,7 +42,7 @@ UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerEditedI
 UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerCropRect;
 UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerMediaURL;
 UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerReferenceURL API_DEPRECATED("Use UIImagePickerControllerPHAsset", ios(4.1, 11.0));
-UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerMediaMetadata;
+UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerMediaMetadata API_AVAILABLE(ios(4.1));
 UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerLivePhoto API_AVAILABLE(ios(9.1));
 UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerPHAsset API_DEPRECATED("Use PHPickerViewController", ios(11.0, 100000));
 UIKIT_EXTERN UIImagePickerControllerInfoKey const UIImagePickerControllerImageURL API_AVAILABLE(ios(11.0));

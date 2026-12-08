@@ -45,7 +45,7 @@ API_AVAILABLE(ios(8.0))
 - (void)registerItemForTypeIdentifier:(NSString *)typeIdentifier loadHandler:(NSItemProviderLoadHandler)loadHandler;
 - (void)loadItemForTypeIdentifier:(NSString *)typeIdentifier options:(nullable NSDictionary *)options completionHandler:(nullable NSItemProviderCompletionHandler)completionHandler;
 @end
-FOUNDATION_EXPORT NSString * const NSItemProviderPreferredImageSizeKey;
+FOUNDATION_EXPORT NSString * const NSItemProviderPreferredImageSizeKey API_AVAILABLE(ios(8.0));
 @interface NSString (NSItemProvider) <NSItemProviderReading, NSItemProviderWriting>
 @end
 @interface NSURL (NSItemProvider) <NSItemProviderReading, NSItemProviderWriting>

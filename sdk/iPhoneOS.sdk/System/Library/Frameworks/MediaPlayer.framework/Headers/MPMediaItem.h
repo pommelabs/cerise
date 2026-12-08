@@ -28,13 +28,13 @@ typedef NS_OPTIONS(NSUInteger, MPMediaType) {
     MPMediaTypeAnyVideo = 0xff00,
     MPMediaTypeAny = ~0UL,
 } API_AVAILABLE(ios(3.0));
-MP_EXTERN NSString *const MPMediaItemPropertyPersistentID;
+MP_EXTERN NSString *const MPMediaItemPropertyPersistentID API_AVAILABLE(ios(4.2));
 MP_EXTERN NSString *const MPMediaItemPropertyMediaType;
 MP_EXTERN NSString *const MPMediaItemPropertyTitle;
 MP_EXTERN NSString *const MPMediaItemPropertyAlbumTitle;
-MP_EXTERN NSString *const MPMediaItemPropertyAlbumPersistentID;
+MP_EXTERN NSString *const MPMediaItemPropertyAlbumPersistentID API_AVAILABLE(ios(4.2));
 MP_EXTERN NSString *const MPMediaItemPropertyArtist;
-MP_EXTERN NSString *const MPMediaItemPropertyArtistPersistentID;
+MP_EXTERN NSString *const MPMediaItemPropertyArtistPersistentID API_AVAILABLE(ios(4.2));
 MP_EXTERN NSString *const MPMediaItemPropertyAlbumArtist;
 MP_EXTERN NSString *const MPMediaItemPropertyGenre;
 MP_EXTERN NSString *const MPMediaItemPropertyComposer;
@@ -44,9 +44,9 @@ MP_EXTERN NSString *const MPMediaItemPropertyAlbumTrackCount;
 MP_EXTERN NSString *const MPMediaItemPropertyDiscNumber;
 MP_EXTERN NSString *const MPMediaItemPropertyDiscCount;
 MP_EXTERN NSString *const MPMediaItemPropertyArtwork;
-MP_EXTERN NSString *const MPMediaItemPropertyIsExplicit;
+MP_EXTERN NSString *const MPMediaItemPropertyIsExplicit API_AVAILABLE(ios(7.0));
 MP_EXTERN NSString *const MPMediaItemPropertyLyrics;
-MP_EXTERN NSString *const MPMediaItemPropertyReleaseDate;
-MP_EXTERN NSString *const MPMediaItemPropertyAssetURL;
+MP_EXTERN NSString *const MPMediaItemPropertyReleaseDate API_AVAILABLE(ios(4.0));
+MP_EXTERN NSString *const MPMediaItemPropertyAssetURL API_AVAILABLE(ios(4.0));
 MP_EXTERN NSString *const MPMediaItemPropertyPodcastTitle;
 NS_ASSUME_NONNULL_END

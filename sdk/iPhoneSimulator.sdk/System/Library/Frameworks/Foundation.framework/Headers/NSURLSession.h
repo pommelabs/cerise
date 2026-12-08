@@ -9,7 +9,7 @@
 @class NSURLSession, NSURLSessionDataTask, NSURLSessionUploadTask, NSURLSessionDownloadTask, NSURLSessionStreamTask, NSURLSessionWebSocketTask, NSURLSessionConfiguration, NSURLSessionWebSocketMessage;
 @protocol NSURLSessionDelegate;
 NS_ASSUME_NONNULL_BEGIN
-FOUNDATION_EXPORT const int64_t NSURLSessionTransferSizeUnknown;
+FOUNDATION_EXPORT const int64_t NSURLSessionTransferSizeUnknown API_AVAILABLE(ios(7.0));
 NS_SWIFT_SENDABLE
 @interface NSURLSession : NSObject
 @property (class, readonly, strong) NSURLSession *sharedSession;
@@ -82,9 +82,9 @@ NS_SWIFT_SENDABLE
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 @end
-FOUNDATION_EXPORT const float NSURLSessionTaskPriorityDefault NS_SWIFT_NAME(URLSessionTask.defaultPriority);
-FOUNDATION_EXPORT const float NSURLSessionTaskPriorityLow NS_SWIFT_NAME(URLSessionTask.lowPriority);
-FOUNDATION_EXPORT const float NSURLSessionTaskPriorityHigh NS_SWIFT_NAME(URLSessionTask.highPriority);
+FOUNDATION_EXPORT const float NSURLSessionTaskPriorityDefault NS_SWIFT_NAME(URLSessionTask.defaultPriority) API_AVAILABLE(ios(8.0));
+FOUNDATION_EXPORT const float NSURLSessionTaskPriorityLow NS_SWIFT_NAME(URLSessionTask.lowPriority) API_AVAILABLE(ios(8.0));
+FOUNDATION_EXPORT const float NSURLSessionTaskPriorityHigh NS_SWIFT_NAME(URLSessionTask.highPriority) API_AVAILABLE(ios(8.0));
 @interface NSURLSessionDataTask : NSURLSessionTask
 @end
 @interface NSURLSessionUploadTask : NSURLSessionDataTask
@@ -242,7 +242,7 @@ NS_SWIFT_SENDABLE
 - (void)URLSession:(NSURLSession *)session webSocketTask:(NSURLSessionWebSocketTask *)webSocketTask didOpenWithProtocol:(nullable NSString *)protocol;
 - (void)URLSession:(NSURLSession *)session webSocketTask:(NSURLSessionWebSocketTask *)webSocketTask didCloseWithCode:(NSURLSessionWebSocketCloseCode)closeCode reason:(nullable NSData *)reason;
 @end
-FOUNDATION_EXPORT NSString * const NSURLSessionDownloadTaskResumeData;
+FOUNDATION_EXPORT NSString * const NSURLSessionDownloadTaskResumeData API_AVAILABLE(ios(7.0));
 typedef NS_ENUM(NSInteger, NSURLSessionTaskMetricsResourceFetchType) {
     NSURLSessionTaskMetricsResourceFetchTypeUnknown,
     NSURLSessionTaskMetricsResourceFetchTypeNetworkLoad,

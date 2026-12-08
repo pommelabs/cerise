@@ -7,11 +7,11 @@
 NS_ASSUME_NONNULL_BEGIN
 @class UIScreenMode, CADisplayLink, UIView;
 @protocol UICoordinateSpace;
-UIKIT_EXTERN NSNotificationName const UIScreenDidConnectNotification;
-UIKIT_EXTERN NSNotificationName const UIScreenDidDisconnectNotification;
-UIKIT_EXTERN NSNotificationName const UIScreenModeDidChangeNotification;
-UIKIT_EXTERN NSNotificationName const UIScreenBrightnessDidChangeNotification;
-UIKIT_EXTERN NSNotificationName const UIScreenCapturedDidChangeNotification;
+UIKIT_EXTERN NSNotificationName const UIScreenDidConnectNotification API_AVAILABLE(ios(3.2));
+UIKIT_EXTERN NSNotificationName const UIScreenDidDisconnectNotification API_AVAILABLE(ios(3.2));
+UIKIT_EXTERN NSNotificationName const UIScreenModeDidChangeNotification API_AVAILABLE(ios(3.2));
+UIKIT_EXTERN NSNotificationName const UIScreenBrightnessDidChangeNotification API_AVAILABLE(ios(5.0));
+UIKIT_EXTERN NSNotificationName const UIScreenCapturedDidChangeNotification API_AVAILABLE(ios(11.0));
 typedef NS_ENUM(NSInteger, UIScreenOverscanCompensation) {
     UIScreenOverscanCompensationScale = 0,
     UIScreenOverscanCompensationInsetBounds = 1,

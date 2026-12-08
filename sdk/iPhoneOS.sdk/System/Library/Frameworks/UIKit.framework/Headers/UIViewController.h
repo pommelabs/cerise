@@ -171,5 +171,5 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (null_resettable, nonatomic, strong) UITabBarItem *tabBarItem;
 @property (nullable, nonatomic, readonly, strong) UITabBarController *tabBarController;
 @end
-UIKIT_EXTERN NSExceptionName const UIViewControllerHierarchyInconsistencyException;
+UIKIT_EXTERN NSExceptionName const UIViewControllerHierarchyInconsistencyException API_AVAILABLE(ios(5.0));
 NS_ASSUME_NONNULL_END

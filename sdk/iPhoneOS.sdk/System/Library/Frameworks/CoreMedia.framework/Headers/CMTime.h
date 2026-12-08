@@ -36,19 +36,19 @@ typedef CF_ENUM(uint32_t, CMTimeRoundingMethod) {
   kCMTimeRoundingMethod_Default = kCMTimeRoundingMethod_RoundHalfAwayFromZero
 };
 
-CM_EXPORT const CMTime kCMTimeInvalid;
-CM_EXPORT const CMTime kCMTimeIndefinite;
-CM_EXPORT const CMTime kCMTimePositiveInfinity;
-CM_EXPORT const CMTime kCMTimeNegativeInfinity;
-CM_EXPORT const CMTime kCMTimeZero;
+CM_EXPORT const CMTime kCMTimeInvalid API_AVAILABLE(ios(4.0));
+CM_EXPORT const CMTime kCMTimeIndefinite API_AVAILABLE(ios(4.0));
+CM_EXPORT const CMTime kCMTimePositiveInfinity API_AVAILABLE(ios(4.0));
+CM_EXPORT const CMTime kCMTimeNegativeInfinity API_AVAILABLE(ios(4.0));
+CM_EXPORT const CMTime kCMTimeZero API_AVAILABLE(ios(4.0));
 
-CM_EXPORT CMTime CMTimeMake(int64_t value, int32_t timescale);
-CM_EXPORT CMTime CMTimeMakeWithSeconds(double seconds, int32_t preferredTimescale);
-CM_EXPORT double CMTimeGetSeconds(CMTime time);
-CM_EXPORT CMTime CMTimeAdd(CMTime lhs, CMTime rhs);
-CM_EXPORT CMTime CMTimeSubtract(CMTime lhs, CMTime rhs);
-CM_EXPORT int32_t CMTimeCompare(CMTime time1, CMTime time2);
-CM_EXPORT CMTime CMTimeConvertScale(CMTime time, int32_t newTimescale, CMTimeRoundingMethod method);
+CM_EXPORT CMTime CMTimeMake(int64_t value, int32_t timescale) API_AVAILABLE(ios(4.0));
+CM_EXPORT CMTime CMTimeMakeWithSeconds(double seconds, int32_t preferredTimescale) API_AVAILABLE(ios(4.0));
+CM_EXPORT double CMTimeGetSeconds(CMTime time) API_AVAILABLE(ios(4.0));
+CM_EXPORT CMTime CMTimeAdd(CMTime lhs, CMTime rhs) API_AVAILABLE(ios(4.0));
+CM_EXPORT CMTime CMTimeSubtract(CMTime lhs, CMTime rhs) API_AVAILABLE(ios(4.0));
+CM_EXPORT int32_t CMTimeCompare(CMTime time1, CMTime time2) API_AVAILABLE(ios(4.0));
+CM_EXPORT CMTime CMTimeConvertScale(CMTime time, int32_t newTimescale, CMTimeRoundingMethod method) API_AVAILABLE(ios(4.0));
 
 CF_IMPLICIT_BRIDGING_DISABLED
 CF_ASSUME_NONNULL_END

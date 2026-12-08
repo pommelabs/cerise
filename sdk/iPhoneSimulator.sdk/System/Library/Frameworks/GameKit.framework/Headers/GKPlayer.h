@@ -24,5 +24,5 @@ API_AVAILABLE(ios(4.1))
 - (void)loadPhotoForSize:(GKPhotoSize)size withCompletionHandler:(void (^_Nullable)(UIImage *_Nullable photo, NSError *_Nullable error))completionHandler API_AVAILABLE(ios(5.0));
 @end
 
-GK_EXTERN NSNotificationName const GKPlayerDidChangeNotificationName;
+GK_EXTERN NSNotificationName const GKPlayerDidChangeNotificationName API_AVAILABLE(ios(4.0));
 NS_ASSUME_NONNULL_END

@@ -7,17 +7,17 @@ NS_ASSUME_NONNULL_BEGIN
 @protocol CTTelephonyNetworkInfoDelegate;
 CORETELEPHONY_EXTERN NSString *const CTServiceRadioAccessTechnologyDidChangeNotification API_AVAILABLE(ios(12.0));
 CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyDidChangeNotification API_DEPRECATED_WITH_REPLACEMENT("CTServiceRadioAccessTechnologyDidChangeNotification", ios(7.0, 12.0));
-CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyGPRS;
-CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyEdge;
-CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyWCDMA;
-CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyHSDPA;
-CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyHSUPA;
-CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyCDMA1x;
-CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyCDMAEVDORev0;
-CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyCDMAEVDORevA;
-CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyCDMAEVDORevB;
-CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyeHRPD;
-CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyLTE;
+CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyGPRS API_AVAILABLE(ios(7.0));
+CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyEdge API_AVAILABLE(ios(7.0));
+CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyWCDMA API_AVAILABLE(ios(7.0));
+CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyHSDPA API_AVAILABLE(ios(7.0));
+CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyHSUPA API_AVAILABLE(ios(7.0));
+CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyCDMA1x API_AVAILABLE(ios(7.0));
+CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyCDMAEVDORev0 API_AVAILABLE(ios(7.0));
+CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyCDMAEVDORevA API_AVAILABLE(ios(7.0));
+CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyCDMAEVDORevB API_AVAILABLE(ios(7.0));
+CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyeHRPD API_AVAILABLE(ios(7.0));
+CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyLTE API_AVAILABLE(ios(7.0));
 CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyNRNSA API_AVAILABLE(ios(14.1));
 CORETELEPHONY_EXTERN NSString *const CTRadioAccessTechnologyNR API_AVAILABLE(ios(14.1));
 API_AVAILABLE(ios(13.0))

@@ -38,5 +38,5 @@ API_AVAILABLE(ios(13.0))
 + (instancetype)new NS_UNAVAILABLE;
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 @end
-UIKIT_EXTERN NSString *const UICommandTagShare;
+UIKIT_EXTERN NSString *const UICommandTagShare API_AVAILABLE(ios(13.0));
 NS_ASSUME_NONNULL_END

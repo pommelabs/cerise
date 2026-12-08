@@ -2,7 +2,7 @@
 #import <Foundation/NSObject.h>
 @class NSString;
 NS_ASSUME_NONNULL_BEGIN
-FOUNDATION_EXPORT NSNotificationName const NSSystemClockDidChangeNotification;
+FOUNDATION_EXPORT NSNotificationName const NSSystemClockDidChangeNotification API_AVAILABLE(ios(4.0));
 #define NSTimeIntervalSince1970 978307200.0
 
 @interface NSDate : NSObject <NSCopying, NSSecureCoding>

@@ -43,7 +43,7 @@ typedef NS_ENUM(NSInteger, UITableViewSelfSizingInvalidation) {
     UITableViewSelfSizingInvalidationEnabled,
     UITableViewSelfSizingInvalidationEnabledIncludingConstraints,
 } API_AVAILABLE(ios(16.0));
-UIKIT_EXTERN const CGFloat UITableViewAutomaticDimension;
+UIKIT_EXTERN const CGFloat UITableViewAutomaticDimension API_AVAILABLE(ios(5.0));
 UIKIT_EXTERN NSString *const UITableViewIndexSearch;
 UIKIT_EXTERN NSNotificationName const UITableViewSelectionDidChangeNotification;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(9.0))
