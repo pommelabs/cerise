@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["cerise-abi", "cerise-runtime"]
+members = ["cerise-abi", "cerise-air", "cerise-runtime"]
 
 [workspace.package]
 version = "0.1.0"

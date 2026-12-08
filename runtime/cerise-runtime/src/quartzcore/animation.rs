@@ -34,12 +34,27 @@ fn ret(m: &mut dyn Machine, v: u64) -> Result<()> {
     Ok(())
 }
 
+/// Runs a completion block (and lets go of it) on the main queue's next
+/// turn, as Core Animation calls it once the transaction's animations end:
+/// after the code that committed it returns, never inside it. Animations
+/// end at once here, so calling it inside would let a completion that
+/// starts the next animation (MarqueeLabel's scroll loop) recurse until
+/// the stack runs out.
+fn complete_later(block: u64) -> Result<()> {
+    crate::dispatch::async_host(
+        crate::dispatch::main_queue(),
+        Box::new(move |m: &mut dyn Machine| {
+            crate::blocks::invoke(m, block, &[])?;
+            objc::release(m, block)
+        }),
+    )
+}
+
 fn commit(m: &mut dyn Machine) -> Result<()> {
     let t = STACK.with(|s| s.lock().unwrap().pop());
     if let Some(t) = t {
         if t.completion != 0 {
-            crate::blocks::invoke(m, t.completion, &[])?;
-            objc::release(m, t.completion)?;
+            complete_later(t.completion)?;
         }
         objc::release(m, t.timing)?;
     }
@@ -58,10 +73,7 @@ fn set_completion(m: &mut dyn Machine) -> Result<()> {
         Some(old) => objc::release(m, old),
         // Outside an explicit transaction the implicit one ends with this
         // run-loop turn, which nothing else is waiting on.
-        None if copy != 0 => {
-            crate::blocks::invoke(m, copy, &[])?;
-            objc::release(m, copy)
-        }
+        None if copy != 0 => complete_later(copy),
         None => Ok(()),
     }
 }
@@ -73,8 +85,21 @@ pub(crate) fn add_animation(m: &mut dyn Machine) -> Result<()> {
     }
     let delegate = props::get(anim, "delegate");
     if delegate != 0 {
+        // As Core Animation does, after the code that added the animation
+        // returns: it starts now and, ending at once here, stops on the
+        // main queue's next turn. The animation keeps its delegate alive.
         objc::send_if_responds(m, delegate, "animationDidStart:", &[anim])?;
-        objc::send_if_responds(m, delegate, "animationDidStop:finished:", &[anim, 1])?;
+        let anim = objc::retain(anim);
+        crate::dispatch::async_host(
+            crate::dispatch::main_queue(),
+            Box::new(move |m: &mut dyn Machine| {
+                let delegate = props::get(anim, "delegate");
+                if delegate != 0 {
+                    objc::send_if_responds(m, delegate, "animationDidStop:finished:", &[anim, 1])?;
+                }
+                objc::release(m, anim)
+            }),
+        )?;
     }
     Ok(())
 }

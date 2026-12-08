@@ -6,7 +6,7 @@
 //! passes. `EV_CLEAR` registrations report a descriptor again only once
 //! its state changes, as edge-triggered kqueue does.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -50,7 +50,8 @@ struct Registration {
 
 #[derive(Default)]
 struct Queue {
-    regs: HashMap<(u64, i16), Registration>,
+    // Ordered, so events come in the same order every run.
+    regs: BTreeMap<(u64, i16), Registration>,
     /// Descriptors open on the queue: `dup` adds one (mio and tokio clone
     /// their selector), and the queue goes with the last.
     fds: usize,
@@ -214,7 +215,7 @@ fn apply(q: &mut Queue, c: Event) -> Option<Event> {
             EVFILT_TIMER => {
                 r.fflags = c.fflags;
                 r.data = c.data;
-                r.next = Some(Instant::now() + timer_period(c.fflags, c.data));
+                r.next = Some(crate::sched::now() + timer_period(c.fflags, c.data));
             }
             _ => {}
         }
@@ -236,7 +237,7 @@ fn apply(q: &mut Queue, c: Event) -> Option<Event> {
 fn ready(q: &mut Queue, max: usize) -> Vec<Event> {
     let mut out = Vec::new();
     let mut done = Vec::new();
-    let now = Instant::now();
+    let now = crate::sched::now();
     for (&(ident, filter), r) in q.regs.iter_mut() {
         if out.len() >= max {
             break;

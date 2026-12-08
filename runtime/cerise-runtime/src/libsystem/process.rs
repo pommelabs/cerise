@@ -46,7 +46,7 @@ crate::process_local! {
             unsafe { mem::write(p, 0x2f8a_c3d1_5e07_b964u64) };
             p
         },
-        started: std::time::Instant::now(),
+        started: crate::sched::now(),
     };
 }
 
@@ -56,7 +56,7 @@ fn cells<R>(f: impl FnOnce(&Cells) -> R) -> R {
 
 /// Nanoseconds since the app started.
 pub(crate) fn uptime_nanos() -> u64 {
-    cells(|c| c.started.elapsed().as_nanos() as u64)
+    cells(|c| (crate::sched::now() - c.started).as_nanos() as u64)
 }
 
 /// `mach_absolute_time`'s timebase, as on arm64 devices: 24 MHz ticks,
@@ -450,6 +450,9 @@ fn assert_rtn(m: &mut dyn Machine) -> Result<()> {
 /// A pseudo-random 64-bit value. Not cryptographic.
 pub(crate) fn random() -> u64 {
     use std::hash::{BuildHasher, Hasher};
+    if let Some(v) = crate::sched::random() {
+        return v;
+    }
     thread_local! {
         static STATE: std::cell::Cell<u64> = std::cell::Cell::new({
             let mut h = std::collections::hash_map::RandomState::new().build_hasher();
@@ -493,7 +496,7 @@ fn now_nanos(clock: u64) -> u128 {
     if clock == CLOCK_REALTIME {
         crate::host::platform::since_epoch().as_nanos()
     } else {
-        cells(|c| c.started.elapsed().as_nanos())
+        cells(|c| (crate::sched::now() - c.started).as_nanos())
     }
 }
 

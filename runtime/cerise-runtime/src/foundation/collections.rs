@@ -715,6 +715,19 @@ fn object_at(m: &mut dyn Machine) -> Result<()> {
     }
 }
 
+fn objects_at_indexes(m: &mut dyn Machine) -> Result<()> {
+    let set = m.x(2);
+    let items = this_items(m);
+    let mut out = Vec::new();
+    for i in super::indexset::indexes(set) {
+        match items.get(i as usize) {
+            Some(&v) => out.push(v),
+            None => return range_error(m, "objectsAtIndexes:", i, items.len()),
+        }
+    }
+    ret(m, array(&out))
+}
+
 fn first_object(m: &mut dyn Machine) -> Result<()> {
     let v = this_items(m).first().copied().unwrap_or(0);
     ret(m, v)
@@ -868,16 +881,20 @@ fn sorted_using_selector(m: &mut dyn Machine) -> Result<()> {
     ret(m, array(&items))
 }
 
-fn index_of_object_passing(m: &mut dyn Machine) -> Result<()> {
-    let block = m.x(2);
+/// The indexes of the items `block` passes, in order: all of them, or
+/// only the first. The block can stop the search early. Options
+/// (concurrent, reverse) aren't followed: the items are tested in order.
+fn passing(m: &mut dyn Machine, block: Id, all: bool) -> Result<Vec<u64>> {
     let items = this_items(m);
     let stop = mem::alloc(8);
-    let mut found = NOT_FOUND;
+    let mut found = Vec::new();
     for (i, &it) in items.iter().enumerate() {
         crate::blocks::invoke(m, block, &[it, i as u64, stop])?;
         if m.x(0) & 0xff != 0 {
-            found = i as u64;
-            break;
+            found.push(i as u64);
+            if !all {
+                break;
+            }
         }
         // SAFETY: our stop flag.
         if unsafe { mem::read::<u8>(stop) } != 0 {
@@ -885,7 +902,24 @@ fn index_of_object_passing(m: &mut dyn Machine) -> Result<()> {
         }
     }
     mem::free(stop);
-    ret(m, found)
+    Ok(found)
+}
+
+fn index_of_object_passing(m: &mut dyn Machine) -> Result<()> {
+    let block = m.x(2);
+    let found = passing(m, block, false)?;
+    ret(m, found.first().copied().unwrap_or(NOT_FOUND))
+}
+
+fn index_of_object_with_options_passing(m: &mut dyn Machine) -> Result<()> {
+    let block = m.x(3);
+    let found = passing(m, block, false)?;
+    ret(m, found.first().copied().unwrap_or(NOT_FOUND))
+}
+
+fn indexes_passing(m: &mut dyn Machine, block: Id) -> Result<()> {
+    let found = passing(m, block, true)?;
+    ret(m, super::indexset::index_set(found.into_iter().collect()))
 }
 
 fn arrays_equal(m: &mut dyn Machine, a: &[Id], b: &[Id]) -> Result<bool> {
@@ -1775,6 +1809,7 @@ pub(crate) fn setup(nsobject: Class) -> Classes {
         ("initWithObjects:", array_init_with_objects),
         ("count", count),
         ("objectAtIndex:", object_at),
+        ("objectsAtIndexes:", objects_at_indexes),
         // KVC on a collection asks each element, with NSNull for nil.
         ("valueForKey:", |m| {
             let (obj, key) = (m.x(0), m.x(2));
@@ -1788,6 +1823,18 @@ pub(crate) fn setup(nsobject: Class) -> Classes {
         ("indexOfObject:", index_of_object),
         ("indexOfObjectIdenticalTo:", index_of_identical),
         ("indexOfObjectPassingTest:", index_of_object_passing),
+        (
+            "indexOfObjectWithOptions:passingTest:",
+            index_of_object_with_options_passing,
+        ),
+        ("indexesOfObjectsPassingTest:", |m| {
+            let block = m.x(2);
+            indexes_passing(m, block)
+        }),
+        ("indexesOfObjectsWithOptions:passingTest:", |m| {
+            let block = m.x(3);
+            indexes_passing(m, block)
+        }),
         ("arrayByAddingObject:", array_by_adding),
         ("arrayByAddingObjectsFromArray:", array_by_adding_array),
         ("componentsJoinedByString:", joined),

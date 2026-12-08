@@ -1055,9 +1055,138 @@ fn guide_init_with_coder(m: &mut dyn Machine) -> Result<()> {
     ret(m, obj)
 }
 
+/// `UILabel initWithCoder:`: a view, with its text, font, colour,
+/// alignment, line count and wrapping (VLC's category tabs are centred
+/// semibold labels from a nib).
+fn label_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let coder = m.x(2);
+    view_init_with_coder(m)?;
+    let obj = m.x(0);
+    if obj == 0 {
+        return Ok(());
+    }
+    for (key, sel) in [
+        ("UIText", "setText:"),
+        ("UIFont", "setFont:"),
+        ("UITextColor", "setTextColor:"),
+    ] {
+        let v = decode_key(m, coder, key)?;
+        if v != 0 {
+            objc::send(m, obj, sel, &[v])?;
+        }
+    }
+    for (key, sel, default) in [
+        ("UITextAlignment", "setTextAlignment:", None),
+        ("UINumberOfLines", "setNumberOfLines:", Some(1)),
+        ("UILineBreakMode", "setLineBreakMode:", None),
+        (
+            "UIAdjustsFontSizeToFit",
+            "setAdjustsFontSizeToFitWidth:",
+            None,
+        ),
+    ] {
+        let v = value(coder, key).map(|v| int_value(Some(v))).or(default);
+        if let Some(v) = v {
+            objc::send(m, obj, sel, &[v as u64])?;
+        }
+    }
+    if let Some(v) = value(coder, "UIMinimumScaleFactor") {
+        objc::send_f(
+            m,
+            obj,
+            "setMinimumScaleFactor:",
+            &[],
+            &[double_value(Some(v))],
+        )?;
+    }
+    ret(m, obj)
+}
+
+/// The system font weight a font name's suffix stands for (".SFUI-Semibold").
+fn system_weight(name: &str) -> f64 {
+    let suffix = name.rsplit('-').next().unwrap_or("");
+    match suffix {
+        "Ultralight" => -0.8,
+        "Thin" => -0.6,
+        "Light" => -0.4,
+        "Medium" => 0.23,
+        "Semibold" => 0.3,
+        "Bold" => 0.4,
+        "Heavy" => 0.56,
+        "Black" => 0.62,
+        _ => 0.0,
+    }
+}
+
+/// `UIFont initWithCoder:`: the system font at its weight and size, or
+/// the named font.
+fn font_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let (obj, coder) = (m.x(0), m.x(2));
+    let size = double_value(value(coder, "UIFontPointSize"));
+    let name_obj = decode_key(m, coder, "UIFontName")?;
+    let name = string_value(name_obj).unwrap_or_default();
+    let cls = objc::isa(obj);
+    let font = if int_value(value(coder, "UISystemFont")) != 0 || name.starts_with(".SF") {
+        let weight = system_weight(&name);
+        objc::send_f(m, cls, "systemFontOfSize:weight:", &[], &[size, weight])?
+    } else {
+        objc::send_f(m, cls, "fontWithName:size:", &[name_obj], &[size])?
+    };
+    let font = if font == 0 {
+        objc::send_f(m, cls, "systemFontOfSize:", &[], &[size])?
+    } else {
+        font
+    };
+    ret(m, objc::retain(font))
+}
+
+/// `UIImageView initWithCoder:`: a view, with its image and highlighted
+/// image (VLC's onboarding pictures are image views in a nib).
+fn image_view_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let coder = m.x(2);
+    view_init_with_coder(m)?;
+    let obj = m.x(0);
+    if obj == 0 {
+        return Ok(());
+    }
+    for (key, sel) in [
+        ("UIImage", "setImage:"),
+        ("UIHighlightedImage", "setHighlightedImage:"),
+    ] {
+        let v = decode_key(m, coder, key)?;
+        if v != 0 {
+            objc::send(m, obj, sel, &[v])?;
+        }
+    }
+    ret(m, obj)
+}
+
+/// `UIImageNibPlaceholder initWithCoder:`: a nib's reference to an image
+/// by name, which loads as `+[UIImage imageNamed:]` does.
+fn image_placeholder_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let coder = m.x(2);
+    let name = decode_key(m, coder, "UIResourceName")?;
+    let cls = objc::class_named("UIImage").unwrap_or(0);
+    let image = if name == 0 {
+        0
+    } else {
+        objc::send(m, cls, "imageNamed:", &[name])?
+    };
+    ret(m, objc::retain(image))
+}
+
 fn color_init_with_coder(m: &mut dyn Machine) -> Result<()> {
     let (obj, coder) = (m.x(0), m.x(2));
     let f = |k: &str| value(coder, k).map(|v| double_value(Some(v)));
+    let system = decode_key(m, coder, "UISystemColorName")?;
+    if let Some(name) = string_value(system).filter(|n| !n.is_empty()) {
+        let sel = format!("{name}Color");
+        let cls = objc::isa(obj);
+        if objc::responds_to(cls, objc::sel(&sel)) {
+            let c = objc::send(m, cls, &sel, &[])?;
+            return ret(m, objc::retain(c));
+        }
+    }
     let alpha = f("UIAlpha").unwrap_or(1.0);
     let c = if let Some(w) = f("UIWhite") {
         Color::rgba(w, w, w, alpha)
@@ -1123,6 +1252,22 @@ pub(crate) fn setup() {
     if let Some(color) = objc::class_named("UIColor") {
         im(color, "initWithCoder:", color_init_with_coder);
     }
+    if let Some(label) = objc::class_named("UILabel") {
+        im(label, "initWithCoder:", label_init_with_coder);
+    }
+    if let Some(font) = objc::class_named("UIFont") {
+        im(font, "initWithCoder:", font_init_with_coder);
+    }
+    if let Some(image_view) = objc::class_named("UIImageView") {
+        im(image_view, "initWithCoder:", image_view_init_with_coder);
+    }
+    let placeholder = objc::class_named("UIImageNibPlaceholder")
+        .unwrap_or_else(|| objc::define_class("UIImageNibPlaceholder", Some(nsobject), true));
+    im(
+        placeholder,
+        "initWithCoder:",
+        image_placeholder_init_with_coder,
+    );
     if let Some(flow) = objc::class_named("UICollectionViewFlowLayout") {
         im(flow, "initWithCoder:", flow_layout_init_with_coder);
     }

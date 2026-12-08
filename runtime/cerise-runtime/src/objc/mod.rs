@@ -1467,7 +1467,7 @@ pub fn ensure_initialized(m: &mut dyn Machine, cls: Class) -> Result<()> {
         });
         match state {
             Some(true) => return Ok(()),
-            Some(false) => std::thread::sleep(std::time::Duration::from_micros(50)),
+            Some(false) => crate::sched::sleep(std::time::Duration::from_micros(50)),
             None => break,
         }
     }

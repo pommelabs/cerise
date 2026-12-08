@@ -19,10 +19,11 @@
 
 use cerise_abi::{HostFn, Machine, Result};
 
+use super::parts;
 use super::view::{self, vc, view};
 use super::{ret, ret_bool};
 use crate::foundation::{self, collections, props};
-use crate::graphics::{rounded_rect, Color, DrawOp, Glyph, Rect};
+use crate::graphics::{rounded_rect, Color, DrawOp, Rect};
 use crate::objc::{self, Class, Id};
 use crate::text::{self, Face, Weight};
 
@@ -425,13 +426,41 @@ fn item_title(item: Id) -> Option<String> {
     SYSTEM_TITLES.get(sys as usize).map(|s| s.to_string())
 }
 
-/// Draws a tab bar: its glass capsule, the selected tab's pill, and each
-/// tab's image and title.
+/// Draws a tab bar: its glass capsule and the selected tab's pill. Each
+/// tab's image and title are an image view and a label over it (see
+/// [`sync_parts`]), as UIKit's tab bar buttons are.
 pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
     let dark = super::traits::interface_style(obj) == super::traits::DARK;
     let c = capsule(rect.width);
     let c = Rect::new(rect.x + c.x, rect.y + c.y, c.width, c.height);
     glass_ops(c, dark, alpha, clip, ops);
+    let items = collections::items(props::get(obj, "items"));
+    let selected = props::get(obj, "selectedItem");
+    for (item, r) in items.iter().zip(item_rects(rect.width, items.len())) {
+        if *item != selected {
+            continue;
+        }
+        let r = Rect::new(rect.x + r.x, rect.y + r.y, r.width, r.height);
+        let pill = if dark {
+            Color::rgba(1.0, 1.0, 1.0, 0.12)
+        } else {
+            Color::rgba(0.0, 0.0, 0.0, 0.09)
+        };
+        ops.push(DrawOp::Path {
+            path: rounded_rect(r, [r.height / 2.0; 4]),
+            color: pill.with_alpha_scaled(alpha),
+            stroke: None,
+            clip,
+        });
+    }
+}
+
+/// Shows each tab's image and title in its image view and label: the
+/// selected tab's in the tint colour, the others in the unselected tint.
+pub(crate) fn sync_parts(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let dark = super::traits::interface_style(obj) == super::traits::DARK;
+    let width = view::view(obj, |v| v.frame.width);
+    let c = capsule(width);
     let items = collections::items(props::get(obj, "items"));
     let selected = props::get(obj, "selectedItem");
     let tint = super::image::view_tint(obj);
@@ -442,23 +471,10 @@ pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
         } else {
             Color::rgba(0.055, 0.055, 0.059, 1.0)
         });
-    let face = Face::system(Weight::Semibold, TITLE_SIZE);
-    for (item, r) in items.iter().zip(item_rects(rect.width, items.len())) {
-        let r = Rect::new(rect.x + r.x, rect.y + r.y, r.width, r.height);
+    let metrics = text::line_metrics(Face::system(Weight::Semibold, TITLE_SIZE), TITLE_SIZE);
+    let rects = item_rects(width, items.len());
+    for (i, (item, r)) in items.iter().zip(&rects).enumerate() {
         let is_selected = *item == selected;
-        if is_selected {
-            let pill = if dark {
-                Color::rgba(1.0, 1.0, 1.0, 0.12)
-            } else {
-                Color::rgba(0.0, 0.0, 0.0, 0.09)
-            };
-            ops.push(DrawOp::Path {
-                path: rounded_rect(r, [r.height / 2.0; 4]),
-                color: pill.with_alpha_scaled(alpha),
-                stroke: None,
-                clip,
-            });
-        }
         let fg = if is_selected { tint } else { unselected };
         let cx = r.x + r.width / 2.0;
         let image = if is_selected && props::get(*item, "selectedImage") != 0 {
@@ -466,6 +482,7 @@ pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
         } else {
             props::get(*item, "image")
         };
+        let image_key = format!("_tabImage{i}");
         if image != 0 {
             let s = super::image::image_size(image);
             let at = Rect::new(
@@ -474,29 +491,48 @@ pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
                 s.width,
                 s.height,
             );
-            ops.extend(super::image::tinted_image_ops(image, at, fg, alpha, clip));
+            parts::image(m, obj, &image_key, image, fg, 1.0, at)?;
+        } else {
+            parts::hide(m, obj, &image_key)?;
         }
-        if let Some(t) = item_title(*item) {
-            let line = text::shape_line(face, TITLE_SIZE, &t);
-            let x = cx - line.width / 2.0;
-            let y = c.y + TITLE_BASELINE;
-            ops.push(DrawOp::Text {
-                face,
-                size: TITLE_SIZE,
-                color: fg.with_alpha_scaled(alpha),
-                glyphs: line
-                    .glyphs
-                    .iter()
-                    .map(|g| Glyph {
-                        id: g.id,
-                        x: x + g.x,
-                        y,
-                    })
-                    .collect(),
-                clip,
-            });
+        let title_key = format!("_tabTitle{i}");
+        match item_title(*item) {
+            Some(t) => {
+                let frame = Rect::new(
+                    r.x,
+                    c.y + TITLE_BASELINE - metrics.ascent,
+                    r.width,
+                    metrics.line_height,
+                );
+                parts::label(
+                    m,
+                    obj,
+                    &title_key,
+                    &parts::Text {
+                        text: &t,
+                        face: Face::system(Weight::Semibold, TITLE_SIZE),
+                        size: TITLE_SIZE,
+                        color: fg,
+                        alignment: parts::ALIGN_CENTER,
+                        lines: 1,
+                        line_spacing: 0.0,
+                        frame,
+                    },
+                )?;
+            }
+            None => parts::hide(m, obj, &title_key)?,
         }
     }
+    // Tabs no longer shown hide their parts.
+    for i in items.len().. {
+        let (image_key, title_key) = (format!("_tabImage{i}"), format!("_tabTitle{i}"));
+        if props::get(obj, &image_key) == 0 && props::get(obj, &title_key) == 0 {
+            break;
+        }
+        parts::hide(m, obj, &image_key)?;
+        parts::hide(m, obj, &title_key)?;
+    }
+    Ok(())
 }
 
 /// Draws an accessory's glass capsule; its content view draws over it.
