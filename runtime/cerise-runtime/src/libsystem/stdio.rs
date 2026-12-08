@@ -192,6 +192,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
         ("_fopen", fopen),
         ("_fdopen", fdopen),
+        ("_fdopen$DARWIN_EXTSN", fdopen),
         ("_fclose", fclose),
         ("_fflush", fflush),
         ("_fileno", fileno),

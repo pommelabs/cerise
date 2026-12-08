@@ -390,7 +390,7 @@ fn objc_allocate_class_pair(m: &mut dyn Machine) -> Result<()> {
 
 fn objc_realize_class_from_swift(m: &mut dyn Machine) -> Result<()> {
     // Class _objc_realizeClassFromSwift(Class cls, void *previously)
-    let cls = m.x(0);
+    let (cls, previously) = (m.x(0), m.x(1));
     if is_class(cls) {
         // Known from the image's class list already, before the Swift
         // runtime laid out its stored properties (a class whose superclass
@@ -400,6 +400,9 @@ fn objc_realize_class_from_swift(m: &mut dyn Machine) -> Result<()> {
     } else {
         super::realize(cls, &[])?;
     }
+    super::mark_swift_initialized(cls);
+    // `previously` is the class's stub, if its image had one.
+    super::realized_from_swift(previously, cls)?;
     ret(m, cls)
 }
 

@@ -1120,6 +1120,7 @@ fn set_transform(m: &mut dyn Machine) -> Result<()> {
 pub(crate) fn setup(nsobject: Class) {
     use objc::{add_class_method as cm, add_method as im, define_class};
     let layer = define_class("CALayer", Some(nsobject), true);
+    super::animation::extra_keys(layer);
     props::scalars(
         layer,
         &[

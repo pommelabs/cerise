@@ -1863,14 +1863,29 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if objc::is_kind_of(obj, "UISwitch") {
         super::controls::switch_ops(obj, rect, alpha, clip, ops);
     }
+    if objc::is_kind_of(obj, "_CeriseMenuView") {
+        super::menu::ops(obj, rect, alpha, clip, ops);
+    }
+    if objc::is_kind_of(obj, "_CeriseBarGroupView") {
+        super::toolbar::group_ops(obj, rect, alpha, clip, ops);
+    }
     if objc::is_kind_of(obj, "_CeriseBarItemView") {
         super::toolbar::item_ops(obj, rect, alpha, clip, ops);
     }
     if objc::is_kind_of(obj, "UINavigationBar") {
         super::navbar::ops(obj, rect, alpha, clip, ops);
     }
+    if objc::is_kind_of(obj, "UITabBar") {
+        super::tabbar::ops(obj, rect, alpha, clip, ops);
+    }
+    if objc::is_kind_of(obj, "_CeriseTabAccessoryView") {
+        super::tabbar::accessory_ops(obj, rect, alpha, clip, ops);
+    }
     if objc::is_kind_of(obj, "UISegmentedControl") {
         super::segmented::ops(obj, rect, alpha, clip, ops);
+    }
+    if objc::is_kind_of(obj, "UIPageControl") {
+        super::controls::page_control_ops(obj, rect, alpha, clip, ops);
     }
     if objc::is_kind_of(obj, "UIProgressView") {
         super::controls::progress_ops(obj, rect, alpha, clip, ops);
@@ -2116,7 +2131,9 @@ pub(crate) fn load_view(m: &mut dyn Machine, obj: Id) -> Result<Id> {
         )));
     }
     objc::send(m, obj, "viewDidLoad", &[])?;
-    Ok(loaded)
+    // `viewDidLoad` may replace the view (VLC's player display controller
+    // sets a view of its own there), which releases the loaded one.
+    Ok(vc(obj, |c| c.view))
 }
 
 fn vc_set_view(m: &mut dyn Machine) -> Result<()> {
@@ -2589,6 +2606,34 @@ pub(crate) fn setup() {
         ("numberOfLines", label_lines),
         ("setNumberOfLines:", label_set_lines),
         ("intrinsicContentSize", label_intrinsic_size),
+        // The rectangle the text takes within `bounds`, at most `lines`
+        // lines (0: the label's own limit), from the bounds' origin.
+        ("textRectForBounds:limitedToNumberOfLines:", |m| {
+            let obj = m.x(0);
+            let b = super::rect_arg(m, 0);
+            let lines = m.x(2) as usize;
+            let mut style = label_style(obj);
+            if lines > 0 {
+                style.lines = lines;
+            }
+            let s = style_size(
+                &style,
+                Size {
+                    width: b.width,
+                    height: 0.0,
+                },
+            );
+            super::ret_rect(
+                m,
+                Rect::new(
+                    b.x,
+                    b.y,
+                    s.width.min(b.width),
+                    s.height.min(b.height.max(s.height)),
+                ),
+            )
+        }),
+        ("drawTextInRect:", |_| Ok(())),
     ] {
         im(label_cls, sel, f);
     }
@@ -2615,6 +2660,7 @@ pub(crate) fn setup() {
             label_cls,
             &[
                 ("minimumScaleFactor", 0.0),
+                ("minimumFontSize", 0.0),
                 ("preferredMaxLayoutWidth", 0.0),
             ],
         );
@@ -2651,6 +2697,47 @@ pub(crate) fn setup() {
         ] {
             im(label_cls, sel, f);
         }
+        // Scalar getters and setters, typed so key-value coding boxes and
+        // unboxes them: MarqueeLabel copies a label's properties to its
+        // sublabel with valueForKey: and setValue:forKeyPath:.
+        for (cls, getter, setter, t) in [
+            (label_cls, "lineBreakMode", "setLineBreakMode:", "q"),
+            (
+                label_cls,
+                "baselineAdjustment",
+                "setBaselineAdjustment:",
+                "q",
+            ),
+            (label_cls, "numberOfLines", "setNumberOfLines:", "q"),
+            (label_cls, "textAlignment", "setTextAlignment:", "q"),
+            (
+                label_cls,
+                "adjustsFontSizeToFitWidth",
+                "setAdjustsFontSizeToFitWidth:",
+                "B",
+            ),
+            (label_cls, "isEnabled", "setEnabled:", "B"),
+            (label_cls, "isHighlighted", "setHighlighted:", "B"),
+            (
+                label_cls,
+                "minimumScaleFactor",
+                "setMinimumScaleFactor:",
+                "d",
+            ),
+            (label_cls, "minimumFontSize", "setMinimumFontSize:", "d"),
+            (
+                view_cls,
+                "isUserInteractionEnabled",
+                "setUserInteractionEnabled:",
+                "B",
+            ),
+            (view_cls, "contentMode", "setContentMode:", "q"),
+        ] {
+            objc::set_types(cls, getter, &format!("{t}16@0:8"));
+            objc::set_types(cls, setter, &format!("v20@0:8{t}16"));
+        }
+        objc::set_types(label_cls, "shadowOffset", "{CGSize=dd}16@0:8");
+        objc::set_types(label_cls, "setShadowOffset:", "v32@0:8{CGSize=dd}16");
     }
 
     let window_cls = define_class("UIWindow", Some(view_cls), true);

@@ -806,6 +806,134 @@ fn bundle_identifier(m: &mut dyn Machine) -> Result<()> {
 /// (`Localizable` when nil) of the development region's `.lproj`, or, as
 /// on iOS, `value` when the key isn't there and `value` isn't empty, or
 /// else the key.
+/// A `.strings` table: a compiled one (a binary or XML property list), or
+/// the text format apps ship uncompiled inside a folder (a Settings.bundle's
+/// `Root.strings`), in UTF-8 or UTF-16.
+fn read_strings(path: &std::path::Path) -> Option<std::collections::HashMap<String, String>> {
+    let bytes = crate::host::files().read(path).ok()?;
+    if let Ok(v) = plist::Value::from_reader(std::io::Cursor::new(&bytes)) {
+        if let Some(d) = v.as_dictionary() {
+            return Some(
+                d.iter()
+                    .filter_map(|(k, v)| v.as_string().map(|s| (k.clone(), s.to_owned())))
+                    .collect(),
+            );
+        }
+    }
+    let text = decode_text(&bytes)?;
+    Some(parse_strings(&text))
+}
+
+/// Text in UTF-16 (either order, by its byte order mark) or UTF-8.
+fn decode_text(bytes: &[u8]) -> Option<String> {
+    let utf16 = |be: bool| {
+        let body = &bytes[2..];
+        let units: Vec<u16> = (0..body.len() / 2)
+            .map(|i| {
+                let pair = [body[2 * i], body[2 * i + 1]];
+                if be {
+                    u16::from_be_bytes(pair)
+                } else {
+                    u16::from_le_bytes(pair)
+                }
+            })
+            .collect();
+        String::from_utf16(&units).ok()
+    };
+    match bytes {
+        [0xfe, 0xff, ..] => utf16(true),
+        [0xff, 0xfe, ..] => utf16(false),
+        [0xef, 0xbb, 0xbf, rest @ ..] => String::from_utf8(rest.to_vec()).ok(),
+        _ => String::from_utf8(bytes.to_vec()).ok(),
+    }
+}
+
+/// The pairs of a text `.strings` file: `"key" = "value";`, with C
+/// comments, unquoted keys and values made of word characters, and the
+/// escapes `\n`, `\t`, `\"`, `\\` and `\Uxxxx`.
+pub(crate) fn parse_strings(text: &str) -> std::collections::HashMap<String, String> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut i = 0;
+    let mut out = std::collections::HashMap::new();
+    let skip = |i: &mut usize| loop {
+        while *i < chars.len() && chars[*i].is_whitespace() {
+            *i += 1;
+        }
+        if chars.get(*i) == Some(&'/') && chars.get(*i + 1) == Some(&'*') {
+            *i += 2;
+            while *i + 1 < chars.len() && !(chars[*i] == '*' && chars[*i + 1] == '/') {
+                *i += 1;
+            }
+            *i += 2;
+        } else if chars.get(*i) == Some(&'/') && chars.get(*i + 1) == Some(&'/') {
+            while *i < chars.len() && chars[*i] != '\n' {
+                *i += 1;
+            }
+        } else {
+            break;
+        }
+    };
+    let token = |i: &mut usize| -> Option<String> {
+        if chars.get(*i) == Some(&'"') {
+            *i += 1;
+            let mut s = String::new();
+            while *i < chars.len() && chars[*i] != '"' {
+                if chars[*i] == '\\' && *i + 1 < chars.len() {
+                    *i += 1;
+                    match chars[*i] {
+                        'n' => s.push('\n'),
+                        't' => s.push('\t'),
+                        'r' => s.push('\r'),
+                        'U' | 'u' => {
+                            let hex: String =
+                                chars[*i + 1..(*i + 5).min(chars.len())].iter().collect();
+                            if let Some(c) =
+                                u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32)
+                            {
+                                s.push(c);
+                                *i += 4;
+                            }
+                        }
+                        c => s.push(c),
+                    }
+                } else {
+                    s.push(chars[*i]);
+                }
+                *i += 1;
+            }
+            *i += 1;
+            Some(s)
+        } else {
+            let start = *i;
+            while *i < chars.len()
+                && (chars[*i].is_alphanumeric()
+                    || matches!(chars[*i], '_' | '.' | '-' | '$' | ':' | '/'))
+            {
+                *i += 1;
+            }
+            (*i > start).then(|| chars[start..*i].iter().collect())
+        }
+    };
+    loop {
+        skip(&mut i);
+        let Some(key) = token(&mut i) else { break };
+        skip(&mut i);
+        let value = if chars.get(i) == Some(&'=') {
+            i += 1;
+            skip(&mut i);
+            token(&mut i).unwrap_or_default()
+        } else {
+            key.clone()
+        };
+        skip(&mut i);
+        if chars.get(i) == Some(&';') {
+            i += 1;
+        }
+        out.insert(key, value);
+    }
+    out
+}
+
 fn localized_string(m: &mut dyn Machine) -> Result<()> {
     let (bundle, key, value, table) = (m.x(0), m.x(2), m.x(3), m.x(4));
     let Some(k) = string_value(key) else {
@@ -821,15 +949,8 @@ fn localized_string(m: &mut dyn Machine) -> Result<()> {
         .iter()
         .map(String::as_str)
         .chain(["en", "Base"])
-        .filter_map(|lang| {
-            crate::host::files::read_plist(&dir.join(format!("{lang}.lproj/{table}.strings")))
-        })
-        .find_map(|strings| {
-            strings
-                .as_dictionary()
-                .and_then(|d| d.get(&k))
-                .and_then(|v| v.as_string().map(str::to_owned))
-        });
+        .filter_map(|lang| read_strings(&dir.join(format!("{lang}.lproj/{table}.strings"))))
+        .find_map(|strings| strings.get(&k).cloned());
     let s = found
         .or_else(|| string_value(value).filter(|v| !v.is_empty()))
         .unwrap_or(k);
@@ -1022,6 +1143,18 @@ pub(super) fn setup(nsobject: Class) {
         ("description", absolute_string),
         ("absoluteURL", returns_self),
         ("standardizedURL", returns_self),
+        // A file URL is already a path-based file URL here (there are no
+        // file reference URLs); anything else has none.
+        ("filePathURL", |m| {
+            let obj = m.x(0);
+            let v = if file_path(obj).is_some() { obj } else { 0 };
+            ret(m, v)
+        }),
+        ("fileReferenceURL", |m| {
+            let obj = m.x(0);
+            let v = if file_path(obj).is_some() { obj } else { 0 };
+            ret(m, v)
+        }),
         ("baseURL", null),
         ("scheme", scheme),
         ("host", host),
@@ -1199,6 +1332,14 @@ pub(super) fn setup(nsobject: Class) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn text_strings_files_parse() {
+        let t = "/* c */\n\"A\" = \"one\";\n// line\nB = \"two\\n\\\"x\\\"\";\n";
+        let d = super::parse_strings(t);
+        assert_eq!(d["A"], "one");
+        assert_eq!(d["B"], "two\n\"x\"");
+    }
+
     use super::*;
 
     #[test]

@@ -146,10 +146,14 @@ fn at(dir: &Path, name: &str) -> PathBuf {
 /// The file system: reads, writes, listings, renames and the names iOS
 /// allows that other systems may not.
 pub fn files(report: &mut Report, fs: &dyn Files, scratch: &Path) {
+    // A run counter as well as the time: the clock can give two runs in
+    // one process (two tests at once) the same name.
+    static RUNS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let run = RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let dir = at(
         scratch,
         &format!(
-            "cerise-host-checks-{}-{}",
+            "cerise-host-checks-{}-{}-{run}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)

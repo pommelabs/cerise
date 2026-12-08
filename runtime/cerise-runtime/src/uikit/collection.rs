@@ -1761,10 +1761,98 @@ pub(crate) fn store(m: &mut dyn Machine, layout: Id, attrs: Vec<Id>, content: Si
     Ok(())
 }
 
+// ---- UICollectionViewController ------------------------------------------------
+
+/// `UICollectionViewController`: its view is a collection view with the
+/// layout it was made with, whose data source and delegate it is.
+fn setup_controller() {
+    use objc::add_method as im;
+    let vc = objc::class_named("UIViewController");
+    let cls = class("UICollectionViewController", vc);
+    props::scalars(
+        cls,
+        &[
+            ("clearsSelectionOnViewWillAppear", 1),
+            ("installsStandardGestureForInteractiveMovement", 1),
+        ],
+    );
+    props::objects(cls, &["_layout", "_collectionView"]);
+    /// The collection view, made with the controller's layout on first use.
+    fn collection_view(m: &mut dyn Machine, obj: Id) -> Result<Id> {
+        let existing = props::get(obj, "_collectionView");
+        if existing != 0 {
+            return Ok(existing);
+        }
+        let b = super::style::screen_bounds();
+        let cls = objc::class_named("UICollectionView").unwrap_or(0);
+        let c = objc::send(m, cls, "alloc", &[])?;
+        let layout = props::get(obj, "_layout");
+        let c = objc::send_f(
+            m,
+            c,
+            "initWithFrame:collectionViewLayout:",
+            &[layout],
+            &[b.x, b.y, b.width, b.height],
+        )?;
+        objc::send(m, c, "setDataSource:", &[obj])?;
+        objc::send(m, c, "setDelegate:", &[obj])?;
+        props::set_object(m, obj, "_collectionView", c)?;
+        objc::release(m, c)?;
+        Ok(c)
+    }
+    for (sel, f) in [
+        (
+            "initWithCollectionViewLayout:",
+            (|m: &mut dyn Machine| {
+                let (obj, layout) = (m.x(0), m.x(2));
+                // UIViewController's own initializer, not sent to a
+                // subclass that may not have inherited it.
+                let vc = objc::class_named("UIViewController").unwrap_or(0);
+                let obj = objc::send_super(m, obj, vc, "initWithNibName:bundle:", &[0, 0], &[])?;
+                if obj != 0 {
+                    props::set_object(m, obj, "_layout", layout)?;
+                }
+                ret(m, obj)
+            }) as HostFn,
+        ),
+        ("loadView", |m| {
+            let obj = m.x(0);
+            let c = collection_view(m, obj)?;
+            objc::send(m, obj, "setView:", &[c]).map(drop)
+        }),
+        ("collectionView", |m| {
+            let obj = m.x(0);
+            objc::send(m, obj, "view", &[])?;
+            let c = props::get(obj, "_collectionView");
+            ret(m, c)
+        }),
+        ("setCollectionView:", |m| {
+            let (obj, c) = (m.x(0), m.x(2));
+            props::set_object(m, obj, "_collectionView", c)?;
+            objc::send(m, obj, "setView:", &[c]).map(drop)
+        }),
+        ("collectionViewLayout", |m| {
+            let obj = m.x(0);
+            let c = props::get(obj, "_collectionView");
+            let l = if c != 0 {
+                props::get(c, "collectionViewLayout")
+            } else {
+                props::get(obj, "_layout")
+            };
+            ret(m, l)
+        }),
+        ("numberOfSectionsInCollectionView:", |m| ret(m, 1)),
+        ("collectionView:numberOfItemsInSection:", |m| ret(m, 0)),
+    ] {
+        im(cls, sel, f);
+    }
+}
+
 pub(crate) fn setup() {
     setup_cells();
     setup_layouts();
     setup_collection_view();
+    setup_controller();
 }
 
 /// The alignments that put a boundary item above a section's content,

@@ -13,6 +13,7 @@ pub mod dyld;
 mod extra;
 mod format;
 mod fs;
+mod iconv;
 mod jump;
 mod kqueue;
 mod math;
@@ -77,6 +78,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     v.extend(posix::functions());
     v.extend(fs::functions());
     v.extend(extra::functions());
+    v.extend(iconv::functions());
     v.extend(kqueue::functions());
     v.extend(uuid::functions());
     v.extend(commoncrypto::functions());

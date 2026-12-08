@@ -108,10 +108,21 @@ struct State {
     deallocating: std::collections::HashSet<Id>,
     /// `+load` methods of mapped images not yet run: receiver and IMP.
     pending_loads: Vec<(Class, u64)>,
+    /// Categories on classes the runtime doesn't know yet, by the class
+    /// (or Swift class stub) they name, until the Swift runtime realizes
+    /// it (`_objc_realizeClassFromSwift`). A Swift class whose superclass
+    /// is generic gets its metadata at run time, so it isn't in its
+    /// image's class list (or only a stub is), and an extension that adds
+    /// Objective-C methods to it is a category on it.
+    pending_categories: HashMap<u64, Vec<u64>>,
+    /// The class each realized stub stands for.
+    stub_classes: HashMap<u64, Class>,
     /// Classes whose `+load` is scheduled or done.
     loads_scheduled: std::collections::HashSet<Class>,
     /// Classes whose `+initialize` has run.
     initialized: std::collections::HashSet<Class>,
+    /// Swift classes whose metadata initializer has been called.
+    swift_initialized: std::collections::HashSet<Class>,
     /// Classes whose `+initialize` is running, and on which thread.
     initializing: HashMap<Class, std::thread::ThreadId>,
 }
@@ -779,7 +790,13 @@ fn realize(cls: Class, image_classes: &[Class]) -> Result<()> {
         s.by_name.insert(class.name, cls);
         s.cache.clear();
     });
-    Ok(())
+    // Categories that named the class before it was realized.
+    realized_from_swift(0, cls)
+}
+
+/// Notes that the Swift runtime has initialized `cls`'s metadata itself.
+pub(crate) fn mark_swift_initialized(cls: Class) {
+    with(|s| s.swift_initialized.insert(cls));
 }
 
 /// Takes a realized image class's instance size from its class_ro again,
@@ -886,8 +903,35 @@ unsafe fn read_methods(list: u64, out: &mut HashMap<Sel, u64>, types: &mut HashM
 
 fn attach_category(cat: u64) -> Result<()> {
     // SAFETY: reading a category structure from a mapped image.
+    let cls: u64 = unsafe { mem::read(cat + 8) };
+    let cls = with(|s| s.stub_classes.get(&cls).copied()).unwrap_or(cls);
+    if cls != 0 && !with(|s| s.classes.contains_key(&cls)) {
+        with(|s| s.pending_categories.entry(cls).or_default().push(cat));
+        return Ok(());
+    }
+    attach_category_to(cat, cls)
+}
+
+/// Attaches the categories waiting on `cls`, which the Swift runtime has
+/// just realized, and on `stub`, the stub its image had for it, if any.
+pub(crate) fn realized_from_swift(stub: u64, cls: Class) -> Result<()> {
+    let cats = with(|s| {
+        let mut cats = s.pending_categories.remove(&cls).unwrap_or_default();
+        if stub != 0 && stub != cls {
+            s.stub_classes.insert(stub, cls);
+            cats.extend(s.pending_categories.remove(&stub).unwrap_or_default());
+        }
+        cats
+    });
+    for cat in cats {
+        attach_category_to(cat, cls)?;
+    }
+    Ok(())
+}
+
+fn attach_category_to(cat: u64, cls: Class) -> Result<()> {
+    // SAFETY: reading a category structure from a mapped image.
     unsafe {
-        let cls: u64 = mem::read(cat + 8);
         if cls == 0 {
             return Ok(()); // weak-linked class that is missing
         }
@@ -1357,6 +1401,46 @@ fn needs_initialize(recv: Id) -> Option<Class> {
     })
 }
 
+/// class_ro's flag for a Swift class whose metadata the Swift runtime
+/// must initialize (lay out) before the class is used, and where the
+/// initializer's address sits after the ro's fields.
+const RO_HAS_SWIFT_INITIALIZER: u32 = 1 << 6;
+const RO_SWIFT_INITIALIZER: u64 = 72;
+
+/// Calls a Swift class's metadata initializer, as the Objective-C runtime
+/// does when it first realizes such a class: a class with a field of a
+/// resilient type (an `IndexPath`, say) has its field offsets computed
+/// there, and until then they are zero. Objective-C code that allocates
+/// one directly (`[[VLCQueueViewController alloc] init...]`) would
+/// otherwise store its properties at the wrong offsets. The initializer
+/// realizes the class through `_objc_realizeClassFromSwift`.
+fn swift_metadata_initializer(m: &mut dyn Machine, cls: Class) -> Result<()> {
+    if cls == 0 || is_metaclass(cls) || !with(|s| s.classes.contains_key(&cls)) {
+        return Ok(());
+    }
+    // SAFETY: a realized class's data word points at its class_ro; runtime
+    // classes have one too, without the flag.
+    let (flags, ro) = unsafe {
+        let ro = mem::read::<u64>(cls + 32) & DATA_MASK;
+        if ro == 0 {
+            return Ok(());
+        }
+        (mem::read::<u32>(ro), ro)
+    };
+    if flags & RO_HAS_SWIFT_INITIALIZER == 0 || flags & RO_META != 0 {
+        return Ok(());
+    }
+    if !with(|s| s.swift_initialized.insert(cls)) {
+        return Ok(());
+    }
+    // SAFETY: the flag says the initializer follows the ro's fields.
+    let init = unsafe { mem::read::<u64>(ro + RO_SWIFT_INITIALIZER) };
+    if init != 0 {
+        m.call(init, &[cls, 0], &[])?;
+    }
+    Ok(())
+}
+
 /// Runs `+initialize` for `cls` and its superclasses (superclasses first)
 /// unless done, as the first message to a class does on iOS. Another
 /// thread messaging the class meanwhile waits for it to finish.
@@ -1389,6 +1473,7 @@ pub fn ensure_initialized(m: &mut dyn Machine, cls: Class) -> Result<()> {
     }
     let result = (|| {
         ensure_initialized(m, superclass(cls))?;
+        swift_metadata_initializer(m, cls)?;
         let token = pool_push();
         let r = send(m, cls, "initialize", &[]);
         pool_pop(m, token)?;

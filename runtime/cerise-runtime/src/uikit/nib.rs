@@ -423,9 +423,13 @@ fn instantiate(
         }
     }
     let mut top = Vec::new();
+    // The proxies (the owner, the first responder and external objects)
+    // are listed with the top-level objects in the archive, but come from
+    // outside the nib, and UIKit leaves them out of what it returns: VLC
+    // takes the first object of its VLCEmptyLibraryView nib as the view.
     for i in list("UINibTopLevelObjectsKey") {
         let o = decode(m, coder, i)?;
-        if o != 0 {
+        if o != 0 && archive.objects[i].class != "UIProxyObject" {
             top.push(o);
         }
     }
@@ -583,6 +587,21 @@ fn setup_nib(nsobject: Class) {
         let top = instantiate(m, archive, owner, externals)?;
         ret(m, top)
     });
+
+    // UIKit's NSBundle addition: the nib's top-level objects, or nil when
+    // the bundle has no nib of that name.
+    if let Some(bundle) = objc::class_named("NSBundle") {
+        im(bundle, "loadNibNamed:owner:options:", |m| {
+            let (this, name, owner, options) = (m.x(0), m.x(2), m.x(3), m.x(4));
+            let cls = objc::class_named("UINib").unwrap_or(0);
+            let nib = objc::send(m, cls, "nibWithNibName:bundle:", &[name, this])?;
+            if nib == 0 {
+                return ret(m, 0);
+            }
+            let top = objc::send(m, nib, "instantiateWithOwner:options:", &[owner, options])?;
+            ret(m, top)
+        });
+    }
 
     let coder = objc::class_named("NSCoder")
         .unwrap_or_else(|| define_class("NSCoder", Some(nsobject), false));
@@ -877,6 +896,162 @@ fn view_init_with_coder(m: &mut dyn Machine) -> Result<()> {
             objc::send(m, obj, "addSubview:", &[v])?;
         }
     }
+    // Auto Layout: constraints the view holds, which take part in layout
+    // once the nib is loaded, and its content priorities ("{h, v}").
+    if int("UIViewDoesNotTranslateAutoresizingMaskIntoConstraints") != 0 {
+        objc::send(
+            m,
+            obj,
+            "setTranslatesAutoresizingMaskIntoConstraints:",
+            &[0],
+        )?;
+    }
+    for (key, sel) in [
+        (
+            "UIViewContentHuggingPriority",
+            "setContentHuggingPriority:forAxis:",
+        ),
+        (
+            "UIViewContentCompressionResistancePriority",
+            "setContentCompressionResistancePriority:forAxis:",
+        ),
+    ] {
+        let p = decode_key(m, coder, key)?;
+        let Some(text) = string_value(p) else {
+            continue;
+        };
+        let nums: Vec<f64> = text
+            .trim_matches(|c| c == '{' || c == '}')
+            .split(',')
+            .filter_map(|n| n.trim().parse().ok())
+            .collect();
+        for (axis, v) in nums.into_iter().take(2).enumerate() {
+            objc::send_f(m, obj, sel, &[axis as u64], &[props::as_float_reg(v)])?;
+        }
+    }
+    let constraints = decode_key(m, coder, "UIViewAutolayoutConstraints")?;
+    if constraints != 0 {
+        objc::send(m, obj, "addConstraints:", &[constraints])?;
+    }
+    ret(m, obj)
+}
+
+/// `UICollectionViewFlowLayout initWithCoder:`: its sizes, insets,
+/// spacings and scroll direction (UIKit's defaults where the nib leaves
+/// them out: 50 x 50 items, 10pt spacing).
+fn flow_layout_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let (obj, coder) = (m.x(0), m.x(2));
+    let obj = objc::send(m, obj, "init", &[])?;
+    for (key, sel) in [
+        ("UIItemSize", "setItemSize:"),
+        ("UIHeaderReferenceSize", "setHeaderReferenceSize:"),
+        ("UIFooterReferenceSize", "setFooterReferenceSize:"),
+        ("UIEstimatedItemSize", "setEstimatedItemSize:"),
+    ] {
+        let g = geometry(value(coder, key).as_ref());
+        if g.len() >= 2 {
+            objc::send_f(m, obj, sel, &[], &[g[0], g[1]])?;
+        }
+    }
+    let inset = geometry(value(coder, "UISectionInset").as_ref());
+    if inset.len() >= 4 {
+        objc::send_f(m, obj, "setSectionInset:", &[], &inset[..4])?;
+    }
+    for (key, sel) in [
+        ("UILineSpacing", "setMinimumLineSpacing:"),
+        ("UIInteritemSpacing", "setMinimumInteritemSpacing:"),
+    ] {
+        if let Some(v) = value(coder, key) {
+            objc::send_f(m, obj, sel, &[], &[double_value(Some(v))])?;
+        }
+    }
+    if let Some(v) = value(coder, "UIScrollDirection") {
+        objc::send(m, obj, "setScrollDirection:", &[int_value(Some(v)) as u64])?;
+    }
+    ret(m, obj)
+}
+
+/// `UICollectionView initWithCoder:`: a view, with its layout.
+fn collection_view_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let coder = m.x(2);
+    view_init_with_coder(m)?;
+    let obj = m.x(0);
+    if obj == 0 {
+        return Ok(());
+    }
+    let layout = decode_key(m, coder, "UICollectionLayout")?;
+    if layout != 0 {
+        objc::send(m, obj, "setCollectionViewLayout:", &[layout])?;
+    }
+    ret(m, obj)
+}
+
+/// `NSLayoutConstraint initWithCoder:`: the relation between two items'
+/// attributes, as Interface Builder archives it.
+fn constraint_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let (obj, coder) = (m.x(0), m.x(2));
+    let first = decode_key(m, coder, "NSFirstItem")?;
+    let second = decode_key(m, coder, "NSSecondItem")?;
+    let int = |k: &str| int_value(value(coder, k));
+    let attr = |v2: &str, v1: &str| {
+        let a = value(coder, v2).or_else(|| value(coder, v1));
+        int_value(a) as u64
+    };
+    props::set_raw(obj, "firstItem", first);
+    props::set_raw(obj, "secondItem", second);
+    props::set_raw(
+        obj,
+        "firstAttribute",
+        attr("NSFirstAttributeV2", "NSFirstAttribute"),
+    );
+    props::set_raw(
+        obj,
+        "secondAttribute",
+        attr("NSSecondAttributeV2", "NSSecondAttribute"),
+    );
+    props::set_raw(obj, "relation", int("NSRelation") as u64);
+    let multiplier = value(coder, "NSMultiplier").map_or(1.0, |v| double_value(Some(v)));
+    props::set_raw(obj, "multiplier", multiplier.to_bits());
+    let constant = value(coder, "NSConstantV2")
+        .or_else(|| value(coder, "NSConstant"))
+        .map_or(0.0, |v| double_value(Some(v)));
+    props::set_raw(obj, "constant", constant.to_bits());
+    let priority = value(coder, "NSPriority").map_or(1000.0, |v| double_value(Some(v)));
+    props::set_raw(obj, "priority", priority.to_bits());
+    let ident = decode_key(m, coder, "NSLayoutIdentifier")?;
+    if ident != 0 {
+        props::set_object(m, obj, "identifier", ident)?;
+    }
+    ret(m, obj)
+}
+
+/// `UILayoutGuide initWithCoder:`: a view's own guides (its safe area, a
+/// scroll view's content and frame guides) stand for the view's real ones;
+/// others are guides the nib adds to their view.
+fn guide_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let (obj, coder) = (m.x(0), m.x(2));
+    let owner = decode_key(m, coder, "UILayoutGuideOwningView")?;
+    let ident = string_value(decode_key(m, coder, "UILayoutGuideIdentifier")?).unwrap_or_default();
+    let own = match ident.as_str() {
+        "UIViewSafeAreaLayoutGuide" => Some("safeAreaLayoutGuide"),
+        "UIScrollView-contentLayoutGuide" => Some("contentLayoutGuide"),
+        "UIScrollView-frameLayoutGuide" => Some("frameLayoutGuide"),
+        _ => None,
+    };
+    if let (Some(getter), true) = (own, owner != 0) {
+        let g = objc::send(m, owner, getter, &[])?;
+        if g != 0 {
+            objc::retain(g);
+            objc::release(m, obj)?;
+            return ret(m, g);
+        }
+    }
+    if !ident.is_empty() {
+        props::set_object(m, obj, "identifier", string(&ident))?;
+    }
+    if owner != 0 {
+        objc::send(m, owner, "addLayoutGuide:", &[obj])?;
+    }
     ret(m, obj)
 }
 
@@ -929,19 +1104,30 @@ pub(crate) fn setup() {
         "initWithCoder:",
         view_init_with_coder,
     );
-    // Storyboards archive a view's layout guides (its safe area) and Auto
-    // Layout constraints. Neither takes part in layout here, so each decodes
-    // to a bare object.
-    for name in ["UILayoutGuide", "NSLayoutConstraint"] {
+    // Nibs archive a view's layout guides (its safe area) and its Auto
+    // Layout constraints.
+    for (name, f) in [
+        ("UILayoutGuide", guide_init_with_coder as HostFn),
+        ("NSLayoutConstraint", constraint_init_with_coder),
+    ] {
         let cls = objc::class_named(name)
             .unwrap_or_else(|| objc::define_class(name, Some(nsobject), true));
-        im(cls, "initWithCoder:", |m| {
-            let obj = m.x(0);
-            ret(m, obj)
+        im(cls, "initWithCoder:", f);
+    }
+    if let Some(scroll_guide) = objc::class_named("UILayoutGuide") {
+        let cls = objc::class_named("_UIScrollViewLayoutGuide").unwrap_or_else(|| {
+            objc::define_class("_UIScrollViewLayoutGuide", Some(scroll_guide), true)
         });
+        let _ = cls;
     }
     if let Some(color) = objc::class_named("UIColor") {
         im(color, "initWithCoder:", color_init_with_coder);
+    }
+    if let Some(flow) = objc::class_named("UICollectionViewFlowLayout") {
+        im(flow, "initWithCoder:", flow_layout_init_with_coder);
+    }
+    if let Some(cv) = objc::class_named("UICollectionView") {
+        im(cv, "initWithCoder:", collection_view_init_with_coder);
     }
     if let Some(vc) = objc::class_named("UIViewController") {
         props::objects(
