@@ -221,6 +221,7 @@ version = "0.1.0"
 dependencies = [
  "assets-car",
  "cerise-abi",
+ "cerise-air",
  "digest",
  "fancy-regex",
  "flate2",

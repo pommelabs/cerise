@@ -1,23 +1,33 @@
-//! CPU versions of shader functions, found by the function's name.
+//! What shader functions see: a vertex's attributes, a fragment's
+//! varyings, and texture sampling.
 //!
 //! A vertex function reads its stage's buffers and vertex attributes and
 //! writes a clip-space position and up to [`MAX_VARYINGS`] floats for the
-//! fragment function, which returns a colour or `None` to discard.
-//! Buffer and texture indices are the ones the shader's compiled form
-//! binds, so each function here reads its uniforms where the app puts them.
+//! fragment function, which returns a colour or `None` to discard. The
+//! functions themselves are the app's own, run by [`super::air`].
 
 use super::command::Stage;
 use super::texture::Texture;
 use super::{Pipeline, Sampler};
 
-pub(crate) const MAX_VARYINGS: usize = 24;
+pub(crate) const MAX_VARYINGS: usize = 64;
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(crate) struct VertexOut {
     pub position: [f32; 4],
     pub v: [f32; MAX_VARYINGS],
     /// How many of `v` are used.
     pub count: usize,
+}
+
+impl Default for VertexOut {
+    fn default() -> Self {
+        VertexOut {
+            position: [0.0; 4],
+            v: [0.0; MAX_VARYINGS],
+            count: 0,
+        }
+    }
 }
 
 pub(crate) struct VertexIn<'a> {
@@ -28,13 +38,15 @@ pub(crate) struct VertexIn<'a> {
 }
 
 pub(crate) struct FragmentIn<'a> {
-    pub stage: &'a Stage,
-    pub pipeline: &'a Pipeline,
     pub v: &'a [f32],
+    /// The varyings at the next pixel to the right and the next below,
+    /// when the fragment function takes derivatives (else empty).
+    pub vx: &'a [f32],
+    pub vy: &'a [f32],
+    /// The pixel's centre, depth and 1/w, as `[[position]]`.
+    pub position: [f32; 4],
+    pub front: bool,
 }
-
-pub(crate) type Vertex = fn(&VertexIn, &mut VertexOut);
-pub(crate) type Fragment = fn(&FragmentIn) -> Option<[f32; 4]>;
 
 // ---- Reading inputs ---------------------------------------------------------------
 
@@ -61,15 +73,6 @@ fn read_u32(stage: &Stage, index: usize, offset: usize) -> u32 {
 /// `N` floats from buffer `index` at byte `offset`.
 pub(crate) fn floats<const N: usize>(stage: &Stage, index: usize, offset: usize) -> [f32; N] {
     std::array::from_fn(|i| read_f32(stage, index, offset + 4 * i))
-}
-
-/// A column-major 4x4 matrix.
-pub(crate) fn mat4(stage: &Stage, index: usize, offset: usize) -> [[f32; 4]; 4] {
-    std::array::from_fn(|c| floats::<4>(stage, index, offset + 16 * c))
-}
-
-pub(crate) fn mul(m: &[[f32; 4]; 4], v: [f32; 4]) -> [f32; 4] {
-    std::array::from_fn(|r| m[0][r] * v[0] + m[1][r] * v[1] + m[2][r] * v[2] + m[3][r] * v[3])
 }
 
 impl VertexIn<'_> {
@@ -107,58 +110,6 @@ impl VertexIn<'_> {
             32 | 36 => [read_u32(self.stage, b, offset) as f32, 0.0, 0.0, 1.0],
             _ => [f(0), f(1), 0.0, 1.0],
         }
-    }
-
-    pub fn mat4(&self, index: usize, offset: usize) -> [[f32; 4]; 4] {
-        mat4(self.stage, index, offset)
-    }
-}
-
-/// `N` half floats from buffer `index` at byte `offset`.
-pub(crate) fn halves<const N: usize>(stage: &Stage, index: usize, offset: usize) -> [f32; N] {
-    std::array::from_fn(|i| {
-        let at = offset + 2 * i;
-        let w = read_u32(stage, index, at & !3);
-        super::texture::half_to_f32((w >> (8 * (at & 3))) as u16)
-    })
-}
-
-impl FragmentIn<'_> {
-    pub fn floats<const N: usize>(&self, index: usize, offset: usize) -> [f32; N] {
-        floats(self.stage, index, offset)
-    }
-
-    pub fn halves<const N: usize>(&self, index: usize, offset: usize) -> [f32; N] {
-        halves(self.stage, index, offset)
-    }
-
-    /// A specialisation constant's value.
-    pub fn constant(&self, index: u64, default: f32) -> f32 {
-        self.pipeline
-            .fragment_constants
-            .iter()
-            .find(|c| c.index == index)
-            .map_or(default, |c| c.value)
-    }
-
-    /// Samples texture `index` with its sampler at normalised `uv`.
-    pub fn sample(&self, index: usize, uv: [f32; 2]) -> [f32; 4] {
-        let Some(Some(t)) = self.stage.textures.get(index) else {
-            return [0.0; 4];
-        };
-        let s = self
-            .stage
-            .samplers
-            .get(index)
-            .copied()
-            .flatten()
-            .unwrap_or(Sampler {
-                min_linear: false,
-                mag_linear: false,
-                address: [0, 0],
-                normalized: true,
-            });
-        sample(t, &s, uv)
     }
 }
 
@@ -212,14 +163,4 @@ pub(crate) fn sample(t: &Texture, s: &Sampler, uv: [f32; 2]) -> [f32; 4] {
         let bottom = c[i] + (d[i] - c[i]) * fx;
         top + (bottom - top) * fy
     })
-}
-
-// ---- The table ----------------------------------------------------------------------
-
-pub(crate) fn vertex(name: &str) -> Option<Vertex> {
-    super::impeller::vertex(name)
-}
-
-pub(crate) fn fragment(name: &str) -> Option<Fragment> {
-    super::impeller::fragment(name)
 }

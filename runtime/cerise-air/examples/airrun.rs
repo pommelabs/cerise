@@ -33,7 +33,14 @@ fn main() {
         }
     }
     let c = HashMap::new();
+    let mut machine = Machine::new(m, &c, &T);
+    let r = machine.run_entry(&e, &inputs, &buffers);
+    println!("{:?}", r);
+    // Then how long each run takes, run many times.
+    let n = 20_000;
     let t = std::time::Instant::now();
-    let r = Machine::new(m, &c, &T).run_entry(&e, &inputs, &buffers);
-    println!("{:?} in {:?}", r, t.elapsed());
+    for _ in 0..n {
+        let _ = machine.run(&e, &inputs);
+    }
+    println!("{:?} per run", t.elapsed() / n);
 }

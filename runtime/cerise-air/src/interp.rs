@@ -157,6 +157,11 @@ pub struct Machine<'a> {
     constants: &'a HashMap<u32, ConstantValue>,
     textures: &'a dyn Textures,
     steps: u64,
+    /// The bound buffers' arguments, by argument number.
+    bound: Vec<(usize, Val)>,
+    /// Memory regions below this outlive a run.
+    base: usize,
+    discarded: bool,
 }
 
 impl<'a> Machine<'a> {
@@ -178,6 +183,9 @@ impl<'a> Machine<'a> {
             textures,
             steps: 0,
             derivatives: Derivatives::Zero,
+            bound: Vec::new(),
+            base: 0,
+            discarded: false,
         };
         machine.init_globals();
         machine
@@ -234,16 +242,48 @@ impl<'a> Machine<'a> {
         inputs: &HashMap<usize, Val>,
         buffers: &HashMap<u32, Vec<u8>>,
     ) -> R<Vec<Val>> {
+        self.bind(entry, |slot| {
+            buffers.get(&slot).cloned().unwrap_or_default()
+        })?;
+        self.run(entry, inputs)
+    }
+
+    /// Gets ready to [`run`](Self::run) `entry` many times: runs the static
+    /// initialisers and copies in its buffers, each from `buffer(slot)`.
+    /// What runs write to buffers is kept from one run to the next.
+    pub fn bind(
+        &mut self,
+        entry: &air::EntryPoint,
+        mut buffer: impl FnMut(u32) -> Vec<u8>,
+    ) -> R<()> {
+        self.memory.truncate(self.m.globals.len());
+        self.steps = 0;
         self.static_init()?;
-        let mut args = Vec::new();
+        self.bound.clear();
+        for (i, kind) in entry.args.iter().enumerate() {
+            if let Arg::Buffer { slot, .. } = kind {
+                self.bound.push((i, Val::Ptr(self.memory.len(), 0)));
+                self.memory.push(buffer(*slot));
+            }
+        }
+        self.base = self.memory.len();
+        Ok(())
+    }
+
+    /// Runs the entry point last [`bind`](Self::bind)-ed with these stage
+    /// inputs, by argument number. Returns the returned value's fields.
+    pub fn run(&mut self, entry: &air::EntryPoint, inputs: &HashMap<usize, Val>) -> R<Vec<Val>> {
+        self.memory.truncate(self.base);
+        self.steps = 0;
+        self.discarded = false;
+        let mut args = Vec::with_capacity(entry.args.len());
         for (i, kind) in entry.args.iter().enumerate() {
             args.push(match kind {
-                Arg::Buffer { slot, .. } => {
-                    let region = self.memory.len();
-                    self.memory
-                        .push(buffers.get(slot).cloned().unwrap_or_default());
-                    Val::Ptr(region, 0)
-                }
+                Arg::Buffer { .. } => self
+                    .bound
+                    .iter()
+                    .find(|(n, _)| *n == i)
+                    .map_or(Val::Ptr(0, 0), |(_, v)| v.clone()),
                 Arg::Texture { slot, .. } => Val::Texture(*slot),
                 Arg::Sampler { slot } => Val::Sampler(*slot),
                 _ => inputs.get(&i).cloned().unwrap_or(Val::I(0)),
@@ -254,6 +294,11 @@ impl<'a> Machine<'a> {
             Val::Agg(v) if matches!(self.ret_type(entry.function), Some(Type::Struct { .. })) => v,
             other => vec![other],
         })
+    }
+
+    /// Whether the last run discarded its fragment.
+    pub fn discarded(&self) -> bool {
+        self.discarded
     }
 
     fn ret_type(&self, f: usize) -> Option<&Type> {
@@ -797,6 +842,10 @@ impl<'a> Machine<'a> {
                         _ => Val::I(mask(tb, x.i())),
                     })
                 })?
+            }
+            "discard_fragment" => {
+                self.discarded = true;
+                return Ok(None);
             }
             "is_function_constant_defined" => {
                 let g = self

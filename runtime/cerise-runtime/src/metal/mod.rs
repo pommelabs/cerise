@@ -3,17 +3,15 @@
 //! There is no GPU: `MTLCreateSystemDefaultDevice` returns a device whose
 //! buffers and textures are ordinary memory and whose command buffers run
 //! when they are committed. Draw calls go through a software rasterizer
-//! ([`raster`]) that runs Rust versions of the app's shader functions,
-//! looked up by name ([`shaders`]). An app's compiled shader libraries are
-//! never executed: only their function names are read. So far the shaders
-//! are those of Flutter's Impeller renderer.
+//! ([`raster`]) that runs the app's own compiled shader functions with
+//! cerise-air's interpreter ([`air`]).
 //!
 //! Every Metal object is an instance of a private class whose payload is an
 //! [`Obj`]. Descriptors are plain property bags ([`props`]).
 
+mod air;
 pub(crate) mod command;
 mod descriptors;
-mod impeller;
 pub(crate) mod raster;
 pub(crate) mod shaders;
 pub(crate) mod surface;
@@ -157,11 +155,10 @@ pub(crate) struct Layout {
 /// A render pipeline: its shader functions and fixed-function state.
 pub(crate) struct Pipeline {
     pub label: String,
-    pub vertex: Option<shaders::Vertex>,
-    pub fragment: Option<shaders::Fragment>,
+    pub vertex: Option<air::Program>,
+    pub fragment: Option<air::Program>,
     pub vertex_name: String,
     pub fragment_name: String,
-    pub fragment_constants: Vec<Constant>,
     pub colors: [ColorTarget; 8],
     pub attributes: [Option<Attribute>; 31],
     pub layouts: [Layout; 31],
@@ -173,10 +170,11 @@ pub(crate) enum Obj {
     Queue,
     Buffer(Arc<BufferMem>),
     Texture(Arc<Texture>),
-    Library(Vec<String>),
+    Library(Vec<String>, Option<Arc<air::AirLibrary>>),
     Function {
         name: String,
         constants: Vec<Constant>,
+        library: Option<Arc<air::AirLibrary>>,
     },
     Pipeline(Arc<Pipeline>),
     ComputePipeline,
@@ -246,7 +244,7 @@ pub(crate) fn new_object(obj: Obj) -> Id {
         Obj::Queue => c.queue,
         Obj::Buffer(_) => c.buffer,
         Obj::Texture(_) => c.texture,
-        Obj::Library(_) => c.library,
+        Obj::Library(..) => c.library,
         Obj::Function { .. } => c.function,
         Obj::Pipeline(_) => c.pipeline,
         Obj::ComputePipeline => c.compute_pipeline,
@@ -356,10 +354,11 @@ fn library_function_names(bytes: &[u8]) -> Vec<String> {
     names
 }
 
-fn new_library(bytes: &[u8]) -> Id {
-    let names = library_function_names(bytes);
+fn new_library(bytes: Vec<u8>) -> Id {
+    let names = library_function_names(&bytes);
     trace!("library with {} functions", names.len());
-    new_object(Obj::Library(names))
+    let air = (!bytes.is_empty()).then(|| Arc::new(air::AirLibrary::new(bytes)));
+    new_object(Obj::Library(names, air))
 }
 
 fn constants_of(values: Id) -> Vec<Constant> {
@@ -369,25 +368,49 @@ fn constants_of(values: Id) -> Vec<Constant> {
     descriptors::constants(values)
 }
 
-fn new_function(name: &str, constants: Vec<Constant>) -> Id {
+/// The function called `name` in `library`, or nil when the library
+/// knows its functions and that isn't one of them, as apps that keep
+/// several libraries look for a function in each in turn.
+fn new_function(library: Id, name: &str, constants: Vec<Constant>) -> Id {
+    let Some(library) = with_obj(library, |o| match o {
+        Obj::Library(names, air) => {
+            (names.is_empty() || names.iter().any(|n| n == name)).then(|| air.clone())
+        }
+        _ => Some(None),
+    })
+    .flatten() else {
+        return 0;
+    };
     new_object(Obj::Function {
         name: name.to_owned(),
         constants,
+        library,
     })
 }
 
 fn function_name(f: Id) -> Option<(String, Vec<Constant>)> {
     with_obj(f, |o| match o {
-        Obj::Function { name, constants } => Some((name.clone(), constants.clone())),
+        Obj::Function {
+            name, constants, ..
+        } => Some((name.clone(), constants.clone())),
+        _ => None,
+    })
+    .flatten()
+}
+
+fn function_library(f: Id) -> Option<Arc<air::AirLibrary>> {
+    with_obj(f, |o| match o {
+        Obj::Function { library, .. } => library.clone(),
         _ => None,
     })
     .flatten()
 }
 
 fn new_pipeline(desc: Id) -> Id {
-    let (vertex_name, _) = function_name(props::get(desc, "vertexFunction")).unwrap_or_default();
-    let (fragment_name, fragment_constants) =
-        function_name(props::get(desc, "fragmentFunction")).unwrap_or_default();
+    let vertex_function = props::get(desc, "vertexFunction");
+    let fragment_function = props::get(desc, "fragmentFunction");
+    let (vertex_name, vertex_constants) = function_name(vertex_function).unwrap_or_default();
+    let (fragment_name, fragment_constants) = function_name(fragment_function).unwrap_or_default();
     let label = foundation::string_value(props::get(desc, "label")).unwrap_or_default();
     let mut colors = [ColorTarget::default(); 8];
     let array = props::get(desc, "colorAttachments");
@@ -440,11 +463,14 @@ fn new_pipeline(desc: Id) -> Id {
             }
         }
     }
-    let vertex = shaders::vertex(&vertex_name);
-    let fragment = shaders::fragment(&fragment_name);
+    let program = |f: Id, name: &str, constants: &[Constant]| {
+        function_library(f).and_then(|l| air::Program::new(&l, name, constants))
+    };
+    let vertex = program(vertex_function, &vertex_name, &vertex_constants);
+    let fragment = program(fragment_function, &fragment_name, &fragment_constants);
     if vertex.is_none() || fragment.is_none() {
         crate::host::current().environment().log(&format!(
-            "cerise: no CPU version of Metal shader {} / {} yet: its draws are skipped",
+            "cerise: can't run Metal shader {} / {}: its draws are skipped",
             if vertex.is_none() { &vertex_name } else { "-" },
             if fragment.is_none() {
                 &fragment_name
@@ -460,7 +486,6 @@ fn new_pipeline(desc: Id) -> Id {
         fragment,
         vertex_name,
         fragment_name,
-        fragment_constants,
         colors,
         attributes,
         layouts,
@@ -599,13 +624,17 @@ fn device_methods() -> Vec<(&'static str, HostFn)> {
             ret(m, new_depth_stencil(d))
         }),
         ("newDefaultLibrary", |m| {
-            ret(m, new_object(Obj::Library(Vec::new())))
+            // The app's own shaders, which Xcode builds into
+            // default.metallib in the app bundle.
+            let path = crate::env::with(|e| e.bundle_path.join("default.metallib"));
+            let bytes = crate::host::files().read(&path).unwrap_or_default();
+            ret(m, new_library(bytes))
         }),
         ("newLibraryWithData:error:", |m| {
             let (data, err) = (m.x(2), m.x(3));
             clear_error(err);
             let bytes = crate::dispatch::data_bytes(data);
-            ret(m, new_library(&bytes))
+            ret(m, new_library(bytes))
         }),
         ("newLibraryWithURL:error:", |m| {
             let (url, err) = (m.x(2), m.x(3));
@@ -614,7 +643,7 @@ fn device_methods() -> Vec<(&'static str, HostFn)> {
             let bytes = foundation::string_value(path)
                 .and_then(|p| crate::host::files().read(p.as_ref()).ok())
                 .unwrap_or_default();
-            ret(m, new_library(&bytes))
+            ret(m, new_library(bytes))
         }),
         ("newLibraryWithFile:error:", |m| {
             let (path, err) = (m.x(2), m.x(3));
@@ -622,7 +651,7 @@ fn device_methods() -> Vec<(&'static str, HostFn)> {
             let bytes = foundation::string_value(path)
                 .and_then(|p| crate::host::files().read(p.as_ref()).ok())
                 .unwrap_or_default();
-            ret(m, new_library(&bytes))
+            ret(m, new_library(bytes))
         }),
         ("newLibraryWithSource:options:error:", |m| {
             let err = m.x(4);
@@ -704,7 +733,7 @@ fn library_methods() -> Vec<(&'static str, HostFn)> {
     vec![
         ("functionNames", |m| {
             let names = with_obj(m.x(0), |o| match o {
-                Obj::Library(n) => n.clone(),
+                Obj::Library(n, _) => n.clone(),
                 _ => Vec::new(),
             })
             .unwrap_or_default();
@@ -713,20 +742,25 @@ fn library_methods() -> Vec<(&'static str, HostFn)> {
         }),
         ("newFunctionWithName:", |m| {
             let name = foundation::string_value(m.x(2)).unwrap_or_default();
-            ret(m, new_function(&name, Vec::new()))
+            let f = new_function(m.x(0), &name, Vec::new());
+            ret(m, f)
         }),
         ("newFunctionWithName:constantValues:error:", |m| {
             let (name, values, err) = (m.x(2), m.x(3), m.x(4));
             clear_error(err);
             let name = foundation::string_value(name).unwrap_or_default();
-            ret(m, new_function(&name, constants_of(values)))
+            let f = new_function(m.x(0), &name, constants_of(values));
+            if f == 0 {
+                set_error(m, err, &format!("No function named {name}"))?;
+            }
+            ret(m, f)
         }),
         (
             "newFunctionWithName:constantValues:completionHandler:",
             |m| {
                 let (name, values, handler) = (m.x(2), m.x(3), m.x(4));
                 let name = foundation::string_value(name).unwrap_or_default();
-                let f = new_function(&name, constants_of(values));
+                let f = new_function(m.x(0), &name, constants_of(values));
                 complete(m, handler, f)
             },
         ),
@@ -743,7 +777,10 @@ fn function_methods() -> Vec<(&'static str, HostFn)> {
         ("functionType", |m| {
             // MTLFunctionTypeVertex = 1, Fragment = 2, Kernel = 3.
             let name = function_name(m.x(0)).map(|f| f.0).unwrap_or_default();
-            let t = if name.contains("vertex") {
+            let from_library = function_library(m.x(0)).and_then(|l| l.function_type(&name));
+            let t = if let Some(t) = from_library {
+                t
+            } else if name.contains("vertex") {
                 1
             } else if name.contains("fragment") {
                 2
