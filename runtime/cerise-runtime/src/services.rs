@@ -98,6 +98,7 @@ pub(crate) fn setup() {
     setup_screenshot_service();
     setup_appearance();
     setup_notifications();
+    setup_spotlight();
     // DeviceCheck: App Attest isn't supported (as in the Simulator).
     methods(
         "DCAppAttestService",
@@ -1165,6 +1166,228 @@ fn setup_appearance() {
             }
         }
     }
+}
+
+/// Core Spotlight. There is no system search here, so each index keeps
+/// the items an app gives it, by unique identifier, until the app deletes
+/// them; indexing succeeds and completion handlers report no error.
+fn setup_spotlight() {
+    let (Some(index), Some(attributes), Some(item), Some(person)) = (
+        class("CSSearchableIndex"),
+        class("CSSearchableItemAttributeSet"),
+        class("CSSearchableItem"),
+        class("CSPerson"),
+    ) else {
+        return;
+    };
+
+    props::objects(index, &["indexDelegate"]);
+    props::copies(index, &["name"]);
+    objc::add_class_method(index, "defaultSearchableIndex", shared);
+    objc::add_class_method(index, "isIndexingAvailable", yes);
+    for (sel, f) in [
+        (
+            "initWithName:",
+            (|m| {
+                let (obj, name) = (m.x(0), m.x(2));
+                props::set_object(m, obj, "name", name)?;
+                ret(m, obj)
+            }) as HostFn,
+        ),
+        ("initWithName:protectionClass:", |m| {
+            let (obj, name) = (m.x(0), m.x(2));
+            props::set_object(m, obj, "name", name)?;
+            ret(m, obj)
+        }),
+        ("indexSearchableItems:completionHandler:", |m| {
+            let (obj, items) = (m.x(0), m.x(2));
+            for it in foundation::collections::items(items) {
+                let id = foundation::string_value(props::get(it, "uniqueIdentifier"))
+                    .unwrap_or_default();
+                let old = spotlight_items(|t| t.insert((obj, id), objc::retain(it)));
+                if let Some(old) = old {
+                    objc::release(m, old)?;
+                }
+            }
+            complete(m, 3, &[0])
+        }),
+        (
+            "deleteSearchableItemsWithIdentifiers:completionHandler:",
+            |m| {
+                let (obj, ids) = (m.x(0), m.x(2));
+                let ids: Vec<String> = foundation::collections::items(ids)
+                    .into_iter()
+                    .filter_map(foundation::string_value)
+                    .collect();
+                spotlight_delete(m, |(o, id), _| *o == obj && ids.contains(id))?;
+                complete(m, 3, &[0])
+            },
+        ),
+        (
+            "deleteSearchableItemsWithDomainIdentifiers:completionHandler:",
+            |m| {
+                let (obj, domains) = (m.x(0), m.x(2));
+                let domains: Vec<String> = foundation::collections::items(domains)
+                    .into_iter()
+                    .filter_map(foundation::string_value)
+                    .collect();
+                // A domain covers its subdomains: "a.b" is in domain "a".
+                spotlight_delete(m, |(o, _), item| {
+                    let d = foundation::string_value(props::get(item, "domainIdentifier"))
+                        .unwrap_or_default();
+                    *o == obj
+                        && domains
+                            .iter()
+                            .any(|p| d == *p || d.starts_with(&format!("{p}.")))
+                })?;
+                complete(m, 3, &[0])
+            },
+        ),
+        ("deleteAllSearchableItemsWithCompletionHandler:", |m| {
+            let obj = m.x(0);
+            spotlight_delete(m, |(o, _), _| *o == obj)?;
+            complete(m, 2, &[0])
+        }),
+    ] {
+        objc::add_method(index, sel, f);
+    }
+
+    props::copies(
+        attributes,
+        &[
+            "contentType",
+            "displayName",
+            "alternateNames",
+            "title",
+            "contentDescription",
+            "textContent",
+            "keywords",
+            "authors",
+            "authorNames",
+            "thumbnailData",
+            "thumbnailURL",
+            "htmlContentData",
+            "contentURL",
+            "relatedUniqueIdentifier",
+            "domainIdentifier",
+            "identifier",
+            "path",
+            "URL",
+            "rankingHint",
+            "contentTypeTree",
+        ],
+    );
+    props::objects(
+        attributes,
+        &[
+            "lastUsedDate",
+            "contentCreationDate",
+            "contentModificationDate",
+            "addedDate",
+            "dueDate",
+            "startDate",
+            "endDate",
+        ],
+    );
+    objc::add_method(attributes, "initWithItemContentType:", |m| {
+        let (obj, kind) = (m.x(0), m.x(2));
+        props::set_object(m, obj, "contentType", kind)?;
+        ret(m, obj)
+    });
+    objc::add_method(attributes, "initWithContentType:", |m| {
+        let (obj, kind) = (m.x(0), m.x(2));
+        let identifier = if kind != 0 {
+            objc::send(m, kind, "identifier", &[])?
+        } else {
+            0
+        };
+        props::set_object(m, obj, "contentType", identifier)?;
+        ret(m, obj)
+    });
+    objc::add_method(attributes, "copyWithZone:", |m| {
+        let obj = m.x(0);
+        let copy = objc::create_instance(objc::isa(obj));
+        props::copy_all(obj, copy);
+        ret(m, copy)
+    });
+
+    props::copies(item, &["uniqueIdentifier", "domainIdentifier"]);
+    props::objects(item, &["attributeSet", "expirationDate"]);
+    props::scalars(item, &[("isUpdate", 0)]);
+    objc::add_method(
+        item,
+        "initWithUniqueIdentifier:domainIdentifier:attributeSet:",
+        |m| {
+            let (obj, id, domain, set) = (m.x(0), m.x(2), m.x(3), m.x(4));
+            // An item made without an identifier gets a unique one.
+            let id = if id != 0 {
+                id
+            } else {
+                let uuid = objc::send(m, class("NSUUID").unwrap_or(0), "UUID", &[])?;
+                objc::send(m, uuid, "UUIDString", &[])?
+            };
+            props::set_object(m, obj, "uniqueIdentifier", id)?;
+            props::set_object(m, obj, "domainIdentifier", domain)?;
+            props::set_object(m, obj, "attributeSet", set)?;
+            ret(m, obj)
+        },
+    );
+    objc::add_method(item, "setIsUpdate:", |m| {
+        let (obj, v) = (m.x(0), m.x(2));
+        props::set_raw(obj, "isUpdate", v & 1);
+        Ok(())
+    });
+
+    props::copies(
+        person,
+        &[
+            "displayName",
+            "handles",
+            "handleIdentifier",
+            "contactIdentifier",
+        ],
+    );
+    objc::add_method(
+        person,
+        "initWithDisplayName:handles:handleIdentifier:",
+        |m| {
+            let (obj, name, handles, kind) = (m.x(0), m.x(2), m.x(3), m.x(4));
+            props::set_object(m, obj, "displayName", name)?;
+            props::set_object(m, obj, "handles", handles)?;
+            props::set_object(m, obj, "handleIdentifier", kind)?;
+            ret(m, obj)
+        },
+    );
+}
+
+type SpotlightItems = std::collections::HashMap<(Id, String), Id>;
+
+/// Runs `f` on the items every index holds, keyed by index and identifier.
+fn spotlight_items<R>(f: impl FnOnce(&mut SpotlightItems) -> R) -> R {
+    crate::process_local! {
+        static ITEMS: std::sync::Mutex<SpotlightItems> =
+            std::sync::Mutex::new(std::collections::HashMap::new());
+    }
+    ITEMS.with(|t| f(&mut t.lock().unwrap()))
+}
+
+/// Removes, and releases, the indexed items `matches` picks.
+fn spotlight_delete(
+    m: &mut dyn Machine,
+    matches: impl Fn(&(Id, String), Id) -> bool,
+) -> Result<()> {
+    let gone: Vec<Id> = spotlight_items(|t| {
+        let keys: Vec<(Id, String)> = t
+            .iter()
+            .filter(|(k, &v)| matches(k, v))
+            .map(|(k, _)| k.clone())
+            .collect();
+        keys.into_iter().filter_map(|k| t.remove(&k)).collect()
+    });
+    for item in gone {
+        objc::release(m, item)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

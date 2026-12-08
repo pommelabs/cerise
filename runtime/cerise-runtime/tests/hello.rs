@@ -167,6 +167,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     stack_keeps_fixed_widths(m)?;
     coder_and_request_defaults(m)?;
     user_activity(m)?;
+    spotlight_index(m)?;
     tint_dimming(m)?;
     preferred_content_size(m)?;
     popover(m)?;
@@ -905,8 +906,22 @@ fn remove_target_takes_actions(m: &mut dyn Machine) -> Result<()> {
         &[0, 0, 1 << 6],
     )?;
     assert_eq!(objc::retain_count(action), before);
-    objc::release(m, action)?;
-    objc::release(m, button)
+    // A control releases its actions when it goes, and forgets its
+    // targets: one made in its place starts with none.
+    objc::send(m, button, "addAction:forControlEvents:", &[action, 1 << 6])?;
+    objc::send(
+        m,
+        button,
+        "addTarget:action:forControlEvents:",
+        &[button, objc::sel("tapped"), 1 << 6],
+    )?;
+    objc::release(m, button)?;
+    assert_eq!(objc::retain_count(action), before);
+    let control = objc::send(m, objc::class_named("UIControl").unwrap(), "new", &[])?;
+    let targets = objc::send(m, control, "allTargets", &[])?;
+    assert_eq!(objc::send(m, targets, "count", &[])?, 0);
+    objc::release(m, control)?;
+    objc::release(m, action)
 }
 
 /// A child controller that has appeared gets `viewWillDisappear:` and
@@ -994,6 +1009,89 @@ fn user_activity(m: &mut dyn Machine) -> Result<()> {
     assert_eq!(objc::send(m, r, "userActivity", &[])?, a);
     objc::release(m, r)?;
     objc::release(m, a)
+}
+
+/// Core Spotlight: an index keeps what it is given, by identifier and
+/// domain, and its completion handlers report no error.
+fn spotlight_index(m: &mut dyn Machine) -> Result<()> {
+    let s = foundation::string;
+    let cls = |n: &str| objc::class_named(n).unwrap();
+    let set = objc::send(m, cls("CSSearchableItemAttributeSet"), "alloc", &[])?;
+    let set = objc::send(m, set, "initWithItemContentType:", &[s("public.text")])?;
+    objc::send(m, set, "setTitle:", &[s("Hoofdpagina")])?;
+    let ty = objc::send(m, set, "contentType", &[])?;
+    assert_eq!(foundation::string_value(ty).as_deref(), Some("public.text"));
+    let person = objc::send(m, cls("CSPerson"), "alloc", &[])?;
+    let person = objc::send(
+        m,
+        person,
+        "initWithDisplayName:handles:handleIdentifier:",
+        &[
+            s("Wikipedia"),
+            foundation::collections::array(&[]),
+            s("Wikipedia"),
+        ],
+    )?;
+    let name = objc::send(m, person, "displayName", &[])?;
+    assert_eq!(foundation::string_value(name).as_deref(), Some("Wikipedia"));
+
+    let mut items = Vec::new();
+    for (id, domain) in [("a", "pages.nl"), ("b", "pages"), ("c", "other")] {
+        let item = objc::send(m, cls("CSSearchableItem"), "alloc", &[])?;
+        let item = objc::send(
+            m,
+            item,
+            "initWithUniqueIdentifier:domainIdentifier:attributeSet:",
+            &[s(id), s(domain), set],
+        )?;
+        items.push(item);
+    }
+    let index = objc::send(m, cls("CSSearchableIndex"), "defaultSearchableIndex", &[])?;
+    assert_eq!(
+        objc::send(m, cls("CSSearchableIndex"), "defaultSearchableIndex", &[])?,
+        index
+    );
+    assert_eq!(
+        objc::send(m, cls("CSSearchableIndex"), "isIndexingAvailable", &[])? & 1,
+        1
+    );
+    let list = foundation::collections::array(&items);
+    let before: Vec<u64> = items.iter().map(|&i| objc::retain_count(i)).collect();
+    objc::send(
+        m,
+        index,
+        "indexSearchableItems:completionHandler:",
+        &[list, 0],
+    )?;
+    for (i, &item) in items.iter().enumerate() {
+        assert_eq!(
+            objc::retain_count(item),
+            before[i] + 1,
+            "the index holds item {i}"
+        );
+    }
+    // Deleting domain "pages" takes "pages.nl" too, and leaves "other".
+    objc::send(
+        m,
+        index,
+        "deleteSearchableItemsWithDomainIdentifiers:completionHandler:",
+        &[foundation::collections::array(&[s("pages")]), 0],
+    )?;
+    assert_eq!(objc::retain_count(items[0]), before[0]);
+    assert_eq!(objc::retain_count(items[1]), before[1]);
+    assert_eq!(objc::retain_count(items[2]), before[2] + 1);
+    objc::send(
+        m,
+        index,
+        "deleteAllSearchableItemsWithCompletionHandler:",
+        &[0],
+    )?;
+    assert_eq!(objc::retain_count(items[2]), before[2]);
+    for item in items {
+        objc::release(m, item)?;
+    }
+    objc::release(m, person)?;
+    objc::release(m, set)
 }
 
 fn coder_and_request_defaults(m: &mut dyn Machine) -> Result<()> {

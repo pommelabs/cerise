@@ -131,6 +131,8 @@ struct ContentData {
     scripts: Vec<Id>,
     /// Message handlers by name, retained (as WebKit does).
     handlers: Vec<(String, Id)>,
+    /// The names of handlers added with a reply.
+    reply_handlers: std::collections::HashSet<String>,
     /// Web views using this controller. Unretained.
     views: Vec<Id>,
 }
@@ -198,6 +200,12 @@ fn content_remove_all_user_scripts(m: &mut dyn Machine) -> Result<()> {
 
 fn content_add_handler(m: &mut dyn Machine) -> Result<()> {
     let (obj, handler, name) = (m.x(0), m.x(2), m.x(3));
+    add_handler(m, obj, handler, name, false)
+}
+
+/// Adds message `handler` under `name` to controller `obj`; with `reply`,
+/// the page's `postMessage` waits for the handler's reply.
+fn add_handler(m: &mut dyn Machine, obj: Id, handler: Id, name: Id, reply: bool) -> Result<()> {
     let Some(name) = string_value(name) else {
         return Ok(());
     };
@@ -214,9 +222,16 @@ fn content_add_handler(m: &mut dyn Machine) -> Result<()> {
         );
     }
     content(obj, |c| {
-        c.handlers.push((name.clone(), objc::retain(handler)))
+        c.handlers.push((name.clone(), objc::retain(handler)));
+        if reply {
+            c.reply_handlers.insert(name.clone());
+        }
     });
-    each_page(obj, |p| p.add_message_handler(&name));
+    if reply {
+        each_page(obj, |p| p.add_message_handler_with_reply(&name));
+    } else {
+        each_page(obj, |p| p.add_message_handler(&name));
+    }
     Ok(())
 }
 
@@ -229,6 +244,7 @@ fn remove_handlers(m: &mut dyn Machine, obj: Id, name: Option<&str>) -> Result<(
         gone
     });
     for (name, handler) in removed {
+        content(obj, |c| c.reply_handlers.remove(&name));
         each_page(obj, |p| p.remove_message_handler(&name));
         objc::release(m, handler)?;
     }
@@ -324,12 +340,20 @@ fn open(m: &mut dyn Machine, obj: Id, config: Id) -> Result<()> {
     if web_view(obj).is_some() {
         return Ok(());
     }
+    // The web view keeps a copy of its configuration, as WebKit does, so
+    // an app that goes on to change the one it passed (Firefox gives a
+    // shared configuration a new content controller for each tab it opens)
+    // doesn't change the views it made with it.
     let config = if config != 0 {
-        config
+        let copy = objc::send(m, config, "copy", &[])?;
+        props::set_object(m, obj, "configuration", copy)?;
+        objc::release(m, copy)?;
+        copy
     } else {
-        default_configuration(m)?
+        let config = default_configuration(m)?;
+        props::set_object(m, obj, "configuration", config)?;
+        config
     };
-    props::set_object(m, obj, "configuration", config)?;
     if props::get(obj, "scrollView") == 0 {
         let scroll = objc::class_named("UIScrollView").expect("UIScrollView");
         let scroll = objc::send(m, scroll, "new", &[])?;
@@ -365,13 +389,23 @@ fn open(m: &mut dyn Machine, obj: Id, config: Id) -> Result<()> {
     let ucc = props::get(config, "userContentController");
     if let Some(p) = &page {
         if ucc != 0 {
-            let (scripts, handlers) = content(ucc, |c| (c.scripts.clone(), c.handlers.clone()));
+            let (scripts, handlers, replies) = content(ucc, |c| {
+                (
+                    c.scripts.clone(),
+                    c.handlers.clone(),
+                    c.reply_handlers.clone(),
+                )
+            });
             for s in scripts {
                 let (source, at_end, main_only) = script_parts(s);
                 p.add_user_script(&source, at_end, main_only);
             }
             for (name, _) in handlers {
-                p.add_message_handler(&name);
+                if replies.contains(&name) {
+                    p.add_message_handler_with_reply(&name);
+                } else {
+                    p.add_message_handler(&name);
+                }
             }
         }
     }
@@ -1252,31 +1286,28 @@ fn deliver_one(m: &mut dyn Machine, obj: Id, w: &Arc<Mutex<WebView>>, e: WebEven
             crate::blocks::release(m, block)?;
             r
         }
+        WebEvent::ScriptMessageWithReply { name, body, id } => {
+            let Some((ucc, handler, message)) = script_message(m, obj, &name, &body)? else {
+                if let Some(w) = web_view(obj) {
+                    if let Some(p) = &w.lock().unwrap().page {
+                        p.reply_to_script_message(id, Err(format!("No handler named {name}")));
+                    }
+                }
+                return Ok(());
+            };
+            let reply = crate::blocks::host_block(reply_invoke(), &[obj, id]);
+            objc::send(
+                m,
+                handler,
+                "userContentController:didReceiveScriptMessage:replyHandler:",
+                &[ucc, message, reply],
+            )?;
+            crate::blocks::release(m, reply)
+        }
         WebEvent::ScriptMessage { name, body } => {
-            let config = props::get(obj, "configuration");
-            let ucc = if config != 0 {
-                props::get(config, "userContentController")
-            } else {
-                0
-            };
-            if ucc == 0 {
-                return Ok(());
-            }
-            let Some(handler) = content(ucc, |c| {
-                c.handlers.iter().find(|h| h.0 == name).map(|h| h.1)
-            }) else {
+            let Some((ucc, handler, message)) = script_message(m, obj, &name, &body)? else {
                 return Ok(());
             };
-            let c = classes();
-            let body = foundation::json::object_from_text(m, &body)?.unwrap_or(0);
-            let frame = objc::autorelease(objc::create_instance(c.frame_info));
-            props::set_raw(frame, "mainFrame", 1);
-            props::set_raw(frame, "webView", obj);
-            let message = objc::autorelease(objc::create_instance(c.message));
-            props::set_object(m, message, "body", body)?;
-            props::set_object(m, message, "name", string(&name))?;
-            props::set_object(m, message, "frameInfo", frame)?;
-            props::set_raw(message, "webView", obj);
             objc::send(
                 m,
                 handler,
@@ -1299,6 +1330,85 @@ fn deliver_one(m: &mut dyn Machine, obj: Id, w: &Arc<Mutex<WebView>>, e: WebEven
         )
         .map(|_| ()),
     }
+}
+
+/// Web view `obj`'s content controller, its handler named `name`, and a
+/// `WKScriptMessage` for `body` (JSON) from the main frame; `None` when
+/// the controller has no such handler.
+fn script_message(
+    m: &mut dyn Machine,
+    obj: Id,
+    name: &str,
+    body: &str,
+) -> Result<Option<(Id, Id, Id)>> {
+    let config = props::get(obj, "configuration");
+    let ucc = if config != 0 {
+        props::get(config, "userContentController")
+    } else {
+        0
+    };
+    if ucc == 0 {
+        return Ok(None);
+    }
+    let Some(handler) = content(ucc, |c| {
+        c.handlers.iter().find(|h| h.0 == name).map(|h| h.1)
+    }) else {
+        return Ok(None);
+    };
+    let c = classes();
+    let body = foundation::json::object_from_text(m, body)?.unwrap_or(0);
+    let frame = objc::autorelease(objc::create_instance(c.frame_info));
+    props::set_raw(frame, "mainFrame", 1);
+    props::set_raw(frame, "webView", obj);
+    let message = objc::autorelease(objc::create_instance(c.message));
+    props::set_object(m, message, "body", body)?;
+    props::set_object(m, message, "name", string(name))?;
+    props::set_object(m, message, "frameInfo", frame)?;
+    props::set_raw(message, "webView", obj);
+    Ok(Some((ucc, handler, message)))
+}
+
+/// The invoke function of the reply blocks handed to a
+/// `WKScriptMessageHandlerWithReply`: `(id reply, NSString *errorMessage)`.
+/// The block captures the web view (unretained: a view that has gone has
+/// no page to answer) and the message's id. The first call answers the
+/// page; later ones are ignored, as in WebKit.
+fn reply_invoke() -> u64 {
+    crate::process_local! {
+        static INVOKE: crate::process::Cell<u64> = const { crate::process::Cell::new(0) };
+    }
+    let f = INVOKE.with(|i| i.get());
+    if f != 0 {
+        return f;
+    }
+    let f = cerise_abi::register("WKScriptMessage reply handler", |m| {
+        let (block, value, error) = (m.x(0), m.x(1), m.x(2));
+        let (view, id) = (
+            crate::blocks::captured(block, 0),
+            crate::blocks::captured(block, 1),
+        );
+        if id == 0 {
+            return Ok(());
+        }
+        // SAFETY: the id capture of a host block; clearing it marks the reply sent.
+        unsafe { crate::mem::write(block + 40, 0u64) };
+        let reply = match string_value(error) {
+            Some(e) => Err(e),
+            None if value == 0 => Ok(None),
+            None => match arguments_json(value) {
+                Some(json) => Ok(Some(json)),
+                None => Err("The reply has no JavaScript form".to_string()),
+            },
+        };
+        if let Some(w) = web_view(view) {
+            if let Some(p) = &w.lock().unwrap().page {
+                p.reply_to_script_message(id, reply);
+            }
+        }
+        Ok(())
+    });
+    INVOKE.with(|i| i.set(f));
+    f
 }
 
 // ---- Drawing ----------------------------------------------------------------------------
@@ -2183,9 +2293,8 @@ fn setup_content_worlds(nsobject: Class) {
         content,
         "addScriptMessageHandlerWithReply:contentWorld:name:",
         |m| {
-            let name = m.x(4);
-            m.set_x(3, name);
-            content_add_handler(m)
+            let (obj, handler, name) = (m.x(0), m.x(2), m.x(4));
+            add_handler(m, obj, handler, name, true)
         },
     );
     im(

@@ -85,6 +85,10 @@ pub enum WebEvent {
     },
     /// The page posted a message to a handler: the body as JSON.
     ScriptMessage { name: String, body: String },
+    /// A message to a handler added with
+    /// [`WebPage::add_message_handler_with_reply`]: the page waits for
+    /// [`WebPage::reply_to_script_message`] with `id`.
+    ScriptMessageWithReply { name: String, body: String, id: u64 },
     /// The engine's content process went away.
     ProcessTerminated,
     /// The page asked for a URL in a scheme handed to the app with
@@ -155,6 +159,18 @@ pub trait WebPage: Send + Sync {
     /// Makes `window.webkit.messageHandlers[name]` available to pages.
     fn add_message_handler(&self, name: &str);
     fn remove_message_handler(&self, name: &str);
+    /// Like [`WebPage::add_message_handler`], but `postMessage` returns a
+    /// promise for the app's reply, and messages come as
+    /// [`WebEvent::ScriptMessageWithReply`]. An engine without replies
+    /// adds a plain handler.
+    fn add_message_handler_with_reply(&self, name: &str) {
+        self.add_message_handler(name)
+    }
+    /// Settles the promise of message `id`: with a JSON value (`None` for
+    /// undefined), or rejected with an error message.
+    fn reply_to_script_message(&self, id: u64, reply: std::result::Result<Option<String>, String>) {
+        let _ = (id, reply);
+    }
     /// Input, in points from the page's top left.
     fn touch(&self, phase: WebTouchPhase, id: u32, x: f64, y: f64);
     fn scroll(&self, x: f64, y: f64, dx: f64, dy: f64);
