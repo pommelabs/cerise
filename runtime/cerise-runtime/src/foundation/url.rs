@@ -827,13 +827,14 @@ fn read_strings(path: &std::path::Path) -> Option<std::collections::HashMap<Stri
 /// Text in UTF-16 (either order, by its byte order mark) or UTF-8.
 fn decode_text(bytes: &[u8]) -> Option<String> {
     let utf16 = |be: bool| {
-        let units: Vec<u16> = bytes[2..]
-            .chunks_exact(2)
-            .map(|c| {
+        let body = &bytes[2..];
+        let units: Vec<u16> = (0..body.len() / 2)
+            .map(|i| {
+                let pair = [body[2 * i], body[2 * i + 1]];
                 if be {
-                    u16::from_be_bytes([c[0], c[1]])
+                    u16::from_be_bytes(pair)
                 } else {
-                    u16::from_le_bytes([c[0], c[1]])
+                    u16::from_le_bytes(pair)
                 }
             })
             .collect();
