@@ -1028,6 +1028,37 @@ fn inet_ntop(m: &mut dyn Machine) -> Result<()> {
     ret(m, dst)
 }
 
+/// `getnameinfo(sa, salen, host, hostlen, serv, servlen, flags)`: the
+/// address and port as text. There is no reverse DNS here, so hosts are
+/// always numeric, as with `NI_NUMERICHOST`, and services numeric, as
+/// with `NI_NUMERICSERV`.
+fn getnameinfo(m: &mut dyn Machine) -> Result<()> {
+    let (sa, salen) = (m.x(0), m.x(1) as u32 as u64);
+    let (host, hostlen, serv, servlen) = (m.x(2), m.x(3) as usize, m.x(4), m.x(5) as usize);
+    const EAI_FAMILY: u64 = 5;
+    const EAI_OVERFLOW: u64 = 14;
+    let Some(addr) = read_addr(sa, salen) else {
+        return ret(m, EAI_FAMILY);
+    };
+    let put = |dst: u64, cap: usize, text: &str| -> bool {
+        if dst == 0 || cap == 0 {
+            return true;
+        }
+        if text.len() + 1 > cap {
+            return false;
+        }
+        // SAFETY: `dst` holds `cap` bytes.
+        unsafe {
+            std::ptr::copy_nonoverlapping(text.as_ptr(), dst as *mut u8, text.len());
+            mem::write(dst + text.len() as u64, 0u8);
+        }
+        true
+    };
+    let ok =
+        put(host, hostlen, &addr.ip().to_string()) && put(serv, servlen, &addr.port().to_string());
+    ret(m, if ok { 0 } else { EAI_OVERFLOW })
+}
+
 fn inet_addr(m: &mut dyn Machine) -> Result<()> {
     // SAFETY: a C string from the caller.
     let s = unsafe { mem::cstr(m.x(0)) };
@@ -1087,6 +1118,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_gai_strerror", gai_strerror),
         ("_inet_pton", inet_pton),
         ("_inet_ntop", inet_ntop),
+        ("_getnameinfo", getnameinfo),
         // The device has no network interfaces to list (pomme keeps apps
         // offline unless the host lends its network): an empty list.
         ("_getifaddrs", |m| {

@@ -509,6 +509,10 @@ pub(crate) fn setup(nsobject: Class) {
         ("supportsDestination:", |m| ret(m, 0)),
         ("newCaptureScopeWithDevice:", |m| ret(m, 0)),
         ("newCaptureScopeWithCommandQueue:", |m| ret(m, 0)),
+        // There are no capture scopes (the two above give nil), so the
+        // default one is always nil.
+        ("defaultCaptureScope", |m| ret(m, 0)),
+        ("setDefaultCaptureScope:", |_| Ok(())),
     ] {
         im(capture, sel, f);
     }

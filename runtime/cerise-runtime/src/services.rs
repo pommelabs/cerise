@@ -397,6 +397,47 @@ pub(crate) fn setup() {
         ],
     );
 
+    // Bonjour TXT records: `+[NSNetService dataFromTXTRecordDictionary:]`
+    // packs each entry as a length byte then `key=value`, and
+    // `dictionaryFromTXTRecordData:` reads them back, values as NSData.
+    if let Some(c) = class("NSNetService") {
+        objc::add_class_method(c, "dataFromTXTRecordDictionary:", |m| {
+            let mut out = Vec::new();
+            for (k, v) in foundation::collections::entries(m.x(2)) {
+                let key = foundation::string_value(k).unwrap_or_default();
+                let value = match foundation::string_value(v) {
+                    Some(s) => s.into_bytes(),
+                    None => foundation::data::bytes(m, v)?,
+                };
+                let mut entry = key.into_bytes();
+                entry.push(b'=');
+                entry.extend(value);
+                entry.truncate(255);
+                out.push(entry.len() as u8);
+                out.extend(entry);
+            }
+            ret(m, objc::autorelease(foundation::data::new_data(&out)))
+        });
+        objc::add_class_method(c, "dictionaryFromTXTRecordData:", |m| {
+            let obj = m.x(2);
+            let bytes = foundation::data::bytes(m, obj)?;
+            let mut entries = Vec::new();
+            let mut i = 0;
+            while i < bytes.len() {
+                let n = bytes[i] as usize;
+                let entry = &bytes[i + 1..(i + 1 + n).min(bytes.len())];
+                i += 1 + n;
+                let (k, v) = match entry.iter().position(|&b| b == b'=') {
+                    Some(e) => (&entry[..e], &entry[e + 1..]),
+                    None => (entry, &[][..]),
+                };
+                let key = foundation::string(&String::from_utf8_lossy(k));
+                entries.push((key, foundation::data::new_data(v)));
+            }
+            let d = foundation::collections::dictionary(m, &entries)?;
+            ret(m, d)
+        });
+    }
     // Scene geometry requests: the preferences are kept; the scene stays
     // as it is (pomme shows one portrait screen), so requests succeed
     // without calling their error handler.

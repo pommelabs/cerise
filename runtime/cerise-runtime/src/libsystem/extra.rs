@@ -135,8 +135,17 @@ fn sysctl_value(mib: &[i32]) -> Option<Vec<u8>> {
     /// `sizeof(struct kinfo_proc)` on arm64.
     const KINFO_PROC_SIZE: usize = 648;
     Some(match mib {
-        // A zeroed kinfo_proc: no P_TRACED flag, so no debugger.
-        [1, 14, ..] => vec![0; KINFO_PROC_SIZE],
+        // A kinfo_proc, zeroed apart from the P_TRACED flag (in
+        // kp_proc.p_flag) when the host runs the app as a debugger would
+        // (`CERISE_DEBUGGER`). Flutter's debug builds need it: they only
+        // start their JIT when Xcode or `flutter run` attached a debugger.
+        [1, 14, ..] => {
+            let mut v = vec![0; KINFO_PROC_SIZE];
+            if crate::host::switch("CERISE_DEBUGGER") {
+                v[32..36].copy_from_slice(&0x800i32.to_le_bytes());
+            }
+            v
+        }
         [1, 1] => str_bytes("Darwin"),
         [1, 2] => str_bytes("25.0.0"),
         [1, 4] => str_bytes("Darwin Kernel Version 25.0.0"),
