@@ -1,5 +1,7 @@
 //! CGGradient, and drawing it with `CGContextDrawLinearGradient` and
-//! `CGContextDrawRadialGradient`.
+//! `CGContextDrawRadialGradient`. The evaluation here (where a point falls
+//! along a gradient, and the colour there) is the one `CAGradientLayer`
+//! draws with too.
 //!
 //! A gradient is an object, so `CFRetain`, `CFRelease` and Objective-C
 //! memory management work on it, as for the other CG types here. Its
@@ -17,9 +19,11 @@ use crate::mem;
 use crate::objc::{self, Class, Id, Payload};
 
 /// `kCGGradientDrawsBeforeStartLocation`.
-const BEFORE_START: u64 = 1;
+pub(crate) const BEFORE_START: u64 = 1;
 /// `kCGGradientDrawsAfterEndLocation`.
-const AFTER_END: u64 = 2;
+pub(crate) const AFTER_END: u64 = 2;
+/// Both: the end colours held flat beyond either end.
+pub(crate) const EXTEND: u64 = BEFORE_START | AFTER_END;
 
 #[derive(Default)]
 struct GradientRef {
@@ -130,7 +134,7 @@ fn extend(t: f64, options: u64) -> Option<f64> {
 }
 
 /// The parameter of `p` along the axis from `s` to `e`.
-fn linear_t(p: Point, s: Point, e: Point, options: u64) -> Option<f64> {
+pub(crate) fn linear_t(p: Point, s: Point, e: Point, options: u64) -> Option<f64> {
     let (dx, dy) = (e.x - s.x, e.y - s.y);
     let len2 = dx * dx + dy * dy;
     if len2 == 0.0 {
@@ -142,7 +146,14 @@ fn linear_t(p: Point, s: Point, e: Point, options: u64) -> Option<f64> {
 /// The parameter of `p` for the blend between the circle `(c0, r0)` at 0
 /// and `(c1, r1)` at 1: the largest `t` whose circle, of non-negative
 /// radius, passes through `p`, among those the options let it draw.
-fn radial_t(p: Point, c0: Point, r0: f64, c1: Point, r1: f64, options: u64) -> Option<f64> {
+pub(crate) fn radial_t(
+    p: Point,
+    c0: Point,
+    r0: f64,
+    c1: Point,
+    r1: f64,
+    options: u64,
+) -> Option<f64> {
     // |p - c(t)| = r(t), with c(t) = c0 + t (c1 - c0), r(t) = r0 + t (r1 - r0):
     // a t^2 - 2 b t + c = 0.
     let (cdx, cdy, dr) = (c1.x - c0.x, c1.y - c0.y, r1 - r0);
@@ -170,12 +181,44 @@ fn radial_t(p: Point, c0: Point, r0: f64, c1: Point, r1: f64, options: u64) -> O
         .find_map(|t| extend(t, options))
 }
 
+/// The parameter of `p` going clockwise (y down) around `center`, a full
+/// turn from the direction `start` (radians) being 1.
+pub(crate) fn conic_t(p: Point, center: Point, start: f64) -> f64 {
+    let angle = (p.y - center.y).atan2(p.x - center.x) - start;
+    (angle / std::f64::consts::TAU).rem_euclid(1.0)
+}
+
+/// The colour at `t` along the axis, interpolated with premultiplied alpha
+/// (so a stop at `transparent` fades rather than greys), as straight RGBA.
+pub(crate) fn color_at(stops: &[(f64, Color)], t: f64) -> [f64; 4] {
+    let pm = |c: Color| [c.r * c.a, c.g * c.a, c.b * c.a, c.a];
+    let first = stops[0];
+    let last = stops[stops.len() - 1];
+    let v = if t <= first.0 {
+        pm(first.1)
+    } else if t >= last.0 {
+        pm(last.1)
+    } else {
+        let i = stops.iter().rposition(|s| s.0 <= t).unwrap_or(0);
+        let (a, b) = (stops[i], stops[(i + 1).min(stops.len() - 1)]);
+        let span = b.0 - a.0;
+        let f = if span > 0.0 { (t - a.0) / span } else { 1.0 };
+        let (pa, pb) = (pm(a.1), pm(b.1));
+        [0, 1, 2, 3].map(|k| pa[k] + (pb[k] - pa[k]) * f)
+    };
+    if v[3] <= 0.0 {
+        [0.0; 4]
+    } else {
+        [v[0] / v[3], v[1] / v[3], v[2] / v[3], v[3]]
+    }
+}
+
 fn draw(ctx: Id, gradient: Id, param: impl Fn(Point) -> Option<f64>) {
     let stops = stops(gradient);
     if stops.is_empty() {
         return;
     }
-    let shade = |p: Point| param(p).map(|t| crate::quartzcore::gradient::color_at(&stops, t));
+    let shade = |p: Point| param(p).map(|t| color_at(&stops, t));
     super::context::with(ctx, |d| d.paint_shading(&shade));
 }
 

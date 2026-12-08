@@ -1,4 +1,5 @@
-//! `CAGradientLayer`: axial (linear) gradients, drawn into a bitmap.
+//! `CAGradientLayer`: axial, radial and conic gradients, drawn into a
+//! bitmap with Core Graphics' gradient evaluation.
 //!
 //! React Native draws CSS `linear-gradient` backgrounds (and so Tailwind's
 //! `bg-linear-*` classes) with a `CAGradientLayer` whose `startPoint` and
@@ -10,6 +11,7 @@ use std::sync::Arc;
 
 use cerise_abi::{Machine, Result};
 
+use crate::coregraphics::gradient::{color_at, conic_t, linear_t, radial_t, EXTEND};
 use crate::foundation::{self, props};
 use crate::graphics::{Bitmap, Color, DrawOp, Point, Rect};
 use crate::objc::{add_method as im, Class, Id};
@@ -93,31 +95,6 @@ fn stops(layer: Id) -> Vec<(f64, Color)> {
         .collect()
 }
 
-/// The colour at `t` along the axis, interpolated with premultiplied alpha
-/// (so a stop at `transparent` fades rather than greys), as straight RGBA.
-pub(crate) fn color_at(stops: &[(f64, Color)], t: f64) -> [f64; 4] {
-    let pm = |c: Color| [c.r * c.a, c.g * c.a, c.b * c.a, c.a];
-    let first = stops[0];
-    let last = stops[stops.len() - 1];
-    let v = if t <= first.0 {
-        pm(first.1)
-    } else if t >= last.0 {
-        pm(last.1)
-    } else {
-        let i = stops.iter().rposition(|s| s.0 <= t).unwrap_or(0);
-        let (a, b) = (stops[i], stops[(i + 1).min(stops.len() - 1)]);
-        let span = b.0 - a.0;
-        let f = if span > 0.0 { (t - a.0) / span } else { 1.0 };
-        let (pa, pb) = (pm(a.1), pm(b.1));
-        [0, 1, 2, 3].map(|k| pa[k] + (pb[k] - pa[k]) * f)
-    };
-    if v[3] <= 0.0 {
-        [0.0; 4]
-    } else {
-        [v[0] / v[3], v[1] / v[3], v[2] / v[3], v[3]]
-    }
-}
-
 /// The layer drawn as an image filling `rect`, or `None` with no colours.
 pub(crate) fn draw(layer: Id, rect: Rect, alpha: f64, clip: Option<Rect>) -> Option<DrawOp> {
     if rect.width <= 0.0 || rect.height <= 0.0 {
@@ -131,22 +108,14 @@ pub(crate) fn draw(layer: Id, rect: Rect, alpha: f64, clip: Option<Rect>) -> Opt
     if stops.is_empty() {
         return None;
     }
-    let kind = foundation::string_value(props::get(layer, "type"));
-    if kind.as_deref().is_some_and(|k| k != "axial") {
-        // Radial and conic gradients aren't drawn yet; their first colour
-        // stands in.
-        static WARNED: std::sync::Once = std::sync::Once::new();
-        WARNED.call_once(|| {
-            crate::env::log(&format!(
-                "cerise: CAGradientLayer type {} is drawn as a solid colour",
-                kind.clone().unwrap_or_default()
-            ))
-        });
-    }
-    let axial = kind.as_deref().is_none_or(|k| k == "axial");
+    let kind = match foundation::string_value(props::get(layer, "type")).as_deref() {
+        Some("radial") => Kind::Radial,
+        Some("conic") => Kind::Conic,
+        _ => Kind::Axial,
+    };
     let bitmap = bitmap(
         &stops,
-        axial,
+        kind,
         start_point(layer),
         end_point(layer),
         rect.width,
@@ -159,6 +128,52 @@ pub(crate) fn draw(layer: Id, rect: Rect, alpha: f64, clip: Option<Rect>) -> Opt
         alpha,
         clip,
     })
+}
+
+/// `CAGradientLayer`'s `type`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Kind {
+    /// From `startPoint` to `endPoint`, extended flat past either end.
+    Axial,
+    /// An ellipse about `startPoint` whose radii reach `endPoint`'s x and
+    /// y; nothing when either radius is zero, as on iOS.
+    Radial,
+    /// Clockwise around `startPoint`, from the direction of `endPoint`,
+    /// with angles measured in the layer's unit square.
+    Conic,
+}
+
+impl Kind {
+    /// Where the gradient is at `(x, y)`, points in a `width`×`height`
+    /// layer, from start `s` and end `e` in unit coordinates.
+    fn t(self, x: f64, y: f64, s: Point, e: Point, width: f64, height: f64) -> Option<f64> {
+        let p = Point { x, y };
+        let unit = Point {
+            x: x / width,
+            y: y / height,
+        };
+        let pt = |u: Point| Point {
+            x: u.x * width,
+            y: u.y * height,
+        };
+        match self {
+            Kind::Axial => linear_t(p, pt(s), pt(e), EXTEND).or(Some(0.0)),
+            Kind::Radial => {
+                let (rx, ry) = ((e.x - s.x).abs(), (e.y - s.y).abs());
+                if rx == 0.0 || ry == 0.0 {
+                    return None;
+                }
+                // The ellipse scaled to the unit circle.
+                let q = Point {
+                    x: (unit.x - s.x) / rx,
+                    y: (unit.y - s.y) / ry,
+                };
+                let o = Point { x: 0.0, y: 0.0 };
+                radial_t(q, o, 0.0, o, 1.0, EXTEND)
+            }
+            Kind::Conic => Some(conic_t(unit, s, (e.y - s.y).atan2(e.x - s.x))),
+        }
+    }
 }
 
 /// What a gradient's pixels depend on, as bits: its stops, kind, axis,
@@ -179,7 +194,7 @@ const KEEP: usize = 512;
 /// The gradient's pixels at device resolution, `width`×`height` points.
 fn bitmap(
     stops: &[(f64, Color)],
-    axial: bool,
+    kind: Kind,
     s: Point,
     e: Point,
     width: f64,
@@ -187,7 +202,7 @@ fn bitmap(
     scale: f64,
 ) -> Arc<Bitmap> {
     let mut key = vec![
-        u64::from(axial),
+        kind as u64,
         s.x.to_bits(),
         s.y.to_bits(),
         e.x.to_bits(),
@@ -206,20 +221,13 @@ fn bitmap(
     let w = (width * scale).ceil().clamp(1.0, MAX_SIDE) as u32;
     let h = (height * scale).ceil().clamp(1.0, MAX_SIDE) as u32;
     let (sx, sy) = (width / w as f64, height / h as f64);
-    // The axis, in points relative to the layer.
-    let (ax, ay) = (s.x * width, s.y * height);
-    let (dx, dy) = ((e.x - s.x) * width, (e.y - s.y) * height);
-    let len2 = dx * dx + dy * dy;
     let mut rgba = Vec::with_capacity((w * h * 4) as usize);
     for j in 0..h {
         for i in 0..w {
             let (x, y) = ((i as f64 + 0.5) * sx, (j as f64 + 0.5) * sy);
-            let t = if axial && len2 > 0.0 {
-                ((x - ax) * dx + (y - ay) * dy) / len2
-            } else {
-                0.0
-            };
-            let c = color_at(stops, t);
+            let c = kind
+                .t(x, y, s, e, width, height)
+                .map_or([0.0; 4], |t| color_at(stops, t));
             rgba.extend(c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8));
         }
     }
@@ -287,11 +295,11 @@ mod tests {
             (1.0, Color::rgba(0.0, 0.0, 1.0, 1.0)),
         ];
         let (s, e) = (Point { x: 0.0, y: 0.0 }, Point { x: 1.0, y: 1.0 });
-        let a = bitmap(&stops, true, s, e, 44.0, 44.0, 3.0);
-        let b = bitmap(&stops, true, s, e, 44.0, 44.0, 3.0);
+        let a = bitmap(&stops, Kind::Axial, s, e, 44.0, 44.0, 3.0);
+        let b = bitmap(&stops, Kind::Axial, s, e, 44.0, 44.0, 3.0);
         assert!(Arc::ptr_eq(&a, &b));
         assert_eq!((a.width, a.height), (132, 132));
-        let c = bitmap(&stops, true, s, e, 44.0, 45.0, 3.0);
+        let c = bitmap(&stops, Kind::Axial, s, e, 44.0, 45.0, 3.0);
         assert!(!Arc::ptr_eq(&a, &c));
         assert_eq!(c.height, 135);
     }
@@ -304,5 +312,34 @@ mod tests {
         ];
         assert_eq!(color_at(&stops, 0.0), [0.0, 0.0, 1.0, 1.0]);
         assert_eq!(color_at(&stops, 1.0), [0.0, 1.0, 0.0, 1.0]);
+    }
+
+    /// Where t falls, as an app run in the iOS 27.2 Simulator shows it for
+    /// a 200×100 layer.
+    #[test]
+    fn radial_and_conic_follow_ios() {
+        let c = Point { x: 0.5, y: 0.5 };
+        let t = |k: Kind, e: Point, x: f64, y: f64| k.t(x, y, c, e, 200.0, 100.0);
+        let corner = Point { x: 1.0, y: 1.0 };
+        // An ellipse with radii 100 and 50 points.
+        assert_eq!(t(Kind::Radial, corner, 100.0, 50.0), Some(0.0));
+        assert_eq!(t(Kind::Radial, corner, 150.0, 50.0), Some(0.5));
+        assert_eq!(t(Kind::Radial, corner, 100.0, 75.0), Some(0.5));
+        assert_eq!(t(Kind::Radial, corner, 0.0, 0.0), Some(1.0));
+        // A zero radius draws nothing.
+        assert_eq!(
+            t(Kind::Radial, Point { x: 0.75, y: 0.5 }, 150.0, 50.0),
+            None
+        );
+        // Clockwise from the end point's direction (right), in unit space.
+        let right = Point { x: 1.0, y: 0.5 };
+        let near = |a: Option<f64>, b: f64| (a.unwrap() - b).abs() < 1e-9;
+        assert!(near(t(Kind::Conic, right, 150.0, 50.0), 0.0));
+        assert!(near(t(Kind::Conic, right, 100.0, 99.0), 0.25));
+        assert!(near(t(Kind::Conic, right, 50.0, 50.0), 0.5));
+        assert!(near(t(Kind::Conic, right, 100.0, 0.0), 0.75));
+        assert!(near(t(Kind::Conic, right, 0.0, 0.0), 0.625));
+        let up = Point { x: 0.5, y: 0.0 };
+        assert!(near(t(Kind::Conic, up, 150.0, 50.0), 0.25));
     }
 }
