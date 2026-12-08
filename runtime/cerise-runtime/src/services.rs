@@ -1217,56 +1217,155 @@ fn setup_screenshot_service() {
     });
 }
 
-/// UIAppearance: `+appearance` and its contained-in and trait-collection
-/// forms return a proxy that accepts every customization message.
-/// Customizations aren't applied to views yet, so views keep their
-/// default look.
+/// How a recorded appearance setter takes its value.
+#[derive(Clone, Copy, PartialEq)]
+enum AppearanceArg {
+    Object,
+    Int,
+}
+
+/// The appearance setters that are recorded and applied, with how each
+/// takes its value. Other customizations are accepted and ignored (iOS
+/// 26's glass tab bar, for one, draws unselected items in the label
+/// colour whatever `unselectedItemTintColor` says).
+const APPEARANCE_SETTERS: &[(&str, AppearanceArg)] = &[
+    ("setPrefersLargeTitles:", AppearanceArg::Int),
+    ("setTintColor:", AppearanceArg::Object),
+    ("setBarTintColor:", AppearanceArg::Object),
+    ("setTitleTextAttributes:", AppearanceArg::Object),
+    ("setLargeTitleTextAttributes:", AppearanceArg::Object),
+    ("setOnTintColor:", AppearanceArg::Object),
+    ("setThumbTintColor:", AppearanceArg::Object),
+    ("setPageIndicatorTintColor:", AppearanceArg::Object),
+    ("setCurrentPageIndicatorTintColor:", AppearanceArg::Object),
+    ("setSeparatorColor:", AppearanceArg::Object),
+    ("setSectionIndexColor:", AppearanceArg::Object),
+    ("setKeyboardAppearance:", AppearanceArg::Int),
+];
+
+crate::process_local! {
+    /// Each class's recorded appearance: setter, how it takes its value,
+    /// and the value (an object retained for good).
+    static APPEARANCE: std::sync::Mutex<
+        std::collections::HashMap<Class, Vec<(&'static str, AppearanceArg, u64)>>,
+    > = std::sync::Mutex::new(std::collections::HashMap::new());
+}
+
+/// Gives a new view the appearance recorded for its class and its
+/// superclasses, superclasses first, as `+appearance` customizes every
+/// instance. Applied as the view is made, so what the app sets on it
+/// afterwards stands (VLC's library turns large titles off for its tabs
+/// after turning them on for every navigation bar).
+pub(crate) fn apply_appearance(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let mut chain = Vec::new();
+    let mut cls = objc::isa(obj);
+    while cls != 0 {
+        chain.push(cls);
+        cls = objc::superclass(cls);
+    }
+    let calls: Vec<_> = APPEARANCE.with(|a| {
+        let a = a.lock().unwrap();
+        if a.is_empty() {
+            return Vec::new();
+        }
+        chain
+            .iter()
+            .rev()
+            .filter_map(|c| a.get(c))
+            .flatten()
+            .copied()
+            .collect()
+    });
+    for (sel, _, value) in calls {
+        objc::send(m, obj, sel, &[value])?;
+    }
+    Ok(())
+}
+
+/// A recorded setter sent to a class's appearance proxy: keeps its value
+/// for the views of that class made afterwards.
+fn record_appearance(m: &mut dyn Machine) -> Result<()> {
+    let (obj, sel, v) = (m.x(0), m.x(1), m.x(2));
+    let target = props::get(obj, "_appearanceClass");
+    let name = objc::sel_name(sel);
+    let Some(&(setter, arg)) = APPEARANCE_SETTERS.iter().find(|(s, _)| *s == name) else {
+        return Ok(());
+    };
+    if target == 0 {
+        return Ok(());
+    }
+    let v = match arg {
+        AppearanceArg::Object => objc::retain(v),
+        // A BOOL or enum: only its low 32 bits are the argument.
+        AppearanceArg::Int => v & 0xffff_ffff,
+    };
+    APPEARANCE.with(|a| {
+        let mut a = a.lock().unwrap();
+        let list = a.entry(target).or_default();
+        list.retain(|(s, _, _)| *s != setter);
+        list.push((setter, arg, v));
+    });
+    Ok(())
+}
+
+/// UIAppearance: `+appearance` returns a proxy for the class that records
+/// the setters in APPEARANCE_SETTERS, given to each view made afterwards.
+/// The contained-in and trait-collection forms, and other messages, are
+/// accepted and ignored.
 fn setup_appearance() {
     use crate::foundation::nsobject;
     let proxy = objc::define_class("_UIAppearance", Some(nsobject()), true);
-    // Any message the proxy doesn't know gets a method that ignores it
+    // Any message the proxy doesn't know gets a method: a recorded setter
+    // records its value for the proxy's class; anything else is ignored
     // and returns nil (zero).
     objc::add_class_method(proxy, "resolveInstanceMethod:", |m| {
         let (cls, sel) = (m.x(0), m.x(2));
         let name = objc::sel_name(sel);
-        objc::add_method(cls, &name, |m| {
-            m.set_x(0, 0);
-            m.set_d(0, 0.0);
-            Ok(())
-        });
+        if APPEARANCE_SETTERS.iter().any(|(s, _)| *s == name) {
+            objc::add_method(cls, &name, record_appearance);
+        } else {
+            objc::add_method(cls, &name, |m| {
+                m.set_x(0, 0);
+                m.set_d(0, 0.0);
+                Ok(())
+            });
+        }
         ret_bool(m, true)
     });
-    fn proxy_for(m: &mut dyn Machine) -> Result<()> {
+    fn make_proxy(m: &mut dyn Machine, recording: bool) -> Result<()> {
         crate::process_local! {
-            static PROXIES: std::sync::Mutex<std::collections::HashMap<Class, Id>> =
+            static PROXIES: std::sync::Mutex<std::collections::HashMap<(Class, bool), Id>> =
                 std::sync::Mutex::new(std::collections::HashMap::new());
         }
         let cls = m.x(0);
-        if let Some(p) = PROXIES.with(|p| p.lock().unwrap().get(&cls).copied()) {
+        if let Some(p) = PROXIES.with(|p| p.lock().unwrap().get(&(cls, recording)).copied()) {
             return ret(m, p);
         }
         let Some(proxy_class) = class("_UIAppearance") else {
             return ret(m, 0);
         };
         let p = objc::make_immortal(objc::create_instance(proxy_class));
-        PROXIES.with(|t| t.lock().unwrap().insert(cls, p));
+        if recording {
+            props::set_raw(p, "_appearanceClass", cls);
+        }
+        PROXIES.with(|t| t.lock().unwrap().insert((cls, recording), p));
         ret(m, p)
     }
     let Some(view) = class("UIView") else {
         return;
     };
+    objc::add_class_method(view, "appearance", |m| make_proxy(m, true));
     for sel in [
-        "appearance",
         "appearanceWhenContainedInInstancesOfClasses:",
         "appearanceForTraitCollection:",
         "appearanceForTraitCollection:whenContainedInInstancesOfClasses:",
     ] {
-        objc::add_class_method(view, sel, proxy_for);
+        objc::add_class_method(view, sel, |m| make_proxy(m, false));
     }
     for name in ["UIBarItem", "UIBarButtonItem", "UITabBarItem"] {
         if let Some(c) = class(name) {
             for sel in ["appearance", "appearanceWhenContainedInInstancesOfClasses:"] {
-                objc::add_class_method(c, sel, proxy_for);
+                objc::add_class_method(c, sel, |m| make_proxy(m, false));
             }
         }
     }
