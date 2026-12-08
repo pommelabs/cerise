@@ -3,13 +3,14 @@
 //! they load them from `/System/Library` (fonts from `Fonts`, symbols from
 //! `CoreServices/CoreGlyphs.bundle`). Cerise ships none either: the OS
 //! the app runs on (Pomme, with its `pomme-system` crate) provides them
-//! with [`install`], and Cerise looks them up by device path.
+//! with [`install`], and Cerise looks them up by device path. A host with
+//! a folder laid out like the device's root can install [`Folders`].
 //!
 //! These are device paths, not host paths, so this is a seam of its own
 //! rather than [`crate::host::Files`]: on a Mac host, `/System/Library`
 //! holds Apple's own fonts, which the runtime must never read.
 
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 
 /// Where the system fonts are.
 pub const FONTS: &str = "/System/Library/Fonts";
@@ -40,7 +41,7 @@ fn current() -> &'static dyn System {
         return system;
     }
     #[cfg(test)]
-    return &tests::PommeSystem;
+    return &tests::Fixture;
     #[cfg(not(test))]
     panic!(
         "no OS installed for its system fonts and symbols: call \
@@ -64,18 +65,70 @@ pub(crate) fn list(dir: &str) -> Vec<String> {
     current().list(dir)
 }
 
+/// OS files from folders on the host laid out like the device's root file
+/// system (`System/Library/Fonts`, ...): a file comes from the first folder
+/// that has it, and a listing merges them all. Files are read once and
+/// kept for the life of the process.
+#[derive(Debug, Clone)]
+pub struct Folders(pub Vec<std::path::PathBuf>);
+
+impl System for Folders {
+    fn read(&self, path: &str) -> Option<&'static [u8]> {
+        use std::collections::HashMap;
+        use std::path::PathBuf;
+        static READ: Mutex<Option<HashMap<PathBuf, &'static [u8]>>> = Mutex::new(None);
+        let rel = path.trim_start_matches('/');
+        for root in &self.0 {
+            let host = root.join(rel);
+            let mut read = READ.lock().unwrap();
+            let read = read.get_or_insert_with(HashMap::new);
+            if let Some(&data) = read.get(&host) {
+                return Some(data);
+            }
+            if let Ok(bytes) = crate::host::files().read(&host) {
+                let data: &'static [u8] = Box::leak(bytes.into_boxed_slice());
+                read.insert(host, data);
+                return Some(data);
+            }
+        }
+        None
+    }
+
+    fn list(&self, dir: &str) -> Vec<String> {
+        let rel = dir.trim_start_matches('/');
+        let mut names: Vec<String> = self
+            .0
+            .iter()
+            .filter_map(|root| crate::host::files().read_dir(&root.join(rel)).ok())
+            .flatten()
+            .map(|e| e.name)
+            .collect();
+        names.sort();
+        names.dedup();
+        names
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
-    /// Unit tests run without an installed OS, so they read Pomme's
-    /// embedded files directly.
-    pub struct PommeSystem;
+    /// Unit tests are their own host: they install a small OS of their
+    /// own, Basic Latin subsets of the system fonts and the symbol font,
+    /// in tests/system-root. Pomme's conformance tests check rendering
+    /// with its full fonts.
+    pub fn fixture() -> super::Folders {
+        super::Folders(vec![
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/system-root")
+        ])
+    }
 
-    impl super::System for PommeSystem {
+    pub struct Fixture;
+
+    impl super::System for Fixture {
         fn read(&self, path: &str) -> Option<&'static [u8]> {
-            pomme_system::System::default().read(path)
+            fixture().read(path)
         }
         fn list(&self, dir: &str) -> Vec<String> {
-            pomme_system::System::default().list(dir)
+            fixture().list(dir)
         }
     }
 }

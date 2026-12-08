@@ -821,19 +821,10 @@ mod tests {
     #[test]
     #[ignore = "needs a system root with the CJK fonts in CERISE_SYSTEM_ROOT"]
     fn falls_back_to_cjk_fonts() {
-        struct WithCjk(pomme_system::System);
-        impl crate::system::System for WithCjk {
-            fn read(&self, path: &str) -> Option<&'static [u8]> {
-                self.0.read(path)
-            }
-            fn list(&self, dir: &str) -> Vec<String> {
-                self.0.list(dir)
-            }
-        }
         let root = std::env::var("CERISE_SYSTEM_ROOT").expect("CERISE_SYSTEM_ROOT");
-        crate::system::install(std::sync::Arc::new(WithCjk(pomme_system::System::new(
-            Some(root.into()),
-        ))));
+        let mut os = crate::system::tests::fixture();
+        os.0.push(root.into());
+        crate::system::install(std::sync::Arc::new(os));
         let line = shape_line(Face::REGULAR, 17.0, "Hi 你好 한");
         let family = |f: Face| {
             let data = font_data(f);

@@ -685,7 +685,9 @@ const INFO: &[u8] = br#"<?xml version="1.0" encoding="UTF-8"?>
 fn a_web_view_loads_draws_and_talks_to_the_app() {
     host::install(Arc::new(FakeHost));
     let frames = Arc::new(Mutex::new(Vec::new()));
-    cerise_runtime::system::install(std::sync::Arc::new(PommeSystem));
+    cerise_runtime::system::install(std::sync::Arc::new(cerise_runtime::system::Folders(vec![
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/system-root"),
+    ])));
     cerise_runtime::start(Environment::with_front_end(
         Device {
             name: "Test".into(),
@@ -846,16 +848,4 @@ fn a_web_view_loads_draws_and_talks_to_the_app() {
     assert_eq!((image.1.width, image.1.height), (600, 900));
     let root = &last.windows[0].subviews[0];
     assert_eq!(root.subviews[0].class, "WKWebView");
-}
-
-/// The OS's fonts and symbols, from Pomme.
-struct PommeSystem;
-
-impl cerise_runtime::system::System for PommeSystem {
-    fn read(&self, path: &str) -> Option<&'static [u8]> {
-        pomme_system::System::default().read(path)
-    }
-    fn list(&self, dir: &str) -> Vec<String> {
-        pomme_system::System::default().list(dir)
-    }
 }

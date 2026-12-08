@@ -237,7 +237,6 @@ dependencies = [
  "md-5",
  "plist",
  "png",
- "pomme-system",
  "quick-xml",
  "rustls",
  "rustls-platform-verifier",
@@ -1119,11 +1118,6 @@ name = "pollster"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2f3a9f18d041e6d0e102a0a46750538147e5e8992d3b4873aaafee2520b00ce3"
-
-[[package]]
-name = "pomme-system"
-version = "0.1.0"
-source = "git+https://github.com/pommelabs/pomme?branch=claude%2Fproject-thread-lur3ih#85e89058672329a1037e13a6512b241156c38039"
 
 [[package]]
 name = "portable-atomic"
