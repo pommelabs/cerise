@@ -22,11 +22,11 @@ CF_ENUM(CFOptionFlags) {
     kSecRevocationUseAnyAvailableMethod = (kSecRevocationOCSPMethod | kSecRevocationCRLMethod),
 };
 CFTypeID SecPolicyGetTypeID(void);
-CFDictionaryRef _Nullable SecPolicyCopyProperties(SecPolicyRef policyRef);
+CFDictionaryRef _Nullable SecPolicyCopyProperties(SecPolicyRef policyRef) API_AVAILABLE(ios(7.0));
 SecPolicyRef SecPolicyCreateBasicX509(void);
 SecPolicyRef SecPolicyCreateSSL(Boolean server, CFStringRef _Nullable hostname);
-SecPolicyRef _Nullable SecPolicyCreateRevocation(CFOptionFlags revocationFlags);
-SecPolicyRef _Nullable SecPolicyCreateWithProperties(CFTypeRef policyIdentifier, CFDictionaryRef _Nullable properties);
+SecPolicyRef _Nullable SecPolicyCreateRevocation(CFOptionFlags revocationFlags) API_AVAILABLE(ios(7.0));
+SecPolicyRef _Nullable SecPolicyCreateWithProperties(CFTypeRef policyIdentifier, CFDictionaryRef _Nullable properties) API_AVAILABLE(ios(7.0));
 CF_EXTERN_C_END
 CF_IMPLICIT_BRIDGING_DISABLED
 CF_ASSUME_NONNULL_END

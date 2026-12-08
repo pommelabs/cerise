@@ -37,7 +37,7 @@ Boolean SCNetworkReachabilityGetFlags(SCNetworkReachabilityRef target, SCNetwork
 Boolean SCNetworkReachabilitySetCallback(SCNetworkReachabilityRef target, SCNetworkReachabilityCallBack __nullable callout, SCNetworkReachabilityContext *__nullable context);
 Boolean SCNetworkReachabilityScheduleWithRunLoop(SCNetworkReachabilityRef target, CFRunLoopRef runLoop, CFStringRef runLoopMode);
 Boolean SCNetworkReachabilityUnscheduleFromRunLoop(SCNetworkReachabilityRef target, CFRunLoopRef runLoop, CFStringRef runLoopMode);
-Boolean SCNetworkReachabilitySetDispatchQueue(SCNetworkReachabilityRef target, dispatch_queue_t __nullable queue);
+Boolean SCNetworkReachabilitySetDispatchQueue(SCNetworkReachabilityRef target, dispatch_queue_t __nullable queue) API_AVAILABLE(ios(4.0));
 __END_DECLS
 CF_ASSUME_NONNULL_END
 CF_IMPLICIT_BRIDGING_DISABLED
