@@ -23,6 +23,17 @@ pub(crate) const ITEM_HEIGHT: f64 = 44.0;
 const EDGE_MARGIN: f64 = 16.0;
 /// Between neighbouring items on one side.
 const ITEM_SPACING: f64 = 8.0;
+/// Neighbouring plain items share one glass capsule, 14pt apart in it, and
+/// a shared capsule keeps 12pt from the next glass shape (VLC's display
+/// options and … buttons, then its search button, in the iOS 27.2
+/// Simulator).
+const GROUP_INNER_SPACING: f64 = 14.0;
+const GROUP_SPACING: f64 = 12.0;
+/// A title beside an integrated search button starts 12pt after the
+/// leading items, instead of being centred (VLC's library tabs).
+const LEADING_TITLE_GAP: f64 = 12.0;
+/// UIBarButtonSystemItemSearch.
+const SYSTEM_SEARCH: u64 = 12;
 const TITLE_SIZE: f64 = 17.0;
 
 fn title_face() -> Face {
@@ -83,17 +94,117 @@ fn left_items(m: &mut dyn Machine, bar: Id, top: Id) -> Result<Vec<Id>> {
     Ok(left)
 }
 
+/// An item the bar makes for a navigation item, kept on it under `key`.
+fn made_item(m: &mut dyn Machine, top: Id, key: &str, system: Option<u64>) -> Result<Id> {
+    let existing = props::get(top, key);
+    if existing != 0 {
+        return Ok(existing);
+    }
+    let cls = objc::class_named("UIBarButtonItem").unwrap_or(0);
+    let item = objc::send(m, cls, "alloc", &[])?;
+    let item = match system {
+        Some(s) => objc::send(
+            m,
+            item,
+            "initWithBarButtonSystemItem:target:action:",
+            &[s, 0, 0],
+        )?,
+        None => {
+            let image_cls = objc::class_named("UIImage").unwrap_or(0);
+            let name = foundation::string("ellipsis");
+            let image = objc::send(m, image_cls, "systemImageNamed:", &[name])?;
+            objc::send(
+                m,
+                item,
+                "initWithImage:style:target:action:",
+                &[image, 0, 0, 0],
+            )?
+        }
+    };
+    props::set_object(m, top, key, item)?;
+    objc::release(m, item)?;
+    Ok(item)
+}
+
+/// Whether the item's search controller shows as a button in the bar:
+/// iOS 26's integrated placements (anything but automatic, inline and
+/// stacked).
+fn integrated_search(top: Id) -> bool {
+    props::get(top, "searchController") != 0
+        && !matches!(props::get(top, "preferredSearchBarPlacement"), 0..=2)
+}
+
+/// The trailing items, outermost first, in groups that share a glass
+/// capsule: the integrated search button alone, then the overflow button
+/// for `additionalOverflowItems` and the right items, neighbouring plain
+/// ones together.
+fn right_groups(m: &mut dyn Machine, top: Id) -> Result<Vec<Vec<Id>>> {
+    let mut groups: Vec<Vec<Id>> = Vec::new();
+    if integrated_search(top) {
+        let item = made_item(m, top, "_cerise_searchItem", Some(SYSTEM_SEARCH))?;
+        groups.push(vec![item]);
+    }
+    let mut plain: Vec<Id> = Vec::new();
+    if props::get(top, "additionalOverflowItems") != 0 {
+        plain.push(made_item(m, top, "_cerise_overflowItem", None)?);
+    }
+    for item in side_items(top, "rightBarButtonItems", "rightBarButtonItem") {
+        let alone = props::get(item, "customView") != 0 || props::get(item, "style") == 2;
+        if alone {
+            if !plain.is_empty() {
+                groups.push(std::mem::take(&mut plain));
+            }
+            groups.push(vec![item]);
+        } else {
+            plain.push(item);
+        }
+    }
+    if !plain.is_empty() {
+        groups.push(plain);
+    }
+    Ok(groups)
+}
+
+/// The glass views behind the bar's groups of items: `n` of them, made or
+/// reused, and the rest taken off the bar.
+fn group_views(m: &mut dyn Machine, bar: Id, n: usize) -> Result<Vec<Id>> {
+    let mut views = Vec::new();
+    for i in 0.. {
+        let key = format!("_cerise_group{i}");
+        let mut v = props::get(bar, &key);
+        if i >= n {
+            if v == 0 {
+                break;
+            }
+            if view::view(v, |d| d.superview) == bar {
+                view::remove_from_superview(m, v)?;
+            }
+            continue;
+        }
+        if v == 0 {
+            let cls = objc::class_named("_CeriseBarGroupView").unwrap_or_else(view::view_class);
+            v = objc::send(m, cls, "alloc", &[])?;
+            v = objc::send_f(m, v, "initWithFrame:", &[], &[0.0; 4])?;
+            props::set_object(m, bar, &key, v)?;
+            objc::release(m, v)?;
+        }
+        if view::view(v, |d| d.superview) != bar {
+            objc::send(m, bar, "insertSubview:atIndex:", &[v, 0])?;
+        }
+        views.push(v);
+    }
+    Ok(views)
+}
+
 /// Lays out the top item's content.
 pub(crate) fn layout(m: &mut dyn Machine, bar: Id) -> Result<()> {
     let top = top_item(bar);
-    let (left, right) = if top == 0 {
+    let (left, groups) = if top == 0 {
         (vec![], vec![])
     } else {
-        (
-            left_items(m, bar, top)?,
-            side_items(top, "rightBarButtonItems", "rightBarButtonItem"),
-        )
+        (left_items(m, bar, top)?, right_groups(m, top)?)
     };
+    let right: Vec<Id> = groups.iter().flatten().copied().collect();
     let all: Vec<Id> = left.iter().chain(&right).copied().collect();
     let views = super::toolbar::sync_views(m, bar, &all)?;
     let (w, h) = view::view(bar, |d| (d.frame.width, d.frame.height));
@@ -110,19 +221,53 @@ pub(crate) fn layout(m: &mut dyn Machine, bar: Id) -> Result<()> {
         x += s.width + ITEM_SPACING;
     }
     let leading = x;
-    // The first right item is the outermost.
+    // The first right item is the outermost. A group of several items
+    // shares one capsule, drawn by a view behind them.
+    let shared = groups.iter().filter(|g| g.len() > 1).count();
+    let backs = group_views(m, bar, shared)?;
+    let mut backs = backs.into_iter();
     let mut x = w - EDGE_MARGIN;
-    for (&item, &v) in right.iter().zip(&views[left.len()..]) {
-        let s = super::toolbar::view_size(m, item, v, height)?;
-        x -= s.width;
-        view::set_frame(
-            m,
-            v,
-            Rect::new(x, ((h - s.height) / 2.0).round(), s.width, s.height),
-        )?;
-        x -= ITEM_SPACING;
+    let mut right_views = views[left.len()..].iter().copied();
+    for (gi, group) in groups.iter().enumerate() {
+        let several = group.len() > 1;
+        let end = x;
+        let mut top_y = f64::MAX;
+        let mut bottom_y: f64 = 0.0;
+        for (k, &item) in group.iter().enumerate() {
+            let v = right_views.next().unwrap_or(0);
+            let s = super::toolbar::view_size(m, item, v, height)?;
+            if k > 0 {
+                x -= GROUP_INNER_SPACING;
+            }
+            x -= s.width;
+            let y = ((h - s.height) / 2.0).round();
+            view::set_frame(m, v, Rect::new(x, y, s.width, s.height))?;
+            props::set_raw(v, "_grouped", several as u64);
+            top_y = top_y.min(y);
+            bottom_y = bottom_y.max(y + s.height);
+        }
+        if several {
+            if let Some(back) = backs.next() {
+                view::set_frame(m, back, Rect::new(x, top_y, end - x, bottom_y - top_y))?;
+            }
+        }
+        let next_several = groups.get(gi + 1).is_some_and(|g| g.len() > 1);
+        x -= if several || next_several {
+            GROUP_SPACING
+        } else {
+            ITEM_SPACING
+        };
     }
     let trailing = x;
+    // Beside an integrated search button the title sits at the leading
+    // edge.
+    let title_leading = top != 0 && integrated_search(top);
+    props::set_raw(bar, "_titleAtLeading", title_leading as u64);
+    let leading = if title_leading && !left.is_empty() {
+        leading - ITEM_SPACING + LEADING_TITLE_GAP
+    } else {
+        leading
+    };
 
     let title_view = if top == 0 {
         0
@@ -220,7 +365,11 @@ pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
     let metrics = text::line_metrics(face, TITLE_SIZE);
     let leading = f64::from_bits(props::get(obj, "_titleLeading"));
     let trailing = f64::from_bits(props::get(obj, "_titleTrailing"));
-    let mut x = (rect.width - line.width) / 2.0;
+    let mut x = if props::get(obj, "_titleAtLeading") != 0 {
+        leading
+    } else {
+        (rect.width - line.width) / 2.0
+    };
     if trailing > leading && line.width <= trailing - leading {
         x = x.clamp(leading, trailing - line.width);
     }

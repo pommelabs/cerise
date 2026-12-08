@@ -23,6 +23,7 @@ const SYSTEM_EDIT: u64 = 2;
 const SYSTEM_SAVE: u64 = 3;
 const SYSTEM_FLEXIBLE: u64 = 5;
 const SYSTEM_FIXED: u64 = 6;
+const SYSTEM_SEARCH: u64 = 12;
 /// UIBarButtonItemStyleProminent (formerly Done).
 const STYLE_PROMINENT: u64 = 2;
 
@@ -413,32 +414,19 @@ pub(crate) fn glass_rim_ops(
     }
 }
 
-/// Draws an item: a glass circle or capsule (filled with the item's tint
-/// when it is prominent) and its image or title in the middle.
-pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
-    let item = props::get(obj, "_item");
-    if item == 0 {
-        return;
-    }
-    let enabled = props::get(item, "isEnabled") & 0xff != 0;
-    let tint = super::style::color_value(props::get(item, "tintColor"))
-        .unwrap_or_else(|| super::image::view_tint(obj));
-    // A prominent item tinted clear is plain glass: Firefox's tab tray
-    // tints its delete and new-tab buttons `.clear`, and the iOS 27.2
-    // Simulator draws them like any other glass item.
-    let prominent = props::get(item, "style") == STYLE_PROMINENT && tint.a > 0.0;
+/// A glass circle or capsule: a soft shadow under it, its fill, and the
+/// rim (a hairline for a prominent, tinted one).
+pub(crate) fn glass_shape_ops(
+    rect: Rect,
+    glass: Color,
+    prominent: bool,
+    dark: bool,
+    alpha: f64,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+) {
     let r = rect.height.min(rect.width) / 2.0;
     let shape = rounded_rect(rect, [r; 4]);
-    // Under the dark appearance, glass is a faint white sheen (Firefox's
-    // private tab tray in the iOS 27.2 Simulator).
-    let dark = super::traits::interface_style(obj) == super::traits::DARK;
-    let glass = if prominent {
-        tint
-    } else if dark {
-        Color::rgba(1.0, 1.0, 1.0, 0.14)
-    } else {
-        Color::rgba(1.0, 1.0, 1.0, 0.6)
-    };
     // A soft shadow under the glass, none above it: the iOS 27.2 Simulator
     // darkens the bar 3/255 under Firefox's back button, fading over about
     // 10pt, and not at all above or beside it.
@@ -467,6 +455,56 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
         });
     } else {
         glass_rim_ops(rect, r, dark, alpha, clip, ops);
+    }
+}
+
+/// Draws the shared glass capsule behind a group of navigation bar items.
+pub(crate) fn group_ops(
+    obj: Id,
+    rect: Rect,
+    alpha: f64,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+) {
+    let dark = super::traits::interface_style(obj) == super::traits::DARK;
+    let glass = if dark {
+        Color::rgba(1.0, 1.0, 1.0, 0.14)
+    } else {
+        Color::rgba(1.0, 1.0, 1.0, 0.6)
+    };
+    glass_shape_ops(rect, glass, false, dark, alpha, clip, ops);
+}
+
+/// Draws an item: a glass circle or capsule (filled with the item's tint
+/// when it is prominent) and its image or title in the middle.
+pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
+    let item = props::get(obj, "_item");
+    if item == 0 {
+        return;
+    }
+    let enabled = props::get(item, "isEnabled") & 0xff != 0;
+    let tint = super::style::color_value(props::get(item, "tintColor"))
+        .unwrap_or_else(|| super::image::view_tint(obj));
+    // A prominent item tinted clear is plain glass: Firefox's tab tray
+    // tints its delete and new-tab buttons `.clear`, and the iOS 27.2
+    // Simulator draws them like any other glass item.
+    let prominent = props::get(item, "style") == STYLE_PROMINENT && tint.a > 0.0;
+    // Under the dark appearance, glass is a faint white sheen (Firefox's
+    // private tab tray in the iOS 27.2 Simulator).
+    let dark = super::traits::interface_style(obj) == super::traits::DARK;
+    let glass = if prominent {
+        tint
+    } else if dark {
+        Color::rgba(1.0, 1.0, 1.0, 0.14)
+    } else {
+        Color::rgba(1.0, 1.0, 1.0, 0.6)
+    };
+    // An item in a group of items on one capsule (a navigation bar's
+    // neighbouring plain items) draws only its glyph; the group draws the
+    // glass.
+    let grouped = props::get(obj, "_grouped") != 0 && !prominent;
+    if !grouped {
+        glass_shape_ops(rect, glass, prominent, dark, alpha, clip, ops);
     }
     // Plain glass draws its glyph in the label colour, not the bar's tint:
     // Firefox tints its navigation bar purple, and the iOS 27.2 Simulator
@@ -520,6 +558,37 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
             }),
             clip,
         });
+    } else if image == 0 && system_item(item) == Some(SYSTEM_SEARCH) {
+        // A magnifying glass, as the search system item shows (a ring
+        // and its handle, sized like a 20pt symbol).
+        let (cx, cy) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+        let ring = Rect::new(cx - 8.0, cy - 8.0, 13.0, 13.0);
+        let c = fg.with_alpha_scaled(fg_alpha);
+        ops.push(DrawOp::Path {
+            path: rounded_rect(ring, [ring.width / 2.0; 4]),
+            color: c,
+            stroke: Some(Stroke::solid(2.0)),
+            clip,
+        });
+        ops.push(DrawOp::Path {
+            path: vec![
+                PathEl::MoveTo(Point {
+                    x: ring.x + ring.width - 1.6,
+                    y: ring.y + ring.height - 1.6,
+                }),
+                PathEl::LineTo(Point {
+                    x: cx + 8.5,
+                    y: cy + 8.5,
+                }),
+            ],
+            color: c,
+            stroke: Some(Stroke {
+                width: 2.2,
+                dash: None,
+                round_cap: true,
+            }),
+            clip,
+        });
     } else if image != 0 {
         let s = super::image::image_size(image);
         let at = Rect::new(
@@ -567,6 +636,9 @@ pub(crate) fn setup() {
         let s = item_size(props::get(obj, "_item"), height);
         super::ret_size(m, s)
     });
+
+    // The glass behind a group of navigation bar items.
+    define_class("_CeriseBarGroupView", Some(view::view_class()), false);
 
     let toolbar = objc::class_named("UIToolbar").expect("UIToolbar first");
     for (sel, f) in [
