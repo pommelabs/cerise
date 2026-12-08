@@ -396,3 +396,75 @@ fn forward_set(m: &mut dyn Machine, name: &str) -> Result<()> {
 pub(crate) fn field_fill() -> Color {
     Color::rgba(118.0 / 255.0, 118.0 / 255.0, 128.0 / 255.0, 0.12)
 }
+
+/// `UISearchController`: its search bar (made on first use) and the
+/// settings apps give it. It isn't presented here: a navigation item
+/// that holds one shows no search field, and it never becomes active
+/// unless the app activates it.
+pub(crate) fn setup_controller() {
+    use objc::add_method as im;
+    let Some(vc) = objc::class_named("UIViewController") else {
+        return;
+    };
+    let cls = objc::class_named("UISearchController")
+        .unwrap_or_else(|| objc::define_class("UISearchController", Some(vc), true));
+    props::objects(cls, &["_searchResultsController", "_searchBar"]);
+    props::scalars(
+        cls,
+        &[
+            // Weak, like UIKit's.
+            ("searchResultsUpdater", 0),
+            ("delegate", 0),
+            ("isActive", 0),
+            ("obscuresBackgroundDuringPresentation", 1),
+            ("dimsBackgroundDuringPresentation", 1),
+            ("hidesNavigationBarDuringPresentation", 1),
+            ("automaticallyShowsCancelButton", 1),
+            ("automaticallyShowsSearchResultsController", 1),
+            ("showsSearchResultsController", 0),
+            ("automaticallyShowsScopeBar", 1),
+            ("scopeBarActivation", 0),
+            ("ignoresSearchSuggestionsForSearchBarPlacementStacked", 0),
+        ],
+    );
+    props::copies(cls, &["searchSuggestions"]);
+    for (sel, f) in [
+        (
+            "initWithSearchResultsController:",
+            (|m: &mut dyn Machine| {
+                let (obj, results) = (m.x(0), m.x(2));
+                // UIViewController's own initializer.
+                let vc = objc::class_named("UIViewController").unwrap_or(0);
+                let obj = objc::send_super(m, obj, vc, "initWithNibName:bundle:", &[0, 0], &[])?;
+                if obj != 0 {
+                    props::set_object(m, obj, "_searchResultsController", results)?;
+                }
+                ret(m, obj)
+            }) as HostFn,
+        ),
+        ("searchResultsController", |m| {
+            let v = props::get(m.x(0), "_searchResultsController");
+            ret(m, v)
+        }),
+        ("searchBar", |m| {
+            let obj = m.x(0);
+            let mut bar = props::get(obj, "_searchBar");
+            if bar == 0 {
+                let cls = objc::class_named("UISearchBar").unwrap_or(0);
+                bar = objc::send(m, cls, "alloc", &[])?;
+                bar = objc::send_f(m, bar, "initWithFrame:", &[], &[0.0, 0.0, 0.0, 56.0])?;
+                props::set_object(m, obj, "_searchBar", bar)?;
+                objc::release(m, bar)?;
+            }
+            ret(m, bar)
+        }),
+        ("setActive:", |m| {
+            let obj = m.x(0);
+            let on = bool_arg(m, 2);
+            props::set_raw(obj, "isActive", on as u64);
+            Ok(())
+        }),
+    ] {
+        im(cls, sel, f);
+    }
+}

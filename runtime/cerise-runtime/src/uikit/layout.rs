@@ -222,6 +222,47 @@ pub(crate) fn setup() {
     // Weak, like UIKit's.
     props::scalars(guide, &[("owningView", 0)]);
 
+    // The guide's rectangle in its view's bounds: what the last layout
+    // pass solved for it, or for a view's own guides before any pass, its
+    // bounds less the insets the guide stands for.
+    im(guide, "layoutFrame", |m| {
+        let g = m.x(0);
+        if props::get(g, "_lfSet") != 0 {
+            let r = ["_lfX", "_lfY", "_lfW", "_lfH"].map(|k| props::get_f64(g, k));
+            return super::ret_rect(m, crate::graphics::Rect::new(r[0], r[1], r[2], r[3]));
+        }
+        let owning = props::get(g, "owningView");
+        if owning == 0 {
+            return super::ret_rect(m, crate::graphics::Rect::new(0.0, 0.0, 0.0, 0.0));
+        }
+        let (origin, size) = super::view::view(owning, |d| (d.bounds_origin, d.frame));
+        let sel = if props::get(owning, "_safeAreaLayoutGuide") == g {
+            Some("safeAreaInsets")
+        } else if props::get(owning, "_layoutMarginsGuide") == g
+            || props::get(owning, "_readableContentGuide") == g
+        {
+            Some("layoutMargins")
+        } else {
+            None
+        };
+        let [t, l, b, r] = match sel {
+            Some(sel) => {
+                objc::send(m, owning, sel, &[])?;
+                [m.d(0), m.d(1), m.d(2), m.d(3)]
+            }
+            None => [0.0; 4],
+        };
+        super::ret_rect(
+            m,
+            crate::graphics::Rect::new(
+                origin.x + l,
+                origin.y + t,
+                (size.width - l - r).max(0.0),
+                (size.height - t - b).max(0.0),
+            ),
+        )
+    });
+
     let view_cls = super::view::view_class();
     for cls in [view_cls, guide] {
         for (name, ..) in ANCHORS {

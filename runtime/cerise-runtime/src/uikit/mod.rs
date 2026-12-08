@@ -134,6 +134,7 @@ pub(crate) fn setup() {
     segmented::setup();
     toolbar::setup();
     navbar::setup();
+    searchbar::setup_controller();
     button::setup();
     stack::setup();
     interactions::setup();

@@ -1086,6 +1086,31 @@ fn solve_tree(m: &mut dyn Machine, root: Id) -> Result<bool> {
                 )?;
             }
         }
+        // Each layout guide's solved rectangle, in its view's bounds, for
+        // `layoutFrame`.
+        let guides: Vec<Id> = e
+            .vars
+            .keys()
+            .copied()
+            .filter(|&g| objc::is_kind_of(g, "UILayoutGuide"))
+            .collect();
+        for g in guides {
+            let owning = props::get(g, "owningView");
+            let (Some(r), Some(p)) = (e.rect(g), e.rect(owning)) else {
+                continue;
+            };
+            let origin = view::view(owning, |d| d.bounds_origin);
+            let frame = [
+                r.x - p.x + origin.x,
+                r.y - p.y + origin.y,
+                r.width.max(0.0),
+                r.height.max(0.0),
+            ];
+            for (k, v) in ["_lfX", "_lfY", "_lfW", "_lfH"].into_iter().zip(frame) {
+                props::set_raw(g, k, v.to_bits());
+            }
+            props::set_raw(g, "_lfSet", 1);
+        }
         for &(scroll, guide) in &e.content_guides {
             let Some(r) = e.rect(guide) else { continue };
             let old = content_size(m, scroll)?;

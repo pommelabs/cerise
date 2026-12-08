@@ -1426,6 +1426,18 @@ pub(crate) fn setup(nsobject: Class) {
             substring(m, "substringWithRange:", l, Some(l.saturating_add(n)))
         }),
         ("rangeOfString:", range_of_string),
+        ("rangeOfComposedCharacterSequenceAtIndex:", |m| {
+            let (obj, i) = (m.x(0), m.x(2) as usize);
+            let u = units(obj);
+            let (l, n) = composed_range(&u, i, 0);
+            ret_range(m, l as u64, n as u64)
+        }),
+        ("rangeOfComposedCharacterSequencesForRange:", |m| {
+            let (obj, loc, len) = (m.x(0), m.x(2) as usize, m.x(3) as usize);
+            let u = units(obj);
+            let (l, n) = composed_range(&u, loc, len);
+            ret_range(m, l as u64, n as u64)
+        }),
         ("rangeOfString:options:", range_of_string),
         ("rangeOfString:options:range:", range_of_string),
         ("rangeOfCharacterFromSet:", |m| {
@@ -1681,6 +1693,42 @@ pub(crate) fn setup(nsobject: Class) {
     }
 
     setup_character_set(nsobject);
+}
+
+/// Whether a UTF-16 unit joins the character before it: a low surrogate,
+/// a combining mark, a variation selector, a zero-width joiner (and what
+/// follows it), or an emoji skin tone modifier's high surrogate.
+fn extends(u: &[u16], i: usize) -> bool {
+    let c = u[i];
+    (0xdc00..0xe000).contains(&c)
+        || (0x0300..0x0370).contains(&c)
+        || (0x1ab0..0x1b00).contains(&c)
+        || (0x20d0..0x2100).contains(&c)
+        || (0xfe00..0xfe10).contains(&c)
+        || (0xfe20..0xfe30).contains(&c)
+        || c == 0x200d
+        || (i > 0 && u[i - 1] == 0x200d)
+        || (c == 0xd83c
+            && u.get(i + 1)
+                .is_some_and(|&l| (0xdffb..=0xdfff).contains(&l)))
+}
+
+/// The whole composed character sequences covering `loc..loc+len` (at
+/// least the one at `loc`), as `rangeOfComposedCharacterSequence...`
+/// returns them.
+fn composed_range(u: &[u16], loc: usize, len: usize) -> (usize, usize) {
+    if u.is_empty() {
+        return (0, 0);
+    }
+    let mut start = loc.min(u.len() - 1);
+    while start > 0 && extends(u, start) {
+        start -= 1;
+    }
+    let mut end = (loc + len.max(1)).min(u.len());
+    while end < u.len() && extends(u, end) {
+        end += 1;
+    }
+    (start, end - start)
 }
 
 #[cfg(test)]
