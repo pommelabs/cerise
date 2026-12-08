@@ -573,15 +573,21 @@ fn no_break_after(c: char) -> bool {
 }
 
 /// Whether a line may break between `a` and `b` because one of them is a
-/// Chinese, Japanese or Korean character.
+/// Chinese, Japanese or Korean character, as TextKit breaks.
 pub(crate) fn may_break_between(a: char, b: char) -> bool {
     (is_ideographic(a) || is_ideographic(b)) && !no_break_before(b) && !no_break_after(a)
 }
 
-/// A paragraph cut where a line may break: after spaces, and between
-/// Chinese, Japanese and Korean characters, keeping closing punctuation
+fn is_hangul(c: char) -> bool {
+    matches!(c as u32, 0x1100..=0x11FF | 0x3130..=0x318F | 0xA960..=0xA97F | 0xAC00..=0xD7FF)
+}
+
+/// A paragraph cut where a label's line may break: after spaces, and
+/// between Chinese and Japanese characters, keeping closing punctuation
 /// with what comes before it and opening punctuation with what follows.
-/// Each piece keeps its trailing spaces.
+/// Korean breaks at spaces, as UILabel's standard line break strategy
+/// gives Hangul words priority (TextKit breaks between syllables). Each
+/// piece keeps its trailing spaces.
 fn break_pieces(paragraph: &str) -> Vec<&str> {
     let chars: Vec<(usize, char)> = paragraph.char_indices().collect();
     let mut pieces = Vec::new();
@@ -593,7 +599,7 @@ fn break_pieces(paragraph: &str) -> Vec<&str> {
         } else if a == ' ' {
             true
         } else {
-            may_break_between(a, b)
+            may_break_between(a, b) && !(is_hangul(a) && is_hangul(b))
         };
         if may {
             pieces.push(&paragraph[start..chars[k].0]);
@@ -614,7 +620,16 @@ fn wrap_uncached(face: Face, size: f64, text: &str, max_width: f64, max_lines: u
         let first = lines.len();
         let mut current = String::new();
         let mut current_start = at;
-        for piece in break_pieces(paragraph) {
+        for piece in break_pieces(paragraph).into_iter().flat_map(|p| {
+            // A word wider than a line breaks between its characters.
+            if shape_line_uncached(face, size, p.trim_end_matches(' ')).width > max_width {
+                p.char_indices()
+                    .map(|(i, c)| &p[i..i + c.len_utf8()])
+                    .collect::<Vec<_>>()
+            } else {
+                vec![p]
+            }
+        }) {
             let candidate = format!("{current}{piece}");
             let fits =
                 shape_line_uncached(face, size, candidate.trim_end_matches(' ')).width <= max_width;
@@ -755,6 +770,8 @@ mod tests {
             break_pieces("TDesign 组件库"),
             vec!["TDesign ", "组", "件", "库"]
         );
+        // Korean words stay whole in a label.
+        assert_eq!(break_pieces("가나다 라마"), vec!["가나다 ", "라마"]);
         assert_eq!(break_pieces("one two"), vec!["one ", "two"]);
     }
 
