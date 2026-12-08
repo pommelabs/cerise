@@ -5,7 +5,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-include = ["src/**", "Cargo.toml"]
+include = ["src/**", "fonts/**", "Cargo.toml"]
 
 [dependencies]
 assets-car = { git = "https://github.com/pommelabs/banane" }
@@ -31,4 +31,3 @@ ureq = { version = "3", default-features = false, features = ["rustls", "gzip", 
 serde = { version = "1", features = ["derive", "rc"] }
 fancy-regex = "0.21.0"
 tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"] }
-
