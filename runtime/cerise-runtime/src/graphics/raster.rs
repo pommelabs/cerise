@@ -26,7 +26,7 @@ pub type Glyph = (fontdue::Metrics, Vec<u8>);
 
 /// Rasterises glyph `id` of `face` at `size` points and `scale`.
 pub fn rasterize_glyph(face: Face, size: f64, scale: f64, id: u16) -> Glyph {
-    text::font(face).rasterize_indexed(id, (size * scale) as f32)
+    text::rasterize(face, id, (size * scale) as f32)
 }
 
 /// Rasterised glyphs, by face, pixel size and glyph.
@@ -40,7 +40,7 @@ impl Glyphs {
         let px = (size * scale) as f32;
         self.0
             .entry((face, px.to_bits(), id))
-            .or_insert_with(|| Arc::new(text::font(face).rasterize_indexed(id, px)))
+            .or_insert_with(|| Arc::new(text::rasterize(face, id, px)))
             .clone()
     }
 }
