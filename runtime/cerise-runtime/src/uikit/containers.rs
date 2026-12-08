@@ -316,6 +316,9 @@ fn layout_stack(m: &mut dyn Machine, nav: Id) -> Result<()> {
         let bar = bar(m, nav)?;
         objc::send_f(m, bar, "setFrame:", &[], &[0.0, top_inset, w, BAR_HEIGHT])?;
         child_insets[0] = top_inset + BAR_HEIGHT;
+        if super::navbar::shows_large_title(bar) {
+            child_insets[0] += super::navbar::LARGE_TITLE_HEIGHT;
+        }
         if in_sheet {
             child_insets[0] += SHEET_BAR_BOTTOM_GAP;
         }
