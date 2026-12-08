@@ -79,6 +79,15 @@ crate::process_local! {
     static FACES: Mutex<Vec<Arc<FaceInfo>>> = Mutex::new(Vec::new());
 }
 
+static FONT_DIRS: Mutex<Vec<std::path::PathBuf>> = Mutex::new(Vec::new());
+
+/// Adds a folder of extra system fonts (`.ttf` and `.otf` files), such as
+/// the CJK fonts a host keeps beside its system dylibs. Text falls back to
+/// them for characters the bundled fonts lack. Call it before the app runs.
+pub fn add_font_dir(dir: &std::path::Path) {
+    FONT_DIRS.lock().unwrap().push(dir.to_path_buf());
+}
+
 fn faces() -> Vec<Arc<FaceInfo>> {
     FACES.with(|f| {
         let mut f = f.lock().unwrap();
@@ -89,9 +98,46 @@ fn faces() -> Vec<Arc<FaceInfo>> {
                     f.push(Arc::new(info));
                 }
             }
+            let files = crate::host::files();
+            for dir in FONT_DIRS.lock().unwrap().iter() {
+                let mut names: Vec<String> = files
+                    .read_dir(dir)
+                    .map(|es| es.into_iter().map(|e| e.name).collect())
+                    .unwrap_or_default();
+                names.sort();
+                for name in names {
+                    let lower = name.to_ascii_lowercase();
+                    if !(lower.ends_with(".ttf") || lower.ends_with(".otf")) {
+                        continue;
+                    }
+                    let Ok(data) = files.read(&dir.join(&name)) else {
+                        continue;
+                    };
+                    if let Some(info) = FaceInfo::new(Cow::Owned(data), true) {
+                        f.push(Arc::new(info));
+                    }
+                }
+            }
         }
         f.clone()
     })
+}
+
+/// The face to draw `text` in, starting from `current`: `current` when it
+/// has every character, otherwise the first system face that has the
+/// first character `current` lacks.
+fn face_for_text(current: usize, text: &str) -> usize {
+    let all = faces();
+    let has = |i: usize, c: char| all[i].with(|t| t.glyph_index(c).is_some()) == Some(true);
+    let Some(missing) = text
+        .chars()
+        .find(|&c| !c.is_whitespace() && !c.is_control() && !has(current, c))
+    else {
+        return current;
+    };
+    (0..all.len())
+        .find(|&i| all[i].system && has(i, missing))
+        .unwrap_or(current)
 }
 
 fn face(i: usize) -> Arc<FaceInfo> {
@@ -638,6 +684,22 @@ fn draw_glyphs(m: &mut dyn Machine) -> Result<()> {
     Ok(())
 }
 
+/// `CTFontCreateForString(font, string, range)`: a font that can draw
+/// the range, falling back to other system faces.
+fn font_for_string(m: &mut dyn Machine) -> Result<()> {
+    let (font, string, start, len) = (m.x(0), m.x(1), m.x(2) as usize, m.x(3) as usize);
+    let Some(f) = font_of(font) else {
+        return ret(m, 0);
+    };
+    let units: Vec<u16> = string_value(string)
+        .map(|s| s.encode_utf16().collect())
+        .unwrap_or_default();
+    let end = start.saturating_add(len).min(units.len());
+    let text = String::from_utf16_lossy(&units[start.min(end)..end]);
+    let face = face_for_text(f.face, &text);
+    ret(m, new_font(face, f.size))
+}
+
 /// `CTFontGetGlyphsForCharacters(font, characters, glyphs, count)`.
 fn glyphs_for_characters(m: &mut dyn Machine) -> Result<()> {
     let (font, chars, out, n) = (m.x(0), m.x(1), m.x(2), m.x(3) as usize);
@@ -1074,14 +1136,8 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             });
             ret(m, v)
         }),
-        ("_CTFontCreateForString", |m| {
-            let v = font_of(m.x(0)).map_or(0, |f| new_font(f.face, f.size));
-            ret(m, v)
-        }),
-        ("_CTFontCreateForStringWithLanguage", |m| {
-            let v = font_of(m.x(0)).map_or(0, |f| new_font(f.face, f.size));
-            ret(m, v)
-        }),
+        ("_CTFontCreateForString", font_for_string as HostFn),
+        ("_CTFontCreateForStringWithLanguage", font_for_string),
         ("_CTFontCopyFontDescriptor", |m| {
             let v = font_of(m.x(0)).map_or(0, |f| {
                 new_descriptor(Desc {

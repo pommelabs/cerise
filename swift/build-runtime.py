@@ -185,6 +185,18 @@ def sparse_clone(url, tag, paths, dest, marker):
     run(["git", "-C", str(dest), "sparse-checkout", "set", "--no-cone", *paths])
 
 
+# Fonts the system root adds for text the bundled fonts can't draw:
+# Noto Sans SC (SIL OFL 1.1) stands in for PingFang. Pomme points
+# Core Text's fallback at System/Library/Fonts.
+NOTO_CJK_TAG = "Sans2.004"
+FONTS = [
+    ("Sans/SubsetOTF/SC/NotoSansSC-Regular.otf", "NotoSansSC-Regular.otf",
+     "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9"),
+    ("LICENSE", "NotoSansCJK-LICENSE.txt",
+     "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"),
+]
+
+
 class Build:
     def __init__(self, args):
         self.tc = pathlib.Path(args.toolchain).expanduser().resolve()
@@ -215,6 +227,24 @@ class Build:
             "-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY",
             f"-DCMAKE_SHARED_LINKER_FLAGS={self.link_flags} {self.builtins}",
         ]
+
+    def fonts(self):
+        import hashlib
+        import urllib.request
+        dest = self.out / "System/Library/Fonts"
+        dest.mkdir(parents=True, exist_ok=True)
+        for src, name, sha in FONTS:
+            path = dest / name
+            if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == sha:
+                continue
+            step(f"font: {name}")
+            url = f"https://raw.githubusercontent.com/notofonts/noto-cjk/{NOTO_CJK_TAG}/{src}"
+            with urllib.request.urlopen(url) as r:
+                data = r.read()
+            got = hashlib.sha256(data).hexdigest()
+            if got != sha:
+                sys.exit(f"{url}: sha256 {got}, expected {sha}")
+            path.write_bytes(data)
 
     def compiler_rt(self):
         step("compiler-rt builtins")
@@ -531,7 +561,8 @@ def main():
                    help=f"a checkout of apple/swift-crypto at {swift_crypto.TAG}")
     p.add_argument("--sdk", help="the iPhoneOS SDK to build against (default: sdk/iPhoneOS.sdk)")
     p.add_argument("--out", help="where to put the system root (default: build/system-root)")
-    p.add_argument("--only", choices=["libcxx", "libxml2", "swift", "overlays", "frameworks"],
+    p.add_argument("--only",
+                   choices=["libcxx", "libxml2", "swift", "overlays", "frameworks", "fonts"],
                    help="build one part (the builtins are always built)")
     args = p.parse_args()
     b = Build(args)
@@ -550,6 +581,8 @@ def main():
         b.overlays()
     if args.only in (None, "frameworks"):
         b.frameworks()
+    if args.only in (None, "fonts"):
+        b.fonts()
     step(f"system root: {b.out}")
 
 
