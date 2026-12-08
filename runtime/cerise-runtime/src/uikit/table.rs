@@ -1758,7 +1758,9 @@ pub(crate) fn cell_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
             // rows show grey chevrons in the iOS 27.2 Simulator).
             let c = Color::rgba(0.235, 0.235, 0.263, 0.3);
             let (w, h) = (7.0, 13.0);
-            let x = right - w - 7.0;
+            // Its point reaches 20.33pt inside the cell's trailing edge
+            // (Firefox's Settings > Search rows, iOS 27.2 Simulator).
+            let x = right - w - 2.0;
             ops.push(DrawOp::Path {
                 path: vec![
                     PathEl::MoveTo(Point {
