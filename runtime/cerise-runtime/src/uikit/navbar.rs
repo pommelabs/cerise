@@ -13,7 +13,7 @@ use cerise_abi::{HostFn, Machine, Result};
 
 use super::view;
 use crate::foundation::{self, collections, props};
-use crate::graphics::{Color, DrawOp, Glyph, Rect};
+use crate::graphics::{Color, DrawOp, Rect};
 use crate::objc::{self, Id};
 use crate::text::{self, Face, Weight};
 
@@ -386,21 +386,13 @@ pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
     let x = rect.x + x.round();
     let baseline = rect.y + (rect.height - metrics.line_height) / 2.0 + metrics.ascent;
     let color = title_color(obj, top_item(obj));
-    ops.push(DrawOp::Text {
-        face,
-        size: TITLE_SIZE,
-        color: color.with_alpha_scaled(alpha),
-        glyphs: line
-            .glyphs
-            .iter()
-            .map(|g| Glyph {
-                id: g.id,
-                x: x + g.x,
-                y: baseline,
-            })
-            .collect(),
+    ops.extend(line.ops(
+        TITLE_SIZE,
+        color.with_alpha_scaled(alpha),
+        x,
+        baseline,
         clip,
-    });
+    ));
 }
 
 /// A tap on the back button: the navigation controller pops.
