@@ -77,14 +77,13 @@ pub fn build_path(path: &[PathEl]) -> Option<tiny_skia::Path> {
 /// A solid paint of `color`, not antialiased.
 pub fn paint(color: Color) -> Paint<'static> {
     let mut p = Paint::default();
+    // Extended-range components (a Display P3 colour from a nib, as sRGB,
+    // can have red past 1) are clamped to what an sRGB pixel holds, not
+    // dropped as invalid.
+    let c = |v: f64| v.clamp(0.0, 1.0) as f32;
     p.set_color(
-        tiny_skia::Color::from_rgba(
-            color.r as f32,
-            color.g as f32,
-            color.b as f32,
-            color.a as f32,
-        )
-        .unwrap_or(tiny_skia::Color::TRANSPARENT),
+        tiny_skia::Color::from_rgba(c(color.r), c(color.g), c(color.b), c(color.a))
+            .unwrap_or(tiny_skia::Color::TRANSPARENT),
     );
     p.anti_alias = false;
     p
