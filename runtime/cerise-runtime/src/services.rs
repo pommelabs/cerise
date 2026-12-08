@@ -100,6 +100,7 @@ pub(crate) fn setup() {
     setup_notifications();
     setup_spotlight();
     setup_byte_count();
+    setup_bonjour();
     // DeviceCheck: App Attest isn't supported (as in the Simulator).
     methods(
         "DCAppAttestService",
@@ -1369,6 +1370,75 @@ fn setup_appearance() {
             }
         }
     }
+}
+
+/// Bonjour (`NSNetServiceBrowser`, `NSNetService`). There is no network
+/// discovery here: browsers search and find nothing, services keep what
+/// they were made with, and publishing and resolving never complete.
+fn setup_bonjour() {
+    let (Some(browser), Some(service)) = (class("NSNetServiceBrowser"), class("NSNetService"))
+    else {
+        return;
+    };
+    // Delegates are weak, as in Foundation.
+    props::scalars(browser, &[("delegate", 0), ("includesPeerToPeer", 0)]);
+    methods(
+        "NSNetServiceBrowser",
+        &[],
+        &[
+            ("init", this),
+            ("searchForServicesOfType:inDomain:", nothing),
+            ("searchForBrowsableDomains", nothing),
+            ("searchForRegistrationDomains", nothing),
+            ("stop", nothing),
+            ("scheduleInRunLoop:forMode:", nothing),
+            ("removeFromRunLoop:forMode:", nothing),
+        ],
+    );
+    props::copies(service, &["domain", "type", "name", "hostName"]);
+    props::objects(service, &["TXTRecordData", "addresses"]);
+    props::scalars(
+        service,
+        &[("delegate", 0), ("port", 0), ("includesPeerToPeer", 0)],
+    );
+    methods(
+        "NSNetService",
+        &[],
+        &[
+            ("initWithDomain:type:name:port:", |m| {
+                let (obj, d, t, n, p) = (m.x(0), m.x(2), m.x(3), m.x(4), m.x(5));
+                for (k, v) in [("domain", d), ("type", t), ("name", n)] {
+                    let c = if v == 0 {
+                        0
+                    } else {
+                        objc::send(m, v, "copy", &[])?
+                    };
+                    props::set_object(m, obj, k, c)?;
+                    objc::release(m, c)?;
+                }
+                props::set_raw(obj, "port", p & 0xffff_ffff);
+                ret(m, obj)
+            }),
+            ("initWithDomain:type:name:", |m| {
+                let (obj, d, t, n) = (m.x(0), m.x(2), m.x(3), m.x(4));
+                let o = objc::send(m, obj, "initWithDomain:type:name:port:", &[d, t, n, 0])?;
+                ret(m, o)
+            }),
+            ("setTXTRecordData:", |m| {
+                let (obj, d) = (m.x(0), m.x(2));
+                props::set_object(m, obj, "TXTRecordData", d)?;
+                ret_bool(m, true)
+            }),
+            ("publish", nothing),
+            ("publishWithOptions:", nothing),
+            ("resolveWithTimeout:", nothing),
+            ("startMonitoring", nothing),
+            ("stopMonitoring", nothing),
+            ("stop", nothing),
+            ("scheduleInRunLoop:forMode:", nothing),
+            ("removeFromRunLoop:forMode:", nothing),
+        ],
+    );
 }
 
 /// Core Spotlight. There is no system search here, so each index keeps
