@@ -760,6 +760,7 @@ extension Foundation::IndexPath {
   }
 }
 extension UIKit::UIKeyCommand {
+  @available(iOS 13.0, *)
   @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String = "", image: UIKit::UIImage? = nil, action: ObjectiveC::Selector, input: Swift::String, modifierFlags: UIKit::UIKeyModifierFlags = [], propertyList: Any? = nil, alternates: [UIKit::UICommandAlternate] = [], discoverabilityTitle: Swift::String? = nil, attributes: UIKit::UIMenuElement.UIKit::Attributes = [], state: UIKit::UIMenuElement.UIKit::State = .off) {
     self.init(
       __title: title, image: image, action: action, input: input, modifierFlags: modifierFlags,
@@ -929,6 +930,7 @@ extension UIKit::UIAction {
   }
 }
 extension UIKit::UIBarButtonItem {
+  @available(iOS 14.0, *)
   @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency convenience public init(title: Swift::String? = nil, image: UIKit::UIImage? = nil, primaryAction: UIKit::UIAction? = nil, menu: UIKit::UIMenu? = nil) {
     self.init(primaryAction: primaryAction, menu: menu)
     if let title = title { self.title = title }

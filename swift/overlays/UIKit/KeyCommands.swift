@@ -14,6 +14,7 @@ import Foundation
 
 extension UIKeyCommand {
   /// A key command; every argument but the action and input has a default.
+  @available(iOS 13.0, *)
   @_alwaysEmitIntoClient
   public convenience init(
     title: String = "", image: UIImage? = nil, action: Selector, input: String,
