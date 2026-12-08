@@ -291,6 +291,17 @@ fn setup_file_manager(nsobject: Class) {
             }
             ret(m, meta.is_some() as u64)
         }),
+        // The file's name: there is no Finder setting here that hides
+        // extensions, and no localized folder names.
+        ("displayNameAtPath:", |m| {
+            let name = path_arg(m, 2)
+                .map(|p| {
+                    let t = p.trim_end_matches('/');
+                    t.rsplit('/').next().unwrap_or(t).to_string()
+                })
+                .unwrap_or_default();
+            ret(m, super::string(&name))
+        }),
         ("isReadableFileAtPath:", |m| {
             let v = path_arg(m, 2).is_some_and(|p| crate::host::files::exists(p.as_ref()));
             ret(m, v as u64)

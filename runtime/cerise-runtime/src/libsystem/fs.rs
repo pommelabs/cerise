@@ -46,6 +46,10 @@ fn openat(m: &mut dyn Machine) -> Result<()> {
 
 struct Dir {
     path: PathBuf,
+    /// The descriptor `dirfd` returns, which `closedir` closes: the one
+    /// `fdopendir` was given, or one `opendir` opened (-1 if the host
+    /// can't open directories).
+    fd: i32,
     entries: Vec<(String, u8, u64)>,
     next: usize,
     /// A `struct dirent` that `readdir` fills and returns.
@@ -74,9 +78,14 @@ fn list(path: &Path) -> std::io::Result<Vec<(String, u8, u64)>> {
     Ok(entries)
 }
 
-fn open_dir(m: &mut dyn Machine, path: PathBuf) -> Result<()> {
+fn open_dir(m: &mut dyn Machine, path: PathBuf, fd: Option<i32>) -> Result<()> {
     match list(&path) {
         Ok(entries) => {
+            // O_RDONLY | O_DIRECTORY: libVLC lists a folder with readdir
+            // and stats each entry with fstatat(dirfd(dir), name).
+            let fd = fd.unwrap_or_else(|| {
+                super::posix::fdio::open(&path.to_string_lossy(), 0x10_0000).unwrap_or(-1)
+            });
             let handle = mem::alloc(16);
             let dirent = mem::alloc(DIRENT_SIZE);
             DIRS.with(|d| {
@@ -84,6 +93,7 @@ fn open_dir(m: &mut dyn Machine, path: PathBuf) -> Result<()> {
                     handle,
                     Dir {
                         path,
+                        fd,
                         entries,
                         next: 0,
                         dirent,
@@ -129,6 +139,9 @@ fn readdir(m: &mut dyn Machine) -> Result<()> {
 fn closedir(m: &mut dyn Machine) -> Result<()> {
     let handle = m.x(0);
     if let Some(d) = DIRS.with(|d| d.lock().unwrap().remove(&handle)) {
+        if d.fd >= 0 {
+            super::posix::fdio::close(d.fd);
+        }
         mem::free(d.dirent);
         mem::free(handle);
     }
@@ -176,16 +189,16 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_openat", openat),
         ("_opendir", |m| {
             let p = PathBuf::from(path_arg(m, 0));
-            open_dir(m, p)
+            open_dir(m, p, None)
         }),
         ("_opendir$INODE64", |m| {
             let p = PathBuf::from(path_arg(m, 0));
-            open_dir(m, p)
+            open_dir(m, p, None)
         }),
         ("_fdopendir", |m| {
             let fd = m.x(0) as i32;
             match fd_path(fd) {
-                Some(p) => open_dir(m, p),
+                Some(p) => open_dir(m, p, Some(fd)),
                 None => {
                     fail(m, 9)?;
                     ret(m, 0)
@@ -195,7 +208,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_fdopendir$INODE64", |m| {
             let fd = m.x(0) as i32;
             match fd_path(fd) {
-                Some(p) => open_dir(m, p),
+                Some(p) => open_dir(m, p, Some(fd)),
                 None => {
                     fail(m, 9)?;
                     ret(m, 0)
@@ -217,7 +230,11 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             });
             Ok(())
         }),
-        ("_dirfd", |m| ret_i(m, -1)),
+        ("_dirfd", |m| {
+            let handle = m.x(0);
+            let fd = DIRS.with(|d| d.lock().unwrap().get(&handle).map_or(-1, |d| d.fd));
+            ret_i(m, fd.into())
+        }),
         ("_mkdir", |m| {
             let p = path_arg(m, 0);
             let r = crate::host::files().create_dir(p.as_ref());

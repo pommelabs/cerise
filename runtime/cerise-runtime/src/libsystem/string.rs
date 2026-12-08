@@ -164,6 +164,10 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_localeconv_l", localeconv),
         // numbers
         ("_strtol", strtol),
+        ("_wcstol", wcstol),
+        ("_wcstoll", wcstol),
+        ("_wcstoul", wcstoul),
+        ("_wcstoull", wcstoul),
         ("_strtol_l", strtol),
         ("_strtoll", strtol),
         ("_strtoll_l", strtol),
@@ -722,6 +726,51 @@ fn convert<T>(m: &mut dyn Machine, parse: impl FnOnce(&[u8]) -> (T, usize)) -> T
         unsafe { mem::write(end, s + used as u64) };
     }
     v
+}
+
+/// `convert` for a wide (`wchar_t`, 32-bit) string: digits and signs are
+/// ASCII, so other characters stand in as a byte that stops parsing.
+fn convert_wide<T>(m: &mut dyn Machine, parse: impl FnOnce(&[u8]) -> (T, usize)) -> T {
+    let (s, end) = (m.x(0), m.x(1));
+    let mut bytes = Vec::new();
+    loop {
+        // SAFETY: a NUL-terminated wide string.
+        let c = unsafe { mem::read::<u32>(s + 4 * bytes.len() as u64) };
+        if c == 0 {
+            break;
+        }
+        bytes.push(if c < 0x80 { c as u8 } else { 0xff });
+    }
+    let (v, used) = parse(&bytes);
+    if end != 0 {
+        // SAFETY: the caller passes a pointer to store the end at.
+        unsafe { mem::write(end, s + 4 * used as u64) };
+    }
+    v
+}
+
+fn wcstol(m: &mut dyn Machine) -> Result<()> {
+    let base = m.x(2) as u32;
+    let v = convert_wide(m, |b| parse_int(b, base));
+    let r = v.clamp(i64::MIN as i128, i64::MAX as i128) as i64;
+    if r as i128 != v {
+        set_errno(ERANGE);
+    }
+    ret_i(m, r)
+}
+
+fn wcstoul(m: &mut dyn Machine) -> Result<()> {
+    let base = m.x(2) as u32;
+    let v = convert_wide(m, |b| parse_int(b, base));
+    let r = if v.unsigned_abs() > u64::MAX as u128 {
+        set_errno(ERANGE);
+        u64::MAX
+    } else if v < 0 {
+        (v.unsigned_abs() as u64).wrapping_neg()
+    } else {
+        v as u64
+    };
+    ret(m, r)
 }
 
 fn strtol(m: &mut dyn Machine) -> Result<()> {

@@ -99,6 +99,7 @@ pub(crate) fn setup() {
     setup_appearance();
     setup_notifications();
     setup_spotlight();
+    setup_byte_count();
     // DeviceCheck: App Attest isn't supported (as in the Simulator).
     methods(
         "DCAppAttestService",
@@ -1345,6 +1346,27 @@ fn setup_spotlight() {
             "URL",
             "rankingHint",
             "contentTypeTree",
+            // Media attributes (VLC indexes its library with them).
+            "album",
+            "artist",
+            "genre",
+            "musicalGenre",
+            "codecs",
+            "languages",
+            "performers",
+            "duration",
+            "fileSize",
+            "audioBitRate",
+            "audioChannelCount",
+            "audioSampleRate",
+            "audioTrackNumber",
+            "videoBitRate",
+            "pixelHeight",
+            "pixelWidth",
+            "playCount",
+            "deliveryType",
+            "local",
+            "streamable",
         ],
     );
     props::objects(
@@ -1353,6 +1375,7 @@ fn setup_spotlight() {
             "lastUsedDate",
             "contentCreationDate",
             "contentModificationDate",
+            "metadataModificationDate",
             "addedDate",
             "dueDate",
             "startDate",
@@ -1467,5 +1490,84 @@ mod pdf_tests {
         let pdf = b"%PDF-1.4\n1 0 obj << /Type /Pages /Count 2 >> endobj\n2 0 obj << /Type /Page >> endobj\n3 0 obj <</Type/Page>> endobj";
         assert_eq!(super::pdf_page_count(pdf), Some(2));
         assert_eq!(super::pdf_page_count(b"<html>"), None);
+    }
+}
+
+/// A byte count as NSByteCountFormatter writes it in English: bytes under
+/// a kilobyte, whole kilobytes, then megabytes with one decimal and larger
+/// units with two (trailing zeros dropped). File and decimal styles count
+/// in thousands, memory and binary styles in 1024s.
+fn byte_count_string(count: i64, style: u64) -> String {
+    let base = if matches!(style, 2 | 3) {
+        1024.0
+    } else {
+        1000.0
+    };
+    let n = count.unsigned_abs() as f64;
+    let sign = if count < 0 { "-" } else { "" };
+    if count == 0 {
+        return "Zero KB".into();
+    }
+    if n < base {
+        return format!("{sign}{} byte{}", n, if n == 1.0 { "" } else { "s" });
+    }
+    let units = ["KB", "MB", "GB", "TB", "PB"];
+    let (mut v, mut i) = (n / base, 0);
+    while v >= base && i + 1 < units.len() {
+        v /= base;
+        i += 1;
+    }
+    let digits = match i {
+        0 => 0,
+        1 => 1,
+        _ => 2,
+    };
+    let mut text = format!("{v:.digits$}");
+    if text.contains('.') {
+        text = text.trim_end_matches('0').trim_end_matches('.').to_string();
+    }
+    format!("{sign}{text} {}", units[i])
+}
+
+fn setup_byte_count() {
+    let Some(cls) = class("NSByteCountFormatter") else {
+        return;
+    };
+    props::scalars(
+        cls,
+        &[
+            ("countStyle", 0),
+            ("allowedUnits", 0),
+            ("allowsNonnumericFormatting", 1),
+            ("includesUnit", 1),
+            ("includesCount", 1),
+            ("adaptive", 1),
+        ],
+    );
+    objc::add_class_method(cls, "stringFromByteCount:countStyle:", |m| {
+        let s = byte_count_string(m.x(2) as i64, m.x(3));
+        ret(m, foundation::string(&s))
+    });
+    objc::add_method(cls, "stringFromByteCount:", |m| {
+        let style = props::get(m.x(0), "countStyle");
+        let s = byte_count_string(m.x(2) as i64, style);
+        ret(m, foundation::string(&s))
+    });
+    objc::add_method(cls, "stringForObjectValue:", |m| {
+        let (obj, v) = (m.x(0), m.x(2));
+        let n = objc::send(m, v, "longLongValue", &[])? as i64;
+        let style = props::get(obj, "countStyle");
+        ret(m, foundation::string(&byte_count_string(n, style)))
+    });
+}
+
+#[cfg(test)]
+mod byte_count_tests {
+    #[test]
+    fn counts_read_as_in_english() {
+        assert_eq!(super::byte_count_string(1_228_269, 0), "1.2 MB");
+        assert_eq!(super::byte_count_string(416_263, 0), "416 KB");
+        assert_eq!(super::byte_count_string(512, 0), "512 bytes");
+        assert_eq!(super::byte_count_string(0, 0), "Zero KB");
     }
 }
