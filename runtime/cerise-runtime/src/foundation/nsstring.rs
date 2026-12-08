@@ -651,6 +651,20 @@ fn replace_units(
     start: usize,
     end: usize,
 ) -> (Vec<u16>, usize) {
+    if options & ANCHORED != 0 {
+        // Only a match at the range's start (or, searching backwards, its
+        // end) is replaced: Firefox's base domain strips a host's public
+        // suffix with [.literal, .backwards, .anchored].
+        return match find(hay, target, options, start, end) {
+            Some(at) => {
+                let mut out = hay[..at].to_vec();
+                out.extend_from_slice(with);
+                out.extend_from_slice(&hay[at + target.len()..]);
+                (out, 1)
+            }
+            None => (hay.to_vec(), 0),
+        };
+    }
     let options = options & !BACKWARDS;
     let mut out = hay[..start].to_vec();
     let mut i = start;
@@ -660,9 +674,6 @@ fn replace_units(
         out.extend_from_slice(with);
         i = at + target.len();
         count += 1;
-        if options & ANCHORED != 0 {
-            break;
-        }
     }
     out.extend_from_slice(&hay[i..]);
     (out, count)
@@ -1783,6 +1794,34 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn anchored_replacements() {
+        let u = |s: &str| s.encode_utf16().collect::<Vec<u16>>();
+        let r = |hay: &str, t: &str, opts: u64| {
+            let h = u(hay);
+            let (out, n) = replace_units(&h, &u(t), &u(""), opts, 0, h.len());
+            (String::from_utf16(&out).unwrap(), n)
+        };
+        // Firefox's base domain: the public suffix off the end.
+        assert_eq!(
+            r("example.com", "com", BACKWARDS | ANCHORED),
+            ("example.".into(), 1)
+        );
+        assert_eq!(
+            r("com.example.com", "com", BACKWARDS | ANCHORED),
+            ("com.example.".into(), 1)
+        );
+        assert_eq!(
+            r("example.org", "com", BACKWARDS | ANCHORED),
+            ("example.org".into(), 0)
+        );
+        assert_eq!(
+            r("com.example.com", "com", ANCHORED),
+            (".example.com".into(), 1)
+        );
+        assert_eq!(r("a.b.a", "a", 0), (".b.".into(), 2));
+    }
 
     #[test]
     fn paths() {

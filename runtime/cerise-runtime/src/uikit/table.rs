@@ -56,6 +56,12 @@ const INSET_BOTTOM_PADDING: f64 = 20.0;
 const INSET_RADIUS: f64 = 26.0;
 /// The leading and trailing margin inside a cell.
 const CELL_MARGIN: f64 = 16.0;
+/// The room between an accessory view and the cell's trailing edge, as
+/// for the built-in accessories: Firefox's Settings > Browsing switches
+/// end 20.33pt inside their inset grouped section in the iOS 27.2
+/// Simulator (iPhone 16 Pro), and its chevron images 4pt further left
+/// than a 16pt margin puts them.
+const ACCESSORY_END: f64 = 20.0;
 /// Grouped headers and footers without a title or view.
 const FIRST_HEADER_HEIGHT: f64 = 35.0;
 const HEADER_HEIGHT: f64 = 18.0;
@@ -1454,7 +1460,7 @@ fn accessory_width(cell: Id) -> f64 {
         let end = if reorder > 0.0 {
             REORDER_GAP
         } else {
-            CELL_MARGIN
+            ACCESSORY_END
         };
         return reorder + end + view::view(custom, |d| d.frame.width) + CELL_MARGIN;
     }
@@ -1560,7 +1566,7 @@ fn cell_layout_subviews(m: &mut dyn Machine) -> Result<()> {
         let end = if reorder > 0.0 {
             REORDER_GAP
         } else {
-            CELL_MARGIN
+            ACCESSORY_END
         };
         let a = view::view(custom, |d| d.frame);
         view::set_frame(
@@ -1752,7 +1758,9 @@ pub(crate) fn cell_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
             // rows show grey chevrons in the iOS 27.2 Simulator).
             let c = Color::rgba(0.235, 0.235, 0.263, 0.3);
             let (w, h) = (7.0, 13.0);
-            let x = right - w - 7.0;
+            // Its point reaches 20.33pt inside the cell's trailing edge
+            // (Firefox's Settings > Search rows, iOS 27.2 Simulator).
+            let x = right - w - 2.0;
             ops.push(DrawOp::Path {
                 path: vec![
                     PathEl::MoveTo(Point {
