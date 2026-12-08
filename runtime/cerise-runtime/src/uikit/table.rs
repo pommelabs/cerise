@@ -1090,6 +1090,21 @@ fn setup_table_view() {
             let obj = m.x(0);
             reload(m, obj)
         }),
+        // UIKit sizes the content as soon as the table reloads, and its
+        // layout pass runs before the main queue's next block: Firefox's
+        // menu reads the content height from a DispatchQueue.main.async
+        // block after reloading, and in the iOS 27.2 Simulator a table of
+        // self-sizing rows reports its exact height there (537.33 for
+        // rows of 53.33 and 73.67 in three inset grouped sections).
+        ("contentSize", |m| {
+            let obj = m.x(0);
+            let pending = tv(obj, |t| t.counts.is_none());
+            if pending && view::view(obj, |d| d.frame.width) > 0.0 {
+                layout_now(m, obj)?;
+            }
+            let sup = objc::superclass(objc::class_named("UITableView").unwrap_or(0));
+            objc::send_super(m, obj, sup, "contentSize", &[], &[]).map(drop)
+        }),
         ("numberOfSections", |m| {
             let obj = m.x(0);
             let n = counts(m, obj)?.len();
