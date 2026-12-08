@@ -1,18 +1,24 @@
 //! Bitmap contexts: a CGContext whose drawing fills pixels in a buffer,
-//! as `CGBitmapContextCreate` makes. Fills and glyphs are rasterised with
-//! exact area coverage into the buffer, and images are sampled into it;
-//! strokes aren't drawn.
+//! as `CGBitmapContextCreate` makes. A bitmap context draws the same ops
+//! a recording context records, through the same rasteriser
+//! ([`crate::graphics::raster`]) a host draws the screen with, straight
+//! into the buffer: fills, strokes, path clips, glyphs and images.
+//! Shadows and backdrop blurs, which are compositor effects, aren't drawn.
 //!
 //! A bitmap context's output space is its pixel grid with the origin at
-//! the bottom left, y up, as in Core Graphics.
+//! the bottom left, y up, as in Core Graphics. Ops are drawn in device
+//! space, its pixel grid with the origin at the top left, y down.
 
 use cerise_abi::{HostFn, Machine, Result};
+use tiny_skia::{Mask, Pixmap, PixmapMut, PixmapPaint, Transform};
 
 use super::context;
-use crate::graphics::{Color, Point, Rect, Size};
+use crate::graphics::raster::{self, Glyphs};
+use crate::graphics::{DrawOp, Placement, Rect, Size};
 use crate::mem;
 
-/// The buffer a bitmap context draws into.
+/// The buffer a bitmap context draws into, and what its drawing has
+/// open: path clips and groups.
 pub struct Target {
     pub data: u64,
     pub width: usize,
@@ -24,6 +30,23 @@ pub struct Target {
     /// `CGBitmapInfo`: alpha info in the low 5 bits, byte order above.
     info: u32,
     owned: bool,
+    /// The buffer's pixels as premultiplied RGBA, for buffers in another
+    /// layout: only what an op draws on is read in and written back.
+    shadow: Option<Pixmap>,
+    /// Path clips and groups open, innermost last.
+    open: Vec<Open>,
+    glyphs: Glyphs,
+}
+
+/// A clip or group a bitmap context has open.
+enum Open {
+    /// Drawing is clipped to the mask, the intersection of every path
+    /// clip open.
+    Clip(Mask),
+    /// Drawing goes into a layer, composited when the group closes:
+    /// through a gradient mask (`None` shows nothing), or a transform.
+    Mask(Pixmap, Option<Mask>),
+    Transform(Pixmap, Transform),
 }
 
 impl Drop for Target {
@@ -34,16 +57,6 @@ impl Drop for Target {
     }
 }
 
-/// Per-pixel coverage of an area: its left and top (in rows from the top)
-/// and size, and one value per pixel.
-pub struct Coverage {
-    pub x0: i64,
-    pub y0: i64,
-    pub w: usize,
-    pub h: usize,
-    pub values: Vec<f32>,
-}
-
 /// Byte offsets of a pixel's channels.
 struct Layout {
     bytes: usize,
@@ -51,9 +64,57 @@ struct Layout {
     alpha: Option<usize>,
 }
 
+/// The pixel rectangle `[x0, y0, x1, y1]` two overlap in.
+fn meet(a: [i32; 4], b: [i32; 4]) -> [i32; 4] {
+    [
+        a[0].max(b[0]),
+        a[1].max(b[1]),
+        a[2].min(b[2]),
+        a[3].min(b[3]),
+    ]
+}
+
+fn clip_pixels(clip: Option<Rect>) -> [i32; 4] {
+    match clip.and_then(|c| raster::pixel_rect(1.0, c)) {
+        Some(c) => [c.left(), c.top(), c.right(), c.bottom()],
+        None if clip.is_some() => [0; 4],
+        None => [i32::MIN, i32::MIN, i32::MAX, i32::MAX],
+    }
+}
+
 impl Target {
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        data: u64,
+        width: usize,
+        height: usize,
+        bytes_per_row: usize,
+        bits_per_component: usize,
+        components: usize,
+        info: u32,
+        owned: bool,
+    ) -> Target {
+        Target {
+            data,
+            width,
+            height,
+            bytes_per_row,
+            bits_per_component,
+            components,
+            info,
+            owned,
+            shadow: None,
+            open: Vec::new(),
+            glyphs: Glyphs::default(),
+        }
+    }
+
     fn alpha_info(&self) -> u32 {
         self.info & 0x1f
+    }
+
+    fn premultiplied(&self) -> bool {
+        matches!(self.alpha_info(), 1 | 2)
     }
 
     fn layout(&self) -> Option<Layout> {
@@ -106,162 +167,298 @@ impl Target {
         })
     }
 
-    /// Composites `color` with per-pixel `coverage` over the area `x0..x0+w`
-    /// by `y0..y0+h` in rows from the top, clipped to `clip` (in output
-    /// space) and the buffer.
-    pub fn blend(&self, coverage: &Coverage, color: Color, clip: Option<Rect>) {
-        let Coverage { x0, y0, w, h, .. } = *coverage;
+    /// Whether the buffer is laid out as tiny-skia's pixmaps are
+    /// (premultiplied RGBA bytes, rows back to back), so ops draw into
+    /// it in place.
+    fn native(&self, l: &Layout) -> bool {
+        self.premultiplied()
+            && l.bytes == 4
+            && l.color == [0, 1, 2]
+            && l.alpha == Some(3)
+            && self.bytes_per_row == self.width * 4
+    }
+
+    /// Draws `op`, given in output space (y up), into the buffer.
+    pub fn draw_output(&mut self, op: &DrawOp) {
+        let flip = Placement {
+            sx: 1.0,
+            sy: -1.0,
+            dx: 0.0,
+            dy: self.height as f64,
+        };
+        self.draw(&op.placed(&flip, 1.0, None));
+    }
+
+    /// Draws `op`, given in device space (y down), into the buffer, or
+    /// into the innermost group's layer while one is open.
+    pub fn draw(&mut self, op: &DrawOp) {
         let Some(l) = self.layout() else {
             return;
         };
         if self.data == 0 {
             return;
         }
-        let (mut cx0, mut cy0, mut cx1, mut cy1) =
-            (0i64, 0i64, self.width as i64, self.height as i64);
-        if let Some(c) = clip {
-            let c = c.standardized();
-            cx0 = cx0.max(c.x.floor() as i64);
-            cx1 = cx1.min(c.max_x().ceil() as i64);
-            // Output space is y up; rows count from the top.
-            cy0 = cy0.max((self.height as f64 - c.max_y()).floor() as i64);
-            cy1 = cy1.min((self.height as f64 - c.y).ceil() as i64);
+        let (w, h) = (self.width as u32, self.height as u32);
+        match op {
+            DrawOp::PushClip { path, even_odd } => {
+                let mask = match self.clip_mask() {
+                    Some(m) => {
+                        let mut m = m.clone();
+                        raster::intersect_path(&mut m, 1.0, path, *even_odd);
+                        Some(m)
+                    }
+                    None => raster::clip_mask(w, h, 1.0, path, *even_odd),
+                };
+                let mask = mask.or_else(|| Mask::new(w, h));
+                if let Some(m) = mask {
+                    self.open.push(Open::Clip(m));
+                }
+                return;
+            }
+            DrawOp::PushGradientMask {
+                rect,
+                start,
+                end,
+                stops,
+            } => {
+                let mask = raster::gradient_mask(w, h, 1.0, *rect, *start, *end, stops);
+                if let Some(layer) = Pixmap::new(w, h) {
+                    self.open.push(Open::Mask(layer, mask));
+                }
+                return;
+            }
+            DrawOp::PushTransform {
+                matrix: [a, b, c, d, tx, ty],
+            } => {
+                let t = Transform::from_row(
+                    *a as f32, *b as f32, *c as f32, *d as f32, *tx as f32, *ty as f32,
+                );
+                if let Some(layer) = Pixmap::new(w, h) {
+                    self.open.push(Open::Transform(layer, t));
+                }
+                return;
+            }
+            DrawOp::PopClip | DrawOp::PopTransform => {
+                match self.open.pop() {
+                    Some(Open::Mask(layer, mask)) => {
+                        self.composite(&l, &layer, mask.as_ref(), None)
+                    }
+                    Some(Open::Transform(layer, t)) => self.composite(&l, &layer, None, Some(t)),
+                    _ => {}
+                }
+                return;
+            }
+            // Compositor effects.
+            DrawOp::Shadow { .. } | DrawOp::Backdrop { .. } => return,
+            _ => {}
         }
-        let src: Vec<f64> = if self.components == 1 {
-            vec![0.299 * color.r + 0.587 * color.g + 0.114 * color.b]
-        } else {
-            vec![color.r, color.g, color.b]
+        // Inside a group, drawing goes into its layer.
+        let clip = self.clip_mask().cloned();
+        if let Some(layer) = self.open.iter_mut().rev().find_map(|o| match o {
+            Open::Mask(p, _) | Open::Transform(p, _) => Some(p),
+            Open::Clip(_) => None,
+        }) {
+            paint_op(&mut layer.as_mut(), &mut self.glyphs, op, clip.as_ref());
+            return;
+        }
+        let area = meet(self.op_pixels(op), [0, 0, w as i32, h as i32]);
+        if area[2] <= area[0] || area[3] <= area[1] {
+            return;
+        }
+        self.with_pixels(&l, area, |p, glyphs| paint_op(p, glyphs, op, clip.as_ref()));
+    }
+
+    /// The mask of the path clips open, if any.
+    fn clip_mask(&self) -> Option<&Mask> {
+        self.open.iter().rev().find_map(|o| match o {
+            Open::Clip(m) => Some(m),
+            _ => None,
+        })
+    }
+
+    /// Composites a closing group's layer onto what is under it.
+    fn composite(&mut self, l: &Layout, layer: &Pixmap, mask: Option<&Mask>, t: Option<Transform>) {
+        let clip = self.clip_mask().cloned();
+        let mask = match (mask, clip) {
+            (Some(m), Some(c)) => {
+                let mut m = m.clone();
+                for (a, b) in m.data_mut().iter_mut().zip(c.data()) {
+                    *a = ((*a as u16 * *b as u16 + 127) / 255) as u8;
+                }
+                Some(m)
+            }
+            (Some(m), None) => Some(m.clone()),
+            (None, c) => c,
         };
-        let premultiplied = matches!(self.alpha_info(), 1 | 2);
-        for row in 0..h {
-            let y = y0 + row as i64;
-            if y < cy0 || y >= cy1 {
-                continue;
+        let draw = |p: &mut PixmapMut| {
+            p.draw_pixmap(
+                0,
+                0,
+                layer.as_ref(),
+                &PixmapPaint {
+                    quality: tiny_skia::FilterQuality::Bilinear,
+                    ..Default::default()
+                },
+                t.unwrap_or_default(),
+                mask.as_ref(),
+            )
+        };
+        if let Some(parent) = self.open.iter_mut().rev().find_map(|o| match o {
+            Open::Mask(p, _) | Open::Transform(p, _) => Some(p),
+            Open::Clip(_) => None,
+        }) {
+            draw(&mut parent.as_mut());
+            return;
+        }
+        let area = [0, 0, self.width as i32, self.height as i32];
+        self.with_pixels(l, area, |p, _| draw(p));
+    }
+
+    /// The device pixels `op` can change, before clipping to the buffer.
+    fn op_pixels(&mut self, op: &DrawOp) -> [i32; 4] {
+        let snapped = |r: Rect| {
+            raster::pixel_rect(1.0, r)
+                .map_or([0; 4], |r| [r.left(), r.top(), r.right(), r.bottom()])
+        };
+        match op {
+            DrawOp::Fill { rect, clip, .. } => meet(snapped(*rect), clip_pixels(*clip)),
+            DrawOp::Image { rect, clip, .. } => meet(snapped(*rect), clip_pixels(*clip)),
+            DrawOp::Path {
+                path, stroke, clip, ..
+            } => meet(
+                raster::path_pixels(1.0, path, raster::stroke_reach(*stroke)).unwrap_or([0; 4]),
+                clip_pixels(clip.map(|c| grow(c, 1.0))),
+            ),
+            DrawOp::Text {
+                face,
+                size,
+                glyphs,
+                clip,
+                ..
+            } => {
+                let mut r = [i32::MAX, i32::MAX, i32::MIN, i32::MIN];
+                for g in glyphs {
+                    let glyph = self.glyphs.get(*face, *size, 1.0, g.id);
+                    let b = raster::glyph_pixels(&glyph, 1.0, g.x, g.y);
+                    r = [
+                        r[0].min(b[0]),
+                        r[1].min(b[1]),
+                        r[2].max(b[2]),
+                        r[3].max(b[3]),
+                    ];
+                }
+                meet(r, clip_pixels(*clip))
             }
-            for col in 0..w {
-                let x = x0 + col as i64;
-                if x < cx0 || x >= cx1 {
-                    continue;
-                }
-                let cov = coverage.values[row * w + col].min(1.0) as f64;
-                if cov <= 0.0 {
-                    continue;
-                }
-                let a = color.a * cov;
-                let p =
-                    self.data + y as u64 * self.bytes_per_row as u64 + x as u64 * l.bytes as u64;
-                // SAFETY: inside the buffer the app gave (or we made) for
-                // `height` rows of `bytes_per_row`.
-                unsafe {
-                    let dst_a = match l.alpha {
-                        Some(i) => mem::read::<u8>(p + i as u64) as f64 / 255.0,
-                        None => 1.0,
-                    };
-                    for (c, &i) in l.color.iter().enumerate() {
-                        let d = mem::read::<u8>(p + i as u64) as f64 / 255.0;
-                        let v = if premultiplied || l.alpha.is_none() {
-                            src[c] * a + d * (1.0 - a)
-                        } else {
-                            let out_a = a + dst_a * (1.0 - a);
-                            if out_a > 0.0 {
-                                (src[c] * a + d * dst_a * (1.0 - a)) / out_a
-                            } else {
-                                0.0
-                            }
-                        };
-                        mem::write(p + i as u64, (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
-                    }
-                    if let Some(i) = l.alpha {
-                        let out_a = a + dst_a * (1.0 - a);
-                        mem::write(p + i as u64, (out_a.clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
-                    }
-                }
-            }
+            _ => [0; 4],
         }
     }
 
-    /// Draws `src` (straight RGBA) filling `rect` in output space (y up),
-    /// upright as Core Graphics draws an image, at `alpha`, sampling the
-    /// nearest source pixel, clipped to `clip` and the buffer.
-    pub fn draw_bitmap(
-        &self,
-        src: &crate::graphics::Bitmap,
-        rect: Rect,
-        alpha: f64,
-        clip: Option<Rect>,
+    /// Runs `f` on the buffer as a pixmap. Pixels outside `area` (device
+    /// pixels, inside the buffer) must not change.
+    fn with_pixels(
+        &mut self,
+        l: &Layout,
+        area: [i32; 4],
+        f: impl FnOnce(&mut PixmapMut, &mut Glyphs),
     ) {
-        let Some(l) = self.layout() else {
-            return;
-        };
-        let r = rect.standardized();
-        if self.data == 0 || src.width == 0 || src.height == 0 || r.width <= 0.0 || r.height <= 0.0
-        {
+        let (w, h) = (self.width as u32, self.height as u32);
+        if self.native(l) {
+            // SAFETY: the buffer the app gave (or we made) holds `height`
+            // rows of `bytes_per_row`, which is `width` pixels of 4 bytes.
+            let bytes = unsafe {
+                std::slice::from_raw_parts_mut(self.data as *mut u8, self.width * self.height * 4)
+            };
+            if let Some(mut p) = PixmapMut::from_bytes(bytes, w, h) {
+                f(&mut p, &mut self.glyphs);
+            }
             return;
         }
-        let area = match clip {
-            Some(c) => match intersect(r, c.standardized()) {
-                Some(a) => a,
+        let mut shadow = match self.shadow.take() {
+            Some(s) => s,
+            None => match Pixmap::new(w, h) {
+                Some(s) => s,
                 None => return,
             },
-            None => r,
         };
-        let h = self.height as f64;
-        let x0 = area.x.floor().max(0.0) as usize;
-        let x1 = (area.max_x().ceil().max(0.0) as usize).min(self.width);
-        let y0 = (h - area.max_y()).floor().max(0.0) as usize;
-        let y1 = ((h - area.y).ceil().max(0.0) as usize).min(self.height);
-        let top = h - r.max_y();
-        let premultiplied = matches!(self.alpha_info(), 1 | 2);
-        for y in y0..y1 {
-            let v = ((y as f64 + 0.5 - top) / r.height * src.height as f64).floor();
-            if v < 0.0 || v >= src.height as f64 {
-                continue;
-            }
-            for x in x0..x1 {
-                let u = ((x as f64 + 0.5 - r.x) / r.width * src.width as f64).floor();
-                if u < 0.0 || u >= src.width as f64 {
-                    continue;
-                }
-                let i = (v as usize * src.width as usize + u as usize) * 4;
-                let a = src.rgba[i + 3] as f64 / 255.0 * alpha;
-                if a <= 0.0 {
-                    continue;
-                }
-                let rgb = [0, 1, 2].map(|k| src.rgba[i + k] as f64 / 255.0);
-                let px: Vec<f64> = if self.components == 1 {
-                    vec![0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]]
-                } else {
-                    rgb.to_vec()
+        self.read(l, &mut shadow, area);
+        f(&mut shadow.as_mut(), &mut self.glyphs);
+        self.write(l, &shadow, area);
+        self.shadow = Some(shadow);
+    }
+
+    /// The address of the pixel at `x`, `y` (rows from the top).
+    fn at(&self, l: &Layout, x: usize, y: usize) -> u64 {
+        self.data + (y * self.bytes_per_row + x * l.bytes) as u64
+    }
+
+    /// Reads `area` of the buffer into `to` as premultiplied RGBA.
+    fn read(&self, l: &Layout, to: &mut Pixmap, area: [i32; 4]) {
+        let premultiplied = self.premultiplied();
+        let width = self.width;
+        let pixels = to.pixels_mut();
+        for y in area[1] as usize..area[3] as usize {
+            for x in area[0] as usize..area[2] as usize {
+                let p = self.at(l, x, y);
+                // SAFETY: inside the buffer.
+                let (c, a) = unsafe {
+                    let a = l.alpha.map_or(255, |i| mem::read::<u8>(p + i as u64));
+                    let c: Vec<u8> = l
+                        .color
+                        .iter()
+                        .map(|&i| mem::read::<u8>(p + i as u64))
+                        .collect();
+                    (c, a)
                 };
-                self.composite(&l, x, y, &px, a, premultiplied);
+                let rgb = match c.len() {
+                    0 => [0, 0, 0],
+                    1 | 2 => [c[0]; 3],
+                    _ => [c[0], c[1], c[2]],
+                };
+                let px = if premultiplied || l.alpha.is_none() {
+                    // Clamped to alpha, as premultiplied pixels must be.
+                    tiny_skia::PremultipliedColorU8::from_rgba(
+                        rgb[0].min(a),
+                        rgb[1].min(a),
+                        rgb[2].min(a),
+                        a,
+                    )
+                } else {
+                    Some(tiny_skia::ColorU8::from_rgba(rgb[0], rgb[1], rgb[2], a).premultiply())
+                };
+                pixels[y * width + x] = px.unwrap_or(tiny_skia::PremultipliedColorU8::TRANSPARENT);
             }
         }
     }
 
-    /// Source-over `src` at alpha `a` onto the pixel at `x`, `y` (rows
-    /// from the top).
-    fn composite(&self, l: &Layout, x: usize, y: usize, src: &[f64], a: f64, premultiplied: bool) {
-        let p = self.data + (y * self.bytes_per_row + x * l.bytes) as u64;
-        // SAFETY: `x` and `y` are inside the buffer.
-        unsafe {
-            let dst_a = match l.alpha {
-                Some(i) => mem::read::<u8>(p + i as u64) as f64 / 255.0,
-                None => 1.0,
-            };
-            let out_a = a + dst_a * (1.0 - a);
-            for (c, &i) in l.color.iter().enumerate() {
-                let d = mem::read::<u8>(p + i as u64) as f64 / 255.0;
-                let v = if premultiplied || l.alpha.is_none() {
-                    src[c] * a + d * (1.0 - a)
-                } else if out_a > 0.0 {
-                    (src[c] * a + d * dst_a * (1.0 - a)) / out_a
+    /// Writes `area` of `from` (premultiplied RGBA) to the buffer.
+    fn write(&self, l: &Layout, from: &Pixmap, area: [i32; 4]) {
+        let premultiplied = self.premultiplied();
+        let pixels = from.pixels();
+        for y in area[1] as usize..area[3] as usize {
+            for x in area[0] as usize..area[2] as usize {
+                let px = pixels[y * self.width + x];
+                let (rgb, a) = if premultiplied || l.alpha.is_none() {
+                    ([px.red(), px.green(), px.blue()], px.alpha())
                 } else {
-                    0.0
+                    let c = px.demultiply();
+                    ([c.red(), c.green(), c.blue()], c.alpha())
                 };
-                mem::write(p + i as u64, (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
-            }
-            if let Some(i) = l.alpha {
-                mem::write(p + i as u64, (out_a.clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+                let p = self.at(l, x, y);
+                // SAFETY: inside the buffer.
+                unsafe {
+                    if l.color.len() == 1 {
+                        let v =
+                            0.299 * rgb[0] as f64 + 0.587 * rgb[1] as f64 + 0.114 * rgb[2] as f64;
+                        mem::write(p + l.color[0] as u64, v.round().clamp(0.0, 255.0) as u8);
+                    } else {
+                        for (c, &i) in l.color.iter().enumerate() {
+                            mem::write(p + i as u64, rgb[c]);
+                        }
+                    }
+                    if let Some(i) = l.alpha {
+                        mem::write(p + i as u64, a);
+                    }
+                }
             }
         }
     }
@@ -273,11 +470,11 @@ impl Target {
         if self.data == 0 {
             return None;
         }
-        let premultiplied = matches!(self.alpha_info(), 1 | 2);
+        let premultiplied = self.premultiplied();
         let mut rgba = Vec::with_capacity(self.width * self.height * 4);
         for y in 0..self.height {
             for x in 0..self.width {
-                let p = self.data + (y * self.bytes_per_row + x * l.bytes) as u64;
+                let p = self.at(&l, x, y);
                 // SAFETY: inside the buffer.
                 let (a, c) = unsafe {
                     let a = match l.alpha {
@@ -309,18 +506,6 @@ impl Target {
         })
     }
 
-    /// Fills polygons given in output space (y up).
-    pub fn fill(&self, polys: &[Vec<Point>], color: Color, clip: Option<Rect>) {
-        let h = self.height as f64;
-        let flipped: Vec<Vec<Point>> = polys
-            .iter()
-            .map(|p| p.iter().map(|q| Point { x: q.x, y: h - q.y }).collect())
-            .collect();
-        if let Some(c) = coverage(&flipped, self.width, self.height) {
-            self.blend(&c, color, clip);
-        }
-    }
-
     /// Sets every pixel to zero in a rectangle of output space.
     pub fn clear(&self, r: Rect) {
         let Some(l) = self.layout() else {
@@ -333,7 +518,7 @@ impl Target {
         let y1 = ((self.height as f64 - r.y).round().max(0.0) as usize).min(self.height);
         for y in y0..y1 {
             if x1 > x0 {
-                let p = self.data + (y * self.bytes_per_row + x0 * l.bytes) as u64;
+                let p = self.at(&l, x0, y);
                 // SAFETY: inside the buffer.
                 unsafe { std::ptr::write_bytes(p as *mut u8, 0, (x1 - x0) * l.bytes) };
             }
@@ -341,137 +526,64 @@ impl Target {
     }
 }
 
-/// Area coverage of polygons (y down) by the non-zero rule, over their
-/// bounds clipped to `max_w` by `max_h`: the left and top of the area,
-/// its size, and one value per pixel.
-pub fn coverage(polys: &[Vec<Point>], max_w: usize, max_h: usize) -> Option<Coverage> {
-    let pts = polys.iter().flatten();
-    let (mut x0, mut y0, mut x1, mut y1) = (
-        f64::INFINITY,
-        f64::INFINITY,
-        f64::NEG_INFINITY,
-        f64::NEG_INFINITY,
-    );
-    for p in pts {
-        x0 = x0.min(p.x);
-        y0 = y0.min(p.y);
-        x1 = x1.max(p.x);
-        y1 = y1.max(p.y);
-    }
-    if !x0.is_finite() || !y0.is_finite() {
-        return None;
-    }
-    let left = (x0.floor() as i64).max(0);
-    let top = (y0.floor() as i64).max(0);
-    let right = (x1.ceil() as i64).min(max_w as i64);
-    let bottom = (y1.ceil() as i64).min(max_h as i64);
-    if right <= left || bottom <= top {
-        return None;
-    }
-    let (w, h) = ((right - left) as usize, (bottom - top) as usize);
-    if w.saturating_mul(h) > 64 << 20 {
-        return None;
-    }
-    // Two spare columns: coverage spills one pixel right of an edge, and
-    // edges left of the area are clamped to its first column.
-    let stride = w + 2;
-    let mut acc = vec![0f32; stride * h];
-    for poly in polys {
-        if poly.len() < 2 {
-            continue;
-        }
-        for i in 0..poly.len() {
-            let (a, b) = (poly[i], poly[(i + 1) % poly.len()]);
-            let a = (
-                (a.x - left as f64).max(0.0) as f32,
-                (a.y - top as f64) as f32,
-            );
-            let b = (
-                (b.x - left as f64).max(0.0) as f32,
-                (b.y - top as f64) as f32,
-            );
-            line(&mut acc, stride, h, a, b);
-        }
-    }
-    let mut out = vec![0f32; w * h];
-    for y in 0..h {
-        let mut sum = 0f32;
-        for x in 0..stride {
-            sum += acc[y * stride + x];
-            if x < w {
-                out[y * w + x] = sum.abs().min(1.0);
-            }
-        }
-    }
-    Some(Coverage {
-        x0: left,
-        y0: top,
-        w,
-        h,
-        values: out,
-    })
+fn grow(r: Rect, by: f64) -> Rect {
+    Rect::new(r.x - by, r.y - by, r.width + 2.0 * by, r.height + 2.0 * by)
 }
 
-/// Adds a line's signed area to an accumulation buffer (the approach of
-/// font-rs: each pixel gets the area the edge covers to its right).
-fn line(acc: &mut [f32], stride: usize, h: usize, p0: (f32, f32), p1: (f32, f32)) {
-    if p0.1 == p1.1 {
-        return;
-    }
-    let (dir, p0, p1) = if p0.1 < p1.1 {
-        (1.0, p0, p1)
-    } else {
-        (-1.0, p1, p0)
-    };
-    let dxdy = (p1.0 - p0.0) / (p1.1 - p0.1);
-    let mut x = p0.0;
-    let ystart = if p0.1 < 0.0 {
-        x -= p0.1 * dxdy;
-        0
-    } else {
-        p0.1 as usize
-    };
-    let yend = (p1.1.ceil().max(0.0) as usize).min(h);
-    let maxx = (stride - 1) as i64;
-    for y in ystart..yend {
-        let ls = y * stride;
-        let dy = ((y + 1) as f32).min(p1.1) - (y as f32).max(p0.1);
-        let xnext = x + dxdy * dy;
-        let d = dy * dir;
-        let (x0, x1) = if x < xnext { (x, xnext) } else { (xnext, x) };
-        let x0f = x0.floor();
-        let x0i = x0f as i64;
-        let x1c = x1.ceil();
-        let x1i = x1c as i64;
-        let mut add = |i: i64, v: f32| {
-            let i = i.clamp(0, maxx) as usize;
-            acc[ls + i] += v;
-        };
-        if x1i <= x0i + 1 {
-            let xmf = 0.5 * (x + xnext) - x0f;
-            add(x0i, d - d * xmf);
-            add(x0i + 1, d * xmf);
-        } else {
-            let s = (x1 - x0).recip();
-            let x0r = x0 - x0f;
-            let a0 = 0.5 * s * (1.0 - x0r) * (1.0 - x0r);
-            let x1r = x1 - x1c + 1.0;
-            let am = 0.5 * s * x1r * x1r;
-            add(x0i, d * a0);
-            if x1i == x0i + 2 {
-                add(x0i + 1, d * (1.0 - a0 - am));
-            } else {
-                let a1 = s * (1.5 - x0r);
-                add(x0i + 1, d * (a1 - a0));
-                for xi in x0i + 2..x1i - 1 {
-                    add(xi, d * s);
+/// Draws a drawing op (device space, one pixel a point) onto `pixmap`
+/// through the rasteriser, inside `clip`, the path clips' mask.
+fn paint_op(pixmap: &mut PixmapMut, glyphs: &mut Glyphs, op: &DrawOp, clip: Option<&Mask>) {
+    match op {
+        DrawOp::Fill {
+            rect,
+            color,
+            clip: r,
+        } => raster::fill(pixmap, 1.0, *rect, *color, *r, clip),
+        DrawOp::Path {
+            path,
+            color,
+            stroke,
+            clip: r,
+        } => {
+            let cut = r.filter(|r| raster::clip_cuts(1.0, path, *stroke, *r));
+            let mask = match (cut, clip) {
+                (None, _) => None,
+                (Some(r), Some(m)) => {
+                    let mut m = m.clone();
+                    raster::intersect_rect(&mut m, 1.0, r);
+                    Some(m)
                 }
-                let a2 = a1 + (x1i - x0i - 3) as f32 * s;
-                add(x1i - 1, d * (1.0 - a2 - am));
-            }
-            add(x1i, d * am);
+                (Some(r), None) => match raster::rect_mask(pixmap.width(), pixmap.height(), 1.0, r)
+                {
+                    Some(m) => Some(m),
+                    None => return,
+                },
+            };
+            raster::draw_path(pixmap, 1.0, path, *color, *stroke, mask.as_ref().or(clip));
         }
-        x = xnext;
+        DrawOp::Image {
+            rect,
+            bitmap,
+            alpha,
+            clip: r,
+        } => {
+            if let Some(src) = raster::premultiplied(bitmap) {
+                raster::draw_image(pixmap, 1.0, *rect, src.as_ref(), *alpha, *r, clip);
+            }
+        }
+        DrawOp::Text {
+            face,
+            size,
+            color,
+            glyphs: gs,
+            clip: r,
+        } => {
+            for g in gs {
+                let glyph = glyphs.get(*face, *size, 1.0, g.id);
+                raster::draw_glyph(pixmap, &glyph, 1.0, *color, g.x, g.y, *r, clip);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -522,16 +634,9 @@ fn create(m: &mut dyn Machine) -> Result<()> {
         1.0,
     );
     context::with(ctx, |d| {
-        d.bitmap = Some(Target {
-            data,
-            width,
-            height,
-            bytes_per_row: bpr,
-            bits_per_component: bpc,
-            components,
-            info,
-            owned,
-        });
+        d.bitmap = Some(Target::new(
+            data, width, height, bpr, bpc, components, info, owned,
+        ));
         // The recording's clip is y down; a bitmap is y up and unclipped
         // until the app clips it.
         d.clip_rect_output(None);
@@ -585,104 +690,211 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     ]
 }
 
-/// The overlap of two rectangles, if they overlap.
-fn intersect(a: Rect, b: Rect) -> Option<Rect> {
-    let x0 = a.x.max(b.x);
-    let y0 = a.y.max(b.y);
-    let x1 = a.max_x().min(b.max_x());
-    let y1 = a.max_y().min(b.max_y());
-    (x1 > x0 && y1 > y0).then(|| Rect::new(x0, y0, x1 - x0, y1 - y0))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::graphics::{Bitmap, Color, Glyph, PathEl, Point, Stroke};
+    use crate::text::Face;
 
-    fn square(x0: f64, y0: f64, x1: f64, y1: f64) -> Vec<Point> {
+    fn square(x0: f64, y0: f64, x1: f64, y1: f64) -> Vec<PathEl> {
+        let p = |x, y| Point { x, y };
         vec![
-            Point { x: x0, y: y0 },
-            Point { x: x1, y: y0 },
-            Point { x: x1, y: y1 },
-            Point { x: x0, y: y1 },
+            PathEl::MoveTo(p(x0, y0)),
+            PathEl::LineTo(p(x1, y0)),
+            PathEl::LineTo(p(x1, y1)),
+            PathEl::LineTo(p(x0, y1)),
+            PathEl::Close,
         ]
+    }
+
+    fn fill(path: Vec<PathEl>, color: Color) -> DrawOp {
+        DrawOp::Path {
+            path,
+            color,
+            stroke: None,
+            clip: None,
+        }
+    }
+
+    const WHITE: Color = Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    };
+
+    /// A `w`×`h` target over `buf`, in `info`'s layout with
+    /// `components` colour components.
+    fn target(buf: &mut [u8], w: usize, h: usize, components: usize, info: u32) -> Target {
+        let bytes = buf.len() / (w * h);
+        Target::new(
+            buf.as_mut_ptr() as u64,
+            w,
+            h,
+            w * bytes,
+            8,
+            components,
+            info,
+            false,
+        )
+    }
+
+    /// Premultiplied RGBA, kCGImageAlphaPremultipliedLast: drawn in place.
+    fn rgba(buf: &mut [u8], w: usize, h: usize) -> Target {
+        target(buf, w, h, 3, 1)
+    }
+
+    fn px(buf: &[u8], w: usize, x: usize, y: usize) -> [u8; 4] {
+        buf[(y * w + x) * 4..][..4].try_into().unwrap()
+    }
+
+    #[test]
+    fn fills_a_gray_bitmap_from_the_bottom_up() {
+        let mut buf = vec![0u8; 16];
+        let mut t = target(&mut buf, 4, 4, 1, 0);
+        // The bottom-left pixel in output space is the last row.
+        t.draw_output(&fill(square(0.0, 0.0, 1.0, 1.0), WHITE));
+        drop(t);
+        assert_eq!(buf[12], 255);
+        assert_eq!(buf.iter().filter(|&&p| p != 0).count(), 1);
+    }
+
+    #[test]
+    fn strokes_are_drawn() {
+        let mut buf = vec![0u8; 8 * 8 * 4];
+        let mut t = rgba(&mut buf, 8, 8);
+        t.draw(&DrawOp::Path {
+            path: square(2.0, 2.0, 6.0, 6.0),
+            color: WHITE,
+            stroke: Some(Stroke {
+                width: 2.0,
+                dash: None,
+                round_cap: false,
+            }),
+            clip: None,
+        });
+        drop(t);
+        assert_eq!(px(&buf, 8, 1, 4), [255; 4], "on the stroke");
+        assert_eq!(px(&buf, 8, 4, 4), [0; 4], "inside it");
+    }
+
+    #[test]
+    fn even_odd_clips_leave_holes() {
+        let mut buf = vec![0u8; 8 * 8 * 4];
+        let mut t = rgba(&mut buf, 8, 8);
+        let mut both = square(0.0, 0.0, 8.0, 8.0);
+        both.extend(square(2.0, 2.0, 6.0, 6.0));
+        t.draw(&DrawOp::PushClip {
+            path: both.clone(),
+            even_odd: true,
+        });
+        t.draw(&fill(both, WHITE));
+        t.draw(&DrawOp::PopClip);
+        // Closed clips no longer apply.
+        t.draw(&fill(
+            square(7.0, 7.0, 8.0, 8.0),
+            Color::rgba(1.0, 0.0, 0.0, 1.0),
+        ));
+        drop(t);
+        assert_eq!(px(&buf, 8, 0, 0), [255; 4]);
+        assert_eq!(px(&buf, 8, 4, 4), [0; 4], "the hole");
+        assert_eq!(px(&buf, 8, 7, 7), [255, 0, 0, 255]);
+    }
+
+    #[test]
+    fn path_clips_cut_glyphs_and_images_too() {
+        let mut buf = vec![0u8; 8 * 8 * 4];
+        let mut t = rgba(&mut buf, 8, 8);
+        t.draw(&DrawOp::PushClip {
+            path: square(0.0, 0.0, 4.0, 8.0),
+            even_odd: false,
+        });
+        t.draw(&DrawOp::Image {
+            rect: Rect::new(0.0, 0.0, 8.0, 8.0),
+            bitmap: std::sync::Arc::new(Bitmap {
+                width: 1,
+                height: 1,
+                rgba: vec![0, 0, 255, 255],
+            }),
+            alpha: 1.0,
+            clip: None,
+        });
+        drop(t);
+        assert_eq!(px(&buf, 8, 3, 3), [0, 0, 255, 255]);
+        assert_eq!(px(&buf, 8, 4, 3), [0; 4]);
     }
 
     #[test]
     fn draws_images_upright_and_reads_back() {
         let mut buf = vec![0u8; 4 * 4 * 4];
-        let t = Target {
-            data: buf.as_mut_ptr() as u64,
-            width: 4,
-            height: 4,
-            bytes_per_row: 16,
-            bits_per_component: 8,
-            components: 3,
-            // kCGImageAlphaPremultipliedLast.
-            info: 1,
-            owned: false,
+        let mut t = rgba(&mut buf, 4, 4);
+        // A red top row over a blue bottom row, drawn into the left half
+        // of output space, which is y up.
+        let flip = Placement {
+            sx: 1.0,
+            sy: -1.0,
+            dx: 0.0,
+            dy: 4.0,
         };
-        // A red top row over a blue bottom row, drawn into the left half.
-        let src = crate::graphics::Bitmap {
-            width: 1,
-            height: 2,
-            rgba: vec![255, 0, 0, 255, 0, 0, 255, 255],
-        };
-        t.draw_bitmap(&src, Rect::new(0.0, 0.0, 2.0, 4.0), 1.0, None);
+        let rect = flip.rect(Rect::new(0.0, 0.0, 2.0, 4.0));
+        t.draw(&DrawOp::Image {
+            rect,
+            bitmap: std::sync::Arc::new(Bitmap {
+                width: 1,
+                height: 2,
+                rgba: vec![255, 0, 0, 255, 0, 0, 255, 255],
+            }),
+            alpha: 1.0,
+            clip: None,
+        });
         let out = t.to_bitmap().unwrap();
+        drop(t);
         let px = |x: usize, y: usize| out.rgba[(y * 4 + x) * 4..][..4].to_vec();
         assert_eq!(px(0, 0), [255, 0, 0, 255], "top row is the image's top");
         assert_eq!(px(1, 3), [0, 0, 255, 255]);
         assert_eq!(px(3, 0), [0, 0, 0, 0], "right half untouched");
+    }
+
+    #[test]
+    fn draws_into_little_endian_bgra() {
+        let mut buf = vec![0u8; 4 * 4 * 4];
+        // kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little.
+        let mut t = target(&mut buf, 4, 4, 3, 2 | 0x2000);
+        t.draw(&fill(
+            square(0.0, 0.0, 2.0, 4.0),
+            Color::rgba(1.0, 0.0, 0.0, 1.0),
+        ));
+        t.draw(&fill(
+            square(0.0, 0.0, 4.0, 1.0),
+            Color::rgba(0.0, 0.0, 1.0, 0.5),
+        ));
         drop(t);
-        drop(buf);
+        // B, G, R, A in memory; premultiplied.
+        assert_eq!(px(&buf, 4, 0, 1), [0, 0, 255, 255]);
+        assert_eq!(px(&buf, 4, 3, 1), [0; 4], "not drawn on");
+        assert_eq!(px(&buf, 4, 0, 0), [128, 0, 127, 255]);
+        assert_eq!(px(&buf, 4, 3, 0), [128, 0, 0, 128]);
     }
 
     #[test]
-    fn covers_whole_and_partial_pixels() {
-        let c = coverage(&[square(1.0, 1.0, 3.5, 2.0)], 8, 8).unwrap();
-        assert_eq!((c.x0, c.y0, c.w, c.h), (1, 1, 3, 1));
-        let v: Vec<f32> = c
-            .values
-            .iter()
-            .map(|v| (v * 100.0).round() / 100.0)
-            .collect();
-        assert_eq!(v, [1.0, 1.0, 0.5]);
-    }
-
-    #[test]
-    fn opposite_windings_cancel_and_holes_stay_empty() {
-        let outer = square(0.0, 0.0, 4.0, 4.0);
-        let mut hole = square(1.0, 1.0, 3.0, 3.0);
-        hole.reverse();
-        let c = coverage(&[outer, hole], 8, 8).unwrap();
-        assert_eq!(c.values[0], 1.0);
-        assert_eq!(c.values[4 + 1], 0.0);
-    }
-
-    #[test]
-    fn fills_a_gray_bitmap_from_the_bottom_up() {
-        let data = mem::alloc(4 * 4);
-        let t = Target {
-            data,
-            width: 4,
-            height: 4,
-            bytes_per_row: 4,
-            bits_per_component: 8,
-            components: 1,
-            info: 0,
-            owned: true,
-        };
-        // The bottom-left pixel in output space is the last row.
-        t.fill(
-            &[square(0.0, 0.0, 1.0, 1.0)],
-            Color::rgba(1.0, 1.0, 1.0, 1.0),
-            None,
-        );
-        // SAFETY: 16 bytes were allocated.
-        let px: Vec<u8> = (0..16)
-            .map(|i| unsafe { mem::read::<u8>(data + i) })
-            .collect();
-        assert_eq!(px[12], 255);
-        assert_eq!(px.iter().filter(|&&p| p != 0).count(), 1);
+    fn draws_glyphs() {
+        let mut buf = vec![0u8; 32 * 32 * 4];
+        let mut t = rgba(&mut buf, 32, 32);
+        let id = crate::text::font(Face::REGULAR).lookup_glyph_index('H');
+        t.draw(&DrawOp::Text {
+            face: Face::REGULAR,
+            size: 20.0,
+            color: WHITE,
+            glyphs: vec![Glyph {
+                id,
+                x: 4.0,
+                y: 24.0,
+            }],
+            clip: None,
+        });
+        drop(t);
+        let inked = buf.chunks(4).filter(|p| p[3] > 128).count();
+        assert!(inked > 20, "{inked} pixels inked");
+        assert_eq!(px(&buf, 32, 2, 2), [0; 4]);
     }
 }

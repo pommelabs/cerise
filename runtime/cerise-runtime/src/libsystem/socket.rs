@@ -11,7 +11,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::host::net::{Family, Kind, Opt, Socket};
 use cerise_abi::{HostFn, Machine, Result};
@@ -600,6 +600,7 @@ pub(super) fn readiness(fd: i32, want: u16) -> u16 {
             POLLNVAL
         };
     };
+    SAW_SOCKET.with(|s| s.set(true));
     let mut st = s.lock().unwrap();
     let mut r = 0;
     let restore = !st.nonblocking;
@@ -649,16 +650,30 @@ pub(super) fn readiness(fd: i32, want: u16) -> u16 {
     r & (want | POLLERR | POLLHUP | POLLNVAL)
 }
 
+thread_local! {
+    /// Set when [`readiness`] looks at a host socket, whose readiness
+    /// comes from outside the app.
+    static SAW_SOCKET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// Waits until `check` finds something ready or `timeout` passes.
 pub(super) fn wait_until(timeout: Option<Duration>, mut check: impl FnMut() -> usize) -> usize {
-    let deadline = timeout.map(|t| Instant::now() + t);
+    let deadline = timeout.map(|t| crate::sched::now() + t);
     let mut nap = Duration::from_micros(200);
     loop {
+        SAW_SOCKET.with(|s| s.set(false));
         let n = check();
-        if n > 0 || deadline.is_some_and(|d| Instant::now() >= d) || crate::process::ending() {
+        if n > 0 || deadline.is_some_and(|d| crate::sched::now() >= d) || crate::process::ending() {
             return n;
         }
-        std::thread::sleep(nap);
+        // Pipes, user events and timers change only as the app's threads
+        // run, so in a deterministic run the wait takes turns with them.
+        // Sockets wait on the network.
+        if SAW_SOCKET.with(|s| s.get()) {
+            crate::sched::external(|| std::thread::sleep(nap));
+        } else {
+            crate::sched::sleep(nap);
+        }
         nap = (nap * 2).min(Duration::from_millis(10));
     }
 }
@@ -1013,6 +1028,37 @@ fn inet_ntop(m: &mut dyn Machine) -> Result<()> {
     ret(m, dst)
 }
 
+/// `getnameinfo(sa, salen, host, hostlen, serv, servlen, flags)`: the
+/// address and port as text. There is no reverse DNS here, so hosts are
+/// always numeric, as with `NI_NUMERICHOST`, and services numeric, as
+/// with `NI_NUMERICSERV`.
+fn getnameinfo(m: &mut dyn Machine) -> Result<()> {
+    let (sa, salen) = (m.x(0), m.x(1) as u32 as u64);
+    let (host, hostlen, serv, servlen) = (m.x(2), m.x(3) as usize, m.x(4), m.x(5) as usize);
+    const EAI_FAMILY: u64 = 5;
+    const EAI_OVERFLOW: u64 = 14;
+    let Some(addr) = read_addr(sa, salen) else {
+        return ret(m, EAI_FAMILY);
+    };
+    let put = |dst: u64, cap: usize, text: &str| -> bool {
+        if dst == 0 || cap == 0 {
+            return true;
+        }
+        if text.len() + 1 > cap {
+            return false;
+        }
+        // SAFETY: `dst` holds `cap` bytes.
+        unsafe {
+            std::ptr::copy_nonoverlapping(text.as_ptr(), dst as *mut u8, text.len());
+            mem::write(dst + text.len() as u64, 0u8);
+        }
+        true
+    };
+    let ok =
+        put(host, hostlen, &addr.ip().to_string()) && put(serv, servlen, &addr.port().to_string());
+    ret(m, if ok { 0 } else { EAI_OVERFLOW })
+}
+
 fn inet_addr(m: &mut dyn Machine) -> Result<()> {
     // SAFETY: a C string from the caller.
     let s = unsafe { mem::cstr(m.x(0)) };
@@ -1072,6 +1118,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_gai_strerror", gai_strerror),
         ("_inet_pton", inet_pton),
         ("_inet_ntop", inet_ntop),
+        ("_getnameinfo", getnameinfo),
         // The device has no network interfaces to list (pomme keeps apps
         // offline unless the host lends its network): an empty list.
         ("_getifaddrs", |m| {

@@ -17,9 +17,9 @@ use std::sync::Mutex;
 
 use cerise_abi::{Machine, Result};
 
-use super::view;
+use super::{parts, view};
 use crate::foundation::{self, collections, props};
-use crate::graphics::{rounded_rect, Color, DrawOp, Glyph, PathEl, Point, Rect, Stroke};
+use crate::graphics::{rounded_rect, Color, DrawOp, PathEl, Point, Rect, Stroke};
 use crate::objc::{self, Id};
 use crate::text::{self, Face, Weight};
 
@@ -387,34 +387,9 @@ pub(crate) fn tapped(m: &mut dyn Machine, overlay: Id, p: Point) -> Result<()> {
     }
 }
 
-fn text_ops(
-    face: Face,
-    size: f64,
-    s: &str,
-    x: f64,
-    baseline: f64,
-    color: Color,
-    clip: Option<Rect>,
-) -> DrawOp {
-    let line = text::shape_line(face, size, s);
-    DrawOp::Text {
-        face,
-        size,
-        color,
-        glyphs: line
-            .glyphs
-            .iter()
-            .map(|g| Glyph {
-                id: g.id,
-                x: x + g.x,
-                y: baseline,
-            })
-            .collect(),
-        clip,
-    }
-}
-
-/// Draws an open menu: the glass panel and its rows.
+/// Draws an open menu: the glass panel, its separators and checkmarks.
+/// Its rows' titles, subtitles and images are labels and image views in a
+/// content view over the panel (see [`sync_parts`]).
 pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
     let Some((rows, panel, checks)) = SHOWN.with(|s| {
         s.lock()
@@ -448,10 +423,6 @@ pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
         clip.map_or(Some(panel), |c| c.intersection(&panel))
             .unwrap_or(panel),
     );
-    let label = Color::rgba(0.0, 0.0, 0.0, alpha);
-    let secondary = Color::rgba(0.235, 0.235, 0.263, 0.6 * alpha);
-    let metrics = text::line_metrics(title_face(), TITLE_SIZE);
-    let small = text::line_metrics(small_face(), SMALL_SIZE);
     let mut y = panel.y + PAD;
     for row in &rows {
         let h = row_height(row, checks);
@@ -471,111 +442,196 @@ pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
                     clip: inner,
                 });
             }
-            Row::Header(t) => {
-                let baseline = y + (h - small.line_height) / 2.0 + small.ascent;
-                let x = panel.x + text_x(false, checks);
-                ops.push(text_ops(
-                    small_face(),
-                    SMALL_SIZE,
-                    t,
-                    x,
-                    baseline,
-                    secondary,
-                    inner,
-                ));
-            }
             Row::Action {
-                title,
-                subtitle,
-                image,
-                checked,
+                checked: true,
                 disabled,
                 destructive,
                 ..
             } => {
-                let color = if *disabled {
-                    Color::rgba(0.0, 0.0, 0.0, 0.3 * alpha)
-                } else if *destructive {
-                    Color::rgba(1.0, 0.22, 0.24, alpha)
-                } else {
-                    label
-                };
-                let line_top = y + (ROW - metrics.line_height) / 2.0;
-                let baseline = line_top + metrics.ascent;
+                let color = row_color(*disabled, *destructive).with_alpha_scaled(alpha);
                 let mid = y + ROW / 2.0;
-                if *checked {
-                    let cx = panel.x + CHECK_X;
-                    ops.push(DrawOp::Path {
-                        path: vec![
-                            PathEl::MoveTo(Point {
-                                x: cx - 5.5,
-                                y: mid + 0.5,
-                            }),
-                            PathEl::LineTo(Point {
-                                x: cx - 1.5,
-                                y: mid + 4.5,
-                            }),
-                            PathEl::LineTo(Point {
-                                x: cx + 5.5,
-                                y: mid - 5.0,
-                            }),
-                        ],
-                        color,
-                        stroke: Some(Stroke {
-                            width: 2.0,
-                            dash: None,
-                            round_cap: true,
+                let cx = panel.x + CHECK_X;
+                ops.push(DrawOp::Path {
+                    path: vec![
+                        PathEl::MoveTo(Point {
+                            x: cx - 5.5,
+                            y: mid + 0.5,
                         }),
-                        clip: inner,
-                    });
-                }
-                if *image != 0 {
-                    let s = super::image::image_size(*image);
-                    let cx = panel.x + if checks { CHECKED_IMAGE_X } else { IMAGE_X };
-                    let at = Rect::new(cx - s.width / 2.0, mid - s.height / 2.0, s.width, s.height);
-                    ops.extend(super::image::tinted_image_ops(
-                        *image, at, color, 1.0, inner,
-                    ));
-                }
-                let x = panel.x + text_x(*image != 0, checks);
-                ops.push(text_ops(
-                    title_face(),
-                    TITLE_SIZE,
-                    title,
-                    x,
-                    baseline,
+                        PathEl::LineTo(Point {
+                            x: cx - 1.5,
+                            y: mid + 4.5,
+                        }),
+                        PathEl::LineTo(Point {
+                            x: cx + 5.5,
+                            y: mid - 5.0,
+                        }),
+                    ],
                     color,
-                    inner,
-                ));
-                if let Some(s) = subtitle {
-                    let width = panel.x + panel.width - RIGHT_PAD - x;
-                    let mut b = baseline + 20.0;
-                    for line in text::wrap(small_face(), SMALL_SIZE, s, width, 0) {
-                        ops.push(DrawOp::Text {
-                            face: small_face(),
-                            size: SMALL_SIZE,
-                            color: secondary,
-                            glyphs: line
-                                .glyphs
-                                .iter()
-                                .map(|g| Glyph {
-                                    id: g.id,
-                                    x: x + g.x,
-                                    y: b,
-                                })
-                                .collect(),
-                            clip: inner,
-                        });
-                        b += 18.0;
-                    }
-                }
+                    stroke: Some(Stroke {
+                        width: 2.0,
+                        dash: None,
+                        round_cap: true,
+                    }),
+                    clip: inner,
+                });
             }
+            _ => {}
         }
         y += h;
         if y > panel.y + panel.height {
             break;
         }
     }
+}
+
+/// The colour of an action's title and image.
+fn row_color(disabled: bool, destructive: bool) -> Color {
+    if disabled {
+        Color::rgba(0.0, 0.0, 0.0, 0.3)
+    } else if destructive {
+        Color::rgba(1.0, 0.22, 0.24, 1.0)
+    } else {
+        Color::rgba(0.0, 0.0, 0.0, 1.0)
+    }
+}
+
+/// Shows the open menu's rows in a content view over its panel, which
+/// cuts off rows that don't fit: each header and title in a label, each
+/// subtitle in a label that wraps, and each image in an image view.
+pub(crate) fn sync_parts(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let Some((rows, panel, checks)) = SHOWN.with(|s| {
+        s.lock()
+            .unwrap()
+            .get(&obj)
+            .map(|v| (v.rows.clone(), v.panel, v.checks))
+    }) else {
+        return parts::hide(m, obj, "_menuContent");
+    };
+    let content = parts::container(m, obj, "_menuContent", panel)?;
+    let secondary = Color::rgba(0.235, 0.235, 0.263, 0.6);
+    let metrics = text::line_metrics(title_face(), TITLE_SIZE);
+    let small = text::line_metrics(small_face(), SMALL_SIZE);
+    // Subtitle lines are 18pt apart.
+    let spacing = 18.0 - small.line_height;
+    let label = |m: &mut dyn Machine, key: String, t: &str, face, size, color, frame, lines| {
+        parts::label(
+            m,
+            content,
+            &key,
+            &parts::Text {
+                text: t,
+                face,
+                size,
+                color,
+                alignment: parts::ALIGN_LEFT,
+                lines,
+                line_spacing: if lines == 1 { 0.0 } else { spacing },
+                frame,
+            },
+        )
+        .map(|_| ())
+    };
+    let mut y = PAD;
+    let mut shown = 0;
+    for (k, row) in rows.iter().enumerate() {
+        let h = row_height(row, checks);
+        let (text_key, sub_key, image_key) = (
+            format!("_menuText{k}"),
+            format!("_menuSubtitle{k}"),
+            format!("_menuImage{k}"),
+        );
+        match row {
+            Row::Separator => {
+                parts::hide(m, content, &text_key)?;
+                parts::hide(m, content, &sub_key)?;
+                parts::hide(m, content, &image_key)?;
+            }
+            Row::Header(t) => {
+                let x = text_x(false, checks);
+                let frame = Rect::new(x, y, panel.width - x, h);
+                label(
+                    m,
+                    text_key,
+                    t,
+                    small_face(),
+                    SMALL_SIZE,
+                    secondary,
+                    frame,
+                    1,
+                )?;
+                parts::hide(m, content, &sub_key)?;
+                parts::hide(m, content, &image_key)?;
+            }
+            Row::Action {
+                title,
+                subtitle,
+                image,
+                disabled,
+                destructive,
+                ..
+            } => {
+                let color = row_color(*disabled, *destructive);
+                let mid = y + ROW / 2.0;
+                if *image != 0 {
+                    let s = super::image::image_size(*image);
+                    let cx = if checks { CHECKED_IMAGE_X } else { IMAGE_X };
+                    let at = Rect::new(cx - s.width / 2.0, mid - s.height / 2.0, s.width, s.height);
+                    parts::image(m, content, &image_key, *image, color, 1.0, at)?;
+                } else {
+                    parts::hide(m, content, &image_key)?;
+                }
+                let x = text_x(*image != 0, checks);
+                let frame = Rect::new(x, y, panel.width - x, ROW);
+                label(
+                    m,
+                    text_key,
+                    title,
+                    title_face(),
+                    TITLE_SIZE,
+                    color,
+                    frame,
+                    1,
+                )?;
+                match subtitle {
+                    Some(s) => {
+                        let width = panel.width - RIGHT_PAD - x;
+                        let n = text::wrap(small_face(), SMALL_SIZE, s, width, 0)
+                            .len()
+                            .max(1);
+                        let baseline = y + (ROW - metrics.line_height) / 2.0 + metrics.ascent;
+                        let frame = Rect::new(
+                            x,
+                            baseline + 20.0 - small.ascent,
+                            width,
+                            18.0 * n as f64 - spacing,
+                        );
+                        label(m, sub_key, s, small_face(), SMALL_SIZE, secondary, frame, 0)?;
+                    }
+                    None => parts::hide(m, content, &sub_key)?,
+                }
+            }
+        }
+        shown = k + 1;
+        y += h;
+        if y > panel.height {
+            break;
+        }
+    }
+    // Rows cut off, or gone since the menu last showed, hide their parts.
+    for k in shown.. {
+        let keys = [
+            format!("_menuText{k}"),
+            format!("_menuSubtitle{k}"),
+            format!("_menuImage{k}"),
+        ];
+        if keys.iter().all(|key| props::get(content, key) == 0) {
+            break;
+        }
+        for key in &keys {
+            parts::hide(m, content, key)?;
+        }
+    }
+    Ok(())
 }
 
 pub(crate) fn setup() {

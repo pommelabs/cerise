@@ -110,6 +110,8 @@ pub struct LaidGlyph {
     /// False for glyphs that take no ink: line ends and the second half of
     /// surrogate pairs.
     pub visible: bool,
+    /// The face it is drawn in: its span's, or a fallback.
+    pub face: Face,
 }
 
 #[derive(Debug, Clone)]
@@ -163,29 +165,31 @@ fn metrics(s: &CharStyle) -> Metrics {
     }
 }
 
-/// Per UTF-16 unit: glyph id, advance and whether it inks.
-fn shape(text: &[u16], spans: &[Span], span_of: &[usize]) -> Vec<(u16, f64, bool)> {
+/// Per UTF-16 unit: glyph id, advance, whether it inks, and the face it
+/// is drawn in (the span's, or a fallback for a character it lacks).
+fn shape(text: &[u16], spans: &[Span], span_of: &[usize]) -> Vec<(u16, f64, bool, Face)> {
     let mut out = Vec::with_capacity(text.len());
     let mut i = 0;
-    let mut prev: Option<(u16, usize)> = None;
+    let mut prev: Option<(u16, usize, Face)> = None;
     while i < text.len() {
         let st = &spans[span_of[i]].style;
-        let f = font(st.face);
         let px = st.size as f32;
         let (c, units) = match char::decode_utf16(text[i..].iter().copied()).next() {
             Some(Ok(c)) => (c, c.len_utf16()),
             _ => ('\u{fffd}', 1),
         };
         if is_newline(text[i]) {
-            out.push((0, 0.0, false));
+            out.push((0, 0.0, false, st.face));
             prev = None;
             i += 1;
             continue;
         }
+        let face = super::face_for_char(st.face, c);
+        let f = font(face);
         let id = f.lookup_glyph_index(c);
-        let adv = super::advance(st.face, st.size, id) + st.kern;
-        if let Some((p, ps)) = prev {
-            if ps == span_of[i] {
+        let adv = super::advance(face, st.size, id) + st.kern;
+        if let Some((p, ps, pf)) = prev {
+            if ps == span_of[i] && pf == face {
                 if let Some(k) = f.horizontal_kern_indexed(p, id, px) {
                     // Kerning between a pair adjusts the first glyph's advance.
                     if let Some(last) = out.last_mut() {
@@ -194,11 +198,11 @@ fn shape(text: &[u16], spans: &[Span], span_of: &[usize]) -> Vec<(u16, f64, bool
                 }
             }
         }
-        out.push((id, adv, !c.is_whitespace()));
+        out.push((id, adv, !c.is_whitespace(), face));
         for _ in 1..units {
-            out.push((0, 0.0, false));
+            out.push((0, 0.0, false, face));
         }
-        prev = Some((id, span_of[i]));
+        prev = Some((id, span_of[i], face));
         i += units;
     }
     out
@@ -209,7 +213,7 @@ fn shape(text: &[u16], spans: &[Span], span_of: &[usize]) -> Vec<(u16, f64, bool
 /// line they follow.
 fn break_lines(
     text: &[u16],
-    shaped: &[(u16, f64, bool)],
+    shaped: &[(u16, f64, bool, Face)],
     start: usize,
     end: usize,
     first_width: f64,
@@ -239,7 +243,8 @@ fn break_lines(
             x = shaped[cut..i].iter().map(|g| g.1).sum();
         }
         x += adv;
-        if is_space(text[i]) || text[i] == u16::from(b'-') {
+        let after_space = is_space(text[i]) || text[i] == u16::from(b'-');
+        if after_space || (i + 1 < end && cjk_break_between(text[i], text[i + 1])) {
             last_break = Some(i + 1);
         }
         i += 1;
@@ -251,13 +256,22 @@ fn break_lines(
     lines
 }
 
+/// Whether a line may break between two UTF-16 units, as between Chinese,
+/// Japanese and Korean characters.
+fn cjk_break_between(a: u16, b: u16) -> bool {
+    match (char::from_u32(a as u32), char::from_u32(b as u32)) {
+        (Some(a), Some(b)) => super::may_break_between(a, b),
+        _ => false,
+    }
+}
+
 /// Moves the word before a paragraph's last line down when that line
 /// holds a single word, like UIKit's standard line break strategy, which
 /// "pushes out individual lines to avoid an orphan word on the last line
 /// of the paragraph" (NSParagraphStyle.LineBreakStrategy.pushOut).
 fn push_out_orphan(
     text: &[u16],
-    shaped: &[(u16, f64, bool)],
+    shaped: &[(u16, f64, bool, Face)],
     lines: &mut [(usize, usize)],
     width: f64,
 ) {
@@ -291,7 +305,7 @@ fn push_out_orphan(
 }
 
 /// Width of `a..b` without trailing spaces.
-fn ink_width(text: &[u16], shaped: &[(u16, f64, bool)], a: usize, b: usize) -> f64 {
+fn ink_width(text: &[u16], shaped: &[(u16, f64, bool, Face)], a: usize, b: usize) -> f64 {
     let mut e = b;
     while e > a && (is_space(text[e - 1]) || is_newline(text[e - 1])) {
         e -= 1;
@@ -414,7 +428,7 @@ pub fn layout(text: &[u16], spans: Vec<Span>, c: &Container, uses_leading: bool)
             let mut glyphs = Vec::new();
             let mut x = 0.0;
             for i in a..line_end {
-                let (id, adv, visible) = shaped[i];
+                let (id, adv, visible, face) = shaped[i];
                 glyphs.push(LaidGlyph {
                     index: i,
                     id,
@@ -422,6 +436,7 @@ pub fn layout(text: &[u16], spans: Vec<Span>, c: &Container, uses_leading: bool)
                     advance: adv,
                     span: span_of[i],
                     visible,
+                    face,
                 });
                 x += adv;
             }
@@ -537,6 +552,7 @@ fn truncate_tail(
         advance: ell,
         span: last.span,
         visible: true,
+        face: st.face,
     });
     Some((hidden_start, line_end))
 }

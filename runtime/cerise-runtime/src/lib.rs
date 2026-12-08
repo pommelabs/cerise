@@ -36,6 +36,7 @@ pub mod metal;
 pub mod objc;
 pub mod process;
 pub mod quartzcore;
+pub mod sched;
 mod securetransport;
 mod services;
 mod systemconfiguration;

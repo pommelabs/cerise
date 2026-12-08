@@ -266,11 +266,6 @@ pub fn new_bitmap_image(bitmap: Arc<Bitmap>, scale: f64, name: Option<String>) -
     obj
 }
 
-/// An image's pixels and their scale, for one made of pixels.
-pub(crate) fn bitmap_of(img: Id) -> Option<Arc<Bitmap>> {
-    objc::try_payload(img, |d: &mut ImageData| d.bitmap.clone()).flatten()
-}
-
 /// The scale a `...CGImage:scale:orientation:` message gives, else 1.
 fn cgimage_scale(m: &dyn Machine) -> f64 {
     if objc::sel_name(m.x(1)).contains("scale") {
@@ -692,17 +687,24 @@ fn named_in(m: &mut dyn Machine, dir: Option<std::path::PathBuf>) -> Result<()> 
 const SYMBOL_SIDE: f64 = 20.0;
 
 /// `+systemImageNamed:` and its variants. SF Symbols are Apple's, so cerise
-/// draws a stand-in the size of a symbol, as its SwiftUI does: a ring, as
-/// a template image that takes its view's tint.
+/// draws the nearest Material Symbols icon (symbols.rs), or for a name it
+/// has none for, a ring, the size of a symbol, as a template image that
+/// takes its view's tint.
 fn system_image_named(m: &mut dyn Machine) -> Result<()> {
     let name = foundation::string_value(m.x(2)).unwrap_or_default();
-    let inner = Rect::new(1.0, 1.0, SYMBOL_SIDE - 2.0, SYMBOL_SIDE - 2.0);
-    let ops = vec![DrawOp::Path {
-        path: crate::graphics::rounded_rect(inner, [inner.width / 2.0; 4]),
-        color: crate::graphics::Color::rgba(0.0, 0.0, 0.0, 1.0),
-        stroke: Some(crate::graphics::Stroke::solid(1.7)),
-        clip: None,
-    }];
+    let ops = match super::symbols::symbol_ops(&name, SYMBOL_SIDE, 400.0) {
+        Some(ops) => ops,
+        None => {
+            super::symbols::note_unmapped(&name);
+            let inner = Rect::new(1.0, 1.0, SYMBOL_SIDE - 2.0, SYMBOL_SIDE - 2.0);
+            vec![DrawOp::Path {
+                path: crate::graphics::rounded_rect(inner, [inner.width / 2.0; 4]),
+                color: crate::graphics::Color::rgba(0.0, 0.0, 0.0, 1.0),
+                stroke: Some(crate::graphics::Stroke::solid(1.7)),
+                clip: None,
+            }]
+        }
+    };
     let size = Size {
         width: SYMBOL_SIDE,
         height: SYMBOL_SIDE,
@@ -1102,10 +1104,6 @@ pub fn place(mode: i64, bounds: Rect, size: Size) -> Rect {
     Rect::new(bounds.x + dx * fx, bounds.y + dy * fy, s.width, s.height)
 }
 
-/// The drawing for an image view whose bounds are at `rect` on screen.
-/// `img` drawn in `rect`, filled with `color` unless it is an original
-/// image or has a tint of its own: for controls that draw their images
-/// as templates in their text colour.
 /// Whether `img` is drawn in the colour it is given: not always-original
 /// and without a tint colour of its own.
 pub(crate) fn takes_tint(img: Id) -> bool {
@@ -1115,57 +1113,7 @@ pub(crate) fn takes_tint(img: Id) -> bool {
     .unwrap_or(true)
 }
 
-pub(crate) fn tinted_image_ops(
-    img: Id,
-    rect: Rect,
-    color: crate::graphics::Color,
-    alpha: f64,
-    clip: Option<Rect>,
-) -> Vec<DrawOp> {
-    // An image given a tint colour is drawn in it whatever its mode, as
-    // `imageWithTintColor:renderingMode:` with always-original does;
-    // otherwise only a non-original image takes `color`.
-    let color = objc::try_payload(img, |d: &mut ImageData| (d.rendering, d.tint))
-        .and_then(|(r, t)| t.or((r != ORIGINAL).then_some(color)));
-    let p = crate::graphics::Placement::translate(0.0, 0.0);
-    image_ops(img, rect)
-        .iter()
-        .map(|op| match (op.placed(&p, alpha, clip), color) {
-            (
-                DrawOp::Image {
-                    rect,
-                    bitmap,
-                    alpha,
-                    clip,
-                },
-                Some(c),
-            ) => DrawOp::Image {
-                rect,
-                bitmap: tinted(&bitmap, c),
-                alpha,
-                clip,
-            },
-            // A drawn template image, such as a symbol's stand-in, takes
-            // the tint's colour and keeps its own opacity.
-            (
-                DrawOp::Path {
-                    path,
-                    color: own,
-                    stroke,
-                    clip,
-                },
-                Some(c),
-            ) => DrawOp::Path {
-                path,
-                color: c.with_alpha_scaled(own.a),
-                stroke,
-                clip,
-            },
-            (op, _) => op,
-        })
-        .collect()
-}
-
+/// The drawing for an image view whose bounds are at `rect` on screen.
 pub(crate) fn image_view_ops(
     obj: Id,
     rect: Rect,
@@ -1365,6 +1313,28 @@ pub(crate) fn setup() {
     ] {
         im(image_view, sel, f);
     }
+    // Frame animations: the images and timing are kept, and the view
+    // shows its still image (VLC's now-playing indicator in song rows).
+    foundation::props::objects(
+        image_view,
+        &["animationImages", "highlightedAnimationImages"],
+    );
+    foundation::props::scalars(
+        image_view,
+        &[
+            ("animationDuration", 0),
+            ("animationRepeatCount", 0),
+            ("isAnimating", 0),
+        ],
+    );
+    im(image_view, "startAnimating", |m| {
+        foundation::props::set_raw(m.x(0), "isAnimating", 1);
+        Ok(())
+    });
+    im(image_view, "stopAnimating", |m| {
+        foundation::props::set_raw(m.x(0), "isAnimating", 0);
+        Ok(())
+    });
 }
 
 #[cfg(test)]

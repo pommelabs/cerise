@@ -1366,7 +1366,25 @@ pub(crate) fn setup(nsobject: Class) {
         ("needsDisplay", |m| ret(m, 0)),
         ("display", |_| Ok(())),
         ("drawInContext:", |_| Ok(())),
-        ("renderInContext:", |_| Ok(())),
+        // Draws the layer's view, with its subviews, into a context in the
+        // layer's coordinates. Firefox draws its letter site icons this
+        // way: a label's layer rendered into an image context.
+        ("renderInContext:", |m| {
+            let (obj, ctx) = (m.x(0), m.x(2));
+            let v = view_of(obj);
+            if v == 0 || ctx == 0 {
+                return Ok(());
+            }
+            let (f, o) = view::view(v, |d| (d.frame, d.bounds_origin));
+            let ops = view::snapshot_ops(v, Rect::new(o.x, o.y, f.width, f.height));
+            let size = Size {
+                width: f.width,
+                height: f.height,
+            };
+            let rect = Rect::new(0.0, 0.0, f.width, f.height);
+            crate::coregraphics::context::with(ctx, |d| d.draw_ops(&ops, size, rect));
+            Ok(())
+        }),
         ("setNeedsLayout", |m| {
             let v = view_of(m.x(0));
             if v != 0 {

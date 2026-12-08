@@ -11,9 +11,9 @@
 
 use cerise_abi::{HostFn, Machine, Result};
 
-use super::view;
+use super::{parts, view};
 use crate::foundation::{self, collections, props};
-use crate::graphics::{Color, DrawOp, Glyph, Rect};
+use crate::graphics::{Color, Rect};
 use crate::objc::{self, Id};
 use crate::text::{self, Face, Weight};
 
@@ -35,6 +35,13 @@ const LEADING_TITLE_GAP: f64 = 12.0;
 /// UIBarButtonSystemItemSearch.
 const SYSTEM_SEARCH: u64 = 12;
 const TITLE_SIZE: f64 = 17.0;
+/// A large title's row under the bar's, its text and where the text's
+/// line starts in it (measured from the iOS 27.2 Simulator: VLC's
+/// Settings title, 34pt bold, is centred 34pt into the 52pt row).
+pub(crate) const LARGE_TITLE_HEIGHT: f64 = 52.0;
+const LARGE_TITLE_SIZE: f64 = 34.0;
+const LARGE_TITLE_TOP: f64 = 13.0;
+const LARGE_TITLE_MARGIN: f64 = 16.0;
 
 fn title_face() -> Face {
     Face::system(Weight::Semibold, TITLE_SIZE)
@@ -355,6 +362,26 @@ fn title_color(bar: Id, top: Id) -> Color {
     Color::rgba(0.0, 0.0, 0.0, 1.0)
 }
 
+/// Whether the bar shows its top item's title large, in a row under its
+/// own: the bar prefers large titles, and the item asks for one (always),
+/// or leaves it to the items before it (automatic), the first of which
+/// shows one.
+pub(crate) fn shows_large_title(bar: Id) -> bool {
+    if props::get(bar, "prefersLargeTitles") & 0xff == 0 || title(bar).is_none() {
+        return false;
+    }
+    let mut large = true;
+    for item in collections::items(props::get(bar, "items")) {
+        // UINavigationItemLargeTitleDisplayMode: automatic, always, never.
+        match props::get(item, "largeTitleDisplayMode") {
+            1 => large = true,
+            2 => large = false,
+            _ => {}
+        }
+    }
+    large
+}
+
 /// The top item's title, unless it shows a title view instead.
 pub(crate) fn title(bar: Id) -> Option<String> {
     let top = top_item(bar);
@@ -364,43 +391,71 @@ pub(crate) fn title(bar: Id) -> Option<String> {
     foundation::string_value(props::get(top, "title")).filter(|t| !t.is_empty())
 }
 
-/// Draws the title in the middle of the bar, moved clear of the items
-/// when they would cover it.
-pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
+/// Shows the title in the bar's title label, in the middle of the bar,
+/// moved clear of the items when they would cover it.
+pub(crate) fn sync_parts(m: &mut dyn Machine, obj: Id) -> Result<()> {
     let Some(t) = title(obj) else {
-        return;
+        return parts::hide(m, obj, "_barTitle");
     };
+    if shows_large_title(obj) {
+        // Large, at the leading margin in the row under the bar's; the
+        // bar's own row shows no title.
+        let face = Face::system(Weight::Bold, LARGE_TITLE_SIZE);
+        let (width, height) = view::view(obj, |v| (v.frame.width, v.frame.height));
+        let color = title_color(obj, top_item(obj));
+        parts::label(
+            m,
+            obj,
+            "_barTitle",
+            &parts::Text {
+                text: &t,
+                face,
+                size: LARGE_TITLE_SIZE,
+                color,
+                alignment: parts::ALIGN_LEFT,
+                lines: 1,
+                line_spacing: 0.0,
+                frame: Rect::new(
+                    LARGE_TITLE_MARGIN,
+                    height + LARGE_TITLE_TOP,
+                    (width - 2.0 * LARGE_TITLE_MARGIN).max(0.0),
+                    LARGE_TITLE_HEIGHT - LARGE_TITLE_TOP,
+                ),
+            },
+        )?;
+        return Ok(());
+    }
     let face = title_face();
     let line = text::shape_line(face, TITLE_SIZE, &t);
-    let metrics = text::line_metrics(face, TITLE_SIZE);
+    let (width, height) = view::view(obj, |v| (v.frame.width, v.frame.height));
     let leading = f64::from_bits(props::get(obj, "_titleLeading"));
     let trailing = f64::from_bits(props::get(obj, "_titleTrailing"));
     let mut x = if props::get(obj, "_titleAtLeading") != 0 {
         leading
     } else {
-        (rect.width - line.width) / 2.0
+        (width - line.width) / 2.0
     };
     if trailing > leading && line.width <= trailing - leading {
         x = x.clamp(leading, trailing - line.width);
     }
-    let x = rect.x + x.round();
-    let baseline = rect.y + (rect.height - metrics.line_height) / 2.0 + metrics.ascent;
+    let x = x.round();
     let color = title_color(obj, top_item(obj));
-    ops.push(DrawOp::Text {
-        face,
-        size: TITLE_SIZE,
-        color: color.with_alpha_scaled(alpha),
-        glyphs: line
-            .glyphs
-            .iter()
-            .map(|g| Glyph {
-                id: g.id,
-                x: x + g.x,
-                y: baseline,
-            })
-            .collect(),
-        clip,
-    });
+    parts::label(
+        m,
+        obj,
+        "_barTitle",
+        &parts::Text {
+            text: &t,
+            face,
+            size: TITLE_SIZE,
+            color,
+            alignment: parts::ALIGN_LEFT,
+            lines: 1,
+            line_spacing: 0.0,
+            frame: Rect::new(x, 0.0, (width - x).max(line.width), height),
+        },
+    )?;
+    Ok(())
 }
 
 /// A tap on the back button: the navigation controller pops.

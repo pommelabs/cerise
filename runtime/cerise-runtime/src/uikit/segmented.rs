@@ -8,9 +8,9 @@
 
 use cerise_abi::{HostFn, Machine, Result};
 
-use super::{bool_arg, ret, ret_bool, ret_f, ret_size, view};
+use super::{bool_arg, parts, ret, ret_bool, ret_f, ret_size, view};
 use crate::foundation::{self, props};
-use crate::graphics::{rounded_rect, Color, DrawOp, Glyph, Rect, Size};
+use crate::graphics::{rounded_rect, Color, DrawOp, Rect, Size};
 use crate::objc::{self, Id};
 use crate::text::{self, Face, Weight};
 
@@ -296,8 +296,8 @@ pub(crate) fn tapped(m: &mut dyn Machine, obj: Id, x: f64) -> Result<()> {
 
 /// Draws a segmented control: a capsule track, filled with the control's
 /// background colour under the system's translucent grey, the selected
-/// segment as a raised white capsule, and each segment's image and title
-/// centred in it. On iOS 26 the background colour takes the capsule's
+/// segment as a raised white capsule. Each segment's image and title are
+/// an image view and a label over it (see [`sync_parts`]). On iOS 26 the background colour takes the capsule's
 /// shape: Firefox's library panel switcher (`layer4`) shows as a capsule
 /// of that colour darkened by the track in the iOS 27.2 Simulator.
 pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
@@ -318,7 +318,6 @@ pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
         stroke: None,
         clip,
     });
-    let segs = segments(obj);
     let frames = segment_frames(obj, rect.width);
     let selected = props::get(obj, "selectedSegmentIndex");
     if let Some(&(x, w)) = frames.get(selected as usize) {
@@ -344,6 +343,17 @@ pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
             clip,
         });
     }
+}
+
+/// Shows each segment's image and title, side by side in the middle of
+/// the segment, in an image view and a label.
+pub(crate) fn sync_parts(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let enabled = props::get(obj, "isEnabled") & 0xff != 0;
+    let share = if enabled { 1.0 } else { 0.4 };
+    let (width, height) = view::view(obj, |v| (v.frame.width, v.frame.height));
+    let segs = segments(obj);
+    let frames = segment_frames(obj, width);
+    let selected = props::get(obj, "selectedSegmentIndex");
     for (i, (seg, &(x, w))) in segs.iter().zip(&frames).enumerate() {
         let is_selected = i as u64 == selected;
         let (face, size, mut color) = title_style(obj, is_selected);
@@ -351,43 +361,56 @@ pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
             color = color.with_alpha_scaled(0.3);
         }
         let content = content_size(obj, seg, is_selected);
-        let cell = Rect::new(rect.x + x, rect.y, w, rect.height);
-        let seg_clip = Some(clip.map_or(cell, |c| c.intersection(&cell).unwrap_or_default()));
-        let mut cx = cell.x + (cell.width - content.width) / 2.0;
+        let mut cx = x + (w - content.width) / 2.0;
+        let image_key = format!("_segmentImage{i}");
         if seg.image != 0 {
             let s = super::image::image_size(seg.image);
-            let r = Rect::new(
-                cx,
-                cell.y + (cell.height - s.height) / 2.0,
-                s.width,
-                s.height,
-            );
-            ops.extend(super::image::tinted_image_ops(
-                seg.image, r, color, alpha, seg_clip,
-            ));
+            let r = Rect::new(cx, (height - s.height) / 2.0, s.width, s.height);
+            parts::image(m, obj, &image_key, seg.image, color, share, r)?;
             cx += s.width + 4.0;
+        } else {
+            parts::hide(m, obj, &image_key)?;
         }
-        if let Some(t) = foundation::string_value(seg.title).filter(|t| !t.is_empty()) {
-            let line = text::shape_line(face, size, &t);
-            let metrics = text::line_metrics(face, size);
-            let baseline = cell.y + (cell.height - metrics.line_height) / 2.0 + metrics.ascent;
-            ops.push(DrawOp::Text {
-                face,
-                size,
-                color: color.with_alpha_scaled(alpha),
-                glyphs: line
-                    .glyphs
-                    .iter()
-                    .map(|g| Glyph {
-                        id: g.id,
-                        x: cx + g.x,
-                        y: baseline,
-                    })
-                    .collect(),
-                clip: seg_clip,
-            });
+        let title_key = format!("_segmentTitle{i}");
+        match foundation::string_value(seg.title).filter(|t| !t.is_empty()) {
+            Some(t) => {
+                // A title alone is centred in its segment; beside an image
+                // it starts after it.
+                let (frame, alignment) = if seg.image != 0 {
+                    let r = Rect::new(cx, 0.0, (x + w - cx).max(0.0), height);
+                    (r, parts::ALIGN_LEFT)
+                } else {
+                    (Rect::new(x, 0.0, w, height), parts::ALIGN_CENTER)
+                };
+                parts::label(
+                    m,
+                    obj,
+                    &title_key,
+                    &parts::Text {
+                        text: &t,
+                        face,
+                        size,
+                        color: color.with_alpha_scaled(share),
+                        alignment,
+                        lines: 1,
+                        line_spacing: 0.0,
+                        frame,
+                    },
+                )?;
+            }
+            None => parts::hide(m, obj, &title_key)?,
         }
     }
+    // Segments since removed hide their parts.
+    for i in segs.len().. {
+        let (image_key, title_key) = (format!("_segmentImage{i}"), format!("_segmentTitle{i}"));
+        if props::get(obj, &image_key) == 0 && props::get(obj, &title_key) == 0 {
+            break;
+        }
+        parts::hide(m, obj, &image_key)?;
+        parts::hide(m, obj, &title_key)?;
+    }
+    Ok(())
 }
 
 fn init_with_items(m: &mut dyn Machine) -> Result<()> {

@@ -620,6 +620,12 @@ impl Engine<'_> {
                     if fills { STAY } else { 999.0 },
                 );
                 continue;
+            } else if cross.is_some() {
+                // Along the stack: where the stack put it, just below
+                // required, so its own constraints win (VLC's square
+                // artwork, as tall as the column is wide, before the stack
+                // has sized it).
+                999.0
             } else {
                 1000.0
             };
