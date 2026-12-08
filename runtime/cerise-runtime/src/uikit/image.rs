@@ -1104,10 +1104,6 @@ pub fn place(mode: i64, bounds: Rect, size: Size) -> Rect {
     Rect::new(bounds.x + dx * fx, bounds.y + dy * fy, s.width, s.height)
 }
 
-/// The drawing for an image view whose bounds are at `rect` on screen.
-/// `img` drawn in `rect`, filled with `color` unless it is an original
-/// image or has a tint of its own: for controls that draw their images
-/// as templates in their text colour.
 /// Whether `img` is drawn in the colour it is given: not always-original
 /// and without a tint colour of its own.
 pub(crate) fn takes_tint(img: Id) -> bool {
@@ -1117,57 +1113,7 @@ pub(crate) fn takes_tint(img: Id) -> bool {
     .unwrap_or(true)
 }
 
-pub(crate) fn tinted_image_ops(
-    img: Id,
-    rect: Rect,
-    color: crate::graphics::Color,
-    alpha: f64,
-    clip: Option<Rect>,
-) -> Vec<DrawOp> {
-    // An image given a tint colour is drawn in it whatever its mode, as
-    // `imageWithTintColor:renderingMode:` with always-original does;
-    // otherwise only a non-original image takes `color`.
-    let color = objc::try_payload(img, |d: &mut ImageData| (d.rendering, d.tint))
-        .and_then(|(r, t)| t.or((r != ORIGINAL).then_some(color)));
-    let p = crate::graphics::Placement::translate(0.0, 0.0);
-    image_ops(img, rect)
-        .iter()
-        .map(|op| match (op.placed(&p, alpha, clip), color) {
-            (
-                DrawOp::Image {
-                    rect,
-                    bitmap,
-                    alpha,
-                    clip,
-                },
-                Some(c),
-            ) => DrawOp::Image {
-                rect,
-                bitmap: tinted(&bitmap, c),
-                alpha,
-                clip,
-            },
-            // A drawn template image, such as a symbol's stand-in, takes
-            // the tint's colour and keeps its own opacity.
-            (
-                DrawOp::Path {
-                    path,
-                    color: own,
-                    stroke,
-                    clip,
-                },
-                Some(c),
-            ) => DrawOp::Path {
-                path,
-                color: c.with_alpha_scaled(own.a),
-                stroke,
-                clip,
-            },
-            (op, _) => op,
-        })
-        .collect()
-}
-
+/// The drawing for an image view whose bounds are at `rect` on screen.
 pub(crate) fn image_view_ops(
     obj: Id,
     rect: Rect,

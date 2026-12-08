@@ -9,7 +9,7 @@
 
 use cerise_abi::{HostFn, Machine, Result};
 
-use super::view;
+use super::{parts, view};
 use crate::foundation::{self, collections, props};
 use crate::graphics::{rounded_rect, Color, DrawOp, PathEl, Point, Rect, Size, Stroke};
 use crate::objc::{self, Id};
@@ -486,13 +486,10 @@ pub(crate) fn group_ops(
     glass_shape_ops(rect, glass, false, dark, alpha, clip, ops);
 }
 
-/// Draws an item: a glass circle or capsule (filled with the item's tint
-/// when it is prominent) and its image or title in the middle.
-pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
-    let item = props::get(obj, "_item");
-    if item == 0 {
-        return;
-    }
+/// How an item's glyph is coloured: its colour, and the share of its
+/// opacity it keeps (less when the item is disabled), and whether the
+/// item is prominent.
+fn glyph_style(obj: Id, item: Id) -> (Color, f64, bool) {
     let enabled = props::get(item, "isEnabled") & 0xff != 0;
     let tint = super::style::color_value(props::get(item, "tintColor"))
         .unwrap_or_else(|| super::image::view_tint(obj));
@@ -500,23 +497,7 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
     // tints its delete and new-tab buttons `.clear`, and the iOS 27.2
     // Simulator draws them like any other glass item.
     let prominent = props::get(item, "style") == STYLE_PROMINENT && tint.a > 0.0;
-    // Under the dark appearance, glass is a faint white sheen (Firefox's
-    // private tab tray in the iOS 27.2 Simulator).
     let dark = super::traits::interface_style(obj) == super::traits::DARK;
-    let glass = if prominent {
-        tint
-    } else if dark {
-        Color::rgba(1.0, 1.0, 1.0, 0.14)
-    } else {
-        Color::rgba(1.0, 1.0, 1.0, 0.6)
-    };
-    // An item in a group of items on one capsule (a navigation bar's
-    // neighbouring plain items) draws only its glyph; the group draws the
-    // glass.
-    let grouped = props::get(obj, "_grouped") != 0 && !prominent;
-    if !grouped {
-        glass_shape_ops(rect, glass, prominent, dark, alpha, clip, ops);
-    }
     // Plain glass draws its glyph in the label colour, not the bar's tint:
     // Firefox tints its navigation bar purple, and the iOS 27.2 Simulator
     // still draws the back chevron and the Edit button in black. An item's
@@ -538,11 +519,41 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
     // (no private tabs), whose glyph it draws always-original, and the
     // iOS 27.2 Simulator shows it at full strength.
     let dims = image == 0 || super::image::takes_tint(image) || props::get(item, "_isBack") != 0;
-    let fg_alpha = if enabled || !dims {
-        alpha
+    let share = if enabled || !dims { 1.0 } else { 0.35 };
+    (fg, share, prominent)
+}
+
+/// Draws an item: a glass circle or capsule (filled with the item's tint
+/// when it is prominent), and the back chevron or search glyph. An
+/// item's image or title is an image view or label over it (see
+/// [`sync_parts`]).
+pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
+    let item = props::get(obj, "_item");
+    if item == 0 {
+        return;
+    }
+    let (fg, share, prominent) = glyph_style(obj, item);
+    let tint = super::style::color_value(props::get(item, "tintColor"))
+        .unwrap_or_else(|| super::image::view_tint(obj));
+    // Under the dark appearance, glass is a faint white sheen (Firefox's
+    // private tab tray in the iOS 27.2 Simulator).
+    let dark = super::traits::interface_style(obj) == super::traits::DARK;
+    let glass = if prominent {
+        tint
+    } else if dark {
+        Color::rgba(1.0, 1.0, 1.0, 0.14)
     } else {
-        alpha * 0.35
+        Color::rgba(1.0, 1.0, 1.0, 0.6)
     };
+    // An item in a group of items on one capsule (a navigation bar's
+    // neighbouring plain items) draws only its glyph; the group draws the
+    // glass.
+    let grouped = props::get(obj, "_grouped") != 0 && !prominent;
+    if !grouped {
+        glass_shape_ops(rect, glass, prominent, dark, alpha, clip, ops);
+    }
+    let fg_alpha = alpha * share;
+    let image = props::get(item, "image");
     if props::get(item, "_isBack") != 0 {
         // A chevron pointing back, like SF Symbols' chevron.backward,
         // placed and weighted as the iOS 27.2 Simulator draws it in a 44pt
@@ -600,31 +611,62 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
             }),
             clip,
         });
-    } else if image != 0 {
+    }
+}
+
+/// Shows an item's image, or else its title, centred in the item view.
+pub(crate) fn sync_parts(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let item = props::get(obj, "_item");
+    let image = if item == 0 {
+        0
+    } else {
+        props::get(item, "image")
+    };
+    let back = item != 0 && props::get(item, "_isBack") != 0;
+    let title = if item == 0 || back || image != 0 {
+        None
+    } else {
+        item_title(item)
+    };
+    let bounds = view::view(obj, |v| Rect::new(0.0, 0.0, v.frame.width, v.frame.height));
+    let (fg, share, _) = if item == 0 {
+        (Color::rgba(0.0, 0.0, 0.0, 1.0), 1.0, false)
+    } else {
+        glyph_style(obj, item)
+    };
+    if image != 0 && !back {
         let s = super::image::image_size(image);
         let at = Rect::new(
-            rect.x + (rect.width - s.width) / 2.0,
-            rect.y + (rect.height - s.height) / 2.0,
+            (bounds.width - s.width) / 2.0,
+            (bounds.height - s.height) / 2.0,
             s.width,
             s.height,
         );
-        ops.extend(super::image::tinted_image_ops(
-            image, at, fg, fg_alpha, clip,
-        ));
-    } else if let Some(t) = item_title(item) {
-        let face = title_face(item);
-        let line = text::shape_line(face, TITLE_SIZE, &t);
-        let metrics = text::line_metrics(face, TITLE_SIZE);
-        let x = rect.x + (rect.width - line.width) / 2.0;
-        let baseline = rect.y + (rect.height - metrics.line_height) / 2.0 + metrics.ascent;
-        ops.extend(line.ops(
-            TITLE_SIZE,
-            fg.with_alpha_scaled(fg_alpha),
-            x,
-            baseline,
-            clip,
-        ));
+        parts::image(m, obj, "_itemImage", image, fg, share, at)?;
+    } else {
+        parts::hide(m, obj, "_itemImage")?;
     }
+    match title {
+        Some(t) => {
+            parts::label(
+                m,
+                obj,
+                "_itemTitle",
+                &parts::Text {
+                    text: &t,
+                    face: title_face(item),
+                    size: TITLE_SIZE,
+                    color: fg.with_alpha_scaled(share),
+                    alignment: parts::ALIGN_CENTER,
+                    lines: 1,
+                    line_spacing: 0.0,
+                    frame: bounds,
+                },
+            )?;
+        }
+        None => parts::hide(m, obj, "_itemTitle")?,
+    }
+    Ok(())
 }
 
 pub(crate) fn setup() {

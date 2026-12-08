@@ -11,9 +11,9 @@
 
 use cerise_abi::{HostFn, Machine, Result};
 
-use super::view;
+use super::{parts, view};
 use crate::foundation::{self, collections, props};
-use crate::graphics::{Color, DrawOp, Rect};
+use crate::graphics::{Color, Rect};
 use crate::objc::{self, Id};
 use crate::text::{self, Face, Weight};
 
@@ -364,35 +364,43 @@ pub(crate) fn title(bar: Id) -> Option<String> {
     foundation::string_value(props::get(top, "title")).filter(|t| !t.is_empty())
 }
 
-/// Draws the title in the middle of the bar, moved clear of the items
-/// when they would cover it.
-pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
+/// Shows the title in the bar's title label, in the middle of the bar,
+/// moved clear of the items when they would cover it.
+pub(crate) fn sync_parts(m: &mut dyn Machine, obj: Id) -> Result<()> {
     let Some(t) = title(obj) else {
-        return;
+        return parts::hide(m, obj, "_barTitle");
     };
     let face = title_face();
     let line = text::shape_line(face, TITLE_SIZE, &t);
-    let metrics = text::line_metrics(face, TITLE_SIZE);
+    let (width, height) = view::view(obj, |v| (v.frame.width, v.frame.height));
     let leading = f64::from_bits(props::get(obj, "_titleLeading"));
     let trailing = f64::from_bits(props::get(obj, "_titleTrailing"));
     let mut x = if props::get(obj, "_titleAtLeading") != 0 {
         leading
     } else {
-        (rect.width - line.width) / 2.0
+        (width - line.width) / 2.0
     };
     if trailing > leading && line.width <= trailing - leading {
         x = x.clamp(leading, trailing - line.width);
     }
-    let x = rect.x + x.round();
-    let baseline = rect.y + (rect.height - metrics.line_height) / 2.0 + metrics.ascent;
+    let x = x.round();
     let color = title_color(obj, top_item(obj));
-    ops.extend(line.ops(
-        TITLE_SIZE,
-        color.with_alpha_scaled(alpha),
-        x,
-        baseline,
-        clip,
-    ));
+    parts::label(
+        m,
+        obj,
+        "_barTitle",
+        &parts::Text {
+            text: &t,
+            face,
+            size: TITLE_SIZE,
+            color,
+            alignment: parts::ALIGN_LEFT,
+            lines: 1,
+            line_spacing: 0.0,
+            frame: Rect::new(x, 0.0, (width - x).max(line.width), height),
+        },
+    )?;
+    Ok(())
 }
 
 /// A tap on the back button: the navigation controller pops.
