@@ -349,7 +349,12 @@ pub(crate) fn setup(nsobject: Class) {
         ("isExecuting", |m| field(m, |s| s.executing as u64)),
         ("isFinished", |m| field(m, |s| s.finished as u64)),
         ("isMainThread", |m| field(m, |s| s.main as u64)),
-        ("name", |m| field(m, |s| s.name)),
+        // An unnamed thread's name is empty, not nil, as on iOS.
+        ("name", |m| {
+            let name = state(m.x(0))?.lock().unwrap().name;
+            let name = if name == 0 { super::string("") } else { name };
+            ret(m, name)
+        }),
         ("setName:", set_name),
         ("stackSize", |m| field(m, |s| s.stack_size)),
         ("setStackSize:", |m| set_field(m, |s, v| s.stack_size = v)),
