@@ -14,7 +14,7 @@ FOUNDATION_EXPORT NSErrorDomain const NSOSStatusErrorDomain;
 FOUNDATION_EXPORT NSErrorDomain const NSMachErrorDomain;
 
 FOUNDATION_EXPORT NSErrorUserInfoKey const NSUnderlyingErrorKey;
-FOUNDATION_EXPORT NSErrorUserInfoKey const NSMultipleUnderlyingErrorsKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSMultipleUnderlyingErrorsKey API_AVAILABLE(ios(14.5));
 FOUNDATION_EXPORT NSErrorUserInfoKey const NSLocalizedDescriptionKey;
 FOUNDATION_EXPORT NSErrorUserInfoKey const NSLocalizedFailureReasonErrorKey;
 FOUNDATION_EXPORT NSErrorUserInfoKey const NSLocalizedRecoverySuggestionErrorKey;
@@ -22,7 +22,7 @@ FOUNDATION_EXPORT NSErrorUserInfoKey const NSLocalizedRecoveryOptionsErrorKey;
 FOUNDATION_EXPORT NSErrorUserInfoKey const NSRecoveryAttempterErrorKey;
 FOUNDATION_EXPORT NSErrorUserInfoKey const NSHelpAnchorErrorKey;
 FOUNDATION_EXPORT NSErrorUserInfoKey const NSDebugDescriptionErrorKey;
-FOUNDATION_EXPORT NSErrorUserInfoKey const NSLocalizedFailureErrorKey;
+FOUNDATION_EXPORT NSErrorUserInfoKey const NSLocalizedFailureErrorKey API_AVAILABLE(ios(11.0));
 FOUNDATION_EXPORT NSErrorUserInfoKey const NSStringEncodingErrorKey;
 FOUNDATION_EXPORT NSErrorUserInfoKey const NSURLErrorKey;
 FOUNDATION_EXPORT NSErrorUserInfoKey const NSFilePathErrorKey;

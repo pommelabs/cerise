@@ -52,8 +52,8 @@ typedef NSString *CATransitionSubtype NS_TYPED_ENUM;
 CA_EXTERN CAAnimationCalculationMode const kCAAnimationLinear NS_SWIFT_NAME(CAAnimationCalculationMode.linear);
 CA_EXTERN CAAnimationCalculationMode const kCAAnimationDiscrete NS_SWIFT_NAME(CAAnimationCalculationMode.discrete);
 CA_EXTERN CAAnimationCalculationMode const kCAAnimationPaced NS_SWIFT_NAME(CAAnimationCalculationMode.paced);
-CA_EXTERN CAAnimationCalculationMode const kCAAnimationCubic NS_SWIFT_NAME(CAAnimationCalculationMode.cubic);
-CA_EXTERN CAAnimationCalculationMode const kCAAnimationCubicPaced NS_SWIFT_NAME(CAAnimationCalculationMode.cubicPaced);
+CA_EXTERN CAAnimationCalculationMode const kCAAnimationCubic NS_SWIFT_NAME(CAAnimationCalculationMode.cubic) API_AVAILABLE(ios(4.0));
+CA_EXTERN CAAnimationCalculationMode const kCAAnimationCubicPaced NS_SWIFT_NAME(CAAnimationCalculationMode.cubicPaced) API_AVAILABLE(ios(4.0));
 CA_EXTERN CAAnimationRotationMode const kCAAnimationRotateAuto NS_SWIFT_NAME(CAAnimationRotationMode.rotateAuto);
 CA_EXTERN CAAnimationRotationMode const kCAAnimationRotateAutoReverse NS_SWIFT_NAME(CAAnimationRotationMode.rotateAutoReverse);
 API_AVAILABLE(ios(9.0))

@@ -9,9 +9,9 @@ Boolean CNMarkPortalOnline(CFStringRef interfaceName);
 Boolean CNMarkPortalOffline(CFStringRef interfaceName);
 CFArrayRef __nullable CNCopySupportedInterfaces(void);
 CFDictionaryRef __nullable CNCopyCurrentNetworkInfo(CFStringRef interfaceName);
-extern const CFStringRef kCNNetworkInfoKeySSIDData;
-extern const CFStringRef kCNNetworkInfoKeySSID;
-extern const CFStringRef kCNNetworkInfoKeyBSSID;
+extern const CFStringRef kCNNetworkInfoKeySSIDData API_AVAILABLE(ios(4.1));
+extern const CFStringRef kCNNetworkInfoKeySSID API_AVAILABLE(ios(4.1));
+extern const CFStringRef kCNNetworkInfoKeyBSSID API_AVAILABLE(ios(4.1));
 __END_DECLS
 CF_ASSUME_NONNULL_END
 #endif

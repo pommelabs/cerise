@@ -12,6 +12,15 @@ iOS 11 compiles silently and raises "unrecognized selector" on iOS 10.
     scripts/doc-availability.py fetch   # refresh scripts/data/ios-introduced.json
     scripts/doc-availability.py check   # compare the headers with it (CI)
     scripts/doc-availability.py fix     # add or correct API_AVAILABLE(ios(...))
+    scripts/doc-availability.py fetch-c # refresh scripts/data/ios-introduced-c.json
+
+C functions and constants (the exported data symbols and functions in each
+framework's stub) are tagged too: a constant newer than the device's iOS
+that isn't weak-linked stops the app from launching, as dyld binds data
+when it loads the app, and an untagged function fails when first called.
+Their versions come from the same documentation, found through each
+framework's navigator index (/tutorials/data/index/<framework>), whose
+Objective-C tree names every documented C symbol.
 
 Source: the "introduced" iOS version on each class's and member's page of
 Apple's public developer documentation
@@ -35,6 +44,7 @@ SDK = os.path.join(ROOT, "sdk/iPhoneOS.sdk")
 FRAMEWORKS = os.path.join(SDK, "System/Library/Frameworks")
 DATA = os.path.join(ROOT, "scripts/data/ios-introduced.json")
 MEMBERS = os.path.join(ROOT, "scripts/data/ios-introduced-members.json")
+C_SYMBOLS = os.path.join(ROOT, "scripts/data/ios-introduced-c.json")
 # Older iOS versions than this need no attribute: nothing below it can be a
 # deployment target (armv6's first, iPhone OS 3.1).
 FLOOR = (3, 1)
@@ -214,10 +224,12 @@ def run(fix):
             if fix and new != text:
                 open(h, "w").write(new)
     members = run_members(fix)
-    if (problems or members) and not fix:
-        sys.exit(f"{problems} classes and {members} methods or properties lack their iOS "
-                 "version; run scripts/doc-availability.py fix")
-    print("ok" if not problems + members else f"fixed {problems} classes, {members} members")
+    c = run_c(fix)
+    if (problems or members or c) and not fix:
+        sys.exit(f"{problems} classes, {members} methods or properties and {c} C functions "
+                 "or constants lack their iOS version; run scripts/doc-availability.py fix")
+    print("ok" if not problems + members + c
+          else f"fixed {problems} classes, {members} members, {c} C symbols")
 
 
 CONTEXT = re.compile(r"^@interface (\w+)\b")
@@ -310,10 +322,115 @@ def run_members(fix):
     return problems
 
 
+def exported_symbols(fw):
+    """The C symbols (without the leading underscore) a framework's stub exports."""
+    tbd = os.path.join(FRAMEWORKS, fw + ".framework", fw + ".tbd")
+    if not os.path.exists(tbd):
+        return set()
+    doc = yaml.load(open(tbd), yaml.Loader)
+    out = set()
+    for e in (doc.get("exports") or []) + (doc.get("re-exports") or []):
+        for sym in e.get("symbols") or []:
+            if sym.startswith("_"):
+                out.add(sym[1:])
+    return out
+
+
+# Versions the documentation gets wrong, by framework and version, with
+# the names that version is right for. JavaScriptCore's C API is
+# documented as iOS 16.0, but it is the API the framework shipped with in
+# iOS 7 (JSGlobalContextCreate and its neighbours are documented as 7.0);
+# only the inspectable calls are from iOS 16.
+DOC_ERRORS = {
+    ("JavaScriptCore", "16.0"): {"JSGlobalContextIsInspectable", "JSGlobalContextSetInspectable"},
+}
+
+
+def fetch_c():
+    """Documented C functions and constants newer than the floor, by framework."""
+    fws = sorted(f[:-len(".framework")] for f in os.listdir(FRAMEWORKS) if f.endswith(".framework"))
+
+    def documented(fw):
+        exported = exported_symbols(fw)
+        try:
+            url = f"https://developer.apple.com/tutorials/data/index/{fw.lower()}"
+            with urllib.request.urlopen(url, timeout=60) as r:
+                d = json.load(r)
+        except Exception:
+            d = {}
+        found = {}
+
+        def walk(nodes):
+            for n in nodes:
+                if n.get("type") in ("var", "func") and n.get("title") in exported and n.get("path"):
+                    found.setdefault(n["title"], n["path"])
+                walk(n.get("children") or [])
+        walk((d.get("interfaceLanguages") or {}).get("occ") or [])
+        return [(fw, name, path) for name, path in sorted(found.items())]
+
+    with concurrent.futures.ThreadPoolExecutor(16) as pool:
+        jobs = [j for js in pool.map(documented, fws) for j in js]
+
+        def introduced(job):
+            d = get_json(job[2]) or {}
+            return next((p.get("introducedAt") for p in d.get("metadata", {}).get("platforms", [])
+                         if p.get("name") == "iOS"), None)
+        found = list(pool.map(introduced, jobs))
+    out = {}
+    for (fw, name, _), v in zip(jobs, found):
+        if (fw, v) in DOC_ERRORS and name not in DOC_ERRORS[fw, v]:
+            continue
+        if v and version(v) > FLOOR:
+            out.setdefault(fw, {})[name] = v
+    with open(C_SYMBOLS, "w") as f:
+        json.dump(out, f, indent=1, sort_keys=True)
+        f.write("\n")
+    print(f"{sum(map(len, out.values()))} C symbols newer than iOS {FLOOR[0]}.{FLOOR[1]}, of {len(jobs)} documented")
+
+
+def run_c(fix):
+    """Tags the declaration of each C function and constant in C_SYMBOLS."""
+    if not os.path.exists(C_SYMBOLS):
+        return 0
+    data = json.load(open(C_SYMBOLS))
+    problems = 0
+    for fw, known in sorted(data.items()):
+        for h in headers(fw):
+            text = open(h).read()
+            new = text
+            for name, want in sorted(known.items()):
+                # A declaration: the name, then its parameters or the end of
+                # the declaration, up to the next ";" with no body between.
+                for m in reversed(list(re.finditer(r"^([^\n#/]*)\b" + re.escape(name) + r"\s*(\(|;|\b[A-Z_]+)", new, re.M))):
+                    line, at = m.group(1), m.start() + len(m.group(1))
+                    if "extern" not in line.lower() and "EXPORT" not in line and "_EXTERN" not in line:
+                        continue
+                    end = new.find(";", at)
+                    if end < 0 or "{" in new[at:end] or "}" in new[at:end]:
+                        continue
+                    stmt = new[m.start():end]
+                    have = ios_version(stmt)
+                    if have and version(have) >= version(want):
+                        continue
+                    if "API_AVAILABLE(" in stmt and not have:
+                        continue  # other platforms only; fix by hand
+                    problems += 1
+                    print(f"{os.path.relpath(h, ROOT)}: {name} is iOS {want}, header says {have or 'nothing'}")
+                    if have:
+                        new = new[:m.start()] + stmt.replace(f"ios({have}", f"ios({want}", 1) + new[end:]
+                    else:
+                        new = new[:end].rstrip() + f" API_AVAILABLE(ios({want}))" + new[end:]
+            if fix and new != text:
+                open(h, "w").write(new)
+    return problems
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
     if cmd == "fetch":
         fetch()
+    elif cmd == "fetch-c":
+        fetch_c()
     elif cmd == "fetch-members":
         fetch_members(json.load(open(DATA)))
     else:

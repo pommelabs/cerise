@@ -125,57 +125,57 @@ typedef enum {
     kvImageARGB16U = 1,
     kvImageARGB16Q12 = 2,
 } vImageARGBType;
-extern vImage_Error vImageBoxConvolve_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, void *tempBuffer, vImagePixelCount srcOffsetToROI_X, vImagePixelCount srcOffsetToROI_Y, uint32_t kernel_height, uint32_t kernel_width, const Pixel_8888 backgroundColor, vImage_Flags flags);
+extern vImage_Error vImageBoxConvolve_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, void *tempBuffer, vImagePixelCount srcOffsetToROI_X, vImagePixelCount srcOffsetToROI_Y, uint32_t kernel_height, uint32_t kernel_width, const Pixel_8888 backgroundColor, vImage_Flags flags) API_AVAILABLE(ios(5.0));
 /* A tent (triangle) blur, as vImageBoxConvolve_ARGB8888 takes it. */
-extern vImage_Error vImageTentConvolve_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, void *tempBuffer, vImagePixelCount srcOffsetToROI_X, vImagePixelCount srcOffsetToROI_Y, uint32_t kernel_height, uint32_t kernel_width, const Pixel_8888 backgroundColor, vImage_Flags flags);
+extern vImage_Error vImageTentConvolve_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, void *tempBuffer, vImagePixelCount srcOffsetToROI_X, vImagePixelCount srcOffsetToROI_Y, uint32_t kernel_height, uint32_t kernel_width, const Pixel_8888 backgroundColor, vImage_Flags flags) API_AVAILABLE(ios(5.0));
 /* Each pixel's four channels times a 4x4 matrix, divided by divisor, with
    optional biases before and after. */
-extern vImage_Error vImageMatrixMultiply_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, const int16_t matrix[16], int32_t divisor, const int16_t *pre_bias, const int32_t *post_bias, vImage_Flags flags);
+extern vImage_Error vImageMatrixMultiply_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, const int16_t matrix[16], int32_t divisor, const int16_t *pre_bias, const int32_t *post_bias, vImage_Flags flags) API_AVAILABLE(ios(5.0));
 
 /* Buffers and CGImage. */
-extern vImage_Error vImageBuffer_Init(vImage_Buffer *buf, vImagePixelCount height, vImagePixelCount width, uint32_t pixelBits, vImage_Flags flags);
-extern vImage_Error vImageBuffer_InitWithCGImage(vImage_Buffer *buf, vImage_CGImageFormat *format, const CGFloat *_Nullable backgroundColor, CGImageRef image, vImage_Flags flags);
-extern CGImageRef _Nullable vImageCreateCGImageFromBuffer(const vImage_Buffer *buf, const vImage_CGImageFormat *format, void (*_Nullable callback)(void *_Nullable userData, void *buf_data), void *_Nullable userData, vImage_Flags flags, vImage_Error *_Nullable error) CF_RETURNS_RETAINED;
+extern vImage_Error vImageBuffer_Init(vImage_Buffer *buf, vImagePixelCount height, vImagePixelCount width, uint32_t pixelBits, vImage_Flags flags) API_AVAILABLE(ios(7.0));
+extern vImage_Error vImageBuffer_InitWithCGImage(vImage_Buffer *buf, vImage_CGImageFormat *format, const CGFloat *_Nullable backgroundColor, CGImageRef image, vImage_Flags flags) API_AVAILABLE(ios(7.0));
+extern CGImageRef _Nullable vImageCreateCGImageFromBuffer(const vImage_Buffer *buf, const vImage_CGImageFormat *format, void (*_Nullable callback)(void *_Nullable userData, void *buf_data), void *_Nullable userData, vImage_Flags flags, vImage_Error *_Nullable error) CF_RETURNS_RETAINED API_AVAILABLE(ios(7.0));
 
 /* Converting between Core Graphics formats. */
-extern vImageConverterRef _Nullable vImageConverter_CreateWithCGImageFormat(const vImage_CGImageFormat *srcFormat, const vImage_CGImageFormat *destFormat, const CGFloat *_Nullable backgroundColor, vImage_Flags flags, vImage_Error *_Nullable error);
-extern void vImageConverter_Release(vImageConverterRef _Nullable converter);
-extern vImage_Error vImageConvert_AnyToAny(const vImageConverterRef converter, const vImage_Buffer *srcs, const vImage_Buffer *dests, void *_Nullable tempBuffer, vImage_Flags flags);
+extern vImageConverterRef _Nullable vImageConverter_CreateWithCGImageFormat(const vImage_CGImageFormat *srcFormat, const vImage_CGImageFormat *destFormat, const CGFloat *_Nullable backgroundColor, vImage_Flags flags, vImage_Error *_Nullable error) API_AVAILABLE(ios(7.0));
+extern void vImageConverter_Release(vImageConverterRef _Nullable converter) API_AVAILABLE(ios(7.0));
+extern vImage_Error vImageConvert_AnyToAny(const vImageConverterRef converter, const vImage_Buffer *srcs, const vImage_Buffer *dests, void *_Nullable tempBuffer, vImage_Flags flags) API_AVAILABLE(ios(7.0));
 
 /* Scaling. */
-extern vImage_Error vImageScale_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, void *_Nullable tempBuffer, vImage_Flags flags);
-extern vImage_Error vImageScale_ARGB16U(const vImage_Buffer *src, const vImage_Buffer *dest, void *_Nullable tempBuffer, vImage_Flags flags);
-extern vImage_Error vImageScale_ARGBFFFF(const vImage_Buffer *src, const vImage_Buffer *dest, void *_Nullable tempBuffer, vImage_Flags flags);
-extern vImage_Error vImageScale_Planar8(const vImage_Buffer *src, const vImage_Buffer *dest, void *_Nullable tempBuffer, vImage_Flags flags);
-extern vImage_Error vImageScale_Planar16U(const vImage_Buffer *src, const vImage_Buffer *dest, void *_Nullable tempBuffer, vImage_Flags flags);
-extern vImage_Error vImageScale_PlanarF(const vImage_Buffer *src, const vImage_Buffer *dest, void *_Nullable tempBuffer, vImage_Flags flags);
+extern vImage_Error vImageScale_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, void *_Nullable tempBuffer, vImage_Flags flags) API_AVAILABLE(ios(5.0));
+extern vImage_Error vImageScale_ARGB16U(const vImage_Buffer *src, const vImage_Buffer *dest, void *_Nullable tempBuffer, vImage_Flags flags) API_AVAILABLE(ios(7.0));
+extern vImage_Error vImageScale_ARGBFFFF(const vImage_Buffer *src, const vImage_Buffer *dest, void *_Nullable tempBuffer, vImage_Flags flags) API_AVAILABLE(ios(5.0));
+extern vImage_Error vImageScale_Planar8(const vImage_Buffer *src, const vImage_Buffer *dest, void *_Nullable tempBuffer, vImage_Flags flags) API_AVAILABLE(ios(5.0));
+extern vImage_Error vImageScale_Planar16U(const vImage_Buffer *src, const vImage_Buffer *dest, void *_Nullable tempBuffer, vImage_Flags flags) API_AVAILABLE(ios(8.0));
+extern vImage_Error vImageScale_PlanarF(const vImage_Buffer *src, const vImage_Buffer *dest, void *_Nullable tempBuffer, vImage_Flags flags) API_AVAILABLE(ios(5.0));
 
 /* Channel layout conversions. */
-extern vImage_Error vImageConvert_ARGB8888toRGB888(const vImage_Buffer *src, const vImage_Buffer *dest, vImage_Flags flags);
-extern vImage_Error vImageConvert_ARGB16UtoRGB16U(const vImage_Buffer *src, const vImage_Buffer *dest, vImage_Flags flags);
-extern vImage_Error vImageConvert_ARGBFFFFtoRGBFFF(const vImage_Buffer *src, const vImage_Buffer *dest, vImage_Flags flags);
-extern vImage_Error vImageConvert_ARGB8888toPlanar8(const vImage_Buffer *srcARGB, const vImage_Buffer *destA, const vImage_Buffer *destR, const vImage_Buffer *destG, const vImage_Buffer *destB, vImage_Flags flags);
-extern vImage_Error vImageConvert_ARGB16UtoPlanar16U(const vImage_Buffer *srcARGB, const vImage_Buffer *destA, const vImage_Buffer *destR, const vImage_Buffer *destG, const vImage_Buffer *destB, vImage_Flags flags);
-extern vImage_Error vImageConvert_Planar8toARGB8888(const vImage_Buffer *srcA, const vImage_Buffer *srcR, const vImage_Buffer *srcG, const vImage_Buffer *srcB, const vImage_Buffer *dest, vImage_Flags flags);
-extern vImage_Error vImageConvert_Planar16UtoARGB16U(const vImage_Buffer *srcA, const vImage_Buffer *srcR, const vImage_Buffer *srcG, const vImage_Buffer *srcB, const vImage_Buffer *dest, vImage_Flags flags);
-extern vImage_Error vImageConvert_Planar8toRGB888(const vImage_Buffer *planarRed, const vImage_Buffer *planarGreen, const vImage_Buffer *planarBlue, const vImage_Buffer *rgbDest, vImage_Flags flags);
-extern vImage_Error vImageConvert_16UToF(const vImage_Buffer *src, const vImage_Buffer *dest, float offset, float scale, vImage_Flags flags);
-extern vImage_Error vImageConvert_FTo16U(const vImage_Buffer *src, const vImage_Buffer *dest, float offset, float scale, vImage_Flags flags);
-extern vImage_Error vImageOverwriteChannelsWithScalar_Planar16U(Pixel_16U scalar, const vImage_Buffer *dest, vImage_Flags flags);
-extern vImage_Error vImageOverwriteChannels_ARGB8888(const vImage_Buffer *newSrc, const vImage_Buffer *origSrc, const vImage_Buffer *dest, uint8_t copyMask, vImage_Flags flags);
-extern vImage_Error vImageConvert_ChunkyToPlanar8(const void *_Nonnull srcChannels[_Nonnull], const vImage_Buffer *_Nonnull destPlanarBuffers[_Nonnull], unsigned int channelCount, size_t srcStrideBytes, vImagePixelCount srcWidth, vImagePixelCount srcHeight, size_t srcRowBytes, vImage_Flags flags);
-extern vImage_Error vImageConvert_PlanarToChunky8(const vImage_Buffer *_Nonnull srcPlanarBuffers[_Nonnull], void *_Nonnull destChannels[_Nonnull], unsigned int channelCount, size_t destStrideBytes, vImagePixelCount destWidth, vImagePixelCount destHeight, size_t destRowBytes, vImage_Flags flags);
+extern vImage_Error vImageConvert_ARGB8888toRGB888(const vImage_Buffer *src, const vImage_Buffer *dest, vImage_Flags flags) API_AVAILABLE(ios(5.0));
+extern vImage_Error vImageConvert_ARGB16UtoRGB16U(const vImage_Buffer *src, const vImage_Buffer *dest, vImage_Flags flags) API_AVAILABLE(ios(7.0));
+extern vImage_Error vImageConvert_ARGBFFFFtoRGBFFF(const vImage_Buffer *src, const vImage_Buffer *dest, vImage_Flags flags) API_AVAILABLE(ios(7.0));
+extern vImage_Error vImageConvert_ARGB8888toPlanar8(const vImage_Buffer *srcARGB, const vImage_Buffer *destA, const vImage_Buffer *destR, const vImage_Buffer *destG, const vImage_Buffer *destB, vImage_Flags flags) API_AVAILABLE(ios(5.0));
+extern vImage_Error vImageConvert_ARGB16UtoPlanar16U(const vImage_Buffer *srcARGB, const vImage_Buffer *destA, const vImage_Buffer *destR, const vImage_Buffer *destG, const vImage_Buffer *destB, vImage_Flags flags) API_AVAILABLE(ios(7.0));
+extern vImage_Error vImageConvert_Planar8toARGB8888(const vImage_Buffer *srcA, const vImage_Buffer *srcR, const vImage_Buffer *srcG, const vImage_Buffer *srcB, const vImage_Buffer *dest, vImage_Flags flags) API_AVAILABLE(ios(5.0));
+extern vImage_Error vImageConvert_Planar16UtoARGB16U(const vImage_Buffer *srcA, const vImage_Buffer *srcR, const vImage_Buffer *srcG, const vImage_Buffer *srcB, const vImage_Buffer *dest, vImage_Flags flags) API_AVAILABLE(ios(7.0));
+extern vImage_Error vImageConvert_Planar8toRGB888(const vImage_Buffer *planarRed, const vImage_Buffer *planarGreen, const vImage_Buffer *planarBlue, const vImage_Buffer *rgbDest, vImage_Flags flags) API_AVAILABLE(ios(5.0));
+extern vImage_Error vImageConvert_16UToF(const vImage_Buffer *src, const vImage_Buffer *dest, float offset, float scale, vImage_Flags flags) API_AVAILABLE(ios(5.0));
+extern vImage_Error vImageConvert_FTo16U(const vImage_Buffer *src, const vImage_Buffer *dest, float offset, float scale, vImage_Flags flags) API_AVAILABLE(ios(5.0));
+extern vImage_Error vImageOverwriteChannelsWithScalar_Planar16U(Pixel_16U scalar, const vImage_Buffer *dest, vImage_Flags flags) API_AVAILABLE(ios(8.0));
+extern vImage_Error vImageOverwriteChannels_ARGB8888(const vImage_Buffer *newSrc, const vImage_Buffer *origSrc, const vImage_Buffer *dest, uint8_t copyMask, vImage_Flags flags) API_AVAILABLE(ios(5.0));
+extern vImage_Error vImageConvert_ChunkyToPlanar8(const void *_Nonnull srcChannels[_Nonnull], const vImage_Buffer *_Nonnull destPlanarBuffers[_Nonnull], unsigned int channelCount, size_t srcStrideBytes, vImagePixelCount srcWidth, vImagePixelCount srcHeight, size_t srcRowBytes, vImage_Flags flags) API_AVAILABLE(ios(5.0));
+extern vImage_Error vImageConvert_PlanarToChunky8(const vImage_Buffer *_Nonnull srcPlanarBuffers[_Nonnull], void *_Nonnull destChannels[_Nonnull], unsigned int channelCount, size_t destStrideBytes, vImagePixelCount destWidth, vImagePixelCount destHeight, size_t destRowBytes, vImage_Flags flags) API_AVAILABLE(ios(5.0));
 
 /* Y'CbCr to ARGB. */
-extern vImage_Error vImageConvert_YpCbCrToARGB_GenerateConversion(const vImage_YpCbCrToARGBMatrix *matrix, const vImage_YpCbCrPixelRange *pixelRange, vImage_YpCbCrToARGB *outInfo, vImageYpCbCrType inYpCbCrType, vImageARGBType outARGBType, vImage_Flags flags);
-extern vImage_Error vImageConvert_420Yp8_Cb8_Cr8ToARGB8888(const vImage_Buffer *srcYp, const vImage_Buffer *srcCb, const vImage_Buffer *srcCr, const vImage_Buffer *dest, const vImage_YpCbCrToARGB *info, const uint8_t permuteMap[_Nullable 4], const uint8_t alpha, vImage_Flags flags);
-extern vImage_Error vImageConvert_422YpCbYpCr8ToARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, const vImage_YpCbCrToARGB *info, const uint8_t permuteMap[_Nullable 4], const uint8_t alpha, vImage_Flags flags);
-extern vImage_Error vImageConvert_444CrYpCb8ToARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, const vImage_YpCbCrToARGB *info, const uint8_t permuteMap[_Nullable 4], const uint8_t alpha, vImage_Flags flags);
-extern vImage_Error vImageConvert_444AYpCbCr16ToARGB16U(const vImage_Buffer *src, const vImage_Buffer *dest, const vImage_YpCbCrToARGB *info, const uint8_t permuteMap[_Nullable 4], vImage_Flags flags);
+extern vImage_Error vImageConvert_YpCbCrToARGB_GenerateConversion(const vImage_YpCbCrToARGBMatrix *matrix, const vImage_YpCbCrPixelRange *pixelRange, vImage_YpCbCrToARGB *outInfo, vImageYpCbCrType inYpCbCrType, vImageARGBType outARGBType, vImage_Flags flags) API_AVAILABLE(ios(8.0));
+extern vImage_Error vImageConvert_420Yp8_Cb8_Cr8ToARGB8888(const vImage_Buffer *srcYp, const vImage_Buffer *srcCb, const vImage_Buffer *srcCr, const vImage_Buffer *dest, const vImage_YpCbCrToARGB *info, const uint8_t permuteMap[_Nullable 4], const uint8_t alpha, vImage_Flags flags) API_AVAILABLE(ios(8.0));
+extern vImage_Error vImageConvert_422YpCbYpCr8ToARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, const vImage_YpCbCrToARGB *info, const uint8_t permuteMap[_Nullable 4], const uint8_t alpha, vImage_Flags flags) API_AVAILABLE(ios(8.0));
+extern vImage_Error vImageConvert_444CrYpCb8ToARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, const vImage_YpCbCrToARGB *info, const uint8_t permuteMap[_Nullable 4], const uint8_t alpha, vImage_Flags flags) API_AVAILABLE(ios(8.0));
+extern vImage_Error vImageConvert_444AYpCbCr16ToARGB16U(const vImage_Buffer *src, const vImage_Buffer *dest, const vImage_YpCbCrToARGB *info, const uint8_t permuteMap[_Nullable 4], vImage_Flags flags) API_AVAILABLE(ios(8.0));
 
 /* Colour spaces from primaries, white point and transfer function. */
-extern CGColorSpaceRef _Nullable vImageCreateRGBColorSpaceWithPrimariesAndTransferFunction(const vImageRGBPrimaries *primaries, const vImageTransferFunction *tf, CGColorRenderingIntent intent, vImage_Flags flags, vImage_Error *_Nullable error) CF_RETURNS_RETAINED;
-extern CGColorSpaceRef _Nullable vImageCreateMonochromeColorSpaceWithWhitePointAndTransferFunction(const vImageWhitePoint *whitePoint, const vImageTransferFunction *tf, CGColorRenderingIntent intent, vImage_Flags flags, vImage_Error *_Nullable error) CF_RETURNS_RETAINED;
+extern CGColorSpaceRef _Nullable vImageCreateRGBColorSpaceWithPrimariesAndTransferFunction(const vImageRGBPrimaries *primaries, const vImageTransferFunction *tf, CGColorRenderingIntent intent, vImage_Flags flags, vImage_Error *_Nullable error) CF_RETURNS_RETAINED API_AVAILABLE(ios(8.0));
+extern CGColorSpaceRef _Nullable vImageCreateMonochromeColorSpaceWithWhitePointAndTransferFunction(const vImageWhitePoint *whitePoint, const vImageTransferFunction *tf, CGColorRenderingIntent intent, vImage_Flags flags, vImage_Error *_Nullable error) CF_RETURNS_RETAINED API_AVAILABLE(ios(8.0));
 #ifdef __cplusplus
 }
 #endif

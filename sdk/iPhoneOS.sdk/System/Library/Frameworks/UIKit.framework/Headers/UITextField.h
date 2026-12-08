@@ -82,5 +82,5 @@ NS_SWIFT_UI_ACTOR
 UIKIT_EXTERN NSNotificationName const UITextFieldTextDidBeginEditingNotification;
 UIKIT_EXTERN NSNotificationName const UITextFieldTextDidEndEditingNotification;
 UIKIT_EXTERN NSNotificationName const UITextFieldTextDidChangeNotification;
-UIKIT_EXTERN NSString *const UITextFieldDidEndEditingReasonKey;
+UIKIT_EXTERN NSString *const UITextFieldDidEndEditingReasonKey API_AVAILABLE(ios(10.0));
 NS_ASSUME_NONNULL_END

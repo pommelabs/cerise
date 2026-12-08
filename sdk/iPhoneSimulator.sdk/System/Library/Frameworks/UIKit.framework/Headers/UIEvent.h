@@ -40,7 +40,7 @@ typedef NS_OPTIONS(NSInteger, UIScrollTypeMask) {
     UIScrollTypeMaskContinuous = 2,
     UIScrollTypeMaskAll = 3,
 };
-UIKIT_EXTERN UIEventButtonMask UIEventButtonMaskForButtonNumber(NSInteger buttonNumber);
+UIKIT_EXTERN UIEventButtonMask UIEventButtonMaskForButtonNumber(NSInteger buttonNumber) API_AVAILABLE(ios(13.4));
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIEvent : NSObject
 @property (nonatomic, readonly) UIEventType type;

@@ -10,16 +10,16 @@ __BEGIN_DECLS
 typedef struct CF_BRIDGED_TYPE(id) CGImageDestination *CGImageDestinationRef;
 /* Asks for an image encoded as standard range, ISO HDR, or SDR with an
    ISO gain map. */
-IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEncodeRequest;
-IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEncodeToSDR;
-IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEncodeToISOHDR;
-IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEncodeToISOGainmap;
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEncodeRequest API_AVAILABLE(ios(18.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEncodeToSDR API_AVAILABLE(ios(18.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEncodeToISOHDR API_AVAILABLE(ios(18.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEncodeToISOGainmap API_AVAILABLE(ios(18.0));
 IMAGEIO_EXTERN const CFStringRef kCGImageDestinationRequestedFileSize;
-IMAGEIO_EXTERN const CFStringRef kCGImageDestinationLossyCompressionQuality;
-IMAGEIO_EXTERN const CFStringRef kCGImageDestinationBackgroundColor;
-IMAGEIO_EXTERN const CFStringRef kCGImageDestinationImageMaxPixelSize;
-IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEmbedThumbnail;
-IMAGEIO_EXTERN const CFStringRef kCGImageDestinationOptimizeColorForSharing;
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationLossyCompressionQuality API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationBackgroundColor API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationImageMaxPixelSize API_AVAILABLE(ios(8.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationEmbedThumbnail API_AVAILABLE(ios(8.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageDestinationOptimizeColorForSharing API_AVAILABLE(ios(9.3));
 CFTypeID CGImageDestinationGetTypeID(void);
 CFArrayRef CGImageDestinationCopyTypeIdentifiers(void);
 CGImageDestinationRef __nullable CGImageDestinationCreateWithData(CFMutableDataRef data, CFStringRef type, size_t count, CFDictionaryRef __nullable options);

@@ -270,7 +270,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (UIView *)viewForBaselineLayout API_DEPRECATED("Use viewForFirstBaselineLayout or viewForLastBaselineLayout", ios(6.0, 9.0));
 @property (nonatomic, readonly, strong) UIView *viewForFirstBaselineLayout API_AVAILABLE(ios(9.0));
 @property (nonatomic, readonly, strong) UIView *viewForLastBaselineLayout API_AVAILABLE(ios(9.0));
-UIKIT_EXTERN const CGFloat UIViewNoIntrinsicMetric;
+UIKIT_EXTERN const CGFloat UIViewNoIntrinsicMetric API_AVAILABLE(ios(6.0));
 @property (nonatomic, readonly) CGSize intrinsicContentSize API_AVAILABLE(ios(6.0));
 - (void)invalidateIntrinsicContentSize API_AVAILABLE(ios(6.0));
 - (UILayoutPriority)contentHuggingPriorityForAxis:(UILayoutConstraintAxis)axis API_AVAILABLE(ios(6.0));
@@ -278,8 +278,8 @@ UIKIT_EXTERN const CGFloat UIViewNoIntrinsicMetric;
 - (UILayoutPriority)contentCompressionResistancePriorityForAxis:(UILayoutConstraintAxis)axis API_AVAILABLE(ios(6.0));
 - (void)setContentCompressionResistancePriority:(UILayoutPriority)priority forAxis:(UILayoutConstraintAxis)axis API_AVAILABLE(ios(6.0));
 @end
-UIKIT_EXTERN const CGSize UILayoutFittingCompressedSize;
-UIKIT_EXTERN const CGSize UILayoutFittingExpandedSize;
+UIKIT_EXTERN const CGSize UILayoutFittingCompressedSize API_AVAILABLE(ios(6.0));
+UIKIT_EXTERN const CGSize UILayoutFittingExpandedSize API_AVAILABLE(ios(6.0));
 @interface UIView (UIConstraintBasedLayoutFittingSize)
 - (CGSize)systemLayoutSizeFittingSize:(CGSize)targetSize API_AVAILABLE(ios(6.0));
 - (CGSize)systemLayoutSizeFittingSize:(CGSize)targetSize withHorizontalFittingPriority:(UILayoutPriority)horizontalFittingPriority verticalFittingPriority:(UILayoutPriority)verticalFittingPriority API_AVAILABLE(ios(8.0));

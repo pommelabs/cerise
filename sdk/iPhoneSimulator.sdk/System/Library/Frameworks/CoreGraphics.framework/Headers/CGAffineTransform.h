@@ -29,8 +29,8 @@ CG_EXTERN bool CGAffineTransformEqualToTransform(CGAffineTransform t1, CGAffineT
 CG_EXTERN CGPoint CGPointApplyAffineTransform(CGPoint point, CGAffineTransform t);
 CG_EXTERN CGSize CGSizeApplyAffineTransform(CGSize size, CGAffineTransform t);
 CG_EXTERN CGRect CGRectApplyAffineTransform(CGRect rect, CGAffineTransform t);
-CG_EXTERN CGAffineTransformComponents CGAffineTransformDecompose(CGAffineTransform transform);
-CG_EXTERN CGAffineTransform CGAffineTransformMakeWithComponents(CGAffineTransformComponents components);
+CG_EXTERN CGAffineTransformComponents CGAffineTransformDecompose(CGAffineTransform transform) API_AVAILABLE(ios(16.0));
+CG_EXTERN CGAffineTransform CGAffineTransformMakeWithComponents(CGAffineTransformComponents components) API_AVAILABLE(ios(16.0));
 CG_INLINE CGAffineTransform __CGAffineTransformMake(CGFloat a, CGFloat b, CGFloat c, CGFloat d, CGFloat tx, CGFloat ty) {
     CGAffineTransform t; t.a = a; t.b = b; t.c = c; t.d = d; t.tx = tx; t.ty = ty; return t;
 }

@@ -9,10 +9,10 @@ UIKIT_EXTERN NSString *const UIPasteboardTypeListString;
 UIKIT_EXTERN NSString *const UIPasteboardTypeListURL;
 UIKIT_EXTERN NSString *const UIPasteboardTypeListImage;
 UIKIT_EXTERN NSString *const UIPasteboardTypeListColor;
-UIKIT_EXTERN NSString *const UIPasteboardTypeAutomatic;
+UIKIT_EXTERN NSString *const UIPasteboardTypeAutomatic API_AVAILABLE(ios(10.0));
 typedef NSString *UIPasteboardOption NS_TYPED_ENUM;
-UIKIT_EXTERN UIPasteboardOption const UIPasteboardOptionExpirationDate;
-UIKIT_EXTERN UIPasteboardOption const UIPasteboardOptionLocalOnly;
+UIKIT_EXTERN UIPasteboardOption const UIPasteboardOptionExpirationDate API_AVAILABLE(ios(10.0));
+UIKIT_EXTERN UIPasteboardOption const UIPasteboardOptionLocalOnly API_AVAILABLE(ios(10.0));
 UIKIT_EXTERN NS_SWIFT_SENDABLE
 @interface UIPasteboard : NSObject
 @property (class, nonatomic, readonly) UIPasteboard *generalPasteboard;

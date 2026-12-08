@@ -14,17 +14,17 @@ typedef CF_OPTIONS(CFOptionFlags, CTLineBoundsOptions) {
     kCTLineBoundsUseOpticalBounds = 1 << 4,
     kCTLineBoundsIncludeLanguageExtents = 1 << 5,
 };
-CT_EXPORT CFTypeID CTLineGetTypeID(void);
-CT_EXPORT CTLineRef CTLineCreateWithAttributedString(CFAttributedStringRef attrString) CF_RETURNS_RETAINED;
-CT_EXPORT CFIndex CTLineGetGlyphCount(CTLineRef line);
-CT_EXPORT CFArrayRef CTLineGetGlyphRuns(CTLineRef line);
-CT_EXPORT CFRange CTLineGetStringRange(CTLineRef line);
-CT_EXPORT CGRect CTLineGetBoundsWithOptions(CTLineRef line, CTLineBoundsOptions options);
-CT_EXPORT double CTLineGetTypographicBounds(CTLineRef line, CGFloat *_Nullable ascent, CGFloat *_Nullable descent, CGFloat *_Nullable leading);
-CT_EXPORT CGRect CTLineGetImageBounds(CTLineRef line, CGContextRef _Nullable context);
-CT_EXPORT CFIndex CTLineGetStringIndexForPosition(CTLineRef line, CGPoint position);
-CT_EXPORT CGFloat CTLineGetOffsetForStringIndex(CTLineRef line, CFIndex charIndex, CGFloat *_Nullable secondaryOffset);
-CT_EXPORT void CTLineDraw(CTLineRef line, CGContextRef context);
+CT_EXPORT CFTypeID CTLineGetTypeID(void) API_AVAILABLE(ios(3.2));
+CT_EXPORT CTLineRef CTLineCreateWithAttributedString(CFAttributedStringRef attrString) CF_RETURNS_RETAINED API_AVAILABLE(ios(3.2));
+CT_EXPORT CFIndex CTLineGetGlyphCount(CTLineRef line) API_AVAILABLE(ios(3.2));
+CT_EXPORT CFArrayRef CTLineGetGlyphRuns(CTLineRef line) API_AVAILABLE(ios(3.2));
+CT_EXPORT CFRange CTLineGetStringRange(CTLineRef line) API_AVAILABLE(ios(3.2));
+CT_EXPORT CGRect CTLineGetBoundsWithOptions(CTLineRef line, CTLineBoundsOptions options) API_AVAILABLE(ios(6.0));
+CT_EXPORT double CTLineGetTypographicBounds(CTLineRef line, CGFloat *_Nullable ascent, CGFloat *_Nullable descent, CGFloat *_Nullable leading) API_AVAILABLE(ios(3.2));
+CT_EXPORT CGRect CTLineGetImageBounds(CTLineRef line, CGContextRef _Nullable context) API_AVAILABLE(ios(3.2));
+CT_EXPORT CFIndex CTLineGetStringIndexForPosition(CTLineRef line, CGPoint position) API_AVAILABLE(ios(3.2));
+CT_EXPORT CGFloat CTLineGetOffsetForStringIndex(CTLineRef line, CFIndex charIndex, CGFloat *_Nullable secondaryOffset) API_AVAILABLE(ios(3.2));
+CT_EXPORT void CTLineDraw(CTLineRef line, CGContextRef context) API_AVAILABLE(ios(3.2));
 CF_ASSUME_NONNULL_END
 CF_IMPLICIT_BRIDGING_DISABLED
 #endif

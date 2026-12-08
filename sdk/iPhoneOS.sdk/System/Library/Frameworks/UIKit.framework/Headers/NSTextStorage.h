@@ -30,6 +30,6 @@ API_AVAILABLE(ios(7.0))
 - (void)textStorage:(NSTextStorage *)textStorage willProcessEditing:(NSTextStorageEditActions)editedMask range:(NSRange)editedRange changeInLength:(NSInteger)delta;
 - (void)textStorage:(NSTextStorage *)textStorage didProcessEditing:(NSTextStorageEditActions)editedMask range:(NSRange)editedRange changeInLength:(NSInteger)delta;
 @end
-UIKIT_EXTERN NSNotificationName const NSTextStorageWillProcessEditingNotification;
-UIKIT_EXTERN NSNotificationName const NSTextStorageDidProcessEditingNotification;
+UIKIT_EXTERN NSNotificationName const NSTextStorageWillProcessEditingNotification API_AVAILABLE(ios(7.0));
+UIKIT_EXTERN NSNotificationName const NSTextStorageDidProcessEditingNotification API_AVAILABLE(ios(7.0));
 NS_ASSUME_NONNULL_END

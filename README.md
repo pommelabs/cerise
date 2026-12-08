@@ -25,8 +25,9 @@ banane links armv7 with ld64 from
 and properties newer than iPhone OS 3.1 carry the version Apple's documentation
 gives (`scripts/doc-availability.py`), so classes are weak-linked and clang
 warns about newer calls without an `@available` check (for APIs before
-iOS 11, with `-Wunguarded-availability`). C functions and constants are not
-tagged yet.
+iOS 11, with `-Wunguarded-availability`). So do the C functions and
+constants Apple documents: a constant newer than the device's iOS that isn't
+weak-linked would stop the app from launching.
 
 The first iPhones and iPods (armv6: the original iPhone, iPhone 3G and the
 first two iPod touches, iPhone OS 3.1 to iOS 4.2) share the 32-bit headers

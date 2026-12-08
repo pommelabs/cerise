@@ -2,7 +2,7 @@
 #import <CoreSpotlight/CSBase.h>
 @class CSSearchableItem;
 NS_ASSUME_NONNULL_BEGIN
-CORESPOTLIGHT_EXPORT NSString * const CSIndexErrorDomain;
+CORESPOTLIGHT_EXPORT NSString * const CSIndexErrorDomain API_AVAILABLE(ios(9.0));
 typedef NS_ERROR_ENUM(CSIndexErrorDomain, CSIndexErrorCode) {
   CSIndexErrorCodeUnknownError = -1,
   CSIndexErrorCodeIndexUnavailableError = -1000,

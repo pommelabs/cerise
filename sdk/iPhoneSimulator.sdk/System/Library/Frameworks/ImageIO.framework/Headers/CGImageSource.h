@@ -15,15 +15,15 @@ typedef CF_ENUM(int32_t, CGImageSourceStatus) {
     kCGImageStatusIncomplete = -1,
     kCGImageStatusComplete = 0,
 };
-IMAGEIO_EXTERN const CFStringRef kCGImageSourceTypeIdentifierHint;
-IMAGEIO_EXTERN const CFStringRef kCGImageSourceShouldCache;
-IMAGEIO_EXTERN const CFStringRef kCGImageSourceShouldCacheImmediately;
-IMAGEIO_EXTERN const CFStringRef kCGImageSourceShouldAllowFloat;
-IMAGEIO_EXTERN const CFStringRef kCGImageSourceCreateThumbnailFromImageIfAbsent;
-IMAGEIO_EXTERN const CFStringRef kCGImageSourceCreateThumbnailFromImageAlways;
-IMAGEIO_EXTERN const CFStringRef kCGImageSourceThumbnailMaxPixelSize;
-IMAGEIO_EXTERN const CFStringRef kCGImageSourceCreateThumbnailWithTransform;
-IMAGEIO_EXTERN const CFStringRef kCGImageSourceSubsampleFactor;
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceTypeIdentifierHint API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceShouldCache API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceShouldCacheImmediately API_AVAILABLE(ios(7.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceShouldAllowFloat API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceCreateThumbnailFromImageIfAbsent API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceCreateThumbnailFromImageAlways API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceThumbnailMaxPixelSize API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceCreateThumbnailWithTransform API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceSubsampleFactor API_AVAILABLE(ios(9.0));
 CFTypeID CGImageSourceGetTypeID(void);
 CFArrayRef CGImageSourceCopyTypeIdentifiers(void);
 CGImageSourceRef __nullable CGImageSourceCreateWithDataProvider(CGDataProviderRef provider, CFDictionaryRef __nullable options);
@@ -34,10 +34,10 @@ size_t CGImageSourceGetCount(CGImageSourceRef isrc);
 CFDictionaryRef __nullable CGImageSourceCopyProperties(CGImageSourceRef isrc, CFDictionaryRef __nullable options);
 CFDictionaryRef __nullable CGImageSourceCopyPropertiesAtIndex(CGImageSourceRef isrc, size_t index, CFDictionaryRef __nullable options);
 /* Asks for an image decoded to standard or high dynamic range. */
-IMAGEIO_EXTERN const CFStringRef kCGImageSourceDecodeRequest;
-IMAGEIO_EXTERN const CFStringRef kCGImageSourceDecodeToHDR;
-IMAGEIO_EXTERN const CFStringRef kCGImageSourceDecodeToSDR;
-IMAGEIO_EXTERN void CGImageSourceRemoveCacheAtIndex(CGImageSourceRef isrc, size_t index);
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceDecodeRequest API_AVAILABLE(ios(17.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceDecodeToHDR API_AVAILABLE(ios(17.0));
+IMAGEIO_EXTERN const CFStringRef kCGImageSourceDecodeToSDR API_AVAILABLE(ios(17.0));
+IMAGEIO_EXTERN void CGImageSourceRemoveCacheAtIndex(CGImageSourceRef isrc, size_t index) API_AVAILABLE(ios(7.0));
 CGImageRef __nullable CGImageSourceCreateImageAtIndex(CGImageSourceRef isrc, size_t index, CFDictionaryRef __nullable options);
 CGImageRef __nullable CGImageSourceCreateThumbnailAtIndex(CGImageSourceRef isrc, size_t index, CFDictionaryRef __nullable options);
 CGImageSourceRef CGImageSourceCreateIncremental(CFDictionaryRef __nullable options);

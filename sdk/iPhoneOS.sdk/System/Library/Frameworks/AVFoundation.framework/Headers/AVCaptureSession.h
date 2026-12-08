@@ -3,13 +3,13 @@
 #import <AVFoundation/AVCaptureDevice.h>
 NS_ASSUME_NONNULL_BEGIN
 typedef NSString *AVCaptureSessionPreset NS_TYPED_ENUM NS_SWIFT_NAME(AVCaptureSession.Preset);
-FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetPhoto;
-FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetHigh;
-FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetMedium;
-FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetLow;
-FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPreset1280x720 NS_SWIFT_NAME(hd1280x720);
-FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPreset1920x1080 NS_SWIFT_NAME(hd1920x1080);
-FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetInputPriority;
+FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetPhoto API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetHigh API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetMedium API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetLow API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPreset1280x720 NS_SWIFT_NAME(hd1280x720) API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPreset1920x1080 NS_SWIFT_NAME(hd1920x1080) API_AVAILABLE(ios(5.0));
+FOUNDATION_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetInputPriority API_AVAILABLE(ios(7.0));
 API_AVAILABLE(ios(4.0))
 @interface AVCaptureInput : NSObject
 - (instancetype)init NS_UNAVAILABLE;
@@ -75,9 +75,9 @@ API_AVAILABLE(ios(4.0))
 - (void)startRunning;
 - (void)stopRunning;
 @end
-FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionRuntimeErrorNotification NS_SWIFT_NAME(AVCaptureSession.runtimeErrorNotification);
-FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionDidStartRunningNotification NS_SWIFT_NAME(AVCaptureSession.didStartRunningNotification);
-FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionDidStopRunningNotification NS_SWIFT_NAME(AVCaptureSession.didStopRunningNotification);
-FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionWasInterruptedNotification NS_SWIFT_NAME(AVCaptureSession.wasInterruptedNotification);
-FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionInterruptionEndedNotification NS_SWIFT_NAME(AVCaptureSession.interruptionEndedNotification);
+FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionRuntimeErrorNotification NS_SWIFT_NAME(AVCaptureSession.runtimeErrorNotification) API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionDidStartRunningNotification NS_SWIFT_NAME(AVCaptureSession.didStartRunningNotification) API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionDidStopRunningNotification NS_SWIFT_NAME(AVCaptureSession.didStopRunningNotification) API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionWasInterruptedNotification NS_SWIFT_NAME(AVCaptureSession.wasInterruptedNotification) API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSNotificationName const AVCaptureSessionInterruptionEndedNotification NS_SWIFT_NAME(AVCaptureSession.interruptionEndedNotification) API_AVAILABLE(ios(4.0));
 NS_ASSUME_NONNULL_END

@@ -53,8 +53,8 @@ typedef NS_OPTIONS(NSUInteger, NSInlinePresentationIntent) {
     NSInlinePresentationIntentInlineHTML = 1 << 8,
     NSInlinePresentationIntentBlockHTML = 1 << 9,
 } NS_SWIFT_NAME(InlinePresentationIntent);
-FOUNDATION_EXPORT NSAttributedStringKey const NSInlinePresentationIntentAttributeName NS_SWIFT_NAME(inlinePresentationIntent);
-FOUNDATION_EXPORT NSAttributedStringKey const NSAlternateDescriptionAttributeName NS_SWIFT_NAME(alternateDescription);
-FOUNDATION_EXPORT NSAttributedStringKey const NSImageURLAttributeName NS_SWIFT_NAME(imageURL);
-FOUNDATION_EXPORT NSAttributedStringKey const NSLanguageIdentifierAttributeName NS_SWIFT_NAME(languageIdentifier);
+FOUNDATION_EXPORT NSAttributedStringKey const NSInlinePresentationIntentAttributeName NS_SWIFT_NAME(inlinePresentationIntent) API_AVAILABLE(ios(15.0));
+FOUNDATION_EXPORT NSAttributedStringKey const NSAlternateDescriptionAttributeName NS_SWIFT_NAME(alternateDescription) API_AVAILABLE(ios(15.0));
+FOUNDATION_EXPORT NSAttributedStringKey const NSImageURLAttributeName NS_SWIFT_NAME(imageURL) API_AVAILABLE(ios(15.0));
+FOUNDATION_EXPORT NSAttributedStringKey const NSLanguageIdentifierAttributeName NS_SWIFT_NAME(languageIdentifier) API_AVAILABLE(ios(15.0));
 NS_ASSUME_NONNULL_END

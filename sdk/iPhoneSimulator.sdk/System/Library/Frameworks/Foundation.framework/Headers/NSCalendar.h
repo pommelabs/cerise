@@ -6,22 +6,22 @@
 @class NSDateComponents, NSLocale, NSTimeZone, NSString, NSArray<ObjectType>;
 NS_ASSUME_NONNULL_BEGIN
 typedef NSString *NSCalendarIdentifier NS_TYPED_ENUM;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierGregorian;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierBuddhist;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierChinese;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierHebrew;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierIslamic;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierJapanese;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierPersian;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierISO8601;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierCoptic;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierEthiopicAmeteMihret;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierEthiopicAmeteAlem;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierIndian;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierIslamicCivil;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierIslamicTabular;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierIslamicUmmAlQura;
-FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierRepublicOfChina;
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierGregorian API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierBuddhist API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierChinese API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierHebrew API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierIslamic API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierJapanese API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierPersian API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierISO8601 API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierCoptic API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierEthiopicAmeteMihret API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierEthiopicAmeteAlem API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierIndian API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierIslamicCivil API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierIslamicTabular API_AVAILABLE(ios(8.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierIslamicUmmAlQura API_AVAILABLE(ios(8.0));
+FOUNDATION_EXPORT NSCalendarIdentifier const NSCalendarIdentifierRepublicOfChina API_AVAILABLE(ios(4.0));
 typedef NS_OPTIONS(NSUInteger, NSCalendarUnit) {
     NSCalendarUnitEra = 2,
     NSCalendarUnitYear = 4,
@@ -65,8 +65,8 @@ FOUNDATION_EXPORT NSString * const NSHebrewCalendar;
 FOUNDATION_EXPORT NSString * const NSIslamicCalendar;
 FOUNDATION_EXPORT NSString * const NSIslamicCivilCalendar;
 FOUNDATION_EXPORT NSString * const NSJapaneseCalendar;
-FOUNDATION_EXPORT NSString * const NSPersianCalendar;
-FOUNDATION_EXPORT NSString * const NSISO8601Calendar;
+FOUNDATION_EXPORT NSString * const NSPersianCalendar API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSString * const NSISO8601Calendar API_AVAILABLE(ios(4.0));
 typedef NS_OPTIONS(NSUInteger, NSCalendarOptions) {
     NSCalendarWrapComponents = 1,
     NSCalendarMatchStrictly = 2,
@@ -144,7 +144,7 @@ typedef NS_OPTIONS(NSUInteger, NSCalendarOptions) {
 - (nullable NSDate *)dateBySettingUnit:(NSCalendarUnit)unit value:(NSInteger)v ofDate:(NSDate *)date options:(NSCalendarOptions)opts API_AVAILABLE(ios(8.0));
 - (BOOL)date:(NSDate *)date matchesComponents:(NSDateComponents *)components API_AVAILABLE(ios(8.0));
 @end
-FOUNDATION_EXPORT NSNotificationName const NSCalendarDayChangedNotification;
+FOUNDATION_EXPORT NSNotificationName const NSCalendarDayChangedNotification API_AVAILABLE(ios(8.0));
 NS_ENUM(NSInteger) {
     NSDateComponentUndefined = NSIntegerMax,
 };

@@ -5,14 +5,14 @@
 CF_ASSUME_NONNULL_BEGIN
 CF_IMPLICIT_BRIDGING_ENABLED
 CF_EXTERN_C_BEGIN
-extern const CFStringRef kSecPolicyAppleX509Basic;
-extern const CFStringRef kSecPolicyAppleSSL;
-extern const CFStringRef kSecPolicyAppleRevocation;
-extern const CFStringRef kSecPolicyOid;
-extern const CFStringRef kSecPolicyName;
-extern const CFStringRef kSecPolicyClient;
-extern const CFStringRef kSecPolicyRevocationFlags;
-extern const CFStringRef kSecPolicyTeamIdentifier;
+extern const CFStringRef kSecPolicyAppleX509Basic API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecPolicyAppleSSL API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecPolicyAppleRevocation API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecPolicyOid API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecPolicyName API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecPolicyClient API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecPolicyRevocationFlags API_AVAILABLE(ios(7.0));
+extern const CFStringRef kSecPolicyTeamIdentifier API_AVAILABLE(ios(7.0));
 CF_ENUM(CFOptionFlags) {
     kSecRevocationOCSPMethod = (1 << 0),
     kSecRevocationCRLMethod = (1 << 1),

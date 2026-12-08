@@ -40,11 +40,11 @@ UIKIT_EXTERN NSNotificationName const UIKeyboardWillShowNotification;
 UIKIT_EXTERN NSNotificationName const UIKeyboardDidShowNotification;
 UIKIT_EXTERN NSNotificationName const UIKeyboardWillHideNotification;
 UIKIT_EXTERN NSNotificationName const UIKeyboardDidHideNotification;
-UIKIT_EXTERN NSString *const UIKeyboardFrameBeginUserInfoKey;
-UIKIT_EXTERN NSString *const UIKeyboardFrameEndUserInfoKey;
+UIKIT_EXTERN NSString *const UIKeyboardFrameBeginUserInfoKey API_AVAILABLE(ios(3.2));
+UIKIT_EXTERN NSString *const UIKeyboardFrameEndUserInfoKey API_AVAILABLE(ios(3.2));
 UIKIT_EXTERN NSString *const UIKeyboardAnimationDurationUserInfoKey;
 UIKIT_EXTERN NSString *const UIKeyboardAnimationCurveUserInfoKey;
-UIKIT_EXTERN NSString *const UIKeyboardIsLocalUserInfoKey;
-UIKIT_EXTERN NSNotificationName const UIKeyboardWillChangeFrameNotification;
-UIKIT_EXTERN NSNotificationName const UIKeyboardDidChangeFrameNotification;
+UIKIT_EXTERN NSString *const UIKeyboardIsLocalUserInfoKey API_AVAILABLE(ios(9.0));
+UIKIT_EXTERN NSNotificationName const UIKeyboardWillChangeFrameNotification API_AVAILABLE(ios(5.0));
+UIKIT_EXTERN NSNotificationName const UIKeyboardDidChangeFrameNotification API_AVAILABLE(ios(5.0));
 NS_ASSUME_NONNULL_END

@@ -23,5 +23,5 @@ NS_ASSUME_NONNULL_BEGIN
 CA_EXTERN NSString * const kCATransactionAnimationDuration;
 CA_EXTERN NSString * const kCATransactionDisableActions;
 CA_EXTERN NSString * const kCATransactionAnimationTimingFunction;
-CA_EXTERN NSString * const kCATransactionCompletionBlock;
+CA_EXTERN NSString * const kCATransactionCompletionBlock API_AVAILABLE(ios(4.0));
 NS_ASSUME_NONNULL_END

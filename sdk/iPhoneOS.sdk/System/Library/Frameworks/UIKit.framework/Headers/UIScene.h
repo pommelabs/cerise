@@ -37,10 +37,10 @@ NS_SWIFT_UI_ACTOR
 - (void)scene:(UIScene *)scene didFailToContinueUserActivityWithType:(NSString *)userActivityType error:(NSError *)error;
 - (void)scene:(UIScene *)scene didUpdateUserActivity:(NSUserActivity *)userActivity;
 @end
-UIKIT_EXTERN NSNotificationName const UISceneWillConnectNotification;
-UIKIT_EXTERN NSNotificationName const UISceneDidDisconnectNotification;
-UIKIT_EXTERN NSNotificationName const UISceneDidActivateNotification;
-UIKIT_EXTERN NSNotificationName const UISceneWillDeactivateNotification;
-UIKIT_EXTERN NSNotificationName const UISceneWillEnterForegroundNotification;
-UIKIT_EXTERN NSNotificationName const UISceneDidEnterBackgroundNotification;
+UIKIT_EXTERN NSNotificationName const UISceneWillConnectNotification API_AVAILABLE(ios(13.0));
+UIKIT_EXTERN NSNotificationName const UISceneDidDisconnectNotification API_AVAILABLE(ios(13.0));
+UIKIT_EXTERN NSNotificationName const UISceneDidActivateNotification API_AVAILABLE(ios(13.0));
+UIKIT_EXTERN NSNotificationName const UISceneWillDeactivateNotification API_AVAILABLE(ios(13.0));
+UIKIT_EXTERN NSNotificationName const UISceneWillEnterForegroundNotification API_AVAILABLE(ios(13.0));
+UIKIT_EXTERN NSNotificationName const UISceneDidEnterBackgroundNotification API_AVAILABLE(ios(13.0));
 NS_ASSUME_NONNULL_END

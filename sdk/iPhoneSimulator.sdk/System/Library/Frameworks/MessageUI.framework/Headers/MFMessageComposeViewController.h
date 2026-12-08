@@ -10,8 +10,8 @@ typedef NS_ENUM(NSInteger, MessageComposeResult) {
 };
 extern NSString *const MFMessageComposeViewControllerAttachmentURL;
 extern NSString *const MFMessageComposeViewControllerAttachmentAlternateFilename;
-extern NSString *const MFMessageComposeViewControllerTextMessageAvailabilityDidChangeNotification;
-extern NSString *const MFMessageComposeViewControllerTextMessageAvailabilityKey;
+extern NSString *const MFMessageComposeViewControllerTextMessageAvailabilityDidChangeNotification API_AVAILABLE(ios(5.0));
+extern NSString *const MFMessageComposeViewControllerTextMessageAvailabilityKey API_AVAILABLE(ios(5.0));
 @protocol MFMessageComposeViewControllerDelegate;
 API_AVAILABLE(ios(4.0))
 @interface MFMessageComposeViewController : UINavigationController

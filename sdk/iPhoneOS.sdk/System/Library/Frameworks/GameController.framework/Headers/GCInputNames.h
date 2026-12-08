@@ -11,7 +11,7 @@ GAMECONTROLLER_EXTERN GCInputButtonName const GCInputButtonY API_AVAILABLE(ios(1
 GAMECONTROLLER_EXTERN GCInputButtonName const GCInputButtonHome API_AVAILABLE(ios(14.0));
 GAMECONTROLLER_EXTERN GCInputButtonName const GCInputButtonMenu API_AVAILABLE(ios(14.0));
 GAMECONTROLLER_EXTERN GCInputButtonName const GCInputButtonOptions API_AVAILABLE(ios(14.0));
-GAMECONTROLLER_EXTERN GCInputButtonName const GCInputButtonShare API_AVAILABLE(ios(14.0));
+GAMECONTROLLER_EXTERN GCInputButtonName const GCInputButtonShare API_AVAILABLE(ios(15.0));
 GAMECONTROLLER_EXTERN GCInputButtonName const GCInputLeftShoulder API_AVAILABLE(ios(14.0));
 GAMECONTROLLER_EXTERN GCInputButtonName const GCInputRightShoulder API_AVAILABLE(ios(14.0));
 GAMECONTROLLER_EXTERN GCInputButtonName const GCInputLeftTrigger API_AVAILABLE(ios(14.0));

@@ -1,7 +1,7 @@
 /* cerise: GameKit's error domain and codes. */
 #import <GameKit/GKDefines.h>
 NS_ASSUME_NONNULL_BEGIN
-GK_EXTERN NSString *const GKErrorDomain;
+GK_EXTERN NSString *const GKErrorDomain API_AVAILABLE(ios(4.0));
 typedef NS_ENUM(NSInteger, GKErrorCode) {
     GKErrorUnknown = 1,
     GKErrorCancelled = 2,

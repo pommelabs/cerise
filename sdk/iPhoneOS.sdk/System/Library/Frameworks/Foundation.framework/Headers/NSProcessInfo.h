@@ -55,8 +55,8 @@ typedef NS_ENUM(NSInteger, NSProcessInfoThermalState) {
 @interface NSProcessInfo (NSProcessInfoPowerState)
 @property (readonly, getter=isLowPowerModeEnabled) BOOL lowPowerModeEnabled;
 @end
-FOUNDATION_EXTERN NSNotificationName const NSProcessInfoThermalStateDidChangeNotification;
-FOUNDATION_EXTERN NSNotificationName const NSProcessInfoPowerStateDidChangeNotification;
+FOUNDATION_EXTERN NSNotificationName const NSProcessInfoThermalStateDidChangeNotification API_AVAILABLE(ios(11.0));
+FOUNDATION_EXTERN NSNotificationName const NSProcessInfoPowerStateDidChangeNotification API_AVAILABLE(ios(9.0));
 /* Device certifications and performance profiles (iOS 26). */
 typedef NSInteger NSDeviceCertification NS_TYPED_EXTENSIBLE_ENUM;
 FOUNDATION_EXTERN const NSDeviceCertification NSDeviceCertificationiPhonePerformanceGaming API_AVAILABLE(ios(26.0));

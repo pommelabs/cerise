@@ -47,7 +47,7 @@ typedef NS_ENUM(NSInteger, UISplitViewControllerDisplayModeButtonVisibility) {
     UISplitViewControllerDisplayModeButtonVisibilityNever,
     UISplitViewControllerDisplayModeButtonVisibilityAlways,
 };
-UIKIT_EXTERN CGFloat const UISplitViewControllerAutomaticDimension;
+UIKIT_EXTERN CGFloat const UISplitViewControllerAutomaticDimension API_AVAILABLE(ios(8.0));
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 API_AVAILABLE(ios(3.2))
 @interface UISplitViewController : UIViewController

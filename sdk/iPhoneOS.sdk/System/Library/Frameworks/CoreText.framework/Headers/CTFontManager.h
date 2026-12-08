@@ -4,21 +4,21 @@
 #define __CERISE_CTFONTMANAGER__
 #include <CoreText/CTDefines.h>
 CF_ASSUME_NONNULL_BEGIN
-CT_EXPORT CFArrayRef CTFontManagerCopyAvailableFontFamilyNames(void) CF_RETURNS_RETAINED;
-CT_EXPORT CFArrayRef _Nullable CTFontManagerCreateFontDescriptorsFromURL(CFURLRef fileURL) CF_RETURNS_RETAINED;
+CT_EXPORT CFArrayRef CTFontManagerCopyAvailableFontFamilyNames(void) CF_RETURNS_RETAINED API_AVAILABLE(ios(10.0));
+CT_EXPORT CFArrayRef _Nullable CTFontManagerCreateFontDescriptorsFromURL(CFURLRef fileURL) CF_RETURNS_RETAINED API_AVAILABLE(ios(7.0));
 
 typedef CF_ENUM(uint32_t, CTFontManagerScope) {
     kCTFontManagerScopeNone = 0,
     kCTFontManagerScopeProcess = 1,
     kCTFontManagerScopePersistent = 2,
 };
-CT_EXPORT bool CTFontManagerRegisterFontsForURL(CFURLRef fontURL, CTFontManagerScope scope, CFErrorRef _Nullable * _Nullable error);
-CT_EXPORT bool CTFontManagerUnregisterFontsForURL(CFURLRef fontURL, CTFontManagerScope scope, CFErrorRef _Nullable * _Nullable error);
-CT_EXPORT bool CTFontManagerRegisterGraphicsFont(CGFontRef font, CFErrorRef _Nullable * _Nullable error);
-CT_EXPORT bool CTFontManagerUnregisterGraphicsFont(CGFontRef font, CFErrorRef _Nullable * _Nullable error);
+CT_EXPORT bool CTFontManagerRegisterFontsForURL(CFURLRef fontURL, CTFontManagerScope scope, CFErrorRef _Nullable * _Nullable error) API_AVAILABLE(ios(4.1));
+CT_EXPORT bool CTFontManagerUnregisterFontsForURL(CFURLRef fontURL, CTFontManagerScope scope, CFErrorRef _Nullable * _Nullable error) API_AVAILABLE(ios(4.1));
+CT_EXPORT bool CTFontManagerRegisterGraphicsFont(CGFontRef font, CFErrorRef _Nullable * _Nullable error) API_AVAILABLE(ios(4.1));
+CT_EXPORT bool CTFontManagerUnregisterGraphicsFont(CGFontRef font, CFErrorRef _Nullable * _Nullable error) API_AVAILABLE(ios(4.1));
 
-CT_EXPORT const CFStringRef kCTFontManagerErrorDomain;
-CT_EXPORT const CFStringRef kCTFontManagerErrorFontURLsKey;
+CT_EXPORT const CFStringRef kCTFontManagerErrorDomain API_AVAILABLE(ios(3.2));
+CT_EXPORT const CFStringRef kCTFontManagerErrorFontURLsKey API_AVAILABLE(ios(3.2));
 /* Case names from Apple's CTFontManagerError documentation; the raw values
    follow .NET for iOS's MIT-licensed CoreText bindings (dotnet/macios,
    src/CoreText/CTEnums.cs). */

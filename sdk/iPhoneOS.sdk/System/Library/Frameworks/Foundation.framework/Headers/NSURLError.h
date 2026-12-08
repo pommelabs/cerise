@@ -4,12 +4,12 @@
 #include <CFNetwork/CFNetwork.h>
 NS_ASSUME_NONNULL_BEGIN
 FOUNDATION_EXPORT NSErrorDomain const NSURLErrorDomain;
-FOUNDATION_EXPORT NSString * const NSURLErrorFailingURLErrorKey;
-FOUNDATION_EXPORT NSString * const NSURLErrorFailingURLStringErrorKey;
+FOUNDATION_EXPORT NSString * const NSURLErrorFailingURLErrorKey API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSString * const NSURLErrorFailingURLStringErrorKey API_AVAILABLE(ios(4.0));
 FOUNDATION_EXPORT NSString * const NSErrorFailingURLStringKey;
-FOUNDATION_EXPORT NSString * const NSURLErrorFailingURLPeerTrustErrorKey;
-FOUNDATION_EXPORT NSString * const NSURLErrorBackgroundTaskCancelledReasonKey;
-FOUNDATION_EXPORT NSString * const NSURLErrorNetworkUnavailableReasonKey;
+FOUNDATION_EXPORT NSString * const NSURLErrorFailingURLPeerTrustErrorKey API_AVAILABLE(ios(4.0));
+FOUNDATION_EXPORT NSString * const NSURLErrorBackgroundTaskCancelledReasonKey API_AVAILABLE(ios(8.0));
+FOUNDATION_EXPORT NSString * const NSURLErrorNetworkUnavailableReasonKey API_AVAILABLE(ios(13.0));
 typedef NS_ENUM(NSInteger, NSURLErrorNetworkUnavailableReason) {
     NSURLErrorNetworkUnavailableReasonCellular = 0,
     NSURLErrorNetworkUnavailableReasonExpensive = 1,

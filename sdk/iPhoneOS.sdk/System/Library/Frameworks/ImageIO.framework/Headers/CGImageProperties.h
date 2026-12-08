@@ -6,43 +6,43 @@
 #include <ImageIO/ImageIOBase.h>
 CF_ASSUME_NONNULL_BEGIN
 __BEGIN_DECLS
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyFileSize;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyPixelHeight;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyPixelWidth;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyDPIHeight;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyDPIWidth;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyDepth;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyOrientation;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyIsFloat;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHasAlpha;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModel;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyProfileName;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyTIFFDictionary;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyGIFDictionary;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyJFIFDictionary;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyExifDictionary;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyPNGDictionary;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyIPTCDictionary;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyGPSDictionary;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyGIFDelayTime;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyGIFUnclampedDelayTime;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyGIFLoopCount;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModelRGB;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModelGray;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModelCMYK;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModelLab;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyFileSize API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyPixelHeight API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyPixelWidth API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyDPIHeight API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyDPIWidth API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyDepth API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyOrientation API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyIsFloat API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHasAlpha API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModel API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyProfileName API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyTIFFDictionary API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyGIFDictionary API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyJFIFDictionary API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyExifDictionary API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyPNGDictionary API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyIPTCDictionary API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyGPSDictionary API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyGIFDelayTime API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyGIFUnclampedDelayTime API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyGIFLoopCount API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModelRGB API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModelGray API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModelCMYK API_AVAILABLE(ios(4.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyColorModelLab API_AVAILABLE(ios(4.0));
 /* Animated PNG, HEIF image sequence and WebP frame properties. */
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyAPNGLoopCount;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyAPNGDelayTime;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyAPNGUnclampedDelayTime;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHEICSDictionary;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHEICSLoopCount;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHEICSDelayTime;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHEICSUnclampedDelayTime;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyWebPDictionary;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyWebPLoopCount;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyWebPDelayTime;
-IMAGEIO_EXTERN const CFStringRef kCGImagePropertyWebPUnclampedDelayTime;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyAPNGLoopCount API_AVAILABLE(ios(8.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyAPNGDelayTime API_AVAILABLE(ios(8.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyAPNGUnclampedDelayTime API_AVAILABLE(ios(8.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHEICSDictionary API_AVAILABLE(ios(13.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHEICSLoopCount API_AVAILABLE(ios(13.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHEICSDelayTime API_AVAILABLE(ios(13.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHEICSUnclampedDelayTime API_AVAILABLE(ios(13.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyWebPDictionary API_AVAILABLE(ios(14.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyWebPLoopCount API_AVAILABLE(ios(14.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyWebPDelayTime API_AVAILABLE(ios(14.0));
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyWebPUnclampedDelayTime API_AVAILABLE(ios(14.0));
 typedef CF_CLOSED_ENUM(uint32_t, CGImagePropertyOrientation) {
     kCGImagePropertyOrientationUp = 1,
     kCGImagePropertyOrientationUpMirrored,

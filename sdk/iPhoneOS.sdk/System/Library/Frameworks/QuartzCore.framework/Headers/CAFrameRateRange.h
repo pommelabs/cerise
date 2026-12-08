@@ -11,9 +11,9 @@ struct CAFrameRateRange {
 };
 typedef struct CAFrameRateRange CAFrameRateRange;
 CA_EXTERN_C_BEGIN
-CA_EXTERN const CAFrameRateRange CAFrameRateRangeDefault;
-CA_EXTERN CAFrameRateRange CAFrameRateRangeMake(float minimum, float maximum, float preferred);
-CA_EXTERN bool CAFrameRateRangeIsEqualToRange(CAFrameRateRange range, CAFrameRateRange other);
+CA_EXTERN const CAFrameRateRange CAFrameRateRangeDefault API_AVAILABLE(ios(15.0));
+CA_EXTERN CAFrameRateRange CAFrameRateRangeMake(float minimum, float maximum, float preferred) API_AVAILABLE(ios(15.0));
+CA_EXTERN bool CAFrameRateRangeIsEqualToRange(CAFrameRateRange range, CAFrameRateRange other) API_AVAILABLE(ios(15.0));
 CA_EXTERN_C_END
 NS_ASSUME_NONNULL_END
 #endif

@@ -6,8 +6,8 @@ CF_ASSUME_NONNULL_BEGIN
 CF_EXTERN_C_BEGIN
 CFN_EXPORT const CFStringRef kCFHTTPVersion1_0;
 CFN_EXPORT const CFStringRef kCFHTTPVersion1_1;
-CFN_EXPORT const CFStringRef kCFHTTPVersion2_0;
-CFN_EXPORT const CFStringRef kCFHTTPVersion3_0;
+CFN_EXPORT const CFStringRef kCFHTTPVersion2_0 API_AVAILABLE(ios(8.0));
+CFN_EXPORT const CFStringRef kCFHTTPVersion3_0 API_AVAILABLE(ios(13.0));
 CFN_EXPORT const CFStringRef kCFHTTPAuthenticationSchemeBasic;
 CFN_EXPORT const CFStringRef kCFHTTPAuthenticationSchemeDigest;
 CFN_EXPORT const CFStringRef kCFHTTPAuthenticationSchemeNTLM;
