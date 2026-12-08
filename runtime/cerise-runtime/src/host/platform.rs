@@ -38,6 +38,9 @@ impl Platform for StdPlatform {}
 
 /// The installed host's time of day, since the Unix epoch.
 pub fn since_epoch() -> Duration {
+    if let Some(d) = crate::sched::virtual_since_epoch() {
+        return d;
+    }
     super::current()
         .platform()
         .now()
@@ -49,12 +52,23 @@ pub fn since_epoch() -> Duration {
 /// process. Panics if the host can't start one, as `std::thread::spawn`
 /// does.
 pub fn spawn(name: &str, work: impl FnOnce() + Send + 'static) {
+    spawn_entering(name, crate::sched::Ticket::none(), work);
+}
+
+/// [`spawn`], for a thread that takes turns with the app's threads in a
+/// deterministic run: it joins with `ticket` before doing anything else.
+pub(crate) fn spawn_entering(
+    name: &str,
+    ticket: crate::sched::Ticket,
+    work: impl FnOnce() + Send + 'static,
+) {
     let process = crate::process::current();
     super::current()
         .platform()
         .spawn(
             name,
             Box::new(move || {
+                let _running = ticket.enter();
                 crate::process::enter(process);
                 work();
             }),
