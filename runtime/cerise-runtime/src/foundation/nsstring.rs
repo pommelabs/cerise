@@ -15,6 +15,8 @@ pub const NOT_FOUND: u64 = i64::MAX as u64;
 
 // NSStringCompareOptions.
 const CASE_INSENSITIVE: u64 = 1;
+const DIACRITIC_INSENSITIVE: u64 = 128;
+const WIDTH_INSENSITIVE: u64 = 256;
 const BACKWARDS: u64 = 4;
 const ANCHORED: u64 = 8;
 /// `NSRegularExpressionSearch`: the target is an ICU pattern.
@@ -69,6 +71,53 @@ fn fold(u: u16) -> u16 {
         Some(c) => c.to_ascii_lowercase() as u16,
         None => u,
     }
+}
+
+/// Latin letters with diacritics, U+00C0 to U+017F, as their base
+/// letters ('.' for letters that don't decompose, as Æ and Ł don't).
+const LATIN_BASES: &str = concat!(
+    "AAAAAA.CEEEEIIII",
+    ".NOOOOO..UUUUY..",
+    "aaaaaa.ceeeeiiii",
+    ".nooooo..uuuuy.y",
+    "AaAaAaCcCcCcCcDd",
+    "..EeEeEeEeEeGgGg",
+    "GgGgHh..IiIiIiIi",
+    "I...JjKk.LlLlLl.",
+    "...NnNnNn...OoOo",
+    "Oo..RrRrRrSsSsSs",
+    "SsTtTt..UuUuUuUu",
+    "UuUuWwYyYZzZzZz.",
+);
+
+/// `stringByFoldingWithOptions:locale:`: without case (lower case),
+/// diacritics (Latin letters' base letters, combining marks dropped) or
+/// width (full-width ASCII as ASCII), as `options` asks.
+pub(crate) fn folded(s: &str, options: u64) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        let mut c = c;
+        if options & WIDTH_INSENSITIVE != 0 && ('\u{FF01}'..='\u{FF5E}').contains(&c) {
+            c = char::from_u32(c as u32 - 0xFEE0).unwrap_or(c);
+        }
+        if options & DIACRITIC_INSENSITIVE != 0 {
+            if ('\u{0300}'..='\u{036F}').contains(&c) {
+                continue;
+            }
+            if ('\u{00C0}'..='\u{017F}').contains(&c) {
+                let base = LATIN_BASES.as_bytes()[c as usize - 0xC0];
+                if base != b'.' {
+                    c = base as char;
+                }
+            }
+        }
+        if options & CASE_INSENSITIVE != 0 {
+            out.extend(c.to_lowercase());
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 fn units_eq(a: &[u16], b: &[u16], ci: bool) -> bool {
@@ -1677,6 +1726,10 @@ pub(crate) fn setup(nsobject: Class) {
             let v = remove_percent_encoding(&s).map_or(0, |s| string(&s));
             ret(m, v)
         }),
+        ("stringByFoldingWithOptions:locale:", |m| {
+            let (s, options) = (text(m.x(0)), m.x(2));
+            ret(m, string(&folded(&s, options)))
+        }),
         ("precomposedStringWithCanonicalMapping", |m| {
             let s = text(m.x(0));
             ret(m, string(&s))
@@ -1781,6 +1834,14 @@ fn composed_range(u: &[u16], loc: usize, len: usize) -> (usize, usize) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn folding_drops_case_diacritics_and_width() {
+        assert_eq!(folded("Émile Ŝłoń", 1 | 128), "emile słon");
+        assert_eq!(folded("Cafe\u{301}", 128), "Cafe");
+        assert_eq!(folded("\u{FF21}b", 256), "Ab");
+        assert_eq!(folded("Émile", 0), "Émile");
+    }
+
     #[test]
     fn utf32_round_trips() {
         let s = "图标 Icon";
