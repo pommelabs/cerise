@@ -1,6 +1,6 @@
 // swift-interface-format-version: 1.0
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
-// swift-module-flags: -disable-objc-attr-requires-foundation-module -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swift_Concurrency -parse-stdlib -language-mode 5 -O -library-level api -enable-experimental-feature IsolatedAny -enable-experimental-feature AllowUnsafeAttribute -enable-experimental-feature Extern -enable-experimental-feature Macros -enable-experimental-feature FreestandingMacros -enable-experimental-feature Extern -enable-experimental-feature BitwiseCopyable -enable-experimental-feature ValueGenerics -enable-experimental-feature AddressableParameters -enable-experimental-feature AddressableTypes -enable-experimental-feature AllowUnsafeAttribute -enable-experimental-feature SuppressedAssociatedTypesWithDefaults -enable-experimental-feature Reparenting -enable-experimental-feature Lifetimes -enable-experimental-feature BorrowAndMutateAccessors -enable-experimental-feature BorrowInout -enable-experimental-feature NonescapableTypes -enable-experimental-feature LifetimeDependence -enable-experimental-feature InoutLifetimeDependence -enable-experimental-feature LifetimeDependenceMutableAccessors -module-name _Concurrency
+// swift-module-flags: -disable-objc-attr-requires-foundation-module -target x86_64-apple-ios27.2-simulator -enable-objc-interop -enable-library-evolution -module-link-name swift_Concurrency -parse-stdlib -language-mode 5 -O -library-level api -enable-experimental-feature IsolatedAny -enable-experimental-feature AllowUnsafeAttribute -enable-experimental-feature Extern -enable-experimental-feature Macros -enable-experimental-feature FreestandingMacros -enable-experimental-feature Extern -enable-experimental-feature BitwiseCopyable -enable-experimental-feature ValueGenerics -enable-experimental-feature AddressableParameters -enable-experimental-feature AddressableTypes -enable-experimental-feature AllowUnsafeAttribute -enable-experimental-feature SuppressedAssociatedTypesWithDefaults -enable-experimental-feature Reparenting -enable-experimental-feature Lifetimes -enable-experimental-feature BorrowAndMutateAccessors -enable-experimental-feature BorrowInout -enable-experimental-feature NonescapableTypes -enable-experimental-feature LifetimeDependence -enable-experimental-feature InoutLifetimeDependence -enable-experimental-feature LifetimeDependenceMutableAccessors -module-name _Concurrency
 // swift-module-flags-ignorable: -strict-memory-safety -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
 import Swift
 import SwiftShims
@@ -299,10 +299,10 @@ internal func swift_deletedAsyncMethodError() async
 public protocol Executor : AnyObject, Swift::Sendable {
   @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
   func enqueue(_ job: _Concurrency::UnownedJob)
-  @available(iOS 15.0, *)
+  @available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
   @available(*, deprecated, message: "Implement 'enqueue(_: consuming ExecutorJob)' instead")
   func enqueue(_ job: consuming _Concurrency::Job)
-  @available(iOS 15.0, *)
+  @available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
   func enqueue(_ job: consuming _Concurrency::ExecutorJob)
 }
 extension _Concurrency::Actor {
@@ -336,34 +336,34 @@ public protocol SerialExecutor : _Concurrency::Executor {
   @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
   @available(*, deprecated, message: "Implement 'enqueue(_: consuming ExecutorJob)' instead")
   @_nonoverride func enqueue(_ job: _Concurrency::UnownedJob)
-  @available(iOS 15.0, *)
+  @available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
   @available(*, deprecated, message: "Implement 'enqueue(_: consuming ExecutorJob)' instead")
   @_nonoverride func enqueue(_ job: consuming _Concurrency::Job)
-  @available(iOS 15.0, *)
+  @available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
   @_nonoverride func enqueue(_ job: consuming _Concurrency::ExecutorJob)
   @unsafe func asUnownedSerialExecutor() -> _Concurrency::UnownedSerialExecutor
-  @available(iOS 15.0, *)
+  @available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
   func isSameExclusiveExecutionContext(other: Self) -> Swift::Bool
-  @available(iOS 15.0, *)
+  @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
   func checkIsolated()
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 26.0, *)
   func isIsolatingCurrentContext() -> Swift::Bool?
 }
-@available(iOS 15.0, *)
+@available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 extension _Concurrency::SerialExecutor {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 26.4, *)
   public var isMainExecutor: Swift::Bool {
     get
   }
-  @available(iOS 15.0, *)
+  @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
   public func checkIsolated()
 }
-@available(iOS 15.0, *)
+@available(anyAppleOS 26.0, *)
 extension _Concurrency::SerialExecutor {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 26.0, *)
   public func isIsolatingCurrentContext() -> Swift::Bool?
 }
-@available(iOS 15.0, *)
+@available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 public protocol TaskExecutor : _Concurrency::Executor {
   @_nonoverride func enqueue(_ job: _Concurrency::UnownedJob)
   @available(*, deprecated, message: "Implement 'enqueue(_: consuming ExecutorJob)' instead")
@@ -371,11 +371,11 @@ public protocol TaskExecutor : _Concurrency::Executor {
   @_nonoverride func enqueue(_ job: consuming _Concurrency::ExecutorJob)
   func asUnownedTaskExecutor() -> _Concurrency::UnownedTaskExecutor
 }
-@available(iOS 15.0, *)
+@available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 extension _Concurrency::TaskExecutor {
   public func asUnownedTaskExecutor() -> _Concurrency::UnownedTaskExecutor
 }
-@available(iOS 15.0, *)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
 extension _Concurrency::Executor {
   @inlinable public func enqueue(_ job: _Concurrency::UnownedJob) {
     self.enqueue(ExecutorJob(job))
@@ -387,19 +387,19 @@ extension _Concurrency::Executor {
     self.enqueue(UnownedJob(job))
   }
 }
-@available(iOS 15.0, *)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
 extension _Concurrency::SerialExecutor {
-  @available(iOS 15.0, *)
+  @available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
   public func asUnownedSerialExecutor() -> _Concurrency::UnownedSerialExecutor
 }
-@available(iOS 15.0, *)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
 extension _Concurrency::SerialExecutor {
-  @available(iOS 15.0, *)
+  @available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
   public func isSameExclusiveExecutionContext(other: Self) -> Swift::Bool
 }
-@available(iOS 15.0, *)
+@available(anyAppleOS 26.4, *)
 extension _Concurrency::SerialExecutor where Self : Swift::Equatable {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 26.4, *)
   public func isSameExclusiveExecutionContext(other: Self) -> Swift::Bool
 }
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
@@ -428,10 +428,10 @@ extension _Concurrency::SerialExecutor where Self : Swift::Equatable {
       self.executor = Builtin.buildOrdinarySerialExecutorRef(executor)
     }
   }
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 26.4, *)
   public func asSerialExecutor() -> (any _Concurrency::SerialExecutor)?
 }
-@available(iOS 15.0, *)
+@available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 @unsafe @frozen public struct UnownedTaskExecutor : Swift::Sendable {
   @usableFromInline
   internal var executor: Builtin::Executor
@@ -445,11 +445,11 @@ extension _Concurrency::SerialExecutor where Self : Swift::Equatable {
   @inlinable public init<E>(ordinary executor: __shared E) where E : _Concurrency::TaskExecutor {
     self.executor = Builtin.buildOrdinaryTaskExecutorRef(executor)
   }
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 26.4, *)
   @inlinable public init<E>(_ executor: __shared E) where E : _Concurrency::TaskExecutor {
     self.executor = Builtin.buildOrdinaryTaskExecutorRef(executor)
   }
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 26.4, *)
   public func asTaskExecutor() -> (any _Concurrency::TaskExecutor)?
 }
 @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
@@ -1873,25 +1873,25 @@ extension _Concurrency::AsyncThrowingPrefixWhileSequence._Concurrency::Iterator 
 @_silgen_name("swift_job_run")
 @usableFromInline
 internal func _swiftJobRun(_ job: _Concurrency::UnownedJob, _ executor: _Concurrency::UnownedSerialExecutor)
-@available(iOS 15.0, *)
+@available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 @_silgen_name("swift_job_run_on_task_executor")
 @usableFromInline
 internal func _swiftJobRunOnTaskExecutor(_ job: _Concurrency::UnownedJob, _ executor: _Concurrency::UnownedTaskExecutor)
-@available(iOS 15.0, *)
+@available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 @_silgen_name("swift_job_run_on_serial_and_task_executor")
 @usableFromInline
 internal func _swiftJobRunOnTaskExecutor(_ job: _Concurrency::UnownedJob, _ serialExecutor: _Concurrency::UnownedSerialExecutor, _ taskExecutor: _Concurrency::UnownedTaskExecutor)
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
 @frozen public struct UnownedJob : Swift::Sendable {
   private var context: Builtin::Job
-  @available(iOS 15.0, *)
+  @available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
   @usableFromInline
   internal init(context: Builtin::Job)
-  @available(iOS 15.0, *)
+  @available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
   public init(_ job: __owned _Concurrency::Job)
-  @available(iOS 15.0, *)
+  @available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
   public init(_ job: __owned _Concurrency::ExecutorJob)
-  @available(iOS 15.0, *)
+  @available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
   public var priority: _Concurrency::JobPriority {
     get
   }
@@ -1902,11 +1902,11 @@ internal func _swiftJobRunOnTaskExecutor(_ job: _Concurrency::UnownedJob, _ seri
   @_alwaysEmitIntoClient @inlinable public func runSynchronously(on executor: _Concurrency::UnownedSerialExecutor) {
     _swiftJobRun(self, executor)
   }
-  @available(iOS 15.0, *)
+  @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
   @_alwaysEmitIntoClient @inlinable public func runSynchronously(on executor: _Concurrency::UnownedTaskExecutor) {
     _swiftJobRunOnTaskExecutor(self, executor)
   }
-  @available(iOS 15.0, *)
+  @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
   @_alwaysEmitIntoClient @inlinable public func runSynchronously(isolatedTo serialExecutor: _Concurrency::UnownedSerialExecutor, taskExecutor: _Concurrency::UnownedTaskExecutor) {
     _swiftJobRunOnTaskExecutor(self, serialExecutor, taskExecutor)
   }
@@ -1918,7 +1918,7 @@ extension _Concurrency::UnownedJob : Swift::CustomStringConvertible {
     get
   }
 }
-@available(iOS 15.0, *)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
 @available(*, deprecated, renamed: "ExecutorJob")
 @frozen public struct Job : Swift::Sendable, ~Swift::Copyable {
   internal var context: Builtin::Job
@@ -1939,7 +1939,7 @@ extension _Concurrency::Job {
     _swiftJobRun(UnownedJob(self), executor)
   }
 }
-@available(iOS 15.0, *)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
 @frozen public struct ExecutorJob : Swift::Sendable, ~Swift::Copyable {
   internal var context: Builtin::Job
   @usableFromInline
@@ -1953,38 +1953,38 @@ extension _Concurrency::Job {
     get
   }
 }
-@available(iOS 15.0, *)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
 extension _Concurrency::ExecutorJob {
   @_alwaysEmitIntoClient @inlinable public __consuming func runSynchronously(on executor: _Concurrency::UnownedSerialExecutor) {
     _swiftJobRun(UnownedJob(self), executor)
   }
-  @available(iOS 15.0, *)
+  @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
   @_alwaysEmitIntoClient @inlinable public __consuming func runSynchronously(on executor: _Concurrency::UnownedTaskExecutor) {
     _swiftJobRunOnTaskExecutor(UnownedJob(self), executor)
   }
-  @available(iOS 15.0, *)
+  @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
   @_alwaysEmitIntoClient @inlinable public __consuming func runSynchronously(isolatedTo serialExecutor: _Concurrency::UnownedSerialExecutor, taskExecutor: _Concurrency::UnownedTaskExecutor) {
     _swiftJobRunOnTaskExecutor(UnownedJob(self), serialExecutor, taskExecutor)
   }
 }
-@available(iOS 15.0, *)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
 @frozen public struct JobPriority : Swift::Sendable {
   public typealias RawValue = Swift::UInt8
   public var rawValue: _Concurrency::JobPriority._Concurrency::RawValue
   public init(rawValue: _Concurrency::JobPriority._Concurrency::RawValue)
   public init(_ p: _Concurrency::TaskPriority)
 }
-@available(iOS 15.0, *)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
 extension _Concurrency::TaskPriority {
-  @available(iOS 15.0, *)
+  @available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
   public init?(_ p: _Concurrency::JobPriority)
 }
-@available(iOS 15.0, *)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
 extension _Concurrency::JobPriority : Swift::Equatable {
   public static func == (lhs: _Concurrency::JobPriority, rhs: _Concurrency::JobPriority) -> Swift::Bool
   public static func != (lhs: _Concurrency::JobPriority, rhs: _Concurrency::JobPriority) -> Swift::Bool
 }
-@available(iOS 15.0, *)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
 extension _Concurrency::JobPriority : Swift::Comparable {
   public static func < (lhs: _Concurrency::JobPriority, rhs: _Concurrency::JobPriority) -> Swift::Bool
   public static func <= (lhs: _Concurrency::JobPriority, rhs: _Concurrency::JobPriority) -> Swift::Bool
@@ -2112,7 +2112,7 @@ extension _Concurrency::UnsafeContinuation {
 @_alwaysEmitIntoClient public func _abiEnableAwaitContinuation() {
   fatalError("never use this function")
 }
-@available(iOS 15.0, *)
+@available(anyAppleOS 26.4, *)
 @_silgen_name("_swift_createJobForTestingOnly")
 public func _swift_createJobForTestingOnly(priority: _Concurrency::TaskPriority = TaskPriority.medium, _ body: @escaping () -> ()) -> _Concurrency::ExecutorJob
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
@@ -2601,7 +2601,7 @@ internal func _enqueueJobGlobal(_ task: Builtin::Job)
 @_silgen_name("swift_task_enqueueGlobalWithDelay")
 @usableFromInline
 internal func _enqueueJobGlobalWithDelay(_ delay: Swift::UInt64, _ task: Builtin::Job)
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 @_silgen_name("swift_task_enqueueGlobalWithDeadline")
 @usableFromInline
 internal func _enqueueJobGlobalWithDeadline(_ seconds: Swift::Int64, _ nanoseconds: Swift::Int64, _ toleranceSec: Swift::Int64, _ toleranceNSec: Swift::Int64, _ clock: Swift::Int32, _ task: _Concurrency::UnownedJob)
@@ -2652,7 +2652,7 @@ internal func _taskIsCurrentExecutor(executor: Builtin::Executor, flags: Swift::
 @usableFromInline
 @_silgen_name("swift_task_reportUnexpectedExecutor")
 internal func _reportUnexpectedExecutor(_ _filenameStart: Builtin::RawPointer, _ _filenameLength: Builtin::Word, _ _filenameIsASCII: Builtin::Int1, _ _line: Builtin::Word, _ _executor: Builtin::Executor)
-@available(iOS 15.0, *)
+@available(anyAppleOS 27.0, *)
 @usableFromInline
 @_silgen_name("swift_task_getTaskName")
 internal func _getTaskName(_ job: Builtin::NativeObject) -> Swift::UnsafePointer<Swift::UInt8>?
@@ -3558,7 +3558,7 @@ extension _Concurrency::AsyncThrowingStream._Concurrency::Continuation : Swift::
   @available(anyAppleOS 26.0, *)
   public static func == (lhs: _Concurrency::AsyncThrowingStream<Element, Failure>._Concurrency::Continuation, rhs: _Concurrency::AsyncThrowingStream<Element, Failure>._Concurrency::Continuation) -> Swift::Bool
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 public protocol Clock<Duration> : Swift::Sendable {
   associatedtype Duration where Self.Duration == Self.Instant.Duration
   associatedtype Instant : Swift::InstantProtocol
@@ -3566,12 +3566,12 @@ public protocol Clock<Duration> : Swift::Sendable {
   var minimumResolution: Self.Duration { get }
   func sleep(until deadline: Self.Instant, tolerance: Self.Instant.Duration?) async throws
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension _Concurrency::Clock {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public func measure(_ work: () throws -> Swift::Void) rethrows -> Self.Instant.Duration
   #if compiler(>=5.3) && $AsyncExecutionBehaviorAttributes
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   @_alwaysEmitIntoClient nonisolated(nonsending) public func measure(_ work: nonisolated(nonsending) () async throws -> Swift::Void) async rethrows -> Self.Instant.Duration {
     let start = now
     try await work()
@@ -3579,7 +3579,7 @@ extension _Concurrency::Clock {
     return start.duration(to: end)
   }
   #endif
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   @available(*, deprecated, message: "Replaced by nonisolated(nonsending) overload")
   @_alwaysEmitIntoClient public func measure(isolation: isolated (any _Concurrency::Actor)? = #isolation, _ work: () async throws -> Swift::Void) async rethrows -> Self.Instant.Duration {
     let start = now
@@ -3587,36 +3587,36 @@ extension _Concurrency::Clock {
     let end = now
     return start.duration(to: end)
   }
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   @_silgen_name("$ss5ClockPsE7measurey8DurationQzyyYaKXEYaKF")
   @_unsafeInheritExecutor public func _unsafeInheritExecutor_measure(_ work: () async throws -> Swift::Void) async rethrows -> Self.Instant.Duration
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension _Concurrency::Clock {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   @_alwaysEmitIntoClient public func sleep(for duration: Self.Instant.Duration, tolerance: Self.Instant.Duration? = nil) async throws {
     try await sleep(until: now.advanced(by: duration), tolerance: tolerance)
   }
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 public struct ContinuousClock : Swift::Sendable {
   public struct Instant : Swift::Sendable {
   }
   public init()
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension _Concurrency::ContinuousClock._Concurrency::Instant : Swift::Codable {
   public func encode(to encoder: any Swift::Encoder) throws
   public init(from decoder: any Swift::Decoder) throws
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension _Concurrency::Clock where Self == _Concurrency::ContinuousClock {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static var continuous: _Concurrency::ContinuousClock {
     get
   }
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension _Concurrency::ContinuousClock : _Concurrency::Clock {
   public var now: _Concurrency::ContinuousClock._Concurrency::Instant {
     get
@@ -3628,10 +3628,10 @@ extension _Concurrency::ContinuousClock : _Concurrency::Clock {
     get
   }
   public func sleep(until deadline: _Concurrency::ContinuousClock._Concurrency::Instant, tolerance: Swift::Duration? = nil) async throws
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
   public typealias Duration = Swift::Duration
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension _Concurrency::ContinuousClock {
   @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   @_alwaysEmitIntoClient public var systemEpoch: _Concurrency::ContinuousClock._Concurrency::Instant {
@@ -3671,44 +3671,44 @@ extension _Concurrency::ContinuousClock._Concurrency::Instant : Swift::InstantPr
     get
   }
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 public struct SuspendingClock : Swift::Sendable {
   public struct Instant : Swift::Sendable {
   }
   public init()
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension _Concurrency::SuspendingClock._Concurrency::Instant : Swift::Codable {
   public func encode(to encoder: any Swift::Encoder) throws
   public init(from decoder: any Swift::Decoder) throws
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension _Concurrency::Clock where Self == _Concurrency::SuspendingClock {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static var suspending: _Concurrency::SuspendingClock {
     get
   }
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension _Concurrency::SuspendingClock : _Concurrency::Clock {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public var now: _Concurrency::SuspendingClock._Concurrency::Instant {
     get
   }
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static var now: _Concurrency::SuspendingClock._Concurrency::Instant {
     get
   }
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public var minimumResolution: Swift::Duration {
     get
   }
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public func sleep(until deadline: _Concurrency::SuspendingClock._Concurrency::Instant, tolerance: Swift::Duration? = nil) async throws
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
   public typealias Duration = Swift::Duration
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension _Concurrency::SuspendingClock {
   @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   @_alwaysEmitIntoClient public var systemEpoch: _Concurrency::SuspendingClock._Concurrency::Instant {
@@ -3738,7 +3738,7 @@ extension _Concurrency::SuspendingClock._Concurrency::Instant : Swift::InstantPr
     get
   }
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension _Concurrency::Task where Success == Swift::Never, Failure == Swift::Never {
   @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func sleep<C>(until deadline: C.Instant, tolerance: C.Instant.Duration? = nil, clock: C = .continuous) async throws where C : _Concurrency::Clock
@@ -7352,11 +7352,11 @@ internal func _startTaskImmediately(_ task: Builtin::NativeObject, targetExecuto
 extension _Concurrency::UnsafeContinuation : Swift::BitwiseCopyable {}
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
 extension _Concurrency::UnownedSerialExecutor : Swift::BitwiseCopyable {}
-@available(iOS 15.0, *)
+@available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
 extension _Concurrency::UnownedTaskExecutor : Swift::BitwiseCopyable {}
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
 extension _Concurrency::UnownedJob : Swift::BitwiseCopyable {}
-@available(iOS 15.0, *)
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
 extension _Concurrency::JobPriority : Swift::BitwiseCopyable {}
 @available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
 extension _Concurrency::TaskGroup : Swift::BitwiseCopyable {}

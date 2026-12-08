@@ -1,6 +1,6 @@
 // swift-interface-format-version: 1.0
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
-// swift-module-flags: -disable-objc-attr-requires-foundation-module -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftCore -parse-stdlib -language-mode 5 -O -library-level api -enable-experimental-concise-pound-file -enable-experimental-feature Macros -enable-experimental-feature FreestandingMacros -enable-experimental-feature Extern -enable-experimental-feature BitwiseCopyable -enable-experimental-feature ValueGenerics -enable-experimental-feature AddressableParameters -enable-experimental-feature AddressableTypes -enable-experimental-feature AllowUnsafeAttribute -enable-experimental-feature SuppressedAssociatedTypesWithDefaults -enable-experimental-feature Reparenting -enable-experimental-feature Lifetimes -enable-experimental-feature BorrowAndMutateAccessors -enable-experimental-feature BorrowInout -enable-experimental-feature NonescapableTypes -enable-experimental-feature LifetimeDependence -enable-experimental-feature InoutLifetimeDependence -enable-experimental-feature LifetimeDependenceMutableAccessors -enable-upcoming-feature MemberImportVisibility -module-name Swift
+// swift-module-flags: -disable-objc-attr-requires-foundation-module -target arm64-apple-ios27.2-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftCore -parse-stdlib -language-mode 5 -O -library-level api -enable-experimental-concise-pound-file -enable-experimental-feature Macros -enable-experimental-feature FreestandingMacros -enable-experimental-feature Extern -enable-experimental-feature BitwiseCopyable -enable-experimental-feature ValueGenerics -enable-experimental-feature AddressableParameters -enable-experimental-feature AddressableTypes -enable-experimental-feature AllowUnsafeAttribute -enable-experimental-feature SuppressedAssociatedTypesWithDefaults -enable-experimental-feature Reparenting -enable-experimental-feature Lifetimes -enable-experimental-feature BorrowAndMutateAccessors -enable-experimental-feature BorrowInout -enable-experimental-feature NonescapableTypes -enable-experimental-feature LifetimeDependence -enable-experimental-feature InoutLifetimeDependence -enable-experimental-feature LifetimeDependenceMutableAccessors -enable-upcoming-feature MemberImportVisibility -module-name Swift
 // swift-module-flags-ignorable: -strict-memory-safety -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
 import SwiftShims
 extension Swift::Unicode {
@@ -10127,7 +10127,7 @@ extension Swift::LazyDropWhileCollection : Swift::LazyCollectionProtocol where B
 @_semantics("optimize.sil.specialize.generic.never") public func dump<T, TargetStream>(_ value: T, to target: inout TargetStream, name: Swift::String? = nil, indent: Swift::Int = 0, maxDepth: Swift::Int = .max, maxItems: Swift::Int = .max) -> T where TargetStream : Swift::TextOutputStream
 @discardableResult
 @_semantics("optimize.sil.specialize.generic.never") public func dump<T>(_ value: T, name: Swift::String? = nil, indent: Swift::Int = 0, maxDepth: Swift::Int = .max, maxItems: Swift::Int = .max) -> T
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 @frozen public struct Duration : Swift::Sendable {
   public var _low: Swift::UInt64
   public var _high: Swift::Int64
@@ -10137,9 +10137,9 @@ extension Swift::LazyDropWhileCollection : Swift::LazyCollectionProtocol where B
   }
   public init(secondsComponent: Swift::Int64, attosecondsComponent: Swift::Int64)
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension Swift::Duration {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public var components: (seconds: Swift::Int64, attoseconds: Swift::Int64) {
     get
   }
@@ -10157,9 +10157,9 @@ extension Swift::Duration {
     self.init(_high: attoseconds._high, low: attoseconds._low)
   }
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension Swift::Duration {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   @inlinable public static func seconds<T>(_ seconds: T) -> Swift::Duration where T : Swift::BinaryInteger {
     guard let high = Int64(exactly: seconds >> 64) else { fatalError() }
     let low = UInt64(truncatingIfNeeded: seconds)
@@ -10167,9 +10167,9 @@ extension Swift::Duration {
     let highScaled = high * 1_000_000_000_000_000_000
     return Duration(_high: highScaled + Int64(lowScaled.high), low: lowScaled.low)
   }
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func seconds(_ seconds: Swift::Double) -> Swift::Duration
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   @inlinable public static func milliseconds<T>(_ milliseconds: T) -> Swift::Duration where T : Swift::BinaryInteger {
     guard let high = Int64(exactly: milliseconds >> 64) else { fatalError() }
     let low = UInt64(truncatingIfNeeded: milliseconds)
@@ -10177,9 +10177,9 @@ extension Swift::Duration {
     let highScaled = high * 1_000_000_000_000_000
     return Duration(_high: highScaled + Int64(lowScaled.high), low: lowScaled.low)
   }
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func milliseconds(_ milliseconds: Swift::Double) -> Swift::Duration
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   @inlinable public static func microseconds<T>(_ microseconds: T) -> Swift::Duration where T : Swift::BinaryInteger {
     guard let high = Int64(exactly: microseconds >> 64) else { fatalError() }
     let low = UInt64(truncatingIfNeeded: microseconds)
@@ -10187,9 +10187,9 @@ extension Swift::Duration {
     let highScaled = high * 1_000_000_000_000
     return Duration(_high: highScaled + Int64(lowScaled.high), low: lowScaled.low)
   }
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func microseconds(_ microseconds: Swift::Double) -> Swift::Duration
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   @inlinable public static func nanoseconds<T>(_ nanoseconds: T) -> Swift::Duration where T : Swift::BinaryInteger {
     guard let high = Int64(exactly: nanoseconds >> 64) else { fatalError() }
     let low = UInt64(truncatingIfNeeded: nanoseconds)
@@ -10200,79 +10200,79 @@ extension Swift::Duration {
   @available(anyAppleOS 26.0, *)
   public static func nanoseconds(_ nanoseconds: Swift::Double) -> Swift::Duration
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension Swift::Duration : Swift::Codable {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public init(from decoder: any Swift::Decoder) throws
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public func encode(to encoder: any Swift::Encoder) throws
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension Swift::Duration : Swift::Hashable {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public func hash(into hasher: inout Swift::Hasher)
   public var hashValue: Swift::Int {
     get
   }
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension Swift::Duration : Swift::Equatable {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func == (lhs: Swift::Duration, rhs: Swift::Duration) -> Swift::Bool
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension Swift::Duration : Swift::Comparable {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func < (lhs: Swift::Duration, rhs: Swift::Duration) -> Swift::Bool
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension Swift::Duration : Swift::AdditiveArithmetic {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static var zero: Swift::Duration {
     get
   }
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func + (lhs: Swift::Duration, rhs: Swift::Duration) -> Swift::Duration
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func - (lhs: Swift::Duration, rhs: Swift::Duration) -> Swift::Duration
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func += (lhs: inout Swift::Duration, rhs: Swift::Duration)
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func -= (lhs: inout Swift::Duration, rhs: Swift::Duration)
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension Swift::Duration {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func / (lhs: Swift::Duration, rhs: Swift::Double) -> Swift::Duration
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func /= (lhs: inout Swift::Duration, rhs: Swift::Double)
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func / <T>(lhs: Swift::Duration, rhs: T) -> Swift::Duration where T : Swift::BinaryInteger
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func /= <T>(lhs: inout Swift::Duration, rhs: T) where T : Swift::BinaryInteger
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func / (lhs: Swift::Duration, rhs: Swift::Duration) -> Swift::Double
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func * (lhs: Swift::Duration, rhs: Swift::Double) -> Swift::Duration
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func * <T>(lhs: Swift::Duration, rhs: T) -> Swift::Duration where T : Swift::BinaryInteger
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func *= <T>(lhs: inout Swift::Duration, rhs: T) where T : Swift::BinaryInteger
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension Swift::Duration : Swift::CustomStringConvertible {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public var description: Swift::String {
     get
   }
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension Swift::Duration : Swift::DurationProtocol {
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension Swift::Duration : Swift::ConvertibleToBytes, Swift::ConvertibleFromBytes {
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 public protocol DurationProtocol : Swift::AdditiveArithmetic, Swift::Comparable, Swift::Sendable {
   static func / (lhs: Self, rhs: Swift::Int) -> Self
   static func /= (lhs: inout Self, rhs: Swift::Int)
@@ -10280,11 +10280,11 @@ public protocol DurationProtocol : Swift::AdditiveArithmetic, Swift::Comparable,
   static func *= (lhs: inout Self, rhs: Swift::Int)
   static func / (lhs: Self, rhs: Self) -> Swift::Double
 }
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension Swift::DurationProtocol {
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func /= (lhs: inout Self, rhs: Swift::Int)
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public static func *= (lhs: inout Self, rhs: Swift::Int)
 }
 @frozen public struct EmptyCollection<Element> {
@@ -13847,7 +13847,7 @@ extension Swift::InlineArray : Swift::ConvertibleToBytes where Element : Swift::
 extension Swift::InlineArray : Swift::ConvertibleFromBytes where Element : Swift::ConvertibleFromBytes {
 }
 public func readLine(strippingNewline: Swift::Bool = true) -> Swift::String?
-@available(iOS 15.0, *)
+@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 public protocol InstantProtocol<Duration> : Swift::Comparable, Swift::Hashable, Swift::Sendable {
   associatedtype Duration : Swift::DurationProtocol
   func advanced(by duration: Self.Duration) -> Self
@@ -31027,7 +31027,7 @@ internal func __rethrows_underscore_withNFCCodeUnits(_ f: (Swift::UInt8) throws 
   #endif
 }
 extension Swift::String {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 27.0, *)
   public func isTriviallyIdentical(to other: Swift::String) -> Swift::Bool
 }
 @usableFromInline
@@ -33004,7 +33004,7 @@ extension Swift::String.Swift::UTF16View {
   @_effects(releasenone) internal func _nativeGetIndex(for offset: Swift::Int) -> Swift::String.Swift::UTF16View.Swift::Index
 }
 extension Swift::String.Swift::UTF16View {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 27.0, *)
   public func isTriviallyIdentical(to other: Swift::String.Swift::UTF16View) -> Swift::Bool
 }
 extension Swift::String {
@@ -33250,7 +33250,7 @@ extension Swift::String.Swift::UTF8View {
   }
 }
 extension Swift::String.Swift::UTF8View {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 27.0, *)
   public func isTriviallyIdentical(to other: Swift::String.Swift::UTF8View) -> Swift::Bool
 }
 extension Swift::String {
@@ -33460,35 +33460,35 @@ extension Swift::String.Swift::UnicodeScalarView {
   @inline(never) @_effects(releasenone) internal func _foreignIndex(before i: Swift::String.Swift::UnicodeScalarView.Swift::Index) -> Swift::String.Swift::UnicodeScalarView.Swift::Index
 }
 extension Swift::String.Swift::UnicodeScalarView {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 27.0, *)
   public func isTriviallyIdentical(to other: Swift::String.Swift::UnicodeScalarView) -> Swift::Bool
 }
 extension Swift::Unicode {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 26.4, *)
   public struct _WordRecognizer : Swift::Sendable {
     public init()
     public init(after scalar: Swift::Unicode.Swift::Scalar)
   }
 }
-@available(iOS 15.0, *)
+@available(anyAppleOS 26.4, *)
 extension Swift::Unicode.Swift::_WordRecognizer {
   public mutating func hasBreak(before nextScalar: Swift::Unicode.Swift::Scalar) -> (setCandidate: Swift::Bool, breakAtCandidate: Swift::Bool, breakHere: Swift::Bool)
   public func hasCandidateBreakAtEnd() -> Swift::Bool
 }
 extension Swift::Unicode {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 26.4, *)
   public struct _RandomAccessWordRecognizer : Swift::Sendable {
     public init(before scalar: Swift::Unicode.Swift::Scalar)
   }
 }
-@available(iOS 15.0, *)
+@available(anyAppleOS 26.4, *)
 extension Swift::Unicode.Swift::_RandomAccessWordRecognizer {
   public mutating func hasGuaranteedBreak(after previousScalar: Swift::Unicode.Swift::Scalar) -> (setCandidate: Swift::Bool, breakAtCandidate: Swift::Bool, breakHere: Swift::Bool)
 }
 extension Swift::String {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 26.4, *)
   public func _wordIndex(somewhereAtOrBefore i: Swift::String.Swift::Index) -> Swift::String.Swift::Index
-  @available(iOS 15.0, *)
+  @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
   public func _wordIndex(after i: Swift::String.Swift::Index) -> Swift::String.Swift::Index
 }
 extension Swift::String {
@@ -33742,7 +33742,7 @@ extension Swift::Substring.Swift::UTF8View {
   #endif
 }
 extension Swift::Substring.Swift::UTF8View {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 27.0, *)
   public func isTriviallyIdentical(to other: Swift::Substring.Swift::UTF8View) -> Swift::Bool
 }
 extension Swift::Substring {
@@ -33846,7 +33846,7 @@ extension Swift::Substring.Swift::UTF16View : Swift::BidirectionalCollection {
   public typealias Iterator = Swift::IndexingIterator<Swift::Substring.Swift::UTF16View>
 }
 extension Swift::Substring.Swift::UTF16View {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 27.0, *)
   public func isTriviallyIdentical(to other: Swift::Substring.Swift::UTF16View) -> Swift::Bool
 }
 extension Swift::Substring {
@@ -33962,7 +33962,7 @@ extension Swift::Substring.Swift::UnicodeScalarView : Swift::RangeReplaceableCol
   public mutating func replaceSubrange<C>(_ subrange: Swift::Range<Swift::Substring.Swift::UnicodeScalarView.Swift::Index>, with replacement: C) where C : Swift::Collection, C.Element == Swift::Unicode.Swift::Scalar
 }
 extension Swift::Substring.Swift::UnicodeScalarView {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 27.0, *)
   public func isTriviallyIdentical(to other: Swift::Substring.Swift::UnicodeScalarView) -> Swift::Bool
 }
 extension Swift::Substring : Swift::RangeReplaceableCollection {
@@ -34034,7 +34034,7 @@ extension Swift::Substring {
   }
 }
 extension Swift::Substring {
-  @available(iOS 15.0, *)
+  @available(anyAppleOS 27.0, *)
   public func isTriviallyIdentical(to other: Swift::Substring) -> Swift::Bool
 }
 @usableFromInline

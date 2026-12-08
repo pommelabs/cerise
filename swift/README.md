@@ -29,6 +29,14 @@ in, so people who build apps never need to run it.
   (`swift_retain`, `swift_allocObject`, ...), which `swift/tools/runtime_syms.py`
   reads from the runtime's sources.
 
+  These modules are compiled for the SDK's own iOS version, as Apple
+  compiles them for the OS they ship in, so each API's availability is the
+  iOS version it arrived in (`Duration` and `Clock` iOS 16, the newer
+  executors iOS 17 and 18, and so on). An app targeting an older iOS, down
+  to the SDK's minimum of 15.0, then needs `#available` checks for them, as
+  with Xcode. The interfaces' `-target` reads `ios27.2` for that reason;
+  their `.tbd` stubs still say iOS 15.0 is the minimum.
+
   `_StringProcessing` (regex literals and `Regex`) and `RegexBuilder` come
   from swift-experimental-string-processing at the same tag, as the Swift
   project builds them into the standard library. Their private dependency,
