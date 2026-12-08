@@ -1659,11 +1659,17 @@ pub(crate) fn snapshot_ops(obj: Id, area: Rect) -> Vec<DrawOp> {
 /// `drawViewHierarchyInRect:afterScreenUpdates:`: draws the view's
 /// snapshot into the current context, scaled to `rect`.
 fn view_draw_hierarchy(m: &mut dyn Machine) -> Result<()> {
-    let obj = m.x(0);
+    let (obj, after_updates) = (m.x(0), m.x(2) & 0xff != 0);
     let rect = super::rect_arg(m, 0);
     let ctx = crate::coregraphics::context::current();
     if ctx == 0 {
         return ret(m, 0);
+    }
+    // After screen updates, pending layout and drawing (a control's
+    // labels and image views among it) happen first, as a frame would.
+    if after_updates {
+        layout(m, obj)?;
+        display(m, obj)?;
     }
     let f = view(obj, |v| v.frame);
     let ops = snapshot_ops(
