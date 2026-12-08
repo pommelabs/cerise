@@ -1177,3 +1177,218 @@ pub(crate) fn setup_page_view_controller() {
         im(cls, sel, f);
     }
 }
+
+// ---- UIArrangementViewController ---------------------------------------------
+
+/// The placements' keys: UIArrangementViewControllerViewPlacementPrimary
+/// (1) and ...Secondary (2).
+fn placement_key(placement: u64) -> Option<&'static str> {
+    match placement {
+        1 => Some("_primary"),
+        2 => Some("_secondary"),
+        _ => None,
+    }
+}
+
+/// Whether the arrangement shows its secondary controller: only with a
+/// regular width. On an iPhone, as in the Simulator, the primary fills the
+/// controller's view and the secondary is hidden.
+fn shows_secondary() -> bool {
+    crate::env::device().width >= 600.0
+}
+
+/// Shows the primary controller's view filling the arrangement's, once its
+/// view is loaded.
+fn show_primary(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let own = vc(obj, |c| c.view);
+    let primary = props::get(obj, "_primary");
+    if own == 0 || primary == 0 {
+        return Ok(());
+    }
+    let v = view::load_view(m, primary)?;
+    if view(v, |d| d.superview) != own {
+        let f = view(own, |d| d.frame);
+        objc::send_f(m, v, "setFrame:", &[], &[0.0, 0.0, f.width, f.height])?;
+        // UIViewAutoresizingFlexibleWidth | FlexibleHeight.
+        objc::send(m, v, "setAutoresizingMask:", &[18])?;
+        view::add_subview(m, own, v)?;
+    }
+    Ok(())
+}
+
+fn arrangement_set(m: &mut dyn Machine, obj: Id, child: Id, placement: u64) -> Result<()> {
+    let Some(key) = placement_key(placement) else {
+        return Ok(());
+    };
+    let old = props::get(obj, key);
+    if old == child {
+        return Ok(());
+    }
+    if old != 0 {
+        let v = vc(old, |c| c.view);
+        if v != 0 {
+            view::remove_from_superview(m, v)?;
+        }
+        objc::send(m, old, "willMoveToParentViewController:", &[0])?;
+        remove_from_parent(m, old)?;
+    }
+    props::set_object(m, obj, key, child)?;
+    if child != 0 {
+        add_child(m, obj, child)?;
+        objc::send(m, child, "didMoveToParentViewController:", &[obj])?;
+    }
+    show_primary(m, obj)
+}
+
+/// `UIArrangementViewController` (iOS 27.1) and its arrangements: a
+/// container of a primary and a secondary controller. The arrangements an
+/// app gives it are kept; on an iPhone's compact width the primary fills
+/// the view and the secondary is hidden, which `stateForPlacement:` says.
+pub(crate) fn setup_arrangement_view_controller() {
+    use objc::{add_class_method as cm, add_method as im};
+    let (Some(vc_cls), Some(nsobject)) = (
+        objc::class_named("UIViewController"),
+        objc::class_named("NSObject"),
+    ) else {
+        return;
+    };
+    let class = |name: &str, sup: Class| {
+        objc::class_named(name).unwrap_or_else(|| objc::define_class(name, Some(sup), true))
+    };
+    let cls = class("UIArrangementViewController", vc_cls);
+    props::objects(cls, &["_primary", "_secondary", "_arrangement"]);
+    for (sel, f) in [
+        (
+            "setViewController:forPlacement:",
+            (|m: &mut dyn Machine| {
+                let (obj, child, placement) = (m.x(0), m.x(2), m.x(3));
+                arrangement_set(m, obj, child, placement)
+            }) as HostFn,
+        ),
+        ("setViewController:forPlacement:animated:", |m| {
+            let (obj, child, placement) = (m.x(0), m.x(2), m.x(3));
+            arrangement_set(m, obj, child, placement)
+        }),
+        ("viewControllerForPlacement:", |m| {
+            let (obj, placement) = (m.x(0), m.x(2));
+            let c = placement_key(placement).map_or(0, |k| props::get(obj, k));
+            ret(m, c)
+        }),
+        ("placementForViewController:", |m| {
+            let (obj, child) = (m.x(0), m.x(2));
+            let p = if child != 0 && props::get(obj, "_primary") == child {
+                1
+            } else if child != 0 && props::get(obj, "_secondary") == child {
+                2
+            } else {
+                0
+            };
+            ret(m, p)
+        }),
+        ("stateForPlacement:", |m| {
+            let (obj, placement) = (m.x(0), m.x(2));
+            let Some(key) = placement_key(placement) else {
+                return ret(m, 0);
+            };
+            if props::get(obj, key) == 0 {
+                return ret(m, 0);
+            }
+            let cls = objc::class_named("UIArrangementViewState").unwrap_or(0);
+            let state = objc::create_instance(cls);
+            let hidden = placement == 2 && !shows_secondary();
+            props::set_raw(state, "isHidden", hidden as u64);
+            ret(m, objc::autorelease(state))
+        }),
+        ("updateArrangement:", |m| {
+            let (obj, a) = (m.x(0), m.x(2));
+            props::set_object(m, obj, "_arrangement", a)
+        }),
+        ("updateArrangement:animated:", |m| {
+            let (obj, a) = (m.x(0), m.x(2));
+            props::set_object(m, obj, "_arrangement", a)
+        }),
+        ("viewDidLoad", |m| {
+            let obj = m.x(0);
+            let vc = objc::class_named("UIViewController").unwrap_or(0);
+            objc::send_super(m, obj, vc, "viewDidLoad", &[], &[])?;
+            show_primary(m, obj)
+        }),
+        // The primary fills the view at each layout.
+        ("viewWillLayoutSubviews", |m| {
+            let obj = m.x(0);
+            let (own, primary) = (vc(obj, |c| c.view), props::get(obj, "_primary"));
+            let v = if primary == 0 {
+                0
+            } else {
+                vc(primary, |c| c.view)
+            };
+            if own != 0 && v != 0 && view(v, |d| d.superview) == own {
+                let f = view(own, |d| d.frame);
+                objc::send_f(m, v, "setFrame:", &[], &[0.0, 0.0, f.width, f.height])?;
+            }
+            Ok(())
+        }),
+    ] {
+        im(cls, sel, f);
+    }
+
+    let state = class("UIArrangementViewState", nsobject);
+    props::scalars(state, &[("isHidden", 0), ("splitAxis", 0), ("zIndex", 0)]);
+    im(state, "copyWithZone:", |m| {
+        let o = objc::retain(m.x(0));
+        ret(m, o)
+    });
+
+    let arrangement = class("UIArrangement", nsobject);
+    im(arrangement, "copyWithZone:", |m| {
+        let o = objc::retain(m.x(0));
+        ret(m, o)
+    });
+    for (props_name, name, maker) in [
+        (
+            "UISplitArrangementViewProperties",
+            "UISplitArrangement",
+            "splitArrangement",
+        ),
+        (
+            "UIOverlayArrangementViewProperties",
+            "UIOverlayArrangement",
+            "overlayArrangement",
+        ),
+    ] {
+        let p = class(props_name, nsobject);
+        props::scalars(p, &[("layoutPriority", 0), ("edge", 0)]);
+        im(p, "copyWithZone:", |m| {
+            let o = objc::retain(m.x(0));
+            ret(m, o)
+        });
+        let a = class(name, arrangement);
+        props::scalars(a, &[("axes", 0)]);
+        props::objects(a, &["_defaultViewProperties"]);
+        cm(a, maker, |m| {
+            let cls = m.x(0);
+            let o = objc::send(m, cls, "new", &[])?;
+            ret(m, objc::autorelease(o))
+        });
+        im(a, "defaultViewProperties", |m| {
+            let obj = m.x(0);
+            let mut p = props::get(obj, "_defaultViewProperties");
+            if p == 0 {
+                let name = if objc::is_kind_of(obj, "UISplitArrangement") {
+                    "UISplitArrangementViewProperties"
+                } else {
+                    "UIOverlayArrangementViewProperties"
+                };
+                let cls = objc::class_named(name).unwrap_or(0);
+                p = objc::send(m, cls, "new", &[])?;
+                props::set_object(m, obj, "_defaultViewProperties", p)?;
+                objc::release(m, p)?;
+            }
+            ret(m, p)
+        });
+        im(a, "setViewProperties:forPlacement:", |m| {
+            let (obj, p, placement) = (m.x(0), m.x(2), m.x(3));
+            props::set_object(m, obj, &format!("_viewProperties{placement}"), p)
+        });
+    }
+}
