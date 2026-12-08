@@ -1022,6 +1022,18 @@ pub(super) fn setup(nsobject: Class) {
         ("description", absolute_string),
         ("absoluteURL", returns_self),
         ("standardizedURL", returns_self),
+        // A file URL is already a path-based file URL here (there are no
+        // file reference URLs); anything else has none.
+        ("filePathURL", |m| {
+            let obj = m.x(0);
+            let v = if file_path(obj).is_some() { obj } else { 0 };
+            ret(m, v)
+        }),
+        ("fileReferenceURL", |m| {
+            let obj = m.x(0);
+            let v = if file_path(obj).is_some() { obj } else { 0 };
+            ret(m, v)
+        }),
         ("baseURL", null),
         ("scheme", scheme),
         ("host", host),

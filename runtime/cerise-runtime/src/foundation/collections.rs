@@ -1651,6 +1651,90 @@ fn setup_sort_descriptor(nsobject: Class) {
     });
 }
 
+// ---- Property list files -------------------------------------------------------
+
+fn subclass_of(mut cls: Class, name: &str) -> bool {
+    while cls != 0 {
+        if objc::class_name(cls) == name {
+            return true;
+        }
+        cls = objc::superclass(cls);
+    }
+    false
+}
+
+/// The array or dictionary a property list file at `path` holds
+/// (autoreleased; mutable when `cls` is the mutable class), or nil when it
+/// can't be read or holds something else.
+fn contents_of(m: &mut dyn Machine, cls: Class, path: Option<String>, err: u64) -> Result<Id> {
+    let want_array = subclass_of(cls, "NSArray");
+    let bytes = path.and_then(|p| crate::host::files().read(p.as_ref()).ok());
+    let value = bytes.and_then(|b| plist::Value::from_reader(std::io::Cursor::new(b)).ok());
+    let ok = match &value {
+        Some(plist::Value::Array(_)) => want_array,
+        Some(plist::Value::Dictionary(_)) => !want_array,
+        _ => false,
+    };
+    if !ok {
+        if err != 0 {
+            let e = super::error::error(m, super::error::COCOA_DOMAIN, 260, None)?;
+            // SAFETY: an `NSError **`.
+            unsafe { mem::write(err, e) };
+        }
+        return Ok(0);
+    }
+    let v = super::url::from_plist(m, value.as_ref().unwrap())?;
+    let mutable = subclass_of(cls, "NSMutableArray") || subclass_of(cls, "NSMutableDictionary");
+    if mutable {
+        let c = objc::send(m, v, "mutableCopy", &[])?;
+        return Ok(objc::autorelease(c));
+    }
+    Ok(v)
+}
+
+/// `arrayWithContentsOfFile:`, `dictionaryWithContentsOfURL:error:` and
+/// the rest, and their `init` forms, which return the object retained.
+pub(crate) fn setup_contents_of() {
+    use objc::{add_class_method as cm, add_method as im};
+    fn path_arg(m: &dyn Machine) -> Option<String> {
+        let a = m.x(2);
+        let sel = objc::sel_name(m.x(1));
+        if sel.contains("URL") {
+            super::url::file_path(a)
+        } else {
+            string_value(a)
+        }
+    }
+    fn err_arg(m: &dyn Machine) -> u64 {
+        if objc::sel_name(m.x(1)).ends_with("error:") {
+            m.x(3)
+        } else {
+            0
+        }
+    }
+    fn class_form(m: &mut dyn Machine) -> Result<()> {
+        let (cls, path, err) = (m.x(0), path_arg(m), err_arg(m));
+        let v = contents_of(m, cls, path, err)?;
+        ret(m, v)
+    }
+    fn init_form(m: &mut dyn Machine) -> Result<()> {
+        let (obj, path, err) = (m.x(0), path_arg(m), err_arg(m));
+        let cls = objc::isa(obj);
+        let v = contents_of(m, cls, path, err)?;
+        objc::release(m, obj)?;
+        ret(m, objc::retain(v))
+    }
+    for (name, prefix) in [("NSArray", "array"), ("NSDictionary", "dictionary")] {
+        let Some(cls) = objc::class_named(name) else {
+            continue;
+        };
+        for tail in ["File:", "URL:", "URL:error:"] {
+            cm(cls, &format!("{prefix}WithContentsOf{tail}"), class_form);
+            im(cls, &format!("initWithContentsOf{tail}"), init_form);
+        }
+    }
+}
+
 pub(crate) fn setup(nsobject: Class) -> Classes {
     use objc::{add_class_method as cm, add_method as im, define_class};
     setup_sort_descriptor(nsobject);

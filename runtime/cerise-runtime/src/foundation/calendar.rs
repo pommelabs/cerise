@@ -388,6 +388,31 @@ pub(crate) fn setup(nsobject: Class) {
         }
         ret(m, comps)
     });
+    // Which `smaller` the date falls in within its `larger`, counting from 1:
+    // the day of the year or month, the month of the year, the week of
+    // the month or year, the hour of the day and so on.
+    im(cls, "ordinalityOfUnit:inUnit:forDate:", |m| {
+        let (cal, smaller, larger, t) = (m.x(0), m.x(2), m.x(3), time_arg(m, 4));
+        let c = Civil::at(t, offset(cal));
+        let v = match (smaller, larger) {
+            (DAY, YEAR) => c.day_of_year(),
+            (DAY, MONTH) => c.day,
+            (DAY, WEEK_OF_MONTH | WEEK_OF_YEAR) => c.weekday(),
+            (MONTH, YEAR) => c.month,
+            (MONTH, QUARTER) => (c.month - 1) % 3 + 1,
+            (QUARTER, YEAR) => (c.month - 1) / 3 + 1,
+            (WEEK_OF_MONTH, MONTH) | (WEEKDAY_ORDINAL, MONTH) => c.field(WEEK_OF_MONTH),
+            (WEEK_OF_YEAR, YEAR) => c.field(WEEK_OF_YEAR),
+            (HOUR, DAY) => c.hour + 1,
+            (MINUTE, HOUR) => c.minute + 1,
+            (SECOND, MINUTE) => c.second + 1,
+            (MINUTE, DAY) => c.hour * 60 + c.minute + 1,
+            (SECOND, DAY) => (c.hour * 60 + c.minute) * 60 + c.second + 1,
+            (YEAR, ERA) => c.year,
+            _ => i64::MAX,
+        };
+        ret(m, v as u64)
+    });
     im(cls, "component:fromDate:", |m| {
         let (cal, unit, t) = (m.x(0), m.x(2), time_arg(m, 3));
         let v = Civil::at(t, offset(cal)).field(unit);

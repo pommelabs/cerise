@@ -534,7 +534,50 @@ pub(crate) fn setup() {
             ("transitioningDelegate", 0),
         ],
     );
-    props::objects(vc_cls, &["_toolbarItems"]);
+    props::objects(vc_cls, &["_toolbarItems", "_editButtonItem"]);
+    // Editing: the flag, and an Edit button that toggles it.
+    props::scalars(vc_cls, &[("isEditing", 0)]);
+    im(vc_cls, "setEditing:", |m| {
+        let (obj, on) = (m.x(0), m.x(2) & 0xff);
+        objc::send(m, obj, "setEditing:animated:", &[on, 0]).map(drop)
+    });
+    im(vc_cls, "setEditing:animated:", |m| {
+        let obj = m.x(0);
+        let on = super::bool_arg(m, 2);
+        props::set_raw(obj, "isEditing", on as u64);
+        let item = props::get(obj, "_editButtonItem");
+        if item != 0 {
+            // UIBarButtonSystemItemDone while editing, Edit otherwise,
+            // stored plus one as the toolbar code reads it.
+            props::set_raw(item, "_systemItem", if on { 1 } else { 3 });
+            props::set_raw(item, "style", if on { 2 } else { 0 });
+        }
+        Ok(())
+    });
+    im(vc_cls, "editButtonItem", |m| {
+        let obj = m.x(0);
+        let mut item = props::get(obj, "_editButtonItem");
+        if item == 0 {
+            let cls = objc::class_named("UIBarButtonItem").unwrap_or(0);
+            item = objc::send(m, cls, "alloc", &[])?;
+            // UIBarButtonSystemItemEdit, targeting the controller.
+            let toggle = objc::sel("_cerise_toggleEditing:");
+            item = objc::send(
+                m,
+                item,
+                "initWithBarButtonSystemItem:target:action:",
+                &[2, obj, toggle],
+            )?;
+            props::set_object(m, obj, "_editButtonItem", item)?;
+            objc::release(m, item)?;
+        }
+        ret(m, item)
+    });
+    im(vc_cls, "_cerise_toggleEditing:", |m| {
+        let obj = m.x(0);
+        let on = props::get(obj, "isEditing") & 0xff == 0;
+        objc::send(m, obj, "setEditing:animated:", &[on as u64, 1]).map(drop)
+    });
     im(vc_cls, "additionalSafeAreaInsets", |m| {
         let obj = m.x(0);
         for (n, k) in view::ADDITIONAL_INSET_KEYS.into_iter().enumerate() {

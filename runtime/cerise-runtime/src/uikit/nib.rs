@@ -423,9 +423,13 @@ fn instantiate(
         }
     }
     let mut top = Vec::new();
+    // The proxies (the owner, the first responder and external objects)
+    // are listed with the top-level objects in the archive, but come from
+    // outside the nib, and UIKit leaves them out of what it returns: VLC
+    // takes the first object of its VLCEmptyLibraryView nib as the view.
     for i in list("UINibTopLevelObjectsKey") {
         let o = decode(m, coder, i)?;
-        if o != 0 {
+        if o != 0 && archive.objects[i].class != "UIProxyObject" {
             top.push(o);
         }
     }
@@ -583,6 +587,21 @@ fn setup_nib(nsobject: Class) {
         let top = instantiate(m, archive, owner, externals)?;
         ret(m, top)
     });
+
+    // UIKit's NSBundle addition: the nib's top-level objects, or nil when
+    // the bundle has no nib of that name.
+    if let Some(bundle) = objc::class_named("NSBundle") {
+        im(bundle, "loadNibNamed:owner:options:", |m| {
+            let (this, name, owner, options) = (m.x(0), m.x(2), m.x(3), m.x(4));
+            let cls = objc::class_named("UINib").unwrap_or(0);
+            let nib = objc::send(m, cls, "nibWithNibName:bundle:", &[name, this])?;
+            if nib == 0 {
+                return ret(m, 0);
+            }
+            let top = objc::send(m, nib, "instantiateWithOwner:options:", &[owner, options])?;
+            ret(m, top)
+        });
+    }
 
     let coder = objc::class_named("NSCoder")
         .unwrap_or_else(|| define_class("NSCoder", Some(nsobject), false));

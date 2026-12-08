@@ -580,32 +580,38 @@ fn dispatch_main(m: &mut dyn Machine) -> Result<()> {
 
 // ---- Sources ---------------------------------------------------------------
 //
-// Only timer sources, which the concurrency runtime uses for sleeps with a
-// tolerance: each firing queues the event handler with the source's context
-// on the source's queue.
+// Timer sources, which the concurrency runtime uses for sleeps with a
+// tolerance: each firing queues the event handler (a function with the
+// source's context, or a block) on the source's queue. Other kinds of
+// source are made but never fire.
 
 struct Source {
     queue: Id,
     context: u64,
     handler: u64,
+    /// The event handler block, copied, when set with a block.
+    block: u64,
+    /// The handle a non-timer source was made for.
+    handle: u64,
     start: u64,
     interval: u64,
     cancelled: bool,
 }
 
 fn source_create(m: &mut dyn Machine) -> Result<()> {
-    let (kind, q) = (m.x(0), m.x(3));
-    if kind != classes().timer_type {
-        return Err(Trap::Crash(format!(
-            "dispatch_source_create: only timer sources are supported (type {kind:#x})"
-        )));
-    }
+    // Only timer sources fire. Others (file system, read, write, signal
+    // and process sources, as VLC watches its Documents folder with) are
+    // made but never fire: nothing changes the app's files behind its back
+    // here, and there are no signals or other processes.
+    let q = m.x(3);
     let q = if q == 0 { get_global_queue_id(0) } else { q };
     let id = objc::create_instance(classes().source);
     let s = Source {
         queue: q,
         context: 0,
         handler: 0,
+        block: 0,
+        handle: m.x(1),
         start: TIME_FOREVER,
         interval: TIME_FOREVER,
         cancelled: false,
@@ -644,13 +650,30 @@ fn source_set_event_handler_f(m: &mut dyn Machine) -> Result<()> {
     Ok(())
 }
 
+fn source_set_event_handler(m: &mut dyn Machine) -> Result<()> {
+    let (obj, b) = (m.x(0), m.x(1));
+    let Some(s) = source(obj) else {
+        return Ok(());
+    };
+    let copy = if b == 0 { 0 } else { blocks::copy(m, b)? };
+    let old = {
+        let mut s = s.lock().unwrap();
+        s.handler = 0;
+        std::mem::replace(&mut s.block, copy)
+    };
+    if old != 0 {
+        blocks::release(m, old)?;
+    }
+    Ok(())
+}
+
 /// Arms a timer source to fire at `at`, and again every interval after.
 fn arm(s: Arc<Mutex<Source>>, at: Instant) {
     let q = s.lock().unwrap().queue;
     let job: HostJob = Box::new(move |m| {
-        let (handler, context, interval, cancelled) = {
+        let (handler, block, context, interval, cancelled) = {
             let s = s.lock().unwrap();
-            (s.handler, s.context, s.interval, s.cancelled)
+            (s.handler, s.block, s.context, s.interval, s.cancelled)
         };
         if cancelled {
             return Ok(());
@@ -660,6 +683,10 @@ fn arm(s: Arc<Mutex<Source>>, at: Instant) {
         }
         if handler != 0 {
             m.call(handler, &[context], &[])?;
+        } else if block != 0 {
+            // SAFETY: a block's invoke function is at offset 16.
+            let invoke = unsafe { crate::mem::read::<u64>(block + 16) };
+            m.call(invoke, &[block], &[])?;
         }
         Ok(())
     });
@@ -1140,7 +1167,31 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             source_set_event_handler_f,
         ),
         ("_dispatch_source_cancel", source_cancel),
+        (
+            "_dispatch_source_set_event_handler",
+            source_set_event_handler,
+        ),
+        // Cancel and registration handlers are kept by nobody: a source
+        // that never fires is never registered, and cancelling it has
+        // nothing to clean up here.
+        ("_dispatch_source_set_cancel_handler", |_| Ok(())),
+        ("_dispatch_source_set_cancel_handler_f", |_| Ok(())),
+        ("_dispatch_source_set_registration_handler", |_| Ok(())),
+        ("_dispatch_source_get_data", |m| ret(m, 0)),
+        ("_dispatch_source_get_mask", |m| ret(m, 0)),
+        ("_dispatch_source_get_handle", |m| {
+            let h = source(m.x(0)).map_or(0, |s| s.lock().unwrap().handle);
+            ret(m, h)
+        }),
+        ("_dispatch_source_testcancel", |m| {
+            let c = source(m.x(0)).is_some_and(|s| s.lock().unwrap().cancelled);
+            ret(m, c as u64)
+        }),
         ("_dispatch_activate", activate),
+        // A source starts suspended and runs once resumed; queues aren't
+        // suspended here, so resuming or suspending one does nothing.
+        ("_dispatch_resume", activate),
+        ("_dispatch_suspend", |_| Ok(())),
         ("_dispatch_barrier_async", dispatch_barrier_async),
         ("_dispatch_sync", dispatch_sync),
         ("_dispatch_sync_f", dispatch_sync_f),
