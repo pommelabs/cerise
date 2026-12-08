@@ -475,20 +475,10 @@ fn draw_path(d: &mut ContextData, mode: u64) {
     }
 }
 
+/// The inverse of `t`, or `t` itself when it has none, as
+/// `CGAffineTransformInvert` does.
 fn invert(t: &Affine) -> Affine {
-    let [a, b, c, d, tx, ty] = t.0;
-    let det = a * d - b * c;
-    if det == 0.0 {
-        return *t;
-    }
-    Affine([
-        d / det,
-        -b / det,
-        -c / det,
-        a / det,
-        (c * ty - d * tx) / det,
-        (b * tx - a * ty) / det,
-    ])
+    t.inverted().unwrap_or(*t)
 }
 
 fn write_affine(ptr: u64, t: &Affine) {

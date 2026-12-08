@@ -10,8 +10,9 @@ pub mod gradient;
 pub mod path;
 pub mod pdf;
 
-use crate::graphics::Rect;
+use crate::graphics::{Point, Rect};
 use crate::uikit::{rect_arg, ret_rect};
+use path::Affine;
 
 fn ret_f(m: &mut dyn Machine, v: f64) -> Result<()> {
     m.set_d(0, v);
@@ -127,36 +128,29 @@ fn ret_t(m: &mut dyn Machine, t: Transform) -> Result<()> {
     Ok(())
 }
 
+// The arithmetic is `path::Affine`'s, which Core Graphics' contexts and
+// paths use too.
+
 /// `t1` then `t2`.
 fn concat(t1: Transform, t2: Transform) -> Transform {
-    let [a, b, c, d, tx, ty] = t1;
-    let [a2, b2, c2, d2, tx2, ty2] = t2;
-    [
-        a * a2 + b * c2,
-        a * b2 + b * d2,
-        c * a2 + d * c2,
-        c * b2 + d * d2,
-        tx * a2 + ty * c2 + tx2,
-        tx * b2 + ty * d2 + ty2,
-    ]
+    Affine(t1).then(&Affine(t2)).0
 }
 
 fn apply(t: Transform, x: f64, y: f64) -> (f64, f64) {
-    let [a, b, c, d, tx, ty] = t;
-    (a * x + c * y + tx, b * x + d * y + ty)
+    let p = Affine(t).apply(Point { x, y });
+    (p.x, p.y)
 }
 
 fn scale(sx: f64, sy: f64) -> Transform {
-    [sx, 0.0, 0.0, sy, 0.0, 0.0]
+    Affine::scale(sx, sy).0
 }
 
 fn translation(tx: f64, ty: f64) -> Transform {
-    [1.0, 0.0, 0.0, 1.0, tx, ty]
+    Affine::translation(tx, ty).0
 }
 
 fn rotation(angle: f64) -> Transform {
-    let (s, c) = angle.sin_cos();
-    [c, s, -s, c, 0.0, 0.0]
+    Affine::rotation(angle).0
 }
 
 fn apply_rect(t: Transform, r: Rect) -> Rect {
@@ -329,17 +323,8 @@ pub(crate) fn functions() -> Vec<(&'static str, cerise_abi::HostFn)> {
         }),
         ("_CGAffineTransformInvert", |m| {
             let t = read_t(m.x(0));
-            let [a, b, c, d, tx, ty] = t;
-            let det = a * d - b * c;
-            if det == 0.0 {
-                // A singular transform comes back unchanged.
-                return ret_t(m, t);
-            }
-            let (ia, ib, ic, id) = (d / det, -b / det, -c / det, a / det);
-            ret_t(
-                m,
-                [ia, ib, ic, id, -(tx * ia + ty * ic), -(tx * ib + ty * id)],
-            )
+            // A singular transform comes back unchanged.
+            ret_t(m, Affine(t).inverted().map_or(t, |i| i.0))
         }),
         ("_CGAffineTransformIsIdentity", |m| {
             let t = read_t(m.x(0));

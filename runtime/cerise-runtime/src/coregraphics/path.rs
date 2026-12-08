@@ -311,6 +311,20 @@ pub(crate) struct Affine(pub [f64; 6]);
 impl Affine {
     pub(crate) const IDENTITY: Affine = Affine([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
 
+    pub(crate) fn scale(sx: f64, sy: f64) -> Affine {
+        Affine([sx, 0.0, 0.0, sy, 0.0, 0.0])
+    }
+
+    pub(crate) fn translation(tx: f64, ty: f64) -> Affine {
+        Affine([1.0, 0.0, 0.0, 1.0, tx, ty])
+    }
+
+    /// A rotation by `angle` radians (clockwise with y down).
+    pub(crate) fn rotation(angle: f64) -> Affine {
+        let (s, c) = angle.sin_cos();
+        Affine([c, s, -s, c, 0.0, 0.0])
+    }
+
     /// The transform at `p`, or the identity for NULL.
     pub(crate) fn at(p: u64) -> Affine {
         if p == 0 {
