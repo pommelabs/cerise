@@ -33,7 +33,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) UIView *contentView;
 @property (nonatomic, getter=isSelected) BOOL selected;
 @property (nonatomic, getter=isHighlighted) BOOL highlighted;
-- (void)dragStateDidChange:(UICollectionViewCellDragState)dragState;
+- (void)dragStateDidChange:(UICollectionViewCellDragState)dragState API_AVAILABLE(ios(11.0));
 @property (nonatomic, copy, nullable) UIBackgroundConfiguration *backgroundConfiguration API_AVAILABLE(ios(14.0));
 @property (nonatomic) BOOL automaticallyUpdatesBackgroundConfiguration API_AVAILABLE(ios(14.0));
 @property (nonatomic, strong, nullable) UIView *backgroundView;

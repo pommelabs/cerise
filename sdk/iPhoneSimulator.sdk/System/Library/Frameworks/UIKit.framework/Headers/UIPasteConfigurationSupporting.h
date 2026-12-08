@@ -10,6 +10,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)canPasteItemProviders:(NSArray<NSItemProvider *> *)itemProviders;
 @end
 UIKIT_EXTERN
+API_AVAILABLE(ios(11.0))
 @interface UIPasteConfiguration : NSObject <NSSecureCoding, NSCopying>
 @property (nonatomic, copy) NSArray<NSString *> *acceptableTypeIdentifiers;
 - (instancetype)initWithAcceptableTypeIdentifiers:(NSArray<NSString *> *)acceptableTypeIdentifiers;

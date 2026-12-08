@@ -51,7 +51,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UITextView : UIScrollView <UITextInput, UIContentSizeCategoryAdjusting>
 - (instancetype)initWithFrame:(CGRect)frame textContainer:(nullable NSTextContainer *)textContainer NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
-+ (instancetype)textViewUsingTextLayoutManager:(BOOL)usingTextLayoutManager;
++ (instancetype)textViewUsingTextLayoutManager:(BOOL)usingTextLayoutManager API_AVAILABLE(ios(16.0));
 @property (nullable, nonatomic, weak) id <UITextViewDelegate> delegate;
 @property (null_resettable, nonatomic, copy) NSString *text;
 @property (nullable, nonatomic, strong) UIFont *font;
@@ -73,7 +73,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) NSLayoutManager *layoutManager;
 @property (nonatomic, readonly, strong) NSTextStorage *textStorage;
 @property (null_resettable, nonatomic, copy) NSDictionary<NSAttributedStringKey, id> *linkTextAttributes;
-@property (nonatomic) BOOL usesStandardTextScaling;
+@property (nonatomic) BOOL usesStandardTextScaling API_AVAILABLE(ios(13.0));
 @end
 UIKIT_EXTERN NSNotificationName const UITextViewTextDidBeginEditingNotification;
 UIKIT_EXTERN NSNotificationName const UITextViewTextDidChangeNotification;

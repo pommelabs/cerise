@@ -13,6 +13,7 @@ typedef NS_ENUM(NSInteger, UITabBarItemAppearanceStyle) {
     UITabBarItemAppearanceStyleCompactInline,
 };
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UITabBarItemStateAppearance : NSObject
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
@@ -25,6 +26,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readwrite, assign) UIOffset badgeTitlePositionAdjustment;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UITabBarItemAppearance : NSObject <NSCopying, NSSecureCoding>
 - (instancetype)init;
 - (instancetype)initWithStyle:(UITabBarItemAppearanceStyle)style NS_DESIGNATED_INITIALIZER;
@@ -37,6 +39,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly, strong) UITabBarItemStateAppearance *focused;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UITabBarAppearance : UIBarAppearance
 @property (nonatomic, readwrite, copy) UITabBarItemAppearance *stackedLayoutAppearance;
 @property (nonatomic, readwrite, copy) UITabBarItemAppearance *inlineLayoutAppearance;

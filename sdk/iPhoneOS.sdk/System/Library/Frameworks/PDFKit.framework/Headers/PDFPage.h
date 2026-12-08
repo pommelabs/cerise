@@ -11,6 +11,7 @@ typedef NS_ENUM(NSInteger, PDFDisplayBox) {
     kPDFDisplayBoxTrimBox = 3,
     kPDFDisplayBoxArtBox = 4
 };
+API_AVAILABLE(ios(11.0))
 @interface PDFPage : NSObject <NSCopying>
 - (instancetype)init NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithImage:(UIImage *)image;

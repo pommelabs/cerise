@@ -8,6 +8,7 @@
 #import <UIKit/UIView.h>
 NS_ASSUME_NONNULL_BEGIN
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UIBarAppearance : NSObject <NSCopying, NSSecureCoding>
 - (instancetype)initWithIdiom:(UIUserInterfaceIdiom)idiom NS_DESIGNATED_INITIALIZER;
 @property (nonatomic, readonly, assign) UIUserInterfaceIdiom idiom;

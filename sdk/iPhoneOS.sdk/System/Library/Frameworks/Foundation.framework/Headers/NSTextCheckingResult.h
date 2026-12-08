@@ -35,7 +35,7 @@ typedef NSString *NSTextCheckingKey NS_TYPED_EXTENSIBLE_ENUM;
 @property (nullable, readonly, copy) NSRegularExpression *regularExpression;
 @property (readonly) NSUInteger numberOfRanges;
 - (NSRange)rangeAtIndex:(NSUInteger)idx;
-- (NSRange)rangeWithName:(NSString *)name;
+- (NSRange)rangeWithName:(NSString *)name API_AVAILABLE(ios(11.0));
 - (NSTextCheckingResult *)resultByAdjustingRangesWithOffset:(NSInteger)offset;
 @end
 NS_ASSUME_NONNULL_END

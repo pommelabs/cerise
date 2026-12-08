@@ -50,16 +50,16 @@ typedef NS_ENUM(NSInteger, UISplitViewControllerDisplayModeButtonVisibility) {
 UIKIT_EXTERN CGFloat const UISplitViewControllerAutomaticDimension;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UISplitViewController : UIViewController
-- (instancetype)initWithStyle:(UISplitViewControllerStyle)style NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithStyle:(UISplitViewControllerStyle)style NS_DESIGNATED_INITIALIZER API_AVAILABLE(ios(14.0));
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithNibName:(nullable NSString *)nibNameOrNil bundle:(nullable NSBundle *)nibBundleOrNil NS_DESIGNATED_INITIALIZER;
 @property (nullable, nonatomic, weak) id <UISplitViewControllerDelegate> delegate;
-@property (nonatomic, readonly) UISplitViewControllerStyle style;
-@property (nonatomic) BOOL showsSecondaryOnlyButton;
-- (void)setViewController:(nullable UIViewController *)vc forColumn:(UISplitViewControllerColumn)column;
-- (nullable __kindof UIViewController *)viewControllerForColumn:(UISplitViewControllerColumn)column;
-- (void)hideColumn:(UISplitViewControllerColumn)column;
-- (void)showColumn:(UISplitViewControllerColumn)column;
+@property (nonatomic, readonly) UISplitViewControllerStyle style API_AVAILABLE(ios(14.0));
+@property (nonatomic) BOOL showsSecondaryOnlyButton API_AVAILABLE(ios(14.0));
+- (void)setViewController:(nullable UIViewController *)vc forColumn:(UISplitViewControllerColumn)column API_AVAILABLE(ios(14.0));
+- (nullable __kindof UIViewController *)viewControllerForColumn:(UISplitViewControllerColumn)column API_AVAILABLE(ios(14.0));
+- (void)hideColumn:(UISplitViewControllerColumn)column API_AVAILABLE(ios(14.0));
+- (void)showColumn:(UISplitViewControllerColumn)column API_AVAILABLE(ios(14.0));
 - (BOOL)isShowingColumn:(UISplitViewControllerColumn)column API_AVAILABLE(ios(26.0));
 @property (nonatomic, copy) NSArray<__kindof UIViewController *> *viewControllers;
 @property (nonatomic) BOOL presentsWithGesture;
@@ -67,19 +67,19 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) UISplitViewControllerDisplayMode preferredDisplayMode;
 @property (nonatomic, readonly) UISplitViewControllerDisplayMode displayMode;
 @property (nonatomic, readonly) UIBarButtonItem *displayModeButtonItem;
-@property (nonatomic) UISplitViewControllerDisplayModeButtonVisibility displayModeButtonVisibility;
-@property (nonatomic) UISplitViewControllerSplitBehavior preferredSplitBehavior;
-@property (nonatomic, readonly) UISplitViewControllerSplitBehavior splitBehavior;
+@property (nonatomic) UISplitViewControllerDisplayModeButtonVisibility displayModeButtonVisibility API_AVAILABLE(ios(14.5));
+@property (nonatomic) UISplitViewControllerSplitBehavior preferredSplitBehavior API_AVAILABLE(ios(14.0));
+@property (nonatomic, readonly) UISplitViewControllerSplitBehavior splitBehavior API_AVAILABLE(ios(14.0));
 @property (nonatomic, assign) CGFloat preferredPrimaryColumnWidthFraction;
-@property (nonatomic, assign) CGFloat preferredPrimaryColumnWidth;
+@property (nonatomic, assign) CGFloat preferredPrimaryColumnWidth API_AVAILABLE(ios(14.0));
 @property (nonatomic, assign) CGFloat minimumPrimaryColumnWidth;
 @property (nonatomic, assign) CGFloat maximumPrimaryColumnWidth;
 @property (nonatomic, readonly) CGFloat primaryColumnWidth;
-@property (nonatomic, assign) CGFloat preferredSupplementaryColumnWidthFraction;
-@property (nonatomic, assign) CGFloat preferredSupplementaryColumnWidth;
-@property (nonatomic, assign) CGFloat minimumSupplementaryColumnWidth;
-@property (nonatomic, assign) CGFloat maximumSupplementaryColumnWidth;
-@property (nonatomic, readonly) CGFloat supplementaryColumnWidth;
+@property (nonatomic, assign) CGFloat preferredSupplementaryColumnWidthFraction API_AVAILABLE(ios(14.0));
+@property (nonatomic, assign) CGFloat preferredSupplementaryColumnWidth API_AVAILABLE(ios(14.0));
+@property (nonatomic, assign) CGFloat minimumSupplementaryColumnWidth API_AVAILABLE(ios(14.0));
+@property (nonatomic, assign) CGFloat maximumSupplementaryColumnWidth API_AVAILABLE(ios(14.0));
+@property (nonatomic, readonly) CGFloat supplementaryColumnWidth API_AVAILABLE(ios(14.0));
 @property (nonatomic, assign) CGFloat preferredSecondaryColumnWidthFraction API_AVAILABLE(ios(26.0));
 @property (nonatomic, assign) CGFloat preferredSecondaryColumnWidth API_AVAILABLE(ios(26.0));
 @property (nonatomic, assign) CGFloat minimumSecondaryColumnWidth API_AVAILABLE(ios(26.0));
@@ -89,8 +89,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, assign) CGFloat minimumInspectorColumnWidth API_AVAILABLE(ios(26.0));
 @property (nonatomic, assign) CGFloat maximumInspectorColumnWidth API_AVAILABLE(ios(26.0));
 @property (nonatomic, readonly) CGFloat inspectorColumnWidth API_AVAILABLE(ios(26.0));
-@property (nonatomic) UISplitViewControllerPrimaryEdge primaryEdge;
-@property (nonatomic) UISplitViewControllerBackgroundStyle primaryBackgroundStyle;
+@property (nonatomic) UISplitViewControllerPrimaryEdge primaryEdge API_AVAILABLE(ios(11.0));
+@property (nonatomic) UISplitViewControllerBackgroundStyle primaryBackgroundStyle API_AVAILABLE(ios(13.0));
 - (void)showViewController:(UIViewController *)vc sender:(nullable id)sender;
 - (void)showDetailViewController:(UIViewController *)vc sender:(nullable id)sender;
 @end

@@ -22,7 +22,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nullable, strong) NSDate *contentCreationDate;
 @property (nullable, strong) NSDate *contentModificationDate;
 @property (nullable, copy) NSString *textContent;
-@property (nullable, strong) NSNumber *rankingHint;
+@property (nullable, strong) NSNumber *rankingHint API_AVAILABLE(ios(11.0));
 @end
 @interface NSUserActivity (CSSearchableItemAttributeSet)
 @property (nullable, copy) CSSearchableItemAttributeSet *contentAttributeSet;

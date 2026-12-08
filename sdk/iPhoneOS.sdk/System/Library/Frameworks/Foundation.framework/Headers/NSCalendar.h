@@ -146,7 +146,7 @@ typedef NS_OPTIONS(NSUInteger, NSCalendarOptions) {
 @end
 FOUNDATION_EXPORT NSNotificationName const NSCalendarDayChangedNotification;
 NS_ENUM(NSInteger) {
-    NSDateComponentUndefined = 0x7fffffffffffffff,
+    NSDateComponentUndefined = NSIntegerMax,
 };
 @interface NSDateComponents : NSObject <NSCopying, NSSecureCoding>
 @property (nullable, copy) NSCalendar *calendar;

@@ -9,6 +9,7 @@ typedef NS_ERROR_ENUM(SFAuthenticationErrorDomain, SFAuthenticationError) {
 } API_DEPRECATED("Use ASWebAuthenticationSessionErrorCode", ios(11.0, 12.0));
 typedef void (^SFAuthenticationCompletionHandler)(NSURL *_Nullable callbackURL, NSError *_Nullable error) API_DEPRECATED("Use ASWebAuthenticationSessionCompletionHandler", ios(11.0, 12.0));
 API_DEPRECATED_WITH_REPLACEMENT("ASWebAuthenticationSession", ios(11.0, 12.0))
+API_AVAILABLE(ios(11.0))
 @interface SFAuthenticationSession : NSObject
 - (instancetype)initWithURL:(NSURL *)URL callbackURLScheme:(nullable NSString *)callbackURLScheme completionHandler:(SFAuthenticationCompletionHandler)completionHandler NS_DESIGNATED_INITIALIZER;
 - (BOOL)start;

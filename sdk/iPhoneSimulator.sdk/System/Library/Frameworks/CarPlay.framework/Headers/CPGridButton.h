@@ -8,8 +8,8 @@ API_AVAILABLE(ios(12.0))
 @property (nonatomic, assign, getter=isEnabled) BOOL enabled;
 @property (nonatomic, readonly) UIImage *image;
 @property (nonatomic, readonly) NSArray<NSString *> *titleVariants;
-- (void)updateTitleVariants:(NSArray<NSString *> *)titleVariants API_AVAILABLE(ios(15.0));
-- (void)updateImage:(UIImage *)image API_AVAILABLE(ios(15.0));
+- (void)updateTitleVariants:(NSArray<NSString *> *)titleVariants API_AVAILABLE(ios(26.0));
+- (void)updateImage:(UIImage *)image API_AVAILABLE(ios(26.0));
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 @end

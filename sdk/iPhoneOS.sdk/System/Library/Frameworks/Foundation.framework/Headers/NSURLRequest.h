@@ -40,11 +40,11 @@ NS_SWIFT_SENDABLE
 @property (nullable, readonly, copy) NSURL *mainDocumentURL;
 @property (readonly) NSURLRequestNetworkServiceType networkServiceType;
 @property (readonly) BOOL allowsCellularAccess;
-@property (readonly) BOOL allowsExpensiveNetworkAccess;
-@property (readonly) BOOL allowsConstrainedNetworkAccess;
-@property (readonly) BOOL assumesHTTP3Capable;
-@property (readonly) NSURLRequestAttribution attribution;
-@property (readonly) BOOL requiresDNSSECValidation;
+@property (readonly) BOOL allowsExpensiveNetworkAccess API_AVAILABLE(ios(13.0));
+@property (readonly) BOOL allowsConstrainedNetworkAccess API_AVAILABLE(ios(13.0));
+@property (readonly) BOOL assumesHTTP3Capable API_AVAILABLE(ios(14.5));
+@property (readonly) NSURLRequestAttribution attribution API_AVAILABLE(ios(15.0));
+@property (readonly) BOOL requiresDNSSECValidation API_AVAILABLE(ios(16.1));
 @end
 @interface NSMutableURLRequest : NSURLRequest
 @property (nullable, copy) NSURL *URL;
@@ -53,11 +53,11 @@ NS_SWIFT_SENDABLE
 @property (nullable, copy) NSURL *mainDocumentURL;
 @property NSURLRequestNetworkServiceType networkServiceType;
 @property BOOL allowsCellularAccess;
-@property BOOL allowsExpensiveNetworkAccess;
-@property BOOL allowsConstrainedNetworkAccess;
-@property BOOL assumesHTTP3Capable;
-@property NSURLRequestAttribution attribution;
-@property BOOL requiresDNSSECValidation;
+@property BOOL allowsExpensiveNetworkAccess API_AVAILABLE(ios(13.0));
+@property BOOL allowsConstrainedNetworkAccess API_AVAILABLE(ios(13.0));
+@property BOOL assumesHTTP3Capable API_AVAILABLE(ios(14.5));
+@property NSURLRequestAttribution attribution API_AVAILABLE(ios(15.0));
+@property BOOL requiresDNSSECValidation API_AVAILABLE(ios(16.1));
 @end
 @interface NSURLRequest (NSHTTPURLRequest)
 @property (nullable, readonly, copy) NSString *HTTPMethod;

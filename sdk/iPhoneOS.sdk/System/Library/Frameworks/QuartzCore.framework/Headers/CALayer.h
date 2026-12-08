@@ -88,9 +88,9 @@ typedef NS_OPTIONS(unsigned long, CACornerMask) {
 @property BOOL allowsEdgeAntialiasing;
 @property (nullable) CGColorRef backgroundColor;
 @property CGFloat cornerRadius;
-@property CACornerMask maskedCorners;
-@property (copy) CALayerCornerCurve cornerCurve;
-+ (CGFloat)cornerCurveExpansionFactor:(CALayerCornerCurve)curve;
+@property CACornerMask maskedCorners API_AVAILABLE(ios(11.0));
+@property (copy) CALayerCornerCurve cornerCurve API_AVAILABLE(ios(13.0));
++ (CGFloat)cornerCurveExpansionFactor:(CALayerCornerCurve)curve API_AVAILABLE(ios(13.0));
 @property CGFloat borderWidth;
 @property (nullable) CGColorRef borderColor;
 @property float opacity;

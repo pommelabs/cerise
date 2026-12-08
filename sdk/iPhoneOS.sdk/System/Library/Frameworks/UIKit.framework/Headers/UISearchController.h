@@ -39,9 +39,9 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, assign) BOOL hidesNavigationBarDuringPresentation;
 @property (nullable, nonatomic, strong, readonly) UIViewController *searchResultsController;
 @property (nonatomic, strong, readonly) UISearchBar *searchBar;
-@property (nonatomic) BOOL automaticallyShowsSearchResultsController;
-@property (nonatomic) BOOL showsSearchResultsController;
-@property (nonatomic) BOOL automaticallyShowsCancelButton;
-@property (nonatomic) UISearchControllerScopeBarActivation scopeBarActivation;
+@property (nonatomic) BOOL automaticallyShowsSearchResultsController API_AVAILABLE(ios(13.0));
+@property (nonatomic) BOOL showsSearchResultsController API_AVAILABLE(ios(13.0));
+@property (nonatomic) BOOL automaticallyShowsCancelButton API_AVAILABLE(ios(13.0));
+@property (nonatomic) UISearchControllerScopeBarActivation scopeBarActivation API_AVAILABLE(ios(16.0));
 @end
 NS_ASSUME_NONNULL_END

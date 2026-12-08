@@ -57,9 +57,9 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 @interface UIImage : NSObject <NSSecureCoding>
 + (nullable UIImage *)imageNamed:(NSString *)name;
 + (nullable UIImage *)imageNamed:(NSString *)name inBundle:(nullable NSBundle *)bundle compatibleWithTraitCollection:(nullable UITraitCollection *)traitCollection;
-+ (nullable UIImage *)imageNamed:(NSString *)name inBundle:(nullable NSBundle *)bundle withConfiguration:(nullable UIImageConfiguration *)configuration;
-+ (nullable UIImage *)systemImageNamed:(NSString *)name NS_SWIFT_NAME(init(systemName:));
-+ (nullable UIImage *)systemImageNamed:(NSString *)name withConfiguration:(nullable UIImageConfiguration *)configuration NS_SWIFT_NAME(init(systemName:withConfiguration:));
++ (nullable UIImage *)imageNamed:(NSString *)name inBundle:(nullable NSBundle *)bundle withConfiguration:(nullable UIImageConfiguration *)configuration API_AVAILABLE(ios(13.0));
++ (nullable UIImage *)systemImageNamed:(NSString *)name NS_SWIFT_NAME(init(systemName:)) API_AVAILABLE(ios(13.0));
++ (nullable UIImage *)systemImageNamed:(NSString *)name withConfiguration:(nullable UIImageConfiguration *)configuration NS_SWIFT_NAME(init(systemName:withConfiguration:)) API_AVAILABLE(ios(13.0));
 + (nullable UIImage *)imageWithContentsOfFile:(NSString *)path;
 + (nullable UIImage *)imageWithData:(NSData *)data;
 + (nullable UIImage *)imageWithData:(NSData *)data scale:(CGFloat)scale;
@@ -81,7 +81,7 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 @property (nullable, nonatomic, readonly) CIImage *CIImage API_AVAILABLE(ios(5.0));
 @property (nonatomic, readonly) UIImageOrientation imageOrientation;
 @property (nonatomic, readonly) CGFloat scale;
-@property (nonatomic, readonly, getter=isSymbolImage) BOOL symbolImage;
+@property (nonatomic, readonly, getter=isSymbolImage) BOOL symbolImage API_AVAILABLE(ios(13.0));
 @property (nonatomic, readonly) BOOL isHighDynamicRange API_AVAILABLE(ios(17.0));
 @property (nonatomic, readonly) UIGraphicsImageRendererFormat *imageRendererFormat API_AVAILABLE(ios(10.0));
 + (nullable UIImage *)animatedImageNamed:(NSString *)name duration:(NSTimeInterval)duration;
@@ -106,25 +106,25 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 @property (nonatomic, readonly) BOOL flipsForRightToLeftLayoutDirection;
 - (UIImage *)imageFlippedForRightToLeftLayoutDirection;
 - (UIImage *)imageWithHorizontallyFlippedOrientation;
-@property (nonatomic, readonly) CGFloat baselineOffsetFromBottom;
-@property (nonatomic, readonly) BOOL hasBaseline;
-- (UIImage *)imageWithBaselineOffsetFromBottom:(CGFloat)baselineOffset;
-- (UIImage *)imageWithoutBaseline;
-@property (nullable, nonatomic, copy, readonly) __kindof UIImageConfiguration *configuration;
-- (UIImage *)imageWithConfiguration:(UIImageConfiguration *)configuration;
-@property (nullable, nonatomic, copy, readonly) UIImageSymbolConfiguration *symbolConfiguration;
-- (nullable UIImage *)imageByApplyingSymbolConfiguration:(UIImageSymbolConfiguration *)configuration;
-- (UIImage *)imageWithTintColor:(UIColor *)color;
-- (UIImage *)imageWithTintColor:(UIColor *)color renderingMode:(UIImageRenderingMode)renderingMode;
-- (nullable UIImage *)imageByPreparingThumbnailOfSize:(CGSize)size;
-- (void)prepareThumbnailOfSize:(CGSize)size completionHandler:(void (^)(UIImage * _Nullable))completionHandler;
-- (nullable UIImage *)imageByPreparingForDisplay;
-- (void)prepareForDisplayWithCompletionHandler:(void (^)(UIImage * _Nullable))completionHandler;
-@property (class, readonly, strong) UIImage *actionsImage;
-@property (class, readonly, strong) UIImage *addImage;
-@property (class, readonly, strong) UIImage *removeImage;
-@property (class, readonly, strong) UIImage *checkmarkImage;
-@property (class, readonly, strong) UIImage *strokedCheckmarkImage;
+@property (nonatomic, readonly) CGFloat baselineOffsetFromBottom API_AVAILABLE(ios(13.0));
+@property (nonatomic, readonly) BOOL hasBaseline API_AVAILABLE(ios(13.0));
+- (UIImage *)imageWithBaselineOffsetFromBottom:(CGFloat)baselineOffset API_AVAILABLE(ios(13.0));
+- (UIImage *)imageWithoutBaseline API_AVAILABLE(ios(13.0));
+@property (nullable, nonatomic, copy, readonly) __kindof UIImageConfiguration *configuration API_AVAILABLE(ios(13.0));
+- (UIImage *)imageWithConfiguration:(UIImageConfiguration *)configuration API_AVAILABLE(ios(13.0));
+@property (nullable, nonatomic, copy, readonly) UIImageSymbolConfiguration *symbolConfiguration API_AVAILABLE(ios(13.0));
+- (nullable UIImage *)imageByApplyingSymbolConfiguration:(UIImageSymbolConfiguration *)configuration API_AVAILABLE(ios(13.0));
+- (UIImage *)imageWithTintColor:(UIColor *)color API_AVAILABLE(ios(13.0));
+- (UIImage *)imageWithTintColor:(UIColor *)color renderingMode:(UIImageRenderingMode)renderingMode API_AVAILABLE(ios(13.0));
+- (nullable UIImage *)imageByPreparingThumbnailOfSize:(CGSize)size API_AVAILABLE(ios(15.0));
+- (void)prepareThumbnailOfSize:(CGSize)size completionHandler:(void (^)(UIImage * _Nullable))completionHandler API_AVAILABLE(ios(15.0));
+- (nullable UIImage *)imageByPreparingForDisplay API_AVAILABLE(ios(15.0));
+- (void)prepareForDisplayWithCompletionHandler:(void (^)(UIImage * _Nullable))completionHandler API_AVAILABLE(ios(15.0));
+@property (class, readonly, strong) UIImage *actionsImage API_AVAILABLE(ios(13.0));
+@property (class, readonly, strong) UIImage *addImage API_AVAILABLE(ios(13.0));
+@property (class, readonly, strong) UIImage *removeImage API_AVAILABLE(ios(13.0));
+@property (class, readonly, strong) UIImage *checkmarkImage API_AVAILABLE(ios(13.0));
+@property (class, readonly, strong) UIImage *strokedCheckmarkImage API_AVAILABLE(ios(13.0));
 @end
 @interface UIImage (NSItemProvider) <NSItemProviderReading, NSItemProviderWriting>
 @end

@@ -5,6 +5,10 @@
 
 #if defined(__arm64__) || defined(__aarch64__)
 #define _JBLEN ((192) / 4)
+#elif defined(__arm__)
+/* r4-r8, r10, fp, sp, lr, the d8-d15 callee-saved VFP registers, the
+   signal mask and a flag word. */
+#define _JBLEN (10 + 16 + 2)
 #else
 #define _JBLEN 37
 #endif

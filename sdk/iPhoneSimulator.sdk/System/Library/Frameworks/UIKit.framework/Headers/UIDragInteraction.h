@@ -7,10 +7,12 @@
 NS_ASSUME_NONNULL_BEGIN
 @class UIView, UIDragPreview, UITargetedDragPreview;
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(11.0))
 @interface UIDragPreviewParameters : UIPreviewParameters
 - (instancetype)init NS_DESIGNATED_INITIALIZER;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(11.0))
 @interface UIDragItem : NSObject
 - (instancetype)initWithItemProvider:(NSItemProvider *)itemProvider NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
@@ -43,6 +45,7 @@ NS_SWIFT_UI_ACTOR
 - (NSProgress *)loadObjectsOfClass:(Class<NSItemProviderReading>)aClass completion:(void (^)(NSArray<__kindof id<NSItemProviderReading>> *objects))completion;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(11.0))
 @interface UIDropProposal : NSObject <NSCopying>
 - (instancetype)initWithDropOperation:(UIDropOperation)operation NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;

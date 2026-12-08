@@ -79,10 +79,10 @@ NS_SWIFT_SENDABLE
 + (NSURL *)fileURLWithFileSystemRepresentation:(const char *)path isDirectory:(BOOL)isDir relativeToURL:(nullable NSURL *)baseURL;
 - (nullable instancetype)initWithString:(NSString *)URLString;
 - (nullable instancetype)initWithString:(NSString *)URLString relativeToURL:(nullable NSURL *)baseURL NS_DESIGNATED_INITIALIZER;
-- (nullable instancetype)initWithString:(NSString *)URLString encodingInvalidCharacters:(BOOL)encodingInvalidCharacters;
+- (nullable instancetype)initWithString:(NSString *)URLString encodingInvalidCharacters:(BOOL)encodingInvalidCharacters API_AVAILABLE(ios(17.0));
 + (nullable instancetype)URLWithString:(NSString *)URLString;
 + (nullable instancetype)URLWithString:(NSString *)URLString relativeToURL:(nullable NSURL *)baseURL;
-+ (nullable instancetype)URLWithString:(NSString *)URLString encodingInvalidCharacters:(BOOL)encodingInvalidCharacters;
++ (nullable instancetype)URLWithString:(NSString *)URLString encodingInvalidCharacters:(BOOL)encodingInvalidCharacters API_AVAILABLE(ios(17.0));
 - (instancetype)initWithDataRepresentation:(NSData *)data relativeToURL:(nullable NSURL *)baseURL NS_DESIGNATED_INITIALIZER;
 + (NSURL *)URLWithDataRepresentation:(NSData *)data relativeToURL:(nullable NSURL *)baseURL;
 @property (readonly, copy) NSData *dataRepresentation;
@@ -175,6 +175,6 @@ NS_SWIFT_SENDABLE
 @property (readonly) NSRange rangeOfQuery;
 @property (readonly) NSRange rangeOfFragment;
 @property (nullable, copy) NSArray<NSURLQueryItem *> *queryItems;
-@property (nullable, copy) NSArray<NSURLQueryItem *> *percentEncodedQueryItems;
+@property (nullable, copy) NSArray<NSURLQueryItem *> *percentEncodedQueryItems API_AVAILABLE(ios(11.0));
 @end
 NS_ASSUME_NONNULL_END

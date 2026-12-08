@@ -21,7 +21,7 @@ typedef NS_ENUM(NSUInteger, NSLocaleLanguageDirection) {
 @property (readonly, copy) NSString *localeIdentifier;
 @property (nullable, readonly, copy) NSString *languageCode;
 @property (nullable, readonly, copy) NSString *countryCode;
-@property (nullable, readonly, copy) NSString *regionCode;
+@property (nullable, readonly, copy) NSString *regionCode API_AVAILABLE(ios(17.0));
 @property (nullable, readonly, copy) NSString *scriptCode;
 @property (nullable, readonly, copy) NSString *variantCode;
 @property (nullable, readonly, copy) NSString *currencySymbol;

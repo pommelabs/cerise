@@ -6,7 +6,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 NS_SWIFT_SENDABLE
 @interface NSValue : NSObject <NSCopying, NSSecureCoding>
-- (void)getValue:(void *)value size:(NSUInteger)size;
+- (void)getValue:(void *)value size:(NSUInteger)size API_AVAILABLE(ios(11.0));
 @property (readonly) const char *objCType NS_RETURNS_INNER_POINTER;
 - (instancetype)initWithBytes:(const void *)value objCType:(const char *)type NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;

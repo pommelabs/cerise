@@ -1,10 +1,10 @@
 --- !tapi-tbd
 tbd-version:     4
-targets:         [ arm64-ios ]
+targets:         [ armv7-ios, arm64-ios ]
 install-name:    '/usr/lib/libc++abi.dylib'
 current-version: 1900
 exports:
-  - targets:         [ arm64-ios ]
+  - targets:         [ armv7-ios, arm64-ios ]
     symbols:         [ __ZNKSt10bad_typeid4whatEv, __ZNKSt11logic_error4whatEv,
                        __ZNKSt13bad_exception4whatEv, __ZNKSt13runtime_error4whatEv,
                        __ZNKSt20bad_array_new_length4whatEv, __ZNKSt8bad_cast4whatEv,
@@ -126,4 +126,6 @@ exports:
                        ___cxa_vec_cleanup, ___cxa_vec_ctor, ___cxa_vec_delete, ___cxa_vec_delete2,
                        ___cxa_vec_delete3, ___cxa_vec_dtor, ___cxa_vec_new, ___cxa_vec_new2,
                        ___cxa_vec_new3, ___dynamic_cast, ___gxx_personality_v0 ]
+  - targets:         [ armv7-ios ]
+    symbols:         [ ___gxx_personality_sj0 ]
 ...

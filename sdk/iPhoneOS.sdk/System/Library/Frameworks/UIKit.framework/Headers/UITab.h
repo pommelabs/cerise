@@ -25,7 +25,7 @@ UIKIT_EXTERN API_AVAILABLE(ios(18.0)) NS_SWIFT_UI_ACTOR
 @property (nonatomic, readwrite, strong, nullable) id userInfo;
 @property (nonatomic, readonly, weak, nullable) UITabGroup *parent;
 @property (nonatomic, readonly, weak, nullable) UITabBarController *tabBarController;
-@property (nonatomic, readwrite, assign, getter=isEnabled) BOOL enabled;
+@property (nonatomic, readwrite, assign, getter=isEnabled) BOOL enabled API_AVAILABLE(ios(18.4));
 @property (nonatomic, readwrite, assign, getter=isHidden) BOOL hidden;
 @property (nonatomic, readwrite, assign) BOOL allowsHiding;
 @property (nonatomic, readonly, assign, getter=isHiddenByDefault) BOOL hiddenByDefault;

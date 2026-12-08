@@ -130,7 +130,7 @@ API_AVAILABLE(ios(17.0))
 - (instancetype)transitionWithByLayer NS_SWIFT_NAME(withByLayer());
 - (instancetype)transitionWithWholeSymbol NS_SWIFT_NAME(withWholeSymbol());
 @end
-API_AVAILABLE(ios(18.0))
+API_AVAILABLE(ios(17.0))
 @interface NSSymbolAutomaticContentTransition : NSSymbolContentTransition
 + (instancetype)transition NS_SWIFT_NAME(__transition());
 @end

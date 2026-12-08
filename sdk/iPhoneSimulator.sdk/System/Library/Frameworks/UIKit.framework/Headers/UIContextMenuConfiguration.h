@@ -12,6 +12,7 @@ typedef NS_ENUM(NSInteger, UIContextMenuConfigurationElementOrder) {
 typedef UIViewController * _Nullable (^UIContextMenuContentPreviewProvider)(void);
 typedef UIMenu * _Nullable (^UIContextMenuActionProvider)(NSArray<UIMenuElement *> *suggestedActions);
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
+API_AVAILABLE(ios(13.0))
 @interface UIContextMenuConfiguration : NSObject
 @property (nonatomic, readonly) id<NSCopying> identifier;
 @property (nonatomic, copy) NSSet<id<NSCopying>> *secondaryItemIdentifiers API_AVAILABLE(ios(16.0));

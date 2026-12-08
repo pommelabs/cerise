@@ -20,12 +20,12 @@ typedef long long __int64_t;
 typedef unsigned long long __uint64_t;
 typedef long __intptr_t;
 typedef unsigned long __uintptr_t;
-typedef long __intmax_t;
-typedef unsigned long __uintmax_t;
+typedef __INTMAX_TYPE__ __intmax_t;
+typedef __UINTMAX_TYPE__ __uintmax_t;
 
 typedef unsigned long __size_t;
 typedef long __ssize_t;
-typedef long __ptrdiff_t;
+typedef __PTRDIFF_TYPE__ __ptrdiff_t;
 #ifdef __cplusplus
 typedef wchar_t __wchar_t;
 #else
@@ -69,6 +69,7 @@ typedef union {
 /* pthread types: opaque, sized and aligned like iOS's. */
 #define __CERISE_OPAQUE(name, total) \
 	struct name { long __sig; char __opaque[(total) - sizeof(long)]; }
+#if __LP64__
 __CERISE_OPAQUE(__cerise_pthread_attr, 64);
 __CERISE_OPAQUE(__cerise_pthread_mutex, 64);
 __CERISE_OPAQUE(__cerise_pthread_mutexattr, 16);
@@ -77,6 +78,16 @@ __CERISE_OPAQUE(__cerise_pthread_condattr, 16);
 __CERISE_OPAQUE(__cerise_pthread_rwlock, 200);
 __CERISE_OPAQUE(__cerise_pthread_rwlockattr, 24);
 __CERISE_OPAQUE(__cerise_pthread_once, 16);
+#else
+__CERISE_OPAQUE(__cerise_pthread_attr, 40);
+__CERISE_OPAQUE(__cerise_pthread_mutex, 44);
+__CERISE_OPAQUE(__cerise_pthread_mutexattr, 12);
+__CERISE_OPAQUE(__cerise_pthread_cond, 28);
+__CERISE_OPAQUE(__cerise_pthread_condattr, 8);
+__CERISE_OPAQUE(__cerise_pthread_rwlock, 128);
+__CERISE_OPAQUE(__cerise_pthread_rwlockattr, 16);
+__CERISE_OPAQUE(__cerise_pthread_once, 8);
+#endif
 struct __cerise_pthread;
 typedef struct __cerise_pthread *__pthread_t;
 typedef unsigned long __pthread_key_t;

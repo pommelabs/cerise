@@ -31,8 +31,8 @@ API_AVAILABLE(ios(4.0))
 @property (nonatomic, weak, nullable) id<CTTelephonyNetworkInfoDelegate> delegate API_AVAILABLE(ios(13.0));
 @property (readonly, retain, nullable) NSDictionary<NSString *, NSString *> *serviceCurrentRadioAccessTechnology API_AVAILABLE(ios(12.0));
 @property (readonly, retain, nullable) NSString *currentRadioAccessTechnology API_DEPRECATED_WITH_REPLACEMENT("serviceCurrentRadioAccessTechnology", ios(7.0, 12.0));
-@property (readonly, retain, nullable) NSDictionary<NSString *, CTCarrier *> *serviceSubscriberCellularProviders API_DEPRECATED("No replacement", ios(12.0, 16.0));
+@property (readonly, retain, nullable) NSDictionary<NSString *, CTCarrier *> *serviceSubscriberCellularProviders API_DEPRECATED("No replacement", ios(12.0, 16.0)) API_AVAILABLE(ios(12.0));
 @property (readonly, retain, nullable) CTCarrier *subscriberCellularProvider API_DEPRECATED("No replacement", ios(4.0, 12.0));
-@property (nonatomic, copy, nullable) void (^serviceSubscriberCellularProvidersDidUpdateNotifier)(NSString *) API_DEPRECATED("No replacement", ios(12.0, 16.0));
+@property (nonatomic, copy, nullable) void (^serviceSubscriberCellularProvidersDidUpdateNotifier)(NSString *) API_DEPRECATED("No replacement", ios(12.0, 16.0)) API_AVAILABLE(ios(12.0));
 @end
 NS_ASSUME_NONNULL_END
