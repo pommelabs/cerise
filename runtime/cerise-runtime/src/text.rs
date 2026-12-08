@@ -343,8 +343,53 @@ pub struct Line {
     pub width: f64,
 }
 
+/// Text laid out so far, by face, size, text and (for wrapping) width and
+/// line limit. Labels lay their text out every frame they're drawn and
+/// whenever they're measured, and the result only depends on these, so it
+/// is worked out once, as a text system's layout cache does.
+#[derive(PartialEq, Eq, Hash)]
+struct LayoutKey {
+    face: Face,
+    size: u64,
+    text: String,
+    width: Option<u64>,
+    max_lines: usize,
+}
+
+static LAID_OUT: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<LayoutKey, Vec<Line>>>> =
+    std::sync::LazyLock::new(Default::default);
+
+/// How many layouts [`LAID_OUT`] keeps before starting over.
+const KEEP_LAYOUTS: usize = 4096;
+
+fn laid_out(key: LayoutKey, lay_out: impl FnOnce() -> Vec<Line>) -> Vec<Line> {
+    if let Some(lines) = LAID_OUT.lock().unwrap().get(&key) {
+        return lines.clone();
+    }
+    let lines = lay_out();
+    let mut all = LAID_OUT.lock().unwrap();
+    if all.len() >= KEEP_LAYOUTS {
+        all.clear();
+    }
+    all.insert(key, lines.clone());
+    lines
+}
+
 /// Lays `text` out on one line.
 pub fn shape_line(face: Face, size: f64, text: &str) -> Line {
+    let key = LayoutKey {
+        face,
+        size: size.to_bits(),
+        text: text.to_owned(),
+        width: None,
+        max_lines: 1,
+    };
+    laid_out(key, || vec![shape_line_uncached(face, size, text)])
+        .pop()
+        .expect("one line")
+}
+
+fn shape_line_uncached(face: Face, size: f64, text: &str) -> Line {
     let font = font(face);
     let px = size as f32;
     let mut x = 0.0f64;
@@ -365,6 +410,17 @@ pub fn shape_line(face: Face, size: f64, text: &str) -> Line {
 /// Breaks `text` into lines no wider than `max_width` (at spaces where
 /// possible), up to `max_lines` lines (0 means no limit).
 pub fn wrap(face: Face, size: f64, text: &str, max_width: f64, max_lines: usize) -> Vec<Line> {
+    let key = LayoutKey {
+        face,
+        size: size.to_bits(),
+        text: text.to_owned(),
+        width: Some(max_width.to_bits()),
+        max_lines,
+    };
+    laid_out(key, || wrap_uncached(face, size, text, max_width, max_lines))
+}
+
+fn wrap_uncached(face: Face, size: f64, text: &str, max_width: f64, max_lines: usize) -> Vec<Line> {
     let mut lines = Vec::new();
     for paragraph in text.split('\n') {
         let start = lines.len();
@@ -375,7 +431,7 @@ pub fn wrap(face: Face, size: f64, text: &str, max_width: f64, max_lines: usize)
             } else {
                 format!("{current} {word}")
             };
-            if !current.is_empty() && shape_line(face, size, &candidate).width > max_width {
+            if !current.is_empty() && shape_line_uncached(face, size, &candidate).width > max_width {
                 lines.push(std::mem::take(&mut current));
                 current = word.to_owned();
             } else {
@@ -388,7 +444,7 @@ pub fn wrap(face: Face, size: f64, text: &str, max_width: f64, max_lines: usize)
     if max_lines > 0 && lines.len() > max_lines {
         lines.truncate(max_lines);
     }
-    lines.iter().map(|l| shape_line(face, size, l)).collect()
+    lines.iter().map(|l| shape_line_uncached(face, size, l)).collect()
 }
 
 /// Moves the word before a paragraph's last line down when that line
