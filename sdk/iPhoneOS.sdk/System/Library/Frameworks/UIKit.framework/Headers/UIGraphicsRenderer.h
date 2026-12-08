@@ -6,7 +6,7 @@ NS_ASSUME_NONNULL_BEGIN
 UIKIT_EXTERN
 @interface UIGraphicsRendererFormat : NSObject <NSCopying>
 + (instancetype)defaultFormat;
-+ (instancetype)preferredFormat;
++ (instancetype)preferredFormat API_AVAILABLE(ios(11.0));
 @property (nonatomic, readonly) CGRect bounds;
 @end
 UIKIT_EXTERN

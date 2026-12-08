@@ -19,7 +19,7 @@ typedef NSString *CATransitionSubtype NS_TYPED_ENUM;
 @property (nullable, strong) CAMediaTimingFunction *timingFunction;
 @property (nullable, strong) id <CAAnimationDelegate> delegate;
 @property (getter=isRemovedOnCompletion) BOOL removedOnCompletion;
-@property CAFrameRateRange preferredFrameRateRange;
+@property CAFrameRateRange preferredFrameRateRange API_AVAILABLE(ios(15.0));
 @end
 @protocol CAAnimationDelegate <NSObject>
 @optional
@@ -57,15 +57,15 @@ CA_EXTERN CAAnimationCalculationMode const kCAAnimationCubicPaced NS_SWIFT_NAME(
 CA_EXTERN CAAnimationRotationMode const kCAAnimationRotateAuto NS_SWIFT_NAME(CAAnimationRotationMode.rotateAuto);
 CA_EXTERN CAAnimationRotationMode const kCAAnimationRotateAutoReverse NS_SWIFT_NAME(CAAnimationRotationMode.rotateAutoReverse);
 @interface CASpringAnimation : CABasicAnimation
-- (instancetype)initWithPerceptualDuration:(CFTimeInterval)perceptualDuration bounce:(CGFloat)bounce;
+- (instancetype)initWithPerceptualDuration:(CFTimeInterval)perceptualDuration bounce:(CGFloat)bounce API_AVAILABLE(ios(17.0));
 @property CGFloat mass;
 @property CGFloat stiffness;
 @property CGFloat damping;
 @property CGFloat initialVelocity;
-@property BOOL allowsOverdamping;
+@property BOOL allowsOverdamping API_AVAILABLE(ios(17.0));
 @property (readonly) CFTimeInterval settlingDuration;
-@property (readonly) CFTimeInterval perceptualDuration;
-@property (readonly) CGFloat bounce;
+@property (readonly) CFTimeInterval perceptualDuration API_AVAILABLE(ios(17.0));
+@property (readonly) CGFloat bounce API_AVAILABLE(ios(17.0));
 @end
 @interface CATransition : CAAnimation
 @property (copy) CATransitionType type;

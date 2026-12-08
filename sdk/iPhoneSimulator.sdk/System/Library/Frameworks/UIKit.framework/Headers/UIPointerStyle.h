@@ -16,7 +16,7 @@ API_AVAILABLE(ios(13.4))
 + (instancetype)styleWithEffect:(UIPointerEffect *)effect shape:(nullable UIPointerShape *)shape;
 + (instancetype)styleWithShape:(UIPointerShape *)shape constrainedAxes:(UIAxis)axes;
 + (instancetype)hiddenPointerStyle;
-+ (instancetype)systemPointerStyle;
++ (instancetype)systemPointerStyle API_AVAILABLE(ios(15.0));
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 @end

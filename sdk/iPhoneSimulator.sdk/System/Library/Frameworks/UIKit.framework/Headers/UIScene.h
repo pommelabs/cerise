@@ -17,7 +17,7 @@ API_AVAILABLE(ios(13.0))
 @property (nonatomic, readonly) UISceneActivationState activationState;
 - (void)openURL:(NSURL *)url options:(nullable UISceneOpenExternalURLOptions *)options completionHandler:(void (^ _Nullable)(BOOL success))completionHandler;
 @property (null_resettable, nonatomic, copy) NSString *title;
-@property (nonatomic, copy, null_resettable) NSString *subtitle;
+@property (nonatomic, copy, null_resettable) NSString *subtitle API_AVAILABLE(ios(15.0));
 @property (nonatomic, strong) UISceneActivationConditions *activationConditions;
 @end
 NS_SWIFT_UI_ACTOR

@@ -11,7 +11,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (instancetype)initWithImage:(nullable UIImage *)image highlightedImage:(nullable UIImage *)highlightedImage;
 @property (nullable, nonatomic, strong) UIImage *image;
 @property (nullable, nonatomic, strong) UIImage *highlightedImage;
-@property (nullable, nonatomic, strong) UIImageSymbolConfiguration *preferredSymbolConfiguration;
+@property (nullable, nonatomic, strong) UIImageSymbolConfiguration *preferredSymbolConfiguration API_AVAILABLE(ios(13.0));
 @property (nonatomic, getter=isUserInteractionEnabled) BOOL userInteractionEnabled;
 @property (nonatomic, getter=isHighlighted) BOOL highlighted;
 @property (nullable, nonatomic, copy) NSArray<UIImage *> *animationImages;

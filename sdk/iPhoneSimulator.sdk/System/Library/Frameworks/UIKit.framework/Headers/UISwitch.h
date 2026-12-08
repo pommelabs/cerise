@@ -15,9 +15,9 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nullable, nonatomic, strong) UIColor *thumbTintColor UI_APPEARANCE_SELECTOR;
 @property (nullable, nonatomic, strong) UIImage *onImage UI_APPEARANCE_SELECTOR;
 @property (nullable, nonatomic, strong) UIImage *offImage UI_APPEARANCE_SELECTOR;
-@property (nullable, nonatomic, copy) NSString *title;
-@property (nonatomic, readonly) UISwitchStyle style;
-@property (nonatomic) UISwitchStyle preferredStyle;
+@property (nullable, nonatomic, copy) NSString *title API_AVAILABLE(ios(14.0));
+@property (nonatomic, readonly) UISwitchStyle style API_AVAILABLE(ios(14.0));
+@property (nonatomic) UISwitchStyle preferredStyle API_AVAILABLE(ios(14.0));
 @property (nonatomic, getter=isOn) BOOL on;
 - (instancetype)initWithFrame:(CGRect)frame NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;

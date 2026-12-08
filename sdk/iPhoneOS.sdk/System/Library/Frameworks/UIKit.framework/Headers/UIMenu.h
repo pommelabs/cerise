@@ -23,7 +23,7 @@ API_AVAILABLE(ios(13.0))
 @property (nonatomic, readonly) NSArray<UIMenuElement *> *children;
 @property (nonatomic) UIMenuElementSize preferredElementSize API_AVAILABLE(ios(16.0));
 @property (nonatomic, readonly, nullable) NSArray<UIMenuElement *> *selectedElements API_AVAILABLE(ios(17.0));
-+ (UIMenu *)menuWithChildren:(NSArray<UIMenuElement *> *)children NS_REFINED_FOR_SWIFT;
++ (UIMenu *)menuWithChildren:(NSArray<UIMenuElement *> *)children NS_REFINED_FOR_SWIFT API_AVAILABLE(ios(14.0));
 + (UIMenu *)menuWithTitle:(NSString *)title children:(NSArray<UIMenuElement *> *)children NS_REFINED_FOR_SWIFT;
 + (UIMenu *)menuWithTitle:(NSString *)title image:(nullable UIImage *)image identifier:(nullable UIMenuIdentifier)identifier options:(UIMenuOptions)options children:(NSArray<UIMenuElement *> *)children NS_REFINED_FOR_SWIFT;
 - (UIMenu *)menuByReplacingChildren:(NSArray<UIMenuElement *> *)newChildren;

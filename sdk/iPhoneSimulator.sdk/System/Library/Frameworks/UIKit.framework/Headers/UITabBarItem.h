@@ -32,7 +32,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readwrite, copy, nullable) UIColor *badgeColor UI_APPEARANCE_SELECTOR;
 - (void)setBadgeTextAttributes:(nullable NSDictionary<NSAttributedStringKey, id> *)textAttributes forState:(UIControlState)state UI_APPEARANCE_SELECTOR;
 - (nullable NSDictionary<NSAttributedStringKey, id> *)badgeTextAttributesForState:(UIControlState)state UI_APPEARANCE_SELECTOR;
-@property (nonatomic, readwrite, copy, nullable) UITabBarAppearance *standardAppearance;
-@property (nonatomic, readwrite, copy, nullable) UITabBarAppearance *scrollEdgeAppearance;
+@property (nonatomic, readwrite, copy, nullable) UITabBarAppearance *standardAppearance API_AVAILABLE(ios(13.0));
+@property (nonatomic, readwrite, copy, nullable) UITabBarAppearance *scrollEdgeAppearance API_AVAILABLE(ios(15.0));
 @end
 NS_ASSUME_NONNULL_END

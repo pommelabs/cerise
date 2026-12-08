@@ -49,7 +49,7 @@ WK_SWIFT_UI_ACTOR API_AVAILABLE(ios(8.0))
 @property (nonatomic, null_resettable, copy) UIColor *underPageBackgroundColor API_AVAILABLE(ios(15.0));
 @property (nonatomic, readonly, nullable) UIFindInteraction *findInteraction API_AVAILABLE(ios(16.0));
 @property (nonatomic, readwrite, getter=isFindInteractionEnabled) BOOL findInteractionEnabled API_AVAILABLE(ios(16.0));
-- (void)closeAllMediaPresentationsWithCompletionHandler:(nullable WK_SWIFT_UI_ACTOR void (^)(void))completionHandler API_AVAILABLE(ios(14.5));
+- (void)closeAllMediaPresentationsWithCompletionHandler:(nullable WK_SWIFT_UI_ACTOR void (^)(void))completionHandler API_AVAILABLE(ios(15.0));
 - (void)pauseAllMediaPlaybackWithCompletionHandler:(nullable WK_SWIFT_UI_ACTOR void (^)(void))completionHandler API_AVAILABLE(ios(15.0));
 - (void)setAllMediaPlaybackSuspended:(BOOL)suspended completionHandler:(nullable WK_SWIFT_UI_ACTOR void (^)(void))completionHandler API_AVAILABLE(ios(15.0));
 - (void)startDownloadUsingRequest:(NSURLRequest *)request completionHandler:(WK_SWIFT_UI_ACTOR void (^)(WKDownload *))completionHandler NS_SWIFT_NAME(startDownload(using:completionHandler:)) API_AVAILABLE(ios(14.5));

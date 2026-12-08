@@ -14,8 +14,8 @@ API_AVAILABLE(ios(13.0))
 @property (nonatomic, readonly) UIActionIdentifier identifier;
 @property (nonatomic) UIMenuElementAttributes attributes;
 @property (nonatomic) UIMenuElementState state;
-@property (nullable, nonatomic, readonly) id sender;
-+ (instancetype)actionWithHandler:(UIActionHandler)handler NS_REFINED_FOR_SWIFT;
+@property (nullable, nonatomic, readonly) id sender API_AVAILABLE(ios(14.0));
++ (instancetype)actionWithHandler:(UIActionHandler)handler NS_REFINED_FOR_SWIFT API_AVAILABLE(ios(14.0));
 + (instancetype)actionWithTitle:(NSString *)title image:(nullable UIImage *)image identifier:(nullable UIActionIdentifier)identifier handler:(UIActionHandler)handler NS_REFINED_FOR_SWIFT;
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;

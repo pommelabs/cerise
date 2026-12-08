@@ -21,10 +21,10 @@ earlier): its headers have the 32-bit sizes (`CGFloat` is `float`,
 the symbols only 32-bit code uses (`objc_msgSend_stret`, SjLj unwinding,
 compiler-rt's division helpers). LLVM's ld64.lld cannot link 32-bit ARM;
 banane links armv7 with ld64 from
-[cctools-port](https://github.com/tpoechtrager/cctools-port). Classes newer
-than iOS 10 carry the version Apple's documentation gives
-(`scripts/doc-availability.py`), so they are weak-linked; methods and
-properties from iOS 11 to 14 are not all tagged yet.
+[cctools-port](https://github.com/tpoechtrager/cctools-port). Classes, methods
+and properties newer than iOS 10 carry the version Apple's documentation
+gives (`scripts/doc-availability.py`), so classes are weak-linked and clang
+warns about newer calls without an `@available` check.
 
 There are two SDKs, as on a Mac: `sdk/iPhoneOS.sdk` for devices and
 `sdk/iPhoneSimulator.sdk` for Apple's iOS Simulator (arm64 and x86_64). They

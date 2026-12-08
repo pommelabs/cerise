@@ -8,7 +8,7 @@ API_AVAILABLE(ios(14.0))
 @interface MXDiagnostic : NSObject <NSSecureCoding>
 @property (readonly, strong, nonatomic) MXMetaData *metaData;
 @property (readonly, strong, nonatomic) NSString *applicationVersion;
-@property (readonly, strong, nonatomic, nullable) NSString *signpostData;
+@property (readonly, strong, nonatomic, nullable) NSString *signpostData API_AVAILABLE(ios(17.0));
 - (NSData *)JSONRepresentation;
 - (NSDictionary *)dictionaryRepresentation;
 @end

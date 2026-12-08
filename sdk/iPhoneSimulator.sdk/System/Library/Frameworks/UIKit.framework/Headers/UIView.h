@@ -134,7 +134,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly, strong) CALayer *layer;
 @property (nonatomic, readonly) BOOL canBecomeFocused;
 @property (readonly, nonatomic, getter=isFocused) BOOL focused;
-@property (nonatomic, copy, nullable) NSString *focusGroupIdentifier;
+@property (nonatomic, copy, nullable) NSString *focusGroupIdentifier API_AVAILABLE(ios(14.0));
 @property (nonatomic) UISemanticContentAttribute semanticContentAttribute;
 + (UIUserInterfaceLayoutDirection)userInterfaceLayoutDirectionForSemanticContentAttribute:(UISemanticContentAttribute)attribute;
 + (UIUserInterfaceLayoutDirection)userInterfaceLayoutDirectionForSemanticContentAttribute:(UISemanticContentAttribute)semanticContentAttribute relativeToLayoutDirection:(UIUserInterfaceLayoutDirection)layoutDirection;
@@ -145,9 +145,9 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) CGRect bounds;
 @property (nonatomic) CGPoint center;
 @property (nonatomic) CGAffineTransform transform;
-@property (nonatomic) CATransform3D transform3D;
+@property (nonatomic) CATransform3D transform3D API_AVAILABLE(ios(13.0));
 @property (nonatomic) CGFloat contentScaleFactor;
-@property (nonatomic) CGPoint anchorPoint;
+@property (nonatomic) CGPoint anchorPoint API_AVAILABLE(ios(16.0));
 @property (nonatomic, getter=isMultipleTouchEnabled) BOOL multipleTouchEnabled;
 @property (nonatomic, getter=isExclusiveTouch) BOOL exclusiveTouch;
 - (nullable UIView *)hitTest:(CGPoint)point withEvent:(nullable UIEvent *)event;
@@ -185,16 +185,16 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)layoutIfNeeded;
 - (void)layoutSubviews;
 @property (nonatomic) UIEdgeInsets layoutMargins;
-@property (nonatomic) NSDirectionalEdgeInsets directionalLayoutMargins;
+@property (nonatomic) NSDirectionalEdgeInsets directionalLayoutMargins API_AVAILABLE(ios(11.0));
 @property (nonatomic) BOOL preservesSuperviewLayoutMargins;
-@property (nonatomic) BOOL insetsLayoutMarginsFromSafeArea;
+@property (nonatomic) BOOL insetsLayoutMarginsFromSafeArea API_AVAILABLE(ios(11.0));
 - (void)layoutMarginsDidChange;
-@property (nonatomic, readonly) UIEdgeInsets safeAreaInsets;
-- (void)safeAreaInsetsDidChange;
+@property (nonatomic, readonly) UIEdgeInsets safeAreaInsets API_AVAILABLE(ios(11.0));
+- (void)safeAreaInsetsDidChange API_AVAILABLE(ios(11.0));
 @property (nonatomic, readonly, strong) UILayoutGuide *layoutMarginsGuide;
 @property (nonatomic, readonly, strong) UILayoutGuide *readableContentGuide;
-@property (nonatomic, readonly, strong) UILayoutGuide *safeAreaLayoutGuide;
-@property (nonatomic, readonly, strong) UILayoutGuide *keyboardLayoutGuide;
+@property (nonatomic, readonly, strong) UILayoutGuide *safeAreaLayoutGuide API_AVAILABLE(ios(11.0));
+@property (nonatomic, readonly, strong) UILayoutGuide *keyboardLayoutGuide API_AVAILABLE(ios(15.0));
 @end
 @interface UIView (UIViewRendering)
 - (void)drawRect:(CGRect)rect;
@@ -324,20 +324,20 @@ API_AVAILABLE(ios(26.0))
 + (instancetype)safeAreaLayoutRegionWithCornerAdaptation:(UIViewLayoutRegionAdaptivityAxis)adaptivityAxis;
 + (instancetype)marginsLayoutRegionWithCornerAdaptation:(UIViewLayoutRegionAdaptivityAxis)adaptivityAxis;
 + (instancetype)readableContentLayoutRegion;
-+ (instancetype)layoutRegionForBarOnEdge:(UIRectEdge)edge NS_SWIFT_NAME(bar(onEdge:)) API_AVAILABLE(ios(27.1));
++ (instancetype)layoutRegionForBarOnEdge:(UIRectEdge)edge NS_SWIFT_NAME(bar(onEdge:)) API_AVAILABLE(ios(27.2));
 + (instancetype)layoutRegionForBarOnEdge:(UIRectEdge)edge extent:(CGFloat)extent NS_SWIFT_NAME(bar(onEdge:extent:)) API_AVAILABLE(ios(27.1));
-+ (instancetype)layoutRegionForBarOnDirectionalEdge:(NSDirectionalRectEdge)edge NS_SWIFT_NAME(bar(onDirectionalEdge:)) API_AVAILABLE(ios(27.1));
++ (instancetype)layoutRegionForBarOnDirectionalEdge:(NSDirectionalRectEdge)edge NS_SWIFT_NAME(bar(onDirectionalEdge:)) API_AVAILABLE(ios(27.2));
 + (instancetype)layoutRegionForBarOnDirectionalEdge:(NSDirectionalRectEdge)edge extent:(CGFloat)extent NS_SWIFT_NAME(bar(onDirectionalEdge:extent:)) API_AVAILABLE(ios(27.1));
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 @end
 @interface UIView (UIViewLayoutRegion)
-- (UILayoutGuide *)layoutGuideForLayoutRegion:(UIViewLayoutRegion *)layoutRegion;
-- (UIEdgeInsets)edgeInsetsForLayoutRegion:(UIViewLayoutRegion *)layoutRegion;
-- (NSDirectionalEdgeInsets)directionalEdgeInsetsForLayoutRegion:(UIViewLayoutRegion *)layoutRegion;
+- (UILayoutGuide *)layoutGuideForLayoutRegion:(UIViewLayoutRegion *)layoutRegion API_AVAILABLE(ios(26.0));
+- (UIEdgeInsets)edgeInsetsForLayoutRegion:(UIViewLayoutRegion *)layoutRegion API_AVAILABLE(ios(26.0));
+- (NSDirectionalEdgeInsets)directionalEdgeInsetsForLayoutRegion:(UIViewLayoutRegion *)layoutRegion API_AVAILABLE(ios(26.0));
 @end
 @interface UIView (UserInterfaceStyle)
-@property (nonatomic) UIUserInterfaceStyle overrideUserInterfaceStyle;
+@property (nonatomic) UIUserInterfaceStyle overrideUserInterfaceStyle API_AVAILABLE(ios(13.0));
 @end
 /* Reserved regions (iOS 27.1): parts of a view that system bars cover
    (occlusion) or divide off (division). Swift sees them through the

@@ -153,10 +153,10 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, weak, nullable) id <UICollectionViewDataSource> dataSource;
 @property (nonatomic, weak, nullable) id<UICollectionViewDataSourcePrefetching> prefetchDataSource;
 @property (nonatomic, getter=isPrefetchingEnabled) BOOL prefetchingEnabled;
-@property (nonatomic, weak, nullable) id <UICollectionViewDragDelegate> dragDelegate;
-@property (nonatomic, weak, nullable) id <UICollectionViewDropDelegate> dropDelegate;
-@property (nonatomic) BOOL dragInteractionEnabled;
-@property (nonatomic) UICollectionViewReorderingCadence reorderingCadence;
+@property (nonatomic, weak, nullable) id <UICollectionViewDragDelegate> dragDelegate API_AVAILABLE(ios(11.0));
+@property (nonatomic, weak, nullable) id <UICollectionViewDropDelegate> dropDelegate API_AVAILABLE(ios(11.0));
+@property (nonatomic) BOOL dragInteractionEnabled API_AVAILABLE(ios(11.0));
+@property (nonatomic) UICollectionViewReorderingCadence reorderingCadence API_AVAILABLE(ios(11.0));
 @property (nonatomic) UICollectionViewSelfSizingInvalidation selfSizingInvalidation API_AVAILABLE(ios(16.0));
 @property (nonatomic, strong, nullable) UIView *backgroundView;
 - (void)registerClass:(nullable Class)cellClass forCellWithReuseIdentifier:(NSString *)identifier;
@@ -172,7 +172,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly, nullable) NSArray<NSIndexPath *> *indexPathsForSelectedItems;
 - (void)selectItemAtIndexPath:(nullable NSIndexPath *)indexPath animated:(BOOL)animated scrollPosition:(UICollectionViewScrollPosition)scrollPosition;
 - (void)deselectItemAtIndexPath:(NSIndexPath *)indexPath animated:(BOOL)animated;
-@property (nonatomic, readonly) BOOL hasUncommittedUpdates;
+@property (nonatomic, readonly) BOOL hasUncommittedUpdates API_AVAILABLE(ios(11.0));
 - (void)reloadData;
 - (void)setCollectionViewLayout:(UICollectionViewLayout *)layout animated:(BOOL)animated;
 - (void)setCollectionViewLayout:(UICollectionViewLayout *)layout animated:(BOOL)animated completion:(void (^ _Nullable)(BOOL finished))completion;
@@ -208,11 +208,11 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)endInteractiveMovement;
 - (void)cancelInteractiveMovement;
 @property (nonatomic) BOOL remembersLastFocusedIndexPath;
-@property (nonatomic) BOOL selectionFollowsFocus;
+@property (nonatomic) BOOL selectionFollowsFocus API_AVAILABLE(ios(14.0));
 @property (nonatomic) BOOL allowsFocus API_AVAILABLE(ios(15.0));
 @property (nonatomic) BOOL allowsFocusDuringEditing API_AVAILABLE(ios(15.0));
-@property (nonatomic, readonly) BOOL hasActiveDrag;
-@property (nonatomic, readonly) BOOL hasActiveDrop;
+@property (nonatomic, readonly) BOOL hasActiveDrag API_AVAILABLE(ios(11.0));
+@property (nonatomic, readonly) BOOL hasActiveDrop API_AVAILABLE(ios(11.0));
 @property (nonatomic, getter=isEditing) BOOL editing API_AVAILABLE(ios(14.0));
 @end
 @interface NSIndexPath (UICollectionViewAdditions)

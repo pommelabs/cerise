@@ -58,7 +58,7 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 - (UIFontDescriptor *)fontDescriptorWithFace:(NSString *)newFace;
 - (UIFontDescriptor *)fontDescriptorWithFamily:(NSString *)newFamily;
 - (nullable UIFontDescriptor *)fontDescriptorWithSymbolicTraits:(UIFontDescriptorSymbolicTraits)symbolicTraits;
-- (nullable UIFontDescriptor *)fontDescriptorWithDesign:(UIFontDescriptorSystemDesign)design;
+- (nullable UIFontDescriptor *)fontDescriptorWithDesign:(UIFontDescriptorSystemDesign)design API_AVAILABLE(ios(13.0));
 @end
 UIKIT_EXTERN UIFontDescriptorAttributeName const UIFontDescriptorFamilyAttribute;
 UIKIT_EXTERN UIFontDescriptorAttributeName const UIFontDescriptorNameAttribute;

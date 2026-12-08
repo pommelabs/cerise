@@ -16,7 +16,7 @@ API_AVAILABLE(ios(13.0))
 @property (nonatomic, readonly) UITraitCollection *traitCollection;
 @property (nonatomic, readonly, nullable) UIStatusBarManager *statusBarManager;
 @property (nonatomic, readonly) NSArray<UIWindow *> *windows;
-@property (nonatomic, readonly, nullable) UIWindow *keyWindow;
+@property (nonatomic, readonly, nullable) UIWindow *keyWindow API_AVAILABLE(ios(15.0));
 @end
 NS_SWIFT_UI_ACTOR
 @protocol UIWindowSceneDelegate <UISceneDelegate>

@@ -9,6 +9,6 @@ NS_ASSUME_NONNULL_BEGIN
 @interface UIImage (UIAccessibility) <UIAccessibilityIdentification>
 @end
 @interface UIView (UIAccessibilityInvertColors)
-@property (nonatomic, readwrite) BOOL accessibilityIgnoresInvertColors;
+@property (nonatomic, readwrite) BOOL accessibilityIgnoresInvertColors API_AVAILABLE(ios(11.0));
 @end
 NS_ASSUME_NONNULL_END

@@ -39,7 +39,7 @@ FOUNDATION_EXPORT NSErrorUserInfoKey const NSFilePathErrorKey;
 @property (nullable, readonly, copy) NSArray<NSString *> *localizedRecoveryOptions;
 @property (nullable, readonly, strong) id recoveryAttempter;
 @property (nullable, readonly, copy) NSString *helpAnchor;
-@property (readonly, copy) NSArray<NSError *> *underlyingErrors;
+@property (readonly, copy) NSArray<NSError *> *underlyingErrors API_AVAILABLE(ios(14.5));
 + (void)setUserInfoValueProviderForDomain:(NSErrorDomain)errorDomain provider:(id _Nullable (^ _Nullable)(NSError *err, NSErrorUserInfoKey userInfoKey))provider;
 + (id _Nullable (^ _Nullable)(NSError *err, NSErrorUserInfoKey userInfoKey))userInfoValueProviderForDomain:(NSErrorDomain)errorDomain;
 @end

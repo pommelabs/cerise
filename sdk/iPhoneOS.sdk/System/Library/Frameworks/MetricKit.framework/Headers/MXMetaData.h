@@ -7,11 +7,11 @@ API_AVAILABLE(ios(13.0))
 @property (readonly, strong, nonatomic) NSString *osVersion;
 @property (readonly, strong, nonatomic) NSString *deviceType;
 @property (readonly, strong, nonatomic) NSString *applicationBuildVersion;
-@property (readonly, strong, nonatomic) NSString *platformArchitecture;
-@property (readonly, nonatomic) pid_t pid;
-@property (readonly, nonatomic) BOOL lowPowerModeEnabled;
-@property (readonly, nonatomic) BOOL isTestFlightApp;
-@property (readonly, nonatomic) NSString *bundleIdentifier;
+@property (readonly, strong, nonatomic) NSString *platformArchitecture API_AVAILABLE(ios(14.0));
+@property (readonly, nonatomic) pid_t pid API_AVAILABLE(ios(17.0));
+@property (readonly, nonatomic) BOOL lowPowerModeEnabled API_AVAILABLE(ios(17.0));
+@property (readonly, nonatomic) BOOL isTestFlightApp API_AVAILABLE(ios(17.0));
+@property (readonly, nonatomic) NSString *bundleIdentifier API_AVAILABLE(ios(26.0));
 - (NSData *)JSONRepresentation;
 - (NSDictionary *)dictionaryRepresentation;
 @end

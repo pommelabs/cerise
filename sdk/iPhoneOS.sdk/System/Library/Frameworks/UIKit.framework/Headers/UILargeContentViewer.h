@@ -16,11 +16,11 @@ NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) UIEdgeInsets largeContentImageInsets;
 @end
 @interface UIView (UILargeContentViewer) <UILargeContentViewerItem>
-@property (nonatomic, readwrite) BOOL showsLargeContentViewer;
-@property (nonatomic, readwrite, copy, nullable) NSString *largeContentTitle;
-@property (nonatomic, readwrite, nullable) UIImage *largeContentImage;
-@property (nonatomic, readwrite) BOOL scalesLargeContentImage;
-@property (nonatomic, readwrite) UIEdgeInsets largeContentImageInsets;
+@property (nonatomic, readwrite) BOOL showsLargeContentViewer API_AVAILABLE(ios(13.0));
+@property (nonatomic, readwrite, copy, nullable) NSString *largeContentTitle API_AVAILABLE(ios(13.0));
+@property (nonatomic, readwrite, nullable) UIImage *largeContentImage API_AVAILABLE(ios(13.0));
+@property (nonatomic, readwrite) BOOL scalesLargeContentImage API_AVAILABLE(ios(13.0));
+@property (nonatomic, readwrite) UIEdgeInsets largeContentImageInsets API_AVAILABLE(ios(13.0));
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 API_AVAILABLE(ios(13.0))

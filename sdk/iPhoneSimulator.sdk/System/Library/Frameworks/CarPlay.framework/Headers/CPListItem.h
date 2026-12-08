@@ -36,7 +36,7 @@ API_AVAILABLE(ios(12.0))
 @property (nonatomic, assign) CGFloat playbackProgress API_AVAILABLE(ios(14.0));
 @property (nonatomic, assign, getter=isPlaying) BOOL playing API_AVAILABLE(ios(14.0));
 @property (nonatomic, assign) CPListItemPlayingIndicatorLocation playingIndicatorLocation API_AVAILABLE(ios(14.0));
-@property (nonatomic, assign) BOOL showsExplicitLabel API_DEPRECATED_WITH_REPLACEMENT("explicitContent", ios(12.0, 14.0));
+@property (nonatomic, assign) BOOL showsExplicitLabel API_DEPRECATED_WITH_REPLACEMENT("explicitContent", ios(12.0, 14.0)) API_AVAILABLE(ios(14.0));
 @property (nonatomic, assign) BOOL showsDisclosureIndicator API_DEPRECATED_WITH_REPLACEMENT("accessoryType", ios(12.0, 14.0));
 @property (nullable, nonatomic, strong) id userInfo;
 @property (nullable, nonatomic, copy) void (^handler)(id<CPSelectableListItem> item, dispatch_block_t completionBlock) API_AVAILABLE(ios(14.0));

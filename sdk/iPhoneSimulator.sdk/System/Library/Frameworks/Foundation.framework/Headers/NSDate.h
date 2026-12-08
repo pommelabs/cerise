@@ -34,7 +34,7 @@ FOUNDATION_EXPORT NSNotificationName const NSSystemClockDidChangeNotification;
 + (instancetype)dateWithTimeInterval:(NSTimeInterval)secsToBeAdded sinceDate:(NSDate *)date;
 @property (class, readonly, copy) NSDate *distantFuture;
 @property (class, readonly, copy) NSDate *distantPast;
-@property (class, readonly, copy) NSDate *now;
+@property (class, readonly, copy) NSDate *now API_AVAILABLE(ios(13.0));
 - (instancetype)initWithTimeIntervalSinceNow:(NSTimeInterval)secs;
 - (instancetype)initWithTimeIntervalSince1970:(NSTimeInterval)secs;
 - (instancetype)initWithTimeInterval:(NSTimeInterval)secsToBeAdded sinceDate:(NSDate *)date;

@@ -31,12 +31,12 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 API_AVAILABLE(ios(13.0))
 @interface UIContextMenuInteraction : NSObject <UIInteraction>
 @property (nonatomic, weak, readonly) id<UIContextMenuInteractionDelegate> delegate;
-@property (nonatomic, readonly) UIContextMenuInteractionAppearance menuAppearance;
+@property (nonatomic, readonly) UIContextMenuInteractionAppearance menuAppearance API_AVAILABLE(ios(14.0));
 - (instancetype)initWithDelegate:(id<UIContextMenuInteractionDelegate>)delegate NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 - (CGPoint)locationInView:(nullable UIView *)view;
-- (void)updateVisibleMenuWithBlock:(UIMenu *(NS_NOESCAPE ^)(UIMenu *visibleMenu))block;
+- (void)updateVisibleMenuWithBlock:(UIMenu *(NS_NOESCAPE ^)(UIMenu *visibleMenu))block API_AVAILABLE(ios(14.0));
 - (void)dismissMenu;
 @end
 NS_SWIFT_UI_ACTOR

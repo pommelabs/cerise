@@ -45,7 +45,7 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 @property (readonly, nonatomic) CGFloat lineHeightMultiple;
 @property (readonly, nonatomic) CGFloat paragraphSpacingBefore;
 @property (readonly, nonatomic) float hyphenationFactor;
-@property (readonly, nonatomic) BOOL usesDefaultHyphenation;
+@property (readonly, nonatomic) BOOL usesDefaultHyphenation API_AVAILABLE(ios(15.0));
 @property (readonly, copy, nonatomic) NSArray<NSTextTab *> *tabStops;
 @property (readonly, nonatomic) CGFloat defaultTabInterval;
 @property (readonly, nonatomic) BOOL allowsDefaultTighteningForTruncation;
@@ -66,7 +66,7 @@ UIKIT_EXTERN
 @property (nonatomic) CGFloat lineHeightMultiple;
 @property (nonatomic) CGFloat paragraphSpacingBefore;
 @property (nonatomic) float hyphenationFactor;
-@property (nonatomic) BOOL usesDefaultHyphenation;
+@property (nonatomic) BOOL usesDefaultHyphenation API_AVAILABLE(ios(15.0));
 @property (null_resettable, copy, nonatomic) NSArray<NSTextTab *> *tabStops;
 @property (nonatomic) CGFloat defaultTabInterval;
 @property (nonatomic) BOOL allowsDefaultTighteningForTruncation;

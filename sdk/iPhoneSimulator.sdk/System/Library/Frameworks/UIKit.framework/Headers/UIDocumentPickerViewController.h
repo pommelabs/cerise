@@ -28,7 +28,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIDocumentPickerViewController : UIViewController
 - (instancetype)initWithDocumentTypes:(NSArray<NSString *> *)allowedUTIs inMode:(UIDocumentPickerMode)mode NS_DESIGNATED_INITIALIZER API_DEPRECATED("Use initForOpeningContentTypes:asCopy:", ios(8.0, 14.0));
 - (instancetype)initWithURL:(NSURL *)url inMode:(UIDocumentPickerMode)mode NS_DESIGNATED_INITIALIZER API_DEPRECATED("Use initForExportingURLs:asCopy:", ios(8.0, 14.0));
-- (instancetype)initWithURLs:(NSArray<NSURL *> *)urls inMode:(UIDocumentPickerMode)mode NS_DESIGNATED_INITIALIZER API_DEPRECATED("Use initForExportingURLs:asCopy:", ios(11.0, 14.0));
+- (instancetype)initWithURLs:(NSArray<NSURL *> *)urls inMode:(UIDocumentPickerMode)mode NS_DESIGNATED_INITIALIZER API_DEPRECATED("Use initForExportingURLs:asCopy:", ios(11.0, 14.0)) API_AVAILABLE(ios(11.0));
 - (instancetype)initForOpeningContentTypes:(NSArray<UTType *> *)contentTypes asCopy:(BOOL)asCopy NS_REFINED_FOR_SWIFT API_AVAILABLE(ios(14.0));
 - (instancetype)initForOpeningContentTypes:(NSArray<UTType *> *)contentTypes NS_REFINED_FOR_SWIFT API_AVAILABLE(ios(14.0));
 - (instancetype)initForExportingURLs:(NSArray<NSURL *> *)urls asCopy:(BOOL)asCopy NS_DESIGNATED_INITIALIZER API_AVAILABLE(ios(14.0));
@@ -36,8 +36,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 @property (nullable, nonatomic, weak) id<UIDocumentPickerDelegate> delegate;
 @property (nonatomic, assign, readonly) UIDocumentPickerMode documentPickerMode;
-@property (nonatomic, assign) BOOL allowsMultipleSelection;
-@property (nonatomic, assign) BOOL shouldShowFileExtensions;
-@property (nullable, nonatomic, copy) NSURL *directoryURL;
+@property (nonatomic, assign) BOOL allowsMultipleSelection API_AVAILABLE(ios(11.0));
+@property (nonatomic, assign) BOOL shouldShowFileExtensions API_AVAILABLE(ios(13.0));
+@property (nullable, nonatomic, copy) NSURL *directoryURL API_AVAILABLE(ios(13.0));
 @end
 NS_ASSUME_NONNULL_END

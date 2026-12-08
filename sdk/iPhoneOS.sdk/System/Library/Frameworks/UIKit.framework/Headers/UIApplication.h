@@ -100,16 +100,16 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly, getter=isProtectedDataAvailable) BOOL protectedDataAvailable;
 @property (nonatomic, readonly) UIUserInterfaceLayoutDirection userInterfaceLayoutDirection;
 @property (nonatomic, readonly) UIContentSizeCategory preferredContentSizeCategory;
-@property (nonatomic, readonly) NSSet<UIScene *> *connectedScenes;
-@property (nonatomic, readonly) NSSet<UISceneSession *> *openSessions;
+@property (nonatomic, readonly) NSSet<UIScene *> *connectedScenes API_AVAILABLE(ios(13.0));
+@property (nonatomic, readonly) NSSet<UISceneSession *> *openSessions API_AVAILABLE(ios(13.0));
 - (void)requestSceneSessionActivation:(nullable UISceneSession *)sceneSession userActivity:(nullable NSUserActivity *)userActivity options:(nullable UISceneActivationRequestOptions *)options errorHandler:(nullable void (^)(NSError *error))errorHandler API_AVAILABLE(ios(13.0));
 - (void)requestSceneSessionDestruction:(UISceneSession *)sceneSession options:(nullable UISceneDestructionRequestOptions *)options errorHandler:(nullable void (^)(NSError *error))errorHandler API_AVAILABLE(ios(13.0));
 - (void)requestSceneSessionRefresh:(UISceneSession *)sceneSession API_AVAILABLE(ios(13.0));
-@property (nonatomic, readonly) BOOL supportsMultipleScenes;
+@property (nonatomic, readonly) BOOL supportsMultipleScenes API_AVAILABLE(ios(13.0));
 @property (nullable, nonatomic, copy) NSArray<UIApplicationShortcutItem *> *shortcutItems;
-@property (nonatomic, readonly) BOOL supportsAlternateIcons;
-- (void)setAlternateIconName:(nullable NSString *)alternateIconName completionHandler:(void (^ _Nullable)(NSError *_Nullable error))completionHandler;
-@property (nullable, readonly, nonatomic) NSString *alternateIconName;
+@property (nonatomic, readonly) BOOL supportsAlternateIcons API_AVAILABLE(ios(10.3));
+- (void)setAlternateIconName:(nullable NSString *)alternateIconName completionHandler:(void (^ _Nullable)(NSError *_Nullable error))completionHandler API_AVAILABLE(ios(10.3));
+@property (nullable, readonly, nonatomic) NSString *alternateIconName API_AVAILABLE(ios(10.3));
 @end
 @interface UIApplication (UIRemoteNotifications)
 - (void)registerForRemoteNotifications;

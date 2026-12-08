@@ -29,7 +29,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic) UIScreenOverscanCompensation overscanCompensation;
 @property (nonatomic, readonly) UIEdgeInsets overscanCompensationInsets;
 @property (nullable, nonatomic, readonly, strong) UIScreen *mirroredScreen;
-@property (nonatomic, readonly, getter=isCaptured) BOOL captured;
+@property (nonatomic, readonly, getter=isCaptured) BOOL captured API_AVAILABLE(ios(11.0));
 /* How far above standard white (1.0) the screen can show and is showing
    high dynamic range content. */
 @property (nonatomic, readonly) CGFloat currentEDRHeadroom API_AVAILABLE(ios(16.0));
@@ -41,8 +41,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) CGRect nativeBounds;
 @property (nonatomic, readonly) CGFloat nativeScale;
 - (nullable CADisplayLink *)displayLinkWithTarget:(id)target selector:(SEL)sel;
-@property (readonly) NSInteger maximumFramesPerSecond;
-@property (nonatomic, readonly) CFTimeInterval calibratedLatency;
+@property (readonly) NSInteger maximumFramesPerSecond API_AVAILABLE(ios(10.3));
+@property (nonatomic, readonly) CFTimeInterval calibratedLatency API_AVAILABLE(ios(13.0));
 @property (nullable, nonatomic, weak, readonly) id<UIFocusEnvironment> focusedEnvironment;
 @property (nullable, nonatomic, weak, readonly) UIView *focusedView;
 @property (nonatomic, readonly) BOOL supportsFocus;

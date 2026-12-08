@@ -11,7 +11,7 @@ API_AVAILABLE(ios(13.0))
 - (instancetype)init NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithTextLineRects:(NSArray<NSValue *> *)textLineRects;
 @property (nonatomic, copy, nullable) UIBezierPath *visiblePath;
-@property (nonatomic, copy, nullable) UIBezierPath *shadowPath;
+@property (nonatomic, copy, nullable) UIBezierPath *shadowPath API_AVAILABLE(ios(14.0));
 @property (nonatomic, copy, null_resettable) UIColor *backgroundColor;
 @end
 UIKIT_EXTERN NS_SWIFT_UI_ACTOR

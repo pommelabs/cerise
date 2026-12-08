@@ -16,7 +16,7 @@ UIKIT_EXTERN
 @property (nonatomic) BOOL opaque;
 @property (nonatomic) BOOL prefersExtendedRange;
 @property (nonatomic) UIGraphicsImageRendererFormatRange preferredRange API_AVAILABLE(ios(12.0));
-+ (instancetype)formatForTraitCollection:(UITraitCollection *)traitCollection;
++ (instancetype)formatForTraitCollection:(UITraitCollection *)traitCollection API_AVAILABLE(ios(11.0));
 @end
 UIKIT_EXTERN
 @interface UIGraphicsImageRendererContext : UIGraphicsRendererContext

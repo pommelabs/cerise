@@ -102,7 +102,7 @@ API_AVAILABLE(ios(13.0))
 @property (nonatomic, readonly, copy, nullable) NSString *email;
 @property (nonatomic, readonly, copy, nullable) NSPersonNameComponents *fullName;
 @property (nonatomic, readonly) ASUserDetectionStatus realUserStatus;
-@property (nonatomic, readonly) ASUserAgeRange userAgeRange API_AVAILABLE(ios(16.0));
+@property (nonatomic, readonly) ASUserAgeRange userAgeRange API_AVAILABLE(ios(17.0));
 + (instancetype)new NS_UNAVAILABLE;
 - (instancetype)init NS_UNAVAILABLE;
 @end

@@ -15,10 +15,10 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nullable, nonatomic, copy) NSString *title;
 @property (nullable, nonatomic, strong) UIImage *image;
 @property (nullable, nonatomic, strong) UIImage *landscapeImagePhone;
-@property (nullable, nonatomic, strong) UIImage *largeContentSizeImage;
+@property (nullable, nonatomic, strong) UIImage *largeContentSizeImage API_AVAILABLE(ios(11.0));
 @property (nonatomic) UIEdgeInsets imageInsets;
 @property (nonatomic) UIEdgeInsets landscapeImagePhoneInsets;
-@property (nonatomic) UIEdgeInsets largeContentSizeImageInsets;
+@property (nonatomic) UIEdgeInsets largeContentSizeImageInsets API_AVAILABLE(ios(11.0));
 @property (nonatomic) NSInteger tag;
 @property (nullable, nonatomic, copy) NSString *accessibilityIdentifier;
 - (void)setTitleTextAttributes:(nullable NSDictionary<NSAttributedStringKey, id> *)attributes forState:(UIControlState)state UI_APPEARANCE_SELECTOR;
