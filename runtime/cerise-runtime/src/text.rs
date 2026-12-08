@@ -356,8 +356,9 @@ struct LayoutKey {
     max_lines: usize,
 }
 
-static LAID_OUT: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<LayoutKey, Vec<Line>>>> =
-    std::sync::LazyLock::new(Default::default);
+static LAID_OUT: std::sync::LazyLock<
+    std::sync::Mutex<std::collections::HashMap<LayoutKey, Vec<Line>>>,
+> = std::sync::LazyLock::new(Default::default);
 
 /// How many layouts [`LAID_OUT`] keeps before starting over.
 const KEEP_LAYOUTS: usize = 4096;
@@ -417,7 +418,9 @@ pub fn wrap(face: Face, size: f64, text: &str, max_width: f64, max_lines: usize)
         width: Some(max_width.to_bits()),
         max_lines,
     };
-    laid_out(key, || wrap_uncached(face, size, text, max_width, max_lines))
+    laid_out(key, || {
+        wrap_uncached(face, size, text, max_width, max_lines)
+    })
 }
 
 fn wrap_uncached(face: Face, size: f64, text: &str, max_width: f64, max_lines: usize) -> Vec<Line> {
@@ -431,7 +434,8 @@ fn wrap_uncached(face: Face, size: f64, text: &str, max_width: f64, max_lines: u
             } else {
                 format!("{current} {word}")
             };
-            if !current.is_empty() && shape_line_uncached(face, size, &candidate).width > max_width {
+            if !current.is_empty() && shape_line_uncached(face, size, &candidate).width > max_width
+            {
                 lines.push(std::mem::take(&mut current));
                 current = word.to_owned();
             } else {
@@ -444,7 +448,10 @@ fn wrap_uncached(face: Face, size: f64, text: &str, max_width: f64, max_lines: u
     if max_lines > 0 && lines.len() > max_lines {
         lines.truncate(max_lines);
     }
-    lines.iter().map(|l| shape_line_uncached(face, size, l)).collect()
+    lines
+        .iter()
+        .map(|l| shape_line_uncached(face, size, l))
+        .collect()
 }
 
 /// Moves the word before a paragraph's last line down when that line
