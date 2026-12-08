@@ -166,6 +166,15 @@ crate::process_local! {
     static FACES: Mutex<Vec<Arc<FaceInfo>>> = Mutex::new(Vec::new());
 }
 
+static FONT_DIRS: Mutex<Vec<std::path::PathBuf>> = Mutex::new(Vec::new());
+
+/// Adds a folder of extra system fonts (`.ttf` and `.otf` files), such as
+/// the CJK fonts a host keeps beside its system dylibs. Text falls back to
+/// them for characters the bundled fonts lack. Call it before the app runs.
+pub fn add_font_dir(dir: &std::path::Path) {
+    FONT_DIRS.lock().unwrap().push(dir.to_path_buf());
+}
+
 fn faces() -> Vec<Arc<FaceInfo>> {
     FACES.with(|f| {
         let mut f = f.lock().unwrap();
@@ -176,22 +185,27 @@ fn faces() -> Vec<Arc<FaceInfo>> {
                     f.push(Arc::new(info));
                 }
             }
-            // The rest of the OS's fonts folder, such as the CJK fonts,
-            // for text the system fonts can't draw.
-            for name in crate::system::list(crate::system::FONTS) {
-                let lower = name.to_ascii_lowercase();
-                if !(lower.ends_with(".ttf") || lower.ends_with(".otf"))
-                    || crate::text::is_system_font_file(&name)
-                {
-                    continue;
-                }
-                let Some(data) = crate::system::read(&format!("{}/{name}", crate::system::FONTS))
-                else {
-                    continue;
-                };
-                // Shared by the instances of a variable font.
-                if let Some(info) = FaceInfo::new(Cow::Borrowed(data), true) {
-                    f.extend(info.instances().into_iter().map(Arc::new));
+            let files = crate::host::files();
+            for dir in FONT_DIRS.lock().unwrap().iter() {
+                let mut names: Vec<String> = files
+                    .read_dir(dir)
+                    .map(|es| es.into_iter().map(|e| e.name).collect())
+                    .unwrap_or_default();
+                names.sort();
+                for name in names {
+                    let lower = name.to_ascii_lowercase();
+                    if !(lower.ends_with(".ttf") || lower.ends_with(".otf")) {
+                        continue;
+                    }
+                    let Ok(data) = files.read(&dir.join(&name)) else {
+                        continue;
+                    };
+                    // Kept for the life of the process, shared by the
+                    // instances of a variable font.
+                    let data: &'static [u8] = Box::leak(data.into_boxed_slice());
+                    if let Some(info) = FaceInfo::new(Cow::Borrowed(data), true) {
+                        f.extend(info.instances().into_iter().map(Arc::new));
+                    }
                 }
             }
             // Families with no italic get slanted ones, as Core Text
