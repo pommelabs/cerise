@@ -25,6 +25,7 @@
 //! between Chinese, Japanese and Korean characters as well as at spaces.
 
 pub mod layout;
+pub mod web;
 
 use std::sync::OnceLock;
 
