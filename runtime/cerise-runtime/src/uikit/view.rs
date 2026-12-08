@@ -1863,6 +1863,9 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if objc::is_kind_of(obj, "UISwitch") {
         super::controls::switch_ops(obj, rect, alpha, clip, ops);
     }
+    if objc::is_kind_of(obj, "_CeriseBarGroupView") {
+        super::toolbar::group_ops(obj, rect, alpha, clip, ops);
+    }
     if objc::is_kind_of(obj, "_CeriseBarItemView") {
         super::toolbar::item_ops(obj, rect, alpha, clip, ops);
     }
