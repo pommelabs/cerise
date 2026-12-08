@@ -613,17 +613,20 @@ enum _SafeArea {
 @MainActor
 func _extend(_ rect: CGRect, into host: _RenderTarget, edges: Edge.Set) -> CGRect {
   let safe = host.safeBounds, full = host.bounds
+  // A frame laid out to a safe area edge at a fraction of a point (below
+  // a 69.33pt bar) can come out rounded a little short of it.
+  let slack: CGFloat = 0.5
   var r = rect
-  if edges.contains(.top) && r.minY <= safe.minY {
+  if edges.contains(.top) && r.minY <= safe.minY + slack {
     r.size.height += r.minY - full.minY
     r.origin.y = full.minY
   }
-  if edges.contains(.leading) && r.minX <= safe.minX {
+  if edges.contains(.leading) && r.minX <= safe.minX + slack {
     r.size.width += r.minX - full.minX
     r.origin.x = full.minX
   }
-  if edges.contains(.bottom) && r.maxY >= safe.maxY { r.size.height = full.maxY - r.minY }
-  if edges.contains(.trailing) && r.maxX >= safe.maxX { r.size.width = full.maxX - r.minX }
+  if edges.contains(.bottom) && r.maxY >= safe.maxY - slack { r.size.height = full.maxY - r.minY }
+  if edges.contains(.trailing) && r.maxX >= safe.maxX - slack { r.size.width = full.maxX - r.minX }
   return r
 }
 
