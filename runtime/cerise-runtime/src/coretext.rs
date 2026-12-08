@@ -37,6 +37,11 @@ struct FaceInfo {
     italic: bool,
     /// Part of the system collection (not made from data).
     system: bool,
+    /// Variation axis values for an instance of a variable font.
+    coords: Vec<(Tag, f32)>,
+    /// Synthetic slant (x += slant * y, in font units) for an italic made
+    /// from an upright face, as Core Text does for fonts with no italic.
+    slant: f64,
 }
 
 impl FaceInfo {
@@ -65,15 +70,96 @@ impl FaceInfo {
             weight,
             italic,
             system,
+            coords: Vec::new(),
+            slant: 0.0,
         })
     }
 
     fn with<R>(&self, f: impl FnOnce(&ttf_parser::Face) -> R) -> Option<R> {
-        ttf_parser::Face::parse(&self.data, 0)
-            .ok()
-            .map(|face| f(&face))
+        ttf_parser::Face::parse(&self.data, 0).ok().map(|mut face| {
+            for &(tag, v) in &self.coords {
+                face.set_variation(tag, v);
+            }
+            f(&face)
+        })
+    }
+
+    /// The instances of a variable font with a weight axis, one per
+    /// standard weight in the axis's range; just the face otherwise.
+    fn instances(self) -> Vec<FaceInfo> {
+        let axis = self
+            .with(|t| {
+                t.variation_axes()
+                    .into_iter()
+                    .find(|a| a.tag == Tag::from_bytes(b"wght"))
+                    .map(|a| (a.min_value, a.max_value))
+            })
+            .flatten();
+        let Some((lo, hi)) = axis else {
+            return vec![self];
+        };
+        const NAMES: [(f32, &str); 9] = [
+            (100.0, "Thin"),
+            (200.0, "ExtraLight"),
+            (300.0, "Light"),
+            (400.0, "Regular"),
+            (500.0, "Medium"),
+            (600.0, "SemiBold"),
+            (700.0, "Bold"),
+            (800.0, "ExtraBold"),
+            (900.0, "Black"),
+        ];
+        let base = self.family.replace(' ', "");
+        NAMES
+            .iter()
+            .filter(|(w, _)| (lo..=hi).contains(w))
+            .map(|&(w, style)| FaceInfo {
+                data: self.data.clone(),
+                family: self.family.clone(),
+                style: style.to_owned(),
+                postscript: format!("{base}-{style}"),
+                full: if style == "Regular" {
+                    self.family.clone()
+                } else {
+                    format!("{} {style}", self.family)
+                },
+                weight: w as f64,
+                italic: false,
+                system: self.system,
+                coords: vec![(Tag::from_bytes(b"wght"), w)],
+                slant: 0.0,
+            })
+            .collect()
+    }
+
+    /// An italic made by slanting this upright face.
+    fn slanted(&self) -> FaceInfo {
+        let style = if self.style == "Regular" {
+            "Italic".to_owned()
+        } else {
+            format!("{} Italic", self.style)
+        };
+        FaceInfo {
+            data: self.data.clone(),
+            family: self.family.clone(),
+            postscript: format!(
+                "{}-{}",
+                self.family.replace(' ', ""),
+                style.replace(' ', "")
+            ),
+            full: format!("{} {style}", self.family),
+            style,
+            weight: self.weight,
+            italic: true,
+            system: self.system,
+            coords: self.coords.clone(),
+            slant: SYNTHETIC_SLANT,
+        }
     }
 }
+
+/// The shear of a synthetic italic: about 12 degrees.
+const SYNTHETIC_SLANT: f64 = 0.2126;
 
 crate::process_local! {
     static FACES: Mutex<Vec<Arc<FaceInfo>>> = Mutex::new(Vec::new());
@@ -113,20 +199,85 @@ fn faces() -> Vec<Arc<FaceInfo>> {
                     let Ok(data) = files.read(&dir.join(&name)) else {
                         continue;
                     };
-                    if let Some(info) = FaceInfo::new(Cow::Owned(data), true) {
-                        f.push(Arc::new(info));
+                    // Kept for the life of the process, shared by the
+                    // instances of a variable font.
+                    let data: &'static [u8] = Box::leak(data.into_boxed_slice());
+                    if let Some(info) = FaceInfo::new(Cow::Borrowed(data), true) {
+                        f.extend(info.instances().into_iter().map(Arc::new));
                     }
                 }
             }
+            // Families with no italic get slanted ones, as Core Text
+            // synthesises an oblique for them.
+            let upright: Vec<Arc<FaceInfo>> = f
+                .iter()
+                .filter(|a| !f.iter().any(|b| b.italic && b.family == a.family))
+                .cloned()
+                .collect();
+            f.extend(upright.iter().map(|a| Arc::new(a.slanted())));
         }
         f.clone()
     })
 }
 
+/// The CJK region a family's name marks (Noto's `SC`, `TC`, `HK`, `JP`
+/// and `KR` families), if any.
+fn cjk_region(family: &str) -> Option<&'static str> {
+    let last = family.rsplit(' ').next()?;
+    ["SC", "TC", "HK", "JP", "KR"]
+        .into_iter()
+        .find(|r| last.eq_ignore_ascii_case(r))
+}
+
+/// The CJK region a BCP 47 language tag asks for, if it names one.
+fn region_for_language(tag: &str) -> Option<&'static str> {
+    let t = tag.replace('_', "-").to_ascii_lowercase();
+    let parts: Vec<&str> = t.split('-').collect();
+    match parts[0] {
+        "ja" => Some("JP"),
+        "ko" => Some("KR"),
+        "zh" | "yue" => Some(if parts.contains(&"hant") {
+            if parts.contains(&"hk") || parts.contains(&"mo") {
+                "HK"
+            } else {
+                "TC"
+            }
+        } else if parts.contains(&"hans") {
+            "SC"
+        } else if parts.contains(&"hk") || parts.contains(&"mo") {
+            "HK"
+        } else if parts.contains(&"tw") || parts[0] == "yue" {
+            "TC"
+        } else {
+            "SC"
+        }),
+        _ => None,
+    }
+}
+
+/// The CJK regions in the order fallback tries them: the text's language,
+/// then the device's preferred languages, then Simplified Chinese, which
+/// Core Text uses for Han characters when no language says otherwise.
+fn region_order(language: Option<&str>) -> Vec<&'static str> {
+    let preferred = crate::host::current().environment().preferred_languages();
+    let mut order: Vec<&'static str> = Vec::new();
+    let tags = language.into_iter().map(str::to_owned).chain(preferred);
+    for r in tags
+        .filter_map(|t| region_for_language(&t))
+        .chain(["SC", "TC", "HK", "JP", "KR"])
+    {
+        if !order.contains(&r) {
+            order.push(r);
+        }
+    }
+    order
+}
+
 /// The face to draw `text` in, starting from `current`: `current` when it
-/// has every character, otherwise the first system face that has the
-/// first character `current` lacks.
-fn face_for_text(current: usize, text: &str) -> usize {
+/// has every character, otherwise a system face that has the first
+/// character `current` lacks. CJK faces are tried in the order of
+/// [`region_order`], and the weight and italic of `current` are kept.
+fn face_for_text(current: usize, text: &str, language: Option<&str>) -> usize {
     let all = faces();
     let has = |i: usize, c: char| all[i].with(|t| t.glyph_index(c).is_some()) == Some(true);
     let Some(missing) = text
@@ -135,8 +286,28 @@ fn face_for_text(current: usize, text: &str) -> usize {
     else {
         return current;
     };
-    (0..all.len())
-        .find(|&i| all[i].system && has(i, missing))
+    // Families that have the character, in database order.
+    let mut families: Vec<&str> = Vec::new();
+    for f in all.iter().filter(|f| f.system) {
+        if !families.contains(&f.family.as_str()) {
+            families.push(&f.family);
+        }
+    }
+    let regions = region_order(language);
+    let rank = |family: &str| {
+        cjk_region(family).map_or(0, |r| 1 + regions.iter().position(|&x| x == r).unwrap_or(9))
+    };
+    families.sort_by_key(|f| rank(f));
+    let (weight, italic) = (all[current].weight, all[current].italic);
+    families
+        .into_iter()
+        .filter_map(|family| {
+            let members: Vec<usize> = (0..all.len())
+                .filter(|&i| all[i].system && all[i].family == family && has(i, missing))
+                .collect();
+            nearest(&members, weight, italic)
+        })
+        .next()
         .unwrap_or(current)
 }
 
@@ -187,11 +358,48 @@ fn is_mono_alias(family: &str) -> bool {
         )
 }
 
+/// The family that stands in for one of iOS's CJK system families
+/// (PingFang, Hiragino, Apple SD Gothic Neo), named by family or by a
+/// PostScript name such as `PingFangSC-Semibold`, with the weight the
+/// PostScript name's style gives.
+fn cjk_alias(name: &str) -> Option<(&'static str, Option<f64>)> {
+    let n = name.to_ascii_lowercase().replace([' ', '_'], "");
+    let (base, style) = match n.split_once('-') {
+        Some((b, s)) => (b.to_owned(), Some(s.to_owned())),
+        None => (n, None),
+    };
+    let family = match base.as_str() {
+        "pingfangsc" | "pingfang" => "Noto Sans SC",
+        "pingfangtc" => "Noto Sans TC",
+        "pingfanghk" | "pingfangmo" => "Noto Sans HK",
+        "hiraginosans"
+        | "hiraginokakugothicpron"
+        | "hiraginokakugothicprow3"
+        | "hiraginokakugothicprow6"
+        | "hiraginomarugothicpron" => "Noto Sans JP",
+        "applesdgothicneo" | "applegothic" => "Noto Sans KR",
+        _ => return None,
+    };
+    let weight = style.as_deref().map(|s| match s {
+        "ultralight" | "thin" | "w0" | "w1" | "w2" => 200.0,
+        "light" | "w3" => 300.0,
+        "medium" | "w4" | "w5" => 500.0,
+        "semibold" | "w6" => 600.0,
+        "bold" | "w7" => 700.0,
+        "heavy" | "extrabold" | "w8" => 800.0,
+        "black" | "w9" => 900.0,
+        _ => 400.0,
+    });
+    Some((family, weight))
+}
+
 /// The faces of a family, by name or system alias.
 fn family_faces(family: &str) -> Vec<usize> {
     let all = faces();
     let display = family.to_ascii_lowercase().contains("display");
-    let wanted = if is_mono_alias(family) {
+    let wanted = if let Some((f, _)) = cjk_alias(family) {
+        f.to_owned()
+    } else if is_mono_alias(family) {
         "DejaVu Sans Mono".to_owned()
     } else if is_system_alias(family) {
         if display { "Inter Display" } else { "Inter" }.to_owned()
@@ -462,6 +670,12 @@ fn resolve(d: &Desc, fallback: bool) -> Option<usize> {
         if is_system_alias(n) {
             return nearest(&family_faces(n), weight, d.italic);
         }
+        if let Some((_, w)) = cjk_alias(n) {
+            let w = d.weight.or(w).unwrap_or(weight);
+            if let Some(i) = nearest(&family_faces(n), w, d.italic) {
+                return Some(i);
+            }
+        }
     }
     let family = match &d.family {
         Some(f) => family_faces(f),
@@ -633,15 +847,16 @@ impl OutlineBuilder for Outline {
 
 /// Glyph `g`'s outline through `t` (from font units).
 fn outline(i: usize, g: u16, t: Affine) -> Option<PathData> {
-    face(i)
-        .with(|face| {
-            let mut o = Outline {
-                path: PathData::default(),
-                t,
-            };
-            face.outline_glyph(GlyphId(g), &mut o).map(|_| o.path)
-        })
-        .flatten()
+    let info = face(i);
+    let t = Affine([1.0, 0.0, info.slant, 1.0, 0.0, 0.0]).then(&t);
+    info.with(|face| {
+        let mut o = Outline {
+            path: PathData::default(),
+            t,
+        };
+        face.outline_glyph(GlyphId(g), &mut o).map(|_| o.path)
+    })
+    .flatten()
 }
 
 fn glyphs_arg(p: u64, n: usize) -> Vec<u16> {
@@ -696,7 +911,9 @@ fn font_for_string(m: &mut dyn Machine) -> Result<()> {
         .unwrap_or_default();
     let end = start.saturating_add(len).min(units.len());
     let text = String::from_utf16_lossy(&units[start.min(end)..end]);
-    let face = face_for_text(f.face, &text);
+    // `CTFontCreateForStringWithLanguage` adds the language.
+    let language = (m.x(4) != 0).then(|| string_value(m.x(4))).flatten();
+    let face = face_for_text(f.face, &text, language.as_deref());
     ret(m, new_font(face, f.size))
 }
 
@@ -1136,7 +1353,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             });
             ret(m, v)
         }),
-        ("_CTFontCreateForString", font_for_string as HostFn),
+        ("_CTFontCreateForString", |m| {
+            m.set_x(4, 0);
+            font_for_string(m)
+        }),
         ("_CTFontCreateForStringWithLanguage", font_for_string),
         ("_CTFontCopyFontDescriptor", |m| {
             let v = font_of(m.x(0)).map_or(0, |f| {
@@ -1461,6 +1681,34 @@ pub(crate) fn setup(nsobject: Class) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn languages_pick_cjk_regions() {
+        use super::region_for_language as r;
+        assert_eq!(r("zh-Hans-CN"), Some("SC"));
+        assert_eq!(r("zh-Hant-TW"), Some("TC"));
+        assert_eq!(r("zh-Hant-HK"), Some("HK"));
+        assert_eq!(r("zh-HK"), Some("HK"));
+        assert_eq!(r("zh_TW"), Some("TC"));
+        assert_eq!(r("ja-JP"), Some("JP"));
+        assert_eq!(r("ko"), Some("KR"));
+        assert_eq!(r("en-AU"), None);
+        assert_eq!(super::cjk_region("Noto Sans JP"), Some("JP"));
+        assert_eq!(super::cjk_region("Inter"), None);
+    }
+
+    #[test]
+    fn ios_cjk_families_have_stand_ins() {
+        use super::cjk_alias as a;
+        assert_eq!(a("PingFang SC"), Some(("Noto Sans SC", None)));
+        assert_eq!(
+            a("PingFangTC-Semibold"),
+            Some(("Noto Sans TC", Some(600.0)))
+        );
+        assert_eq!(a("HiraginoSans-W6"), Some(("Noto Sans JP", Some(600.0))));
+        assert_eq!(a("Apple SD Gothic Neo"), Some(("Noto Sans KR", None)));
+        assert_eq!(a("Helvetica"), None);
+    }
+
     use super::*;
 
     #[test]
@@ -1488,9 +1736,13 @@ mod tests {
         let italic = nearest(&text, 400.0, true).unwrap();
         assert!(all[italic].italic);
         assert!(family_faces("Roboto").is_empty());
+        // Regular and bold, and slanted italics of both, since the
+        // monospaced font has no italic of its own.
         let mono = family_faces("Menlo");
-        assert_eq!(mono.len(), 2);
+        assert_eq!(mono.len(), 4);
         assert!(mono.iter().all(|&i| all[i].family == "DejaVu Sans Mono"));
+        let slanted = nearest(&mono, 400.0, true).unwrap();
+        assert!(all[slanted].italic && all[slanted].slant > 0.0);
         assert_eq!(family_faces(".AppleSystemUIFontMonospaced"), mono);
     }
 
