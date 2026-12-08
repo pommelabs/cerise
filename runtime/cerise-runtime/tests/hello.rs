@@ -169,6 +169,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     user_activity(m)?;
     spotlight_index(m)?;
     locale_display_names(m)?;
+    layer_renders_label(m)?;
     tint_dimming(m)?;
     preferred_content_size(m)?;
     popover(m)?;
@@ -1014,6 +1015,27 @@ fn user_activity(m: &mut dyn Machine) -> Result<()> {
 
 /// Core Spotlight: an index keeps what it is given, by identifier and
 /// domain, and its completion handlers report no error.
+/// `renderInContext:` draws a layer's view: Firefox makes its letter site
+/// icons by rendering a label's layer into an image context.
+fn layer_renders_label(m: &mut dyn Machine) -> Result<()> {
+    let label = objc::send(m, objc::class_named("UILabel").unwrap(), "alloc", &[])?;
+    let label = objc::send_f(m, label, "initWithFrame:", &[], &[0.0, 0.0, 60.0, 60.0])?;
+    objc::send(m, label, "setText:", &[foundation::string("E")])?;
+    let begin = exports::lookup("_UIGraphicsBeginImageContextWithOptions").unwrap();
+    m.call(begin.address(), &[0], &[60.0, 60.0, 1.0])?;
+    let ctx = call(m, "_UIGraphicsGetCurrentContext", &[])?;
+    let layer = objc::send(m, label, "layer", &[])?;
+    objc::send(m, layer, "renderInContext:", &[ctx])?;
+    let image = call(m, "_UIGraphicsGetImageFromCurrentImageContext", &[])?;
+    call(m, "_UIGraphicsEndImageContext", &[])?;
+    let ops = cerise_runtime::uikit::image::image_ops(image, Rect::new(0.0, 0.0, 60.0, 60.0));
+    assert!(
+        ops.iter().any(|op| matches!(op, DrawOp::Text { .. })),
+        "the label's letter: {ops:?}"
+    );
+    objc::release(m, label)
+}
+
 /// What Swift's `Locale.localizedString(forIdentifier:)` and friends send:
 /// Firefox's summarizer names the page's language this way.
 fn locale_display_names(m: &mut dyn Machine) -> Result<()> {
