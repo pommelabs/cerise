@@ -896,6 +896,112 @@ fn view_init_with_coder(m: &mut dyn Machine) -> Result<()> {
             objc::send(m, obj, "addSubview:", &[v])?;
         }
     }
+    // Auto Layout: constraints the view holds, which take part in layout
+    // once the nib is loaded, and its content priorities ("{h, v}").
+    if int("UIViewDoesNotTranslateAutoresizingMaskIntoConstraints") != 0 {
+        objc::send(
+            m,
+            obj,
+            "setTranslatesAutoresizingMaskIntoConstraints:",
+            &[0],
+        )?;
+    }
+    for (key, sel) in [
+        (
+            "UIViewContentHuggingPriority",
+            "setContentHuggingPriority:forAxis:",
+        ),
+        (
+            "UIViewContentCompressionResistancePriority",
+            "setContentCompressionResistancePriority:forAxis:",
+        ),
+    ] {
+        let p = decode_key(m, coder, key)?;
+        let Some(text) = string_value(p) else {
+            continue;
+        };
+        let nums: Vec<f64> = text
+            .trim_matches(|c| c == '{' || c == '}')
+            .split(',')
+            .filter_map(|n| n.trim().parse().ok())
+            .collect();
+        for (axis, v) in nums.into_iter().take(2).enumerate() {
+            objc::send_f(m, obj, sel, &[axis as u64], &[props::as_float_reg(v)])?;
+        }
+    }
+    let constraints = decode_key(m, coder, "UIViewAutolayoutConstraints")?;
+    if constraints != 0 {
+        objc::send(m, obj, "addConstraints:", &[constraints])?;
+    }
+    ret(m, obj)
+}
+
+/// `NSLayoutConstraint initWithCoder:`: the relation between two items'
+/// attributes, as Interface Builder archives it.
+fn constraint_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let (obj, coder) = (m.x(0), m.x(2));
+    let first = decode_key(m, coder, "NSFirstItem")?;
+    let second = decode_key(m, coder, "NSSecondItem")?;
+    let int = |k: &str| int_value(value(coder, k));
+    let attr = |v2: &str, v1: &str| {
+        let a = value(coder, v2).or_else(|| value(coder, v1));
+        int_value(a) as u64
+    };
+    props::set_raw(obj, "firstItem", first);
+    props::set_raw(obj, "secondItem", second);
+    props::set_raw(
+        obj,
+        "firstAttribute",
+        attr("NSFirstAttributeV2", "NSFirstAttribute"),
+    );
+    props::set_raw(
+        obj,
+        "secondAttribute",
+        attr("NSSecondAttributeV2", "NSSecondAttribute"),
+    );
+    props::set_raw(obj, "relation", int("NSRelation") as u64);
+    let multiplier = value(coder, "NSMultiplier").map_or(1.0, |v| double_value(Some(v)));
+    props::set_raw(obj, "multiplier", multiplier.to_bits());
+    let constant = value(coder, "NSConstantV2")
+        .or_else(|| value(coder, "NSConstant"))
+        .map_or(0.0, |v| double_value(Some(v)));
+    props::set_raw(obj, "constant", constant.to_bits());
+    let priority = value(coder, "NSPriority").map_or(1000.0, |v| double_value(Some(v)));
+    props::set_raw(obj, "priority", priority.to_bits());
+    let ident = decode_key(m, coder, "NSLayoutIdentifier")?;
+    if ident != 0 {
+        props::set_object(m, obj, "identifier", ident)?;
+    }
+    ret(m, obj)
+}
+
+/// `UILayoutGuide initWithCoder:`: a view's own guides (its safe area, a
+/// scroll view's content and frame guides) stand for the view's real ones;
+/// others are guides the nib adds to their view.
+fn guide_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let (obj, coder) = (m.x(0), m.x(2));
+    let owner = decode_key(m, coder, "UILayoutGuideOwningView")?;
+    let ident = string_value(decode_key(m, coder, "UILayoutGuideIdentifier")?).unwrap_or_default();
+    let own = match ident.as_str() {
+        "UIViewSafeAreaLayoutGuide" => Some("safeAreaLayoutGuide"),
+        "UIScrollView-contentLayoutGuide" => Some("contentLayoutGuide"),
+        "UIScrollView-frameLayoutGuide" => Some("frameLayoutGuide"),
+        _ => None,
+    };
+    if let (Some(getter), true) = (own, owner != 0) {
+        let g = objc::send(m, owner, getter, &[])?;
+        if g != 0 {
+            objc::retain(g);
+            objc::release(m, obj)?;
+            return ret(m, g);
+        }
+    }
+    if !ident.is_empty() {
+        props::set_object(m, obj, "identifier", string(&ident))?;
+    }
+    if owner != 0 {
+        objc::send(m, owner, "addLayoutGuide:", &[obj])?;
+    }
     ret(m, obj)
 }
 
@@ -948,16 +1054,21 @@ pub(crate) fn setup() {
         "initWithCoder:",
         view_init_with_coder,
     );
-    // Storyboards archive a view's layout guides (its safe area) and Auto
-    // Layout constraints. Neither takes part in layout here, so each decodes
-    // to a bare object.
-    for name in ["UILayoutGuide", "NSLayoutConstraint"] {
+    // Nibs archive a view's layout guides (its safe area) and its Auto
+    // Layout constraints.
+    for (name, f) in [
+        ("UILayoutGuide", guide_init_with_coder as HostFn),
+        ("NSLayoutConstraint", constraint_init_with_coder),
+    ] {
         let cls = objc::class_named(name)
             .unwrap_or_else(|| objc::define_class(name, Some(nsobject), true));
-        im(cls, "initWithCoder:", |m| {
-            let obj = m.x(0);
-            ret(m, obj)
+        im(cls, "initWithCoder:", f);
+    }
+    if let Some(scroll_guide) = objc::class_named("UILayoutGuide") {
+        let cls = objc::class_named("_UIScrollViewLayoutGuide").unwrap_or_else(|| {
+            objc::define_class("_UIScrollViewLayoutGuide", Some(scroll_guide), true)
         });
+        let _ = cls;
     }
     if let Some(color) = objc::class_named("UIColor") {
         im(color, "initWithCoder:", color_init_with_coder);
