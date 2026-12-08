@@ -1140,6 +1140,41 @@ fn font_init_with_coder(m: &mut dyn Machine) -> Result<()> {
     ret(m, objc::retain(font))
 }
 
+/// `UIImageView initWithCoder:`: a view, with its image and highlighted
+/// image (VLC's onboarding pictures are image views in a nib).
+fn image_view_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let coder = m.x(2);
+    view_init_with_coder(m)?;
+    let obj = m.x(0);
+    if obj == 0 {
+        return Ok(());
+    }
+    for (key, sel) in [
+        ("UIImage", "setImage:"),
+        ("UIHighlightedImage", "setHighlightedImage:"),
+    ] {
+        let v = decode_key(m, coder, key)?;
+        if v != 0 {
+            objc::send(m, obj, sel, &[v])?;
+        }
+    }
+    ret(m, obj)
+}
+
+/// `UIImageNibPlaceholder initWithCoder:`: a nib's reference to an image
+/// by name, which loads as `+[UIImage imageNamed:]` does.
+fn image_placeholder_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let coder = m.x(2);
+    let name = decode_key(m, coder, "UIResourceName")?;
+    let cls = objc::class_named("UIImage").unwrap_or(0);
+    let image = if name == 0 {
+        0
+    } else {
+        objc::send(m, cls, "imageNamed:", &[name])?
+    };
+    ret(m, objc::retain(image))
+}
+
 fn color_init_with_coder(m: &mut dyn Machine) -> Result<()> {
     let (obj, coder) = (m.x(0), m.x(2));
     let f = |k: &str| value(coder, k).map(|v| double_value(Some(v)));
@@ -1223,6 +1258,16 @@ pub(crate) fn setup() {
     if let Some(font) = objc::class_named("UIFont") {
         im(font, "initWithCoder:", font_init_with_coder);
     }
+    if let Some(image_view) = objc::class_named("UIImageView") {
+        im(image_view, "initWithCoder:", image_view_init_with_coder);
+    }
+    let placeholder = objc::class_named("UIImageNibPlaceholder")
+        .unwrap_or_else(|| objc::define_class("UIImageNibPlaceholder", Some(nsobject), true));
+    im(
+        placeholder,
+        "initWithCoder:",
+        image_placeholder_init_with_coder,
+    );
     if let Some(flow) = objc::class_named("UICollectionViewFlowLayout") {
         im(flow, "initWithCoder:", flow_layout_init_with_coder);
     }
