@@ -11,7 +11,7 @@ use cerise_abi::{HostFn, Machine, Result};
 
 use super::view;
 use crate::foundation::{self, collections, props};
-use crate::graphics::{rounded_rect, Color, DrawOp, Glyph, PathEl, Point, Rect, Size, Stroke};
+use crate::graphics::{rounded_rect, Color, DrawOp, PathEl, Point, Rect, Size, Stroke};
 use crate::objc::{self, Id};
 use crate::text::{self, Face, Weight};
 
@@ -617,21 +617,13 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
         let metrics = text::line_metrics(face, TITLE_SIZE);
         let x = rect.x + (rect.width - line.width) / 2.0;
         let baseline = rect.y + (rect.height - metrics.line_height) / 2.0 + metrics.ascent;
-        ops.push(DrawOp::Text {
-            face,
-            size: TITLE_SIZE,
-            color: fg.with_alpha_scaled(fg_alpha),
-            glyphs: line
-                .glyphs
-                .iter()
-                .map(|g| Glyph {
-                    id: g.id,
-                    x: x + g.x,
-                    y: baseline,
-                })
-                .collect(),
+        ops.extend(line.ops(
+            TITLE_SIZE,
+            fg.with_alpha_scaled(fg_alpha),
+            x,
+            baseline,
             clip,
-        });
+        ));
     }
 }
 

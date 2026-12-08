@@ -18,6 +18,11 @@
 //!
 //! What remains are glyph shape differences: string widths are within
 //! about 1% on average of a device's, a few percent at worst (digits).
+//!
+//! Characters the bundled faces lack (Chinese, Japanese, Korean) are drawn
+//! in the system font Core Text falls back to for them (see
+//! `coretext::fallback_for`): a [`Face`] with `fallback` set. Lines break
+//! between Chinese, Japanese and Korean characters as well as at spaces.
 
 pub mod layout;
 
@@ -73,6 +78,15 @@ pub struct Face {
     /// regular and bold, and upright only.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub mono: bool,
+    /// A system font this text falls back to for characters the bundled
+    /// faces lack, as an index into Core Text's fonts plus one; 0 for the
+    /// bundled face the other fields name.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub fallback: u16,
+}
+
+fn is_zero(v: &u16) -> bool {
+    *v == 0
 }
 
 /// The size from which the system font uses its display optical size.
@@ -84,12 +98,14 @@ impl Face {
         display: false,
         italic: false,
         mono: false,
+        fallback: 0,
     };
     pub const BOLD: Face = Face {
         weight: Weight::Bold,
         display: false,
         italic: false,
         mono: false,
+        fallback: 0,
     };
 
     /// The face the system font draws with at a weight and size.
@@ -99,6 +115,7 @@ impl Face {
             display: size >= DISPLAY_SIZE,
             italic: false,
             mono: false,
+            fallback: 0,
         }
     }
 
@@ -109,6 +126,7 @@ impl Face {
             display: false,
             italic: true,
             mono: false,
+            fallback: 0,
         }
     }
 
@@ -123,6 +141,7 @@ impl Face {
             display: false,
             italic: false,
             mono: true,
+            fallback: 0,
         }
     }
 
@@ -140,6 +159,7 @@ impl Face {
                 display,
                 italic: false,
                 mono: false,
+                fallback: 0,
             })
         });
         upright
@@ -186,11 +206,52 @@ static FILES: [&[u8]; 14] = [
 
 /// The font file for a face, for hosts that rasterise glyphs.
 pub fn font_data(face: Face) -> &'static [u8] {
-    FILES[face.index()]
+    match face.fallback {
+        0 => FILES[face.index()],
+        n => fallback(n).0,
+    }
+}
+
+/// A fallback font's file and parsed font, loaded the first time text
+/// needs it.
+fn fallback(n: u16) -> &'static (&'static [u8], Font) {
+    type Loaded = std::collections::HashMap<u16, &'static (&'static [u8], Font)>;
+    static LOADED: std::sync::LazyLock<std::sync::Mutex<Loaded>> =
+        std::sync::LazyLock::new(Default::default);
+    let mut loaded = LOADED.lock().unwrap();
+    loaded.entry(n).or_insert_with(|| {
+        let data: &'static [u8] =
+            Box::leak(crate::coretext::face_data(n as usize - 1).into_boxed_slice());
+        let font = Font::from_bytes(data, FontSettings::default()).expect("a system font");
+        Box::leak(Box::new((data, font)))
+    })
+}
+
+/// The face to draw `c` in, in text set in `face`: `face` itself when it
+/// has the character (or it takes no ink), else the system font Core Text
+/// falls back to for it, at the same weight and size.
+pub fn face_for_char(face: Face, c: char) -> Face {
+    if face.fallback != 0
+        || c.is_whitespace()
+        || c.is_control()
+        || font(face).lookup_glyph_index(c) != 0
+    {
+        return face;
+    }
+    match crate::coretext::fallback_for(c) {
+        Some(i) => Face {
+            fallback: i as u16 + 1,
+            ..face
+        },
+        None => face,
+    }
 }
 
 /// The parsed font for a face.
 pub fn font(face: Face) -> &'static Font {
+    if face.fallback != 0 {
+        return &fallback(face.fallback).1;
+    }
     static FONTS: OnceLock<Vec<Font>> = OnceLock::new();
     let fonts = FONTS.get_or_init(|| {
         FILES
@@ -220,7 +281,7 @@ const TRACKING: [(f64, [f64; 4]); 9] = [
 /// Interpolated between measured sizes within one optical size, and held
 /// at the nearest measured size beyond them.
 pub fn tracking(face: Face, size: f64) -> f64 {
-    if face.mono {
+    if face.mono || face.fallback != 0 {
         return 0.0;
     }
     let w = face.weight.index();
@@ -268,7 +329,7 @@ fn digit_width(face: Face) -> f64 {
 /// Whether glyph `id` is one of `face`'s digits 0 to 9 (not the
 /// monospaced font's, which are already as wide as the rest).
 fn is_digit(face: Face, id: u16) -> bool {
-    if face.mono {
+    if face.mono || face.fallback != 0 {
         return false;
     }
     static DIGITS: OnceLock<Vec<[u16; 10]>> = OnceLock::new();
@@ -339,8 +400,56 @@ pub fn x_height(face: Face, size: f64) -> f64 {
 /// A line of laid-out text, with glyph x positions from 0 and y = 0 on the baseline.
 #[derive(Debug, Clone)]
 pub struct Line {
+    /// One glyph per character of the line's text.
     pub glyphs: Vec<Glyph>,
+    /// The face each glyph is drawn in: the text's, or a fallback.
+    pub faces: Vec<Face>,
     pub width: f64,
+    /// The character the line starts at in the text that was wrapped.
+    pub start: usize,
+}
+
+impl Line {
+    /// The line drawn with its start at `x` and its baseline at
+    /// `baseline`: a text op for each run of one face.
+    pub fn ops(
+        &self,
+        size: f64,
+        color: crate::graphics::Color,
+        x: f64,
+        baseline: f64,
+        clip: Option<crate::graphics::Rect>,
+    ) -> Vec<crate::graphics::DrawOp> {
+        self.runs()
+            .into_iter()
+            .map(|(face, glyphs)| crate::graphics::DrawOp::Text {
+                face,
+                size,
+                color,
+                glyphs: glyphs
+                    .into_iter()
+                    .map(|g| Glyph {
+                        id: g.id,
+                        x: x + g.x,
+                        y: baseline,
+                    })
+                    .collect(),
+                clip,
+            })
+            .collect()
+    }
+
+    /// The glyphs in runs of one face each, in order.
+    pub fn runs(&self) -> Vec<(Face, Vec<Glyph>)> {
+        let mut out: Vec<(Face, Vec<Glyph>)> = Vec::new();
+        for (g, &f) in self.glyphs.iter().zip(&self.faces) {
+            match out.last_mut() {
+                Some((face, run)) if *face == f => run.push(*g),
+                _ => out.push((f, vec![*g])),
+            }
+        }
+        out
+    }
 }
 
 /// Text laid out so far, by face, size, text and (for wrapping) width and
@@ -391,21 +500,31 @@ pub fn shape_line(face: Face, size: f64, text: &str) -> Line {
 }
 
 fn shape_line_uncached(face: Face, size: f64, text: &str) -> Line {
-    let font = font(face);
     let px = size as f32;
     let mut x = 0.0f64;
     let mut glyphs = Vec::new();
-    let mut prev: Option<u16> = None;
+    let mut faces = Vec::new();
+    let mut prev: Option<(u16, Face)> = None;
     for c in text.chars() {
+        let f = face_for_char(face, c);
+        let font = font(f);
         let id = font.lookup_glyph_index(c);
-        if let Some(p) = prev {
-            x += font.horizontal_kern_indexed(p, id, px).unwrap_or(0.0) as f64;
+        if let Some((p, pf)) = prev {
+            if pf == f {
+                x += font.horizontal_kern_indexed(p, id, px).unwrap_or(0.0) as f64;
+            }
         }
         glyphs.push(Glyph { id, x, y: 0.0 });
-        x += advance(face, size, id);
-        prev = Some(id);
+        faces.push(f);
+        x += advance(f, size, id);
+        prev = Some((id, f));
     }
-    Line { glyphs, width: x }
+    Line {
+        glyphs,
+        faces,
+        width: x,
+        start: 0,
+    }
 }
 
 /// Breaks `text` into lines no wider than `max_width` (at spaces where
@@ -423,34 +542,106 @@ pub fn wrap(face: Face, size: f64, text: &str, max_width: f64, max_lines: usize)
     })
 }
 
+/// Whether `c` is a Chinese, Japanese or Korean character a line may break
+/// before and after (UAX #14's ideographic class, roughly): Han, kana,
+/// Hangul, and the CJK and full-width forms.
+fn is_ideographic(c: char) -> bool {
+    matches!(c as u32,
+        0x1100..=0x11FF
+        | 0x2E80..=0x303F
+        | 0x3040..=0x30FF
+        | 0x3100..=0x31FF
+        | 0x3400..=0x4DBF
+        | 0x4E00..=0x9FFF
+        | 0xA960..=0xA97F
+        | 0xAC00..=0xD7FF
+        | 0xF900..=0xFAFF
+        | 0xFF01..=0xFF60
+        | 0x20000..=0x3FFFF)
+}
+
+/// Characters a line may not start with: closing brackets and punctuation,
+/// and the small kana and prolonged sound mark (Japanese kinsoku).
+fn no_break_before(c: char) -> bool {
+    "、。，．：；？！）」』】〉》〕｝〙〗〛”’ー・ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ,.:;?!)]}%"
+        .contains(c)
+}
+
+/// Characters a line may not end with: opening brackets.
+fn no_break_after(c: char) -> bool {
+    "（「『【〈《〔｛〘〖〚“‘([{".contains(c)
+}
+
+/// Whether a line may break between `a` and `b` because one of them is a
+/// Chinese, Japanese or Korean character.
+pub(crate) fn may_break_between(a: char, b: char) -> bool {
+    (is_ideographic(a) || is_ideographic(b)) && !no_break_before(b) && !no_break_after(a)
+}
+
+/// A paragraph cut where a line may break: after spaces, and between
+/// Chinese, Japanese and Korean characters, keeping closing punctuation
+/// with what comes before it and opening punctuation with what follows.
+/// Each piece keeps its trailing spaces.
+fn break_pieces(paragraph: &str) -> Vec<&str> {
+    let chars: Vec<(usize, char)> = paragraph.char_indices().collect();
+    let mut pieces = Vec::new();
+    let mut start = 0;
+    for k in 1..chars.len() {
+        let (a, b) = (chars[k - 1].1, chars[k].1);
+        let may = if b == ' ' {
+            false
+        } else if a == ' ' {
+            true
+        } else {
+            may_break_between(a, b)
+        };
+        if may {
+            pieces.push(&paragraph[start..chars[k].0]);
+            start = chars[k].0;
+        }
+    }
+    if start < paragraph.len() || pieces.is_empty() {
+        pieces.push(&paragraph[start..]);
+    }
+    pieces
+}
+
 fn wrap_uncached(face: Face, size: f64, text: &str, max_width: f64, max_lines: usize) -> Vec<Line> {
-    let mut lines = Vec::new();
+    // Each line's text and the character it starts at.
+    let mut lines: Vec<(String, usize)> = Vec::new();
+    let mut at = 0;
     for paragraph in text.split('\n') {
-        let start = lines.len();
+        let first = lines.len();
         let mut current = String::new();
-        for word in paragraph.split(' ') {
-            let candidate = if current.is_empty() {
-                word.to_owned()
-            } else {
-                format!("{current} {word}")
-            };
-            if !current.is_empty() && shape_line_uncached(face, size, &candidate).width > max_width
-            {
-                lines.push(std::mem::take(&mut current));
-                current = word.to_owned();
+        let mut current_start = at;
+        for piece in break_pieces(paragraph) {
+            let candidate = format!("{current}{piece}");
+            let fits =
+                shape_line_uncached(face, size, candidate.trim_end_matches(' ')).width <= max_width;
+            if !current.is_empty() && !fits {
+                let n = current.chars().count();
+                // The spaces at a break are dropped.
+                lines.push((current.trim_end_matches(' ').to_owned(), current_start));
+                current_start += n;
+                current = piece.to_owned();
             } else {
                 current = candidate;
             }
         }
-        lines.push(current);
-        push_out_orphan(face, size, &mut lines[start..], max_width);
+        let n = current.chars().count();
+        lines.push((current.trim_end_matches(' ').to_owned(), current_start));
+        at = current_start + n + 1;
+        push_out_orphan(face, size, &mut lines[first..], max_width);
     }
     if max_lines > 0 && lines.len() > max_lines {
         lines.truncate(max_lines);
     }
     lines
         .iter()
-        .map(|l| shape_line_uncached(face, size, l))
+        .map(|(l, start)| Line {
+            start: *start,
+            ..shape_line_uncached(face, size, l)
+        })
         .collect()
 }
 
@@ -458,22 +649,23 @@ fn wrap_uncached(face: Face, size: f64, text: &str, max_width: f64, max_lines: u
 /// holds a single word, like UIKit's standard line break strategy, which
 /// "pushes out individual lines to avoid an orphan word on the last line
 /// of the paragraph" (NSParagraphStyle.LineBreakStrategy.pushOut).
-fn push_out_orphan(face: Face, size: f64, lines: &mut [String], max_width: f64) {
+fn push_out_orphan(face: Face, size: f64, lines: &mut [(String, usize)], max_width: f64) {
     let n = lines.len();
-    if n < 2 || lines[n - 1].contains(' ') || lines[n - 1].is_empty() {
+    if n < 2 || lines[n - 1].0.contains(' ') || lines[n - 1].0.is_empty() {
         return;
     }
-    let Some((head, word)) = lines[n - 2].rsplit_once(' ') else {
+    let Some((head, word)) = lines[n - 2].0.rsplit_once(' ') else {
         return;
     };
     if head.is_empty() {
         return;
     }
-    let last = format!("{word} {}", lines[n - 1]);
+    let last = format!("{word} {}", lines[n - 1].0);
     if shape_line(face, size, &last).width <= max_width {
+        let moved = word.chars().count() + 1;
         let head = head.to_owned();
-        lines[n - 2] = head;
-        lines[n - 1] = last;
+        lines[n - 2].0 = head;
+        lines[n - 1] = (last, lines[n - 1].1 - moved);
     }
 }
 
@@ -547,6 +739,64 @@ mod tests {
         );
         let two = shape_line(face, 15.0, "one two").width;
         assert!((lines[0].width - two).abs() < 0.01);
+    }
+
+    #[test]
+    fn breaks_lines_between_cjk_characters() {
+        assert_eq!(break_pieces("中文字"), vec!["中", "文", "字"]);
+        // Closing punctuation stays with what comes before it, opening
+        // punctuation with what follows.
+        assert_eq!(
+            break_pieces("你好。「世界」"),
+            vec!["你", "好。", "「世", "界」"]
+        );
+        assert_eq!(break_pieces("ラーメン"), vec!["ラー", "メ", "ン"]);
+        assert_eq!(
+            break_pieces("TDesign 组件库"),
+            vec!["TDesign ", "组", "件", "库"]
+        );
+        assert_eq!(break_pieces("one two"), vec!["one ", "two"]);
+    }
+
+    #[test]
+    fn wrapped_lines_know_where_they_start() {
+        let lines = wrap(Face::REGULAR, 17.0, "one two three four five", 60.0, 0);
+        let text: Vec<char> = "one two three four five".chars().collect();
+        for l in &lines {
+            assert_ne!(text[l.start], ' ');
+        }
+        assert_eq!(lines[0].start, 0);
+    }
+
+    /// With the system root's CJK fonts in `CERISE_CJK_FONTS` (a folder),
+    /// characters Inter lacks are drawn in them, in the font for the
+    /// device's language: Simplified Chinese for English, Korean for
+    /// Hangul.
+    #[test]
+    #[ignore = "needs the system root's CJK fonts in CERISE_CJK_FONTS"]
+    fn falls_back_to_cjk_fonts() {
+        let dir = std::env::var("CERISE_CJK_FONTS").expect("CERISE_CJK_FONTS");
+        crate::coretext::add_font_dir(std::path::Path::new(&dir));
+        let line = shape_line(Face::REGULAR, 17.0, "Hi 你好 한");
+        let family = |f: Face| {
+            let data = font_data(f);
+            let face = ttf_parser::Face::parse(data, 0).unwrap();
+            face.names()
+                .into_iter()
+                .find(|n| n.name_id == 1 && n.is_unicode())
+                .and_then(|n| n.to_string())
+                .unwrap()
+        };
+        assert_eq!(line.faces[0], Face::REGULAR);
+        assert_eq!(family(line.faces[3]), "Noto Sans SC");
+        assert_eq!(family(line.faces[6]), "Noto Sans KR");
+        assert!(line.glyphs.iter().all(|g| g.id != 0));
+        // Drawn in four runs: "Hi ", "你好", " " and "한".
+        assert_eq!(line.runs().len(), 4);
+        // A long Chinese line wraps between characters.
+        let lines = wrap(Face::REGULAR, 17.0, &"中文".repeat(20), 100.0, 0);
+        assert!(lines.len() > 4);
+        assert!(lines.iter().all(|l| l.width <= 100.0));
     }
 
     #[test]

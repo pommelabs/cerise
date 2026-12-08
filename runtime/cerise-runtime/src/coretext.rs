@@ -142,6 +142,20 @@ fn face_for_text(current: usize, text: &str, first: Cjk) -> usize {
         .unwrap_or(current)
 }
 
+/// The system face UIKit text falls back to for `c`, which the bundled
+/// faces lack: the one `CTFontCreateForString` gives from the system font,
+/// or `None` when no system face has it.
+pub(crate) fn fallback_for(c: char) -> Option<usize> {
+    let first = preferred_cjk(&crate::host::current().environment().preferred_languages());
+    let i = face_for_text(0, c.encode_utf8(&mut [0; 4]), first);
+    (i >= crate::text::Face::all().count()).then_some(i)
+}
+
+/// The font file of face `i`.
+pub(crate) fn face_data(i: usize) -> Vec<u8> {
+    face(i).data.to_vec()
+}
+
 /// The Noto Sans fonts for Chinese, Japanese and Korean, which stand in
 /// for the fonts iOS falls back to for those languages: PingFang SC, TC
 /// and HK, Hiragino Sans and Apple SD Gothic Neo.
