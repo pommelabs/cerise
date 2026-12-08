@@ -3452,6 +3452,7 @@ const INFO: &[u8] = br#"<?xml version="1.0" encoding="UTF-8"?>
 #[test]
 fn hello_world_draws_a_centred_label_on_white() {
     let frames = Rc::new(RefCell::new(Vec::new()));
+    cerise_runtime::system::install(std::sync::Arc::new(PommeSystem));
     cerise_runtime::start(Environment::with_front_end(
         Device {
             name: "Test".into(),
@@ -3641,4 +3642,16 @@ fn readding_subview_lays_out(m: &mut dyn Machine) -> Result<()> {
     assert_eq!(count(), first + 1);
     objc::release(m, sub)?;
     objc::release(m, b)
+}
+
+/// The OS's fonts and symbols, from Pomme.
+struct PommeSystem;
+
+impl cerise_runtime::system::System for PommeSystem {
+    fn read(&self, path: &str) -> Option<&'static [u8]> {
+        pomme_system::System::default().read(path)
+    }
+    fn list(&self, dir: &str) -> Vec<String> {
+        pomme_system::System::default().list(dir)
+    }
 }

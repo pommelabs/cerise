@@ -60,7 +60,7 @@ pub fn web_fonts() -> Vec<(String, Vec<u8>)> {
     }
     out.push((
         "Inter-LICENSE.txt".to_owned(),
-        include_bytes!("../../fonts/Inter-LICENSE.txt").to_vec(),
+        crate::system::file(&format!("{}/Inter-LICENSE.txt", crate::system::FONTS)).to_vec(),
     ));
     out
 }

@@ -1,8 +1,9 @@
 //! SF Symbol names drawn with open-licence icons. SF Symbols are Apple's,
 //! so `UIImage systemImageNamed:` draws the nearest icon of Google's
-//! Material Symbols (Apache 2.0; fonts/MaterialSymbols-LICENSE), from a
-//! subset of its variable font that scripts/make-symbol-font.py builds
-//! for the names in symbols.tsv. A ".fill" name draws the filled style.
+//! Material Symbols (Apache 2.0). The OS provides the font and its map of
+//! SF names to icons in CoreGlyphs.bundle, as iOS provides SF Symbols
+//! (see [`crate::system`]); Pomme builds them with its
+//! scripts/make-symbol-font.py. A ".fill" name draws the filled style.
 //! A name with no icon keeps the ring stand-in and is recorded, so the
 //! table can grow with what apps ask for.
 
@@ -13,8 +14,20 @@ use ttf_parser::{Face, OutlineBuilder, Tag};
 
 use crate::graphics::{Color, DrawOp, PathEl, Point};
 
-static FONT: &[u8] = include_bytes!("../../fonts/MaterialSymbols.ttf");
-static MAP: &str = include_str!("../../fonts/MaterialSymbols.tsv");
+/// The symbol font, from the OS's CoreGlyphs.bundle.
+fn font() -> &'static [u8] {
+    crate::system::file(&format!(
+        "{}/MaterialSymbols.ttf",
+        crate::system::CORE_GLYPHS
+    ))
+}
+
+/// SF Symbol name, Material icon and codepoint, one per line, from the
+/// OS's CoreGlyphs.bundle.
+fn map() -> &'static str {
+    let path = format!("{}/MaterialSymbols.tsv", crate::system::CORE_GLYPHS);
+    std::str::from_utf8(crate::system::file(&path)).expect("a UTF-8 symbol map")
+}
 /// The font's em square, in font units: Material Symbols draws on a
 /// 24-unit grid of 40 font units each.
 const EM: f64 = 960.0;
@@ -27,7 +40,8 @@ crate::process_local! {
 fn codepoints() -> &'static HashMap<&'static str, u32> {
     static MAP_CELL: OnceLock<HashMap<&'static str, u32>> = OnceLock::new();
     MAP_CELL.get_or_init(|| {
-        MAP.lines()
+        map()
+            .lines()
             .filter_map(|l| {
                 let mut f = l.split('\t');
                 let (sf, _, cp) = (f.next()?, f.next()?, f.next()?);
@@ -105,7 +119,7 @@ impl OutlineBuilder for Outline {
 /// live area fills `side`.
 pub(crate) fn symbol_ops(name: &str, side: f64, weight: f64) -> Option<Vec<DrawOp>> {
     let &cp = codepoints().get(name)?;
-    let mut face = Face::parse(FONT, 0).ok()?;
+    let mut face = Face::parse(font(), 0).ok()?;
     face.set_variation(Tag::from_bytes(b"wght"), weight.clamp(100.0, 700.0) as f32);
     let fill = if name.ends_with(".fill") { 1.0 } else { 0.0 };
     face.set_variation(Tag::from_bytes(b"FILL"), fill);
