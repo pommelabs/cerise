@@ -327,7 +327,18 @@ pub(crate) fn tapped(m: &mut dyn Machine, obj: Id) -> Result<()> {
     }
     let (action, target) = (props::get(item, "action"), props::get(item, "target"));
     if action == 0 {
-        return Ok(());
+        // An item with a menu and no action opens its menu.
+        let overflow = props::get(item, "_overflowElement");
+        let elements = if overflow != 0 {
+            vec![overflow]
+        } else {
+            let menu = props::get(item, "menu");
+            if menu == 0 {
+                return Ok(());
+            }
+            vec![menu]
+        };
+        return super::menu::show(m, obj, &elements, item);
     }
     let app = objc::class_named("UIApplication").unwrap_or(0);
     let app = objc::send(m, app, "sharedApplication", &[])?;

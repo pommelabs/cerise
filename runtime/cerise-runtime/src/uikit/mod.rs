@@ -29,6 +29,7 @@ mod interactions;
 pub(crate) mod keyboard;
 pub mod layout;
 mod listcontent;
+mod menu;
 mod navbar;
 pub mod nib;
 pub mod paragraph;
@@ -123,6 +124,7 @@ pub(crate) fn setup() {
     layout::setup();
     containers::setup();
     tabbar::setup();
+    menu::setup();
     containers::setup_animations();
     containers::setup_page_view_controller();
     presentation::setup();
