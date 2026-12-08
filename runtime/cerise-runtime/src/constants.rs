@@ -199,8 +199,6 @@ const NAMED: &[&str] = &[
     "_AVVideoWidthKey",
     "_AVVideoYCbCrMatrixKey",
     "_AVVideoYCbCrMatrix_ITU_R_709_2",
-    "_CSSearchableItemActionType",
-    "_CSSearchableItemActivityIdentifier",
     "_CTRadioAccessTechnologyCDMA1x",
     "_CTRadioAccessTechnologyCDMAEVDORev0",
     "_CTRadioAccessTechnologyCDMAEVDORevA",
@@ -588,6 +586,12 @@ const VALUED: &[(&str, &str)] = &[
     // Other UIKit strings.
     ("_UIKeyInputEscape", "\u{1b}"),
     ("_UIApplicationOpenSettingsURLString", "app-settings:"),
+    // Core Spotlight: the activity a tapped search result opens.
+    ("_CSSearchableItemActionType", "com.apple.corespotlightitem"),
+    (
+        "_CSSearchableItemActivityIdentifier",
+        "kCSSearchableItemActivityIdentifier",
+    ),
     // Core Animation.
     ("_kCACornerCurveCircular", "circular"),
     ("_kCACornerCurveContinuous", "continuous"),

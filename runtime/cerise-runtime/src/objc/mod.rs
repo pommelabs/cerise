@@ -1243,6 +1243,8 @@ fn destruct(m: &mut dyn Machine, obj: Id) -> Result<Vec<Id>> {
     crate::foundation::free_string_storage(obj);
     let props = crate::foundation::props::take(obj);
     let constraints = crate::uikit::autolayout::forget(obj);
+    let actions = crate::uikit::controls::forget(obj);
+    crate::uikit::gestures::forget(obj);
     let associated = with(|s| {
         s.extra_retains.remove(&obj);
         let keys: Vec<_> = s
@@ -1260,6 +1262,7 @@ fn destruct(m: &mut dyn Machine, obj: Id) -> Result<Vec<Id>> {
         .into_iter()
         .chain(props)
         .chain(constraints)
+        .chain(actions)
         .chain(associated)
         .collect())
 }
