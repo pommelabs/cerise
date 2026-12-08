@@ -100,6 +100,7 @@ pub(crate) fn setup() {
     setup_notifications();
     setup_spotlight();
     setup_byte_count();
+    setup_bonjour();
     // DeviceCheck: App Attest isn't supported (as in the Simulator).
     methods(
         "DCAppAttestService",
@@ -396,6 +397,47 @@ pub(crate) fn setup() {
         ],
     );
 
+    // Bonjour TXT records: `+[NSNetService dataFromTXTRecordDictionary:]`
+    // packs each entry as a length byte then `key=value`, and
+    // `dictionaryFromTXTRecordData:` reads them back, values as NSData.
+    if let Some(c) = class("NSNetService") {
+        objc::add_class_method(c, "dataFromTXTRecordDictionary:", |m| {
+            let mut out = Vec::new();
+            for (k, v) in foundation::collections::entries(m.x(2)) {
+                let key = foundation::string_value(k).unwrap_or_default();
+                let value = match foundation::string_value(v) {
+                    Some(s) => s.into_bytes(),
+                    None => foundation::data::bytes(m, v)?,
+                };
+                let mut entry = key.into_bytes();
+                entry.push(b'=');
+                entry.extend(value);
+                entry.truncate(255);
+                out.push(entry.len() as u8);
+                out.extend(entry);
+            }
+            ret(m, objc::autorelease(foundation::data::new_data(&out)))
+        });
+        objc::add_class_method(c, "dictionaryFromTXTRecordData:", |m| {
+            let obj = m.x(2);
+            let bytes = foundation::data::bytes(m, obj)?;
+            let mut entries = Vec::new();
+            let mut i = 0;
+            while i < bytes.len() {
+                let n = bytes[i] as usize;
+                let entry = &bytes[i + 1..(i + 1 + n).min(bytes.len())];
+                i += 1 + n;
+                let (k, v) = match entry.iter().position(|&b| b == b'=') {
+                    Some(e) => (&entry[..e], &entry[e + 1..]),
+                    None => (entry, &[][..]),
+                };
+                let key = foundation::string(&String::from_utf8_lossy(k));
+                entries.push((key, foundation::data::new_data(v)));
+            }
+            let d = foundation::collections::dictionary(m, &entries)?;
+            ret(m, d)
+        });
+    }
     // Scene geometry requests: the preferences are kept; the scene stays
     // as it is (pomme shows one portrait screen), so requests succeed
     // without calling their error handler.
@@ -1217,59 +1259,227 @@ fn setup_screenshot_service() {
     });
 }
 
-/// UIAppearance: `+appearance` and its contained-in and trait-collection
-/// forms return a proxy that accepts every customization message.
-/// Customizations aren't applied to views yet, so views keep their
-/// default look.
+/// How a recorded appearance setter takes its value.
+#[derive(Clone, Copy, PartialEq)]
+enum AppearanceArg {
+    Object,
+    Int,
+}
+
+/// The appearance setters that are recorded and applied, with how each
+/// takes its value. Other customizations are accepted and ignored (iOS
+/// 26's glass tab bar, for one, draws unselected items in the label
+/// colour whatever `unselectedItemTintColor` says).
+const APPEARANCE_SETTERS: &[(&str, AppearanceArg)] = &[
+    ("setPrefersLargeTitles:", AppearanceArg::Int),
+    ("setTintColor:", AppearanceArg::Object),
+    ("setBarTintColor:", AppearanceArg::Object),
+    ("setTitleTextAttributes:", AppearanceArg::Object),
+    ("setLargeTitleTextAttributes:", AppearanceArg::Object),
+    ("setOnTintColor:", AppearanceArg::Object),
+    ("setThumbTintColor:", AppearanceArg::Object),
+    ("setPageIndicatorTintColor:", AppearanceArg::Object),
+    ("setCurrentPageIndicatorTintColor:", AppearanceArg::Object),
+    ("setSeparatorColor:", AppearanceArg::Object),
+    ("setSectionIndexColor:", AppearanceArg::Object),
+    ("setKeyboardAppearance:", AppearanceArg::Int),
+];
+
+crate::process_local! {
+    /// Each class's recorded appearance: setter, how it takes its value,
+    /// and the value (an object retained for good).
+    static APPEARANCE: std::sync::Mutex<
+        std::collections::HashMap<Class, Vec<(&'static str, AppearanceArg, u64)>>,
+    > = std::sync::Mutex::new(std::collections::HashMap::new());
+}
+
+/// Gives a new view the appearance recorded for its class and its
+/// superclasses, superclasses first, as `+appearance` customizes every
+/// instance. Applied as the view is made, so what the app sets on it
+/// afterwards stands (VLC's library turns large titles off for its tabs
+/// after turning them on for every navigation bar).
+pub(crate) fn apply_appearance(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let mut chain = Vec::new();
+    let mut cls = objc::isa(obj);
+    while cls != 0 {
+        chain.push(cls);
+        cls = objc::superclass(cls);
+    }
+    let calls: Vec<_> = APPEARANCE.with(|a| {
+        let a = a.lock().unwrap();
+        if a.is_empty() {
+            return Vec::new();
+        }
+        chain
+            .iter()
+            .rev()
+            .filter_map(|c| a.get(c))
+            .flatten()
+            .copied()
+            .collect()
+    });
+    for (sel, _, value) in calls {
+        objc::send(m, obj, sel, &[value])?;
+    }
+    Ok(())
+}
+
+/// A recorded setter sent to a class's appearance proxy: keeps its value
+/// for the views of that class made afterwards.
+fn record_appearance(m: &mut dyn Machine) -> Result<()> {
+    let (obj, sel, v) = (m.x(0), m.x(1), m.x(2));
+    let target = props::get(obj, "_appearanceClass");
+    let name = objc::sel_name(sel);
+    let Some(&(setter, arg)) = APPEARANCE_SETTERS.iter().find(|(s, _)| *s == name) else {
+        return Ok(());
+    };
+    if target == 0 {
+        return Ok(());
+    }
+    let v = match arg {
+        AppearanceArg::Object => objc::retain(v),
+        // A BOOL or enum: only its low 32 bits are the argument.
+        AppearanceArg::Int => v & 0xffff_ffff,
+    };
+    APPEARANCE.with(|a| {
+        let mut a = a.lock().unwrap();
+        let list = a.entry(target).or_default();
+        list.retain(|(s, _, _)| *s != setter);
+        list.push((setter, arg, v));
+    });
+    Ok(())
+}
+
+/// UIAppearance: `+appearance` returns a proxy for the class that records
+/// the setters in APPEARANCE_SETTERS, given to each view made afterwards.
+/// The contained-in and trait-collection forms, and other messages, are
+/// accepted and ignored.
 fn setup_appearance() {
     use crate::foundation::nsobject;
     let proxy = objc::define_class("_UIAppearance", Some(nsobject()), true);
-    // Any message the proxy doesn't know gets a method that ignores it
+    // Any message the proxy doesn't know gets a method: a recorded setter
+    // records its value for the proxy's class; anything else is ignored
     // and returns nil (zero).
     objc::add_class_method(proxy, "resolveInstanceMethod:", |m| {
         let (cls, sel) = (m.x(0), m.x(2));
         let name = objc::sel_name(sel);
-        objc::add_method(cls, &name, |m| {
-            m.set_x(0, 0);
-            m.set_d(0, 0.0);
-            Ok(())
-        });
+        if APPEARANCE_SETTERS.iter().any(|(s, _)| *s == name) {
+            objc::add_method(cls, &name, record_appearance);
+        } else {
+            objc::add_method(cls, &name, |m| {
+                m.set_x(0, 0);
+                m.set_d(0, 0.0);
+                Ok(())
+            });
+        }
         ret_bool(m, true)
     });
-    fn proxy_for(m: &mut dyn Machine) -> Result<()> {
+    fn make_proxy(m: &mut dyn Machine, recording: bool) -> Result<()> {
         crate::process_local! {
-            static PROXIES: std::sync::Mutex<std::collections::HashMap<Class, Id>> =
+            static PROXIES: std::sync::Mutex<std::collections::HashMap<(Class, bool), Id>> =
                 std::sync::Mutex::new(std::collections::HashMap::new());
         }
         let cls = m.x(0);
-        if let Some(p) = PROXIES.with(|p| p.lock().unwrap().get(&cls).copied()) {
+        if let Some(p) = PROXIES.with(|p| p.lock().unwrap().get(&(cls, recording)).copied()) {
             return ret(m, p);
         }
         let Some(proxy_class) = class("_UIAppearance") else {
             return ret(m, 0);
         };
         let p = objc::make_immortal(objc::create_instance(proxy_class));
-        PROXIES.with(|t| t.lock().unwrap().insert(cls, p));
+        if recording {
+            props::set_raw(p, "_appearanceClass", cls);
+        }
+        PROXIES.with(|t| t.lock().unwrap().insert((cls, recording), p));
         ret(m, p)
     }
     let Some(view) = class("UIView") else {
         return;
     };
+    objc::add_class_method(view, "appearance", |m| make_proxy(m, true));
     for sel in [
-        "appearance",
         "appearanceWhenContainedInInstancesOfClasses:",
         "appearanceForTraitCollection:",
         "appearanceForTraitCollection:whenContainedInInstancesOfClasses:",
     ] {
-        objc::add_class_method(view, sel, proxy_for);
+        objc::add_class_method(view, sel, |m| make_proxy(m, false));
     }
     for name in ["UIBarItem", "UIBarButtonItem", "UITabBarItem"] {
         if let Some(c) = class(name) {
             for sel in ["appearance", "appearanceWhenContainedInInstancesOfClasses:"] {
-                objc::add_class_method(c, sel, proxy_for);
+                objc::add_class_method(c, sel, |m| make_proxy(m, false));
             }
         }
     }
+}
+
+/// Bonjour (`NSNetServiceBrowser`, `NSNetService`). There is no network
+/// discovery here: browsers search and find nothing, services keep what
+/// they were made with, and publishing and resolving never complete.
+fn setup_bonjour() {
+    let (Some(browser), Some(service)) = (class("NSNetServiceBrowser"), class("NSNetService"))
+    else {
+        return;
+    };
+    // Delegates are weak, as in Foundation.
+    props::scalars(browser, &[("delegate", 0), ("includesPeerToPeer", 0)]);
+    methods(
+        "NSNetServiceBrowser",
+        &[],
+        &[
+            ("init", this),
+            ("searchForServicesOfType:inDomain:", nothing),
+            ("searchForBrowsableDomains", nothing),
+            ("searchForRegistrationDomains", nothing),
+            ("stop", nothing),
+            ("scheduleInRunLoop:forMode:", nothing),
+            ("removeFromRunLoop:forMode:", nothing),
+        ],
+    );
+    props::copies(service, &["domain", "type", "name", "hostName"]);
+    props::objects(service, &["TXTRecordData", "addresses"]);
+    props::scalars(
+        service,
+        &[("delegate", 0), ("port", 0), ("includesPeerToPeer", 0)],
+    );
+    methods(
+        "NSNetService",
+        &[],
+        &[
+            ("initWithDomain:type:name:port:", |m| {
+                let (obj, d, t, n, p) = (m.x(0), m.x(2), m.x(3), m.x(4), m.x(5));
+                for (k, v) in [("domain", d), ("type", t), ("name", n)] {
+                    let c = if v == 0 {
+                        0
+                    } else {
+                        objc::send(m, v, "copy", &[])?
+                    };
+                    props::set_object(m, obj, k, c)?;
+                    objc::release(m, c)?;
+                }
+                props::set_raw(obj, "port", p & 0xffff_ffff);
+                ret(m, obj)
+            }),
+            ("initWithDomain:type:name:", |m| {
+                let (obj, d, t, n) = (m.x(0), m.x(2), m.x(3), m.x(4));
+                let o = objc::send(m, obj, "initWithDomain:type:name:port:", &[d, t, n, 0])?;
+                ret(m, o)
+            }),
+            ("setTXTRecordData:", |m| {
+                let (obj, d) = (m.x(0), m.x(2));
+                props::set_object(m, obj, "TXTRecordData", d)?;
+                ret_bool(m, true)
+            }),
+            ("publish", nothing),
+            ("publishWithOptions:", nothing),
+            ("resolveWithTimeout:", nothing),
+            ("startMonitoring", nothing),
+            ("stopMonitoring", nothing),
+            ("stop", nothing),
+            ("scheduleInRunLoop:forMode:", nothing),
+            ("removeFromRunLoop:forMode:", nothing),
+        ],
+    );
 }
 
 /// Core Spotlight. There is no system search here, so each index keeps

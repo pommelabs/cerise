@@ -375,10 +375,26 @@ fn commit(m: &mut dyn Machine) -> Result<()> {
     objc::retain(cb);
     for pass in passes {
         match pass {
-            Pass::Render(p) => super::raster::run(&p),
+            Pass::Render(p) => {
+                if super::gpu::render(&p) {
+                    for c in p.colors.iter().flatten() {
+                        super::surface::touched(c.texture.iosurface);
+                        if let Some(r) = &c.resolve {
+                            super::surface::touched(r.iosurface);
+                        }
+                    }
+                } else {
+                    super::raster::run(&p);
+                }
+            }
             Pass::Blit(ops) => run_blit(ops),
         }
     }
+    // The software rasteriser is far slower than a GPU. In a
+    // deterministic run, the time the GPU takes is virtual too: the
+    // committing thread waits for it, so the app drops frames as it would
+    // on a slow GPU instead of drawing every one.
+    crate::sched::gpu(super::raster::take_fragments());
     let scheduled = with_cb(cb, |c| {
         c.status = 3;
         std::mem::take(&mut c.scheduled)

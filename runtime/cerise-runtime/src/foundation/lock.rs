@@ -54,7 +54,7 @@ fn lock(m: &mut dyn Machine) -> Result<()> {
             if crate::process::ending() {
                 return Err(cerise_abi::Trap::Exit(0));
             }
-            std::thread::sleep(Duration::from_millis(50));
+            crate::sched::sleep(Duration::from_millis(50));
         }
     }
     Ok(())
@@ -83,10 +83,10 @@ fn lock_until(l: &Lock, recursive: bool, deadline: Option<Instant>) -> bool {
         if l.try_lock(recursive) {
             return true;
         }
-        if deadline.is_some_and(|d| Instant::now() >= d) || crate::process::ending() {
+        if deadline.is_some_and(|d| crate::sched::now() >= d) || crate::process::ending() {
             return false;
         }
-        std::thread::sleep(Duration::from_millis(1));
+        crate::sched::sleep(Duration::from_millis(1));
     }
 }
 

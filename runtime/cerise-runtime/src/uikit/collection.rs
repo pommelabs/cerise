@@ -1508,23 +1508,42 @@ fn flow_delegate_f(
 /// The flow layout, scrolling vertically: items fill rows across the
 /// width, each row spread to both edges (a lone item is centred), with
 /// headers and footers across the width between sections.
+/// Lays out a flow layout's items in lines across the scroll direction:
+/// rows down the collection view, or with a horizontal `scrollDirection`,
+/// columns along it (VLC's category bar, a single row of tabs that
+/// scrolls sideways). Lines hold as many items as fit, spread to the
+/// line's ends; a line of one is centred.
 fn flow_prepare(m: &mut dyn Machine) -> Result<()> {
     let layout = m.x(0);
     let cv = props::get(layout, "collectionView");
     if cv == 0 {
         return store_prepared(m, layout, &[], Size::default());
     }
-    let width = view::view(cv, |d| d.frame.width);
+    let horizontal = props::get(layout, "scrollDirection") == 1;
+    let frame = view::view(cv, |d| d.frame);
     objc::send(m, cv, "adjustedContentInset", &[])?;
-    let (inset_l, inset_r) = (m.d(1), m.d(3));
-    let avail_w = width - inset_l - inset_r;
+    let (adj_t, adj_l, adj_b, adj_r) = (m.d(0), m.d(1), m.d(2), m.d(3));
+    // The room across the scroll direction.
+    let across = if horizontal {
+        frame.height - adj_t - adj_b
+    } else {
+        frame.width - adj_l - adj_r
+    };
+    // A rectangle from its place along the scroll direction and across it.
+    let rect = |along: f64, at: f64, along_len: f64, across_len: f64| {
+        if horizontal {
+            Rect::new(along, at, along_len, across_len)
+        } else {
+            Rect::new(at, along, across_len, along_len)
+        }
+    };
     let sections = counts(m, cv)?;
     let header = size_of(layout, "headerReferenceSize");
     let footer = size_of(layout, "footerReferenceSize");
     let item_size = size_of(layout, "itemSize");
     let estimated = size_of(layout, "estimatedItemSize");
     let mut attrs = Vec::new();
-    let mut y = 0.0;
+    let mut pos = 0.0;
     for (s, &n) in sections.iter().enumerate() {
         let s = s as i64;
         let [it, il, ib, ir] = {
@@ -1536,6 +1555,13 @@ fn flow_prepare(m: &mut dyn Machine) -> Result<()> {
             } else {
                 read_d4(layout, "sectionInset")
             }
+        };
+        // The section's insets along the scroll direction (before, after)
+        // and across it (start, end).
+        let (before, after, start, end_inset) = if horizontal {
+            (il, ir, it, ib)
+        } else {
+            (it, ib, il, ir)
         };
         let line = flow_delegate_f(
             m,
@@ -1561,18 +1587,20 @@ fn flow_prepare(m: &mut dyn Machine) -> Result<()> {
             s as u64,
             header,
         )?;
-        if h.height > 0.0 {
+        let h_len = if horizontal { h.width } else { h.height };
+        if h_len > 0.0 {
             attrs.push(objc::retain(new_attributes(
                 CATEGORY_SUPPLEMENTARY,
                 Some(HEADER_KIND),
                 s,
                 0,
-                Rect::new(0.0, y, avail_w, h.height),
+                rect(pos, 0.0, h_len, across),
             )));
-            y += h.height;
+            pos += h_len;
         }
-        y += it;
-        let row_w = avail_w - il - ir;
+        pos += before;
+        let room = across - start - end_inset;
+        // Each item's (length along, length across).
         let mut sizes = Vec::new();
         for i in 0..n {
             let ip = index_path(vec![s as u64, i as u64]);
@@ -1593,51 +1621,52 @@ fn flow_prepare(m: &mut dyn Machine) -> Result<()> {
                 ip,
                 base,
             )?;
-            sizes.push(Size {
-                width: sz.width.min(row_w),
-                height: sz.height,
+            sizes.push(if horizontal {
+                (sz.width, sz.height.min(room))
+            } else {
+                (sz.height, sz.width.min(room))
             });
         }
         let mut i = 0usize;
-        let mut first_row = true;
+        let mut first_line = true;
         while i < sizes.len() {
             let mut end = i;
             let mut used = 0.0;
             while end < sizes.len() {
-                let add = sizes[end].width + if end > i { inter } else { 0.0 };
-                if end > i && used + add > row_w + 0.01 {
+                let add = sizes[end].1 + if end > i { inter } else { 0.0 };
+                if end > i && used + add > room + 0.01 {
                     break;
                 }
                 used += add;
                 end += 1;
             }
-            if !first_row {
-                y += line;
+            if !first_line {
+                pos += line;
             }
-            first_row = false;
+            first_line = false;
             let count = end - i;
-            let row_h = sizes[i..end].iter().map(|s| s.height).fold(0.0, f64::max);
-            let total: f64 = sizes[i..end].iter().map(|s| s.width).sum();
-            let (mut x, gap) = if count == 1 {
-                (il + (row_w - total) / 2.0, 0.0)
+            let line_len = sizes[i..end].iter().map(|s| s.0).fold(0.0, f64::max);
+            let total: f64 = sizes[i..end].iter().map(|s| s.1).sum();
+            let (mut at, gap) = if count == 1 {
+                (start + (room - total) / 2.0, 0.0)
             } else {
-                (il, (row_w - total) / (count - 1) as f64)
+                (start, (room - total) / (count - 1) as f64)
             };
-            for (k, sz) in sizes[i..end].iter().enumerate() {
-                let fy = y + (row_h - sz.height) / 2.0;
+            for (k, &(along, across_len)) in sizes[i..end].iter().enumerate() {
+                let p = pos + (line_len - along) / 2.0;
                 attrs.push(objc::retain(new_attributes(
                     CATEGORY_CELL,
                     None,
                     s,
                     (i + k) as i64,
-                    Rect::new(x, fy, sz.width, sz.height),
+                    rect(p, at, along, across_len),
                 )));
-                x += sz.width + gap;
+                at += across_len + gap;
             }
-            y += row_h;
+            pos += line_len;
             i = end;
         }
-        y += ib;
+        pos += after;
         let f = flow_delegate_size(
             m,
             cv,
@@ -1646,26 +1675,30 @@ fn flow_prepare(m: &mut dyn Machine) -> Result<()> {
             s as u64,
             footer,
         )?;
-        if f.height > 0.0 {
+        let f_len = if horizontal { f.width } else { f.height };
+        if f_len > 0.0 {
             attrs.push(objc::retain(new_attributes(
                 CATEGORY_SUPPLEMENTARY,
                 Some(FOOTER_KIND),
                 s,
                 0,
-                Rect::new(0.0, y, avail_w, f.height),
+                rect(pos, 0.0, f_len, across),
             )));
-            y += f.height;
+            pos += f_len;
         }
     }
-    store_prepared(
-        m,
-        layout,
-        &attrs,
+    let content = if horizontal {
         Size {
-            width: avail_w,
-            height: y,
-        },
-    )?;
+            width: pos,
+            height: across,
+        }
+    } else {
+        Size {
+            width: across,
+            height: pos,
+        }
+    };
+    store_prepared(m, layout, &attrs, content)?;
     for a in attrs {
         objc::release(m, a)?;
     }

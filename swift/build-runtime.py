@@ -185,16 +185,28 @@ def sparse_clone(url, tag, paths, dest, marker):
     run(["git", "-C", str(dest), "sparse-checkout", "set", "--no-cone", *paths])
 
 
-# Fonts the system root adds for text the bundled fonts can't draw:
-# Noto Sans SC (SIL OFL 1.1) stands in for PingFang. Pomme points
-# Core Text's fallback at System/Library/Fonts.
+# Fonts the system root adds for text the bundled fonts can't draw: Noto
+# Sans CJK (SIL OFL 1.1) for Chinese, Japanese and Korean, standing in for
+# PingFang, Hiragino and Apple SD Gothic Neo. They're variable fonts, so
+# every weight is real. Pomme points Core Text's fallback at
+# System/Library/Fonts, and Core Text picks among them by language.
 NOTO_CJK_TAG = "Sans2.004"
 FONTS = [
-    ("Sans/SubsetOTF/SC/NotoSansSC-Regular.otf", "NotoSansSC-Regular.otf",
-     "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9"),
+    ("Sans/Variable/OTF/Subset/NotoSansSC-VF.otf", "NotoSansSC-VF.otf",
+     "d13ed01ec8aa45d6178999b648e96fb92150683e9f8e2a581f2acf208dcbe44b"),
+    ("Sans/Variable/OTF/Subset/NotoSansTC-VF.otf", "NotoSansTC-VF.otf",
+     "a080726eee9d78ec74fd95184a79c58c3085f10713e26876aab0130f543e9120"),
+    ("Sans/Variable/OTF/Subset/NotoSansHK-VF.otf", "NotoSansHK-VF.otf",
+     "3432530bc55e0943f878a3b18bb062e7954654c04e9d66c2ae80b6eb62d176c6"),
+    ("Sans/Variable/OTF/Subset/NotoSansJP-VF.otf", "NotoSansJP-VF.otf",
+     "85e5ef353081175fb9f764f037c550dd4b5ad913cb030c0de98a5d4d4018014b"),
+    ("Sans/Variable/OTF/Subset/NotoSansKR-VF.otf", "NotoSansKR-VF.otf",
+     "e647f53b18a4823647a51bcbdac866617701a4dd8ce495bac2db5ecea88d8f21"),
     ("LICENSE", "NotoSansCJK-LICENSE.txt",
      "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"),
 ]
+# Fonts earlier builds put there.
+OLD_FONTS = ["NotoSansSC-Regular.otf"]
 
 
 class Build:
@@ -233,6 +245,8 @@ class Build:
         import urllib.request
         dest = self.out / "System/Library/Fonts"
         dest.mkdir(parents=True, exist_ok=True)
+        for name in OLD_FONTS:
+            (dest / name).unlink(missing_ok=True)
         for src, name, sha in FONTS:
             path = dest / name
             if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == sha:

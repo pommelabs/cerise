@@ -208,7 +208,7 @@ fn wait_until_finished(m: &mut dyn Machine) -> Result<()> {
         if process::ending() {
             return Err(Trap::Exit(0));
         }
-        std::thread::sleep(Duration::from_millis(1));
+        crate::sched::sleep(Duration::from_millis(1));
     }
 }
 
@@ -318,7 +318,7 @@ fn wait_all(m: &mut dyn Machine, queue_obj: Id) -> Result<()> {
         if crate::libsystem::thread::is_main() {
             dispatch::drain_main(m)?;
         }
-        std::thread::sleep(Duration::from_millis(1));
+        crate::sched::sleep(Duration::from_millis(1));
     }
 }
 

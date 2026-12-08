@@ -14,6 +14,7 @@
 
 pub mod checks;
 pub mod files;
+pub mod gpu;
 pub mod http;
 pub mod names;
 pub mod net;
@@ -23,6 +24,7 @@ pub mod web;
 use std::path::PathBuf;
 
 pub use files::{Files, StdFiles};
+pub use gpu::{Gpu, NoGpu};
 pub use http::{Http, StdHttp};
 pub use net::{Network, StdNetwork};
 pub use platform::{Platform, StdPlatform};
@@ -59,6 +61,12 @@ pub trait Host: Send + Sync {
     /// A web engine for `WKWebView`. The default has none.
     fn web(&self) -> &dyn Web {
         &NoWeb
+    }
+
+    /// A GPU to draw Metal render passes on. The default has none, so
+    /// they are drawn on the CPU.
+    fn gpu(&self) -> &dyn Gpu {
+        &NoGpu
     }
 }
 

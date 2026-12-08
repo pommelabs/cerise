@@ -901,13 +901,13 @@ pub(crate) fn ui_application_main(m: &mut dyn Machine) -> Result<()> {
 
     // The first frame is drawn as soon as launch finishes; later ones
     // wait for the next refresh.
-    let mut refresh = std::time::Instant::now();
+    let mut refresh = crate::sched::now();
     loop {
         match run_loop_turn(m, refresh)? {
             Control::Continue => {}
             Control::Exit(code) => return Err(Trap::Exit(code)),
         }
-        refresh = (refresh + env::refresh_interval()).max(std::time::Instant::now());
+        refresh = (refresh + env::refresh_interval()).max(crate::sched::now());
     }
 }
 
