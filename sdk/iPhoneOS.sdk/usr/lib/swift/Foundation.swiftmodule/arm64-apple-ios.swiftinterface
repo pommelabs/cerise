@@ -6098,9 +6098,11 @@ extension Foundation::NSEnumerator : Swift::Sequence {
   public typealias Iterator = Foundation::NSFastEnumerationIterator
 }
 extension Foundation::NSItemProvider {
+  @available(iOS 11.0, *)
   @_alwaysEmitIntoClient public func canLoadObject<T>(ofClass: T.Type) -> Swift::Bool where T : Swift::_ObjectiveCBridgeable, T._ObjectiveCType : Foundation::NSItemProviderReading {
     return canLoadObject(ofClass: T._ObjectiveCType.self)
   }
+  @available(iOS 11.0, *)
   @discardableResult
   @_alwaysEmitIntoClient public func loadObject<T>(ofClass: T.Type, completionHandler: @escaping @Sendable (T?, (any Swift::Error)?) -> Swift::Void) -> Foundation::Progress where T : Swift::_ObjectiveCBridgeable, T._ObjectiveCType : Foundation::NSItemProviderReading {
     return loadObject(ofClass: T._ObjectiveCType.self) { object, error in

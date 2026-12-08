@@ -7,6 +7,7 @@
 
 extension NSItemProvider {
   /// Whether the provider can load an object of a bridged type such as URL.
+  @available(iOS 11.0, *)
   @_alwaysEmitIntoClient
   public func canLoadObject<T: _ObjectiveCBridgeable>(ofClass: T.Type) -> Bool
   where T._ObjectiveCType: NSItemProviderReading {
@@ -14,6 +15,7 @@ extension NSItemProvider {
   }
 
   /// Loads an object of a bridged type such as URL.
+  @available(iOS 11.0, *)
   @_alwaysEmitIntoClient
   @discardableResult
   public func loadObject<T: _ObjectiveCBridgeable>(

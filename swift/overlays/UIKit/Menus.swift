@@ -65,6 +65,7 @@ extension UIAction {
 
 extension UIBarButtonItem {
   /// An item with a title, an image, a primary action and a menu (iOS 14).
+  @available(iOS 14.0, *)
   @_alwaysEmitIntoClient
   public convenience init(
     title: String? = nil, image: UIImage? = nil, primaryAction: UIAction? = nil, menu: UIMenu? = nil
