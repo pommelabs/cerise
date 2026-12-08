@@ -885,8 +885,32 @@ fn setup_number_formatter(nsobject: Class) {
     });
 }
 
-/// NSTimeZone as fixed offsets from GMT. The device's own zone is GMT,
-/// so named zones other than GMT and UTC aren't known yet.
+/// Marks the device's own zone, which follows the host.
+const LOCAL: &str = "_ceriseLocalZone";
+
+/// The device's zone at `time` (seconds since the reference date), as the
+/// host reports it to `localtime_r` too.
+fn host_zone(time: f64) -> crate::host::ZoneOffset {
+    let unix = (time + super::date::UNIX_TO_REFERENCE).floor() as i64;
+    crate::host::current().environment().time_zone(unix)
+}
+
+/// A time zone's offset from GMT at `time` (seconds since the reference
+/// date). The device's zone follows the host, daylight saving included,
+/// as `localtime_r` does; other zones are fixed offsets. A nil zone is GMT.
+pub(crate) fn seconds_from_gmt(tz: Id, time: f64) -> i64 {
+    if tz == 0 {
+        0
+    } else if props::get(tz, LOCAL) != 0 {
+        host_zone(time).seconds as i64
+    } else {
+        props::get(tz, "secondsFromGMT") as i64
+    }
+}
+
+/// NSTimeZone: the device's zone, which is the host's (as C's `localtime_r`
+/// sees it), and fixed offsets from GMT. Named zones other than GMT and UTC
+/// aren't known yet.
 fn setup_time_zone(nsobject: Class) {
     use objc::{add_class_method as cm, add_method as im, define_class};
     let cls = define_class("NSTimeZone", Some(nsobject), true);
@@ -924,19 +948,35 @@ fn setup_time_zone(nsobject: Class) {
     for sel in ["localTimeZone", "systemTimeZone", "defaultTimeZone"] {
         cm(cls, sel, |m| {
             let cls = m.x(0);
-            let tz = make(m, cls, 0, "GMT")?;
+            let now = super::date::now();
+            let seconds = host_zone(now).seconds as i64;
+            let tz = make(m, cls, seconds, &offset_name(seconds))?;
+            props::set_raw(tz, LOCAL, 1);
             ret(m, tz)
         });
     }
+    im(cls, "secondsFromGMT", |m| {
+        let v = seconds_from_gmt(m.x(0), super::date::now());
+        ret(m, v as u64)
+    });
     im(cls, "secondsFromGMTForDate:", |m| {
-        let v = props::get(m.x(0), "secondsFromGMT");
-        ret(m, v)
+        let t = super::date::time_of(m.x(2)).unwrap_or_else(super::date::now);
+        let v = seconds_from_gmt(m.x(0), t);
+        ret(m, v as u64)
     });
     im(cls, "abbreviation", |m| {
-        let s = offset_name(props::get(m.x(0), "secondsFromGMT") as i64);
+        let tz = m.x(0);
+        let s = if props::get(tz, LOCAL) != 0 {
+            host_zone(super::date::now()).abbreviation
+        } else {
+            offset_name(props::get(tz, "secondsFromGMT") as i64)
+        };
         ret(m, string(&s))
     });
-    im(cls, "isDaylightSavingTime", |m| ret(m, 0));
+    im(cls, "isDaylightSavingTime", |m| {
+        let dst = props::get(m.x(0), LOCAL) != 0 && host_zone(super::date::now()).daylight_saving;
+        ret(m, dst as u64)
+    });
     im(cls, "copyWithZone:", |m| {
         let v = objc::retain(m.x(0));
         ret(m, v)

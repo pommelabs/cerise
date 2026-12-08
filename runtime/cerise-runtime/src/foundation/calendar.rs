@@ -1,6 +1,6 @@
 //! NSCalendar and NSDateComponents: the Gregorian calendar, in the
-//! calendar's time zone as a fixed offset from GMT (the device's own zone
-//! is GMT; see NSTimeZone in misc.rs).
+//! calendar's time zone (see NSTimeZone in misc.rs). The device's zone
+//! follows the host, so its offset can change with daylight saving.
 
 use cerise_abi::{HostFn, Machine, Result};
 
@@ -108,6 +108,15 @@ impl Civil {
         }
     }
 
+    /// This wall-clock time in `zone`: at the offset in effect then (the
+    /// later one when a change repeats or skips the time, as `mktime`
+    /// settles).
+    fn time_in(&self, zone: Zone) -> f64 {
+        let wall = self.time(0);
+        let guess = wall - zone.at(wall) as f64;
+        wall - zone.at(guess) as f64
+    }
+
     fn time(&self, offset: i64) -> f64 {
         let days = days_from_civil(self.year, self.month, self.day);
         let secs = days * 86_400 + self.hour * 3600 + self.minute * 60 + self.second;
@@ -160,13 +169,29 @@ impl Civil {
     }
 }
 
-/// The calendar's offset from GMT, from its time zone.
-fn offset(cal: Id) -> i64 {
-    let tz = props::get(cal, "timeZone");
-    if tz == 0 {
-        return 0;
+/// A time zone, whose offset from GMT can depend on the moment.
+#[derive(Clone, Copy)]
+struct Zone(Id);
+
+impl Zone {
+    /// The offset at `time` (seconds since the reference date).
+    fn at(self, time: f64) -> i64 {
+        super::misc::seconds_from_gmt(self.0, time)
     }
-    props::get(tz, "secondsFromGMT") as i64
+
+    /// The wall-clock fields of `time` in this zone.
+    fn civil(self, time: f64) -> Civil {
+        Civil::at(time, self.at(time))
+    }
+}
+
+/// The calendar's time zone.
+fn zone(cal: Id) -> Zone {
+    Zone(if cal == 0 {
+        0
+    } else {
+        props::get(cal, "timeZone")
+    })
 }
 
 fn components_class() -> Class {
@@ -212,25 +237,32 @@ fn date_from(cal: Id, comps: Id) -> f64 {
         c.day = 1 + (weekday - first).rem_euclid(7) + (ordinal - 1) * 7;
     }
     let tz = props::get(comps, "timeZone");
-    let off = if tz != 0 {
-        props::get(tz, "secondsFromGMT") as i64
-    } else {
-        offset(cal)
-    };
-    c.time(off)
+    c.time_in(if tz != 0 { Zone(tz) } else { zone(cal) })
 }
 
-/// `time` with `amount` of `unit` added, as NSCalendar adds: months and
-/// years keep the day where the month allows it.
-fn add(time: f64, off: i64, unit: u64, amount: i64) -> f64 {
+/// `time` with `amount` of `unit` added, as NSCalendar adds: days and
+/// longer keep the wall-clock time, and months and years keep the day
+/// where the month allows it.
+fn add(time: f64, zone: Zone, unit: u64, amount: i64) -> f64 {
     let secs = |n: i64| time + n as f64;
     match unit {
         NANOSECOND => time + amount as f64 / 1e9,
         SECOND => secs(amount),
         MINUTE => secs(amount * 60),
         HOUR => secs(amount * 3600),
-        DAY | WEEKDAY => secs(amount * 86_400),
-        WEEK_OF_MONTH | WEEK_OF_YEAR | WEEKDAY_ORDINAL => secs(amount * 7 * 86_400),
+        DAY | WEEKDAY | WEEK_OF_MONTH | WEEK_OF_YEAR | WEEKDAY_ORDINAL => {
+            let days = if matches!(unit, DAY | WEEKDAY) {
+                amount
+            } else {
+                amount * 7
+            };
+            let c = zone.civil(time);
+            Civil {
+                day: c.day + days,
+                ..c
+            }
+            .time_in(zone)
+        }
         MONTH | QUARTER | YEAR | YEAR_FOR_WEEK_OF_YEAR | ERA => {
             let months = match unit {
                 MONTH => amount,
@@ -238,19 +270,19 @@ fn add(time: f64, off: i64, unit: u64, amount: i64) -> f64 {
                 ERA => 0,
                 _ => amount * 12,
             };
-            let mut c = Civil::at(time, off);
+            let mut c = zone.civil(time);
             let total = c.year * 12 + (c.month - 1) + months;
             c.year = total.div_euclid(12);
             c.month = total.rem_euclid(12) + 1;
             c.day = c.day.min(days_in_month(c.year, c.month));
-            c.time(off)
+            c.time_in(zone)
         }
         _ => time,
     }
 }
 
-fn start_of_day(time: f64, off: i64) -> f64 {
-    let c = Civil::at(time, off);
+fn start_of_day(time: f64, zone: Zone) -> f64 {
+    let c = zone.civil(time);
     Civil {
         hour: 0,
         minute: 0,
@@ -258,7 +290,7 @@ fn start_of_day(time: f64, off: i64) -> f64 {
         nanosecond: 0,
         ..c
     }
-    .time(off)
+    .time_in(zone)
 }
 
 fn time_arg(m: &dyn Machine, reg: usize) -> f64 {
@@ -362,7 +394,7 @@ pub(crate) fn setup(nsobject: Class) {
 
     im(cls, "components:fromDate:", |m| {
         let (cal, units, t) = (m.x(0), m.x(2), time_arg(m, 3));
-        let c = Civil::at(t, offset(cal));
+        let c = zone(cal).civil(t);
         let comps = new_components(m, cal)?;
         for &(u, n) in FIELDS {
             if units & u != 0 {
@@ -375,12 +407,12 @@ pub(crate) fn setup(nsobject: Class) {
     // zone set.
     im(cls, "componentsInTimeZone:fromDate:", |m| {
         let (cal, zone, t) = (m.x(0), m.x(2), time_arg(m, 3));
-        let off = if zone == 0 {
-            offset(cal)
+        let c = if zone == 0 {
+            self::zone(cal)
         } else {
-            props::get(zone, "secondsFromGMT") as i64
-        };
-        let c = Civil::at(t, off);
+            Zone(zone)
+        }
+        .civil(t);
         let comps = new_components(m, cal)?;
         props::set_object(m, comps, "timeZone", zone)?;
         for &(u, n) in FIELDS {
@@ -393,7 +425,7 @@ pub(crate) fn setup(nsobject: Class) {
     // the month or year, the hour of the day and so on.
     im(cls, "ordinalityOfUnit:inUnit:forDate:", |m| {
         let (cal, smaller, larger, t) = (m.x(0), m.x(2), m.x(3), time_arg(m, 4));
-        let c = Civil::at(t, offset(cal));
+        let c = zone(cal).civil(t);
         let v = match (smaller, larger) {
             (DAY, YEAR) => c.day_of_year(),
             (DAY, MONTH) => c.day,
@@ -415,13 +447,13 @@ pub(crate) fn setup(nsobject: Class) {
     });
     im(cls, "component:fromDate:", |m| {
         let (cal, unit, t) = (m.x(0), m.x(2), time_arg(m, 3));
-        let v = Civil::at(t, offset(cal)).field(unit);
+        let v = zone(cal).civil(t).field(unit);
         ret(m, v as u64)
     });
     im(cls, "components:fromDate:toDate:options:", |m| {
         let (cal, units, from, to) = (m.x(0), m.x(2), time_arg(m, 3), time_arg(m, 4));
         let comps = new_components(m, cal)?;
-        let off = offset(cal);
+        let off = zone(cal);
         let mut cur = from;
         for &(u, n) in FIELDS {
             if units & u == 0 || matches!(u, ERA | WEEKDAY | WEEKDAY_ORDINAL) {
@@ -465,21 +497,21 @@ pub(crate) fn setup(nsobject: Class) {
     });
     im(cls, "startOfDayForDate:", |m| {
         let (cal, t) = (m.x(0), time_arg(m, 2));
-        ret(m, date(start_of_day(t, offset(cal))))
+        ret(m, date(start_of_day(t, zone(cal))))
     });
     im(cls, "dateByAddingUnit:value:toDate:options:", |m| {
         let (cal, unit, value, t) = (m.x(0), m.x(2), m.x(3) as i64, time_arg(m, 4));
         if m.x(4) == 0 {
             return ret(m, 0);
         }
-        ret(m, date(add(t, offset(cal), unit, value)))
+        ret(m, date(add(t, zone(cal), unit, value)))
     });
     im(cls, "dateByAddingComponents:toDate:options:", |m| {
         let (cal, comps, mut t) = (m.x(0), m.x(2), time_arg(m, 3));
         if m.x(3) == 0 {
             return ret(m, 0);
         }
-        let off = offset(cal);
+        let off = zone(cal);
         for &(u, n) in FIELDS {
             if let Some(v) = component(comps, n).filter(|&v| v != 0) {
                 t = add(t, off, u, v);
@@ -493,19 +525,19 @@ pub(crate) fn setup(nsobject: Class) {
         |m| {
             let cal = m.x(0);
             let (h, mi, s, t) = (m.x(2) as i64, m.x(3) as i64, m.x(4) as i64, time_arg(m, 5));
-            let off = offset(cal);
+            let off = zone(cal);
             let c = Civil {
                 hour: h,
                 minute: mi,
                 second: s,
                 nanosecond: 0,
-                ..Civil::at(t, off)
+                ..off.civil(t)
             };
-            ret(m, date(c.time(off)))
+            ret(m, date(c.time_in(off)))
         },
     );
     fn same_day(cal: Id, a: f64, b: f64) -> bool {
-        let off = offset(cal);
+        let off = zone(cal);
         start_of_day(a, off) == start_of_day(b, off)
     }
     for (sel, f) in [
@@ -529,7 +561,7 @@ pub(crate) fn setup(nsobject: Class) {
             ret_bool(m, same)
         }),
         ("isDateInWeekend:", |m| {
-            let w = Civil::at(time_arg(m, 2), offset(m.x(0))).weekday();
+            let w = zone(m.x(0)).civil(time_arg(m, 2)).weekday();
             ret_bool(m, w == 1 || w == 7)
         }),
     ] {
@@ -576,10 +608,10 @@ mod tests {
             nanosecond: 0,
         }
         .time(0);
-        let c = Civil::at(add(jan31, 0, MONTH, 1), 0);
+        let c = Civil::at(add(jan31, Zone(0), MONTH, 1), 0);
         assert_eq!((c.year, c.month, c.day), (2001, 2, 28));
-        let c = Civil::at(add(jan31, 0, YEAR, -1), 0);
+        let c = Civil::at(add(jan31, Zone(0), YEAR, -1), 0);
         assert_eq!((c.year, c.month, c.day), (2000, 1, 31));
-        assert_eq!(add(0.0, 0, DAY, 2), 172_800.0);
+        assert_eq!(add(0.0, Zone(0), DAY, 2), 172_800.0);
     }
 }

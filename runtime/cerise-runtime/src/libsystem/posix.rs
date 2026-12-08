@@ -14,6 +14,7 @@ use cerise_abi::{HostFn, Machine, Result, Trap};
 
 use super::process::{set_errno, PAGE_SIZE};
 use super::{ret, ret_i};
+use crate::foundation::calendar::{civil_from_days, days_from_civil};
 use crate::host::files::{Kind, OpenOptions, Stat};
 use crate::mem;
 
@@ -1128,20 +1129,6 @@ fn uname(m: &mut dyn Machine) -> Result<()> {
     ret(m, 0)
 }
 
-/// Days since 1970-01-01 to (year, month 1-12, day 1-31).
-fn civil_from_days(z: i64) -> (i64, i64, i64) {
-    let z = z + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let mo = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = yoe + era * 400 + if mo <= 2 { 1 } else { 0 };
-    (y, mo, d)
-}
-
 /// `localtime_r` (in the host's time zone, when `local`) and `gmtime_r`.
 fn broken_down(m: &mut dyn Machine, local: bool) -> Result<()> {
     let (tp, out) = (m.x(0), m.x(1));
@@ -1156,11 +1143,7 @@ fn broken_down(m: &mut dyn Machine, local: bool) -> Result<()> {
     let days = t.div_euclid(86_400);
     let secs = t.rem_euclid(86_400);
     let (y, mo, d) = civil_from_days(days);
-    let jan1 = {
-        // Days from 1970-01-01 to January 1 of `y`.
-        let y1 = y - 1;
-        365 * (y - 1970) + (y1 / 4 - 1969 / 4) - (y1 / 100 - 1969 / 100) + (y1 / 400 - 1969 / 400)
-    };
+    let jan1 = days_from_civil(y, 1, 1);
     let fields = [
         secs % 60,
         (secs / 60) % 60,
@@ -1194,17 +1177,6 @@ fn broken_down(m: &mut dyn Machine, local: bool) -> Result<()> {
         mem::write(out + 48, name);
     }
     ret(m, out)
-}
-
-/// Days from 1970-01-01 to a proleptic Gregorian date (month 1 to 12).
-fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let mp = (m + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
 }
 
 /// The seconds since 1970 that a `struct tm`'s fields name, read as the
