@@ -181,6 +181,7 @@ fn build() -> HashMap<String, Export> {
             .chain(crate::keychain::functions())
             .chain(crate::securetransport::functions())
             .chain(crate::systemconfiguration::functions())
+            .chain(crate::coremedia::functions())
             .chain(crate::blocks::functions())
             .chain(crate::dispatch::functions())
             .chain(foundation::runloop::functions())
