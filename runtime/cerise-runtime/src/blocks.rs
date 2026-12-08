@@ -131,6 +131,46 @@ pub fn copy(m: &mut dyn Machine, block: u64) -> Result<u64> {
     Ok(copy)
 }
 
+/// A heap block made by the runtime, holding one reference: calling it
+/// runs `invoke` (an address from `cerise_abi::register`) with the block in
+/// x0, and [`captured`] reads `captures` back from it.
+pub(crate) fn host_block(invoke: u64, captures: &[u64]) -> u64 {
+    let size = 32 + 8 * captures.len() as u64;
+    crate::process_local! {
+        static DESCRIPTORS: std::sync::Mutex<std::collections::HashMap<u64, u64>> =
+            std::sync::Mutex::new(std::collections::HashMap::new());
+    }
+    let descriptor = DESCRIPTORS.with(|d| {
+        *d.lock().unwrap().entry(size).or_insert_with(|| {
+            let d = mem::alloc(16);
+            // SAFETY: a fresh 16-byte allocation: { reserved, size }.
+            unsafe {
+                mem::write(d, 0u64);
+                mem::write(d + 8, size);
+            }
+            d
+        })
+    });
+    let block = mem::alloc(size as usize);
+    // SAFETY: a fresh allocation of `size` bytes, laid out as a block.
+    unsafe {
+        mem::write(block, classes().1);
+        mem::write(block + 8, (NEEDS_FREE | 2) as u32 as u64);
+        mem::write(block + 16, invoke);
+        mem::write(block + 24, descriptor);
+        for (i, &c) in captures.iter().enumerate() {
+            mem::write(block + 32 + 8 * i as u64, c);
+        }
+    }
+    block
+}
+
+/// The `i`th capture of a block made by [`host_block`].
+pub(crate) fn captured(block: u64, i: usize) -> u64 {
+    // SAFETY: `host_block` stored the captures after the header.
+    unsafe { mem::read(block + 32 + 8 * i as u64) }
+}
+
 /// `_Block_release`.
 pub fn release(m: &mut dyn Machine, block: u64) -> Result<()> {
     if block == 0 {
