@@ -2,7 +2,9 @@
 
 use cerise_abi::{HostFn, Machine, Result};
 
-use super::{format_objc, ret, string, string_value};
+use super::{ret, string, string_value};
+use crate::foundation::nsstring;
+use crate::libsystem::VaList;
 use crate::mem;
 use crate::objc::{self, Class, Id, Payload};
 
@@ -90,21 +92,18 @@ fn with_name(m: &mut dyn Machine) -> Result<()> {
 
 /// The variadic arguments of a call, which Apple's arm64 convention puts
 /// on the stack, eight bytes each.
-fn stack_args(m: &dyn Machine) -> impl FnMut() -> u64 {
-    let mut next = m.sp();
-    move || {
-        // SAFETY: the caller pushed one 8-byte slot per variadic argument.
-        let v: u64 = unsafe { mem::read(next) };
-        next += 8;
-        v
-    }
+/// The variadic arguments, which on arm64 Apple platforms are passed on
+/// the stack, eight bytes each.
+fn stack_args(m: &dyn Machine) -> VaList {
+    VaList(m.sp())
 }
 
 fn raise_format(m: &mut dyn Machine) -> Result<()> {
     // +raise:format:, ...
     let name = string_value(m.x(2)).unwrap_or_default();
     let format = string_value(m.x(3)).unwrap_or_default();
-    let reason = format_objc(&format, &mut stack_args(m));
+    let mut args = stack_args(m);
+    let reason = nsstring::format(m, &format, &mut args)?;
     raise(m, &name, &reason)
 }
 
@@ -120,7 +119,8 @@ fn description(m: &mut dyn Machine) -> Result<()> {
 
 fn assertion_failure(m: &mut dyn Machine, place: String, format: Id) -> Result<()> {
     let format = string_value(format).unwrap_or_default();
-    let reason = format_objc(&format, &mut stack_args(m));
+    let mut args = stack_args(m);
+    let reason = nsstring::format(m, &format, &mut args)?;
     crate::env::log(&format!("*** Assertion failure in {place}"));
     raise(m, INTERNAL_INCONSISTENCY, &reason)
 }

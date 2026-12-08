@@ -14,6 +14,7 @@
 
 use cerise_abi::{Machine, Result, Trap};
 
+use crate::libsystem::VaList;
 use crate::mem;
 use crate::objc::{self, Class, Id};
 
@@ -518,18 +519,13 @@ pub(crate) fn ns_selector_from_string(m: &mut dyn Machine) -> Result<()> {
     ret(m, v)
 }
 
-/// `NSLog(NSString *format, ...)`. On arm64 iOS, variadic arguments are
-/// passed on the stack, eight bytes each.
+/// `NSLog(NSString *format, ...)`, formatted as `stringWithFormat:` formats.
+/// On arm64 iOS, variadic arguments are passed on the stack, eight bytes
+/// each.
 pub(crate) fn ns_log(m: &mut dyn Machine) -> Result<()> {
     let format = string_value(m.x(0)).unwrap_or_default();
-    let mut next = m.sp();
-    let mut arg = || {
-        // SAFETY: the caller pushed one 8-byte slot per variadic argument.
-        let v: u64 = unsafe { mem::read(next) };
-        next += 8;
-        v
-    };
-    let text = format_objc(&format, &mut arg);
+    let mut args = VaList(m.sp());
+    let text = nsstring::format(m, &format, &mut args)?;
     crate::env::log(&text);
     Ok(())
 }
@@ -538,63 +534,10 @@ pub(crate) fn ns_log(m: &mut dyn Machine) -> Result<()> {
 /// which on arm64 Apple platforms points at consecutive 8-byte slots.
 pub(crate) fn ns_logv(m: &mut dyn Machine) -> Result<()> {
     let format = string_value(m.x(0)).unwrap_or_default();
-    let mut next = m.x(1);
-    let mut arg = || {
-        // SAFETY: a Darwin arm64 va_list is a pointer to 8-byte argument slots.
-        let v: u64 = unsafe { mem::read(next) };
-        next += 8;
-        v
-    };
-    let text = format_objc(&format, &mut arg);
+    let mut args = VaList(m.x(1));
+    let text = nsstring::format(m, &format, &mut args)?;
     crate::env::log(&text);
     Ok(())
-}
-
-/// Formats a printf-style string with `%@` support.
-pub fn format_objc(format: &str, arg: &mut dyn FnMut() -> u64) -> String {
-    let mut out = String::new();
-    let mut chars = format.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c != '%' {
-            out.push(c);
-            continue;
-        }
-        let mut spec = String::new();
-        while let Some(&n) = chars.peek() {
-            chars.next();
-            spec.push(n);
-            if n.is_ascii_alphabetic() && !matches!(n, 'l' | 'h' | 'q' | 'z' | 't' | 'j')
-                || n == '@'
-                || n == '%'
-            {
-                break;
-            }
-        }
-        match spec.chars().last() {
-            Some('%') => out.push('%'),
-            Some('@') => out.push_str(&describe(arg())),
-            Some('d') | Some('i') => {
-                let v = arg();
-                if spec.contains('l') || spec.contains('q') || spec.contains('z') {
-                    out.push_str(&(v as i64).to_string())
-                } else {
-                    out.push_str(&(v as i32).to_string())
-                }
-            }
-            Some('u') => out.push_str(&arg().to_string()),
-            Some('x') => out.push_str(&format!("{:x}", arg())),
-            Some('X') => out.push_str(&format!("{:X}", arg())),
-            Some('p') => out.push_str(&format!("{:#x}", arg())),
-            Some('f') | Some('g') | Some('e') => out.push_str(&f64::from_bits(arg()).to_string()),
-            Some('s') => out.push_str(&unsafe { mem::cstr(arg()) }),
-            Some('c') => out.push(arg() as u8 as char),
-            _ => {
-                out.push('%');
-                out.push_str(&spec);
-            }
-        }
-    }
-    out
 }
 
 pub(crate) fn cf_retain(m: &mut dyn Machine) -> Result<()> {
@@ -749,16 +692,4 @@ pub(crate) fn setup() {
     processinfo::setup();
     misc::setup(nsobject);
     regex::setup(nsobject);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn formats_like_nslog() {
-        let mut args = vec![42u64, (-3i32) as u32 as u64, 2.5f64.to_bits()].into_iter();
-        let s = format_objc("a=%d b=%i c=%.1f %%", &mut || args.next().unwrap());
-        assert_eq!(s, "a=42 b=-3 c=2.5 %");
-    }
 }
