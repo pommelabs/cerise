@@ -26,6 +26,14 @@ and properties newer than iOS 10 carry the version Apple's documentation
 gives (`scripts/doc-availability.py`), so classes are weak-linked and clang
 warns about newer calls without an `@available` check.
 
+The first iPhones and iPods (armv6: the original iPhone, iPhone 3G and the
+first two iPod touches, iPhone OS 3.1 to iOS 4.2) share the 32-bit headers
+and stubs: every stub that lists armv7 lists armv6 too, and the device
+SDK's minimum deployment target is 3.1. `usr/lib/libgcc_s.1.tbd` is an
+empty stub for the library clang links before iOS 5. Availability tags only
+mark what is newer than iOS 10, so clang doesn't yet warn about APIs from
+iOS 4 to 10 in an armv6 build.
+
 There are two SDKs, as on a Mac: `sdk/iPhoneOS.sdk` for devices and
 `sdk/iPhoneSimulator.sdk` for Apple's iOS Simulator (arm64 and x86_64). They
 share every header; edit `iPhoneOS.sdk` and run `scripts/make-simulator-sdk.sh`
@@ -198,5 +206,6 @@ files. Work only from public documentation and observed public behaviour.
 `tests/smoke/run.sh` compiles and links a small UIKit app against the SDK. It
 needs clang and lld.
 `tests/armv7/run.sh` compiles an iOS 10-era app (and the smoke test's app)
-for armv7 and checks that every symbol they use is in the armv7 stubs. It
+for armv7 and checks that every symbol they use is in the armv7 stubs, and
+compiles the app for armv6. It
 needs clang, llvm-nm and PyYAML.

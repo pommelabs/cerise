@@ -1,10 +1,10 @@
 --- !tapi-tbd
 tbd-version:     4
-targets:         [ armv7-ios, arm64-ios ]
+targets:         [ armv6-ios, armv7-ios, arm64-ios ]
 install-name:    '/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation'
 current-version: 27.2
 exports:
-  - targets:         [ armv7-ios, arm64-ios ]
+  - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
     symbols:         [ _CFAbsoluteTimeGetCurrent, _CFAllocatorAllocate, _CFAllocatorCreate,
                        _CFAllocatorDeallocate, _CFAllocatorGetContext, _CFAllocatorGetDefault,
                        _CFAllocatorGetPreferredSizeForSize, _CFAllocatorGetTypeID,

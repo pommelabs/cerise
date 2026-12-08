@@ -1,11 +1,11 @@
 --- !tapi-tbd
 tbd-version:     4
-targets:         [ armv7-ios, arm64-ios ]
+targets:         [ armv6-ios, armv7-ios, arm64-ios ]
 install-name:    '/usr/lib/libsqlite3.dylib'
 current-version: 352.0
 compatibility-version: 9.0
 exports:
-  - targets:         [ armv7-ios, arm64-ios ]
+  - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
     symbols:         [ _sqlite3_aggregate_context, _sqlite3_aggregate_count,
                        _sqlite3_auto_extension, _sqlite3_autovacuum_pages,
                        _sqlite3_backup_finish, _sqlite3_backup_init, _sqlite3_backup_pagecount,
