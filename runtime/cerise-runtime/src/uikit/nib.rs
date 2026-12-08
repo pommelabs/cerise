@@ -936,6 +936,56 @@ fn view_init_with_coder(m: &mut dyn Machine) -> Result<()> {
     ret(m, obj)
 }
 
+/// `UICollectionViewFlowLayout initWithCoder:`: its sizes, insets,
+/// spacings and scroll direction (UIKit's defaults where the nib leaves
+/// them out: 50 x 50 items, 10pt spacing).
+fn flow_layout_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let (obj, coder) = (m.x(0), m.x(2));
+    let obj = objc::send(m, obj, "init", &[])?;
+    for (key, sel) in [
+        ("UIItemSize", "setItemSize:"),
+        ("UIHeaderReferenceSize", "setHeaderReferenceSize:"),
+        ("UIFooterReferenceSize", "setFooterReferenceSize:"),
+        ("UIEstimatedItemSize", "setEstimatedItemSize:"),
+    ] {
+        let g = geometry(value(coder, key).as_ref());
+        if g.len() >= 2 {
+            objc::send_f(m, obj, sel, &[], &[g[0], g[1]])?;
+        }
+    }
+    let inset = geometry(value(coder, "UISectionInset").as_ref());
+    if inset.len() >= 4 {
+        objc::send_f(m, obj, "setSectionInset:", &[], &inset[..4])?;
+    }
+    for (key, sel) in [
+        ("UILineSpacing", "setMinimumLineSpacing:"),
+        ("UIInteritemSpacing", "setMinimumInteritemSpacing:"),
+    ] {
+        if let Some(v) = value(coder, key) {
+            objc::send_f(m, obj, sel, &[], &[double_value(Some(v))])?;
+        }
+    }
+    if let Some(v) = value(coder, "UIScrollDirection") {
+        objc::send(m, obj, "setScrollDirection:", &[int_value(Some(v)) as u64])?;
+    }
+    ret(m, obj)
+}
+
+/// `UICollectionView initWithCoder:`: a view, with its layout.
+fn collection_view_init_with_coder(m: &mut dyn Machine) -> Result<()> {
+    let coder = m.x(2);
+    view_init_with_coder(m)?;
+    let obj = m.x(0);
+    if obj == 0 {
+        return Ok(());
+    }
+    let layout = decode_key(m, coder, "UICollectionLayout")?;
+    if layout != 0 {
+        objc::send(m, obj, "setCollectionViewLayout:", &[layout])?;
+    }
+    ret(m, obj)
+}
+
 /// `NSLayoutConstraint initWithCoder:`: the relation between two items'
 /// attributes, as Interface Builder archives it.
 fn constraint_init_with_coder(m: &mut dyn Machine) -> Result<()> {
@@ -1072,6 +1122,12 @@ pub(crate) fn setup() {
     }
     if let Some(color) = objc::class_named("UIColor") {
         im(color, "initWithCoder:", color_init_with_coder);
+    }
+    if let Some(flow) = objc::class_named("UICollectionViewFlowLayout") {
+        im(flow, "initWithCoder:", flow_layout_init_with_coder);
+    }
+    if let Some(cv) = objc::class_named("UICollectionView") {
+        im(cv, "initWithCoder:", collection_view_init_with_coder);
     }
     if let Some(vc) = objc::class_named("UIViewController") {
         props::objects(

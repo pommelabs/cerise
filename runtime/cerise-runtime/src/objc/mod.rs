@@ -121,6 +121,8 @@ struct State {
     loads_scheduled: std::collections::HashSet<Class>,
     /// Classes whose `+initialize` has run.
     initialized: std::collections::HashSet<Class>,
+    /// Swift classes whose metadata initializer has been called.
+    swift_initialized: std::collections::HashSet<Class>,
     /// Classes whose `+initialize` is running, and on which thread.
     initializing: HashMap<Class, std::thread::ThreadId>,
 }
@@ -792,6 +794,11 @@ fn realize(cls: Class, image_classes: &[Class]) -> Result<()> {
     realized_from_swift(0, cls)
 }
 
+/// Notes that the Swift runtime has initialized `cls`'s metadata itself.
+pub(crate) fn mark_swift_initialized(cls: Class) {
+    with(|s| s.swift_initialized.insert(cls));
+}
+
 /// Takes a realized image class's instance size from its class_ro again,
 /// after the Swift runtime has laid the class out.
 pub(crate) fn update_instance_size_from_ro(cls: Class) {
@@ -1394,6 +1401,46 @@ fn needs_initialize(recv: Id) -> Option<Class> {
     })
 }
 
+/// class_ro's flag for a Swift class whose metadata the Swift runtime
+/// must initialize (lay out) before the class is used, and where the
+/// initializer's address sits after the ro's fields.
+const RO_HAS_SWIFT_INITIALIZER: u32 = 1 << 6;
+const RO_SWIFT_INITIALIZER: u64 = 72;
+
+/// Calls a Swift class's metadata initializer, as the Objective-C runtime
+/// does when it first realizes such a class: a class with a field of a
+/// resilient type (an `IndexPath`, say) has its field offsets computed
+/// there, and until then they are zero. Objective-C code that allocates
+/// one directly (`[[VLCQueueViewController alloc] init...]`) would
+/// otherwise store its properties at the wrong offsets. The initializer
+/// realizes the class through `_objc_realizeClassFromSwift`.
+fn swift_metadata_initializer(m: &mut dyn Machine, cls: Class) -> Result<()> {
+    if cls == 0 || is_metaclass(cls) || !with(|s| s.classes.contains_key(&cls)) {
+        return Ok(());
+    }
+    // SAFETY: a realized class's data word points at its class_ro; runtime
+    // classes have one too, without the flag.
+    let (flags, ro) = unsafe {
+        let ro = mem::read::<u64>(cls + 32) & DATA_MASK;
+        if ro == 0 {
+            return Ok(());
+        }
+        (mem::read::<u32>(ro), ro)
+    };
+    if flags & RO_HAS_SWIFT_INITIALIZER == 0 || flags & RO_META != 0 {
+        return Ok(());
+    }
+    if !with(|s| s.swift_initialized.insert(cls)) {
+        return Ok(());
+    }
+    // SAFETY: the flag says the initializer follows the ro's fields.
+    let init = unsafe { mem::read::<u64>(ro + RO_SWIFT_INITIALIZER) };
+    if init != 0 {
+        m.call(init, &[cls, 0], &[])?;
+    }
+    Ok(())
+}
+
 /// Runs `+initialize` for `cls` and its superclasses (superclasses first)
 /// unless done, as the first message to a class does on iOS. Another
 /// thread messaging the class meanwhile waits for it to finish.
@@ -1426,6 +1473,7 @@ pub fn ensure_initialized(m: &mut dyn Machine, cls: Class) -> Result<()> {
     }
     let result = (|| {
         ensure_initialized(m, superclass(cls))?;
+        swift_metadata_initializer(m, cls)?;
         let token = pool_push();
         let r = send(m, cls, "initialize", &[]);
         pool_pop(m, token)?;

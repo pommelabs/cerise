@@ -400,6 +400,7 @@ fn objc_realize_class_from_swift(m: &mut dyn Machine) -> Result<()> {
     } else {
         super::realize(cls, &[])?;
     }
+    super::mark_swift_initialized(cls);
     // `previously` is the class's stub, if its image had one.
     super::realized_from_swift(previously, cls)?;
     ret(m, cls)
