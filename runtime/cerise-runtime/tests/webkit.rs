@@ -685,6 +685,9 @@ const INFO: &[u8] = br#"<?xml version="1.0" encoding="UTF-8"?>
 fn a_web_view_loads_draws_and_talks_to_the_app() {
     host::install(Arc::new(FakeHost));
     let frames = Arc::new(Mutex::new(Vec::new()));
+    cerise_runtime::system::install(std::sync::Arc::new(cerise_runtime::system::Folders(vec![
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/system-root"),
+    ])));
     cerise_runtime::start(Environment::with_front_end(
         Device {
             name: "Test".into(),

@@ -3452,6 +3452,9 @@ const INFO: &[u8] = br#"<?xml version="1.0" encoding="UTF-8"?>
 #[test]
 fn hello_world_draws_a_centred_label_on_white() {
     let frames = Rc::new(RefCell::new(Vec::new()));
+    cerise_runtime::system::install(std::sync::Arc::new(cerise_runtime::system::Folders(vec![
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/system-root"),
+    ])));
     cerise_runtime::start(Environment::with_front_end(
         Device {
             name: "Test".into(),

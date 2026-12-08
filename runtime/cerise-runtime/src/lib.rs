@@ -39,6 +39,7 @@ pub mod quartzcore;
 pub mod sched;
 mod securetransport;
 mod services;
+pub mod system;
 mod systemconfiguration;
 pub mod text;
 pub mod uikit;

@@ -1,10 +1,10 @@
 //! Fonts and text layout.
 //!
-//! The system font is a stand-in: Inter (SIL Open Font License, see
-//! `fonts/Inter-LICENSE.txt`), because Apple's San Francisco fonts cannot be
-//! used. Inter was chosen by measuring open-licence sans serifs against the
-//! widths iOS reports for the system font; it was the closest before any
-//! adjustment. To get closer:
+//! The system font is a stand-in: Inter (SIL Open Font License), which
+//! the OS provides in `/System/Library/Fonts` (see [`crate::system`]),
+//! because Apple's San Francisco fonts cannot be used. Inter was chosen
+//! by measuring open-licence sans serifs against the widths iOS reports
+//! for the system font; it was the closest before any adjustment. To get closer:
 //!
 //! - Like San Francisco, text under 20 points uses the text optical size
 //!   and larger text the display one (Inter's `opsz` 14 and 32).
@@ -188,27 +188,42 @@ impl Face {
     }
 }
 
-static FILES: [&[u8]; 14] = [
-    include_bytes!("../fonts/Inter-Regular.ttf"),
-    include_bytes!("../fonts/Inter-Medium.ttf"),
-    include_bytes!("../fonts/Inter-SemiBold.ttf"),
-    include_bytes!("../fonts/Inter-Bold.ttf"),
-    include_bytes!("../fonts/InterDisplay-Regular.ttf"),
-    include_bytes!("../fonts/InterDisplay-Medium.ttf"),
-    include_bytes!("../fonts/InterDisplay-SemiBold.ttf"),
-    include_bytes!("../fonts/InterDisplay-Bold.ttf"),
-    include_bytes!("../fonts/Inter-Italic.ttf"),
-    include_bytes!("../fonts/Inter-MediumItalic.ttf"),
-    include_bytes!("../fonts/Inter-SemiBoldItalic.ttf"),
-    include_bytes!("../fonts/Inter-BoldItalic.ttf"),
-    include_bytes!("../fonts/DejaVuSansMono.ttf"),
-    include_bytes!("../fonts/DejaVuSansMono-Bold.ttf"),
+/// The system font files, in [`Face::all`]'s order, from the OS's
+/// `/System/Library/Fonts`.
+const FILE_NAMES: [&str; 14] = [
+    "Inter-Regular.ttf",
+    "Inter-Medium.ttf",
+    "Inter-SemiBold.ttf",
+    "Inter-Bold.ttf",
+    "InterDisplay-Regular.ttf",
+    "InterDisplay-Medium.ttf",
+    "InterDisplay-SemiBold.ttf",
+    "InterDisplay-Bold.ttf",
+    "Inter-Italic.ttf",
+    "Inter-MediumItalic.ttf",
+    "Inter-SemiBoldItalic.ttf",
+    "Inter-BoldItalic.ttf",
+    "DejaVuSansMono.ttf",
+    "DejaVuSansMono-Bold.ttf",
 ];
+
+/// Whether `name` in the OS's fonts folder is one of the system font's
+/// own files, which Core Text lists first, rather than a fallback.
+pub(crate) fn is_system_font_file(name: &str) -> bool {
+    FILE_NAMES.contains(&name)
+}
+
+fn files() -> &'static [&'static [u8]; 14] {
+    static FILES: OnceLock<[&'static [u8]; 14]> = OnceLock::new();
+    FILES.get_or_init(|| {
+        FILE_NAMES.map(|name| crate::system::file(&format!("{}/{name}", crate::system::FONTS)))
+    })
+}
 
 /// The font file for a face, for hosts that rasterise glyphs.
 pub fn font_data(face: Face) -> &'static [u8] {
     match face.fallback {
-        0 => FILES[face.index()],
+        0 => files()[face.index()],
         n => fallback(n).0,
     }
 }
@@ -265,9 +280,9 @@ pub fn font(face: Face) -> &'static Font {
     }
     static FONTS: OnceLock<Vec<Font>> = OnceLock::new();
     let fonts = FONTS.get_or_init(|| {
-        FILES
+        files()
             .iter()
-            .map(|data| Font::from_bytes(*data, FontSettings::default()).expect("bundled font"))
+            .map(|data| Font::from_bytes(*data, FontSettings::default()).expect("system font"))
             .collect()
     });
     &fonts[face.index()]
@@ -799,15 +814,17 @@ mod tests {
         assert_eq!(lines[0].start, 0);
     }
 
-    /// With the system root's CJK fonts in `CERISE_CJK_FONTS` (a folder),
+    /// With a system root holding the CJK fonts in `CERISE_SYSTEM_ROOT`,
     /// characters Inter lacks are drawn in them, in the font for the
     /// device's language: Simplified Chinese for English, Korean for
     /// Hangul.
     #[test]
-    #[ignore = "needs the system root's CJK fonts in CERISE_CJK_FONTS"]
+    #[ignore = "needs a system root with the CJK fonts in CERISE_SYSTEM_ROOT"]
     fn falls_back_to_cjk_fonts() {
-        let dir = std::env::var("CERISE_CJK_FONTS").expect("CERISE_CJK_FONTS");
-        crate::coretext::add_font_dir(std::path::Path::new(&dir));
+        let root = std::env::var("CERISE_SYSTEM_ROOT").expect("CERISE_SYSTEM_ROOT");
+        let mut os = crate::system::tests::fixture();
+        os.0.push(root.into());
+        crate::system::install(std::sync::Arc::new(os));
         let line = shape_line(Face::REGULAR, 17.0, "Hi 你好 한");
         let family = |f: Face| {
             let data = font_data(f);
