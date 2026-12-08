@@ -36,19 +36,21 @@ for fw in "$keep"/frameworks/*.framework; do
   rm -rf "$dst/System/Library/Frameworks/$(basename "$fw")"
   mv "$fw" "$dst/System/Library/Frameworks/"
 done
-# Device stubs are for armv7 and arm64, with a section each for symbols only
-# one of them has. The simulator has neither armv7 nor (yet) i386: drop
-# armv7-only sections and fold arm64-only ones into the shared section, as
-# the simulator's x86_64 has them too (___chkstk_darwin, 128-bit division).
+# Device stubs have a section per set of device targets (scripts/archs.py);
+# each becomes a section for the simulator targets that get those symbols.
+# Sections for every simulator target fold into the shared one, and
+# sections for none (armv7's) are dropped.
 python3 - "$root/scripts" "$dst" <<'PY'
 import os, re, sys
 sys.path.insert(0, sys.argv[1])
+import archs
 tbd_add = __import__("tbd-add")
 head = re.compile(r"\n  - targets:\s+\[ (.*?) \]")
 dst = sys.argv[2]
 tbds = sorted(os.path.join(d, n) for d, _, names in os.walk(dst) for n in names
               if n.endswith(".tbd") and not os.path.islink(os.path.join(d, n))
               and not os.path.join(d, n).startswith(os.path.join(dst, "usr/lib/swift/")))
+sim = lambda targets: archs.simulator_targets(targets.split(", "))
 for f in tbds:
     text = open(f).read()
     exports = re.search(r"^exports:", text, re.M)
@@ -58,21 +60,22 @@ for f in tbds:
         spans = list(zip(heads, [m.start() for m in heads[1:]] + [end]))
         moved = {}
         for h, e in reversed(spans[1:]):
-            if h.group(1) == "arm64-ios":
+            targets = sim(h.group(1))
+            if targets == archs.SIMULATOR:
                 for key in ("symbols", "objc-classes"):
                     m = re.search(r"\n    " + key + r":\s+\[(.*?)\]", text[h.start():e], re.S)
                     if m:
                         moved.setdefault(key, set()).update(
                             s.strip().strip("'") for s in m.group(1).replace("\n", " ").split(",")
                             if s.strip())
-            if h.group(1) in ("arm64-ios", "armv7-ios"):
+            if targets == archs.SIMULATOR or not targets:
                 text = text[:h.start()] + text[e:]
         open(f, "w").write(text)
         for key, syms in moved.items():
             tbd_add.update(f, syms, key)
         text = open(f).read()
-    text = text.replace("[ armv7-ios, arm64-ios ]", "[ arm64-ios-simulator, x86_64-ios-simulator ]")
-    text = text.replace("[ arm64-ios ]", "[ arm64-ios-simulator, x86_64-ios-simulator ]")
+    text = re.sub(r"\[ ((?:[\w-]+-ios(?:, )?)+) \]",
+                  lambda m: f"[ {', '.join(sim(m.group(1)))} ]", text)
     open(f, "w").write(text)
 PY
 # x86_64 has struct-return and floating-point-return message senders.
@@ -88,8 +91,10 @@ assert s.rstrip().endswith("...")
 s = s.rstrip()[:-3] + extra + "...\n"
 open(p, "w").write(s)
 PY
-python3 - "$dst/SDKSettings.json" <<'PY'
+python3 - "$dst/SDKSettings.json" "$root/scripts" <<'PY'
 import json, sys
+sys.path.insert(0, sys.argv[2])
+import archs
 p = sys.argv[1]
 d = json.load(open(p))
 v = d["Version"]
@@ -97,7 +102,7 @@ d["CanonicalName"] = f"iphonesimulator{v}"
 d["DisplayName"] = f"cerise iOS Simulator {v}"
 d["DefaultProperties"]["PLATFORM_NAME"] = "iphonesimulator"
 t = d["SupportedTargets"].pop("iphoneos")
-t["Archs"] = ["arm64", "x86_64"]
+t["Archs"] = archs.SIMULATOR_ARCHS
 # armv7 devices run iOS 10; the simulator SDK starts at iOS 15.
 t["MinimumDeploymentTarget"] = "15.0"
 t["LLVMTargetTripleEnvironment"] = "simulator"
