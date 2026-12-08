@@ -22,7 +22,7 @@ use cerise_abi::{HostFn, Machine, Result};
 use super::view::{self, vc, view};
 use super::{ret, ret_bool};
 use crate::foundation::{self, collections, props};
-use crate::graphics::{rounded_rect, Color, DrawOp, Glyph, Rect};
+use crate::graphics::{rounded_rect, Color, DrawOp, Rect};
 use crate::objc::{self, Class, Id};
 use crate::text::{self, Face, Weight};
 
@@ -480,21 +480,7 @@ pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
             let line = text::shape_line(face, TITLE_SIZE, &t);
             let x = cx - line.width / 2.0;
             let y = c.y + TITLE_BASELINE;
-            ops.push(DrawOp::Text {
-                face,
-                size: TITLE_SIZE,
-                color: fg.with_alpha_scaled(alpha),
-                glyphs: line
-                    .glyphs
-                    .iter()
-                    .map(|g| Glyph {
-                        id: g.id,
-                        x: x + g.x,
-                        y,
-                    })
-                    .collect(),
-                clip,
-            });
+            ops.extend(line.ops(TITLE_SIZE, fg.with_alpha_scaled(alpha), x, y, clip));
         }
     }
 }

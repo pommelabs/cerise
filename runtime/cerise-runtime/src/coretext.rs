@@ -19,6 +19,7 @@ use crate::coregraphics::path::{self as cgpath, Affine, PathData};
 use crate::foundation::collections::{self, classes as collection_classes};
 use crate::foundation::value::{self, Number};
 use crate::foundation::{self, data as nsdata, string_value};
+use crate::graphics::PathEl;
 use crate::graphics::{Point, Rect};
 use crate::mem;
 use crate::objc::{self, Class, Id, Payload};
@@ -260,8 +261,19 @@ fn region_for_language(tag: &str) -> Option<&'static str> {
 /// Core Text uses for Han characters when no language says otherwise.
 fn region_order(language: Option<&str>) -> Vec<&'static str> {
     let preferred = crate::host::current().environment().preferred_languages();
+    regions_for(language, &preferred)
+}
+
+/// [`region_order`] for a text language and the device's `preferred`
+/// languages. A text language that isn't Chinese, Japanese or Korean is
+/// ignored, and Hangul is only in the Korean font, so it is drawn there
+/// whatever the language, as on iOS.
+fn regions_for(language: Option<&str>, preferred: &[String]) -> Vec<&'static str> {
     let mut order: Vec<&'static str> = Vec::new();
-    let tags = language.into_iter().map(str::to_owned).chain(preferred);
+    let tags = language
+        .into_iter()
+        .map(str::to_owned)
+        .chain(preferred.iter().cloned());
     for r in tags
         .filter_map(|t| region_for_language(&t))
         .chain(["SC", "TC", "HK", "JP", "KR"])
@@ -305,10 +317,64 @@ fn face_for_text(current: usize, text: &str, language: Option<&str>) -> usize {
             let members: Vec<usize> = (0..all.len())
                 .filter(|&i| all[i].system && all[i].family == family && has(i, missing))
                 .collect();
-            nearest(&members, weight, italic)
+            // Fallback keeps the weight but not a synthetic italic: CJK
+            // text in italic text stays upright on iOS.
+            let real: Vec<usize> = members
+                .iter()
+                .copied()
+                .filter(|&i| all[i].slant == 0.0)
+                .collect();
+            nearest(
+                if real.is_empty() { &members } else { &real },
+                weight,
+                italic,
+            )
         })
         .next()
         .unwrap_or(current)
+}
+
+/// The system face UIKit text in bundled face `from` falls back to for
+/// `c`, which the bundled faces lack: the one `CTFontCreateForString`
+/// gives, at the nearest weight and slant, or `None` when no system face
+/// has it.
+pub(crate) fn fallback_for(from: usize, c: char) -> Option<usize> {
+    let i = face_for_text(from, c.encode_utf8(&mut [0; 4]), None);
+    (i >= crate::text::Face::all().count()).then_some(i)
+}
+
+/// The font file of face `i`.
+pub(crate) fn face_data(i: usize) -> Vec<u8> {
+    face(i).data.to_vec()
+}
+
+/// The Noto Sans fonts for Chinese, Japanese and Korean, which stand in
+/// for the fonts iOS falls back to for those languages: PingFang SC, TC
+/// and HK, Hiragino Sans and Apple SD Gothic Neo.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Cjk {
+    Sc,
+    Tc,
+    Hk,
+    Jp,
+    Kr,
+}
+
+impl Cjk {
+    /// The CJK font a family is: Noto Sans SC or Noto Sans CJK SC, say.
+    fn of_family(family: &str) -> Option<Cjk> {
+        let region = family
+            .strip_prefix("Noto Sans CJK ")
+            .or_else(|| family.strip_prefix("Noto Sans "))?;
+        Some(match region {
+            "SC" => Cjk::Sc,
+            "TC" => Cjk::Tc,
+            "HK" => Cjk::Hk,
+            "JP" => Cjk::Jp,
+            "KR" => Cjk::Kr,
+            _ => return None,
+        })
+    }
 }
 
 fn face(i: usize) -> Arc<FaceInfo> {
@@ -797,18 +863,16 @@ struct LineMetrics {
 ///
 /// - The bundled faces report the system font's (or Menlo's), as UIKit
 ///   text does: Inter's own ascender is taller than San Francisco's.
-/// - Noto Sans for Chinese stands in for PingFang, which iOS uses for
-///   Chinese text falling back from the system font. Below the display
-///   optical size iOS gives that fallback the system font's ascent and
-///   descent; from it, PingFang Display's own. Noto's own are much taller
-///   (1.16 and 0.288), which made each line of Chinese about 21% taller
-///   than on iOS at text sizes and 45% taller at display sizes. PingFang's
-///   SC, TC and HK faces share these metrics.
+/// - The CJK Noto fonts report what iOS gives the font each stands in for
+///   when text falls back to it from the system font; see
+///   [`cjk_line_metrics`]. Noto's own are much taller (1.16 and 0.288
+///   ems), which made each line of Chinese about 21% taller than on iOS
+///   at text sizes and 45% taller at display sizes.
 fn stand_in_line_metrics(i: usize, size: f64) -> Option<LineMetrics> {
     if let Some(face) = crate::text::Face::all().nth(i) {
         return Some(system_line_metrics(face));
     }
-    pingfang_line_metrics(&face(i).family, size)
+    cjk_line_metrics(Cjk::of_family(&face(i).family)?, size)
 }
 
 fn system_line_metrics(face: crate::text::Face) -> LineMetrics {
@@ -820,26 +884,24 @@ fn system_line_metrics(face: crate::text::Face) -> LineMetrics {
     }
 }
 
-fn pingfang_line_metrics(family: &str, size: f64) -> Option<LineMetrics> {
-    const CHINESE: [&str; 6] = [
-        "Noto Sans SC",
-        "Noto Sans TC",
-        "Noto Sans HK",
-        "Noto Sans CJK SC",
-        "Noto Sans CJK TC",
-        "Noto Sans CJK HK",
-    ];
-    if !CHINESE.contains(&family) {
-        return None;
-    }
-    Some(if size < crate::text::DISPLAY_SIZE {
-        system_line_metrics(crate::text::Face::REGULAR)
-    } else {
-        LineMetrics {
-            ascent: 0.86,
-            descent: 0.14,
-            leading: 0.0,
-        }
+/// - PingFang SC, TC and HK: the system font's ascent and descent below
+///   the display optical size, 0.86 and 0.14 from it.
+/// - Hiragino Sans: the system font's at every size.
+/// - Apple SD Gothic Neo: 0.86 and 0.14 with a leading of 0.03 at every
+///   size.
+fn cjk_line_metrics(font: Cjk, size: f64) -> Option<LineMetrics> {
+    let gothic = LineMetrics {
+        ascent: 0.86,
+        descent: 0.14,
+        leading: 0.0,
+    };
+    Some(match font {
+        Cjk::Sc | Cjk::Tc | Cjk::Hk if size >= crate::text::DISPLAY_SIZE => gothic,
+        Cjk::Sc | Cjk::Tc | Cjk::Hk | Cjk::Jp => system_line_metrics(crate::text::Face::REGULAR),
+        Cjk::Kr => LineMetrics {
+            leading: 0.03,
+            ..gothic
+        },
     })
 }
 
@@ -924,6 +986,90 @@ impl OutlineBuilder for Outline {
     }
 }
 
+/// Glyph `g`'s advance in face `i` at `size` points, at the face's
+/// variation coordinates.
+pub(crate) fn advance(i: usize, g: u16, size: f64) -> f64 {
+    face(i)
+        .with(|f| {
+            let upem = f.units_per_em() as f64;
+            f.glyph_hor_advance(GlyphId(g)).unwrap_or(0) as f64 * size / upem
+        })
+        .unwrap_or(0.0)
+}
+
+/// Glyph `g` of face `i` rasterised at `px` pixels per em, from its
+/// outline at the face's variation coordinates and slant (which a font
+/// file alone doesn't give), as fontdue lays out a rasterised glyph.
+pub(crate) fn rasterize(i: usize, g: u16, px: f32) -> (fontdue::Metrics, Vec<u8>) {
+    let upem = face(i).with(|f| f.units_per_em() as f64).unwrap_or(1000.0);
+    let s = px as f64 / upem;
+    let advance_width = advance(i, g, px as f64) as f32;
+    let empty = fontdue::Metrics {
+        advance_width,
+        ..Default::default()
+    };
+    // Pixels, y down from the baseline.
+    let Some(path) = outline(i, g, Affine([s, 0.0, 0.0, -s, 0.0, 0.0])) else {
+        return (empty, Vec::new());
+    };
+    let mut pb = tiny_skia::PathBuilder::new();
+    let f = |p: Point| (p.x as f32, p.y as f32);
+    for el in &path.els {
+        match *el {
+            PathEl::MoveTo(p) => {
+                let (x, y) = f(p);
+                pb.move_to(x, y)
+            }
+            PathEl::LineTo(p) => {
+                let (x, y) = f(p);
+                pb.line_to(x, y)
+            }
+            PathEl::QuadTo(a, p) => {
+                let ((ax, ay), (x, y)) = (f(a), f(p));
+                pb.quad_to(ax, ay, x, y)
+            }
+            PathEl::CubicTo(a, b, p) => {
+                let ((ax, ay), (bx, by), (x, y)) = (f(a), f(b), f(p));
+                pb.cubic_to(ax, ay, bx, by, x, y)
+            }
+            PathEl::Close => pb.close(),
+        }
+    }
+    let Some(path) = pb.finish() else {
+        return (empty, Vec::new());
+    };
+    let b = path.bounds();
+    let (x0, y0) = (b.left().floor(), b.top().floor());
+    let (w, h) = (
+        (b.right().ceil() - x0).max(1.0) as u32,
+        (b.bottom().ceil() - y0).max(1.0) as u32,
+    );
+    let Some(mut mask) = tiny_skia::Mask::new(w, h) else {
+        return (empty, Vec::new());
+    };
+    mask.fill_path(
+        &path,
+        tiny_skia::FillRule::Winding,
+        true,
+        tiny_skia::Transform::from_translate(-x0, -y0),
+    );
+    let metrics = fontdue::Metrics {
+        xmin: x0 as i32,
+        ymin: -(y0 as i32) - h as i32,
+        width: w as usize,
+        height: h as usize,
+        advance_width,
+        advance_height: 0.0,
+        bounds: fontdue::OutlineBounds {
+            xmin: b.left(),
+            ymin: -b.bottom(),
+            width: b.width(),
+            height: b.height(),
+        },
+    };
+    (metrics, mask.data().to_vec())
+}
+
 /// Glyph `g`'s outline through `t` (from font units).
 fn outline(i: usize, g: u16, t: Affine) -> Option<PathData> {
     let info = face(i);
@@ -980,6 +1126,8 @@ fn draw_glyphs(m: &mut dyn Machine) -> Result<()> {
 
 /// `CTFontCreateForString(font, string, range)`: a font that can draw
 /// the range, falling back to other system faces.
+/// `CTFontCreateForStringWithLanguage` passes a language in `x4`, which
+/// picks the CJK font when it is Chinese, Japanese or Korean.
 fn font_for_string(m: &mut dyn Machine) -> Result<()> {
     let (font, string, start, len) = (m.x(0), m.x(1), m.x(2) as usize, m.x(3) as usize);
     let Some(f) = font_of(font) else {
@@ -1807,18 +1955,40 @@ mod tests {
     }
 
     #[test]
-    fn chinese_noto_reports_pingfang_line_metrics() {
-        let text = pingfang_line_metrics("Noto Sans SC", 17.0).unwrap();
-        assert!((text.ascent - 0.9522).abs() < 1e-4);
-        assert!((text.descent - 0.2412).abs() < 1e-4);
-        let display = pingfang_line_metrics("Noto Sans SC", 20.0).unwrap();
-        assert_eq!((display.ascent, display.descent), (0.86, 0.14));
+    fn cjk_noto_reports_ios_line_metrics() {
+        let sc = |size| cjk_line_metrics(Cjk::of_family("Noto Sans SC").unwrap(), size).unwrap();
+        assert!((sc(17.0).ascent - 0.9522).abs() < 1e-4);
+        assert!((sc(17.0).descent - 0.2412).abs() < 1e-4);
+        assert_eq!((sc(20.0).ascent, sc(20.0).descent), (0.86, 0.14));
         assert_eq!(
-            pingfang_line_metrics("Noto Sans CJK TC", 34.0),
-            Some(display)
+            cjk_line_metrics(Cjk::of_family("Noto Sans CJK TC").unwrap(), 34.0),
+            Some(sc(20.0))
         );
-        assert_eq!(pingfang_line_metrics("Noto Sans JP", 17.0), None);
-        assert_eq!(pingfang_line_metrics("Roboto", 17.0), None);
+        let jp = cjk_line_metrics(Cjk::Jp, 34.0).unwrap();
+        assert!((jp.ascent - 0.9522).abs() < 1e-4);
+        let kr = cjk_line_metrics(Cjk::Kr, 17.0).unwrap();
+        assert_eq!((kr.ascent, kr.descent, kr.leading), (0.86, 0.14, 0.03));
+        assert_eq!(Cjk::of_family("Noto Sans Thai"), None);
+        assert_eq!(Cjk::of_family("Roboto"), None);
+    }
+
+    #[test]
+    fn han_follows_the_first_cjk_language() {
+        let first = |text: Option<&str>, l: &[&str]| {
+            regions_for(text, &l.iter().map(|s| s.to_string()).collect::<Vec<_>>())[0]
+        };
+        assert_eq!(first(None, &["en-US"]), "SC");
+        assert_eq!(first(None, &["zh-Hans-CN"]), "SC");
+        assert_eq!(first(None, &["zh-Hant-TW"]), "TC");
+        assert_eq!(first(None, &["zh-HK"]), "HK");
+        assert_eq!(first(None, &["zh-Hant-HK"]), "HK");
+        assert_eq!(first(None, &["en", "ja"]), "JP");
+        assert_eq!(first(None, &["fr", "zh-Hant", "ja"]), "TC");
+        assert_eq!(first(None, &["ko-KR"]), "KR");
+        // A CJK text language wins; any other is ignored.
+        assert_eq!(first(Some("ja"), &["zh-Hant"]), "JP");
+        assert_eq!(first(Some("fr"), &["zh-Hant"]), "TC");
+        assert_eq!(regions_for(None, &[]), ["SC", "TC", "HK", "JP", "KR"]);
     }
 
     #[test]

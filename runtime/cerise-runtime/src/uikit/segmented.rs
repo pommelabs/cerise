@@ -10,7 +10,7 @@ use cerise_abi::{HostFn, Machine, Result};
 
 use super::{bool_arg, ret, ret_bool, ret_f, ret_size, view};
 use crate::foundation::{self, props};
-use crate::graphics::{rounded_rect, Color, DrawOp, Glyph, Rect, Size};
+use crate::graphics::{rounded_rect, Color, DrawOp, Rect, Size};
 use crate::objc::{self, Id};
 use crate::text::{self, Face, Weight};
 
@@ -371,21 +371,7 @@ pub(crate) fn ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut
             let line = text::shape_line(face, size, &t);
             let metrics = text::line_metrics(face, size);
             let baseline = cell.y + (cell.height - metrics.line_height) / 2.0 + metrics.ascent;
-            ops.push(DrawOp::Text {
-                face,
-                size,
-                color: color.with_alpha_scaled(alpha),
-                glyphs: line
-                    .glyphs
-                    .iter()
-                    .map(|g| Glyph {
-                        id: g.id,
-                        x: cx + g.x,
-                        y: baseline,
-                    })
-                    .collect(),
-                clip: seg_clip,
-            });
+            ops.extend(line.ops(size, color.with_alpha_scaled(alpha), cx, baseline, seg_clip));
         }
     }
 }

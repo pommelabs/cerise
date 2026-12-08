@@ -1530,9 +1530,8 @@ fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mu
     let pitch = metrics.line_height + s.line_spacing;
     let total = pitch * lines.len() as f64 - s.line_spacing;
     let top = rect.y + (rect.height - total) / 2.0;
-    let starts = line_starts(&s.text, &lines);
-    // Each glyph with its character index and where it ends.
-    let mut glyphs: Vec<(usize, Glyph, f64)> = Vec::new();
+    // Each glyph with its character index, where it ends and its face.
+    let mut glyphs: Vec<(usize, Glyph, f64, text::Face)> = Vec::new();
     for (i, line) in lines.iter().enumerate() {
         let x = match s.alignment {
             ALIGN_CENTER => rect.x + (rect.width - line.width) / 2.0,
@@ -1540,7 +1539,7 @@ fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mu
             _ => rect.x,
         };
         let baseline = top + metrics.ascent + pitch * i as f64;
-        let first = starts[i];
+        let first = line.start;
         glyphs.extend(line.glyphs.iter().enumerate().map(|(k, g)| {
             (
                 first + k,
@@ -1550,21 +1549,32 @@ fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mu
                     y: baseline,
                 },
                 x + g.x + advance_of(line, k),
+                line.faces[k],
             )
         }));
     }
     if s.runs.is_empty() {
-        ops.push(DrawOp::Text {
-            face: s.face,
-            size: s.size,
-            color: s.color.with_alpha_scaled(alpha),
-            glyphs: glyphs.into_iter().map(|(_, g, _)| g).collect(),
-            clip,
-        });
+        // One text op per stretch of glyphs in one face.
+        let mut k = 0;
+        while k < glyphs.len() {
+            let face = glyphs[k].3;
+            let mut end = k + 1;
+            while end < glyphs.len() && glyphs[end].3 == face {
+                end += 1;
+            }
+            ops.push(DrawOp::Text {
+                face,
+                size: s.size,
+                color: s.color.with_alpha_scaled(alpha),
+                glyphs: glyphs[k..end].iter().map(|g| g.1).collect(),
+                clip,
+            });
+            k = end;
+        }
         return;
     }
-    // Attributed text: one text op per stretch of glyphs in one colour,
-    // and a line under each underlined stretch on each line.
+    // Attributed text: one text op per stretch of glyphs in one colour and
+    // face, and a line under each underlined stretch on each line.
     let style_of = |c: usize| {
         let run = s.runs.iter().find(|r| c >= r.start && c < r.end);
         (
@@ -1575,15 +1585,16 @@ fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mu
     let mut k = 0;
     while k < glyphs.len() {
         let (color, _) = style_of(glyphs[k].0);
+        let face = glyphs[k].3;
         let mut end = k + 1;
-        while end < glyphs.len() && style_of(glyphs[end].0).0 == color {
+        while end < glyphs.len() && style_of(glyphs[end].0).0 == color && glyphs[end].3 == face {
             end += 1;
         }
         ops.push(DrawOp::Text {
-            face: s.face,
+            face,
             size: s.size,
             color: color.with_alpha_scaled(alpha),
-            glyphs: glyphs[k..end].iter().map(|&(_, g, _)| g).collect(),
+            glyphs: glyphs[k..end].iter().map(|g| g.1).collect(),
             clip,
         });
         k = end;
@@ -1618,21 +1629,6 @@ fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mu
 fn advance_of(line: &text::Line, k: usize) -> f64 {
     let next = line.glyphs.get(k + 1).map_or(line.width, |g| g.x);
     next - line.glyphs[k].x
-}
-
-/// The character index each line starts at in `text`: wrapping drops one
-/// space or newline between lines.
-fn line_starts(text: &str, lines: &[text::Line]) -> Vec<usize> {
-    let total = text.chars().count();
-    let mut at = 0;
-    lines
-        .iter()
-        .map(|l| {
-            let start = at.min(total);
-            at += l.glyphs.len() + 1;
-            start
-        })
-        .collect()
 }
 
 // ---- Drawing ---------------------------------------------------------------
@@ -2976,9 +2972,9 @@ mod tests {
         let text = "By continuing, you agree to the Firefox Terms of Use";
         let lines = wrap(Face::REGULAR, 12.0, text, 120.0, 0);
         assert!(lines.len() > 1);
-        let starts = super::line_starts(text, &lines);
         let chars: Vec<char> = text.chars().collect();
-        for (line, &start) in lines.iter().zip(&starts) {
+        for line in &lines {
+            let start = line.start;
             // Each line's first glyph is the character it starts at.
             let first = crate::text::shape_line(Face::REGULAR, 12.0, &chars[start].to_string());
             assert_eq!(line.glyphs[0].id, first.glyphs[0].id);
