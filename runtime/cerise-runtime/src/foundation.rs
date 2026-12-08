@@ -37,6 +37,7 @@ pub mod kvc;
 pub mod kvo;
 pub mod lock;
 pub mod maptable;
+pub mod predicate;
 pub mod misc;
 pub mod notification;
 pub mod nsstring;
@@ -712,6 +713,7 @@ pub(crate) fn setup() {
     proxy::setup();
     lock::setup(nsobject);
     maptable::setup(nsobject);
+    predicate::setup(nsobject);
     error::setup(nsobject);
     urlsession::setup(nsobject);
     urlconnection::setup(nsobject);

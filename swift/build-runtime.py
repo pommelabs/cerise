@@ -92,6 +92,7 @@ OVERLAY_LINKS = {
                    "-lswiftCoreFoundation", "-lswiftDispatch", "-framework", "Combine"],
     "CoreMedia": ["-framework", "CoreMedia", "-lswiftCoreFoundation"],
     "UniformTypeIdentifiers": [],
+    "QuartzCore": ["-lobjc", "-framework", "QuartzCore"],
     "Symbols": ["-lobjc", "-framework", "Foundation", "-framework", "Symbols",
                 "-lswiftFoundation", "-lswiftCoreFoundation", "-lswiftObjectiveC"],
     "UIKit": ["-lobjc", "-framework", "Foundation", "-framework", "UIKit",

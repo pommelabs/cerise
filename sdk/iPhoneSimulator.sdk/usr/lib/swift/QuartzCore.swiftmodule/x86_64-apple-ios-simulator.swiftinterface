@@ -1,0 +1,14 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -module-link-name swiftQuartzCore -language-mode 5 -O -library-level api -module-name QuartzCore
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+@_exported import QuartzCore
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@available(iOS 15.0, *)
+extension QuartzCore::CAFrameRateRange {
+  public init(minimum: Swift::Float, maximum: Swift::Float, preferred: Swift::Float? = nil)
+  public func isEqual(to range: QuartzCore::CAFrameRateRange) -> Swift::Bool
+}

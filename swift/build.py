@@ -76,6 +76,8 @@ OVERLAYS = [
     # UTType. On iOS its Swift API is in this library, not in
     # UniformTypeIdentifiers.framework.
     ("UniformTypeIdentifiers", "1.0.0"),
+    # CAFrameRateRange's initializer, which Flutter's engine calls.
+    ("QuartzCore", "1.0.0"),
     # SymbolEffect and the content transitions, which UIKit's overlay uses.
     ("Symbols", "1.0.0"),
     ("UIKit", "1.0.0"),
@@ -105,7 +107,6 @@ LINK_ONLY_OVERLAYS = [
     ("swiftCoreMIDI", "1.0.0"),
     ("swiftMetal", "1.0.0"),
     ("swiftOSLog", "1.0.0"),
-    ("swiftQuartzCore", "1.0.0"),
     ("swiftSpatial", "1.0.0"),
     ("swiftXPC", "1.0.0"),
     ("swift_Builtin_float", "1.0.0"),
@@ -147,7 +148,7 @@ SWIFT_IN_FRAMEWORK = [
 
 # Overlays whose OS library exports __swift_FORCE_LOAD_$_<library>, which
 # apps built with Xcode (and Godot's prebuilt engine) reference.
-FORCE_LOAD = {"Dispatch", "os"}
+FORCE_LOAD = {"Dispatch", "os", "QuartzCore"}
 
 # Swift-only frameworks written for cerise, in swift/frameworks/<Module>/:
 # (module, current version of the OS framework as an Xcode 27.2 build of

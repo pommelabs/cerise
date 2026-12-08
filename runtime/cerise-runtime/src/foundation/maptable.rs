@@ -1,4 +1,5 @@
-//! NSHashTable and NSMapTable, with strong or zeroing weak entries.
+//! NSHashTable, NSMapTable and NSPointerArray, with strong or zeroing weak
+//! entries.
 //!
 //! A weak entry lives in a small cell registered as a `__weak` location,
 //! so it reads as nil once its object is deallocated; such entries drop
@@ -308,8 +309,203 @@ fn enumerator_of(m: &mut dyn Machine, items: Vec<Id>) -> Result<Id> {
     objc::send(m, a, "objectEnumerator", &[])
 }
 
+// ---- NSPointerArray ---------------------------------------------------------------
+
+/// An NSPointerArray's entries. Unlike the tables, it keeps NULL entries
+/// (and weak ones whose object went away) until `compact` or a removal.
+#[derive(Default)]
+struct PointerArrayData {
+    kind: Kind,
+    options: u64,
+    items: Vec<Option<Slot>>,
+}
+
+impl Payload for PointerArrayData {
+    fn references(&self) -> Vec<Id> {
+        self.items
+            .iter()
+            .flatten()
+            .filter_map(Slot::strong)
+            .collect()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+fn pointer_array_configure(obj: Id, options: u64) {
+    objc::payload(obj, |a: &mut PointerArrayData| {
+        a.kind = kind_of(options).0;
+        a.options = options;
+    });
+}
+
+fn pointer_slot(obj: Id, p: Id) -> Option<Slot> {
+    let kind = objc::payload(obj, |a: &mut PointerArrayData| a.kind);
+    (p != 0).then(|| Slot::new(p, kind))
+}
+
+fn pointer_items(obj: Id) -> Vec<Id> {
+    objc::payload(obj, |a: &mut PointerArrayData| {
+        a.items
+            .iter()
+            .map(|s| s.as_ref().map_or(0, Slot::get))
+            .collect()
+    })
+}
+
+/// Releases what a removed entry held, if it was strong.
+fn release_slot(m: &mut dyn Machine, slot: Option<Slot>) -> Result<()> {
+    let strong = slot.as_ref().and_then(Slot::strong);
+    drop(slot);
+    match strong {
+        Some(s) => objc::release(m, s),
+        None => Ok(()),
+    }
+}
+
+fn pointer_array_setup(nsobject: Class) {
+    use objc::{add_class_method as cm, add_method as im, define_class};
+    let pa = define_class("NSPointerArray", Some(nsobject), true);
+    cm(pa, "strongObjectsPointerArray", |m| {
+        let cls = m.x(0);
+        let obj = objc::create_instance(cls);
+        pointer_array_configure(obj, 0);
+        ret(m, objc::autorelease(obj))
+    });
+    cm(pa, "weakObjectsPointerArray", |m| {
+        let cls = m.x(0);
+        let obj = objc::create_instance(cls);
+        pointer_array_configure(obj, WEAK_MEMORY);
+        ret(m, objc::autorelease(obj))
+    });
+    cm(pa, "pointerArrayWithOptions:", |m| {
+        let (cls, o) = (m.x(0), m.x(2));
+        let obj = objc::create_instance(cls);
+        pointer_array_configure(obj, o);
+        ret(m, objc::autorelease(obj))
+    });
+    im(pa, "init", |m| {
+        let obj = m.x(0);
+        pointer_array_configure(obj, 0);
+        ret(m, obj)
+    });
+    im(pa, "initWithOptions:", |m| {
+        let (obj, o) = (m.x(0), m.x(2));
+        pointer_array_configure(obj, o);
+        ret(m, obj)
+    });
+    im(pa, "count", |m| {
+        let obj = m.x(0);
+        let n = objc::payload(obj, |a: &mut PointerArrayData| a.items.len());
+        ret(m, n as u64)
+    });
+    im(pa, "setCount:", |m| {
+        let (obj, n) = (m.x(0), m.x(2) as usize);
+        let removed = objc::payload(obj, |a: &mut PointerArrayData| {
+            if n < a.items.len() {
+                a.items.split_off(n)
+            } else {
+                a.items.resize_with(n, || None);
+                Vec::new()
+            }
+        });
+        for s in removed {
+            release_slot(m, s)?;
+        }
+        Ok(())
+    });
+    im(pa, "pointerAtIndex:", |m| {
+        let (obj, i) = (m.x(0), m.x(2) as usize);
+        let p = pointer_items(obj).get(i).copied();
+        match p {
+            Some(p) => ret(m, p),
+            None => super::exception::raise(m, super::exception::RANGE, "-[NSPointerArray pointerAtIndex:]: index beyond bounds"),
+        }
+    });
+    im(pa, "addPointer:", |m| {
+        let (obj, p) = (m.x(0), m.x(2));
+        let slot = pointer_slot(obj, p);
+        objc::payload(obj, |a: &mut PointerArrayData| a.items.push(slot));
+        Ok(())
+    });
+    im(pa, "insertPointer:atIndex:", |m| {
+        let (obj, p, i) = (m.x(0), m.x(2), m.x(3) as usize);
+        let slot = pointer_slot(obj, p);
+        objc::payload(obj, |a: &mut PointerArrayData| {
+            let i = i.min(a.items.len());
+            a.items.insert(i, slot)
+        });
+        Ok(())
+    });
+    im(pa, "replacePointerAtIndex:withPointer:", |m| {
+        let (obj, i, p) = (m.x(0), m.x(2) as usize, m.x(3));
+        let slot = pointer_slot(obj, p);
+        let old = objc::payload(obj, |a: &mut PointerArrayData| {
+            a.items.get_mut(i).map(|s| std::mem::replace(s, slot))
+        });
+        release_slot(m, old.flatten())
+    });
+    im(pa, "removePointerAtIndex:", |m| {
+        let (obj, i) = (m.x(0), m.x(2) as usize);
+        let old = objc::payload(obj, |a: &mut PointerArrayData| {
+            (i < a.items.len()).then(|| a.items.remove(i))
+        });
+        release_slot(m, old.flatten())
+    });
+    im(pa, "compact", |m| {
+        let obj = m.x(0);
+        let removed = objc::payload(obj, |a: &mut PointerArrayData| {
+            let (keep, gone): (Vec<_>, Vec<_>) = std::mem::take(&mut a.items)
+                .into_iter()
+                .partition(|s| s.as_ref().is_some_and(|s| !s.dead()));
+            a.items = keep;
+            gone
+        });
+        for s in removed {
+            release_slot(m, s)?;
+        }
+        Ok(())
+    });
+    im(pa, "allObjects", |m| {
+        let obj = m.x(0);
+        let items: Vec<Id> = pointer_items(obj).into_iter().filter(|&p| p != 0).collect();
+        ret(m, array(&items))
+    });
+    im(pa, "copyWithZone:", |m| {
+        let obj = m.x(0);
+        let cls = objc::isa(obj);
+        let options = objc::payload(obj, |a: &mut PointerArrayData| a.options);
+        let items = pointer_items(obj);
+        let copy = objc::create_instance(cls);
+        pointer_array_configure(copy, options);
+        for p in items {
+            let slot = pointer_slot(copy, p);
+            objc::payload(copy, |a: &mut PointerArrayData| a.items.push(slot));
+        }
+        ret(m, copy)
+    });
+    im(pa, "countByEnumeratingWithState:objects:count:", |m| {
+        let (obj, state, buffer, capacity) = (m.x(0), m.x(2), m.x(3), m.x(4));
+        let items = pointer_items(obj);
+        // SAFETY: an NSFastEnumerationState and room for `capacity` objects.
+        unsafe {
+            let start = mem::read::<u64>(state) as usize;
+            let n = items.len().saturating_sub(start).min(capacity as usize);
+            for (i, &it) in items[start..start + n].iter().enumerate() {
+                mem::write(buffer + 8 * i as u64, it);
+            }
+            mem::write(state, (start + n) as u64);
+            mem::write(state + 8, buffer);
+            mem::write(state + 16, state + 24);
+            ret(m, n as u64)
+        }
+    });
+}
+
 pub(crate) fn setup(nsobject: Class) {
     use objc::{add_class_method as cm, add_method as im, define_class};
+    pointer_array_setup(nsobject);
     let hash = define_class("NSHashTable", Some(nsobject), true);
     let map = define_class("NSMapTable", Some(nsobject), true);
 

@@ -48,7 +48,7 @@ in, so people who build apps never need to run it.
   import go in `usr/lib/swift/iphoneos` and `usr/lib/swift/iphonesimulator`,
   where swiftc looks for them in an SDK.
 - **The overlays** (`Darwin`, `ObjectiveC`, `CoreFoundation`, `CoreGraphics`, `Dispatch`, `os`, `Foundation`,
-  `CoreMedia`, `UniformTypeIdentifiers`, `UIKit`) are written here, in
+  `CoreMedia`, `UniformTypeIdentifiers`, `QuartzCore`, `UIKit`) are written here, in
   `swift/overlays/<Module>/`. Their declarations follow the overlays that the
   Swift project published as open source until Swift 5.2
   (`stdlib/public/Darwin/` at `swift-5.2.5-RELEASE`). Since then Apple has

@@ -781,6 +781,34 @@ fn setup_date_formatter(nsobject: Class) {
     });
     im(cls, "dateFromString:", |m| ret(m, 0));
     im(cls, "stringFromDate:", |m| ret(m, string("")));
+    // The format for a template in the en_US locale, the Simulator's
+    // default. Flutter's engine asks for "j" (the locale's hour) to tell
+    // whether the clock is 12- or 24-hour.
+    objc::add_class_method(cls, "dateFormatFromTemplate:options:locale:", |m| {
+        let Some(t) = string_value(m.x(2)) else {
+            return ret(m, 0);
+        };
+        ret(m, string(&format_from_template(&t)))
+    });
+}
+
+/// A date format for a template's fields, as en_US orders them: only the
+/// hour skeleton `j` differs from the template, as `h a` (12-hour).
+fn format_from_template(template: &str) -> String {
+    let mut out = String::new();
+    let mut am_pm = false;
+    for c in template.chars() {
+        if c == 'j' {
+            out.push('h');
+            am_pm = true;
+        } else {
+            out.push(c);
+        }
+    }
+    if am_pm {
+        out.push_str(" a");
+    }
+    out
 }
 
 /// NSNumberFormatter for plain numbers, whatever its style: `numberFromString:`
@@ -1021,6 +1049,13 @@ fn setup_user_activity(nsobject: Class) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn hour_template_is_twelve_hour() {
+        assert_eq!(super::format_from_template("j"), "h a");
+        assert_eq!(super::format_from_template("jmm"), "hmm a");
+        assert_eq!(super::format_from_template("yMMMd"), "yMMMd");
+    }
+
     use super::*;
 
     #[test]
