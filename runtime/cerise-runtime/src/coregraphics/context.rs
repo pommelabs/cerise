@@ -86,22 +86,27 @@ impl ContextData {
         ((a * d - b * c).abs()).sqrt()
     }
 
+    /// Records `op`, given in output space; a bitmap context draws it
+    /// into its buffer instead.
+    pub(crate) fn emit(&mut self, op: DrawOp) {
+        match &mut self.bitmap {
+            Some(b) => b.draw_output(&op),
+            None => self.ops.push(op),
+        }
+    }
+
+    /// Fills a path given in output space with the fill colour.
+    pub(crate) fn fill_output_path(&mut self, els: Vec<PathEl>) {
+        self.fill_path(els);
+    }
+
     fn fill_path(&mut self, els: Vec<PathEl>) {
         if els.is_empty() {
             return;
         }
         let color = self.fill_color();
         let clip = self.gs.clip;
-        if let Some(b) = &self.bitmap {
-            let polys = PathData {
-                els,
-                ..Default::default()
-            }
-            .flatten();
-            b.fill(&polys, color, clip);
-            return;
-        }
-        self.ops.push(DrawOp::Path {
+        self.emit(DrawOp::Path {
             path: els,
             color,
             stroke: None,
@@ -109,26 +114,22 @@ impl ContextData {
         });
     }
 
-    /// Fills a path by the even-odd rule: recorded as the path clipped
-    /// to itself by that rule, since drawn paths fill by the nonzero rule.
-    /// A bitmap context fills by the nonzero rule.
+    /// Fills a path by the even-odd rule: drawn as the path clipped to
+    /// itself by that rule, since drawn paths fill by the nonzero rule.
     fn fill_path_even_odd(&mut self, els: Vec<PathEl>) {
         if els.is_empty() {
             return;
         }
-        if self.bitmap.is_some() {
-            return self.fill_path(els);
-        }
-        self.ops.push(DrawOp::PushClip {
+        self.emit(DrawOp::PushClip {
             path: els.clone(),
             even_odd: true,
         });
         self.fill_path(els);
-        self.ops.push(DrawOp::PopClip);
+        self.emit(DrawOp::PopClip);
     }
 
     fn stroke_path(&mut self, els: Vec<PathEl>) {
-        if els.is_empty() || self.bitmap.is_some() {
+        if els.is_empty() {
             return;
         }
         let color = self.stroke_color();
@@ -143,7 +144,7 @@ impl ContextData {
             }),
             round_cap: self.gs.round_cap,
         };
-        self.ops.push(DrawOp::Path {
+        self.emit(DrawOp::Path {
             path: els,
             color,
             stroke: Some(stroke),
@@ -182,7 +183,7 @@ impl ContextData {
             })
             .collect();
         let clip = self.gs.clip;
-        self.ops.push(DrawOp::Text {
+        self.emit(DrawOp::Text {
             face,
             size: size * self.length_scale(),
             color: color.with_alpha_scaled(self.gs.alpha),
@@ -203,13 +204,9 @@ impl ContextData {
     /// Paints the whole clip area with a shading: `shade` gives the
     /// straight RGBA colour at a user-space point, or `None` to leave it
     /// untouched. Recorded as an image at the context's resolution, since
-    /// the display list has no shading operation. A bitmap context isn't
-    /// painted.
+    /// the display list has no shading operation.
     pub(crate) fn paint_shading(&mut self, shade: &dyn Fn(Point) -> Option<[f64; 4]>) {
         const MAX_SIDE: f64 = 2048.0;
-        if self.bitmap.is_some() {
-            return;
-        }
         let whole = Rect::new(0.0, 0.0, self.size.width, self.size.height);
         let area = match self.gs.clip {
             Some(c) => match clip_intersection(Some(c), Some(whole)) {
@@ -232,18 +229,22 @@ impl ContextData {
         let w = (area.width * scale).ceil().clamp(1.0, MAX_SIDE) as u32;
         let h = (area.height * scale).ceil().clamp(1.0, MAX_SIDE) as u32;
         let (sx, sy) = (area.width / w as f64, area.height / h as f64);
+        // An image's first row is its top: the lowest y in a recording's
+        // output space, the highest in a bitmap context's (y up).
+        let y_up = self.bitmap.is_some();
         let mut rgba = Vec::with_capacity((w * h * 4) as usize);
         for j in 0..h {
             for i in 0..w {
+                let row = if y_up { h - 1 - j } else { j };
                 let out = Point {
                     x: area.x + (i as f64 + 0.5) * sx,
-                    y: area.y + (j as f64 + 0.5) * sy,
+                    y: area.y + (row as f64 + 0.5) * sy,
                 };
                 let c = shade(inverse.apply(out)).unwrap_or([0.0; 4]);
                 rgba.extend(c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8));
             }
         }
-        self.ops.push(DrawOp::Image {
+        self.emit(DrawOp::Image {
             rect: area,
             bitmap: std::sync::Arc::new(crate::graphics::Bitmap {
                 width: w,
@@ -274,8 +275,9 @@ impl ContextData {
         };
         let clip = self.gs.clip;
         let alpha = self.gs.alpha;
-        self.ops
-            .extend(ops.iter().map(|op| op.placed(&p, alpha, clip)));
+        for op in ops {
+            self.emit(op.placed(&p, alpha, clip));
+        }
     }
 
     /// Fills a user-space path with the fill colour.
@@ -324,16 +326,6 @@ impl ContextData {
 
     pub(crate) fn ctm_affine(&self) -> Affine {
         self.gs.ctm
-    }
-
-    /// The fill colour with the context's alpha applied.
-    pub(crate) fn fill_with_alpha(&self) -> Color {
-        self.fill_color()
-    }
-
-    /// The clip, in output space.
-    pub(crate) fn clip(&self) -> Option<Rect> {
-        self.gs.clip
     }
 
     /// Replaces the clip, in output space.
@@ -524,7 +516,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             edit(m, |d| {
                 if let Some(g) = d.stack.pop() {
                     for _ in g.path_clips..d.gs.path_clips {
-                        d.ops.push(DrawOp::PopClip);
+                        d.emit(DrawOp::PopClip);
                     }
                     d.gs = g;
                 }
@@ -922,22 +914,19 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     ]
 }
 
-/// `CGContextClip` and `CGContextEOClip`. Recorded drawing is clipped to
-/// the path itself, until the graphics state is restored; a bitmap context
-/// clips to the path's bounds.
+/// `CGContextClip` and `CGContextEOClip`. Drawing is clipped to the path
+/// itself, until the graphics state is restored.
 fn clip_to_path(m: &mut dyn Machine, even_odd: bool) -> Result<()> {
     edit(m, |d| {
         let p = std::mem::take(&mut d.path);
         if !p.els.is_empty() {
             let b = p.bounds(false);
             d.gs.clip = clip_intersection(d.gs.clip, Some(b));
-            if d.bitmap.is_none() {
-                d.ops.push(DrawOp::PushClip {
-                    path: p.els,
-                    even_odd,
-                });
-                d.gs.path_clips += 1;
-            }
+            d.emit(DrawOp::PushClip {
+                path: p.els,
+                even_odd,
+            });
+            d.gs.path_clips += 1;
         }
     })
 }
@@ -969,7 +958,7 @@ impl super::pdf::Sink for PdfSink {
         with(self.0, |d| {
             if let Some(g) = d.stack.pop() {
                 for _ in g.path_clips..d.gs.path_clips {
-                    d.ops.push(DrawOp::PopClip);
+                    d.emit(DrawOp::PopClip);
                 }
                 d.gs = g;
             }
@@ -1011,13 +1000,11 @@ impl super::pdf::Sink for PdfSink {
             };
             let b = p.bounds(false);
             d.gs.clip = clip_intersection(d.gs.clip, Some(b));
-            if d.bitmap.is_none() {
-                d.ops.push(DrawOp::PushClip {
-                    path: p.els,
-                    even_odd,
-                });
-                d.gs.path_clips += 1;
-            }
+            d.emit(DrawOp::PushClip {
+                path: p.els,
+                even_odd,
+            });
+            d.gs.path_clips += 1;
         });
     }
 }
@@ -1036,20 +1023,32 @@ pub fn recorded_ops(ctx: Id) -> Vec<DrawOp> {
 /// user-space rectangle. Core Graphics would draw it upside down in a
 /// UIKit context; the recording draws it upright.
 pub fn draw_image(ctx: Id, r: Rect, img: Id) {
-    // A bitmap context samples the image's pixels into its buffer.
-    let drawn = with(ctx, |d| {
-        let Some(b) = &d.bitmap else {
-            return false;
-        };
-        if let Some(src) = crate::uikit::image::bitmap_of(img) {
-            let mut p = PathData::default();
-            p.add_rect(&d.gs.ctm, r.standardized());
-            b.draw_bitmap(&src, p.bounds(true), d.gs.alpha, d.gs.clip);
-        }
-        true
+    // A bitmap context draws the image upright too: in device space (y
+    // down), where its output-space rectangle lands.
+    let device = with(ctx, |d| {
+        let b = d.bitmap.as_ref()?;
+        let mut p = PathData::default();
+        p.add_rect(&d.gs.ctm, r.standardized());
+        let h = b.height as f64;
+        let flip = |r: Rect| Rect::new(r.x, h - r.max_y(), r.width, r.height);
+        Some((flip(p.bounds(true)), d.gs.alpha, d.gs.clip.map(flip)))
     })
-    .unwrap_or(false);
-    if drawn {
+    .flatten();
+    if let Some((rect, alpha, clip)) = device {
+        let ops = crate::uikit::image::image_ops(img, rect);
+        let p = crate::graphics::Placement {
+            sx: 1.0,
+            sy: 1.0,
+            dx: 0.0,
+            dy: 0.0,
+        };
+        with(ctx, |d| {
+            if let Some(b) = &mut d.bitmap {
+                for op in &ops {
+                    b.draw(&op.placed(&p, alpha, clip));
+                }
+            }
+        });
         return;
     }
     let ops = crate::uikit::image::image_ops(img, r.standardized());

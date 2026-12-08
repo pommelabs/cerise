@@ -56,6 +56,12 @@ const INSET_BOTTOM_PADDING: f64 = 20.0;
 const INSET_RADIUS: f64 = 26.0;
 /// The leading and trailing margin inside a cell.
 const CELL_MARGIN: f64 = 16.0;
+/// The room between an accessory view and the cell's trailing edge, as
+/// for the built-in accessories: Firefox's Settings > Browsing switches
+/// end 20.33pt inside their inset grouped section in the iOS 27.2
+/// Simulator (iPhone 16 Pro), and its chevron images 4pt further left
+/// than a 16pt margin puts them.
+const ACCESSORY_END: f64 = 20.0;
 /// Grouped headers and footers without a title or view.
 const FIRST_HEADER_HEIGHT: f64 = 35.0;
 const HEADER_HEIGHT: f64 = 18.0;
@@ -1084,6 +1090,21 @@ fn setup_table_view() {
             let obj = m.x(0);
             reload(m, obj)
         }),
+        // UIKit sizes the content as soon as the table reloads, and its
+        // layout pass runs before the main queue's next block: Firefox's
+        // menu reads the content height from a DispatchQueue.main.async
+        // block after reloading, and in the iOS 27.2 Simulator a table of
+        // self-sizing rows reports its exact height there (537.33 for
+        // rows of 53.33 and 73.67 in three inset grouped sections).
+        ("contentSize", |m| {
+            let obj = m.x(0);
+            let pending = tv(obj, |t| t.counts.is_none());
+            if pending && view::view(obj, |d| d.frame.width) > 0.0 {
+                layout_now(m, obj)?;
+            }
+            let sup = objc::superclass(objc::class_named("UITableView").unwrap_or(0));
+            objc::send_super(m, obj, sup, "contentSize", &[], &[]).map(drop)
+        }),
         ("numberOfSections", |m| {
             let obj = m.x(0);
             let n = counts(m, obj)?.len();
@@ -1454,7 +1475,7 @@ fn accessory_width(cell: Id) -> f64 {
         let end = if reorder > 0.0 {
             REORDER_GAP
         } else {
-            CELL_MARGIN
+            ACCESSORY_END
         };
         return reorder + end + view::view(custom, |d| d.frame.width) + CELL_MARGIN;
     }
@@ -1560,7 +1581,7 @@ fn cell_layout_subviews(m: &mut dyn Machine) -> Result<()> {
         let end = if reorder > 0.0 {
             REORDER_GAP
         } else {
-            CELL_MARGIN
+            ACCESSORY_END
         };
         let a = view::view(custom, |d| d.frame);
         view::set_frame(
@@ -1752,7 +1773,9 @@ pub(crate) fn cell_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
             // rows show grey chevrons in the iOS 27.2 Simulator).
             let c = Color::rgba(0.235, 0.235, 0.263, 0.3);
             let (w, h) = (7.0, 13.0);
-            let x = right - w - 7.0;
+            // Its point reaches 20.33pt inside the cell's trailing edge
+            // (Firefox's Settings > Search rows, iOS 27.2 Simulator).
+            let x = right - w - 2.0;
             ops.push(DrawOp::Path {
                 path: vec![
                     PathEl::MoveTo(Point {

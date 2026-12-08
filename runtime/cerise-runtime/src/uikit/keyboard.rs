@@ -102,13 +102,24 @@ fn off_screen() -> Rect {
 /// Brings the keyboard up for `field`, which has just begun editing, or
 /// changes it to suit `field` if it is already up.
 pub(crate) fn show(m: &mut dyn Machine, field: Id) -> Result<()> {
-    let get = |k: &str| crate::foundation::props::get(field, k);
-    let autocaps = get("autocapitalizationType");
-    let text = objc::send(m, field, "text", &[])?;
-    let empty = foundation::string_value(text).is_none_or(|s| s.is_empty());
+    // A trait from cerise's own fields, or from a responder that declares
+    // UITextInputTraits itself.
+    let get = |m: &mut dyn Machine, k: &str| -> Result<u64> {
+        Ok(match objc::send_if_responds(m, field, k, &[])? {
+            Some(v) if crate::foundation::props::get(field, k) == 0 => v,
+            _ => crate::foundation::props::get(field, k),
+        })
+    };
+    let autocaps = get(m, "autocapitalizationType")?;
+    let keyboard_type = get(m, "keyboardType")?;
+    let return_type = get(m, "returnKeyType")?;
+    let empty = match objc::send_if_responds(m, field, "text", &[])? {
+        Some(text) => foundation::string_value(text).is_none_or(|s| s.is_empty()),
+        None => objc::send_if_responds(m, field, "hasText", &[])?.is_none_or(|v| v & 1 == 0),
+    };
     let next = Shown {
-        keyboard_type: get("keyboardType"),
-        return_type: get("returnKeyType"),
+        keyboard_type,
+        return_type,
         shift: autocaps != 0 && empty,
     };
     let was = shown();

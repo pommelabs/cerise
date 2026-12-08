@@ -57,6 +57,10 @@ crate::process_local! {
     /// see (as SQLite's write-ahead log index needs).
     static SHARED: Mutex<HashMap<(std::path::PathBuf, u64), (u64, usize, usize)>> =
         Mutex::new(HashMap::new());
+    /// Addresses `vm_remap` handed out as aliases of themselves, and how
+    /// many aliases are still mapped: unmapping one of those leaves the
+    /// memory to the original mapping.
+    static ALIASES: Mutex<HashMap<u64, usize>> = Mutex::new(HashMap::new());
 }
 
 const MAP_SHARED: u64 = 0x1;
@@ -143,7 +147,59 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             ret(m, 0)
         }),
         ("_vm_map", vm_map),
+        ("_vm_remap", vm_remap),
+        // `vm_read_overwrite(task, address, size, data, &outsize)`: the
+        // app's own memory, copied. The null page is never mapped.
+        ("_vm_read_overwrite", |m| {
+            let (addr, size, data, out) = (m.x(1), m.x(2) as usize, m.x(3), m.x(4));
+            if addr < PAGE_SIZE || data == 0 {
+                return ret(m, 1); // KERN_INVALID_ADDRESS
+            }
+            // SAFETY: the app asks for its own memory, `size` bytes each.
+            unsafe {
+                std::ptr::copy(addr as *const u8, data as *mut u8, size);
+                if out != 0 {
+                    mem::write(out, size as u64);
+                }
+            }
+            ret(m, 0)
+        }),
+        ("_mach_vm_remap", vm_remap),
         ("_mprotect", |m| ret(m, 0)),
+        // The CPU reads instructions straight from memory, with no cache
+        // to invalidate, so code a JIT writes runs as soon as it's written.
+        ("_sys_icache_invalidate", |_| Ok(())),
+        ("_sys_dcache_flush", |_| Ok(())),
+        // IOKit: apps can't reach the I/O Registry's services from the
+        // sandbox, so lookups find nothing (`kIOReturnNotFound`).
+        // DNS Service Discovery: registrations succeed but nothing is
+        // advertised, as there is no network to announce on; the reply
+        // callback is never called.
+        ("_DNSServiceRegister", |m| {
+            if m.x(0) != 0 {
+                // SAFETY: a `DNSServiceRef *`.
+                unsafe { mem::write(m.x(0), mem::leak(8)) };
+            }
+            ret(m, 0)
+        }),
+        ("_DNSServiceSetDispatchQueue", |m| ret(m, 0)),
+        ("_DNSServiceRefDeallocate", |_| Ok(())),
+        ("_IOServiceMatching", |m| ret(m, 0)),
+        ("_IOServiceNameMatching", |m| ret(m, 0)),
+        ("_IOServiceGetMatchingServices", |m| {
+            if m.x(2) != 0 {
+                // SAFETY: an `io_iterator_t *`.
+                unsafe { mem::write(m.x(2), 0u32) };
+            }
+            ret(m, 0xe000_02f0)
+        }),
+        ("_IOServiceGetMatchingService", |m| ret(m, 0)),
+        ("_IOIteratorNext", |m| ret(m, 0)),
+        ("_IOObjectRelease", |m| ret(m, 0)),
+        ("_IORegistryEntryGetChildIterator", |m| ret(m, 0xe000_02f0)),
+        ("_IORegistryEntryCreateCFProperties", |m| {
+            ret(m, 0xe000_02f0)
+        }),
         ("_mlock", |m| ret(m, 0)),
         ("_munlock", |m| ret(m, 0)),
         ("_getrlimit", getrlimit),
@@ -253,7 +309,16 @@ pub(super) fn data() -> Vec<(&'static str, u64)> {
     let nerr = mem::leak(8);
     // SAFETY: a fresh allocation.
     unsafe { mem::write(nerr, 107i32) };
-    vec![("_mach_task_self_", task), ("_sys_nerr", nerr)]
+    // IOKit's default main port is MACH_PORT_NULL on iOS too.
+    let io_main_port = mem::leak(8);
+    // SAFETY: a fresh allocation.
+    unsafe { mem::write(io_main_port, 0u32) };
+    vec![
+        ("_mach_task_self_", task),
+        ("_sys_nerr", nerr),
+        ("_kIOMasterPortDefault", io_main_port),
+        ("_kIOMainPortDefault", io_main_port),
+    ]
 }
 
 fn zero(p: u64, n: usize) {
@@ -994,6 +1059,43 @@ fn fill_from_file(fd: i32, off: u64, p: u64, len: usize) -> Option<std::io::Resu
 /// `vm_map(task, &address, size, mask, flags, object, offset, copy,
 /// cur_protection, max_protection, inheritance)` for anonymous memory
 /// (no memory object): zeroed pages aligned to `mask + 1`.
+/// `vm_remap(target, &address, size, mask, flags, src_task, src_address,
+/// copy, &cur_prot, &max_prot, inheritance)`: a second mapping of the
+/// same memory, as JITs use to write code through one address and run it
+/// through another. Memory protection isn't enforced here, so the alias
+/// is the source address itself: writes through either are seen by both.
+/// A copy (`copy` true) is a fresh region holding the source's bytes.
+fn vm_remap(m: &mut dyn Machine) -> Result<()> {
+    let (out, size, src, copy) = (m.x(1), m.x(2) as usize, m.x(6), m.x(7) & 0xff != 0);
+    // SAFETY: the stack arguments `cur_prot` and `max_prot` are `vm_prot_t *`.
+    let (cur, max): (u64, u64) = unsafe { (mem::read(m.sp()), mem::read(m.sp() + 8)) };
+    if out == 0 || size == 0 {
+        return ret(m, 4); // KERN_INVALID_ARGUMENT
+    }
+    let page = PAGE_SIZE as usize;
+    let len = size.div_ceil(page) * page;
+    let addr = if copy {
+        let p = mem::alloc_aligned(len, page);
+        MAPS.with(|t| t.lock().unwrap().insert(p, len));
+        // SAFETY: both regions hold `size` bytes.
+        unsafe { std::ptr::copy_nonoverlapping(src as *const u8, p as *mut u8, size) };
+        p
+    } else {
+        ALIASES.with(|t| *t.lock().unwrap().entry(src).or_insert(0) += 1);
+        src
+    };
+    // SAFETY: the app passes a `vm_address_t *` and two `vm_prot_t *`.
+    unsafe {
+        mem::write(out, addr);
+        for p in [cur, max] {
+            if p != 0 {
+                mem::write(p, 7i32); // VM_PROT_ALL
+            }
+        }
+    }
+    ret(m, 0)
+}
+
 fn vm_map(m: &mut dyn Machine) -> Result<()> {
     let (out, size, mask, flags, object) = (m.x(1), m.x(2) as usize, m.x(3), m.x(4), m.x(5));
     // KERN_INVALID_ARGUMENT.
@@ -1029,6 +1131,22 @@ fn vm_map(m: &mut dyn Machine) -> Result<()> {
 
 /// Frees a mapped region when `addr..addr+len` covers all of it.
 fn unmap(addr: u64, len: usize) {
+    let alias = ALIASES.with(|t| {
+        let mut t = t.lock().unwrap();
+        match t.get_mut(&addr) {
+            Some(n) => {
+                *n -= 1;
+                if *n == 0 {
+                    t.remove(&addr);
+                }
+                true
+            }
+            None => false,
+        }
+    });
+    if alias {
+        return;
+    }
     // A shared file mapping is freed when its last user unmaps it.
     let still_used = SHARED.with(|t| {
         let mut t = t.lock().unwrap();

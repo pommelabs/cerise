@@ -272,6 +272,7 @@ fn view_init_with_frame(m: &mut dyn Machine) -> Result<()> {
             v.hidden = true;
         });
     }
+    crate::services::apply_appearance(m, obj)?;
     ret(m, obj)
 }
 
@@ -749,10 +750,15 @@ pub(crate) fn add_subview(m: &mut dyn Machine, obj: Id, sub: Id) -> Result<()> {
     }
     let old_super = view(sub, |v| v.superview);
     if old_super == obj {
-        // Already a subview: move it to the front.
+        // Already a subview: move it to the front. UIKit still lays the
+        // superview out again: in the iOS 27.2 Simulator, adding a table
+        // that is already a view's front-most subview calls the view's
+        // layoutSubviews once on the next pass. Firefox's menu re-adds its
+        // table on each reload and measures its height there.
         view(obj, |v| {
             v.subviews.retain(|&s| s != sub);
             v.subviews.push(sub);
+            v.needs_layout = true;
         });
         return Ok(());
     }
@@ -909,12 +915,11 @@ fn text_rect(obj: Id, rect: Rect) -> Rect {
 /// Calls `drawRect:` on the views under `obj` whose content is out of
 /// date, as Core Animation displays layers before a frame is committed.
 pub(crate) fn display(m: &mut dyn Machine, obj: Id) -> Result<()> {
-    let (hidden, frame, origin, subviews, needed, drawn) = view(obj, |v| {
+    let (hidden, frame, origin, needed, drawn) = view(obj, |v| {
         (
             v.hidden,
             v.frame,
             v.bounds_origin,
-            v.subviews.clone(),
             v.needs_display,
             v.content.as_ref().map(|c| c.0),
         )
@@ -951,6 +956,10 @@ pub(crate) fn display(m: &mut dyn Machine, obj: Id) -> Result<()> {
         r?;
         view(obj, |v| v.content = Some((size, ops)));
     }
+    // A control built from labels and image views brings them up to
+    // date before they draw.
+    super::parts::sync(m, obj)?;
+    let subviews = view(obj, |v| v.subviews.clone());
     for sub in subviews {
         display(m, sub)?;
     }
@@ -1290,7 +1299,7 @@ fn label_style(obj: Id) -> LabelStyle {
 
 /// The `lineSpacing` of the paragraph style an attributed string starts
 /// with: UILabel lays its text out with one paragraph style.
-fn line_spacing(attributed: Id) -> f64 {
+pub(crate) fn line_spacing(attributed: Id) -> f64 {
     let Some(d) = foundation::attributed::data(attributed) else {
         return 0.0;
     };
@@ -1530,9 +1539,8 @@ fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mu
     let pitch = metrics.line_height + s.line_spacing;
     let total = pitch * lines.len() as f64 - s.line_spacing;
     let top = rect.y + (rect.height - total) / 2.0;
-    let starts = line_starts(&s.text, &lines);
-    // Each glyph with its character index and where it ends.
-    let mut glyphs: Vec<(usize, Glyph, f64)> = Vec::new();
+    // Each glyph with its character index, where it ends and its face.
+    let mut glyphs: Vec<(usize, Glyph, f64, text::Face)> = Vec::new();
     for (i, line) in lines.iter().enumerate() {
         let x = match s.alignment {
             ALIGN_CENTER => rect.x + (rect.width - line.width) / 2.0,
@@ -1540,7 +1548,7 @@ fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mu
             _ => rect.x,
         };
         let baseline = top + metrics.ascent + pitch * i as f64;
-        let first = starts[i];
+        let first = line.start;
         glyphs.extend(line.glyphs.iter().enumerate().map(|(k, g)| {
             (
                 first + k,
@@ -1550,21 +1558,32 @@ fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mu
                     y: baseline,
                 },
                 x + g.x + advance_of(line, k),
+                line.faces[k],
             )
         }));
     }
     if s.runs.is_empty() {
-        ops.push(DrawOp::Text {
-            face: s.face,
-            size: s.size,
-            color: s.color.with_alpha_scaled(alpha),
-            glyphs: glyphs.into_iter().map(|(_, g, _)| g).collect(),
-            clip,
-        });
+        // One text op per stretch of glyphs in one face.
+        let mut k = 0;
+        while k < glyphs.len() {
+            let face = glyphs[k].3;
+            let mut end = k + 1;
+            while end < glyphs.len() && glyphs[end].3 == face {
+                end += 1;
+            }
+            ops.push(DrawOp::Text {
+                face,
+                size: s.size,
+                color: s.color.with_alpha_scaled(alpha),
+                glyphs: glyphs[k..end].iter().map(|g| g.1).collect(),
+                clip,
+            });
+            k = end;
+        }
         return;
     }
-    // Attributed text: one text op per stretch of glyphs in one colour,
-    // and a line under each underlined stretch on each line.
+    // Attributed text: one text op per stretch of glyphs in one colour and
+    // face, and a line under each underlined stretch on each line.
     let style_of = |c: usize| {
         let run = s.runs.iter().find(|r| c >= r.start && c < r.end);
         (
@@ -1575,15 +1594,16 @@ fn text_ops(s: &LabelStyle, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mu
     let mut k = 0;
     while k < glyphs.len() {
         let (color, _) = style_of(glyphs[k].0);
+        let face = glyphs[k].3;
         let mut end = k + 1;
-        while end < glyphs.len() && style_of(glyphs[end].0).0 == color {
+        while end < glyphs.len() && style_of(glyphs[end].0).0 == color && glyphs[end].3 == face {
             end += 1;
         }
         ops.push(DrawOp::Text {
-            face: s.face,
+            face,
             size: s.size,
             color: color.with_alpha_scaled(alpha),
-            glyphs: glyphs[k..end].iter().map(|&(_, g, _)| g).collect(),
+            glyphs: glyphs[k..end].iter().map(|g| g.1).collect(),
             clip,
         });
         k = end;
@@ -1620,21 +1640,6 @@ fn advance_of(line: &text::Line, k: usize) -> f64 {
     next - line.glyphs[k].x
 }
 
-/// The character index each line starts at in `text`: wrapping drops one
-/// space or newline between lines.
-fn line_starts(text: &str, lines: &[text::Line]) -> Vec<usize> {
-    let total = text.chars().count();
-    let mut at = 0;
-    lines
-        .iter()
-        .map(|l| {
-            let start = at.min(total);
-            at += l.glyphs.len() + 1;
-            start
-        })
-        .collect()
-}
-
 // ---- Drawing ---------------------------------------------------------------
 
 /// Appends the drawing for `obj` and its subviews, whose superview's
@@ -1656,11 +1661,17 @@ pub(crate) fn snapshot_ops(obj: Id, area: Rect) -> Vec<DrawOp> {
 /// `drawViewHierarchyInRect:afterScreenUpdates:`: draws the view's
 /// snapshot into the current context, scaled to `rect`.
 fn view_draw_hierarchy(m: &mut dyn Machine) -> Result<()> {
-    let obj = m.x(0);
+    let (obj, after_updates) = (m.x(0), m.x(2) & 0xff != 0);
     let rect = super::rect_arg(m, 0);
     let ctx = crate::coregraphics::context::current();
     if ctx == 0 {
         return ret(m, 0);
+    }
+    // After screen updates, pending layout and drawing (a control's
+    // labels and image views among it) happen first, as a frame would.
+    if after_updates {
+        layout(m, obj)?;
+        display(m, obj)?;
     }
     let f = view(obj, |v| v.frame);
     let ops = snapshot_ops(
@@ -1871,9 +1882,6 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     }
     if objc::is_kind_of(obj, "_CeriseBarItemView") {
         super::toolbar::item_ops(obj, rect, alpha, clip, ops);
-    }
-    if objc::is_kind_of(obj, "UINavigationBar") {
-        super::navbar::ops(obj, rect, alpha, clip, ops);
     }
     if objc::is_kind_of(obj, "UITabBar") {
         super::tabbar::ops(obj, rect, alpha, clip, ops);
@@ -2347,13 +2355,80 @@ pub(crate) fn setup() {
     for (sel, f) in [
         ("nextResponder", responder_next as HostFn),
         ("canBecomeFirstResponder", no),
-        ("becomeFirstResponder", no),
         ("canResignFirstResponder", yes),
-        ("resignFirstResponder", yes),
-        ("isFirstResponder", no),
     ] {
         im(responder, sel, f);
     }
+    // A responder that can become first responder and takes key input
+    // itself (`UIKeyInput`) gets the keyboard, as on iOS.
+    im(responder, "becomeFirstResponder", |m| {
+        let obj = m.x(0);
+        if objc::send(m, obj, "canBecomeFirstResponder", &[])? & 1 == 0 {
+            return ret(m, 0);
+        }
+        let insert = objc::sel("insertText:");
+        if objc::responds_to(obj, insert) {
+            super::textinput::begin_key_input(m, obj)?;
+        }
+        ret(m, 1)
+    });
+    im(responder, "resignFirstResponder", |m| {
+        let obj = m.x(0);
+        super::textinput::end_key_input(m, obj)?;
+        ret(m, 1)
+    });
+    im(responder, "isFirstResponder", |m| {
+        let v = super::textinput::is_key_input(m.x(0));
+        ret(m, v as u64)
+    });
+    // Input views and accessories aren't drawn, so there's nothing to
+    // reload: the keyboard follows the responder's traits as it comes up.
+    im(responder, "reloadInputViews", |_| Ok(()));
+    // What UIResponder declares for text input: no input views of its own,
+    // and an assistant item (the shortcut bar above the keyboard) made on
+    // first use.
+    for sel in [
+        "inputView",
+        "inputAccessoryView",
+        "inputViewController",
+        "inputAccessoryViewController",
+        "textInputContextIdentifier",
+        "textInputMode",
+        "keyCommands",
+    ] {
+        im(responder, sel, |m| ret(m, 0));
+    }
+    let assistant = objc::class_named("UITextInputAssistantItem")
+        .unwrap_or_else(|| define_class("UITextInputAssistantItem", Some(nsobject), true));
+    crate::foundation::props::copies(
+        assistant,
+        &["leadingBarButtonGroups", "trailingBarButtonGroups"],
+    );
+    crate::foundation::props::scalars(assistant, &[("allowsHidingShortcuts", 1)]);
+    crate::foundation::props::objects(responder, &["_inputAssistantItem"]);
+    im(responder, "inputAssistantItem", |m| {
+        let obj = m.x(0);
+        let mut item = crate::foundation::props::get(obj, "_inputAssistantItem");
+        if item == 0 {
+            let cls = objc::class_named("UITextInputAssistantItem").expect("assistant item");
+            let alloc = objc::send(m, cls, "alloc", &[])?;
+            item = objc::send(m, alloc, "init", &[])?;
+            crate::foundation::props::set_object(m, obj, "_inputAssistantItem", item)?;
+            objc::release(m, item)?;
+        }
+        ret(m, item)
+    });
+    // The undo manager up the responder chain; a window has one.
+    im(responder, "undoManager", |m| {
+        let obj = m.x(0);
+        let next = objc::send(m, obj, "nextResponder", &[])?;
+        let v = if next == 0 {
+            0
+        } else {
+            objc::send(m, next, "undoManager", &[])?
+        };
+        ret(m, v)
+    });
     // The activity a responder (or scene) advertises; UIKit asks it to
     // update its state, which a subclass does in `updateUserActivityState:`.
     // A responder can perform an action it implements, or else one its
@@ -2741,6 +2816,19 @@ pub(crate) fn setup() {
     }
 
     let window_cls = define_class("UIWindow", Some(view_cls), true);
+    crate::foundation::props::objects(window_cls, &["_undoManager"]);
+    im(window_cls, "undoManager", |m| {
+        let obj = m.x(0);
+        let mut u = crate::foundation::props::get(obj, "_undoManager");
+        if u == 0 {
+            let cls = objc::class_named("NSUndoManager").expect("NSUndoManager");
+            let alloc = objc::send(m, cls, "alloc", &[])?;
+            u = objc::send(m, alloc, "init", &[])?;
+            crate::foundation::props::set_object(m, obj, "_undoManager", u)?;
+            objc::release(m, u)?;
+        }
+        ret(m, u)
+    });
     for (sel, f) in [
         ("init", window_init as HostFn),
         ("initWithWindowScene:", window_init_with_scene),
@@ -2896,9 +2984,9 @@ mod tests {
         let text = "By continuing, you agree to the Firefox Terms of Use";
         let lines = wrap(Face::REGULAR, 12.0, text, 120.0, 0);
         assert!(lines.len() > 1);
-        let starts = super::line_starts(text, &lines);
         let chars: Vec<char> = text.chars().collect();
-        for (line, &start) in lines.iter().zip(&starts) {
+        for line in &lines {
+            let start = line.start;
             // Each line's first glyph is the character it starts at.
             let first = crate::text::shape_line(Face::REGULAR, 12.0, &chars[start].to_string());
             assert_eq!(line.glyphs[0].id, first.glyphs[0].id);

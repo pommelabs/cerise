@@ -2,8 +2,9 @@
 //! end, each its own descriptor. Reads block until there are bytes or no
 //! writers are left, unless the end is non-blocking.
 
+use crate::sched::Condvar;
 use std::collections::{HashMap, VecDeque};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Mutex};
 
 use cerise_abi::{HostFn, Machine, Result};
 
@@ -75,7 +76,7 @@ pub(super) fn read(fd: i32, buf: &mut [u8]) -> Option<std::io::Result<u64>> {
         if nonblocking {
             return Some(Err(std::io::ErrorKind::WouldBlock.into()));
         }
-        s = pipe.changed.wait(s).unwrap();
+        s = pipe.changed.wait(&pipe.state, s);
     }
     let n = buf.len().min(s.data.len());
     for (b, d) in buf.iter_mut().zip(s.data.drain(..n)) {
@@ -99,7 +100,7 @@ pub(super) fn write(fd: i32, bytes: &[u8]) -> Option<std::io::Result<u64>> {
         if nonblocking {
             return Some(Err(std::io::ErrorKind::WouldBlock.into()));
         }
-        s = pipe.changed.wait(s).unwrap();
+        s = pipe.changed.wait(&pipe.state, s);
     }
     let n = bytes.len().min(CAPACITY - s.data.len());
     s.data.extend(&bytes[..n]);
