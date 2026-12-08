@@ -145,8 +145,11 @@ fn right_groups(m: &mut dyn Machine, top: Id) -> Result<Vec<Vec<Id>>> {
         groups.push(vec![item]);
     }
     let mut plain: Vec<Id> = Vec::new();
-    if props::get(top, "additionalOverflowItems") != 0 {
-        plain.push(made_item(m, top, "_cerise_overflowItem", None)?);
+    let overflow = props::get(top, "additionalOverflowItems");
+    if overflow != 0 {
+        let item = made_item(m, top, "_cerise_overflowItem", None)?;
+        props::set_raw(item, "_overflowElement", overflow);
+        plain.push(item);
     }
     for item in side_items(top, "rightBarButtonItems", "rightBarButtonItem") {
         let alone = props::get(item, "customView") != 0 || props::get(item, "style") == 2;
@@ -243,12 +246,19 @@ pub(crate) fn layout(m: &mut dyn Machine, bar: Id) -> Result<()> {
             let y = ((h - s.height) / 2.0).round();
             view::set_frame(m, v, Rect::new(x, y, s.width, s.height))?;
             props::set_raw(v, "_grouped", several as u64);
+            props::set_raw(v, "_groupView", 0);
             top_y = top_y.min(y);
             bottom_y = bottom_y.max(y + s.height);
         }
         if several {
             if let Some(back) = backs.next() {
                 view::set_frame(m, back, Rect::new(x, top_y, end - x, bottom_y - top_y))?;
+                // A menu opens from the group's capsule, not the item.
+                let start = views.len() - right.len();
+                for item in group {
+                    let idx = right.iter().position(|i| i == item).unwrap_or(0);
+                    props::set_raw(views[start + idx], "_groupView", back);
+                }
             }
         }
         let next_several = groups.get(gi + 1).is_some_and(|g| g.len() > 1);
