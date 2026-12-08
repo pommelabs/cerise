@@ -111,6 +111,11 @@ impl FakePage {
                 name: "app".into(),
                 body: r#"{"greeting":"hi","n":[1,2]}"#.into(),
             });
+            events(WebEvent::ScriptMessageWithReply {
+                name: "ask".into(),
+                body: "21".into(),
+                id: 7,
+            });
             events(nav(NavigationPhase::Finished));
             events(WebEvent::Frame(Arc::new(Bitmap {
                 width: pw,
@@ -229,6 +234,12 @@ impl WebPage for FakePage {
         log(format!("handler {name}"));
     }
     fn remove_message_handler(&self, _: &str) {}
+    fn add_message_handler_with_reply(&self, name: &str) {
+        log(format!("reply handler {name}"));
+    }
+    fn reply_to_script_message(&self, id: u64, reply: std::result::Result<Option<String>, String>) {
+        log(format!("reply {id} {reply:?}"));
+    }
     fn touch(&self, _: WebTouchPhase, _: u32, _: f64, _: f64) {}
     fn scroll(&self, _: f64, _: f64, _: f64, _: f64) {}
     fn key(&self, _: u32, _: bool) {}
@@ -385,6 +396,13 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
         ucc,
         "addScriptMessageHandler:name:",
         &[handler, foundation::string("app")],
+    )?;
+    let world = objc::send(m, class("WKContentWorld"), "pageWorld", &[])?;
+    objc::send(
+        m,
+        ucc,
+        "addScriptMessageHandlerWithReply:contentWorld:name:",
+        &[handler, world, foundation::string("ask")],
     )?;
     let script = objc::send(m, class("WKUserScript"), "alloc", &[])?;
     let script = objc::send(
@@ -623,6 +641,19 @@ fn nav_logger(name: &'static str) -> cerise_abi::HostFn {
     }
 }
 
+/// Answers "ask" with twice the number it is sent, by calling the reply
+/// block twice: only the first answer counts.
+fn did_receive_message_with_reply(m: &mut dyn Machine) -> Result<()> {
+    let (message, reply) = (m.x(3), m.x(4));
+    let body = objc::send(m, message, "body", &[])?;
+    let n = objc::send(m, body, "integerValue", &[])?;
+    let answer = objc::send(m, class("NSNumber"), "numberWithInteger:", &[n * 2])?;
+    // SAFETY: a block's invoke function is its third word.
+    let invoke: u64 = unsafe { *((reply + 16) as *const u64) };
+    m.call(invoke, &[reply, answer, 0], &[])?;
+    m.call(invoke, &[reply, answer, 0], &[])
+}
+
 fn did_receive_message(m: &mut dyn Machine) -> Result<()> {
     let message = m.x(3);
     let name = objc::send(m, message, "name", &[])?;
@@ -704,6 +735,11 @@ fn a_web_view_loads_draws_and_talks_to_the_app() {
         "userContentController:didReceiveScriptMessage:",
         did_receive_message,
     );
+    objc::add_method(
+        handler,
+        "userContentController:didReceiveScriptMessage:replyHandler:",
+        did_receive_message_with_reply,
+    );
 
     let schemes = objc::define_class("SchemeHandler", objc::class_named("NSObject"), false);
     objc::add_method(schemes, "webView:startURLSchemeTask:", start_scheme_task);
@@ -730,6 +766,16 @@ fn a_web_view_loads_draws_and_talks_to_the_app() {
     assert!(has("message app hi"), "{log:?}");
     assert!(has("script 42 error false"), "{log:?}");
     assert!(has("own controller true"), "{log:?}");
+    assert!(has("reply handler ask"), "{log:?}");
+    // Answered once though the handler replied twice. (The other fake
+    // pages send "ask" too, and their views have no such handler.)
+    assert_eq!(
+        log.iter()
+            .filter(|l| *l == "reply 7 Ok(Some(\"42\"))")
+            .count(),
+        1,
+        "{log:?}"
+    );
     assert!(
         has("async return await (async function(n) {\nreturn await Promise.resolve(7 * n)\n})(6);"),
         "{log:?}"
