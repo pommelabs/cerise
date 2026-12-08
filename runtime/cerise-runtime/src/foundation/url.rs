@@ -273,9 +273,19 @@ fn relative_string(m: &dyn Machine) -> Option<String> {
     try_resolve_reference(&s, &url_string(base))
 }
 
+/// Whether `path` names a directory, which `fileURLWithPath:` and the
+/// other forms without `isDirectory:` check the file system for, as on
+/// iOS, to end the URL with a slash. Relative URLs then resolve inside it.
+fn is_directory(path: &str) -> bool {
+    let path = crate::libsystem::cwd::absolute(path);
+    crate::host::files()
+        .stat(path.as_ref())
+        .is_ok_and(|md| md.kind == crate::host::files::Kind::Directory)
+}
+
 fn file_url_with_path(m: &mut dyn Machine) -> Result<()> {
     let path = string_value(m.x(2)).unwrap_or_default();
-    ret(m, url(&file_url_string(&path, false)))
+    ret(m, url(&file_url_string(&path, is_directory(&path))))
 }
 
 fn file_url_with_path_is_dir(m: &mut dyn Machine) -> Result<()> {
@@ -287,8 +297,9 @@ fn file_url_with_path_is_dir(m: &mut dyn Machine) -> Result<()> {
 fn init_file_url_with_path(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     let path = string_value(m.x(2)).unwrap_or_default();
+    let is_dir = is_directory(&path);
     objc::payload(obj, |u: &mut UrlData| {
-        u.string = file_url_string(&path, false)
+        u.string = file_url_string(&path, is_dir)
     });
     ret(m, obj)
 }
@@ -434,6 +445,21 @@ fn path_extension(m: &mut dyn Machine) -> Result<()> {
 fn is_file_url(m: &mut dyn Machine) -> Result<()> {
     let p = parts(m);
     ret_bool(m, p.scheme.as_deref() == Some("file"))
+}
+
+/// `checkResourceIsReachableAndReturnError:`: whether a file URL's file
+/// exists. Other URLs, and missing files, give NO and a Cocoa error
+/// (`NSFileReadNoSuchFileError`, 260), as on iOS.
+fn check_resource_is_reachable(m: &mut dyn Machine) -> Result<()> {
+    let (obj, out) = (m.x(0), m.x(2));
+    let file = parts(m).scheme.as_deref() == Some("file");
+    let reachable = file && file_path(obj).is_some_and(|p| crate::host::files::exists(p.as_ref()));
+    if !reachable && out != 0 {
+        let e = super::error::error(m, super::error::COCOA_DOMAIN, 260, None)?;
+        // SAFETY: an `NSError **`.
+        unsafe { mem::write(out, objc::autorelease(e)) };
+    }
+    ret_bool(m, reachable)
 }
 
 fn has_directory_path(m: &mut dyn Machine) -> Result<()> {
@@ -1132,6 +1158,10 @@ pub(super) fn setup(nsobject: Class) {
         ("lastPathComponent", last_path_component),
         ("pathExtension", path_extension),
         ("isFileURL", is_file_url),
+        (
+            "checkResourceIsReachableAndReturnError:",
+            check_resource_is_reachable,
+        ),
         ("hasDirectoryPath", has_directory_path),
         ("fileSystemRepresentation", file_system_representation),
         ("URLByAppendingPathComponent:", appending_path_component),

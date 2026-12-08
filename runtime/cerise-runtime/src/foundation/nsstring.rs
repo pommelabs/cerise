@@ -15,6 +15,8 @@ pub const NOT_FOUND: u64 = i64::MAX as u64;
 
 // NSStringCompareOptions.
 const CASE_INSENSITIVE: u64 = 1;
+const DIACRITIC_INSENSITIVE: u64 = 128;
+const WIDTH_INSENSITIVE: u64 = 256;
 const BACKWARDS: u64 = 4;
 const ANCHORED: u64 = 8;
 /// `NSRegularExpressionSearch`: the target is an ICU pattern.
@@ -69,6 +71,53 @@ fn fold(u: u16) -> u16 {
         Some(c) => c.to_ascii_lowercase() as u16,
         None => u,
     }
+}
+
+/// Latin letters with diacritics, U+00C0 to U+017F, as their base
+/// letters ('.' for letters that don't decompose, as Æ and Ł don't).
+const LATIN_BASES: &str = concat!(
+    "AAAAAA.CEEEEIIII",
+    ".NOOOOO..UUUUY..",
+    "aaaaaa.ceeeeiiii",
+    ".nooooo..uuuuy.y",
+    "AaAaAaCcCcCcCcDd",
+    "..EeEeEeEeEeGgGg",
+    "GgGgHh..IiIiIiIi",
+    "I...JjKk.LlLlLl.",
+    "...NnNnNn...OoOo",
+    "Oo..RrRrRrSsSsSs",
+    "SsTtTt..UuUuUuUu",
+    "UuUuWwYyYZzZzZz.",
+);
+
+/// `stringByFoldingWithOptions:locale:`: without case (lower case),
+/// diacritics (Latin letters' base letters, combining marks dropped) or
+/// width (full-width ASCII as ASCII), as `options` asks.
+pub(crate) fn folded(s: &str, options: u64) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        let mut c = c;
+        if options & WIDTH_INSENSITIVE != 0 && ('\u{FF01}'..='\u{FF5E}').contains(&c) {
+            c = char::from_u32(c as u32 - 0xFEE0).unwrap_or(c);
+        }
+        if options & DIACRITIC_INSENSITIVE != 0 {
+            if ('\u{0300}'..='\u{036F}').contains(&c) {
+                continue;
+            }
+            if ('\u{00C0}'..='\u{017F}').contains(&c) {
+                let base = LATIN_BASES.as_bytes()[c as usize - 0xC0];
+                if base != b'.' {
+                    c = base as char;
+                }
+            }
+        }
+        if options & CASE_INSENSITIVE != 0 {
+            out.extend(c.to_lowercase());
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 fn units_eq(a: &[u16], b: &[u16], ci: bool) -> bool {
@@ -651,6 +700,20 @@ fn replace_units(
     start: usize,
     end: usize,
 ) -> (Vec<u16>, usize) {
+    if options & ANCHORED != 0 {
+        // Only a match at the range's start (or, searching backwards, its
+        // end) is replaced: Firefox's base domain strips a host's public
+        // suffix with [.literal, .backwards, .anchored].
+        return match find(hay, target, options, start, end) {
+            Some(at) => {
+                let mut out = hay[..at].to_vec();
+                out.extend_from_slice(with);
+                out.extend_from_slice(&hay[at + target.len()..]);
+                (out, 1)
+            }
+            None => (hay.to_vec(), 0),
+        };
+    }
     let options = options & !BACKWARDS;
     let mut out = hay[..start].to_vec();
     let mut i = start;
@@ -660,9 +723,6 @@ fn replace_units(
         out.extend_from_slice(with);
         i = at + target.len();
         count += 1;
-        if options & ANCHORED != 0 {
-            break;
-        }
     }
     out.extend_from_slice(&hay[i..]);
     (out, count)
@@ -1666,6 +1726,10 @@ pub(crate) fn setup(nsobject: Class) {
             let v = remove_percent_encoding(&s).map_or(0, |s| string(&s));
             ret(m, v)
         }),
+        ("stringByFoldingWithOptions:locale:", |m| {
+            let (s, options) = (text(m.x(0)), m.x(2));
+            ret(m, string(&folded(&s, options)))
+        }),
         ("precomposedStringWithCanonicalMapping", |m| {
             let s = text(m.x(0));
             ret(m, string(&s))
@@ -1752,10 +1816,12 @@ fn extends(u: &[u16], i: usize) -> bool {
 /// least the one at `loc`), as `rangeOfComposedCharacterSequence...`
 /// returns them.
 fn composed_range(u: &[u16], loc: usize, len: usize) -> (usize, usize) {
-    if u.is_empty() {
-        return (0, 0);
+    // An empty range at (or past) the end covers nothing: it stays at the
+    // end, which is where a caret after the last character is.
+    if loc >= u.len() {
+        return (u.len(), 0);
     }
-    let mut start = loc.min(u.len() - 1);
+    let mut start = loc;
     while start > 0 && extends(u, start) {
         start -= 1;
     }
@@ -1768,6 +1834,14 @@ fn composed_range(u: &[u16], loc: usize, len: usize) -> (usize, usize) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn folding_drops_case_diacritics_and_width() {
+        assert_eq!(folded("Émile Ŝłoń", 1 | 128), "emile słon");
+        assert_eq!(folded("Cafe\u{301}", 128), "Cafe");
+        assert_eq!(folded("\u{FF21}b", 256), "Ab");
+        assert_eq!(folded("Émile", 0), "Émile");
+    }
+
     #[test]
     fn utf32_round_trips() {
         let s = "图标 Icon";
@@ -1782,7 +1856,45 @@ mod tests {
         );
     }
 
+    #[test]
+    fn composed_range_at_the_end_is_empty() {
+        let u: Vec<u16> = "c".encode_utf16().collect();
+        assert_eq!(super::composed_range(&u, 1, 0), (1, 0));
+        assert_eq!(super::composed_range(&u, 0, 0), (0, 1));
+        assert_eq!(super::composed_range(&[], 0, 0), (0, 0));
+        let e: Vec<u16> = "a😀".encode_utf16().collect();
+        assert_eq!(super::composed_range(&e, 2, 0), (1, 2));
+    }
+
     use super::*;
+
+    #[test]
+    fn anchored_replacements() {
+        let u = |s: &str| s.encode_utf16().collect::<Vec<u16>>();
+        let r = |hay: &str, t: &str, opts: u64| {
+            let h = u(hay);
+            let (out, n) = replace_units(&h, &u(t), &u(""), opts, 0, h.len());
+            (String::from_utf16(&out).unwrap(), n)
+        };
+        // Firefox's base domain: the public suffix off the end.
+        assert_eq!(
+            r("example.com", "com", BACKWARDS | ANCHORED),
+            ("example.".into(), 1)
+        );
+        assert_eq!(
+            r("com.example.com", "com", BACKWARDS | ANCHORED),
+            ("com.example.".into(), 1)
+        );
+        assert_eq!(
+            r("example.org", "com", BACKWARDS | ANCHORED),
+            ("example.org".into(), 0)
+        );
+        assert_eq!(
+            r("com.example.com", "com", ANCHORED),
+            (".example.com".into(), 1)
+        );
+        assert_eq!(r("a.b.a", "a", 0), (".b.".into(), 2));
+    }
 
     #[test]
     fn paths() {

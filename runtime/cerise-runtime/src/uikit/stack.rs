@@ -112,7 +112,7 @@ pub(crate) fn visible(m: &mut dyn Machine, obj: Id) -> Result<Vec<Id>> {
     Ok(out)
 }
 
-fn intrinsic(m: &mut dyn Machine, v: Id) -> Result<Size> {
+fn intrinsic(m: &mut dyn Machine, v: Id, across: Option<(bool, f64)>) -> Result<Size> {
     objc::send(m, v, "intrinsicContentSize", &[])?;
     let s = Size {
         width: m.d(0),
@@ -121,11 +121,34 @@ fn intrinsic(m: &mut dyn Machine, v: Id) -> Result<Size> {
     // A view with no intrinsic size, or with constraints of its own (a
     // fixed width, say, which outranks its intrinsic size), takes what
     // they give it: its Auto Layout fitting size. Otherwise it keeps its
-    // frame's.
+    // frame's. Where the stack fills across, the view fits at the stack's
+    // size across, just below required, as UIKit's fill alignment holds
+    // it: VLC's square artwork, as tall as it is wide, is as tall as its
+    // column is wide.
     let constrained = super::autolayout::constrains(v);
     let fit = if constrained || s.width < 0.0 || s.height < 0.0 {
         let p = super::autolayout::FITTING_PRIORITY;
-        super::autolayout::fitting_size(m, v, Size::default(), [p, p])?
+        match across {
+            Some((true, w)) => super::autolayout::fitting_size(
+                m,
+                v,
+                Size {
+                    width: w,
+                    height: 0.0,
+                },
+                [999.0, p],
+            )?,
+            Some((false, h)) => super::autolayout::fitting_size(
+                m,
+                v,
+                Size {
+                    width: 0.0,
+                    height: h,
+                },
+                [p, 999.0],
+            )?,
+            None => super::autolayout::fitting_size(m, v, Size::default(), [p, p])?,
+        }
     } else {
         Size::default()
     };
@@ -149,10 +172,12 @@ fn intrinsic(m: &mut dyn Machine, v: Id) -> Result<Size> {
     })
 }
 
-/// The items' sizes along and across the stack. In a vertical stack a
-/// multi-line label wraps at `width`, the room across it (0 for no limit).
-fn items(m: &mut dyn Machine, obj: Id, views: &[Id], width: f64) -> Result<Vec<Item>> {
+/// The items' sizes along and across the stack, given `room` across it
+/// (0 for no limit). In a vertical stack a multi-line label wraps at it.
+fn items(m: &mut dyn Machine, obj: Id, views: &[Id], room: f64) -> Result<Vec<Item>> {
     let vertical = props::get(obj, "axis") == VERTICAL;
+    let width = if vertical { room } else { 0.0 };
+    let across = (props::get(obj, "alignment") == 0 && room > 0.0).then_some((vertical, room));
     let mut out = Vec::new();
     for &v in views {
         let wrapped = if vertical && !super::autolayout::constrains(v) {
@@ -162,7 +187,7 @@ fn items(m: &mut dyn Machine, obj: Id, views: &[Id], width: f64) -> Result<Vec<I
         };
         let s = match wrapped {
             Some(s) => s,
-            None => intrinsic(m, v)?,
+            None => intrinsic(m, v, across)?,
         };
         out.push(if vertical {
             Item {
@@ -206,7 +231,6 @@ fn layout_stack(m: &mut dyn Machine, obj: Id) -> Result<()> {
     let views = visible(m, obj)?;
     let frame = view::view(obj, |v| v.frame);
     let [t, l, b, r] = margins(m, obj)?;
-    let list = items(m, obj, &views, (frame.width - l - r).max(0.0))?;
     let inner = Rect::new(
         l,
         t,
@@ -214,6 +238,8 @@ fn layout_stack(m: &mut dyn Machine, obj: Id) -> Result<()> {
         (frame.height - t - b).max(0.0),
     );
     let vertical = props::get(obj, "axis") == VERTICAL;
+    let room = if vertical { inner.width } else { inner.height };
+    let list = items(m, obj, &views, room)?;
     let (main, cross) = if vertical {
         (inner.height, inner.width)
     } else {
@@ -241,9 +267,15 @@ fn layout_stack(m: &mut dyn Machine, obj: Id) -> Result<()> {
 fn stack_size(m: &mut dyn Machine, obj: Id) -> Result<Size> {
     let views = visible(m, obj)?;
     let [t, l, b, r] = margins(m, obj)?;
-    // Labels wrap at the width the stack has, once it has one.
-    let width = view::view(obj, |v| v.frame.width) - l - r;
-    let list = items(m, obj, &views, width.max(0.0))?;
+    // Labels wrap at the width the stack has, once it has one, and items
+    // that fill across fit at its size across.
+    let f = view::view(obj, |v| v.frame);
+    let room = if props::get(obj, "axis") == VERTICAL {
+        f.width - l - r
+    } else {
+        f.height - t - b
+    };
+    let list = items(m, obj, &views, room.max(0.0))?;
     let gap_total: f64 = gaps(obj, &views)
         .iter()
         .take(views.len().saturating_sub(1))

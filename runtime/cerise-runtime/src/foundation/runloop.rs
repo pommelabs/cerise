@@ -12,8 +12,9 @@
 //! [`service_main`] each turn, which also drains the main dispatch queue.
 //! One object is both a thread's `NSRunLoop` and its `CFRunLoopRef`.
 
+use crate::sched::Condvar;
 use std::collections::VecDeque;
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use cerise_abi::{HostFn, Machine, Result, Trap};
@@ -61,9 +62,7 @@ impl Done {
             }
             f = self
                 .cv
-                .wait_timeout(f, Duration::from_millis(50))
-                .unwrap()
-                .0;
+                .wait_timeout(&self.flag, f, Duration::from_millis(50));
         }
         Ok(())
     }
@@ -605,7 +604,9 @@ fn next_timer(l: &Loop, mode: &str) -> Option<Instant> {
             s.valid.then_some(s.fire)
         })
         .min_by(|a, b| a.total_cmp(b))
-        .map(|f| date::deadline_at(f).unwrap_or_else(|| Instant::now() + Duration::from_secs(3600)))
+        .map(|f| {
+            date::deadline_at(f).unwrap_or_else(|| crate::sched::now() + Duration::from_secs(3600))
+        })
 }
 
 /// One pass over everything due in `mode`. True if a source was handled.
@@ -674,7 +675,7 @@ fn run_inner(
             if std::mem::take(&mut st.stopped) {
                 break RUN_STOPPED;
             }
-            if one_pass || deadline.is_some_and(|d| Instant::now() >= d) {
+            if one_pass || deadline.is_some_and(|d| crate::sched::now() >= d) {
                 break RUN_TIMED_OUT;
             }
             if st.empty(mode) && !l.main {
@@ -714,7 +715,7 @@ fn wait(l: &Loop, mode: &str, deadline: Option<Instant>) -> Result<()> {
         if std::mem::take(&mut st.woken) || st.stopped || signalled || jobs || main_work {
             break;
         }
-        let now = Instant::now();
+        let now = crate::sched::now();
         if until.is_some_and(|u| now >= u) {
             break;
         }
@@ -722,7 +723,7 @@ fn wait(l: &Loop, mode: &str, deadline: Option<Instant>) -> Result<()> {
             .map(|u| u - now)
             .unwrap_or(Duration::MAX)
             .min(Duration::from_millis(50));
-        st = l.wake.wait_timeout(st, step).unwrap().0;
+        st = l.wake.wait_timeout(&l.state, st, step);
     }
     st.waiting = false;
     Ok(())
@@ -752,7 +753,7 @@ pub fn service_main(m: &mut dyn Machine) -> Result<()> {
 pub fn service_main_until(m: &mut dyn Machine, deadline: Instant) -> Result<()> {
     let rl = main_loop();
     loop {
-        let left = deadline.saturating_duration_since(Instant::now());
+        let left = deadline.saturating_duration_since(crate::sched::now());
         if left.is_zero() {
             return service_main(m);
         }

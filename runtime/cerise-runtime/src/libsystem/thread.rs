@@ -5,9 +5,10 @@
 //! host locks found by the address of the app's structure, and waiting
 //! blocks the host thread.
 
+use crate::sched::Condvar;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::sync::{Condvar, Mutex};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use cerise_abi::{HostFn, Machine, Result, Trap};
@@ -228,7 +229,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             cond_wait(m, Some(deadline))
         }),
         ("_pthread_cond_timedwait_relative_np", |m| {
-            let deadline = Instant::now() + timespec(m.x(2));
+            let deadline = crate::sched::now() + timespec(m.x(2));
             cond_wait(m, Some(deadline))
         }),
         ("_pthread_once", pthread_once),
@@ -266,15 +267,15 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             ret(m, 0)
         }),
         ("_usleep", |m| {
-            std::thread::sleep(Duration::from_micros(m.x(0)));
+            crate::sched::sleep(Duration::from_micros(m.x(0)));
             ret(m, 0)
         }),
         ("_nanosleep", |m| {
-            std::thread::sleep(timespec(m.x(0)));
+            crate::sched::sleep(timespec(m.x(0)));
             ret(m, 0)
         }),
         ("_sleep", |m| {
-            std::thread::sleep(Duration::from_secs(m.x(0) & 0xffff_ffff));
+            crate::sched::sleep(Duration::from_secs(m.x(0) & 0xffff_ffff));
             ret(m, 0)
         }),
     ]
@@ -381,7 +382,7 @@ fn timespec(p: u64) -> Duration {
 fn timespec_deadline(p: u64) -> Instant {
     let at = timespec(p);
     let now = crate::host::platform::since_epoch();
-    Instant::now() + at.saturating_sub(now)
+    crate::sched::now() + at.saturating_sub(now)
 }
 
 fn cond_wait(m: &mut dyn Machine, deadline: Option<Instant>) -> Result<()> {
@@ -397,7 +398,10 @@ fn cond_wait(m: &mut dyn Machine, deadline: Option<Instant>) -> Result<()> {
     let main = IS_MAIN.with(|i| i.get());
     if deadline.is_none() && main {
         loop {
-            if cond.wait(&lock, Some(Instant::now() + Duration::from_millis(250))) {
+            if cond.wait(
+                &lock,
+                Some(crate::sched::now() + Duration::from_millis(250)),
+            ) {
                 return ret(m, 0);
             }
             if let Some(trap) = crate::process::take_crash() {
@@ -464,7 +468,7 @@ fn pthread_join(m: &mut dyn Machine) -> Result<()> {
     let exit = EXITS.with(|t| t.get(thread));
     let mut v = exit.value.lock().unwrap();
     while v.is_none() {
-        v = exit.done.wait(v).unwrap();
+        v = exit.done.wait(&exit.value, v);
     }
     if out != 0 {
         // SAFETY: the caller passes a void * to fill in.

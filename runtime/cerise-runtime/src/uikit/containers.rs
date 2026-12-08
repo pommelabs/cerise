@@ -27,6 +27,10 @@ const SHEET_BAR_TOP: f64 = 16.0;
 /// Simulator puts Firefox's first grouped row 10 pt lower in a sheet than
 /// the 44 pt bar alone accounts for.
 const SHEET_BAR_BOTTOM_GAP: f64 = 10.0;
+/// How far below the bar's row a bottom palette starts (measured from the
+/// iOS 27.2 Simulator: VLC's category bar's labels are centred 33pt below
+/// the 44pt row, in a 45pt palette).
+const PALETTE_GAP: f64 = 10.0;
 /// A navigation controller's toolbar row.
 const TOOLBAR_HEIGHT: f64 = 44.0;
 /// How far the toolbar row sits into the bottom safe area.
@@ -278,6 +282,7 @@ fn show_top(m: &mut dyn Machine, nav: Id) -> Result<()> {
     } else {
         view::add_subview(m, nav_view, bar)?;
     }
+    show_palette(m, nav, nav_view, top)?;
     sync_toolbar_items(m, nav)?;
     let tb = toolbar(m, nav)?;
     if toolbar_hidden(nav) {
@@ -316,9 +321,19 @@ fn layout_stack(m: &mut dyn Machine, nav: Id) -> Result<()> {
         let bar = bar(m, nav)?;
         objc::send_f(m, bar, "setFrame:", &[], &[0.0, top_inset, w, BAR_HEIGHT])?;
         child_insets[0] = top_inset + BAR_HEIGHT;
+        if super::navbar::shows_large_title(bar) {
+            child_insets[0] += super::navbar::LARGE_TITLE_HEIGHT;
+        }
         if in_sheet {
             child_insets[0] += SHEET_BAR_BOTTOM_GAP;
         }
+    }
+    let palette = props::get(nav, "_shownPalette");
+    if palette != 0 && !bar_hidden(nav) {
+        let h = palette_height(palette);
+        let y = top_inset + BAR_HEIGHT + PALETTE_GAP;
+        objc::send_f(m, palette, "setFrame:", &[], &[0.0, y, w, h])?;
+        child_insets[0] = y + h;
     }
     if !toolbar_hidden(nav) {
         let tb = toolbar(m, nav)?;
@@ -337,6 +352,125 @@ fn layout_stack(m: &mut dyn Machine, nav: Id) -> Result<()> {
     }
     view(nav_view, |v| v.needs_layout = true);
     Ok(())
+}
+
+/// The top controller's bottom palette (`_UINavigationBarPalette`, set
+/// with the navigation item's private `_setBottomPalette:`), shown under
+/// the bar in place of the one shown before.
+fn show_palette(m: &mut dyn Machine, nav: Id, nav_view: Id, top: Id) -> Result<()> {
+    let palette = if top == 0 || bar_hidden(nav) {
+        0
+    } else {
+        let item = objc::send(m, top, "navigationItem", &[])?;
+        props::get(item, "_bottomPalette")
+    };
+    let old = props::get(nav, "_shownPalette");
+    if old != palette && old != 0 {
+        view::remove_from_superview(m, old)?;
+    }
+    if palette != 0 {
+        view::add_subview(m, nav_view, palette)?;
+        // iOS hides what scrolls under the bar and its palette with its
+        // scroll edge effect, which isn't drawn here: the palette takes
+        // the controller's background instead, so content held above it
+        // (VLC's pull-down search bar) stays hidden.
+        if objc::send(m, palette, "backgroundColor", &[])? == 0 {
+            let v = vc(top, |d| d.view);
+            let bg = backdrop_color(m, v)?;
+            objc::send(m, palette, "setBackgroundColor:", &[bg])?;
+        }
+    }
+    props::set_raw(nav, "_shownPalette", palette);
+    Ok(())
+}
+
+/// The colour behind a controller's content: its view's background, or
+/// else the first a view just inside it has (VLC colours its pager's
+/// container view, not the pager's own view).
+fn backdrop_color(m: &mut dyn Machine, v: Id) -> Result<Id> {
+    let mut level = vec![v];
+    for _ in 0..3 {
+        let mut next = Vec::new();
+        for &w in &level {
+            if w == 0 {
+                continue;
+            }
+            let bg = objc::send(m, w, "backgroundColor", &[])?;
+            if super::style::color_value(bg).is_some_and(|c| c.a > 0.0) {
+                return Ok(bg);
+            }
+            next.extend(view(w, |d| d.subviews.clone()));
+        }
+        level = next;
+    }
+    Ok(0)
+}
+
+/// A palette's height: the one it prefers, or else its content view's.
+fn palette_height(palette: Id) -> f64 {
+    let preferred = props::get_f64(palette, "preferredHeight");
+    if preferred > 0.0 {
+        return preferred;
+    }
+    let content = props::get(palette, "_contentView");
+    if content == 0 {
+        0.0
+    } else {
+        view(content, |v| v.frame.height)
+    }
+}
+
+/// iOS 26's private `_UINavigationBarPalette`: a view under a navigation
+/// bar's row that holds a content view across the bar's width, as VLC
+/// hosts its category bar. The navigation controller shows the top item's
+/// bottom palette and starts its controller's safe area below it.
+fn setup_palette(item: Class) {
+    use objc::add_method as im;
+    let Some(uiview) = objc::class_named("UIView") else {
+        return;
+    };
+    let palette = objc::define_class("_UINavigationBarPalette", Some(uiview), true);
+    props::objects(palette, &["_contentView"]);
+    im(palette, "initWithContentView:", |m| {
+        let (obj, content) = (m.x(0), m.x(2));
+        let obj = objc::send_f(m, obj, "initWithFrame:", &[], &[0.0; 4])?;
+        if obj != 0 && content != 0 {
+            props::set_raw(obj, "_contentView", objc::retain(content));
+            view::add_subview(m, obj, content)?;
+        }
+        ret(m, obj)
+    });
+    im(palette, "contentView", |m| {
+        let c = props::get(m.x(0), "_contentView");
+        ret(m, c)
+    });
+    im(palette, "preferredHeight", |m| {
+        let h = props::get_f64(m.x(0), "preferredHeight");
+        m.set_d(0, h);
+        Ok(())
+    });
+    im(palette, "setPreferredHeight:", |m| {
+        props::set_raw(m.x(0), "preferredHeight", m.d(0).to_bits());
+        Ok(())
+    });
+    im(palette, "layoutSubviews", |m| {
+        let obj = m.x(0);
+        let content = props::get(obj, "_contentView");
+        if content != 0 {
+            let f = view(obj, |v| v.frame);
+            objc::send_f(m, content, "setFrame:", &[], &[0.0, 0.0, f.width, f.height])?;
+        }
+        Ok(())
+    });
+    props::objects(item, &["_bottomPalette"]);
+    im(item, "_bottomPalette", |m| {
+        let p = props::get(m.x(0), "_bottomPalette");
+        ret(m, p)
+    });
+    im(item, "_setBottomPalette:", |m| {
+        let (obj, p) = (m.x(0), m.x(2));
+        props::set_object(m, obj, "_bottomPalette", p)
+    });
 }
 
 fn nav_load_view(m: &mut dyn Machine) -> Result<()> {
@@ -676,6 +810,7 @@ pub(crate) fn setup() {
     let item = objc::class_named("UINavigationItem")
         .unwrap_or_else(|| objc::define_class("UINavigationItem", nsobject, false));
     define_item(item);
+    setup_palette(item);
 
     let nav = objc::define_class("UINavigationController", Some(vc_cls), true);
     let nav_methods: [(&str, HostFn); 29] = [

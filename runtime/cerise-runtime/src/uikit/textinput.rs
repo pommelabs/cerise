@@ -1028,6 +1028,35 @@ fn end_field(m: &mut dyn Machine, obj: Id, force: bool) -> Result<bool> {
     Ok(true)
 }
 
+/// `-[UIResponder becomeFirstResponder]` for a responder that takes key
+/// input itself (adopts `UIKeyInput`, as Flutter's text input view does):
+/// it becomes what the keyboard types into, and the keyboard comes up.
+pub(crate) fn begin_key_input(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    let current = EDITING.with(|e| *e.lock().unwrap());
+    if current == obj {
+        return Ok(());
+    }
+    if current != 0 {
+        objc::send(m, current, "resignFirstResponder", &[])?;
+    }
+    EDITING.with(|e| *e.lock().unwrap() = obj);
+    super::keyboard::show(m, obj)
+}
+
+/// `-[UIResponder resignFirstResponder]` for such a responder.
+pub(crate) fn end_key_input(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    if EDITING.with(|e| *e.lock().unwrap()) != obj {
+        return Ok(());
+    }
+    EDITING.with(|e| *e.lock().unwrap() = 0);
+    super::keyboard::hide(m)
+}
+
+/// Whether `obj` is what the keyboard types into.
+pub(crate) fn is_key_input(obj: Id) -> bool {
+    obj != 0 && EDITING.with(|e| *e.lock().unwrap()) == obj
+}
+
 /// `-[UIView endEditing:]`: ends editing in the text field being edited if
 /// it is `root` or inside it, without asking its delegate when `force`.
 /// Whether nothing in `root` is being edited afterwards.

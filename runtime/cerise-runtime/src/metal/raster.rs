@@ -7,10 +7,21 @@
 //! stencil tests, the fragment function and blending, as on a GPU. One
 //! sample per pixel: multisample targets get no antialiasing.
 
+use super::air::{FragmentRunner, StageTextures, VertexRunner};
 use super::command::{Draw, DrawState, RenderPass};
 use super::shaders::{FragmentIn, VertexIn, VertexOut, MAX_VARYINGS};
 use super::texture::Texture;
 use super::{trace, ColorTarget, StencilFace};
+
+thread_local! {
+    /// Fragments shaded on this thread, for [`take_fragments`].
+    static FRAGMENTS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// The fragments this thread has shaded since the last call.
+pub(crate) fn take_fragments() -> u64 {
+    FRAGMENTS.with(|f| f.replace(0))
+}
 
 pub(crate) fn run(pass: &RenderPass) {
     // Load actions: 2 is clear.
@@ -54,9 +65,14 @@ pub(crate) fn run(pass: &RenderPass) {
                 0,
                 0,
             );
+            r.changed();
             super::surface::touched(r.iosurface);
         }
+        c.texture.changed();
         super::surface::touched(c.texture.iosurface);
+    }
+    if let Some(d) = &pass.depth {
+        d.texture.changed();
     }
 }
 
@@ -114,7 +130,7 @@ fn run_draw(pass: &RenderPass, draw: &Draw) {
                 .collect::<Vec<_>>()
         );
     }
-    let (Some(vertex_fn), Some(fragment_fn)) = (pipeline.vertex, pipeline.fragment) else {
+    let (Some(vs), Some(fs)) = (&pipeline.vertex, &pipeline.fragment) else {
         return;
     };
     // Triangles (3) and triangle strips (4) only.
@@ -146,6 +162,21 @@ fn run_draw(pass: &RenderPass, draw: &Draw) {
                 .collect()
         }
     };
+    // The shaders keep their state, such as their buffers, for the draw.
+    let (vertex_textures, fragment_textures) =
+        (StageTextures(&state.vertex), StageTextures(&state.fragment));
+    let Some(mut vertex_runner) = VertexRunner::new(vs, &state.vertex, &vertex_textures) else {
+        return;
+    };
+    let Some(mut fragment_runner) = FragmentRunner::new(fs, &state.fragment, &fragment_textures)
+    else {
+        return;
+    };
+    let neighbours = fs.derivatives;
+    let mut fragment_fn = |input: &FragmentIn| {
+        FRAGMENTS.with(|f| f.set(f.get() + 1));
+        fragment_runner.run(input)
+    };
     let vp = state.viewport;
     for instance in draw.base_instance..draw.base_instance + draw.instances {
         let mut cache: std::collections::HashMap<usize, Option<Vert>> = Default::default();
@@ -160,7 +191,7 @@ fn run_draw(pass: &RenderPass, draw: &Draw) {
                         instance_id: instance,
                     };
                     let mut out = VertexOut::default();
-                    vertex_fn(&input, &mut out);
+                    vertex_runner.run(&input, &mut out);
                     let [x, y, z, w] = out.position;
                     if w <= 1e-6 {
                         return None;
@@ -178,7 +209,7 @@ fn run_draw(pass: &RenderPass, draw: &Draw) {
         };
         let mut tri = |a: usize, b: usize, c: usize| {
             if let (Some(a), Some(b), Some(c)) = (shade(a), shade(b), shade(c)) {
-                triangle(pass, state, fragment_fn, [&a, &b, &c]);
+                triangle(pass, state, &mut fragment_fn, neighbours, [&a, &b, &c]);
             }
         };
         if draw.primitive == 3 {
@@ -297,7 +328,8 @@ fn blend(t: &ColorTarget, src: [f32; 4], dst: [f32; 4], k: [f32; 4]) -> [f32; 4]
 fn triangle(
     pass: &RenderPass,
     state: &DrawState,
-    fragment_fn: super::shaders::Fragment,
+    fragment_fn: &mut dyn FnMut(&FragmentIn) -> Option<[f32; 4]>,
+    neighbours: bool,
     v: [&Vert; 3],
 ) {
     let pipeline = state.pipeline.as_deref().unwrap();
@@ -365,6 +397,23 @@ fn triangle(
     let use_stencil = depth.is_some_and(|d| d.has_stencil());
     let use_depth = depth.is_some_and(|d| d.has_depth());
     let mut varyings = [0.0f32; MAX_VARYINGS];
+    let (mut right, mut below) = ([0.0f32; MAX_VARYINGS], [0.0f32; MAX_VARYINGS]);
+    // The varyings at any point, perspective-correct.
+    let interpolate = |cx: f64, cy: f64, out: &mut [f32]| {
+        let w0 = e0.0 * cx + e0.1 * cy + e0.2;
+        let w1 = e1.0 * cx + e1.1 * cy + e1.2;
+        let w2 = e2.0 * cx + e2.1 * cy + e2.2;
+        let (p0, p1, p2) = (
+            (w0 / total) as f32 * v[0].inv_w,
+            (w1 / total) as f32 * v[1].inv_w,
+            (w2 / total) as f32 * v[2].inv_w,
+        );
+        let sum = p0 + p1 + p2;
+        let (p0, p1, p2) = (p0 / sum, p1 / sum, p2 / sum);
+        for (i, o) in out.iter_mut().enumerate().take(n) {
+            *o = p0 * v[0].out.v[i] + p1 * v[1].out.v[i] + p2 * v[2].out.v[i];
+        }
+    };
     for py in min_y..max_y {
         let cy = py as f64 + 0.5;
         for px in min_x..max_x {
@@ -420,10 +469,16 @@ fn triangle(
                 *out = p0 * v[0].out.v[i] + p1 * v[1].out.v[i] + p2 * v[2].out.v[i];
             }
             let dst = color.map_or([0.0; 4], |c| c.texture.read(x, y));
+            if neighbours {
+                interpolate(cx + 1.0, cy, &mut right);
+                interpolate(cx, cy + 1.0, &mut below);
+            }
             let input = FragmentIn {
-                stage: &state.fragment,
-                pipeline,
                 v: &varyings[..n],
+                vx: if neighbours { &right[..n] } else { &[] },
+                vy: if neighbours { &below[..n] } else { &[] },
+                position: [cx as f32, cy as f32, z, sum],
+                front,
             };
             let Some(out) = fragment_fn(&input) else {
                 continue;
