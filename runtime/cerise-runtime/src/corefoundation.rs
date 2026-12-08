@@ -9,6 +9,7 @@ use cerise_abi::{HostFn, Machine, Result};
 use crate::foundation::collections::{self, classes as collection_classes};
 use crate::foundation::value::{self, Number};
 use crate::foundation::{self, data as nsdata, string_value};
+use crate::locale_names;
 use crate::mem;
 use crate::objc::{self, Class, Id};
 
@@ -632,6 +633,79 @@ fn locale_component(id: &str, key: &str) -> Option<String> {
     }
 }
 
+fn lookup(table: &[(&str, &'static str)], code: &str) -> Option<&'static str> {
+    table
+        .binary_search_by(|(k, _)| (*k).cmp(code))
+        .ok()
+        .map(|i| table[i].1)
+}
+
+/// A locale identifier's name, as ICU's `uloc_getDisplayName` gives it:
+/// the language, then its script, region and variant in parentheses
+/// ("Chinese (Simplified, Taiwan)"). A part without a name stays a code.
+fn locale_display_name(id: &str) -> Option<String> {
+    let id = id.split('@').next().unwrap_or(id);
+    let mut parts = id.split(['_', '-']).filter(|p| !p.is_empty());
+    let lang = parts.next()?.to_ascii_lowercase();
+    let mut name = if lang == "root" {
+        "Root".to_owned()
+    } else {
+        lookup(locale_names::LANGUAGES, &lang).map_or(lang.clone(), str::to_owned)
+    };
+    let mut qualifiers = Vec::new();
+    for (i, part) in parts.enumerate() {
+        let alpha = part.bytes().all(|b| b.is_ascii_alphabetic());
+        let digits = part.bytes().all(|b| b.is_ascii_digit());
+        if i == 0 && part.len() == 4 && alpha {
+            let code = format!(
+                "{}{}",
+                part[..1].to_ascii_uppercase(),
+                part[1..].to_ascii_lowercase()
+            );
+            qualifiers
+                .push(lookup(locale_names::SCRIPTS, &code).map_or(code.clone(), str::to_owned));
+        } else if (part.len() == 2 && alpha) || (part.len() == 3 && digits) {
+            let code = part.to_ascii_uppercase();
+            qualifiers
+                .push(lookup(locale_names::REGIONS, &code).map_or(code.clone(), str::to_owned));
+        } else {
+            qualifiers.push(part.to_ascii_uppercase());
+        }
+    }
+    if !qualifiers.is_empty() {
+        name = format!("{name} ({})", qualifiers.join(", "));
+    }
+    Some(name)
+}
+
+/// The name of a locale property's value, for `displayNameForKey:value:`
+/// and `CFLocaleCopyDisplayNameForPropertyValue`. The names are CLDR's
+/// English ones, whatever the displaying locale.
+fn display_name(key: &str, value: &str) -> Option<String> {
+    match key {
+        "kCFLocaleIdentifierKey" | "NSLocaleIdentifier" => locale_display_name(value),
+        "kCFLocaleLanguageCodeKey" | "NSLocaleLanguageCode" => {
+            lookup(locale_names::LANGUAGES, &value.to_ascii_lowercase()).map(str::to_owned)
+        }
+        "kCFLocaleCountryCodeKey" | "NSLocaleCountryCode" => {
+            lookup(locale_names::REGIONS, &value.to_ascii_uppercase()).map(str::to_owned)
+        }
+        "kCFLocaleScriptCodeKey" | "NSLocaleScriptCode" => {
+            let mut chars = value.chars();
+            let code = chars.next().map_or(String::new(), |c| {
+                c.to_ascii_uppercase().to_string() + &chars.as_str().to_ascii_lowercase()
+            });
+            lookup(locale_names::SCRIPTS_STAND_ALONE, &code)
+                .or_else(|| lookup(locale_names::SCRIPTS, &code))
+                .map(str::to_owned)
+        }
+        "currency" | "NSLocaleCurrencyCode" => {
+            lookup(locale_names::CURRENCIES, &value.to_ascii_uppercase()).map(str::to_owned)
+        }
+        _ => None,
+    }
+}
+
 fn locale_setup() {
     use objc::{add_class_method as cm, add_method as im};
     let nsobject = foundation::nsobject();
@@ -681,6 +755,38 @@ fn locale_setup() {
         let v = locale_component(&identifier_of(obj), &key);
         ret(m, v.map_or(0, |v| foundation::string(&v)))
     });
+    im(cls, "displayNameForKey:value:", |m| {
+        let key = string_value(m.x(2)).unwrap_or_default();
+        let v = string_value(m.x(3)).and_then(|v| display_name(&key, &v));
+        ret(m, v.map_or(0, |v| foundation::string(&v)))
+    });
+    fn named(m: &mut dyn Machine, key: &str) -> Result<()> {
+        let v = string_value(m.x(2)).and_then(|v| display_name(key, &v));
+        ret(m, v.map_or(0, |v| foundation::string(&v)))
+    }
+    im(cls, "localizedStringForLocaleIdentifier:", |m| {
+        named(m, "kCFLocaleIdentifierKey")
+    });
+    im(cls, "localizedStringForLanguageCode:", |m| {
+        named(m, "kCFLocaleLanguageCodeKey")
+    });
+    im(cls, "localizedStringForCountryCode:", |m| {
+        named(m, "kCFLocaleCountryCodeKey")
+    });
+    im(cls, "localizedStringForScriptCode:", |m| {
+        named(m, "kCFLocaleScriptCodeKey")
+    });
+    im(cls, "localizedStringForCurrencyCode:", |m| {
+        named(m, "currency")
+    });
+    for sel in [
+        "localizedStringForVariantCode:",
+        "localizedStringForCollationIdentifier:",
+        "localizedStringForCollatorIdentifier:",
+        "localizedStringForCalendarIdentifier:",
+    ] {
+        im(cls, sel, |m| ret(m, 0));
+    }
     im(cls, "languageCode", |m| {
         let v =
             locale_component(&identifier_of(m.x(0)), "NSLocaleLanguageCode").unwrap_or_default();
@@ -773,6 +879,11 @@ fn misc_functions() -> Vec<(&'static str, HostFn)> {
             let key = string_value(key).unwrap_or_default();
             let v = locale_component(&identifier_of(l), &key);
             ret(m, v.map_or(0, |v| foundation::string(&v)))
+        }),
+        ("_CFLocaleCopyDisplayNameForPropertyValue", |m| {
+            let key = string_value(m.x(1)).unwrap_or_default();
+            let v = string_value(m.x(2)).and_then(|v| display_name(&key, &v));
+            ret(m, v.map_or(0, |v| foundation::new_string(&v)))
         }),
         ("_CFLocaleCopyPreferredLanguages", |m| {
             let a = collections::new_array_of(collection_classes().array, &preferred_languages());
@@ -968,5 +1079,62 @@ mod find_tests {
         assert_eq!(string_find(&u("abcabc"), &u("bc"), 0), Some(1));
         assert_eq!(string_find(&u("abcabc"), &u("bc"), 4), Some(4));
         assert_eq!(string_find(&u("abc"), &u("ab"), 8), Some(0));
+    }
+}
+
+#[cfg(test)]
+mod display_name_tests {
+    use super::display_name;
+
+    fn name(key: &str, value: &str) -> Option<String> {
+        display_name(key, value)
+    }
+
+    #[test]
+    fn locale_identifiers() {
+        let id = "kCFLocaleIdentifierKey";
+        assert_eq!(name(id, "nl").as_deref(), Some("Dutch"));
+        assert_eq!(
+            name(id, "en_US").as_deref(),
+            Some("English (United States)")
+        );
+        assert_eq!(name(id, "nl-BE").as_deref(), Some("Dutch (Belgium)"));
+        assert_eq!(name(id, "zh-Hans").as_deref(), Some("Chinese (Simplified)"));
+        assert_eq!(
+            name(id, "zh_Hant_TW").as_deref(),
+            Some("Chinese (Traditional, Taiwan)")
+        );
+        assert_eq!(
+            name(id, "es_419").as_deref(),
+            Some("Spanish (Latin America)")
+        );
+        assert_eq!(
+            name(id, "de_DE@calendar=gregorian").as_deref(),
+            Some("German (Germany)")
+        );
+        assert_eq!(name(id, "xx").as_deref(), Some("xx"));
+    }
+
+    #[test]
+    fn components() {
+        assert_eq!(
+            name("kCFLocaleLanguageCodeKey", "FR").as_deref(),
+            Some("French")
+        );
+        assert_eq!(
+            name("kCFLocaleCountryCodeKey", "nl").as_deref(),
+            Some("Netherlands")
+        );
+        assert_eq!(
+            name("kCFLocaleScriptCodeKey", "hans").as_deref(),
+            Some("Simplified Han")
+        );
+        assert_eq!(
+            name("kCFLocaleScriptCodeKey", "Latn").as_deref(),
+            Some("Latin")
+        );
+        assert_eq!(name("currency", "usd").as_deref(), Some("US Dollar"));
+        assert_eq!(name("kCFLocaleCountryCodeKey", "QQ"), None);
+        assert_eq!(name("collation", "phonebook"), None);
     }
 }

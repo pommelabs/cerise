@@ -30,6 +30,7 @@ pub mod host;
 mod keychain;
 pub mod libsystem;
 pub mod linkpresentation;
+mod locale_names;
 pub mod mem;
 pub mod metal;
 pub mod objc;

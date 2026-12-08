@@ -168,6 +168,7 @@ fn view_did_load(m: &mut dyn Machine) -> Result<()> {
     coder_and_request_defaults(m)?;
     user_activity(m)?;
     spotlight_index(m)?;
+    locale_display_names(m)?;
     tint_dimming(m)?;
     preferred_content_size(m)?;
     popover(m)?;
@@ -1013,6 +1014,28 @@ fn user_activity(m: &mut dyn Machine) -> Result<()> {
 
 /// Core Spotlight: an index keeps what it is given, by identifier and
 /// domain, and its completion handlers report no error.
+/// What Swift's `Locale.localizedString(forIdentifier:)` and friends send:
+/// Firefox's summarizer names the page's language this way.
+fn locale_display_names(m: &mut dyn Machine) -> Result<()> {
+    let s = foundation::string;
+    let cls = objc::class_named("NSLocale").unwrap();
+    let en = objc::send(m, cls, "localeWithLocaleIdentifier:", &[s("en")])?;
+    // NSLocaleIdentifier's value.
+    let key = s("kCFLocaleIdentifierKey");
+    let v = objc::send(m, en, "displayNameForKey:value:", &[key, s("nl_BE")])?;
+    assert_eq!(
+        foundation::string_value(v).as_deref(),
+        Some("Dutch (Belgium)")
+    );
+    let v = objc::send(m, en, "localizedStringForLanguageCode:", &[s("de")])?;
+    assert_eq!(foundation::string_value(v).as_deref(), Some("German"));
+    let v = objc::send(m, en, "localizedStringForCountryCode:", &[s("AU")])?;
+    assert_eq!(foundation::string_value(v).as_deref(), Some("Australia"));
+    let v = objc::send(m, en, "localizedStringForCollatorIdentifier:", &[s("root")])?;
+    assert_eq!(v, 0);
+    Ok(())
+}
+
 fn spotlight_index(m: &mut dyn Machine) -> Result<()> {
     let s = foundation::string;
     let cls = |n: &str| objc::class_named(n).unwrap();
