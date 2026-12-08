@@ -784,6 +784,85 @@ fn metric(m: &mut dyn Machine, f: impl FnOnce(&ttf_parser::Face) -> f64) -> Resu
     Ok(())
 }
 
+/// Ascent, descent and leading in ems.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct LineMetrics {
+    ascent: f64,
+    descent: f64,
+    leading: f64,
+}
+
+/// The line metrics iOS reports for the Apple font that face `i` stands in
+/// for, at `size` points, where they differ from the face's own.
+///
+/// - The bundled faces report the system font's (or Menlo's), as UIKit
+///   text does: Inter's own ascender is taller than San Francisco's.
+/// - Noto Sans for Chinese stands in for PingFang, which iOS uses for
+///   Chinese text falling back from the system font. Below the display
+///   optical size iOS gives that fallback the system font's ascent and
+///   descent; from it, PingFang Display's own. Noto's own are much taller
+///   (1.16 and 0.288), which made each line of Chinese about 21% taller
+///   than on iOS at text sizes and 45% taller at display sizes. PingFang's
+///   SC, TC and HK faces share these metrics.
+fn stand_in_line_metrics(i: usize, size: f64) -> Option<LineMetrics> {
+    if let Some(face) = crate::text::Face::all().nth(i) {
+        return Some(system_line_metrics(face));
+    }
+    pingfang_line_metrics(&face(i).family, size)
+}
+
+fn system_line_metrics(face: crate::text::Face) -> LineMetrics {
+    let m = crate::text::line_metrics(face, 1.0);
+    LineMetrics {
+        ascent: m.ascent,
+        descent: m.descent,
+        leading: 0.0,
+    }
+}
+
+fn pingfang_line_metrics(family: &str, size: f64) -> Option<LineMetrics> {
+    const CHINESE: [&str; 6] = [
+        "Noto Sans SC",
+        "Noto Sans TC",
+        "Noto Sans HK",
+        "Noto Sans CJK SC",
+        "Noto Sans CJK TC",
+        "Noto Sans CJK HK",
+    ];
+    if !CHINESE.contains(&family) {
+        return None;
+    }
+    Some(if size < crate::text::DISPLAY_SIZE {
+        system_line_metrics(crate::text::Face::REGULAR)
+    } else {
+        LineMetrics {
+            ascent: 0.86,
+            descent: 0.14,
+            leading: 0.0,
+        }
+    })
+}
+
+/// A line metric of a font in points: the stand-in metric where there is
+/// one, else the face's own from font units.
+fn line_metric(
+    m: &mut dyn Machine,
+    pick: impl FnOnce(&LineMetrics) -> f64,
+    own: impl FnOnce(&ttf_parser::Face) -> f64,
+) -> Result<()> {
+    let Some(font) = font_of(m.x(0)) else {
+        m.set_d(0, 0.0);
+        return Ok(());
+    };
+    match stand_in_line_metrics(font.face, font.size) {
+        Some(v) => {
+            m.set_d(0, pick(&v) * font.size);
+            Ok(())
+        }
+        None => metric(m, own),
+    }
+}
+
 fn ret(m: &mut dyn Machine, v: u64) -> Result<()> {
     m.set_x(0, v);
     Ok(())
@@ -1515,11 +1594,15 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             }
             Ok(())
         }),
-        ("_CTFontGetAscent", |m| metric(m, |t| t.ascender() as f64)),
-        ("_CTFontGetDescent", |m| {
-            metric(m, |t| -(t.descender() as f64))
+        ("_CTFontGetAscent", |m| {
+            line_metric(m, |v| v.ascent, |t| t.ascender() as f64)
         }),
-        ("_CTFontGetLeading", |m| metric(m, |t| t.line_gap() as f64)),
+        ("_CTFontGetDescent", |m| {
+            line_metric(m, |v| v.descent, |t| -(t.descender() as f64))
+        }),
+        ("_CTFontGetLeading", |m| {
+            line_metric(m, |v| v.leading, |t| t.line_gap() as f64)
+        }),
         ("_CTFontGetCapHeight", |m| {
             metric(m, |t| {
                 t.capital_height()
@@ -1710,6 +1793,33 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn bundled_faces_report_the_system_font_line_metrics() {
+        let all = faces();
+        let inter = family_faces(".AppleSystemUIFont")[0];
+        assert_eq!(all[inter].family, "Inter");
+        let m = stand_in_line_metrics(inter, 17.0).unwrap();
+        // San Francisco's, not Inter's own 0.9688 ascender.
+        assert!((m.ascent - 0.9522).abs() < 1e-4);
+        assert!((m.descent - 0.2412).abs() < 1e-4);
+        assert_eq!(m.leading, 0.0);
+    }
+
+    #[test]
+    fn chinese_noto_reports_pingfang_line_metrics() {
+        let text = pingfang_line_metrics("Noto Sans SC", 17.0).unwrap();
+        assert!((text.ascent - 0.9522).abs() < 1e-4);
+        assert!((text.descent - 0.2412).abs() < 1e-4);
+        let display = pingfang_line_metrics("Noto Sans SC", 20.0).unwrap();
+        assert_eq!((display.ascent, display.descent), (0.86, 0.14));
+        assert_eq!(
+            pingfang_line_metrics("Noto Sans CJK TC", 34.0),
+            Some(display)
+        );
+        assert_eq!(pingfang_line_metrics("Noto Sans JP", 17.0), None);
+        assert_eq!(pingfang_line_metrics("Roboto", 17.0), None);
+    }
 
     #[test]
     fn weights_map_both_ways() {
