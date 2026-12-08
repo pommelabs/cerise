@@ -615,13 +615,49 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
 }
 
 /// Shows an item's image, or else its title, centred in the item view.
+/// The symbol a system item shows when it has no title (as iOS 26 draws
+/// a close item as an × in a glass circle).
+fn system_symbol(item: Id) -> Option<&'static str> {
+    Some(match system_item(item)? {
+        4 => "plus",
+        7 => "square.and.pencil",
+        9 => "square.and.arrow.up",
+        10 => "folder",
+        11 => "book",
+        13 => "arrow.clockwise",
+        14 | 24 => "xmark",
+        15 => "camera",
+        16 => "trash",
+        17 => "play.fill",
+        18 => "pause.fill",
+        19 => "backward.fill",
+        20 => "forward.fill",
+        _ => return None,
+    })
+}
+
+/// The image an item shows: its own, or its system item's symbol.
+fn shown_image(m: &mut dyn Machine, item: Id) -> Result<Id> {
+    let image = props::get(item, "image");
+    if image != 0 {
+        return Ok(image);
+    }
+    let Some(name) = system_symbol(item) else {
+        return Ok(0);
+    };
+    let cached = props::get(item, "_systemImage");
+    if cached != 0 {
+        return Ok(cached);
+    }
+    let cls = objc::class_named("UIImage").unwrap_or(0);
+    let image = objc::send(m, cls, "systemImageNamed:", &[foundation::string(name)])?;
+    props::set_object(m, item, "_systemImage", image)?;
+    Ok(image)
+}
+
 pub(crate) fn sync_parts(m: &mut dyn Machine, obj: Id) -> Result<()> {
     let item = props::get(obj, "_item");
-    let image = if item == 0 {
-        0
-    } else {
-        props::get(item, "image")
-    };
+    let image = if item == 0 { 0 } else { shown_image(m, item)? };
     let back = item != 0 && props::get(item, "_isBack") != 0;
     let title = if item == 0 || back || image != 0 {
         None
