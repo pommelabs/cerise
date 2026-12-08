@@ -272,6 +272,7 @@ fn view_init_with_frame(m: &mut dyn Machine) -> Result<()> {
             v.hidden = true;
         });
     }
+    crate::services::apply_appearance(m, obj)?;
     ret(m, obj)
 }
 
