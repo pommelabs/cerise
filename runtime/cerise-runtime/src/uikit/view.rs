@@ -909,12 +909,11 @@ fn text_rect(obj: Id, rect: Rect) -> Rect {
 /// Calls `drawRect:` on the views under `obj` whose content is out of
 /// date, as Core Animation displays layers before a frame is committed.
 pub(crate) fn display(m: &mut dyn Machine, obj: Id) -> Result<()> {
-    let (hidden, frame, origin, subviews, needed, drawn) = view(obj, |v| {
+    let (hidden, frame, origin, needed, drawn) = view(obj, |v| {
         (
             v.hidden,
             v.frame,
             v.bounds_origin,
-            v.subviews.clone(),
             v.needs_display,
             v.content.as_ref().map(|c| c.0),
         )
@@ -951,6 +950,10 @@ pub(crate) fn display(m: &mut dyn Machine, obj: Id) -> Result<()> {
         r?;
         view(obj, |v| v.content = Some((size, ops)));
     }
+    // A control built from labels and image views brings them up to
+    // date before they draw.
+    super::parts::sync(m, obj)?;
+    let subviews = view(obj, |v| v.subviews.clone());
     for sub in subviews {
         display(m, sub)?;
     }
@@ -1290,7 +1293,7 @@ fn label_style(obj: Id) -> LabelStyle {
 
 /// The `lineSpacing` of the paragraph style an attributed string starts
 /// with: UILabel lays its text out with one paragraph style.
-fn line_spacing(attributed: Id) -> f64 {
+pub(crate) fn line_spacing(attributed: Id) -> f64 {
     let Some(d) = foundation::attributed::data(attributed) else {
         return 0.0;
     };
@@ -1871,9 +1874,6 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     }
     if objc::is_kind_of(obj, "_CeriseBarItemView") {
         super::toolbar::item_ops(obj, rect, alpha, clip, ops);
-    }
-    if objc::is_kind_of(obj, "UINavigationBar") {
-        super::navbar::ops(obj, rect, alpha, clip, ops);
     }
     if objc::is_kind_of(obj, "UITabBar") {
         super::tabbar::ops(obj, rect, alpha, clip, ops);

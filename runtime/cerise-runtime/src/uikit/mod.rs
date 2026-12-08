@@ -33,6 +33,7 @@ mod menu;
 mod navbar;
 pub mod nib;
 pub mod paragraph;
+mod parts;
 pub(crate) mod pasteboard;
 pub mod presentation;
 pub mod scroll;
