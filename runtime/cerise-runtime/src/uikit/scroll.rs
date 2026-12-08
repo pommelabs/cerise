@@ -183,8 +183,32 @@ pub(crate) fn setup() {
         }),
         // Animation isn't modelled: the offset moves at once.
         ("setContentOffset:animated:", |m| {
-            let (obj, p) = (m.x(0), point_arg(m, 0));
-            set_offset(m, obj, p)
+            let (obj, p, animated) = (m.x(0), point_arg(m, 0), m.x(2) & 0xff != 0);
+            let moved = offset(obj) != p;
+            set_offset(m, obj, p)?;
+            // The scroll lands at once; an animated one that moved still
+            // ends as UIKit's does, with scrollViewDidEndScrollingAnimation:
+            // on the main queue's next turn. VLC's library turns touches
+            // off for an animated page change until then.
+            if animated && moved {
+                objc::retain(obj);
+                crate::dispatch::async_host(
+                    crate::dispatch::main_queue(),
+                    Box::new(move |m: &mut dyn Machine| {
+                        let delegate = props::get(obj, "delegate");
+                        if delegate != 0 {
+                            objc::send_if_responds(
+                                m,
+                                delegate,
+                                "scrollViewDidEndScrollingAnimation:",
+                                &[obj],
+                            )?;
+                        }
+                        objc::release(m, obj)
+                    }),
+                )?;
+            }
+            Ok(())
         }),
         ("contentSize", |m| {
             let obj = m.x(0);
