@@ -30,6 +30,7 @@ pub mod error;
 pub mod exception;
 pub mod filehandle;
 pub mod http;
+pub mod httpmessage;
 pub mod indexpath;
 pub mod indexset;
 pub mod invocation;
@@ -714,6 +715,7 @@ pub(crate) fn setup() {
     undo::setup(nsobject);
     error::setup(nsobject);
     urlsession::setup(nsobject);
+    httpmessage::setup(nsobject);
     socketstream::setup(nsobject);
     urlconnection::setup(nsobject);
     cookies::setup(nsobject);
