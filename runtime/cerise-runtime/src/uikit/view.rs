@@ -2139,6 +2139,17 @@ fn window_make_key_and_visible(m: &mut dyn Machine) -> Result<()> {
     Ok(())
 }
 
+/// A window leaves its scene when it goes away: the scene holds its
+/// windows weakly, so one the app lets go of is no longer on screen.
+fn window_dealloc(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    set_window_scene(obj, 0);
+    // UIView's dealloc, as `[super dealloc]` from UIWindow.
+    let cls = objc::class_named("UIView").expect("UIView");
+    objc::send_super(m, obj, cls, "dealloc", &[], &[])?;
+    Ok(())
+}
+
 fn window_window(m: &mut dyn Machine) -> Result<()> {
     let v = m.x(0);
     ret(m, v)
@@ -2900,6 +2911,7 @@ pub(crate) fn setup() {
         ("makeKeyWindow", window_make_key),
         ("makeKeyAndVisible", window_make_key_and_visible),
         ("window", window_window),
+        ("dealloc", window_dealloc),
         // UIWindowLevelNormal (0) unless set; higher levels draw on top.
         ("windowLevel", |m| {
             let level = window_level(m.x(0));
