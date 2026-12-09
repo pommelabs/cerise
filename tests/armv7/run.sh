@@ -4,7 +4,8 @@
 # checks them, for arm64 too) and every symbol the objects use must be in
 # the armv7 stubs. ld64.lld cannot link 32-bit ARM, so check-symbols.py
 # stands in for the link.
-# Needs clang, llvm-nm and python3 with PyYAML. Usage: tests/armv7/run.sh
+# Needs clang, llvm-nm and python3 with PyYAML, and clang++ 19 or later
+# for the C++ part. Usage: tests/armv7/run.sh
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 sdk="$here/../../sdk/iPhoneOS.sdk"
@@ -18,6 +19,20 @@ for f in main.m AppDelegate.m ViewController.m Sizes.c; do
     -fmodules-cache-path="$out/mc" -Wall -Werror -c "$here/$f" -o "$out/${f%.*}.o"
   objs="$objs $out/${f%.*}.o"
 done
+# libc++'s armv7 names (C++ streams). The SDK's libc++ headers need clang
+# 19 or later.
+cxx=""
+for c in ${CXX:-} clang++ clang++-22 clang++-21 clang++-20 clang++-19; do
+  v=$("$c" -dumpversion 2>/dev/null | cut -d. -f1) || continue
+  [ -n "$v" ] && [ "$v" -ge 19 ] && { cxx=$c; break; }
+done
+if [ -n "$cxx" ]; then
+  "$cxx" -target armv7-apple-ios10.0 -isysroot "$sdk" -std=c++17 -Wall -Werror \
+    -c "$here/Streams.cpp" -o "$out/Streams.o"
+  objs="$objs $out/Streams.o"
+else
+  echo "skipping C++ streams: no clang++ 19 or later (set CXX)"
+fi
 # shellcheck disable=SC2086
 /usr/bin/env python3 "$here/check-symbols.py" "$sdk" armv7-ios $objs
 
