@@ -729,12 +729,32 @@ fn safe_rect(obj: Id) -> Rect {
     r
 }
 
+/// `obj`'s frame on screen, less any part outside its superview. A view
+/// that pokes above its superview takes only the superview's own inset
+/// there: in the iOS 27.2 Simulator a collection view pinned 116pt above a
+/// controller's view (VLC's album page, under a 116pt navigation bar) has
+/// a 116pt top safe area inset, not 232pt.
+fn frame_within_superview(obj: Id) -> Rect {
+    let f = frame_on_screen(obj);
+    let sup = view(obj, |v| v.superview);
+    if sup == 0 {
+        return f;
+    }
+    let s = frame_on_screen(sup);
+    let (x, y) = (f.x.max(s.x), f.y.max(s.y));
+    let (max_x, max_y) = (f.max_x().min(s.max_x()), f.max_y().min(s.max_y()));
+    if max_x < x || max_y < y {
+        return f;
+    }
+    Rect::new(x, y, max_x - x, max_y - y)
+}
+
 fn view_safe_area_insets(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     let insets = if window_of(obj) == 0 {
         [0.0; 4]
     } else {
-        insets_within(frame_on_screen(obj), safe_rect(obj))
+        insets_within(frame_within_superview(obj), safe_rect(obj))
     };
     for (i, v) in insets.into_iter().enumerate() {
         m.set_d(i, v);

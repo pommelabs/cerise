@@ -1377,6 +1377,7 @@ fn setup_layouts() {
             let hits: Vec<Id> = all
                 .into_iter()
                 .filter(|&a| intersects(attributes_frame(a), r))
+                .map(handed_out)
                 .collect();
             ret(m, collections::array(&hits))
         }),
@@ -1384,7 +1385,7 @@ fn setup_layouts() {
             let (obj, ip) = (m.x(0), m.x(2));
             let (s, i) = section_item(ip);
             let a = find_attributes(obj, &(Element::Cell, s, i));
-            ret(m, a)
+            ret(m, handed_out(a))
         }),
         (
             "layoutAttributesForSupplementaryViewOfKind:atIndexPath:",
@@ -1396,7 +1397,7 @@ fn setup_layouts() {
                     s,
                     i,
                 );
-                ret(m, find_attributes(obj, &key))
+                ret(m, handed_out(find_attributes(obj, &key)))
             },
         ),
         (
@@ -1409,7 +1410,7 @@ fn setup_layouts() {
                     s,
                     i,
                 );
-                ret(m, find_attributes(obj, &key))
+                ret(m, handed_out(find_attributes(obj, &key)))
             },
         ),
         ("shouldInvalidateLayoutForBoundsChange:", |m| {
@@ -1459,6 +1460,20 @@ fn setup_layouts() {
 
     setup_flow_layout(layout);
     super::collection_compositional::setup(layout);
+}
+
+/// A copy of a prepared layout's attributes, as the layout hands them out.
+/// Layout subclasses often edit what super returns (a stretchy header that
+/// grows by the pull-down offset, say); on iOS that never changes what the
+/// layout itself computed, so the next call starts from the prepared frame
+/// again instead of from the edited one.
+fn handed_out(a: Id) -> Id {
+    if a == 0 {
+        return 0;
+    }
+    let copy = objc::create_instance(objc::isa(a));
+    props::copy_all(a, copy);
+    objc::autorelease(copy)
 }
 
 fn find_attributes(layout: Id, key: &Key) -> Id {
@@ -1810,6 +1825,20 @@ fn setup_controller() {
         ],
     );
     props::objects(cls, &["_layout", "_collectionView"]);
+    // Its view is a wrapper with the collection view inside, filling it
+    // (flexible width and height), as in the iOS 27.2 Simulator: so an app
+    // can pin the collection view to the view with constraints (VLC's album
+    // page pulls it up under the navigation bar).
+    class(
+        "UICollectionViewControllerWrapperView",
+        Some(view::view_class()),
+    );
+    fn fill_wrapper(m: &mut dyn Machine, w: Id, c: Id) -> Result<()> {
+        let b = view::view(w, |d| d.frame);
+        objc::send_f(m, c, "setFrame:", &[], &[0.0, 0.0, b.width, b.height])?;
+        view::view(c, |d| d.autoresizing = 2 | 16);
+        view::add_subview(m, w, c)
+    }
     /// The collection view, made with the controller's layout on first use.
     fn collection_view(m: &mut dyn Machine, obj: Id) -> Result<Id> {
         let existing = props::get(obj, "_collectionView");
@@ -1850,8 +1879,14 @@ fn setup_controller() {
         ),
         ("loadView", |m| {
             let obj = m.x(0);
+            let b = super::style::screen_bounds();
+            let wrapper = objc::class_named("UICollectionViewControllerWrapperView").unwrap_or(0);
+            let w = objc::send(m, wrapper, "alloc", &[])?;
+            let w = objc::send_f(m, w, "initWithFrame:", &[], &[b.x, b.y, b.width, b.height])?;
             let c = collection_view(m, obj)?;
-            objc::send(m, obj, "setView:", &[c]).map(drop)
+            fill_wrapper(m, w, c)?;
+            objc::send(m, obj, "setView:", &[w])?;
+            objc::release(m, w)
         }),
         ("collectionView", |m| {
             let obj = m.x(0);
@@ -1861,8 +1896,19 @@ fn setup_controller() {
         }),
         ("setCollectionView:", |m| {
             let (obj, c) = (m.x(0), m.x(2));
+            let old = props::get(obj, "_collectionView");
+            objc::retain(old);
             props::set_object(m, obj, "_collectionView", c)?;
-            objc::send(m, obj, "setView:", &[c]).map(drop)
+            if objc::send(m, obj, "isViewLoaded", &[])? & 1 != 0 {
+                let w = objc::send(m, obj, "view", &[])?;
+                if old != 0 && old != c && view::view(old, |d| d.superview) == w {
+                    view::remove_from_superview(m, old)?;
+                }
+                if c != 0 {
+                    fill_wrapper(m, w, c)?;
+                }
+            }
+            objc::release(m, old)
         }),
         ("collectionViewLayout", |m| {
             let obj = m.x(0);
