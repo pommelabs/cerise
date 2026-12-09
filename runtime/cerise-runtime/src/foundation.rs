@@ -48,6 +48,7 @@ pub mod props;
 pub mod proxy;
 pub mod regex;
 pub mod runloop;
+pub mod socketstream;
 pub mod thread;
 pub mod undo;
 pub mod url;
@@ -662,6 +663,7 @@ pub(crate) fn setup() {
     undo::setup(nsobject);
     error::setup(nsobject);
     urlsession::setup(nsobject);
+    socketstream::setup(nsobject);
     urlconnection::setup(nsobject);
     cookies::setup(nsobject);
     operation::setup(nsobject);
