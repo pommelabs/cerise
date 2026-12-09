@@ -59,6 +59,7 @@ UIKIT_EXTERN API_AVAILABLE(ios(2.0))
 @property (nonatomic) UIImagePickerControllerSourceType sourceType;
 @property (nonatomic, copy) NSArray<NSString *> *mediaTypes;
 @property (nonatomic) BOOL allowsEditing;
+@property (nonatomic) BOOL allowsImageEditing API_DEPRECATED_WITH_REPLACEMENT("allowsEditing", ios(2.0, 3.1));
 @property (nonatomic) UIImagePickerControllerQualityType videoQuality;
 @property (nonatomic) NSTimeInterval videoMaximumDuration;
 @property (nonatomic) BOOL showsCameraControls;

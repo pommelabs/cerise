@@ -143,6 +143,7 @@
 #import <UIKit/UISearchTextField.h>
 #import <UIKit/UISearchBar.h>
 #import <UIKit/UISearchController.h>
+#import <UIKit/UISearchDisplayController.h>
 #import <UIKit/UITabBarItem.h>
 #import <UIKit/UITabBar.h>
 #import <UIKit/UITab.h>

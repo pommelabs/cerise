@@ -155,6 +155,15 @@ CG_EXTERN void CGContextSetTextMatrix(CGContextRef _Nullable c, CGAffineTransfor
 CG_EXTERN CGAffineTransform CGContextGetTextMatrix(CGContextRef _Nullable c);
 CG_EXTERN void CGContextSetTextDrawingMode(CGContextRef _Nullable c, CGTextDrawingMode mode);
 CG_EXTERN void CGContextSetFont(CGContextRef _Nullable c, CGFontRef _Nullable font);
+/* Text drawing by font name and C string, before Core Text: deprecated in
+   iOS 7 and still exported. */
+typedef CF_ENUM(int32_t, CGTextEncoding) {
+    kCGEncodingFontSpecific = 0,
+    kCGEncodingMacRoman = 1,
+} API_DEPRECATED("Use Core Text", ios(2.0, 7.0));
+CG_EXTERN void CGContextSelectFont(CGContextRef _Nullable c, const char * _Nullable name, CGFloat size, CGTextEncoding textEncoding) API_DEPRECATED("Use Core Text", ios(2.0, 7.0));
+CG_EXTERN void CGContextShowText(CGContextRef _Nullable c, const char * _Nullable string, size_t length) API_DEPRECATED("Use Core Text", ios(2.0, 7.0));
+CG_EXTERN void CGContextShowTextAtPoint(CGContextRef _Nullable c, CGFloat x, CGFloat y, const char * _Nullable string, size_t length) API_DEPRECATED("Use Core Text", ios(2.0, 7.0));
 CG_EXTERN void CGContextSetFontSize(CGContextRef _Nullable c, CGFloat size);
 CG_EXTERN void CGContextShowGlyphsAtPositions(CGContextRef _Nullable c, const CGGlyph * _Nullable glyphs, const CGPoint * _Nullable Lpositions, size_t count);
 CG_EXTERN void CGContextFlush(CGContextRef _Nullable c);

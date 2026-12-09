@@ -44,7 +44,7 @@ exports:
                        _objc_retainAutoreleasedReturnValue, _objc_retainBlock,
                        _objc_setAssociatedObject, _objc_setEnumerationMutationHandler,
                        _objc_setHook_getClass, _objc_setHook_getImageName,
-                       _objc_setHook_lazyClassNamer, _objc_setProperty_atomic,
+                       _objc_setHook_lazyClassNamer, _objc_setProperty, _objc_setProperty_atomic,
                        _objc_setProperty_atomic_copy, _objc_setProperty_nonatomic,
                        _objc_setProperty_nonatomic_copy, _objc_setUncaughtExceptionHandler,
                        _objc_storeStrong, _objc_storeWeak, _objc_sync_enter, _objc_sync_exit,
