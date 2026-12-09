@@ -115,7 +115,16 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)setAlternateIconName:(nullable NSString *)alternateIconName completionHandler:(void (^ _Nullable)(NSError *_Nullable error))completionHandler API_AVAILABLE(ios(10.3));
 @property (nullable, readonly, nonatomic) NSString *alternateIconName API_AVAILABLE(ios(10.3));
 @end
+typedef NS_OPTIONS(NSUInteger, UIRemoteNotificationType) {
+	UIRemoteNotificationTypeNone = 0,
+	UIRemoteNotificationTypeBadge = 1 << 0,
+	UIRemoteNotificationTypeSound = 1 << 1,
+	UIRemoteNotificationTypeAlert = 1 << 2,
+	UIRemoteNotificationTypeNewsstandContentAvailability = 1 << 3,
+} API_DEPRECATED("Use UserNotifications Framework's UNAuthorizationOptions for user notifications and registerForRemoteNotifications for receiving remote notifications instead.", ios(3.0, 8.0));
 @interface UIApplication (UIRemoteNotifications)
+- (void)registerForRemoteNotificationTypes:(UIRemoteNotificationType)types API_DEPRECATED("Use -[UIApplication registerForRemoteNotifications] and UserNotifications Framework's -[UNUserNotificationCenter requestAuthorizationWithOptions:completionHandler:]", ios(3.0, 8.0));
+- (UIRemoteNotificationType)enabledRemoteNotificationTypes API_DEPRECATED("Use -[UIApplication isRegisteredForRemoteNotifications] and UserNotifications Framework's -[UNUserNotificationCenter getNotificationSettingsWithCompletionHandler:]", ios(3.0, 8.0));
 - (void)registerForRemoteNotifications API_AVAILABLE(ios(8.0));
 - (void)unregisterForRemoteNotifications;
 @property (nonatomic, readonly, getter=isRegisteredForRemoteNotifications) BOOL registeredForRemoteNotifications API_AVAILABLE(ios(8.0));

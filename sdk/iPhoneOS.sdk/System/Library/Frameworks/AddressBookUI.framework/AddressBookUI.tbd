@@ -1,0 +1,11 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ armv6-ios, armv7-ios, arm64-ios ]
+install-name:    '/System/Library/Frameworks/AddressBookUI.framework/AddressBookUI'
+current-version: 27.2
+exports:
+  - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
+    symbols:         [ _ABCreateStringWithAddressDictionary ]
+    objc-classes:    [ ABNewPersonViewController, ABPeoplePickerNavigationController,
+                       ABPersonViewController, ABUnknownPersonViewController ]
+...

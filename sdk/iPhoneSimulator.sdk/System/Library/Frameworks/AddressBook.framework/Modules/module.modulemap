@@ -1,0 +1,5 @@
+framework module AddressBook [system] {
+  umbrella header "AddressBook.h"
+  export *
+  module * { export * }
+}
