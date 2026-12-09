@@ -753,6 +753,41 @@ fn descriptor_data(obj: Id) -> FontData {
 }
 
 /// The descriptor's attributes as iOS keys them.
+/// Reads a font attributes dictionary's size and traits into `f`: the
+/// size, and in the traits dictionary the weight (a UIFontWeight) and the
+/// symbolic traits. Keys are the constants' values here (their names).
+fn apply_descriptor_attributes(attrs: Id, f: &mut FontData) {
+    use crate::foundation::collections::entries;
+    use crate::foundation::value::number_value;
+    for (k, v) in entries(attrs) {
+        match foundation::string_value(k).as_deref() {
+            Some("NSFontSizeAttribute") => {
+                if let Some(n) = number_value(v) {
+                    f.size = n.as_f64();
+                }
+            }
+            Some("UIFontDescriptorTraitsAttribute") => {
+                for (tk, tv) in entries(v) {
+                    match foundation::string_value(tk).as_deref() {
+                        Some("UIFontWeightTrait") => {
+                            if let Some(n) = number_value(tv) {
+                                f.weight = n.as_f64();
+                            }
+                        }
+                        Some("UIFontSymbolicTrait") => {
+                            if let Some(n) = number_value(tv) {
+                                f.traits = n.as_f64() as i64 as u32;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
 fn descriptor_attributes(m: &mut dyn Machine, f: FontData) -> Result<Id> {
     let traits = crate::foundation::collections::dictionary(
         m,
@@ -1007,11 +1042,7 @@ pub(crate) fn setup_font(font: Class) {
                 size: 0.0,
                 ..FontData::default()
             };
-            for (k, v) in crate::foundation::collections::entries(attrs) {
-                if foundation::string_value(k).as_deref() == Some("NSFontSizeAttribute") {
-                    f.size = crate::foundation::value::number_value(v).map_or(0.0, |n| n.as_f64());
-                }
-            }
+            apply_descriptor_attributes(attrs, &mut f);
             ret(m, new_descriptor(f))
         }),
     ] {
@@ -1056,9 +1087,12 @@ pub(crate) fn setup_font(font: Class) {
             };
             ret(m, new_descriptor(f))
         }),
-        // Feature settings and other attributes don't change the face.
+        // The size, traits (weight and symbolic traits) and size it names
+        // change the face; feature settings and other attributes don't.
+        // VLC's semibold labels add `.traits: [.weight: .semibold]`.
         ("fontDescriptorByAddingAttributes:", |m| {
-            let f = descriptor_data(m.x(0));
+            let mut f = descriptor_data(m.x(0));
+            apply_descriptor_attributes(m.x(2), &mut f);
             ret(m, new_descriptor(f))
         }),
         ("fontAttributes", |m| {

@@ -483,7 +483,25 @@ fn table_layout_subviews(m: &mut dyn Machine) -> Result<()> {
             } else {
                 "tableView:heightForHeaderInSection:"
             };
-            let mut h = delegate_height(m, obj, sel, s as u64)?.unwrap_or_else(|| {
+            // A grouped table only asks for a footer's height when the
+            // footer has something to show: in the iOS 27.2 Simulator a
+            // grouped table whose delegate answers heightForFooter (0,
+            // CGFLOAT_MIN, 5 or 30) but gives no footer view or title still
+            // has its 17.33pt footers. VLC's On Air sections rely on that
+            // gap between their cards.
+            let asks = !(footer && is_grouped) || {
+                let ds = props::get(obj, "dataSource");
+                (delegate != 0
+                    && objc::responds_to(delegate, objc::sel("tableView:viewForFooterInSection:")))
+                    || (ds != 0
+                        && objc::responds_to(ds, objc::sel("tableView:titleForFooterInSection:")))
+            };
+            let asked = if asks {
+                delegate_height(m, obj, sel, s as u64)?
+            } else {
+                None
+            };
+            let mut h = asked.unwrap_or_else(|| {
                 get_f(
                     obj,
                     if footer {
