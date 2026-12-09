@@ -76,6 +76,14 @@ pub(crate) const BGRA8_UNORM_SRGB: u64 = 81;
 pub(crate) const RGBA16_FLOAT: u64 = 115;
 pub(crate) const RGBA32_FLOAT: u64 = 125;
 /// Extended range: 10 bits in the top of each 16-bit channel, B G R A.
+pub(crate) const R32_UINT: u64 = 53;
+pub(crate) const R32_SINT: u64 = 54;
+pub(crate) const RGBA8_UINT: u64 = 73;
+pub(crate) const RGBA8_SINT: u64 = 74;
+pub(crate) const RGBA16_UINT: u64 = 113;
+pub(crate) const RGBA16_SINT: u64 = 114;
+pub(crate) const RGBA32_UINT: u64 = 123;
+pub(crate) const RGBA32_SINT: u64 = 124;
 pub(crate) const BGRA10_XR: u64 = 552;
 pub(crate) const BGRA10_XR_SRGB: u64 = 553;
 pub(crate) const DEPTH32_FLOAT: u64 = 252;
@@ -88,8 +96,14 @@ pub(crate) fn bytes_per_pixel(format: u64) -> usize {
         A8_UNORM | R8_UNORM | STENCIL8 => 1,
         R16_FLOAT | RG8_UNORM => 2,
         RG16_FLOAT | R32_FLOAT | DEPTH32_FLOAT => 4,
-        RGBA16_FLOAT | BGRA10_XR | BGRA10_XR_SRGB | DEPTH24_STENCIL8 | DEPTH32_FLOAT_STENCIL8 => 8,
-        RGBA32_FLOAT => 16,
+        RGBA16_FLOAT
+        | RGBA16_UINT
+        | RGBA16_SINT
+        | BGRA10_XR
+        | BGRA10_XR_SRGB
+        | DEPTH24_STENCIL8
+        | DEPTH32_FLOAT_STENCIL8 => 8,
+        RGBA32_FLOAT | RGBA32_UINT | RGBA32_SINT => 16,
         _ => 4,
     }
 }
@@ -281,6 +295,60 @@ pub(crate) fn store(format: u64, c: [f32; 4], p: &mut [u8]) {
     }
 }
 
+/// The channels of an integer format: count, bytes each, and whether
+/// signed; `None` for formats that hold floats or normalised values.
+fn integer_channels(format: u64) -> Option<(usize, usize, bool)> {
+    Some(match format {
+        R32_UINT => (1, 4, false),
+        R32_SINT => (1, 4, true),
+        RGBA8_UINT => (4, 1, false),
+        RGBA8_SINT => (4, 1, true),
+        RGBA16_UINT => (4, 2, false),
+        RGBA16_SINT => (4, 2, true),
+        RGBA32_UINT => (4, 4, false),
+        RGBA32_SINT => (4, 4, true),
+        _ => return None,
+    })
+}
+
+/// Reads one pixel as a shader's `read` sees it: an integer format's
+/// integers (missing channels 0, alpha 1), or the floats' bits.
+pub(crate) fn load_texel(format: u64, p: &[u8]) -> [u32; 4] {
+    let Some((n, size, signed)) = integer_channels(format) else {
+        return load(format, p).map(f32::to_bits);
+    };
+    let mut out = [0, 0, 0, 1];
+    for (k, v) in out.iter_mut().enumerate().take(n) {
+        let b = &p[k * size..k * size + size];
+        *v = match (size, signed) {
+            (1, false) => b[0] as u32,
+            (1, true) => b[0] as i8 as i32 as u32,
+            (2, false) => u16::from_le_bytes([b[0], b[1]]) as u32,
+            (2, true) => i16::from_le_bytes([b[0], b[1]]) as i32 as u32,
+            _ => u32::from_le_bytes([b[0], b[1], b[2], b[3]]),
+        };
+    }
+    out
+}
+
+/// Writes one pixel from a shader's `write`, as [`load_texel`] reads it.
+/// Integers are clamped to the format's range, as Metal does.
+pub(crate) fn store_texel(format: u64, texel: [u32; 4], p: &mut [u8]) {
+    let Some((n, size, signed)) = integer_channels(format) else {
+        return store(format, texel.map(f32::from_bits), p);
+    };
+    for (k, &v) in texel.iter().enumerate().take(n) {
+        let b = &mut p[k * size..k * size + size];
+        match (size, signed) {
+            (1, false) => b[0] = v.min(255) as u8,
+            (1, true) => b[0] = (v as i32).clamp(-128, 127) as i8 as u8,
+            (2, false) => b.copy_from_slice(&(v.min(65535) as u16).to_le_bytes()),
+            (2, true) => b.copy_from_slice(&((v as i32).clamp(-32768, 32767) as i16).to_le_bytes()),
+            _ => b.copy_from_slice(&v.to_le_bytes()),
+        }
+    }
+}
+
 /// An `MTLRegion` (2D part).
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Region {
@@ -363,6 +431,22 @@ impl Texture {
         // SAFETY: as in `read`.
         let row = unsafe { self.row(y) };
         store(self.format, c, &mut row[x * bpp..x * bpp + bpp]);
+    }
+
+    /// The texel at `x`, `y` as a shader's `read` sees it.
+    pub fn read_texel(&self, x: usize, y: usize) -> [u32; 4] {
+        let bpp = self.bpp();
+        // SAFETY: as in `read`.
+        let row = unsafe { self.row(y) };
+        load_texel(self.format, &row[x * bpp..x * bpp + bpp])
+    }
+
+    /// Writes the texel at `x`, `y` from a shader's `write`.
+    pub fn write_texel(&self, x: usize, y: usize, texel: [u32; 4]) {
+        let bpp = self.bpp();
+        // SAFETY: as in `read`.
+        let row = unsafe { self.row(y) };
+        store_texel(self.format, texel, &mut row[x * bpp..x * bpp + bpp]);
     }
 
     pub fn has_depth(&self) -> bool {
@@ -541,6 +625,14 @@ pub(crate) fn host_format(format: u64) -> crate::host::gpu::Format {
         RGBA16_FLOAT => F::Rgba16Float,
         R32_FLOAT => F::R32Float,
         RGBA32_FLOAT => F::Rgba32Float,
+        R32_UINT => F::R32Uint,
+        R32_SINT => F::R32Sint,
+        RGBA8_UINT => F::Rgba8Uint,
+        RGBA8_SINT => F::Rgba8Sint,
+        RGBA16_UINT => F::Rgba16Uint,
+        RGBA16_SINT => F::Rgba16Sint,
+        RGBA32_UINT => F::Rgba32Uint,
+        RGBA32_SINT => F::Rgba32Sint,
         BGRA10_XR => F::Bgra10Xr,
         BGRA10_XR_SRGB => F::Bgra10XrSrgb,
         DEPTH32_FLOAT => F::Depth32Float,

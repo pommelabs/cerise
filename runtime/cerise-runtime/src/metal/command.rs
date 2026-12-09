@@ -8,11 +8,12 @@
 use std::sync::Arc;
 
 use cerise_abi::{HostFn, Machine, Result};
+use cerise_air::interp::Grid;
 
 use super::texture::Texture;
 use super::{
-    buffer_of, new_object, ret, texture_of, trace, with_obj, BufferMem, DepthStencil, Obj,
-    Pipeline, Sampler,
+    buffer_of, new_object, ret, texture_of, trace, with_obj, BufferMem, ComputePipeline,
+    DepthStencil, Obj, Pipeline, Sampler,
 };
 use crate::foundation::props;
 use crate::mem;
@@ -142,9 +143,24 @@ pub(crate) enum BlitOp {
     },
 }
 
+/// One compute dispatch, with the state it runs with.
+pub(crate) struct Dispatch {
+    pub pipeline: Arc<ComputePipeline>,
+    pub stage: Arc<Stage>,
+    /// Threadgroup memory lengths, by index.
+    pub threadgroup: Vec<(u32, u32)>,
+    pub grid: Grid,
+}
+
+pub(crate) struct ComputePass {
+    pub label: String,
+    pub dispatches: Vec<Dispatch>,
+}
+
 pub(crate) enum Pass {
     Render(RenderPass),
     Blit(Vec<BlitOp>),
+    Compute(ComputePass),
 }
 
 pub(crate) struct CommandBuffer {
@@ -174,6 +190,16 @@ pub(crate) struct RenderEncoder {
     state: DrawState,
     /// The state shared by draws since it last changed.
     shared: Option<Arc<DrawState>>,
+}
+
+pub(crate) struct ComputeEncoder {
+    command_buffer: Id,
+    pipeline: Option<Arc<ComputePipeline>>,
+    stage: Stage,
+    /// The stage as dispatches since it last changed share it.
+    shared: Option<Arc<Stage>>,
+    threadgroup: [u32; 31],
+    dispatches: Vec<Dispatch>,
 }
 
 pub(crate) struct BlitEncoder {
@@ -388,6 +414,7 @@ fn commit(m: &mut dyn Machine) -> Result<()> {
                 }
             }
             Pass::Blit(ops) => run_blit(ops),
+            Pass::Compute(p) => run_compute(&p),
         }
     }
     // The software rasteriser is far slower than a GPU. In a
@@ -427,14 +454,10 @@ pub(crate) fn buffer_methods() -> Vec<(&'static str, HostFn)> {
         ("parallelRenderCommandEncoderWithDescriptor:", |m| ret(m, 0)),
         ("blitCommandEncoder", blit_encoder),
         ("blitCommandEncoderWithDescriptor:", blit_encoder),
-        ("computeCommandEncoder", |m| {
-            let e = new_object(Obj::ComputeEncoder);
-            ret(m, objc::autorelease(e))
-        }),
-        ("computeCommandEncoderWithDispatchType:", |m| {
-            let e = new_object(Obj::ComputeEncoder);
-            ret(m, objc::autorelease(e))
-        }),
+        ("computeCommandEncoder", compute_encoder),
+        // Concurrent dispatches may run in any order, so in order too.
+        ("computeCommandEncoderWithDispatchType:", compute_encoder),
+        ("computeCommandEncoderWithDescriptor:", compute_encoder),
         ("addScheduledHandler:", |m| add_handler(m, false)),
         ("addCompletedHandler:", |m| add_handler(m, true)),
         ("presentDrawable:", |m| {
@@ -510,19 +533,24 @@ fn bind_buffer(m: &mut dyn Machine, fragment: bool) -> Result<()> {
     Ok(())
 }
 
-fn bind_bytes(m: &mut dyn Machine, fragment: bool) -> Result<()> {
-    let (e, bytes, len, index) = (m.x(0), m.x(2), m.x(3) as usize, m.x(4) as usize);
+/// A copy of `len` bytes the app passed by pointer, bound as a buffer.
+fn copy_bytes(bytes: u64, len: usize) -> Bound {
     let ptr = mem::alloc(len.max(16));
     // SAFETY: the app passes `len` readable bytes.
     unsafe { std::ptr::copy_nonoverlapping(bytes as *const u8, ptr as *mut u8, len) };
-    let bound = Bound {
+    Bound {
         mem: Arc::new(BufferMem {
             ptr,
             len,
             owned: true,
         }),
         offset: 0,
-    };
+    }
+}
+
+fn bind_bytes(m: &mut dyn Machine, fragment: bool) -> Result<()> {
+    let (e, bytes, len, index) = (m.x(0), m.x(2), m.x(3) as usize, m.x(4) as usize);
+    let bound = copy_bytes(bytes, len);
     change(e, |s| {
         let stage = if fragment {
             &mut s.fragment
@@ -990,28 +1018,226 @@ fn run_blit(ops: Vec<BlitOp>) {
 
 // ---- Compute encoders ---------------------------------------------------------------------
 
+fn compute_encoder(m: &mut dyn Machine) -> Result<()> {
+    let cb = m.x(0);
+    let e = new_object(Obj::ComputeEncoder(Box::new(ComputeEncoder {
+        command_buffer: cb,
+        pipeline: None,
+        stage: Stage::default(),
+        shared: None,
+        threadgroup: [0; 31],
+        dispatches: Vec::new(),
+    })));
+    ret(m, objc::autorelease(e))
+}
+
+fn with_compute<R>(id: Id, f: impl FnOnce(&mut ComputeEncoder) -> R) -> Option<R> {
+    with_obj(id, |o| match o {
+        Obj::ComputeEncoder(e) => Some(f(e)),
+        _ => None,
+    })
+    .flatten()
+}
+
+/// Changes what the dispatches that follow see.
+fn change_compute(id: Id, f: impl FnOnce(&mut Stage)) {
+    with_compute(id, |e| {
+        e.shared = None;
+        f(&mut e.stage);
+    });
+}
+
+/// An `MTLSize` passed by reference.
+fn size(ptr: u64) -> [u32; 3] {
+    // SAFETY: an MTLSize is three NSUIntegers.
+    std::array::from_fn(|k| {
+        unsafe { mem::read::<u64>(ptr + 8 * k as u64) }.min(u32::MAX as u64) as u32
+    })
+}
+
+/// Records a dispatch of `threads` threads in groups of `group`.
+fn dispatch(e: Id, threads: [u32; 3], group: [u32; 3]) {
+    if threads.contains(&0) || group.contains(&0) {
+        return;
+    }
+    with_compute(e, |enc| {
+        let Some(pipeline) = enc.pipeline.clone() else {
+            return;
+        };
+        let stage = enc
+            .shared
+            .get_or_insert_with(|| Arc::new(enc.stage.clone()))
+            .clone();
+        let threadgroup = enc
+            .threadgroup
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| **l != 0)
+            .map(|(i, l)| (i as u32, *l))
+            .collect();
+        enc.dispatches.push(Dispatch {
+            pipeline,
+            stage,
+            threadgroup,
+            grid: Grid { threads, group },
+        });
+    });
+}
+
+fn end_compute(m: &mut dyn Machine) -> Result<()> {
+    let e = m.x(0);
+    let label = crate::foundation::string_value(props::get(e, "label")).unwrap_or_default();
+    let Some((cb, dispatches)) = with_compute(e, |enc| {
+        (enc.command_buffer, std::mem::take(&mut enc.dispatches))
+    }) else {
+        return Ok(());
+    };
+    trace!("compute pass {label:?}: {} dispatches", dispatches.len());
+    if !dispatches.is_empty() {
+        with_cb(cb, |c| {
+            c.passes
+                .push(Pass::Compute(ComputePass { label, dispatches }))
+        });
+    }
+    Ok(())
+}
+
 pub(crate) fn compute_methods() -> Vec<(&'static str, HostFn)> {
-    // Compute work isn't run yet.
     let nothing: HostFn = |_| Ok(());
-    [
-        "setComputePipelineState:",
-        "setBuffer:offset:atIndex:",
-        "setBufferOffset:atIndex:",
-        "setBytes:length:atIndex:",
-        "setTexture:atIndex:",
-        "setSamplerState:atIndex:",
-        "setThreadgroupMemoryLength:atIndex:",
-        "dispatchThreadgroups:threadsPerThreadgroup:",
-        "dispatchThreads:threadsPerThreadgroup:",
+    let mut methods: Vec<(&'static str, HostFn)> = vec![
+        ("setComputePipelineState:", |m| {
+            let (e, p) = (m.x(0), m.x(2));
+            let p = with_obj(p, |o| match o {
+                Obj::ComputePipeline(p) => Some(p.clone()),
+                _ => None,
+            })
+            .flatten();
+            with_compute(e, |enc| enc.pipeline = p);
+            Ok(())
+        }),
+        ("setBuffer:offset:atIndex:", |m| {
+            let (e, b, offset, index) = (m.x(0), m.x(2), m.x(3) as usize, m.x(4) as usize);
+            let bound = buffer_of(b).map(|mem| Bound { mem, offset });
+            change_compute(e, |s| {
+                if let Some(slot) = s.buffers.get_mut(index) {
+                    *slot = bound;
+                }
+            });
+            Ok(())
+        }),
+        ("setBuffers:offsets:withRange:", |m| {
+            let (e, buffers, offsets, start, len) =
+                (m.x(0), m.x(2), m.x(3), m.x(4) as usize, m.x(5) as usize);
+            for i in 0..len {
+                // SAFETY: the app passes `len` buffers and offsets.
+                let (b, offset) = unsafe {
+                    (
+                        mem::read::<u64>(buffers + 8 * i as u64),
+                        mem::read::<u64>(offsets + 8 * i as u64) as usize,
+                    )
+                };
+                let bound = buffer_of(b).map(|mem| Bound { mem, offset });
+                change_compute(e, |s| {
+                    if let Some(slot) = s.buffers.get_mut(start + i) {
+                        *slot = bound;
+                    }
+                });
+            }
+            Ok(())
+        }),
+        ("setBytes:length:atIndex:", |m| {
+            let (e, bytes, len, index) = (m.x(0), m.x(2), m.x(3) as usize, m.x(4) as usize);
+            let bound = copy_bytes(bytes, len);
+            change_compute(e, |s| {
+                if let Some(slot) = s.buffers.get_mut(index) {
+                    *slot = Some(bound);
+                }
+            });
+            Ok(())
+        }),
+        ("setBufferOffset:atIndex:", |m| {
+            let (e, offset, index) = (m.x(0), m.x(2) as usize, m.x(3) as usize);
+            change_compute(e, |s| {
+                if let Some(Some(b)) = s.buffers.get_mut(index) {
+                    b.offset = offset;
+                }
+            });
+            Ok(())
+        }),
+        ("setTexture:atIndex:", |m| {
+            let (e, t, index) = (m.x(0), m.x(2), m.x(3) as usize);
+            let t = texture_of(t);
+            change_compute(e, |s| {
+                if let Some(slot) = s.textures.get_mut(index) {
+                    *slot = t;
+                }
+            });
+            Ok(())
+        }),
+        ("setSamplerState:atIndex:", |m| {
+            let (e, sampler, index) = (m.x(0), m.x(2), m.x(3) as usize);
+            let sampler = with_obj(sampler, |o| match o {
+                Obj::Sampler(s) => Some(*s),
+                _ => None,
+            })
+            .flatten();
+            change_compute(e, |s| {
+                if let Some(slot) = s.samplers.get_mut(index) {
+                    *slot = sampler;
+                }
+            });
+            Ok(())
+        }),
+        ("setThreadgroupMemoryLength:atIndex:", |m| {
+            let (e, len, index) = (m.x(0), m.x(2), m.x(3) as usize);
+            with_compute(e, |enc| {
+                if let Some(l) = enc.threadgroup.get_mut(index) {
+                    *l = len.min(u32::MAX as u64) as u32;
+                }
+            });
+            Ok(())
+        }),
+        ("dispatchThreadgroups:threadsPerThreadgroup:", |m| {
+            let (e, groups, group) = (m.x(0), size(m.x(2)), size(m.x(3)));
+            let threads = std::array::from_fn(|k| groups[k].saturating_mul(group[k]));
+            dispatch(e, threads, group);
+            Ok(())
+        }),
+        ("dispatchThreads:threadsPerThreadgroup:", |m| {
+            let (e, threads, group) = (m.x(0), size(m.x(2)), size(m.x(3)));
+            dispatch(e, threads, group);
+            Ok(())
+        }),
+        ("endEncoding", end_compute),
+    ];
+    for s in [
+        "setImageblockWidth:height:",
         "memoryBarrierWithScope:",
         "memoryBarrierWithResources:count:",
         "useResource:usage:",
+        "useResources:count:usage:",
+        "useHeap:",
+        "updateFence:",
+        "waitForFence:",
         "pushDebugGroup:",
         "popDebugGroup",
         "insertDebugSignpost:",
-        "endEncoding",
-    ]
-    .into_iter()
-    .map(|s| (s, nothing))
-    .collect()
+    ] {
+        methods.push((s, nothing));
+    }
+    methods
+}
+
+/// Runs a compute pass: on the host's GPU if it takes it, otherwise
+/// dispatch by dispatch on the CPU.
+fn run_compute(pass: &ComputePass) {
+    if super::gpu::compute(pass) {
+        return;
+    }
+    for d in &pass.dispatches {
+        match &d.pipeline.program {
+            Some(p) => p.dispatch(&d.stage, &d.grid, &d.threadgroup),
+            None => trace!("skipped a dispatch of {}", d.pipeline.name),
+        }
+    }
 }

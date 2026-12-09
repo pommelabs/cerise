@@ -29,6 +29,20 @@ pub trait Gpu: Send + Sync {
         let _ = pass;
         false
     }
+
+    /// Runs `pass`'s dispatches in order, and returns whether it did.
+    /// When it returns false, cerise runs them on the CPU instead.
+    fn compute(&self, pass: &ComputePass) -> bool {
+        let _ = pass;
+        false
+    }
+
+    /// Threads in a subgroup, when the GPU always uses the same number.
+    /// Kernels that use SIMD-group functions go to the GPU only when it is
+    /// 32, as on the Apple GPUs apps are written for.
+    fn subgroup_width(&self) -> Option<u32> {
+        None
+    }
 }
 
 /// No GPU: every pass is drawn on the CPU.
@@ -51,6 +65,14 @@ pub enum Format {
     Rgba16Float,
     R32Float,
     Rgba32Float,
+    R32Uint,
+    R32Sint,
+    Rgba8Uint,
+    Rgba8Sint,
+    Rgba16Uint,
+    Rgba16Sint,
+    Rgba32Uint,
+    Rgba32Sint,
     /// Alpha only, one byte.
     A8Unorm,
     /// Metal's extended-range format: B, G, R, A in the top ten bits of
@@ -298,4 +320,55 @@ pub struct Draw<'a> {
     /// `MTLWinding`: clockwise, counterclockwise.
     pub winding: u64,
     pub blend_color: [f32; 4],
+}
+
+/// A compute pass: dispatches that run in order, each seeing what the ones
+/// before it wrote.
+pub struct ComputePass<'a> {
+    pub label: &'a str,
+    pub dispatches: Vec<Dispatch<'a>>,
+}
+
+/// One compute dispatch.
+///
+/// The kernel's [`Shader::resources`] say where each resource goes, as for
+/// draws, and [`crate::host::gpu::cerise_air::ResourceKind::Dispatch`] is a
+/// uniform `vec4<u32>`: [`threads`](Self::threads), then 0. Textures the
+/// kernel writes are storage textures of the format their [`Image`] has.
+///
+/// Afterwards the host writes back every buffer the kernel can write with
+/// [`store_buffer`](Self::store_buffer), and every texture it can write
+/// with [`Image::store`].
+pub struct Dispatch<'a> {
+    /// The kernel, translated for this dispatch's threadgroup size,
+    /// threadgroup memory and texture formats, and an identity that stays
+    /// the same for that translation while its pipeline lives.
+    pub kernel: &'a Shader,
+    pub kernel_key: u64,
+    pub resources: Resources<'a>,
+    /// Threads in the grid, in each dimension. It need not be a whole
+    /// number of threadgroups: the kernel returns early in threads past
+    /// its edge.
+    pub threads: [u32; 3],
+    /// Threads in a threadgroup, as the kernel was translated for.
+    pub group: [u32; 3],
+    pub(crate) stage: &'a crate::metal::command::Stage,
+}
+
+impl Dispatch<'_> {
+    /// Threadgroups to dispatch in each dimension.
+    pub fn groups(&self) -> [u32; 3] {
+        std::array::from_fn(|k| self.threads[k].div_ceil(self.group[k].max(1)))
+    }
+
+    /// Writes `data` to buffer `index` from its bound offset on: what the
+    /// kernel left in it.
+    pub fn store_buffer(&self, index: u32, data: &[u8]) {
+        let Some(Some(b)) = self.stage.buffers.get(index as usize) else {
+            return;
+        };
+        let len = data.len().min(b.mem.len.saturating_sub(b.offset));
+        // SAFETY: the buffer's memory is `len` bytes from its offset.
+        unsafe { std::ptr::copy_nonoverlapping(data.as_ptr(), b.ptr() as *mut u8, len) };
+    }
 }

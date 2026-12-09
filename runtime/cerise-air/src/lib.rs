@@ -30,6 +30,7 @@ pub use lower::{
     ConstantValue, KernelLayout, Resource, ResourceKind, DISPATCH_BINDING, SAMPLER_BINDING,
     TEXTURE_BINDING,
 };
+pub use naga;
 
 #[derive(Debug)]
 pub enum Error {
