@@ -583,6 +583,12 @@ Typedefs:
 Globals:
 - Name: UIApplicationOpenURLOptionUniversalLinksOnly
   SwiftName: universalLinksOnly
+- Name: UIWindowSceneSessionRoleApplication
+  SwiftName: windowApplication
+- Name: UIWindowSceneSessionRoleExternalDisplayNonInteractive
+  SwiftName: windowExternalDisplayNonInteractive
+- Name: UIWindowSceneSessionRoleExternalDisplay
+  SwiftName: windowExternalDisplay
 - Name: UIKeyInputF2
   SwiftName: UIKeyCommand.f2
 - Name: UIKeyInputF3

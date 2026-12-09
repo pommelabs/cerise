@@ -117,6 +117,7 @@
 #import <UIKit/UISceneSession.h>
 #import <UIKit/UIScene.h>
 #import <UIKit/UIWindowScene.h>
+#import <UIKit/UISceneAccessory.h>
 #import <UIKit/UIPasteboard.h>
 #import <UIKit/UIFeedbackGenerator.h>
 #import <UIKit/UIStoryboard.h>

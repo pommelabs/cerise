@@ -178,3 +178,14 @@ public protocol EntityStringQuery: EntityQuery {
 public protocol EnumerableEntityQuery: EntityQuery {
   func allEntities() async throws -> Self.Result
 }
+
+/// Finds values for an input of another type, such as the songs that match
+/// a person's audio search (MediaIntents' AudioSearch).
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, *)
+public protocol IntentValueQuery: PersistentlyIdentifiable, _SupportsAppDependencies, Sendable {
+  associatedtype Input: _IntentValue
+  associatedtype Result: ResultsCollection = [Self.ResultValue]
+  associatedtype ResultValue = Self.Result.Result.ValueType where Self.ResultValue == Self.Result.Result
+  init()
+  func values(for input: Self.Input) async throws -> Self.Result
+}

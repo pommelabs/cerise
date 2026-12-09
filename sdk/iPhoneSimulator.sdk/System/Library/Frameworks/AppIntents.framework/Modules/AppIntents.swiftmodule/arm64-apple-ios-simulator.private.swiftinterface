@@ -456,6 +456,14 @@ public protocol EntityStringQuery : AppIntents::EntityQuery {
 public protocol EnumerableEntityQuery : AppIntents::EntityQuery {
   func allEntities() async throws -> Self.Result
 }
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, *)
+public protocol IntentValueQuery : AppIntents::PersistentlyIdentifiable, AppIntents::_SupportsAppDependencies, Swift::Sendable {
+  associatedtype Input : AppIntents::_IntentValue
+  associatedtype Result : AppIntents::ResultsCollection = [Self.ResultValue]
+  associatedtype ResultValue = Self.Result.Result.ValueType where Self.ResultValue == Self.Result.Result
+  init()
+  func values(for input: Self.Input) async throws -> Self.Result
+}
 @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
 public protocol IntentResult : Swift::Sendable {
   associatedtype Value : AppIntents::_IntentValue = Swift::Never
@@ -618,6 +626,8 @@ extension Swift::String {
 @_hasMissingDesignatedInitializers @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
 @propertyWrapper final public class IntentParameter<Value> : @unchecked Swift::Sendable where Value : AppIntents::_IntentValue, Value : Swift::Sendable {
   final public let defaultValue: Value.UnwrappedType?
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  convenience public init()
   final public var wrappedValue: Value {
     get
     set
@@ -751,6 +761,394 @@ public struct IntentItemCollection<Result> : AppIntents::ResultsCollection, @unc
     get
   }
   public static var empty: AppIntents::IntentItemCollection<Result> {
+    get
+  }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct IntentPerson : Swift::Codable, Swift::Equatable, Swift::Sendable {
+  public enum Identifier : Swift::Codable, Swift::Hashable, Swift::Sendable {
+    case contact(Swift::String)
+    case applicationDefined(Swift::String)
+    case unknown
+    public static func == (a: AppIntents::IntentPerson.AppIntents::Identifier, b: AppIntents::IntentPerson.AppIntents::Identifier) -> Swift::Bool
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+    public init(from decoder: any Swift::Decoder) throws
+  }
+  public enum Name : Swift::Codable, Swift::Equatable, Swift::Sendable {
+    case displayName(Swift::String)
+    case unknown
+    public static func == (a: AppIntents::IntentPerson.AppIntents::Name, b: AppIntents::IntentPerson.AppIntents::Name) -> Swift::Bool
+    public func encode(to encoder: any Swift::Encoder) throws
+    public init(from decoder: any Swift::Decoder) throws
+  }
+  public struct Handle : Swift::Codable, Swift::Hashable, Swift::Sendable {
+    public enum Label : Swift::Codable, Swift::Hashable, Swift::Sendable {
+      case home
+      case homeFax
+      case iPhone
+      case main
+      case mobile
+      case other
+      case pager
+      case school
+      case work
+      case workFax
+      case custom(Swift::String)
+      public static func == (a: AppIntents::IntentPerson.AppIntents::Handle.AppIntents::Label, b: AppIntents::IntentPerson.AppIntents::Handle.AppIntents::Label) -> Swift::Bool
+      public func encode(to encoder: any Swift::Encoder) throws
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+      public init(from decoder: any Swift::Decoder) throws
+    }
+    public enum Value : Swift::Codable, Swift::Hashable, Swift::Sendable {
+      case applicationDefined(Swift::String)
+      case emailAddress(Swift::String)
+      case phoneNumber(Swift::String)
+      public static func == (a: AppIntents::IntentPerson.AppIntents::Handle.AppIntents::Value, b: AppIntents::IntentPerson.AppIntents::Handle.AppIntents::Value) -> Swift::Bool
+      public func encode(to encoder: any Swift::Encoder) throws
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+      public init(from decoder: any Swift::Decoder) throws
+    }
+    public var label: AppIntents::IntentPerson.AppIntents::Handle.AppIntents::Label
+    public var value: AppIntents::IntentPerson.AppIntents::Handle.AppIntents::Value
+    public init(_ value: AppIntents::IntentPerson.AppIntents::Handle.AppIntents::Value, label: AppIntents::IntentPerson.AppIntents::Handle.AppIntents::Label)
+    public init(emailAddress: Swift::String, label: AppIntents::IntentPerson.AppIntents::Handle.AppIntents::Label)
+    public init(phoneNumber: Swift::String, label: AppIntents::IntentPerson.AppIntents::Handle.AppIntents::Label)
+    public init(applicationDefined: Swift::String, label: Swift::String?)
+    public static func == (a: AppIntents::IntentPerson.AppIntents::Handle, b: AppIntents::IntentPerson.AppIntents::Handle) -> Swift::Bool
+    public func encode(to encoder: any Swift::Encoder) throws
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+    public init(from decoder: any Swift::Decoder) throws
+  }
+  public enum ParameterMode : Swift::Hashable, Swift::Sendable {
+    case contact
+    case email
+    case emailOrPhone
+    case phone
+    public static func == (a: AppIntents::IntentPerson.AppIntents::ParameterMode, b: AppIntents::IntentPerson.AppIntents::ParameterMode) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public var identifier: AppIntents::IntentPerson.AppIntents::Identifier
+  public var name: AppIntents::IntentPerson.AppIntents::Name
+  public var handle: AppIntents::IntentPerson.AppIntents::Handle?
+  public var aliases: [AppIntents::IntentPerson.AppIntents::Handle]
+  public var isMe: Swift::Bool
+  public var image: AppIntents::DisplayRepresentation.AppIntents::Image?
+  public init(identifier: AppIntents::IntentPerson.AppIntents::Identifier, name: AppIntents::IntentPerson.AppIntents::Name, handle: AppIntents::IntentPerson.AppIntents::Handle?, aliases: [AppIntents::IntentPerson.AppIntents::Handle] = [], isMe: Swift::Bool = false, image: AppIntents::DisplayRepresentation.AppIntents::Image? = nil)
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  public init(handle: AppIntents::IntentPerson.AppIntents::Handle)
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+  public static func == (lhs: AppIntents::IntentPerson, rhs: AppIntents::IntentPerson) -> Swift::Bool
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::IntentPerson : AppIntents::_IntentValue {
+  public typealias ValueType = AppIntents::IntentPerson
+  public typealias UnwrappedType = AppIntents::IntentPerson
+  public typealias Specification = AppIntents::EmptyResolverSpecification<AppIntents::IntentPerson>
+  public static var defaultResolverSpecification: AppIntents::EmptyResolverSpecification<AppIntents::IntentPerson> {
+    get
+  }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::IntentPerson : AppIntents::DisplayRepresentable {
+  public static var typeDisplayRepresentation: AppIntents::TypeDisplayRepresentation {
+    get
+  }
+  public var displayRepresentation: AppIntents::DisplayRepresentation {
+    get
+  }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+public struct AppSchema : Swift::Sendable {
+  public protocol Kind {
+  }
+  public struct Entity : AppIntents::AppSchema.AppIntents::Kind, Swift::Sendable {
+  }
+  public struct Intent : AppIntents::AppSchema.AppIntents::Kind, Swift::Sendable {
+  }
+  public struct Enum : AppIntents::AppSchema.AppIntents::Kind, Swift::Sendable {
+  }
+  public init(_ schema: some AppSchemaEntity)
+  public init(_ schema: some AppSchemaIntent)
+  public init(_ schema: some AppSchemaEnum)
+  @available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+  public protocol AudioEntity : AppIntents::AppSchema.AppIntents::Kind {
+  }
+  @available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+  public protocol AudioIntent : AppIntents::AppSchema.AppIntents::Kind {
+  }
+  @available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+  public protocol AudioEnum : AppIntents::AppSchema.AppIntents::Kind {
+  }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+public protocol AppSchemaEntity : AppIntents::AppSchema.AppIntents::Kind {
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+public protocol AppSchemaIntent : AppIntents::AppSchema.AppIntents::Kind {
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+public protocol AppSchemaEnum : AppIntents::AppSchema.AppIntents::Kind {
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+extension AppIntents::AppSchema.AppIntents::Entity : AppIntents::AppSchemaEntity {
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+extension AppIntents::AppSchema.AppIntents::Intent : AppIntents::AppSchemaIntent {
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+extension AppIntents::AppSchema.AppIntents::Enum : AppIntents::AppSchemaEnum {
+}
+@available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+extension AppIntents::AppSchema.AppIntents::Entity : AppIntents::AppSchema.AppIntents::AudioEntity {
+}
+@available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+extension AppIntents::AppSchema.AppIntents::Intent : AppIntents::AppSchema.AppIntents::AudioIntent {
+}
+@available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+extension AppIntents::AppSchema.AppIntents::Enum : AppIntents::AppSchema.AppIntents::AudioEnum {
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+extension AppIntents::AppSchemaEntity where Self == AppIntents::AppSchema.AppIntents::Entity {
+  @available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+  public static var audio: some AppIntents::AppSchema.AppIntents::AudioEntity {
+    get
+  }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+extension AppIntents::AppSchemaIntent where Self == AppIntents::AppSchema.AppIntents::Intent {
+  @available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+  public static var audio: some AppIntents::AppSchema.AppIntents::AudioIntent {
+    get
+  }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+extension AppIntents::AppSchemaEnum where Self == AppIntents::AppSchema.AppIntents::Enum {
+  @available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+  public static var audio: some AppIntents::AppSchema.AppIntents::AudioEnum {
+    get
+  }
+}
+@available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+extension AppIntents::AppSchema.AppIntents::AudioEntity {
+  public var album: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var algorithmicRadioStation: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var ambientSound: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var artist: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var audiobook: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var classicalMusicRecording: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var liveRadioStation: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var newsBrief: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var newsProvider: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var playlist: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var podcastCollection: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var podcastEpisode: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var podcastShow: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var radioShow: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var radioShowEpisode: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var song: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var songCollection: some AppIntents::AppSchemaEntity {
+    get
+  }
+  public var warmupAudioQueueResult: some AppIntents::AppSchemaEntity {
+    get
+  }
+}
+@available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+extension AppIntents::AppSchema.AppIntents::AudioIntent {
+  public var addToLibrary: some AppIntents::AppSchemaIntent {
+    get
+  }
+  public var addToPlaylist: some AppIntents::AppSchemaIntent {
+    get
+  }
+  public var createStation: some AppIntents::AppSchemaIntent {
+    get
+  }
+  public var playAudio: some AppIntents::AppSchemaIntent {
+    get
+  }
+  public var recognizeAudio: some AppIntents::AppSchemaIntent {
+    get
+  }
+  public var updateAudioAffinity: some AppIntents::AppSchemaIntent {
+    get
+  }
+  public var warmupAudioQueue: some AppIntents::AppSchemaIntent {
+    get
+  }
+}
+@available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+extension AppIntents::AppSchema.AppIntents::AudioEnum {
+  public var activity: some AppIntents::AppSchemaEnum {
+    get
+  }
+  public var affinityState: some AppIntents::AppSchemaEnum {
+    get
+  }
+  public var appViewIdentifier: some AppIntents::AppSchemaEnum {
+    get
+  }
+  public var invocationSource: some AppIntents::AppSchemaEnum {
+    get
+  }
+  public var playbackAttributes: some AppIntents::AppSchemaEnum {
+    get
+  }
+  public var queueInsertionLocation: some AppIntents::AppSchemaEnum {
+    get
+  }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+public protocol AssistantEntity : AppIntents::AppEntity {
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+public protocol AssistantSchemaEntity : AppIntents::AssistantEntity {
+  static var isAssistantOnly: Swift::Bool { get }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+extension AppIntents::AssistantSchemaEntity {
+  public static var isAssistantOnly: Swift::Bool {
+    get
+  }
+  public static var typeDisplayRepresentation: AppIntents::TypeDisplayRepresentation {
+    get
+  }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+public protocol AssistantIntent : AppIntents::AppIntent {
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+public protocol AssistantSchemaIntent : AppIntents::AssistantIntent {
+  static var isAssistantOnly: Swift::Bool { get }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+extension AppIntents::AssistantSchemaIntent {
+  public static var isAssistantOnly: Swift::Bool {
+    get
+  }
+  public static var title: Foundation::LocalizedStringResource {
+    get
+  }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+public protocol AssistantEnum : AppIntents::AppEnum {
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+public protocol AssistantSchemaEnum : AppIntents::AssistantEnum {
+  static var isAssistantOnly: Swift::Bool { get }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+extension AppIntents::AssistantSchemaEnum {
+  public static var isAssistantOnly: Swift::Bool {
+    get
+  }
+  public static var typeDisplayRepresentation: AppIntents::TypeDisplayRepresentation {
+    get
+  }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+@attached(memberAttribute) @attached(extension, conformances: AppIntents::AppEntity, AppIntents::AssistantSchemaEntity, names: named(__appSchemaEntity)) public macro AppEntity<T>(schema: T) = #externalMacro(module: "BananePreviewMacros", type: "AppEntityMacro") where T : AppIntents::AppSchemaEntity
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+@attached(memberAttribute) @attached(extension, conformances: AppIntents::AppIntent, AppIntents::AssistantSchemaIntent, AppIntents::OpenIntent, AppIntents::AudioPlaybackIntent, AppIntents::LiveActivityIntent, names: named(__appSchemaIntent)) public macro AppIntent<T>(schema: T) = #externalMacro(module: "BananePreviewMacros", type: "AppIntentMacro") where T : AppIntents::AppSchemaIntent
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+@attached(extension, conformances: AppIntents::AppEnum, AppIntents::AssistantSchemaEnum, names: named(__appSchemaEnum)) public macro AppEnum<T>(schema: T) = #externalMacro(module: "BananePreviewMacros", type: "AppEnumMacro") where T : AppIntents::AppSchemaEnum
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+@attached(extension, conformances: AppIntents::_IntentValueRepresentable, AppIntents::AppUnionValue, names: arbitrary) public macro UnionValue() = #externalMacro(module: "BananePreviewMacros", type: "UnionValueMacro")
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+@propertyWrapper public struct _AppSchemaEntityProperty<Value> {
+  public init()
+  public var wrappedValue: Value {
+    get
+    set
+  }
+}
+@available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+extension AppIntents::_AppSchemaEntityProperty : Swift::Sendable where Value : Swift::Sendable {
+}
+@available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+public protocol AppUnionValue : AppIntents::TypeDisplayRepresentable {
+  associatedtype Cases : AppIntents::AppUnionValueCasesProviding
+  static var caseDisplayRepresentations: [Self.Cases : AppIntents::DisplayRepresentation] { get }
+}
+@available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+extension AppIntents::AppUnionValue {
+  public static var typeDisplayRepresentation: AppIntents::TypeDisplayRepresentation {
+    get
+  }
+  public static var caseDisplayRepresentations: [Self.Cases : AppIntents::DisplayRepresentation] {
+    get
+  }
+}
+@available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+extension AppIntents::AppUnionValue where Self : AppIntents::_IntentValueRepresentable {
+  public typealias ValueType = Self
+  public typealias UnwrappedType = Self
+  public static var defaultResolverSpecification: AppIntents::EmptyResolverSpecification<Self> {
+    get
+  }
+}
+@available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+public protocol AppUnionValueCasesProviding : AppIntents::AppEnum {
+  associatedtype UnionValue : AppIntents::AppUnionValue
+}
+@available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+extension AppIntents::AppUnionValueCasesProviding {
+  public static var typeDisplayRepresentation: AppIntents::TypeDisplayRepresentation {
+    get
+  }
+}
+@available(iOS 27.0, macOS 27.0, tvOS 27.0, watchOS 27.0, *)
+extension AppIntents::AppUnionValueCasesProviding where Self.RawValue == Swift::String {
+  public static var caseDisplayRepresentations: [Self : AppIntents::DisplayRepresentation] {
     get
   }
 }
