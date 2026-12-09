@@ -35,6 +35,10 @@ CF_EXPORT CFStringRef _Nullable CFURLCopyQueryString(CFURLRef anURL, CFStringRef
 CF_EXPORT CFStringRef _Nullable CFURLCopyFragment(CFURLRef anURL, CFStringRef _Nullable charactersToLeaveEscaped) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef _Nullable CFURLCopyPathExtension(CFURLRef url) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef _Nullable CFURLCopyLastPathComponent(CFURLRef url) CF_RETURNS_RETAINED;
+CF_EXPORT CFURLRef _Nullable CFURLCreateCopyAppendingPathComponent(CFAllocatorRef _Nullable allocator, CFURLRef url, CFStringRef pathComponent, Boolean isDirectory) CF_RETURNS_RETAINED;
+CF_EXPORT CFURLRef _Nullable CFURLCreateCopyDeletingLastPathComponent(CFAllocatorRef _Nullable allocator, CFURLRef url) CF_RETURNS_RETAINED;
+CF_EXPORT CFURLRef _Nullable CFURLCreateCopyAppendingPathExtension(CFAllocatorRef _Nullable allocator, CFURLRef url, CFStringRef extension) CF_RETURNS_RETAINED;
+CF_EXPORT CFURLRef _Nullable CFURLCreateCopyDeletingPathExtension(CFAllocatorRef _Nullable allocator, CFURLRef url) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef _Nullable CFURLCreateStringByAddingPercentEscapes(CFAllocatorRef _Nullable allocator, CFStringRef originalString, CFStringRef _Nullable charactersToLeaveUnescaped, CFStringRef _Nullable legalURLCharactersToBeEscaped, CFStringEncoding encoding) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef _Nullable CFURLCreateStringByReplacingPercentEscapesUsingEncoding(CFAllocatorRef _Nullable allocator, CFStringRef origString, CFStringRef _Nullable charsToLeaveEscaped, CFStringEncoding encoding) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef _Nullable CFURLCreateStringByReplacingPercentEscapes(CFAllocatorRef _Nullable allocator, CFStringRef originalString, CFStringRef charactersToLeaveEscaped) CF_RETURNS_RETAINED;

@@ -7,4 +7,5 @@
 #include <CFNetwork/CFNetworkErrors.h>
 #include <CFNetwork/CFSocketStream.h>
 #include <CFNetwork/CFNetServices.h>
+#include <CFNetwork/CFFTPStream.h>
 #endif

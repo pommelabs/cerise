@@ -1,7 +1,9 @@
-/* cerise: the media item property keys that Now Playing information uses,
-   and the repeat and shuffle modes. */
+/* cerise: MPMediaItem, a song or other item in the device's media
+   library, its property keys (which Now Playing information uses too), and
+   the repeat and shuffle modes. */
 #import <Foundation/Foundation.h>
 #import <MediaPlayer/MediaPlayerDefines.h>
+#import <MediaPlayer/MPMediaEntity.h>
 NS_ASSUME_NONNULL_BEGIN
 typedef NS_ENUM(NSInteger, MPRepeatType) {
     MPRepeatTypeOff,
@@ -49,4 +51,20 @@ MP_EXTERN NSString *const MPMediaItemPropertyLyrics;
 MP_EXTERN NSString *const MPMediaItemPropertyReleaseDate API_AVAILABLE(ios(4.0));
 MP_EXTERN NSString *const MPMediaItemPropertyAssetURL API_AVAILABLE(ios(4.0));
 MP_EXTERN NSString *const MPMediaItemPropertyPodcastTitle;
+@class MPMediaItemArtwork;
+@interface MPMediaItem : MPMediaEntity
++ (NSString *)persistentIDPropertyForGroupingType:(NSInteger)groupingType API_AVAILABLE(ios(4.2));
++ (NSString *)titlePropertyForGroupingType:(NSInteger)groupingType API_AVAILABLE(ios(4.2));
+@property (nonatomic, readonly, nullable) NSString *title API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly, nullable) NSString *albumTitle API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly, nullable) NSString *artist API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly, nullable) NSString *albumArtist API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly, nullable) NSString *genre API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly, nullable) NSString *composer API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly) NSTimeInterval playbackDuration API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly) NSUInteger albumTrackNumber API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly, nullable) MPMediaItemArtwork *artwork API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly, nullable) NSURL *assetURL API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly) MPMediaType mediaType API_AVAILABLE(ios(7.0));
+@end
 NS_ASSUME_NONNULL_END

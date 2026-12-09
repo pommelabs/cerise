@@ -396,13 +396,13 @@ exports:
                        UITraitUserInterfaceIdiom, UITraitUserInterfaceLevel,
                        UITraitUserInterfaceStyle, UITraitVerticalBarEdge,
                        UITraitVerticalSizeClass, UIUserNotificationCategory,
-                       UIUserNotificationSettings, UIVibrancyEffect, UIView,
-                       UIViewConfigurationState, UIViewController, UIViewControllerTransition,
-                       UIViewLayoutRegion, UIViewPrintFormatter, UIViewPropertyAnimator,
-                       UIViewReservedRegion, UIViewReservedRegionIdentifier,
-                       UIViewReservedRegionKind, UIVisualEffect, UIVisualEffectView, UIWebView,
-                       UIWindow, UIWindowScene, UIWindowSceneGeometryPreferences,
-                       UIWindowSceneGeometryPreferencesIOS, UIZoomTransitionAlignmentRectContext,
-                       UIZoomTransitionInteractionContext, UIZoomTransitionOptions,
-                       UIZoomTransitionSourceViewProviderContext ]
+                       UIUserNotificationSettings, UIVibrancyEffect, UIVideoEditorController,
+                       UIView, UIViewConfigurationState, UIViewController,
+                       UIViewControllerTransition, UIViewLayoutRegion, UIViewPrintFormatter,
+                       UIViewPropertyAnimator, UIViewReservedRegion,
+                       UIViewReservedRegionIdentifier, UIViewReservedRegionKind, UIVisualEffect,
+                       UIVisualEffectView, UIWebView, UIWindow, UIWindowScene,
+                       UIWindowSceneGeometryPreferences, UIWindowSceneGeometryPreferencesIOS,
+                       UIZoomTransitionAlignmentRectContext, UIZoomTransitionInteractionContext,
+                       UIZoomTransitionOptions, UIZoomTransitionSourceViewProviderContext ]
 ...
