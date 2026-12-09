@@ -262,6 +262,7 @@ fn draw(gpu: &Gpu, lib: &Library, name: &str) -> Result<Vec<[f32; 4]>, String> {
                 ResourceKind::Sampler => {
                     wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)
                 }
+                ResourceKind::Dispatch => unreachable!("only kernels have a grid"),
             },
             count: None,
         });
@@ -396,6 +397,7 @@ fn draw(gpu: &Gpu, lib: &Library, name: &str) -> Result<Vec<[f32; 4]>, String> {
                     .as_entire_binding(),
                 ResourceKind::Texture { .. } => wgpu::BindingResource::TextureView(&view),
                 ResourceKind::Sampler => wgpu::BindingResource::Sampler(&sampler),
+                ResourceKind::Dispatch => unreachable!("only kernels have a grid"),
             },
         })
         .collect();

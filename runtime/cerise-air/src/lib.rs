@@ -26,7 +26,10 @@ pub mod metallib;
 use std::collections::HashMap;
 
 pub use air::Stage;
-pub use lower::{ConstantValue, Resource, ResourceKind, SAMPLER_BINDING, TEXTURE_BINDING};
+pub use lower::{
+    ConstantValue, KernelLayout, Resource, ResourceKind, DISPATCH_BINDING, SAMPLER_BINDING,
+    TEXTURE_BINDING,
+};
 
 #[derive(Debug)]
 pub enum Error {
@@ -108,11 +111,32 @@ impl Library {
         name: &str,
         constants: &HashMap<u32, ConstantValue>,
     ) -> Result<Shader, Error> {
+        self.translate_with(name, constants, None)
+    }
+
+    /// Translates the kernel called `name` for dispatches with `layout`.
+    pub fn translate_kernel(
+        &self,
+        name: &str,
+        constants: &HashMap<u32, ConstantValue>,
+        layout: &KernelLayout,
+    ) -> Result<Shader, Error> {
+        self.translate_with(name, constants, Some(layout))
+    }
+
+    fn translate_with(
+        &self,
+        name: &str,
+        constants: &HashMap<u32, ConstantValue>,
+        layout: Option<&KernelLayout>,
+    ) -> Result<Shader, Error> {
         for m in &self.modules {
             if let Some(entry) = air::entry_points(m).into_iter().find(|e| e.name == name) {
-                let lowered = lower::Lower::new(m, constants)
-                    .entry(&entry)
-                    .map_err(|e| Error::Unsupported(e.0))?;
+                let mut lower = lower::Lower::new(m, constants);
+                if let Some(layout) = layout {
+                    lower = lower.with_kernel(layout);
+                }
+                let lowered = lower.entry(&entry).map_err(|e| Error::Unsupported(e.0))?;
                 return Ok(Shader {
                     module: lowered.module,
                     entry_point: lowered.entry_point,
@@ -130,7 +154,8 @@ impl Shader {
     pub fn validate(&self) -> Result<naga::valid::ModuleInfo, Error> {
         naga::valid::Validator::new(
             naga::valid::ValidationFlags::all(),
-            naga::valid::Capabilities::default(),
+            // What the host's GPU can do is the host's to check.
+            naga::valid::Capabilities::all(),
         )
         .validate(&self.module)
         .map_err(|e| Error::Invalid(format!("{:?}", e.into_inner())))
