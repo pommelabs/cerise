@@ -271,6 +271,9 @@ fn view_init_with_frame(m: &mut dyn Machine) -> Result<()> {
             // Windows start hidden until made visible.
             v.hidden = true;
         });
+        if window_scene(obj) == 0 {
+            crate::uikit::app::sceneless_add(obj);
+        }
     }
     crate::services::apply_appearance(m, obj)?;
     ret(m, obj)
@@ -2058,6 +2061,9 @@ fn set_window_scene(obj: Id, scene: Id) {
     }
     if scene != 0 {
         crate::uikit::app::scene_add_window(scene, obj);
+        crate::uikit::app::sceneless_remove(obj);
+    } else {
+        crate::uikit::app::sceneless_add(obj);
     }
 }
 
@@ -2144,6 +2150,7 @@ fn window_make_key_and_visible(m: &mut dyn Machine) -> Result<()> {
 fn window_dealloc(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     set_window_scene(obj, 0);
+    crate::uikit::app::sceneless_remove(obj);
     // UIView's dealloc, as `[super dealloc]` from UIWindow.
     let cls = objc::class_named("UIView").expect("UIView");
     objc::send_super(m, obj, cls, "dealloc", &[], &[])?;

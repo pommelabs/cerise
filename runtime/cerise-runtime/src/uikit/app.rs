@@ -6,7 +6,8 @@
 //! cycles:
 //!
 //! 1. `application:willFinishLaunchingWithOptions:`
-//! 2. `application:didFinishLaunchingWithOptions:`
+//! 2. `application:didFinishLaunchingWithOptions:`, or iPhone OS 2's
+//!    `applicationDidFinishLaunching:` for a delegate without it
 //! 3. `application:configurationForConnectingSceneSession:options:`, then the
 //!    scene and its delegate are created from the matching configuration in
 //!    the Info.plist `UIApplicationSceneManifest`
@@ -216,6 +217,28 @@ pub(crate) fn scene_remove_window(scene: Id, window: Id) {
     });
 }
 
+crate::process_local! {
+    /// Windows in no scene, oldest first, held weakly: iPhone OS 3 apps
+    /// make theirs with initWithFrame: in applicationDidFinishLaunching:,
+    /// and `UIApplication.windows` lists them until they join a scene.
+    static SCENELESS: std::sync::Mutex<Vec<Id>> = std::sync::Mutex::new(Vec::new());
+}
+
+/// Tracks a window that has no scene, or that has just left one.
+pub(crate) fn sceneless_add(window: Id) {
+    SCENELESS.with(|w| {
+        let mut w = w.lock().unwrap();
+        if !w.contains(&window) {
+            w.push(window);
+        }
+    });
+}
+
+/// Stops tracking a window that joined a scene or is going away.
+pub(crate) fn sceneless_remove(window: Id) {
+    SCENELESS.with(|w| w.lock().unwrap().retain(|&x| x != window));
+}
+
 pub(crate) fn scene_windows(scene: Id) -> Vec<Id> {
     objc::try_payload(scene, |s: &mut SceneData| s.windows.clone()).unwrap_or_default()
 }
@@ -276,7 +299,8 @@ fn app_set_delegate(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn app_windows(m: &mut dyn Machine) -> Result<()> {
-    let windows: Vec<Id> = app_scenes().into_iter().flat_map(scene_windows).collect();
+    let mut windows: Vec<Id> = app_scenes().into_iter().flat_map(scene_windows).collect();
+    windows.extend(SCENELESS.with(|w| w.lock().unwrap().clone()));
     ret(m, foundation::array(&windows))
 }
 
@@ -989,12 +1013,23 @@ pub(crate) fn ui_application_main(m: &mut dyn Machine) -> Result<()> {
         "application:willFinishLaunchingWithOptions:",
         &[app, 0],
     )?;
-    objc::send_if_responds(
-        m,
-        delegate,
-        "application:didFinishLaunchingWithOptions:",
-        &[app, 0],
-    )?;
+    // iPhone OS 2's applicationDidFinishLaunching: is sent instead to a
+    // delegate without application:didFinishLaunchingWithOptions:.
+    if delegate != 0
+        && !objc::responds_to(
+            delegate,
+            objc::sel("application:didFinishLaunchingWithOptions:"),
+        )
+    {
+        objc::send_if_responds(m, delegate, "applicationDidFinishLaunching:", &[app])?;
+    } else {
+        objc::send_if_responds(
+            m,
+            delegate,
+            "application:didFinishLaunchingWithOptions:",
+            &[app, 0],
+        )?;
+    }
     connect_scene(m, app, delegate, &info)?;
     objc::pool_pop(m, token)?;
 

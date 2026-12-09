@@ -43,6 +43,7 @@ pub mod misc;
 pub mod notification;
 pub mod nsstring;
 pub mod operation;
+pub mod pool;
 pub mod predicate;
 pub mod processinfo;
 pub mod props;
@@ -729,6 +730,7 @@ pub(crate) fn setup() {
     archiver::setup(nsobject);
     filehandle::setup(nsobject);
     exception::setup(nsobject);
+    pool::setup(nsobject);
     json::setup(nsobject);
     xmlparser::setup(nsobject);
     invocation::setup(nsobject);
