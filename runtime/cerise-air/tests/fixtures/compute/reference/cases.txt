@@ -1,0 +1,56 @@
+# Written by run.swift on Apple M6.
+case grid_ids grid_ids threads 13 7 1 4 4 1
+buffer 0 grid_ids.buffer0.in grid_ids.buffer0.out exact
+end
+case grid_ids_groups grid_ids groups 3 2 1 4 4 1
+buffer 0 grid_ids_groups.buffer0.in grid_ids_groups.buffer0.out exact
+end
+case saxpy saxpy threads 1000 1 1 64 1 1
+bytes 2 saxpy.buffer2.in
+buffer 0 saxpy.buffer0.in saxpy.buffer0.out f32:0.000001
+buffer 1 saxpy.buffer1.in saxpy.buffer1.out exact
+end
+case reduce_sum reduce_sum groups 4 1 1 256 1 1
+buffer 0 reduce_sum.buffer0.in reduce_sum.buffer0.out exact
+buffer 1 reduce_sum.buffer1.in reduce_sum.buffer1.out exact
+buffer 2 reduce_sum.buffer2.in reduce_sum.buffer2.out exact
+end
+case atomics atomics threads 100 1 1 32 1 1
+buffer 0 atomics.buffer0.in atomics.buffer0.out except:5,7
+buffer 1 atomics.buffer1.in atomics.buffer1.out exact
+buffer 2 atomics.buffer2.in atomics.buffer2.out exact
+buffer 3 atomics.buffer3.in atomics.buffer3.out sorted32
+end
+case histogram histogram groups 64 1 1 64 1 1
+buffer 0 histogram.buffer0.in histogram.buffer0.out exact
+buffer 1 histogram.buffer1.in histogram.buffer1.out exact
+end
+case prefix_sum prefix_sum groups 4 1 1 128 1 1
+threadgroup 0 512
+buffer 0 prefix_sum.buffer0.in prefix_sum.buffer0.out exact
+end
+case invert invert threads 16 12 1 8 8 1
+texture 0 rgba8unorm 16 12 invert.texture0.in invert.texture0.out exact
+texture 1 rgba8unorm 16 12 - invert.texture1.out u8:1
+end
+case brighten brighten threads 16 12 1 8 8 1
+texture 0 rgba8unorm 16 12 brighten.texture0.in brighten.texture0.out u8:1
+end
+case brighten_r32 brighten threads 16 12 1 8 8 1
+texture 0 r32float 16 12 brighten_r32.texture0.in brighten_r32.texture0.out f32:0.000001
+end
+case downsample downsample threads 8 8 1 8 8 1
+sampler 0 linear clamp
+texture 0 rgba8unorm 16 16 downsample.texture0.in downsample.texture0.out exact
+texture 1 rgba8unorm 8 8 - downsample.texture1.out u8:2
+end
+case uint_texture uint_texture threads 8 8 1 4 4 1
+texture 0 rgba8uint 8 8 - uint_texture.texture0.out exact
+end
+case simd_ops simd_ops groups 2 1 1 64 1 1
+buffer 0 simd_ops.buffer0.in simd_ops.buffer0.out exact
+buffer 1 simd_ops.buffer1.in simd_ops.buffer1.out simd
+end
+case volume volume threads 5 4 3 2 2 2
+buffer 0 volume.buffer0.in volume.buffer0.out f16:0.002
+end

@@ -4,6 +4,10 @@
 //! check of the GPU translation: the two share only the bitcode reader.
 //! Floats are 32-bit throughout (halves too), as in the GPU translation.
 //! Derivatives are zero, since one invocation has no neighbours.
+//!
+//! Kernels run a threadgroup at a time ([`Machine::dispatch`]): each thread
+//! runs until it finishes or reaches a barrier or a SIMD-group function,
+//! and the group goes on once every thread has.
 
 use std::collections::HashMap;
 
@@ -56,9 +60,97 @@ pub enum Level {
     Exact(f32),
 }
 
-/// What the shader samples.
+/// The textures a shader samples, reads and writes.
+///
+/// Texels go in and out as four 32-bit lanes: a float texture's are the
+/// floats' bits, an integer texture's the integers.
 pub trait Textures {
     fn sample(&self, texture: u32, sampler: u32, coord: [f32; 2], level: Level) -> [f32; 4];
+
+    /// The texel at `coord` of mip level `lod`.
+    fn read(&self, texture: u32, coord: [u32; 2], lod: u32) -> [u32; 4] {
+        let _ = (texture, coord, lod);
+        [0; 4]
+    }
+
+    fn write(&self, texture: u32, coord: [u32; 2], lod: u32, texel: [u32; 4]) {
+        let _ = (texture, coord, lod, texel);
+    }
+
+    /// The width and height of mip level `lod`.
+    fn size(&self, texture: u32, lod: u32) -> [u32; 2] {
+        let _ = (texture, lod);
+        [0; 2]
+    }
+}
+
+/// A compute dispatch's shape.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Grid {
+    /// Threads in the whole grid, in each dimension. A grid that isn't a
+    /// whole number of threadgroups (`dispatchThreads`) gets smaller
+    /// threadgroups at its far edges, as on Apple GPUs.
+    pub threads: [u32; 3],
+    /// Threads in a threadgroup.
+    pub group: [u32; 3],
+}
+
+impl Grid {
+    /// Threadgroups in each dimension.
+    pub fn groups(&self) -> [u32; 3] {
+        std::array::from_fn(|k| self.threads[k].div_ceil(self.group[k].max(1)))
+    }
+
+    /// The size of the threadgroup at `group`: smaller at the grid's
+    /// edges.
+    pub fn group_size(&self, group: [u32; 3]) -> [u32; 3] {
+        std::array::from_fn(|k| {
+            let g = self.group[k].max(1);
+            g.min(self.threads[k].saturating_sub(group[k] * g))
+        })
+    }
+}
+
+/// A call stack, so an invocation can stop at a barrier and go on later.
+pub struct Thread {
+    frames: Vec<Frame>,
+}
+
+struct Frame {
+    f: usize,
+    vals: Vec<Option<Val>>,
+    block: usize,
+    prev: usize,
+    /// The next instruction, by its place in the block.
+    pc: usize,
+    /// Where the caller takes the result.
+    dest: Option<ValueId>,
+    /// Where the SIMD-group function it stopped at puts its result.
+    pending: Option<ValueId>,
+}
+
+/// Gives a thread stopped at a [`Stop::Collective`] the function's result.
+pub fn finish_collective(th: &mut Thread, v: Val) {
+    if let Some(fr) = th.frames.last_mut() {
+        if let Some(r) = fr.pending.take() {
+            fr.vals[r] = Some(v);
+        }
+    }
+}
+
+/// Why a thread stopped.
+#[derive(Debug)]
+pub enum Stop {
+    Done(Val),
+    /// At a threadgroup barrier.
+    Barrier,
+    /// At a SIMD-group function (`air.<name>`), which combines its SIMD
+    /// group's values; `ty` is its result type.
+    Collective {
+        name: String,
+        args: Vec<Val>,
+        ty: TypeId,
+    },
 }
 
 #[derive(Debug)]
@@ -162,6 +254,10 @@ pub struct Machine<'a> {
     /// Memory regions below this outlive a run.
     base: usize,
     discarded: bool,
+    /// Steps a run may take.
+    limit: u64,
+    /// The memory of each threadgroup buffer argument, by argument number.
+    threadgroup: Vec<(usize, usize)>,
 }
 
 impl<'a> Machine<'a> {
@@ -186,6 +282,8 @@ impl<'a> Machine<'a> {
             bound: Vec::new(),
             base: 0,
             discarded: false,
+            limit: 5_000_000,
+            threadgroup: Vec::new(),
         };
         machine.init_globals();
         machine
@@ -261,7 +359,10 @@ impl<'a> Machine<'a> {
         self.static_init()?;
         self.bound.clear();
         for (i, kind) in entry.args.iter().enumerate() {
-            if let Arg::Buffer { slot, .. } = kind {
+            if let Arg::Buffer { slot, space, .. } = kind {
+                if *space == 3 {
+                    continue;
+                }
                 self.bound.push((i, Val::Ptr(self.memory.len(), 0)));
                 self.memory.push(buffer(*slot));
             }
@@ -270,15 +371,27 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
-    /// Runs the entry point last [`bind`](Self::bind)-ed with these stage
-    /// inputs, by argument number. Returns the returned value's fields.
-    pub fn run(&mut self, entry: &air::EntryPoint, inputs: &HashMap<usize, Val>) -> R<Vec<Val>> {
-        self.memory.truncate(self.base);
-        self.steps = 0;
-        self.discarded = false;
+    /// The bytes of buffer `slot` as the runs since [`bind`](Self::bind)
+    /// left them.
+    pub fn buffer(&self, entry: &air::EntryPoint, slot: u32) -> Option<&[u8]> {
+        let (_, v) = self.bound.iter().find(
+            |(i, _)| matches!(entry.args.get(*i), Some(Arg::Buffer { slot: s, .. }) if *s == slot),
+        )?;
+        match v {
+            Val::Ptr(region, _) => self.memory.get(*region).map(Vec::as_slice),
+            _ => None,
+        }
+    }
+
+    fn entry_args(&self, entry: &air::EntryPoint, inputs: &HashMap<usize, Val>) -> Vec<Val> {
         let mut args = Vec::with_capacity(entry.args.len());
         for (i, kind) in entry.args.iter().enumerate() {
             args.push(match kind {
+                Arg::Buffer { space: 3, .. } => self
+                    .threadgroup
+                    .iter()
+                    .find(|(n, _)| *n == i)
+                    .map_or(Val::Ptr(0, 0), |(_, r)| Val::Ptr(*r, 0)),
                 Arg::Buffer { .. } => self
                     .bound
                     .iter()
@@ -289,6 +402,188 @@ impl<'a> Machine<'a> {
                 _ => inputs.get(&i).cloned().unwrap_or(Val::I(0)),
             });
         }
+        args
+    }
+
+    /// Runs the kernel last [`bind`](Self::bind)-ed over `grid`, a
+    /// threadgroup at a time. `threadgroup_length(n)` is the length the
+    /// encoder gave threadgroup memory `n`; `simd_width` threads make a
+    /// SIMD group.
+    pub fn dispatch(
+        &mut self,
+        entry: &air::EntryPoint,
+        grid: &Grid,
+        threadgroup_length: &dyn Fn(u32) -> usize,
+        simd_width: u32,
+    ) -> R<()> {
+        let groups = grid.groups();
+        let param_types = match &self.m.types[self.m.functions[entry.function].ty] {
+            Type::Function { params, .. } => params.clone(),
+            _ => Vec::new(),
+        };
+        let simd_width = simd_width.max(1);
+        for gz in 0..groups[2] {
+            for gy in 0..groups[1] {
+                for gx in 0..groups[0] {
+                    let g = [gx, gy, gz];
+                    let size = grid.group_size(g);
+                    let count = size.iter().product::<u32>() as usize;
+                    let mut inputs = Vec::with_capacity(count);
+                    for index in 0..count as u32 {
+                        let local = [
+                            index % size[0],
+                            index / size[0] % size[1],
+                            index / (size[0] * size[1]),
+                        ];
+                        let global: [u32; 3] =
+                            std::array::from_fn(|k| g[k] * grid.group[k] + local[k]);
+                        let mut map = HashMap::new();
+                        for (i, a) in entry.args.iter().enumerate() {
+                            let v3 = match a {
+                                Arg::ThreadPositionInGrid => global,
+                                Arg::ThreadPositionInThreadgroup => local,
+                                Arg::ThreadgroupPositionInGrid => g,
+                                Arg::ThreadsPerGrid => grid.threads,
+                                Arg::ThreadsPerThreadgroup => size,
+                                Arg::ThreadgroupsPerGrid => groups,
+                                Arg::ThreadIndexInThreadgroup => [index, 0, 0],
+                                Arg::ThreadIndexInSimdgroup => [index % simd_width, 0, 0],
+                                Arg::ThreadsPerSimdgroup => [simd_width, 0, 0],
+                                Arg::SimdgroupIndexInThreadgroup => [index / simd_width, 0, 0],
+                                Arg::SimdgroupsPerThreadgroup => {
+                                    [(count as u32).div_ceil(simd_width), 0, 0]
+                                }
+                                _ => continue,
+                            };
+                            let n = match param_types.get(i).map(|&t| &self.m.types[t]) {
+                                Some(Type::Vector(n, _)) => *n as usize,
+                                _ => 1,
+                            };
+                            let bits = param_types
+                                .get(i)
+                                .map_or(32, |&t| int_bits(&self.m.types, t));
+                            let v = |k: usize| Val::I(mask(bits, v3[k] as u64));
+                            map.insert(
+                                i,
+                                if n == 1 {
+                                    v(0)
+                                } else {
+                                    Val::Agg((0..n).map(v).collect())
+                                },
+                            );
+                        }
+                        inputs.push(map);
+                    }
+                    self.run_group(entry, &inputs, threadgroup_length, simd_width as usize)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Runs one threadgroup: thread `k` with stage inputs `inputs[k]`.
+    fn run_group(
+        &mut self,
+        entry: &air::EntryPoint,
+        inputs: &[HashMap<usize, Val>],
+        threadgroup_length: &dyn Fn(u32) -> usize,
+        simd_width: usize,
+    ) -> R<()> {
+        self.memory.truncate(self.base);
+        self.steps = 0;
+        self.limit = 5_000_000u64.saturating_mul(inputs.len().max(1) as u64);
+        // Threadgroup memory starts afresh for each group.
+        for (g, global) in self.m.globals.iter().enumerate() {
+            if global.address_space == 3 {
+                let r = self.globals[&g];
+                self.memory[r].fill(0);
+            }
+        }
+        self.threadgroup.clear();
+        for (i, a) in entry.args.iter().enumerate() {
+            if let Arg::Buffer { slot, space: 3, .. } = a {
+                self.threadgroup.push((i, self.memory.len()));
+                self.memory.push(vec![0; threadgroup_length(*slot)]);
+            }
+        }
+        let mut threads = Vec::with_capacity(inputs.len());
+        for input in inputs {
+            let args = self.entry_args(entry, input);
+            threads.push(Some(self.start(entry.function, args, None)?));
+        }
+        let mut stops: Vec<Option<Stop>> = (0..threads.len()).map(|_| None).collect();
+        loop {
+            for (t, stop) in threads.iter_mut().zip(stops.iter_mut()) {
+                if stop.is_none() {
+                    if let Some(th) = t {
+                        let s = self.resume(th)?;
+                        if matches!(s, Stop::Done(_)) {
+                            *t = None;
+                        }
+                        *stop = Some(s);
+                    }
+                }
+            }
+            // SIMD-group functions combine the lanes of each SIMD group
+            // that reached one; lanes elsewhere are inactive.
+            let mut resumed = false;
+            for start in (0..threads.len()).step_by(simd_width) {
+                let end = (start + simd_width).min(threads.len());
+                let lanes: Vec<usize> = (start..end)
+                    .filter(|&k| matches!(stops[k], Some(Stop::Collective { .. })))
+                    .collect();
+                let Some(&first) = lanes.first() else {
+                    continue;
+                };
+                let Some(Stop::Collective { name, ty, .. }) = &stops[first] else {
+                    continue;
+                };
+                let (name, ty) = (name.clone(), *ty);
+                let mut ids = Vec::new();
+                let mut args = Vec::new();
+                for &k in &lanes {
+                    if let Some(Stop::Collective {
+                        name: n, args: a, ..
+                    }) = &stops[k]
+                    {
+                        if *n == name {
+                            ids.push(k);
+                            args.push(((k - start) as u32, a.clone()));
+                        }
+                    }
+                }
+                let results = collective(&self.m.types, &name, &args, ty, simd_width as u32)?;
+                for (k, r) in ids.into_iter().zip(results) {
+                    if let Some(th) = &mut threads[k] {
+                        finish_collective(th, r);
+                    }
+                    stops[k] = None;
+                }
+                resumed = true;
+            }
+            if resumed {
+                continue;
+            }
+            if threads.iter().all(Option::is_none) {
+                return Ok(());
+            }
+            // Everyone still running is at a barrier.
+            for (t, stop) in threads.iter().zip(stops.iter_mut()) {
+                if t.is_some() {
+                    *stop = None;
+                }
+            }
+        }
+    }
+
+    /// Runs the entry point last [`bind`](Self::bind)-ed with these stage
+    /// inputs, by argument number. Returns the returned value's fields.
+    pub fn run(&mut self, entry: &air::EntryPoint, inputs: &HashMap<usize, Val>) -> R<Vec<Val>> {
+        self.memory.truncate(self.base);
+        self.steps = 0;
+        self.limit = 5_000_000;
+        self.discarded = false;
+        let args = self.entry_args(entry, inputs);
         let r = self.call(entry.function, args)?;
         Ok(match r {
             Val::Agg(v) if matches!(self.ret_type(entry.function), Some(Type::Struct { .. })) => v,
@@ -339,7 +634,20 @@ impl<'a> Machine<'a> {
                     .collect::<R<_>>()?,
             ),
             Const::Cast(_, v) => self.get(*v, frame)?,
-            Const::Gep { .. } | Const::Unsupported(_) => return fail(format!("constant {c:?}")),
+            Const::Gep {
+                source,
+                pointer,
+                indices,
+            } => {
+                let p = self.get(*pointer, frame)?;
+                let mut idx = Vec::with_capacity(indices.len());
+                for &i in indices {
+                    let bits = int_bits(types, self.m.value_types.get(i).copied().unwrap_or(0));
+                    idx.push(sext(bits, self.get(i, frame)?.i()));
+                }
+                gep(types, p, *source, &idx)?
+            }
+            Const::Unsupported(_) => return fail(format!("constant {c:?}")),
         })
     }
 
@@ -354,94 +662,196 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// Runs function `f` to its end. Barriers are no-ops and SIMD-group
+    /// functions see one lane.
     pub fn call(&mut self, f: usize, args: Vec<Val>) -> R<Val> {
+        let mut th = self.start(f, args, None)?;
+        loop {
+            match self.resume(&mut th)? {
+                Stop::Done(v) => return Ok(v),
+                Stop::Barrier => {}
+                Stop::Collective { name, args, ty } => {
+                    let r = collective(&self.m.types, &name, &[(0, args)], ty, 1)?;
+                    finish_collective(&mut th, r.into_iter().next().unwrap_or(Val::I(0)));
+                }
+            }
+        }
+    }
+
+    /// A thread about to run function `f`.
+    pub fn start(&self, f: usize, args: Vec<Val>, dest: Option<ValueId>) -> R<Thread> {
+        Ok(Thread {
+            frames: vec![self.frame(f, args, dest)?],
+        })
+    }
+
+    fn frame(&self, f: usize, args: Vec<Val>, dest: Option<ValueId>) -> R<Frame> {
         let m = self.m;
         let func = &m.functions[f];
         let Some(body) = &func.body else {
             return fail(format!("call to {}", func.name));
         };
-        let mut frame: Vec<Option<Val>> = vec![None; body.values.len()];
+        let mut vals: Vec<Option<Val>> = vec![None; body.values.len()];
         // Function-level constants and arguments.
         for (v, value) in body.values.iter().enumerate() {
             match value {
-                Value::Arg(i) => frame[v] = args.get(*i).cloned(),
+                Value::Arg(i) => vals[v] = args.get(*i).cloned(),
                 Value::Const(t, c) if v >= m.values.len() => {
-                    frame[v] = Some(self.constant(*t, c, &frame)?);
+                    vals[v] = Some(self.constant(*t, c, &vals)?);
                 }
                 _ => {}
             }
         }
-        let mut block = 0usize;
-        let mut prev = usize::MAX;
+        Ok(Frame {
+            f,
+            vals,
+            block: 0,
+            prev: usize::MAX,
+            pc: 0,
+            dest,
+            pending: None,
+        })
+    }
+
+    /// Runs a thread until it finishes, or stops at a barrier or a
+    /// SIMD-group function. After a [`Stop::Collective`], give the thread
+    /// its result with [`finish_collective`] before resuming it.
+    pub fn resume(&mut self, th: &mut Thread) -> R<Stop> {
+        let m = self.m;
         loop {
-            // Phis, all read before any is written.
-            let insts = &body.blocks[block].insts;
-            let mut phis = Vec::new();
-            for &i in insts {
-                let ins = &body.insts[i];
-                let Inst::Phi { incoming } = &ins.inst else {
-                    break;
-                };
-                let v = incoming
-                    .iter()
-                    .find(|(_, b)| *b == prev)
-                    .map(|(v, _)| *v)
-                    .ok_or(Error("phi without an incoming value".into()))?;
-                phis.push((ins.result.unwrap(), self.get(v, &frame)?));
-            }
-            for (r, v) in phis {
-                frame[r] = Some(v);
-            }
-            for &i in insts {
-                let ins = &body.insts[i];
-                self.steps += 1;
-                if self.steps > 5_000_000 {
-                    return fail("too many steps");
+            let Some(fr) = th.frames.last_mut() else {
+                return fail("resume of a finished thread");
+            };
+            let body = m.functions[fr.f].body.as_ref().expect("defined");
+            let insts = &body.blocks[fr.block].insts;
+            if fr.pc == 0 {
+                // Phis, all read before any is written.
+                let mut phis = Vec::new();
+                for &i in insts {
+                    let ins = &body.insts[i];
+                    let Inst::Phi { incoming } = &ins.inst else {
+                        break;
+                    };
+                    let v = incoming
+                        .iter()
+                        .find(|(_, b)| *b == fr.prev)
+                        .map(|(v, _)| *v)
+                        .ok_or(Error("phi without an incoming value".into()))?;
+                    phis.push((ins.result.unwrap(), self.get(v, &fr.vals)?));
                 }
-                match &ins.inst {
-                    Inst::Phi { .. } => continue,
-                    Inst::Ret(v) => {
-                        return match v {
-                            Some(v) => self.get(*v, &frame),
-                            None => Ok(Val::I(0)),
-                        };
+                fr.pc = phis.len();
+                for (r, v) in phis {
+                    fr.vals[r] = Some(v);
+                }
+            }
+            let Some(&i) = insts.get(fr.pc) else {
+                return fail("block without a terminator");
+            };
+            let ins = &body.insts[i];
+            self.steps += 1;
+            if self.steps > self.limit {
+                return fail("too many steps");
+            }
+            let ret = match &ins.inst {
+                Inst::Ret(v) => Some(match v {
+                    Some(v) => self.get(*v, &fr.vals)?,
+                    None => Val::I(0),
+                }),
+                Inst::Unreachable => Some(zero(&m.types, self.ret_ty(fr.f))),
+                Inst::Br(t) => {
+                    fr.prev = fr.block;
+                    fr.block = *t;
+                    fr.pc = 0;
+                    None
+                }
+                Inst::CondBr { cond, then, other } => {
+                    fr.prev = fr.block;
+                    fr.block = if self.get(*cond, &fr.vals)?.i() & 1 != 0 {
+                        *then
+                    } else {
+                        *other
+                    };
+                    fr.pc = 0;
+                    None
+                }
+                Inst::Switch {
+                    cond,
+                    default,
+                    cases,
+                } => {
+                    let c = self.get(*cond, &fr.vals)?.i();
+                    fr.prev = fr.block;
+                    fr.block = *default;
+                    for (v, b) in cases {
+                        if self.get(*v as usize, &fr.vals)?.i() == c {
+                            fr.block = *b;
+                            break;
+                        }
                     }
-                    Inst::Unreachable => return Ok(zero(&m.types, self.ret_ty(f))),
-                    Inst::Br(t) => {
-                        prev = block;
-                        block = *t;
-                        break;
+                    fr.pc = 0;
+                    None
+                }
+                Inst::Call { callee, args } => {
+                    let Some(Value::Function(f)) = body.values.get(*callee) else {
+                        return fail("indirect call");
+                    };
+                    let name = m.functions[*f].name.as_str();
+                    let air = name.strip_prefix("air.");
+                    if air.is_some_and(|n| {
+                        n.starts_with("wg.barrier") || n.starts_with("simdgroup.barrier")
+                    }) {
+                        fr.pc += 1;
+                        return Ok(Stop::Barrier);
                     }
-                    Inst::CondBr { cond, then, other } => {
-                        prev = block;
-                        block = if self.get(*cond, &frame)?.i() & 1 != 0 {
-                            *then
+                    let mut a = Vec::with_capacity(args.len());
+                    for &x in args {
+                        a.push(self.get(x, &fr.vals)?);
+                    }
+                    if let Some(n) = air.filter(|n| is_collective(n)) {
+                        fr.pending = ins.result;
+                        fr.pc += 1;
+                        return Ok(Stop::Collective {
+                            name: n.to_string(),
+                            args: a,
+                            ty: ins.ty,
+                        });
+                    }
+                    if air.is_none() && !name.starts_with("llvm.") {
+                        let dest = if matches!(m.types[ins.ty], Type::Void) {
+                            None
                         } else {
-                            *other
+                            ins.result
                         };
-                        break;
+                        let callee = self.frame(*f, a, dest)?;
+                        th.frames.push(callee);
+                        continue;
                     }
-                    Inst::Switch {
-                        cond,
-                        default,
-                        cases,
-                    } => {
-                        let c = self.get(*cond, &frame)?.i();
-                        prev = block;
-                        block = *default;
-                        for (v, b) in cases {
-                            if self.get(*v as usize, &frame)?.i() == c {
-                                block = *b;
-                                break;
-                            }
-                        }
-                        break;
+                    let r = self.exec(&ins.inst, ins.ty, &fr.vals, body)?;
+                    if let (Some(res), Some(r)) = (ins.result, r) {
+                        fr.vals[res] = Some(r);
                     }
-                    inst => {
-                        let r = self.exec(inst, ins.ty, &frame, body)?;
-                        if let (Some(res), Some(r)) = (ins.result, r) {
-                            frame[res] = Some(r);
+                    fr.pc += 1;
+                    None
+                }
+                inst => {
+                    let r = self.exec(inst, ins.ty, &fr.vals, body)?;
+                    if let (Some(res), Some(r)) = (ins.result, r) {
+                        fr.vals[res] = Some(r);
+                    }
+                    fr.pc += 1;
+                    None
+                }
+            };
+            if let Some(v) = ret {
+                let dest = fr.dest;
+                th.frames.pop();
+                match th.frames.last_mut() {
+                    None => return Ok(Stop::Done(v)),
+                    Some(caller) => {
+                        if let Some(d) = dest {
+                            caller.vals[d] = Some(v);
                         }
+                        caller.pc += 1;
                     }
                 }
             }
@@ -577,34 +987,11 @@ impl<'a> Machine<'a> {
                 pointer,
                 indices,
             } => {
-                let p = g(*pointer)?;
-                let Val::Ptr(region, mut off) = p else {
-                    return Ok(Some(p));
-                };
-                let mut ty = *source;
-                for (k, &idx) in indices.iter().enumerate() {
-                    let i = sext(int_bits(types, body.types[idx]), g(idx)?.i());
-                    if k == 0 {
-                        off = off.wrapping_add((i * alloc_size(types, ty) as i64) as u64);
-                        continue;
-                    }
-                    match &types[ty] {
-                        Type::Struct { fields, .. } => {
-                            off += field_offset(types, ty, i as usize);
-                            ty = fields[i as usize];
-                        }
-                        Type::Array(_, e) => {
-                            off = off.wrapping_add((i * alloc_size(types, *e) as i64) as u64);
-                            ty = *e;
-                        }
-                        Type::Vector(_, e) => {
-                            off = off.wrapping_add((i * layout(types, *e).0 as i64) as u64);
-                            ty = *e;
-                        }
-                        _ => return fail("GEP into a scalar"),
-                    }
+                let mut idx = Vec::with_capacity(indices.len());
+                for &i in indices {
+                    idx.push(sext(int_bits(types, body.types[i]), g(i)?.i()));
                 }
-                Val::Ptr(region, off)
+                gep(types, g(*pointer)?, *source, &idx)?
             }
             Inst::Load { pointer } => {
                 if let Some(g) = self.function_constant(*pointer, body) {
@@ -853,6 +1240,51 @@ impl<'a> Machine<'a> {
                     .ok_or(Error("query on a non-constant".into()))?;
                 Val::I(self.constants.contains_key(&self.fcs[&g]) as u64)
             }
+            "atomic" => return self.atomic(name, a, t, body.types[args[1]]),
+            "get_read_sampler" => Val::Sampler(u32::MAX),
+            "get_width_texture_2d" | "get_height_texture_2d" => {
+                let Val::Texture(tex) = a[0] else {
+                    return fail("size of a non-texture");
+                };
+                let lod = a.get(1).map_or(0, |l| l.i() as u32);
+                let size = self.textures.size(tex, lod);
+                Val::I(size[(base == "get_height_texture_2d") as usize] as u64)
+            }
+            "read_texture_2d" => {
+                // (texture, sampler, coord, offset, lod, access)
+                let Val::Texture(tex) = a[0] else {
+                    return fail("read of a non-texture");
+                };
+                let c = a[2].parts();
+                let coord = [c[0].i() as u32, c.get(1).map_or(0, |y| y.i() as u32)];
+                let lod = a.get(4).map_or(0, |l| l.i() as u32);
+                let texel = self.textures.read(tex, coord, lod);
+                with_residency(types, t, texel_val(types, t, texel))
+            }
+            "write_texture_2d" => {
+                // (texture, coord, texel, lod, access)
+                let Val::Texture(tex) = a[0] else {
+                    return fail("write to a non-texture");
+                };
+                let c = a[1].parts();
+                let coord = [c[0].i() as u32, c.get(1).map_or(0, |y| y.i() as u32)];
+                let lod = a.get(3).map_or(0, |l| l.i() as u32);
+                let float = matches!(
+                    types[elem(types, body.types[args[2]])],
+                    Type::Half | Type::Float | Type::Double
+                );
+                let lanes = a[2].parts();
+                let texel = std::array::from_fn(|k| {
+                    let x = lanes.get(k).cloned().unwrap_or(Val::I(0));
+                    if float {
+                        x.f().to_bits()
+                    } else {
+                        x.i() as u32
+                    }
+                });
+                self.textures.write(tex, coord, lod, texel);
+                return Ok(None);
+            }
             "sample_texture_2d" => {
                 let (Val::Texture(tex), Val::Sampler(smp)) = (&a[0], &a[1]) else {
                     return fail("sample without a texture and sampler");
@@ -870,7 +1302,7 @@ impl<'a> Machine<'a> {
                 let s = self
                     .textures
                     .sample(*tex, *smp, [c[0].f(), c[1].f()], level);
-                Val::Agg(s.iter().map(|&x| Val::F(x)).collect())
+                with_residency(types, t, Val::Agg(s.iter().map(|&x| Val::F(x)).collect()))
             }
             other => return fail(format!("intrinsic {other} ({name})")),
         };
@@ -879,6 +1311,113 @@ impl<'a> Machine<'a> {
 }
 
 impl Machine<'_> {
+    /// `air.atomic.<global|local>.<op>[.<s|u|f>].<type>(pointer, ...)`.
+    fn atomic(&mut self, name: &str, a: &[Val], t: TypeId, value_ty: TypeId) -> R<Option<Val>> {
+        let parts: Vec<&str> = name.split('.').collect();
+        let op = parts.get(2).copied().unwrap_or("");
+        let types = &self.m.types;
+        // The type in memory: what loads return, what stores and the
+        // others take.
+        let ty = if op == "store" || matches!(types[t], Type::Void) {
+            value_ty
+        } else {
+            t
+        };
+        let ty = if op == "cmpxchg" { t } else { ty };
+        let float = matches!(types[ty], Type::Half | Type::Float | Type::Double);
+        let bits = int_bits(types, ty);
+        let signed = parts.contains(&"s");
+        let old = self.load(&a[0], ty)?;
+        let new = |x: &Val, y: &Val| -> Val {
+            if float {
+                let (p, q) = (x.f(), y.f());
+                return Val::F(match op {
+                    "add" => p + q,
+                    "sub" => p - q,
+                    "max" => p.max(q),
+                    "min" => p.min(q),
+                    _ => q,
+                });
+            }
+            let (p, q) = (x.i(), y.i());
+            let (sp, sq) = (sext(bits, p), sext(bits, q));
+            Val::I(mask(
+                bits,
+                match op {
+                    "add" => p.wrapping_add(q),
+                    "sub" => p.wrapping_sub(q),
+                    "and" => p & q,
+                    "or" => p | q,
+                    "xor" => p ^ q,
+                    "max" if signed => sp.max(sq) as u64,
+                    "min" if signed => sp.min(sq) as u64,
+                    "max" => p.max(q),
+                    "min" => p.min(q),
+                    _ => q,
+                },
+            ))
+        };
+        Ok(match op {
+            "load" => Some(old),
+            "store" => {
+                self.store(&a[0], ty, &a[1])?;
+                None
+            }
+            "cmpxchg" => {
+                // (pointer, pointer to expected, desired, ...): writes back
+                // what memory held when it differs.
+                let expected = self.load(&a[1], ty)?;
+                let same = if float {
+                    old.f() == expected.f()
+                } else {
+                    old.i() == expected.i()
+                };
+                if same {
+                    self.store(&a[0], ty, &a[2])?;
+                } else {
+                    self.store(&a[1], ty, &old)?;
+                }
+                Some(Val::I(same as u64))
+            }
+            _ => {
+                let v = new(&old, &a[1]);
+                self.store(&a[0], ty, &v)?;
+                Some(old)
+            }
+        })
+    }
+
+    fn load(&self, p: &Val, t: TypeId) -> R<Val> {
+        let Val::Ptr(region, off) = p else {
+            return fail("load through a non-pointer");
+        };
+        let types = &self.m.types;
+        let size = alloc_size(types, t) as usize;
+        let mem = &self.memory[*region];
+        let mut bytes = vec![0u8; size];
+        let start = *off as usize;
+        if start < mem.len() {
+            let n = size.min(mem.len() - start);
+            bytes[..n].copy_from_slice(&mem[start..start + n]);
+        }
+        Ok(from_bytes(types, t, &bytes))
+    }
+
+    fn store(&mut self, p: &Val, t: TypeId, v: &Val) -> R<()> {
+        let Val::Ptr(region, off) = p else {
+            return fail("store through a non-pointer");
+        };
+        let mut bytes = Vec::new();
+        to_bytes(&self.m.types, t, v, &mut bytes);
+        let mem = &mut self.memory[*region];
+        let start = *off as usize;
+        if start + bytes.len() > mem.len() {
+            mem.resize(start + bytes.len(), 0);
+        }
+        mem[start..start + bytes.len()].copy_from_slice(&bytes);
+        Ok(())
+    }
+
     fn derivative(&mut self, kind: &str, v: &Val) -> R<Val> {
         match &mut self.derivatives {
             Derivatives::Zero => map(v, &mut |_| Ok(Val::F(0.0))),
@@ -910,6 +1449,221 @@ impl Machine<'_> {
             }
         }
     }
+}
+
+/// Where a GEP from pointer `p` over `source` with these indices points.
+fn gep(types: &[Type], p: Val, source: TypeId, indices: &[i64]) -> R<Val> {
+    let Val::Ptr(region, mut off) = p else {
+        return Ok(p);
+    };
+    let mut ty = source;
+    for (k, &i) in indices.iter().enumerate() {
+        if k == 0 {
+            off = off.wrapping_add((i * alloc_size(types, ty) as i64) as u64);
+            continue;
+        }
+        match &types[ty] {
+            Type::Struct { fields, .. } => {
+                off += field_offset(types, ty, i as usize);
+                ty = fields[i as usize];
+            }
+            Type::Array(_, e) => {
+                off = off.wrapping_add((i * alloc_size(types, *e) as i64) as u64);
+                ty = *e;
+            }
+            Type::Vector(_, e) => {
+                off = off.wrapping_add((i * layout(types, *e).0 as i64) as u64);
+                ty = *e;
+            }
+            _ => return fail("GEP into a scalar"),
+        }
+    }
+    Ok(Val::Ptr(region, off))
+}
+
+/// A texel as a value of type `t` (or of its first field, when `t` is
+/// the `{texel, residency}` pair newer compilers return).
+fn texel_val(types: &[Type], t: TypeId, texel: [u32; 4]) -> Val {
+    let t = match &types[t] {
+        Type::Struct { fields, .. } => fields[0],
+        _ => t,
+    };
+    let e = elem(types, t);
+    let float = matches!(types[e], Type::Half | Type::Float | Type::Double);
+    let bits = int_bits(types, e);
+    let one = |x: u32| {
+        if float {
+            Val::F(f32::from_bits(x))
+        } else {
+            Val::I(mask(bits, x as u64))
+        }
+    };
+    match types[t] {
+        Type::Vector(n, _) => Val::Agg((0..n as usize).map(|k| one(texel[k.min(3)])).collect()),
+        _ => one(texel[0]),
+    }
+}
+
+/// `v`, paired with a residency flag when `t` is a struct.
+fn with_residency(types: &[Type], t: TypeId, v: Val) -> Val {
+    match &types[t] {
+        Type::Struct { .. } => Val::Agg(vec![v, Val::I(0)]),
+        _ => v,
+    }
+}
+
+/// Whether `air.<name>` combines the values of a SIMD group.
+fn is_collective(name: &str) -> bool {
+    name.starts_with("simd_") || name.starts_with("quad_")
+}
+
+/// The results of SIMD-group function `air.<name>` for the active lanes
+/// of one SIMD group: `lanes` are each lane's number and arguments.
+pub fn collective(
+    types: &[Type],
+    name: &str,
+    lanes: &[(u32, Vec<Val>)],
+    ty: TypeId,
+    width: u32,
+) -> R<Vec<Val>> {
+    let base = name.split('.').next().unwrap_or(name);
+    let (base, size) = match base.strip_prefix("quad_") {
+        Some(b) => (b, 4),
+        None => (base.strip_prefix("simd_").unwrap_or(base), width.max(1)),
+    };
+    let signed = name.contains(".s.");
+    let e = elem(types, ty);
+    let float = matches!(types[e], Type::Half | Type::Float | Type::Double);
+    let bits = int_bits(types, ty);
+    let arg = |k: usize, i: usize| lanes[k].1.get(i).cloned().unwrap_or(Val::I(0));
+    // The lanes `k` combines with: its quad, or the whole SIMD group.
+    let same = |k: usize, j: usize| lanes[k].0 / size == lanes[j].0 / size;
+    let lane_of = |n: u32| lanes.iter().position(|(l, _)| *l == n);
+    let combine = |op: &str, a: &Val, b: &Val| -> R<Val> {
+        zip(a, b, &mut |x, y| {
+            Ok(if float {
+                let (p, q) = (x.f(), y.f());
+                Val::F(match op {
+                    "sum" => p + q,
+                    "product" => p * q,
+                    "max" => p.max(q),
+                    "min" => p.min(q),
+                    _ => return fail(format!("float simd_{op}")),
+                })
+            } else {
+                let (p, q) = (x.i(), y.i());
+                let (sp, sq) = (sext(bits, p), sext(bits, q));
+                Val::I(mask(
+                    bits,
+                    match op {
+                        "sum" => p.wrapping_add(q),
+                        "product" => p.wrapping_mul(q),
+                        "max" if signed => sp.max(sq) as u64,
+                        "min" if signed => sp.min(sq) as u64,
+                        "max" => p.max(q),
+                        "min" => p.min(q),
+                        "and" => p & q,
+                        "or" => p | q,
+                        "xor" => p ^ q,
+                        _ => return fail(format!("simd_{op}")),
+                    },
+                ))
+            })
+        })
+    };
+    let identity = |op: &str| -> Val {
+        let one = if op == "product" { 1 } else { 0 };
+        map(&zero(types, ty), &mut |z| {
+            Ok(match z {
+                Val::F(_) => Val::F(one as f32),
+                _ => Val::I(one),
+            })
+        })
+        .unwrap_or(Val::I(one))
+    };
+    let mut out = Vec::with_capacity(lanes.len());
+    for k in 0..lanes.len() {
+        let lane = lanes[k].0;
+        let start = lane / size * size;
+        let pick = |src: Option<u32>| -> Val {
+            src.filter(|&s| s / size == lane / size)
+                .and_then(lane_of)
+                .map_or_else(|| arg(k, 0), |j| arg(j, 0))
+        };
+        out.push(match base {
+            "sum" | "product" | "max" | "min" | "and" | "or" | "xor" => {
+                let mut acc: Option<Val> = None;
+                for j in (0..lanes.len()).filter(|&j| same(k, j)) {
+                    acc = Some(match acc {
+                        None => arg(j, 0),
+                        Some(v) => combine(base, &v, &arg(j, 0))?,
+                    });
+                }
+                acc.unwrap_or_else(|| arg(k, 0))
+            }
+            _ if base.starts_with("prefix_") => {
+                let inclusive = base.starts_with("prefix_inclusive_");
+                let op = base.rsplit('_').next().unwrap_or("sum");
+                let mut acc = identity(op);
+                for j in (0..lanes.len()).filter(|&j| same(k, j)) {
+                    if lanes[j].0 < lane || (inclusive && lanes[j].0 == lane) {
+                        acc = combine(op, &acc, &arg(j, 0))?;
+                    }
+                }
+                acc
+            }
+            "shuffle" | "broadcast" => {
+                let i = arg(k, 1).i() as u32;
+                pick(Some(if size == 4 { start + i % 4 } else { i }))
+            }
+            "shuffle_up" => pick(lane.checked_sub(arg(k, 1).i() as u32)),
+            "shuffle_down" => pick(Some(lane + arg(k, 1).i() as u32)),
+            "shuffle_xor" => pick(Some(lane ^ arg(k, 1).i() as u32)),
+            "shuffle_rotate_up" => {
+                let d = arg(k, 1).i() as u32 % size;
+                pick(Some(start + (lane - start + size - d) % size))
+            }
+            "shuffle_rotate_down" => {
+                let d = arg(k, 1).i() as u32 % size;
+                pick(Some(start + (lane - start + d) % size))
+            }
+            "broadcast_first" => {
+                let first = (0..lanes.len())
+                    .filter(|&j| same(k, j))
+                    .min_by_key(|&j| lanes[j].0);
+                first.map_or_else(|| arg(k, 0), |j| arg(j, 0))
+            }
+            "is_first" => {
+                let first = (0..lanes.len())
+                    .filter(|&j| same(k, j))
+                    .map(|j| lanes[j].0)
+                    .min();
+                Val::I((first == Some(lane)) as u64)
+            }
+            "all" | "any" => {
+                let mut it = (0..lanes.len())
+                    .filter(|&j| same(k, j))
+                    .map(|j| arg(j, 0).i() & 1 != 0);
+                let r = if base == "all" {
+                    it.all(|b| b)
+                } else {
+                    it.any(|b| b)
+                };
+                Val::I(r as u64)
+            }
+            "ballot" | "active_threads_mask" => {
+                let mut bits = 0u64;
+                for j in (0..lanes.len()).filter(|&j| same(k, j)) {
+                    if base == "active_threads_mask" || arg(j, 0).i() & 1 != 0 {
+                        bits |= 1 << (lanes[j].0 - start).min(63);
+                    }
+                }
+                Val::I(bits)
+            }
+            _ => return fail(format!("SIMD-group function air.{name}")),
+        });
+    }
+    Ok(out)
 }
 
 fn insert(agg: &mut Val, path: &[u32], v: Val) {

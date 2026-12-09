@@ -16,6 +16,8 @@ mod gpu;
 pub(crate) mod raster;
 pub(crate) mod shaders;
 pub(crate) mod surface;
+#[doc(hidden)]
+pub mod testing;
 pub(crate) mod texture;
 
 use std::sync::{Arc, Mutex};
@@ -165,6 +167,26 @@ pub(crate) struct Pipeline {
     pub layouts: [Layout; 31],
 }
 
+/// A compute pipeline: its kernel.
+pub(crate) struct ComputePipeline {
+    pub name: String,
+    pub program: Option<air::Program>,
+}
+
+fn new_compute_pipeline(function: Id) -> Id {
+    let (name, constants) = function_name(function).unwrap_or_default();
+    let program = function_library(function).and_then(|l| air::Program::new(&l, &name, &constants));
+    if program.is_none() {
+        crate::host::current().environment().log(&format!(
+            "cerise: can't run Metal kernel {name}: its dispatches are skipped"
+        ));
+    }
+    new_object(Obj::ComputePipeline(Arc::new(ComputePipeline {
+        name,
+        program,
+    })))
+}
+
 /// What a Metal object is.
 pub(crate) enum Obj {
     Device,
@@ -178,13 +200,13 @@ pub(crate) enum Obj {
         library: Option<Arc<air::AirLibrary>>,
     },
     Pipeline(Arc<Pipeline>),
-    ComputePipeline,
+    ComputePipeline(Arc<ComputePipeline>),
     DepthStencil(DepthStencil),
     Sampler(Sampler),
     CommandBuffer(command::CommandBuffer),
     RenderEncoder(Box<command::RenderEncoder>),
     BlitEncoder(command::BlitEncoder),
-    ComputeEncoder,
+    ComputeEncoder(Box<command::ComputeEncoder>),
     Drawable {
         layer: Id,
         texture: Id,
@@ -248,13 +270,13 @@ pub(crate) fn new_object(obj: Obj) -> Id {
         Obj::Library(..) => c.library,
         Obj::Function { .. } => c.function,
         Obj::Pipeline(_) => c.pipeline,
-        Obj::ComputePipeline => c.compute_pipeline,
+        Obj::ComputePipeline(_) => c.compute_pipeline,
         Obj::DepthStencil(_) => c.depth_stencil,
         Obj::Sampler(_) => c.sampler,
         Obj::CommandBuffer(_) => c.command_buffer,
         Obj::RenderEncoder(_) => c.render_encoder,
         Obj::BlitEncoder(_) => c.blit_encoder,
-        Obj::ComputeEncoder => c.compute_encoder,
+        Obj::ComputeEncoder(_) => c.compute_encoder,
         Obj::Drawable { .. } => c.drawable,
         Obj::TextureCache => c.texture_cache,
     };
@@ -694,21 +716,42 @@ fn device_methods() -> Vec<(&'static str, HostFn)> {
         (
             "newComputePipelineStateWithDescriptor:options:reflection:error:",
             |m| {
-                let (reflection, err) = (m.x(4), m.x(5));
+                let (d, reflection, err) = (m.x(2), m.x(4), m.x(5));
                 clear_error(reflection);
                 clear_error(err);
-                ret(m, new_object(Obj::ComputePipeline))
+                ret(m, new_compute_pipeline(props::get(d, "computeFunction")))
             },
         ),
         ("newComputePipelineStateWithFunction:error:", |m| {
             clear_error(m.x(3));
-            ret(m, new_object(Obj::ComputePipeline))
+            let p = new_compute_pipeline(m.x(2));
+            ret(m, p)
         }),
+        (
+            "newComputePipelineStateWithFunction:options:reflection:error:",
+            |m| {
+                clear_error(m.x(4));
+                clear_error(m.x(5));
+                let p = new_compute_pipeline(m.x(2));
+                ret(m, p)
+            },
+        ),
+        (
+            "newComputePipelineStateWithFunction:completionHandler:",
+            |m| {
+                let handler = m.x(3);
+                let p = new_compute_pipeline(m.x(2));
+                if handler != 0 {
+                    crate::blocks::invoke(m, handler, &[p, 0])?;
+                }
+                objc::release(m, p)
+            },
+        ),
         (
             "newComputePipelineStateWithDescriptor:options:completionHandler:",
             |m| {
-                let handler = m.x(4);
-                let p = new_object(Obj::ComputePipeline);
+                let (d, handler) = (m.x(2), m.x(4));
+                let p = new_compute_pipeline(props::get(d, "computeFunction"));
                 if handler != 0 {
                     crate::blocks::invoke(m, handler, &[p, 0, 0])?;
                 }

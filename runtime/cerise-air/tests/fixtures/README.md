@@ -5,3 +5,8 @@ libraries embedded in `Flutter.framework` from a Flutter 3.x iOS release
 build: Impeller's entity shaders and its other shaders. Flutter is
 Copyright 2014 The Flutter Authors, under the BSD 3-Clause licence
 (<https://github.com/flutter/flutter/blob/master/LICENSE>).
+
+`compute/` holds compute kernels written for cerise (`compute.metal`, MIT),
+`compute.metallib`, what Apple's Metal compiler (Xcode 27.2) makes of them
+for iOS, and `reference/`, what an Apple M6 GPU computed with them. Its
+`make.sh` rebuilds both on a Mac.

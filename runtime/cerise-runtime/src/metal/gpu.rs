@@ -1,10 +1,77 @@
-//! Handing render passes to the host's GPU ([`crate::host::gpu`]).
+//! Handing render and compute passes to the host's GPU
+//! ([`crate::host::gpu`]).
 
-use super::command::{Bound, Draw as CommandDraw, RenderPass as CommandPass, Stage};
-use crate::host::gpu::{
-    Attribute, Blend, Bytes, ColorAttachment, DepthAttachment, DepthStencil, Draw, Image, Layout,
-    RenderPass, Resources, Sampler, StencilFace,
+use std::sync::Arc;
+
+use super::command::{
+    Bound, ComputePass as CommandComputePass, Draw as CommandDraw, RenderPass as CommandPass, Stage,
 };
+use crate::host::gpu::{
+    Attribute, Blend, Bytes, ColorAttachment, ComputePass, DepthAttachment, DepthStencil, Dispatch,
+    Draw, Image, Layout, RenderPass, Resources, Sampler, Shader, StencilFace,
+};
+
+/// Runs `pass` on the host's GPU, if it has one that takes it. Returns
+/// false when the pass is still to be run.
+pub(crate) fn compute(pass: &CommandComputePass) -> bool {
+    compute_on(crate::host::current().gpu(), pass)
+}
+
+pub(crate) fn compute_on(gpu: &dyn crate::host::gpu::Gpu, pass: &CommandComputePass) -> bool {
+    if !gpu.available() {
+        return false;
+    }
+    let simd = gpu.subgroup_width() == Some(32);
+    // The translations, kept alive while the host sees the pass.
+    let mut kernels: Vec<(u64, Arc<Shader>)> = Vec::new();
+    for d in &pass.dispatches {
+        let Some(program) = d.pipeline.program.as_ref() else {
+            continue;
+        };
+        if !simd && program.uses_simd() {
+            return false;
+        }
+        let Some(layout) = program.layout(&d.stage, &d.grid, &d.threadgroup) else {
+            return false;
+        };
+        let Some(kernel) = program.kernel(&layout) else {
+            return false;
+        };
+        kernels.push(kernel);
+    }
+    let mut k = kernels.iter();
+    let dispatches = pass
+        .dispatches
+        .iter()
+        .filter(|d| d.pipeline.program.is_some())
+        .map(|d| {
+            let (key, kernel) = k.next().expect("one translation a dispatch");
+            Dispatch {
+                kernel,
+                kernel_key: *key,
+                resources: resources(&d.stage),
+                threads: d.grid.threads,
+                group: d.grid.group,
+                stage: &d.stage,
+            }
+        })
+        .collect();
+    let host_pass = ComputePass {
+        label: &pass.label,
+        dispatches,
+    };
+    if !gpu.compute(&host_pass) {
+        return false;
+    }
+    for d in &pass.dispatches {
+        if let Some(p) = &d.pipeline.program {
+            for t in super::air::written_textures(p.entry(), &d.stage) {
+                super::surface::touched(t.iosurface);
+            }
+        }
+    }
+    true
+}
 
 /// Draws `pass` on the host's GPU, if it has one that takes it. Returns
 /// false when the pass is still to be drawn.
@@ -132,9 +199,9 @@ fn draw<'a>(pass: &CommandPass, d: &'a CommandDraw) -> Option<Draw<'a>> {
     let ds = &state.depth_stencil;
     Some(Draw {
         vertex: vs.shader()?,
-        vertex_key: vs as *const _ as u64,
+        vertex_key: vs.id,
         fragment: fs.shader()?,
-        fragment_key: fs as *const _ as u64,
+        fragment_key: fs.id,
         blend: pipeline.colors[..colors.min(8)]
             .iter()
             .map(|c| Blend {

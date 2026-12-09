@@ -15,8 +15,16 @@
 //! compute shaders and 1 for fragment shaders, buffer `n` at binding `n`,
 //! texture `n` at [`TEXTURE_BINDING`] + `n` and sampler `n` at
 //! [`SAMPLER_BINDING`] + `n`.
+//!
+//! Kernels also read the grid's size in threads from a uniform `vec4<u32>`
+//! at [`DISPATCH_BINDING`], since Metal's grids needn't be a whole number
+//! of threadgroups: threads past the grid's edge return at once, and
+//! threadgroup sizes and indices are those of Apple's smaller edge
+//! threadgroups. Metal fixes a kernel's threadgroup size, threadgroup
+//! memory lengths and written textures' formats only when it dispatches,
+//! so a kernel is translated for a [`KernelLayout`].
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use naga::{
     AddressSpace, ArraySize, BinaryOperator as Bo, Block, Expression as E, Function, Handle,
@@ -30,6 +38,25 @@ use crate::ir::{self, BinOp, BlockId, Body, CastOp, Const, Inst, Type, TypeId, V
 
 pub const TEXTURE_BINDING: u32 = 32;
 pub const SAMPLER_BINDING: u32 = 160;
+/// Where a kernel finds the grid's size: Metal's buffer indices stop at 30.
+pub const DISPATCH_BINDING: u32 = 31;
+
+/// What a kernel's translation depends on beyond its function: what Metal
+/// gives it only when it dispatches.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct KernelLayout {
+    /// Threads in a threadgroup.
+    pub group: [u32; 3],
+    /// Lengths of threadgroup memory, by index, in bytes.
+    pub threadgroup: Vec<(u32, u32)>,
+    /// The format of each texture it writes, by texture index.
+    pub storage: Vec<(u32, naga::StorageFormat)>,
+    /// Whether the grid is a whole number of threadgroups, so no thread
+    /// is past its edge. When it isn't, threads past the edge return at
+    /// once, so a kernel with threadgroup barriers can't be translated:
+    /// a GPU needs every thread of a group to reach them.
+    pub uniform: bool,
+}
 
 #[derive(Debug)]
 pub struct Error(pub String);
@@ -68,9 +95,17 @@ pub struct Resource {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ResourceKind {
-    Buffer { writable: bool },
-    Texture { ty: String },
+    Buffer {
+        writable: bool,
+    },
+    /// A texture; `storage` when the shader writes it, with its format.
+    Texture {
+        ty: String,
+        storage: Option<naga::StorageFormat>,
+    },
     Sampler,
+    /// A kernel's grid size in threads, as a uniform `vec4<u32>`.
+    Dispatch,
 }
 
 pub struct Lowered {
@@ -202,6 +237,9 @@ pub struct Lower<'a> {
     resources: Vec<Resource>,
     stage: Stage,
     layouter: naga::proc::Layouter,
+    kernel: Option<&'a KernelLayout>,
+    /// Memory atomics touch, which must be made of atomic words.
+    atomics: HashSet<Handle<naga::GlobalVariable>>,
 }
 
 impl<'a> Lower<'a> {
@@ -221,7 +259,15 @@ impl<'a> Lower<'a> {
             resources: Vec::new(),
             stage: Stage::Vertex,
             layouter: Default::default(),
+            kernel: None,
+            atomics: HashSet::new(),
         }
+    }
+
+    /// For a kernel: the layout its dispatches use.
+    pub fn with_kernel(mut self, kernel: &'a KernelLayout) -> Self {
+        self.kernel = Some(kernel);
+        self
     }
 
     fn ty(&mut self, inner: Ti) -> Handle<NType> {
@@ -381,6 +427,22 @@ impl<'a> Lower<'a> {
         let size = alloc_size(&self.m.types, global.value_type).max(4);
         let words = size.div_ceil(4) as u32;
         let ty = self.word_array(Some(words));
+        if global.address_space == 3 {
+            // Threadgroup memory, which starts out zeroed.
+            let h = self.out.global_variables.append(
+                naga::GlobalVariable {
+                    name: Some(sanitize(&global.name)),
+                    space: AddressSpace::WorkGroup,
+                    binding: None,
+                    ty,
+                    init: None,
+                    memory_decorations: Default::default(),
+                },
+                Span::UNDEFINED,
+            );
+            self.globals.insert(g, h);
+            return Ok(h);
+        }
         let mut bytes = Vec::new();
         if let Some(init) = global.init {
             self.const_bytes(&self.m.values, init, &mut bytes)?;
@@ -432,6 +494,7 @@ impl<'a> Lower<'a> {
             ResourceKind::Buffer { .. } => slot,
             ResourceKind::Texture { .. } => TEXTURE_BINDING + slot,
             ResourceKind::Sampler => SAMPLER_BINDING + slot,
+            ResourceKind::Dispatch => DISPATCH_BINDING,
         };
         if let Some(r) = self
             .resources
@@ -459,6 +522,7 @@ impl<'a> Lower<'a> {
                     naga::StorageAccess::LOAD
                 },
             },
+            ResourceKind::Dispatch => AddressSpace::Uniform,
             _ => AddressSpace::Handle,
         };
         let h = self.out.global_variables.append(
@@ -518,13 +582,25 @@ impl<'a> Lower<'a> {
             Stage::Fragment => naga::ShaderStage::Fragment,
             Stage::Kernel => naga::ShaderStage::Compute,
         };
+        // Memory atomics touch holds atomic words.
+        let atomic_word = self.ty(Ti::Atomic(Scalar::U32));
+        for g in std::mem::take(&mut self.atomics) {
+            let ty = self.out.global_variables[g].ty;
+            if let Ti::Array { size, stride, .. } = self.out.types[ty].inner {
+                self.out.global_variables[g].ty = self.ty(Ti::Array {
+                    base: atomic_word,
+                    size,
+                    stride,
+                });
+            }
+        }
         let name = sanitize(&entry.name);
         self.out.entry_points.push(naga::EntryPoint {
             name: name.clone(),
             stage,
             early_depth_test: None,
             workgroup_size: if entry.stage == Stage::Kernel {
-                [1, 1, 1]
+                self.kernel.map_or([1, 1, 1], |k| k.group.map(|n| n.max(1)))
             } else {
                 [0, 0, 0]
             },
@@ -574,9 +650,77 @@ impl<'a> Lower<'a> {
         let mut bases: HashMap<usize, Base> = HashMap::new();
         let mut arg_exprs = Vec::new();
         let mut out_struct = None;
+        let mut kernel_inputs = None;
+        if let Some((ep, _)) = entry.filter(|(ep, _)| ep.stage == Stage::Kernel) {
+            // Every kernel takes these, to place itself in the grid.
+            let uvec3 = self.ty(Ti::Vector {
+                size: VectorSize::Tri,
+                scalar: Scalar::U32,
+            });
+            let u32t = self.scalar_ty(Scalar::U32);
+            let builtin = |nf: &mut Function, name: &str, ty, b| {
+                nf.arguments.push(naga::FunctionArgument {
+                    name: Some(name.into()),
+                    ty,
+                    binding: Some(naga::Binding::BuiltIn(b)),
+                });
+                nf.arguments.len() as u32 - 1
+            };
+            let mut k = KernelInputs {
+                gid: builtin(&mut nf, "gid", uvec3, naga::BuiltIn::GlobalInvocationId),
+                lid: builtin(&mut nf, "lid", uvec3, naga::BuiltIn::LocalInvocationId),
+                wgid: builtin(&mut nf, "wgid", uvec3, naga::BuiltIn::WorkGroupId),
+                groups: builtin(&mut nf, "groups", uvec3, naga::BuiltIn::NumWorkGroups),
+                lane: None,
+                width: None,
+                simd_group: None,
+                simd_groups: None,
+                args: Vec::new(),
+            };
+            for (i, a) in ep.args.iter().enumerate() {
+                match a {
+                    Arg::ThreadIndexInSimdgroup if k.lane.is_none() => {
+                        k.lane = Some(builtin(
+                            &mut nf,
+                            "lane",
+                            u32t,
+                            naga::BuiltIn::SubgroupInvocationId,
+                        ))
+                    }
+                    Arg::ThreadsPerSimdgroup if k.width.is_none() => {
+                        k.width = Some(builtin(&mut nf, "width", u32t, naga::BuiltIn::SubgroupSize))
+                    }
+                    Arg::SimdgroupIndexInThreadgroup if k.simd_group.is_none() => {
+                        k.simd_group = Some(builtin(
+                            &mut nf,
+                            "simd_group",
+                            u32t,
+                            naga::BuiltIn::SubgroupId,
+                        ))
+                    }
+                    Arg::SimdgroupsPerThreadgroup if k.simd_groups.is_none() => {
+                        k.simd_groups = Some(builtin(
+                            &mut nf,
+                            "simd_groups",
+                            u32t,
+                            naga::BuiltIn::NumSubgroups,
+                        ))
+                    }
+                    _ => {}
+                }
+                if is_kernel_input(a) {
+                    k.args
+                        .push((i, a.clone(), params.get(i).copied().unwrap_or(0)));
+                }
+            }
+            kernel_inputs = Some(k);
+        }
         if let Some((ep, _)) = entry {
             for (i, &p) in params.iter().enumerate() {
                 let kind = ep.args.get(i).cloned().unwrap_or(Arg::Other(String::new()));
+                if ep.stage == Stage::Kernel && is_kernel_input(&kind) {
+                    continue;
+                }
                 let binding = match &kind {
                     Arg::VertexInput { location } => Some(naga::Binding::Location {
                         location: *location,
@@ -609,10 +753,72 @@ impl<'a> Lower<'a> {
                     _ => None,
                 };
                 match kind {
+                    Arg::Buffer { slot, space: 3, .. } => {
+                        // Threadgroup memory the encoder sizes.
+                        let len = self
+                            .kernel
+                            .and_then(|k| k.threadgroup.iter().find(|(n, _)| *n == slot))
+                            .map(|&(_, len)| len)
+                            .unwrap_or(0);
+                        if len == 0 {
+                            return fail(format!("threadgroup memory {slot} has no length"));
+                        }
+                        let ty = self.word_array(Some(len.div_ceil(4)));
+                        let g = self.out.global_variables.append(
+                            naga::GlobalVariable {
+                                name: Some(format!("threadgroup{slot}")),
+                                space: AddressSpace::WorkGroup,
+                                binding: None,
+                                ty,
+                                init: None,
+                                memory_decorations: Default::default(),
+                            },
+                            Span::UNDEFINED,
+                        );
+                        bases.insert(i, Base::Global(g));
+                    }
                     Arg::Buffer { slot, writable, .. } => {
                         let ty = self.word_array(None);
                         let g = self.resource(ResourceKind::Buffer { writable }, slot, ty);
                         bases.insert(i, Base::Global(g));
+                    }
+                    Arg::Texture {
+                        slot, ty, access, ..
+                    } if matches!(access, air::Access::Write | air::Access::ReadWrite) => {
+                        let Some(format) = self
+                            .kernel
+                            .and_then(|k| k.storage.iter().find(|(n, _)| *n == slot))
+                            .map(|&(_, f)| f)
+                        else {
+                            return fail(format!("written texture {slot} has no format"));
+                        };
+                        if !ty.starts_with("texture2d<") {
+                            return fail(format!("written texture type {ty}"));
+                        }
+                        let image = self.ty(Ti::Image {
+                            dim: naga::ImageDimension::D2,
+                            arrayed: false,
+                            class: naga::ImageClass::Storage {
+                                format,
+                                access: if access == air::Access::ReadWrite {
+                                    naga::StorageAccess::LOAD | naga::StorageAccess::STORE
+                                } else {
+                                    naga::StorageAccess::STORE
+                                },
+                            },
+                        });
+                        let g = self.resource(
+                            ResourceKind::Texture {
+                                ty,
+                                storage: Some(format),
+                            },
+                            slot,
+                            image,
+                        );
+                        bases.insert(i, Base::Texture);
+                        args[i] = Some(V::Texture(
+                            nf.expressions.append(E::GlobalVariable(g), Span::UNDEFINED),
+                        ));
                     }
                     Arg::Texture { slot, ty, .. } => {
                         let image = self.ty(Ti::Image {
@@ -636,7 +842,8 @@ impl<'a> Lower<'a> {
                         if !ty.starts_with("texture2d") && !ty.starts_with("depth2d") {
                             return fail(format!("texture type {ty}"));
                         }
-                        let g = self.resource(ResourceKind::Texture { ty }, slot, image);
+                        let g =
+                            self.resource(ResourceKind::Texture { ty, storage: None }, slot, image);
                         bases.insert(i, Base::Texture);
                         args[i] = Some(V::Texture(
                             nf.expressions.append(E::GlobalVariable(g), Span::UNDEFINED),
@@ -749,6 +956,7 @@ impl<'a> Lower<'a> {
         // A struct position argument is a float4 already.
         let inits = entry.map(|(_, i)| i.to_vec()).unwrap_or_default();
         let mut fx = Fx::new(self, body, nf, args, bases, out_struct);
+        fx.kernel_inputs = kernel_inputs;
         let mut block = Block::new();
         for init in inits {
             block.push(
@@ -762,6 +970,7 @@ impl<'a> Lower<'a> {
         }
         fx.stack.push(block);
         fx.emit_start = fx.f.expressions.len();
+        fx.kernel_prologue()?;
         fx.make_homes()?;
         fx.region(0, None, false)?;
         let body_block = fx.close_block();
@@ -769,6 +978,46 @@ impl<'a> Lower<'a> {
         f.body = body_block;
         Ok(f)
     }
+}
+
+/// The element type of a vector type, or the type itself.
+fn elem_type(types: &[Type], t: TypeId) -> TypeId {
+    match &types[t] {
+        Type::Vector(_, e) => *e,
+        _ => t,
+    }
+}
+
+/// What a kernel's own builtin arguments are, by argument number.
+struct KernelInputs {
+    gid: u32,
+    lid: u32,
+    wgid: u32,
+    groups: u32,
+    lane: Option<u32>,
+    width: Option<u32>,
+    simd_group: Option<u32>,
+    simd_groups: Option<u32>,
+    /// The kernel's position arguments: argument number, kind and type.
+    args: Vec<(usize, Arg, TypeId)>,
+}
+
+/// Whether a kernel argument is computed from its place in the grid.
+fn is_kernel_input(a: &Arg) -> bool {
+    matches!(
+        a,
+        Arg::ThreadPositionInGrid
+            | Arg::ThreadPositionInThreadgroup
+            | Arg::ThreadgroupPositionInGrid
+            | Arg::ThreadsPerGrid
+            | Arg::ThreadsPerThreadgroup
+            | Arg::ThreadgroupsPerGrid
+            | Arg::ThreadIndexInThreadgroup
+            | Arg::ThreadIndexInSimdgroup
+            | Arg::ThreadsPerSimdgroup
+            | Arg::SimdgroupIndexInThreadgroup
+            | Arg::SimdgroupsPerThreadgroup
+    )
 }
 
 fn sanitize(name: &str) -> String {
@@ -834,6 +1083,7 @@ struct Fx<'l, 'a> {
     /// The entry point's output struct type, field count, and whether
     /// LLVM returns a struct.
     out: Option<(Handle<NType>, usize, bool)>,
+    kernel_inputs: Option<KernelInputs>,
 }
 
 impl<'l, 'a> Fx<'l, 'a> {
@@ -870,7 +1120,129 @@ impl<'l, 'a> Fx<'l, 'a> {
             allocas: HashMap::new(),
             loops: Vec::new(),
             out,
+            kernel_inputs: None,
         }
+    }
+
+    /// A kernel's start: works out its place in the grid, and returns at
+    /// once when that is past the grid's edge.
+    fn kernel_prologue(&mut self) -> R<()> {
+        let Some(k) = self.kernel_inputs.take() else {
+            return Ok(());
+        };
+        let arg = |s: &mut Self, i: u32| s.e(E::FunctionArgument(i));
+        let (gid, lid, wgid, groups) = (
+            arg(self, k.gid),
+            arg(self, k.lid),
+            arg(self, k.wgid),
+            arg(self, k.groups),
+        );
+        let uvec4 = self.l.ty(Ti::Vector {
+            size: VectorSize::Quad,
+            scalar: Scalar::U32,
+        });
+        let uvec3 = self.l.ty(Ti::Vector {
+            size: VectorSize::Tri,
+            scalar: Scalar::U32,
+        });
+        let g = self.l.resource(ResourceKind::Dispatch, 0, uvec4);
+        let gp = self.e(E::GlobalVariable(g));
+        let grid4 = self.e(E::Load { pointer: gp });
+        let threads = self.e(E::Swizzle {
+            size: VectorSize::Tri,
+            vector: grid4,
+            pattern: [
+                naga::SwizzleComponent::X,
+                naga::SwizzleComponent::Y,
+                naga::SwizzleComponent::Z,
+                naga::SwizzleComponent::X,
+            ],
+        });
+        let group = self
+            .l
+            .kernel
+            .map_or([1, 1, 1], |k| k.group.map(|n| n.max(1)));
+        let comps = group.iter().map(|&n| self.u32(n)).collect();
+        let group = self.e(E::Compose {
+            ty: uvec3,
+            components: comps,
+        });
+        // Edge threadgroups are smaller, as on Apple GPUs.
+        let start = self.bin(Bo::Multiply, wgid, group);
+        let rest = self.bin(Bo::Subtract, threads, start);
+        let size = self.math(Mf::Min, &[group, rest]);
+        let c = |s: &mut Self, v: Handle<E>, i: u32| s.e(E::AccessIndex { base: v, index: i });
+        let (lx, ly, lz) = (c(self, lid, 0), c(self, lid, 1), c(self, lid, 2));
+        let (sx, sy) = (c(self, size, 0), c(self, size, 1));
+        let row = self.bin(Bo::Multiply, ly, sx);
+        let plane = self.bin(Bo::Multiply, sx, sy);
+        let depth = self.bin(Bo::Multiply, lz, plane);
+        let index = self.bin(Bo::Add, lx, row);
+        let index = self.bin(Bo::Add, index, depth);
+        if !self.l.kernel.is_some_and(|k| k.uniform) {
+            let past = self.bin(Bo::GreaterEqual, gid, threads);
+            let past = self.e(E::Relational {
+                fun: naga::RelationalFunction::Any,
+                argument: past,
+            });
+            self.stmt(S::If {
+                condition: past,
+                accept: Block::from_vec(vec![S::Return { value: None }]),
+                reject: Block::new(),
+            });
+        }
+        let simd = |s: &mut Self, i: Option<u32>| -> R<Handle<E>> {
+            match i {
+                Some(i) => Ok(s.e(E::FunctionArgument(i))),
+                None => fail("SIMD-group builtin"),
+            }
+        };
+        for (i, a, t) in k.args {
+            let v = match a {
+                Arg::ThreadPositionInGrid => gid,
+                Arg::ThreadPositionInThreadgroup => lid,
+                Arg::ThreadgroupPositionInGrid => wgid,
+                Arg::ThreadsPerGrid => threads,
+                Arg::ThreadsPerThreadgroup => size,
+                Arg::ThreadgroupsPerGrid => groups,
+                Arg::ThreadIndexInThreadgroup => index,
+                Arg::ThreadIndexInSimdgroup => simd(self, k.lane)?,
+                Arg::ThreadsPerSimdgroup => simd(self, k.width)?,
+                Arg::SimdgroupIndexInThreadgroup => simd(self, k.simd_group)?,
+                Arg::SimdgroupsPerThreadgroup => simd(self, k.simd_groups)?,
+                _ => continue,
+            };
+            let scalar_source = matches!(
+                a,
+                Arg::ThreadIndexInThreadgroup
+                    | Arg::ThreadIndexInSimdgroup
+                    | Arg::ThreadsPerSimdgroup
+                    | Arg::SimdgroupIndexInThreadgroup
+                    | Arg::SimdgroupsPerThreadgroup
+            );
+            let v = match self.types()[t] {
+                Type::Vector(2, _) if !scalar_source => self.e(E::Swizzle {
+                    size: VectorSize::Bi,
+                    vector: v,
+                    pattern: [
+                        naga::SwizzleComponent::X,
+                        naga::SwizzleComponent::Y,
+                        naga::SwizzleComponent::X,
+                        naga::SwizzleComponent::X,
+                    ],
+                }),
+                Type::Vector(3, _) if !scalar_source => v,
+                Type::Vector(..) => return fail(format!("{a:?} as a vector")),
+                _ if scalar_source => v,
+                _ => c(self, v, 0),
+            };
+            let v = match self.types()[t] {
+                Type::Int(n) if n < 32 => self.mask(v, n, t),
+                _ => v,
+            };
+            self.args[i] = Some(V::E(v));
+        }
+        Ok(())
     }
 
     // --- Emitting -----------------------------------------------------
@@ -897,6 +1269,9 @@ impl<'l, 'a> Fx<'l, 'a> {
                 | E::GlobalVariable(_)
                 | E::LocalVariable(_)
                 | E::CallResult(_)
+                | E::AtomicResult { .. }
+                | E::SubgroupOperationResult { .. }
+                | E::SubgroupBallotResult
         );
         if pre {
             self.flush();
@@ -1064,10 +1439,14 @@ impl<'l, 'a> Fx<'l, 'a> {
                 })))
             }
             Const::Cast(CastOp::Bitcast | CastOp::AddrSpaceCast, v) => self.val(*v),
-            Const::Gep { source, indices } => {
+            Const::Gep {
+                source,
+                pointer,
+                indices,
+            } => {
                 // A constant GEP from a global: compute its offset.
-                let zero = self.u32(0);
-                let off = self.gep_offset(zero, *source, indices)?;
+                let start = self.value(*pointer)?;
+                let off = self.gep_offset(start, *source, indices)?;
                 Ok(V::Ptr(off))
             }
             other => fail(format!("constant {other:?}")),
@@ -1142,9 +1521,7 @@ impl<'l, 'a> Fx<'l, 'a> {
             }
             Some(Value::Const(_, Const::Null | Const::Undef | Const::Poison)) => Base::Null,
             Some(Value::Const(_, Const::Cast(_, p))) => self.base(*p)?,
-            Some(Value::Const(_, Const::Gep { .. })) => {
-                return fail("constant GEP base");
-            }
+            Some(Value::Const(_, Const::Gep { pointer, .. })) => self.base(*pointer)?,
             Some(Value::Inst(i)) => {
                 let inst = self.body.insts[*i].inst.clone();
                 match inst {
@@ -2310,11 +2687,44 @@ impl<'l, 'a> Fx<'l, 'a> {
     fn intrinsic(&mut self, name: &str, args: &[ValueId], t: TypeId) -> R<Option<V>> {
         let base = name.split('.').next().unwrap_or(name);
         let base = base.strip_prefix("fast_").unwrap_or(base);
+        match base {
+            "atomic" => return self.atomic(name, args, t),
+            "wg" | "simdgroup" if name.ends_with(".barrier") => {
+                // (memory flags, scope, ?): flags 1 device, 2 threadgroup,
+                // 4 texture memory.
+                let flags = match self.body.values.get(args[0]) {
+                    Some(Value::Const(_, Const::Int(f))) => *f as u32,
+                    _ => 7,
+                };
+                if self.l.kernel.is_some_and(|k| !k.uniform) {
+                    return fail("a barrier in a grid of partial threadgroups");
+                }
+                let mut b = if base == "wg" {
+                    naga::Barrier::WORK_GROUP
+                } else {
+                    naga::Barrier::SUB_GROUP
+                };
+                if flags & 5 != 0 {
+                    b |= naga::Barrier::STORAGE;
+                }
+                self.stmt(S::ControlBarrier(b));
+                return Ok(None);
+            }
+            "get_read_sampler" => return Ok(Some(V::E(self.u32(0)))),
+            "read_texture_2d" => return self.read_texture(args, t).map(Some),
+            "write_texture_2d" => {
+                self.write_texture(args)?;
+                return Ok(None);
+            }
+            _ if base.starts_with("simd_") || base.starts_with("quad_") => {
+                return self.simd(name, base, args, t).map(Some);
+            }
+            _ => {}
+        }
         let mut a = Vec::new();
         let value_args = matches!(
             base,
             "sample_texture_2d"
-                | "read_texture_2d"
                 | "get_width_texture_2d"
                 | "get_height_texture_2d"
                 | "is_function_constant_defined"
@@ -2484,7 +2894,7 @@ impl<'l, 'a> Fx<'l, 'a> {
                 } else {
                     naga::SampleLevel::Bias(self.value(args[6])?)
                 };
-                self.e(E::ImageSample {
+                let texel = self.e(E::ImageSample {
                     image,
                     sampler,
                     gather: None,
@@ -2494,7 +2904,24 @@ impl<'l, 'a> Fx<'l, 'a> {
                     level,
                     depth_ref: None,
                     clamp_to_edge: false,
-                })
+                });
+                self.with_residency(texel, t)?
+            }
+            "get_width_texture_2d" | "get_height_texture_2d" => {
+                let V::Texture(image) = self.val(args[0])? else {
+                    return fail("size of a non-texture");
+                };
+                let level = if self.is_storage(image) {
+                    None
+                } else {
+                    Some(self.value(args[1])?)
+                };
+                let size = self.e(E::ImageQuery {
+                    image,
+                    query: naga::ImageQuery::Size { level },
+                });
+                let index = (base == "get_height_texture_2d") as u32;
+                self.e(E::AccessIndex { base: size, index })
             }
             "discard_fragment" => {
                 self.stmt(S::Kill);
@@ -2503,6 +2930,416 @@ impl<'l, 'a> Fx<'l, 'a> {
             other => return fail(format!("intrinsic air.{other} ({name})")),
         };
         Ok(Some(V::E(e)))
+    }
+
+    // --- Kernels ------------------------------------------------------
+
+    /// Whether `image` is a storage texture (one the shader writes).
+    fn is_storage(&self, image: Handle<E>) -> bool {
+        let E::GlobalVariable(g) = self.f.expressions[image] else {
+            return false;
+        };
+        let ty = self.l.out.global_variables[g].ty;
+        matches!(
+            self.l.out.types[ty].inner,
+            Ti::Image {
+                class: naga::ImageClass::Storage { .. },
+                ..
+            }
+        )
+    }
+
+    /// `v`, paired with a residency flag when the call returns
+    /// `{texel, i8}`, as newer compilers' texture functions do.
+    fn with_residency(&mut self, v: Handle<E>, t: TypeId) -> R<Handle<E>> {
+        let Type::Struct { fields, .. } = self.types()[t].clone() else {
+            return Ok(v);
+        };
+        let ty = self.l.value_type(t)?;
+        let mut components = vec![v];
+        for &f in &fields[1..] {
+            let fty = self.l.value_type(f)?;
+            components.push(self.e(E::ZeroValue(fty)));
+        }
+        Ok(self.e(E::Compose { ty, components }))
+    }
+
+    /// `air.read_texture_2d(texture, sampler, coord, offset, lod, access)`.
+    fn read_texture(&mut self, args: &[ValueId], t: TypeId) -> R<V> {
+        let V::Texture(image) = self.val(args[0])? else {
+            return fail("read of a non-texture");
+        };
+        let coordinate = self.value(args[2])?;
+        let level = if self.is_storage(image) {
+            None
+        } else {
+            Some(self.value(args[4])?)
+        };
+        let texel = self.e(E::ImageLoad {
+            image,
+            coordinate,
+            array_index: None,
+            sample: None,
+            level,
+        });
+        // The texel's type is the image's; the call's may be the same
+        // numbers with another signedness.
+        let want = match &self.types()[t] {
+            Type::Struct { fields, .. } => fields[0],
+            _ => t,
+        };
+        let texel = match self.types()[elem_type(self.types(), want)] {
+            Type::Int(_) if self.image_kind(image) == Some(ScalarKind::Sint) => {
+                self.bitcast(texel, want, Scalar::U32)?
+            }
+            _ => texel,
+        };
+        Ok(V::E(self.with_residency(texel, t)?))
+    }
+
+    /// The scalar kind of an image's texels.
+    fn image_kind(&self, image: Handle<E>) -> Option<ScalarKind> {
+        let E::GlobalVariable(g) = self.f.expressions[image] else {
+            return None;
+        };
+        let ty = self.l.out.global_variables[g].ty;
+        match self.l.out.types[ty].inner {
+            Ti::Image {
+                class: naga::ImageClass::Sampled { kind, .. },
+                ..
+            } => Some(kind),
+            Ti::Image {
+                class: naga::ImageClass::Storage { format, .. },
+                ..
+            } => Some(Scalar::from(format).kind),
+            Ti::Image {
+                class: naga::ImageClass::Depth { .. },
+                ..
+            } => Some(ScalarKind::Float),
+            _ => None,
+        }
+    }
+
+    /// `air.write_texture_2d(texture, coord, texel, lod, access)`.
+    fn write_texture(&mut self, args: &[ValueId]) -> R<()> {
+        let V::Texture(image) = self.val(args[0])? else {
+            return fail("write to a non-texture");
+        };
+        if !self.is_storage(image) {
+            return fail("write to a texture not declared for writing");
+        }
+        let coordinate = self.value(args[1])?;
+        let mut value = self.value(args[2])?;
+        let vt = self.vty(args[2]);
+        if self.image_kind(image) == Some(ScalarKind::Sint) {
+            value = self.bitcast(value, vt, Scalar::I32)?;
+        }
+        self.stmt(S::ImageStore {
+            image,
+            coordinate,
+            array_index: None,
+            value,
+        });
+        Ok(())
+    }
+
+    /// `air.atomic.<global|local>.<op>[.<s|u|f>].<type>(pointer, ...)`.
+    fn atomic(&mut self, name: &str, args: &[ValueId], t: TypeId) -> R<Option<V>> {
+        let parts: Vec<&str> = name.split('.').collect();
+        let op = parts.get(2).copied().unwrap_or("");
+        let base = self.base(args[0])?;
+        let Base::Global(g) = base else {
+            return fail(format!("atomic on {base:?}"));
+        };
+        let space = self.l.out.global_variables[g].space;
+        if !matches!(
+            space,
+            AddressSpace::Storage { .. } | AddressSpace::WorkGroup
+        ) {
+            return fail("atomic on private memory");
+        }
+        self.l.atomics.insert(g);
+        let ty = if op == "store" { self.vty(args[1]) } else { t };
+        let float = match self.types()[ty] {
+            Type::Int(32) => false,
+            Type::Float => true,
+            ref other => return fail(format!("atomic on {other:?}")),
+        };
+        let signed = parts.contains(&"s");
+        let off = self.value(args[0])?;
+        let pointer = self.word_ptr(base, off)?;
+        let u32t = self.l.scalar_ty(Scalar::U32);
+        let f32t = self.l.scalar_ty(Scalar::F32);
+        let bits = |s: &mut Self, v: Handle<E>| {
+            if float {
+                s.e(E::Bitcast { expr: v, ty: u32t })
+            } else {
+                v
+            }
+        };
+        let unbits = |s: &mut Self, v: Handle<E>| {
+            if float {
+                s.e(E::Bitcast { expr: v, ty: f32t })
+            } else {
+                v
+            }
+        };
+        use naga::AtomicFunction as Af;
+        let simple = match op {
+            "add" if !float => Some(Af::Add),
+            "sub" if !float => Some(Af::Subtract),
+            "and" => Some(Af::And),
+            "or" => Some(Af::InclusiveOr),
+            "xor" => Some(Af::ExclusiveOr),
+            "xchg" => Some(Af::Exchange { compare: None }),
+            "max" if !float && !signed => Some(Af::Max),
+            "min" if !float && !signed => Some(Af::Min),
+            _ => None,
+        };
+        Ok(Some(V::E(match op {
+            "load" => {
+                let w = self.e(E::Load { pointer });
+                unbits(self, w)
+            }
+            "store" => {
+                let v = self.value(args[1])?;
+                let value = bits(self, v);
+                self.stmt(S::Store { pointer, value });
+                return Ok(None);
+            }
+            "cmpxchg" => {
+                // (pointer, pointer to expected, desired, ...): writes back
+                // what memory held when it differs, and returns whether
+                // it swapped.
+                let eb = self.base(args[1])?;
+                let eoff = self.value(args[1])?;
+                let expected = self.read(eb, eoff, ty)?;
+                let expected_bits = bits(self, expected);
+                let d = self.value(args[2])?;
+                let desired = bits(self, d);
+                let rty = self.l.out.generate_predeclared_type(
+                    naga::PredeclaredType::AtomicCompareExchangeWeakResult(Scalar::U32),
+                );
+                let result = self.e(E::AtomicResult {
+                    ty: rty,
+                    comparison: true,
+                });
+                self.stmt(S::Atomic {
+                    pointer,
+                    fun: Af::Exchange {
+                        compare: Some(expected_bits),
+                    },
+                    value: desired,
+                    result: Some(result),
+                });
+                let old = self.e(E::AccessIndex {
+                    base: result,
+                    index: 0,
+                });
+                let swapped = self.e(E::AccessIndex {
+                    base: result,
+                    index: 1,
+                });
+                let missed = self.e(E::Unary {
+                    op: naga::UnaryOperator::LogicalNot,
+                    expr: swapped,
+                });
+                let old = unbits(self, old);
+                self.open_block();
+                self.write(eb, eoff, ty, old)?;
+                let accept = self.close_block();
+                self.stmt(S::If {
+                    condition: missed,
+                    accept,
+                    reject: Block::new(),
+                });
+                let (one, zero) = (self.u32(1), self.u32(0));
+                self.e(E::Select {
+                    condition: swapped,
+                    accept: one,
+                    reject: zero,
+                })
+            }
+            _ if simple.is_some() => {
+                let v = self.value(args[1])?;
+                let result = self.e(E::AtomicResult {
+                    ty: u32t,
+                    comparison: false,
+                });
+                self.stmt(S::Atomic {
+                    pointer,
+                    fun: simple.unwrap(),
+                    value: v,
+                    result: Some(result),
+                });
+                result
+            }
+            "add" | "sub" | "max" | "min" => {
+                // Signed min and max, and float arithmetic: swap in a new
+                // value until no other thread got there first.
+                let v = self.value(args[1])?;
+                let held = self.local(format!("atomic{}", self.f.local_variables.len()), u32t);
+                let rty = self.l.out.generate_predeclared_type(
+                    naga::PredeclaredType::AtomicCompareExchangeWeakResult(Scalar::U32),
+                );
+                self.open_block();
+                let old_bits = self.e(E::Load { pointer });
+                let new = if float {
+                    let old = unbits(self, old_bits);
+                    match op {
+                        "add" => self.bin(Bo::Add, old, v),
+                        "sub" => self.bin(Bo::Subtract, old, v),
+                        "max" => self.math(Mf::Max, &[old, v]),
+                        _ => self.math(Mf::Min, &[old, v]),
+                    }
+                } else {
+                    let i32t = self.l.scalar_ty(Scalar::I32);
+                    let old = self.e(E::Bitcast {
+                        expr: old_bits,
+                        ty: i32t,
+                    });
+                    let x = self.e(E::Bitcast { expr: v, ty: i32t });
+                    let r = match op {
+                        "max" => self.math(Mf::Max, &[old, x]),
+                        "min" => self.math(Mf::Min, &[old, x]),
+                        "add" => self.bin(Bo::Add, old, x),
+                        _ => self.bin(Bo::Subtract, old, x),
+                    };
+                    self.e(E::Bitcast { expr: r, ty: u32t })
+                };
+                let new_bits = bits(self, new);
+                let result = self.e(E::AtomicResult {
+                    ty: rty,
+                    comparison: true,
+                });
+                self.stmt(S::Atomic {
+                    pointer,
+                    fun: Af::Exchange {
+                        compare: Some(old_bits),
+                    },
+                    value: new_bits,
+                    result: Some(result),
+                });
+                let old = self.e(E::AccessIndex {
+                    base: result,
+                    index: 0,
+                });
+                let hp = self.e(E::LocalVariable(held));
+                self.stmt(S::Store {
+                    pointer: hp,
+                    value: old,
+                });
+                let swapped = self.e(E::AccessIndex {
+                    base: result,
+                    index: 1,
+                });
+                self.stmt(S::If {
+                    condition: swapped,
+                    accept: Block::from_vec(vec![S::Break]),
+                    reject: Block::new(),
+                });
+                let body = self.close_block();
+                self.stmt(S::Loop {
+                    body,
+                    continuing: Block::new(),
+                    break_if: None,
+                });
+                let hp = self.e(E::LocalVariable(held));
+                let w = self.e(E::Load { pointer: hp });
+                unbits(self, w)
+            }
+            other => return fail(format!("atomic {other} ({name})")),
+        })))
+    }
+
+    /// `air.simd_*` and `air.quad_*`: functions of a SIMD group's values.
+    fn simd(&mut self, name: &str, base: &str, args: &[ValueId], t: TypeId) -> R<V> {
+        let (op, quad) = match base.strip_prefix("quad_") {
+            Some(op) => (op, true),
+            None => (base.strip_prefix("simd_").unwrap_or(base), false),
+        };
+        let signed = name.contains(".s.");
+        let x = self.value(args[0])?;
+        let x = if signed {
+            self.bitcast(x, t, Scalar::I32)?
+        } else {
+            x
+        };
+        let ty = if signed {
+            match &self.types()[t] {
+                Type::Vector(n, _) => {
+                    let size = match n {
+                        2 => VectorSize::Bi,
+                        3 => VectorSize::Tri,
+                        _ => VectorSize::Quad,
+                    };
+                    self.l.ty(Ti::Vector {
+                        size,
+                        scalar: Scalar::I32,
+                    })
+                }
+                _ => self.l.scalar_ty(Scalar::I32),
+            }
+        } else {
+            self.l.value_type(t)?
+        };
+        let result = self.e(E::SubgroupOperationResult { ty });
+        use naga::{CollectiveOperation as Co, GatherMode as G, SubgroupOperation as So};
+        let collective = |op: &str| -> Option<(So, Co)> {
+            let (kind, rest) = if let Some(r) = op.strip_prefix("prefix_exclusive_") {
+                (Co::ExclusiveScan, r)
+            } else if let Some(r) = op.strip_prefix("prefix_inclusive_") {
+                (Co::InclusiveScan, r)
+            } else {
+                (Co::Reduce, op)
+            };
+            Some((
+                match rest {
+                    "sum" => So::Add,
+                    "product" => So::Mul,
+                    "max" => So::Max,
+                    "min" => So::Min,
+                    "and" => So::And,
+                    "or" => So::Or,
+                    "xor" => So::Xor,
+                    _ => return None,
+                },
+                kind,
+            ))
+        };
+        if let (Some((op, collective_op)), false) = (collective(op), quad) {
+            self.stmt(S::SubgroupCollectiveOperation {
+                op,
+                collective_op,
+                argument: x,
+                result,
+            });
+        } else {
+            let index = |s: &mut Self| -> R<Handle<E>> {
+                let i = s.value(args[1])?;
+                Ok(i)
+            };
+            let mode = match (op, quad) {
+                ("shuffle", false) => G::Shuffle(index(self)?),
+                ("broadcast", false) => G::Broadcast(index(self)?),
+                ("shuffle_up", false) => G::ShuffleUp(index(self)?),
+                ("shuffle_down", false) => G::ShuffleDown(index(self)?),
+                ("shuffle_xor", false) => G::ShuffleXor(index(self)?),
+                ("broadcast_first", false) => G::BroadcastFirst,
+                ("broadcast", true) => G::QuadBroadcast(index(self)?),
+                _ => return fail(format!("SIMD-group function air.{name}")),
+            };
+            self.stmt(S::SubgroupGather {
+                mode,
+                argument: x,
+                result,
+            });
+        }
+        Ok(V::E(if signed {
+            self.bitcast(result, t, Scalar::U32)?
+        } else {
+            result
+        }))
     }
 
     // --- Control flow -------------------------------------------------

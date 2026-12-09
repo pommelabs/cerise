@@ -9,12 +9,13 @@
 //! `v[4 * n..4 * n + 4]` of [`VertexOut::v`].
 
 use std::collections::HashMap;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
-use cerise_air::air::{Arg, EntryPoint, Output};
-use cerise_air::interp::{Derivatives, Level, Machine, Textures, Val};
+use cerise_air::air::{Access, Arg, EntryPoint, Output};
+use cerise_air::interp::{Derivatives, Grid, Level, Machine, Textures, Val};
 use cerise_air::ir::{Module, Type};
-use cerise_air::{ConstantValue, Library};
+use cerise_air::naga::StorageFormat;
+use cerise_air::{ConstantValue, KernelLayout, Library, Shader};
 
 use super::command::Stage;
 use super::shaders::{FragmentIn, VertexIn, VertexOut, MAX_VARYINGS};
@@ -58,8 +59,20 @@ impl AirLibrary {
     }
 }
 
+/// An identity for a translation that no other has had, so a host can
+/// key its compiled copies by it. Memory addresses can be reused.
+fn next_id() -> u64 {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
+/// A kernel's translation for one layout, and its identity.
+type Kernel = (u64, Arc<Shader>);
+
 /// One shader function, ready to run.
 pub(crate) struct Program {
+    /// Its identity, for [`shader`](Self::shader)'s translation.
+    pub id: u64,
     library: Arc<AirLibrary>,
     module: usize,
     entry: EntryPoint,
@@ -70,6 +83,9 @@ pub(crate) struct Program {
     pub derivatives: bool,
     /// Its translation for a host GPU, made the first time one asks.
     shader: OnceLock<Option<cerise_air::Shader>>,
+    /// A kernel's translations, one for each layout it was dispatched
+    /// with.
+    kernels: Mutex<HashMap<KernelLayout, Option<Kernel>>>,
 }
 
 impl Program {
@@ -90,6 +106,7 @@ impl Program {
             .iter()
             .any(|f| f.name.starts_with("air.dfd") || f.name.starts_with("air.fwidth"));
         Some(Program {
+            id: next_id(),
             library: library.clone(),
             module,
             entry,
@@ -100,6 +117,7 @@ impl Program {
             params,
             derivatives,
             shader: OnceLock::new(),
+            kernels: Mutex::new(HashMap::new()),
         })
     }
 
@@ -117,6 +135,122 @@ impl Program {
                 }
             })
             .as_ref()
+    }
+
+    /// The kernel translated for a GPU to run with `layout`, with an
+    /// identity no other translation has had, or `None` when it can't be.
+    pub fn kernel(&self, layout: &KernelLayout) -> Option<Kernel> {
+        let mut kernels = self.kernels.lock().unwrap_or_else(|e| e.into_inner());
+        kernels
+            .entry(layout.clone())
+            .or_insert_with(|| {
+                let lib = self.library.get()?;
+                match lib.translate_kernel(&self.entry.name, &self.constants, layout) {
+                    Ok(s) => Some((next_id(), Arc::new(s))),
+                    Err(e) => {
+                        trace!("can't translate {}: {e}", self.entry.name);
+                        None
+                    }
+                }
+            })
+            .clone()
+    }
+
+    /// Whether it uses SIMD-group functions, whose results depend on how
+    /// many threads a SIMD group has.
+    pub fn uses_simd(&self) -> bool {
+        self.module()
+            .functions
+            .iter()
+            .any(|f| f.name.starts_with("air.simd"))
+            || self.entry.args.iter().any(|a| {
+                matches!(
+                    a,
+                    Arg::ThreadIndexInSimdgroup
+                        | Arg::ThreadsPerSimdgroup
+                        | Arg::SimdgroupIndexInThreadgroup
+                        | Arg::SimdgroupsPerThreadgroup
+                )
+            })
+    }
+
+    pub fn entry(&self) -> &EntryPoint {
+        &self.entry
+    }
+
+    /// Runs the kernel over `grid` on the CPU. `threadgroup` gives the
+    /// lengths the encoder set for threadgroup memory, by index.
+    pub fn dispatch(&self, stage: &Stage, grid: &Grid, threadgroup: &[(u32, u32)]) {
+        let textures = StageTextures(stage);
+        let mut machine = Machine::new(self.module(), &self.constants, &textures);
+        let entry = &self.entry;
+        if let Err(e) = machine.bind(entry, |slot| buffer_bytes(stage, slot)) {
+            trace!("{}: {}", entry.name, e.0);
+            return;
+        }
+        let length = |n: u32| {
+            threadgroup
+                .iter()
+                .find(|(i, _)| *i == n)
+                .map_or(0, |(_, l)| *l as usize)
+        };
+        if let Err(e) = machine.dispatch(entry, grid, &length, SIMD_WIDTH) {
+            trace!("{}: {}", entry.name, e.0);
+        }
+        // Write back what the kernel could write. A buffer it only reads
+        // is left alone, so the CPU's writes meanwhile stay.
+        for a in &entry.args {
+            let Arg::Buffer {
+                slot,
+                writable: true,
+                ..
+            } = a
+            else {
+                continue;
+            };
+            let (Some(bytes), Some(Some(b))) = (
+                machine.buffer(entry, *slot),
+                stage.buffers.get(*slot as usize),
+            ) else {
+                continue;
+            };
+            let len = bytes.len().min(b.mem.len.saturating_sub(b.offset));
+            // SAFETY: the buffer's memory is `len` bytes from its offset.
+            unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), b.ptr() as *mut u8, len) };
+        }
+        for t in written_textures(entry, stage) {
+            t.changed();
+            super::surface::touched(t.iosurface);
+        }
+    }
+
+    /// The layout a GPU translation of the kernel needs for a dispatch
+    /// with `stage`'s textures, or `None` when a texture it writes has a
+    /// format a GPU can't write.
+    pub fn layout(
+        &self,
+        stage: &Stage,
+        grid: &Grid,
+        threadgroup: &[(u32, u32)],
+    ) -> Option<KernelLayout> {
+        let mut storage = Vec::new();
+        for a in &self.entry.args {
+            if let Arg::Texture {
+                slot,
+                access: Access::Write | Access::ReadWrite,
+                ..
+            } = a
+            {
+                let t = stage.textures.get(*slot as usize)?.as_ref()?;
+                storage.push((*slot, storage_format(t.format)?));
+            }
+        }
+        Some(KernelLayout {
+            group: grid.group,
+            threadgroup: threadgroup.to_vec(),
+            storage,
+            uniform: (0..3).all(|k| grid.threads[k].is_multiple_of(grid.group[k].max(1))),
+        })
     }
 
     fn module(&self) -> &Module {
@@ -152,10 +286,87 @@ fn shape(m: &Module, t: usize) -> (usize, bool) {
     }
 }
 
+/// Threads in a SIMD group on the CPU, as on Apple GPUs.
+const SIMD_WIDTH: u32 = 32;
+
+/// The textures a kernel can write.
+pub(crate) fn written_textures<'a>(
+    entry: &'a EntryPoint,
+    stage: &'a Stage,
+) -> impl Iterator<Item = &'a Arc<super::texture::Texture>> + 'a {
+    entry.args.iter().filter_map(move |a| match a {
+        Arg::Texture {
+            slot,
+            access: Access::Write | Access::ReadWrite,
+            ..
+        } => stage.textures.get(*slot as usize)?.as_ref(),
+        _ => None,
+    })
+}
+
+/// How a GPU sees a texture a kernel writes.
+fn storage_format(format: u64) -> Option<StorageFormat> {
+    use super::texture as t;
+    Some(match format {
+        t::R8_UNORM => StorageFormat::R8Unorm,
+        t::RG8_UNORM => StorageFormat::Rg8Unorm,
+        t::R16_FLOAT => StorageFormat::R16Float,
+        t::RG16_FLOAT => StorageFormat::Rg16Float,
+        t::R32_FLOAT => StorageFormat::R32Float,
+        t::R32_UINT => StorageFormat::R32Uint,
+        t::R32_SINT => StorageFormat::R32Sint,
+        t::RGBA8_UNORM => StorageFormat::Rgba8Unorm,
+        t::RGBA8_UINT => StorageFormat::Rgba8Uint,
+        t::RGBA8_SINT => StorageFormat::Rgba8Sint,
+        t::BGRA8_UNORM => StorageFormat::Bgra8Unorm,
+        t::RGBA16_FLOAT => StorageFormat::Rgba16Float,
+        t::RGBA16_UINT => StorageFormat::Rgba16Uint,
+        t::RGBA16_SINT => StorageFormat::Rgba16Sint,
+        t::RGBA32_FLOAT => StorageFormat::Rgba32Float,
+        t::RGBA32_UINT => StorageFormat::Rgba32Uint,
+        t::RGBA32_SINT => StorageFormat::Rgba32Sint,
+        _ => return None,
+    })
+}
+
 /// What a stage's textures and samplers look like to the interpreter.
 pub(crate) struct StageTextures<'a>(pub &'a Stage);
 
+impl StageTextures<'_> {
+    /// Texture `n`, if `coord` is in its base level. Other levels aren't
+    /// kept.
+    fn at(&self, n: u32, coord: [u32; 2], lod: u32) -> Option<&super::texture::Texture> {
+        let t = self.0.textures.get(n as usize)?.as_deref()?;
+        (lod == 0 && coord[0] < t.width && coord[1] < t.height).then_some(t)
+    }
+}
+
 impl Textures for StageTextures<'_> {
+    fn read(&self, texture: u32, coord: [u32; 2], lod: u32) -> [u32; 4] {
+        match self.at(texture, coord, lod) {
+            Some(t) => t.read_texel(coord[0] as usize, coord[1] as usize),
+            None => [0; 4],
+        }
+    }
+
+    fn write(&self, texture: u32, coord: [u32; 2], lod: u32, texel: [u32; 4]) {
+        if let Some(t) = self.at(texture, coord, lod) {
+            t.write_texel(coord[0] as usize, coord[1] as usize, texel);
+        }
+    }
+
+    fn size(&self, texture: u32, lod: u32) -> [u32; 2] {
+        match self
+            .0
+            .textures
+            .get(texture as usize)
+            .and_then(|t| t.as_deref())
+        {
+            Some(t) => [(t.width >> lod).max(1), (t.height >> lod).max(1)],
+            None => [0; 2],
+        }
+    }
+
     fn sample(&self, texture: u32, sampler: u32, coord: [f32; 2], _level: Level) -> [f32; 4] {
         let Some(Some(t)) = self.0.textures.get(texture as usize) else {
             return [0.0; 4];
