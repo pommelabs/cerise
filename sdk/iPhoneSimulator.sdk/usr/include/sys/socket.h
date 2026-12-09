@@ -69,6 +69,7 @@ typedef __sa_family_t sa_family_t;
 #define SHUT_WR 1
 #define SHUT_RDWR 2
 #define SOMAXCONN 128
+#define SOCK_MAXADDRLEN 255 /* longest possible address */
 #define SCM_RIGHTS 1
 #define SCM_TIMESTAMP 2
 #define SCM_CREDS 3

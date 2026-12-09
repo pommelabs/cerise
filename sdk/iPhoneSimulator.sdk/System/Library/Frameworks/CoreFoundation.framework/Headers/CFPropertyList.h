@@ -21,6 +21,8 @@ typedef CF_ENUM(CFIndex, CFPropertyListFormat) {
 CF_EXPORT Boolean CFPropertyListIsValid(CFPropertyListRef plist, CFPropertyListFormat format);
 CF_EXPORT CFPropertyListRef _Nullable CFPropertyListCreateWithData(CFAllocatorRef _Nullable allocator, CFDataRef data, CFOptionFlags options, CFPropertyListFormat * _Nullable format, CFErrorRef * _Nullable error) CF_RETURNS_RETAINED API_AVAILABLE(ios(4.0));
 CF_EXPORT CFDataRef _Nullable CFPropertyListCreateData(CFAllocatorRef _Nullable allocator, CFPropertyListRef propertyList, CFPropertyListFormat format, CFOptionFlags options, CFErrorRef * _Nullable error) CF_RETURNS_RETAINED API_AVAILABLE(ios(4.0));
+CF_EXPORT CFPropertyListRef _Nullable CFPropertyListCreateFromXMLData(CFAllocatorRef _Nullable allocator, CFDataRef xmlData, CFOptionFlags mutabilityOption, CFStringRef _Nullable * _Nullable errorString) CF_RETURNS_RETAINED API_DEPRECATED("Use CFPropertyListCreateWithData instead.", ios(2.0, 8.0));
+CF_EXPORT CFDataRef _Nullable CFPropertyListCreateXMLData(CFAllocatorRef _Nullable allocator, CFPropertyListRef propertyList) CF_RETURNS_RETAINED API_DEPRECATED("Use CFPropertyListCreateData instead.", ios(2.0, 8.0));
 CF_EXPORT CFPropertyListRef CFPropertyListCreateDeepCopy(CFAllocatorRef _Nullable allocator, CFPropertyListRef propertyList, CFOptionFlags mutabilityOption) CF_RETURNS_RETAINED;
 CF_ASSUME_NONNULL_END
 CF_IMPLICIT_BRIDGING_DISABLED
