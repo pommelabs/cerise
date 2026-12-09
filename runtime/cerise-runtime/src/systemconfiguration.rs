@@ -10,6 +10,11 @@
 //!
 //! Behaviour follows Apple's SystemConfiguration reference documentation
 //! for `SCNetworkReachability` and `SCNetworkReachabilityFlags`.
+//!
+//! CFNetwork's proxy settings are here too: the device connects directly,
+//! so the system settings name no proxy and every URL's proxy list is the
+//! single entry `{kCFProxyTypeKey: kCFProxyTypeNone}`, as Apple's CFProxySupport
+//! documentation describes for a direct connection.
 
 use cerise_abi::{HostFn, Machine, Result};
 
@@ -199,6 +204,26 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_SCNetworkReachabilityUnscheduleFromRunLoop", |m| {
             let ok = is_reachability(m.x(0));
             ret(m, ok as u64)
+        }),
+        // CFNetwork: no proxies (see the module docs). Both return +1.
+        ("_CFNetworkCopySystemProxySettings", |m| {
+            let cls = objc::class_named("NSDictionary").expect("NSDictionary");
+            let d = foundation::collections::new_dictionary_of(m, cls, &[])?;
+            ret(m, d)
+        }),
+        ("_CFNetworkCopyProxiesForURL", |m| {
+            let cls = objc::class_named("NSDictionary").expect("NSDictionary");
+            let direct = foundation::collections::new_dictionary_of(
+                m,
+                cls,
+                &[(
+                    foundation::static_string("kCFProxyTypeKey"),
+                    foundation::static_string("kCFProxyTypeNone"),
+                )],
+            )?;
+            let list = objc::retain(foundation::collections::array(&[direct]));
+            objc::release(m, direct)?;
+            ret(m, list)
         }),
         ("_SCNetworkReachabilitySetDispatchQueue", |m| {
             let ok = is_reachability(m.x(0));

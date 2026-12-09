@@ -1129,6 +1129,13 @@ pub(crate) fn setup() {
     let window_scene = define_class("UIWindowScene", Some(scene), true);
     for (sel, f) in [
         ("screen", window_scene_screen as HostFn),
+        // The scene fills the screen, so it shares the screen's space.
+        ("coordinateSpace", |m| {
+            let scene = m.x(0);
+            let screen = objc::send(m, scene, "screen", &[])?;
+            let space = objc::send(m, screen, "coordinateSpace", &[])?;
+            ret(m, space)
+        }),
         ("windows", window_scene_windows),
         ("keyWindow", window_scene_key_window),
         // UIInterfaceOrientationPortrait.
