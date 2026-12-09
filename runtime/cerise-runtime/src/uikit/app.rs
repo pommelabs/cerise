@@ -13,6 +13,14 @@
 //! 4. `scene:willConnectToSession:options:`
 //! 5. `sceneWillEnterForeground:`, then `sceneDidBecomeActive:`
 //! 6. the run loop: layout, `viewWillAppear:`, draw, `viewDidAppear:`
+//!
+//! Opening a URL, as `simctl openurl` does, matches the iOS 27.2 Simulator:
+//! a URL that launches the app reaches the scene in its connection options'
+//! `URLContexts` (the launch options stay nil); one opened while it runs
+//! goes to `scene:openURLContexts:`. The app delegate's
+//! `application:openURL:options:` is not called for a scene-based app.
+//! Each URL is given as `standardizedURL` gives it (`x://?a` arrives as
+//! `x:///?a`), and its options have no source application or annotation.
 
 use crate::process::Cell;
 
@@ -118,6 +126,38 @@ impl Payload for ConfigData {
     }
 }
 
+/// A `UISceneConnectionOptions`: what the scene was opened for.
+#[derive(Default)]
+struct OptionsData {
+    /// The set of `UIOpenURLContext`s, or 0 for none.
+    url_contexts: Id,
+}
+
+impl Payload for OptionsData {
+    fn references(&self) -> Vec<Id> {
+        vec![self.url_contexts]
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+/// A `UIOpenURLContext`.
+#[derive(Default)]
+struct UrlContextData {
+    url: Id,
+    options: Id,
+}
+
+impl Payload for UrlContextData {
+    fn references(&self) -> Vec<Id> {
+        vec![self.url, self.options]
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Classes {
     application: Class,
@@ -125,6 +165,8 @@ struct Classes {
     session: Class,
     configuration: Class,
     options: Class,
+    url_context: Class,
+    url_options: Class,
 }
 
 crate::process_local! {
@@ -348,6 +390,47 @@ fn app_open_url(m: &mut dyn Machine) -> Result<()> {
         crate::blocks::invoke(m, handler, &[0])?;
     }
     Ok(())
+}
+
+/// An autoreleased set of `UIOpenURLContext`s for `urls`, each as its
+/// `standardizedURL`, with options that name no source application.
+/// Strings that are not URLs are left out.
+fn url_contexts(m: &mut dyn Machine, urls: &[String]) -> Result<Id> {
+    let mut contexts = Vec::new();
+    for s in urls {
+        if s.is_empty() {
+            continue;
+        }
+        let url = foundation::url::url(s);
+        let url = objc::send(m, url, "standardizedURL", &[])?;
+        let context = objc::create_instance(classes().url_context);
+        let options = objc::create_instance(classes().url_options);
+        objc::payload(context, |c: &mut UrlContextData| {
+            c.url = objc::retain(url);
+            c.options = options;
+        });
+        contexts.push(context);
+    }
+    let set = foundation::set(&contexts);
+    for c in contexts {
+        objc::release(m, c)?;
+    }
+    Ok(set)
+}
+
+/// Gives URLs opened while the app runs to its scene's delegate, as
+/// `scene:openURLContexts:`.
+fn open_urls(m: &mut dyn Machine, urls: &[String]) -> Result<()> {
+    let Some(&scene) = app_scenes().first() else {
+        return Ok(());
+    };
+    let token = objc::pool_push();
+    let contexts = url_contexts(m, urls)?;
+    let delegate = objc::payload(scene, |s: &mut SceneData| s.delegate);
+    if objc::send(m, contexts, "count", &[])? != 0 {
+        objc::send_if_responds(m, delegate, "scene:openURLContexts:", &[scene, contexts])?;
+    }
+    objc::pool_pop(m, token)
 }
 
 fn app_begin_background_task(m: &mut dyn Machine) -> Result<()> {
@@ -591,6 +674,14 @@ fn connect_scene(
     let session = objc::create_instance(classes().session);
     let persistent_id = foundation::new_string("00000000-0000-4000-8000-000000000001");
     let options = objc::create_instance(classes().options);
+    // The URLs that launched the app, if it was opened for any.
+    let launch_urls = env::take_urls();
+    if !launch_urls.is_empty() {
+        let contexts = url_contexts(m, &launch_urls)?;
+        objc::payload(options, |o: &mut OptionsData| {
+            o.url_contexts = objc::retain(contexts)
+        });
+    }
     objc::payload(session, |s: &mut SessionData| {
         s.role = role;
         s.persistent_id = persistent_id;
@@ -822,6 +913,10 @@ pub fn run_loop_turn(m: &mut dyn Machine, refresh: std::time::Instant) -> Result
     super::touch::deliver(m, env::take_touches())?;
     for text in env::take_text() {
         super::textinput::type_text(m, &text)?;
+    }
+    let urls = env::take_urls();
+    if !urls.is_empty() {
+        open_urls(m, &urls)?;
     }
     let token = objc::pool_push();
     let windows = visible_windows();
@@ -1156,9 +1251,16 @@ pub(crate) fn setup() {
     let options = define_class("UISceneConnectionOptions", Some(nsobject), true);
     cm(options, "new", unavailable);
     im(options, "init", unavailable);
-    // A launch from the home screen: no URLs, activities or notification.
+    // The URLs that launched the app; a launch from the home screen has
+    // none, and no activities or notification.
     im(options, "URLContexts", |m| {
-        m.set_x(0, crate::foundation::set(&[]));
+        let contexts = objc::payload(m.x(0), |o: &mut OptionsData| o.url_contexts);
+        let contexts = if contexts == 0 {
+            crate::foundation::set(&[])
+        } else {
+            contexts
+        };
+        m.set_x(0, contexts);
         Ok(())
     });
     im(options, "userActivities", |m| {
@@ -1178,6 +1280,24 @@ pub(crate) fn setup() {
         });
     }
 
+    let url_context = define_class("UIOpenURLContext", Some(nsobject), true);
+    im(url_context, "URL", |m| {
+        let url = objc::payload(m.x(0), |c: &mut UrlContextData| c.url);
+        ret(m, url)
+    });
+    im(url_context, "options", |m| {
+        let options = objc::payload(m.x(0), |c: &mut UrlContextData| c.options);
+        ret(m, options)
+    });
+
+    // What the Simulator gives for `simctl openurl`: no source
+    // application, annotation or attribution, and not opened in place.
+    let url_options = define_class("UISceneOpenURLOptions", Some(nsobject), false);
+    for sel in ["sourceApplication", "annotation", "eventAttribution"] {
+        im(url_options, sel, |m| ret(m, 0));
+    }
+    im(url_options, "openInPlace", |m| ret_bool(m, false));
+
     CLASSES.with(|c| {
         c.set(Some(Classes {
             application,
@@ -1185,6 +1305,8 @@ pub(crate) fn setup() {
             session,
             configuration,
             options,
+            url_context,
+            url_options,
         }))
     });
 }

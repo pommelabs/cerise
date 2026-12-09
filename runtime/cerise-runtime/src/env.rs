@@ -71,6 +71,14 @@ pub trait Input: Send {
     fn text(&mut self) -> Vec<String> {
         Vec::new()
     }
+    /// URLs opened in the app since the last call, as `simctl openurl` or
+    /// a link elsewhere opens them. The URLs waiting when the app launches
+    /// are the ones that launched it: its scene gets them in its
+    /// connection options' `URLContexts`. Later ones go to the scene
+    /// delegate's `scene:openURLContexts:`, once per run-loop turn.
+    fn urls(&mut self) -> Vec<String> {
+        Vec::new()
+    }
 }
 
 /// A display, input and log in one, as front ends were written before
@@ -87,6 +95,10 @@ pub trait FrontEnd: Send {
     /// Called once per run-loop turn, after the touches, for text typed
     /// since the last turn (see [`Input::text`]).
     fn text(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+    /// URLs opened in the app since the last call (see [`Input::urls`]).
+    fn urls(&mut self) -> Vec<String> {
         Vec::new()
     }
     /// Receives `NSLog` output and runtime warnings. The default passes
@@ -150,6 +162,10 @@ impl Input for Shared {
     fn text(&mut self) -> Vec<String> {
         self.0.lock().unwrap().text()
     }
+
+    fn urls(&mut self) -> Vec<String> {
+        self.0.lock().unwrap().urls()
+    }
 }
 
 crate::process_local! {
@@ -204,6 +220,10 @@ pub(crate) fn take_touches() -> Vec<Touch> {
 
 pub(crate) fn take_text() -> Vec<String> {
     with(|e| e.input.text())
+}
+
+pub(crate) fn take_urls() -> Vec<String> {
+    with(|e| e.input.urls())
 }
 
 pub(crate) fn present(frame: &Frame) -> Control {

@@ -226,7 +226,6 @@ const CLASSES: &[(&str, &str)] = &[
     ("UIKeyCommand", "UICommand"),
     ("UILargeContentViewerInteraction", "NSObject"),
     ("UIMenuController", "NSObject"),
-    ("UIOpenURLContext", "NSObject"),
     ("UIPasteboard", "NSObject"),
     ("UIDropProposal", "NSObject"),
     ("UITextDropProposal", "UIDropProposal"),

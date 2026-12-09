@@ -239,6 +239,57 @@ fn remove_dot_segments(path: &str) -> String {
     out
 }
 
+/// `standardizedURL`'s string: dot segments removed from a hierarchical
+/// URL's path, and an empty authority given the path `/`, as Foundation
+/// does (`x://?a` becomes `x:///?a`, `http://h/a/./b/../c` becomes
+/// `http://h/a/c`). Opaque URLs such as `mailto:a` are left alone, as is
+/// `x://h` with a host and no path. A path that ends in `..` keeps the
+/// slash RFC 3986 leaves (`x://h/a/..` is `x://h/`), where Foundation
+/// drops it.
+pub(crate) fn standardize(s: &str) -> String {
+    let r = split_reference(s);
+    if r.scheme.is_some() && r.authority.is_none() {
+        return s.to_owned();
+    }
+    let mut path = remove_dot_segments(r.path);
+    // A relative path stays relative: `rel/../x` is `x`, not `/x`.
+    if !r.path.starts_with('/') && path.starts_with('/') {
+        path.remove(0);
+    }
+    if r.authority == Some("") && path.is_empty() {
+        path.push('/');
+    }
+    let mut out = String::new();
+    if let Some(scheme) = r.scheme {
+        out.push_str(scheme);
+        out.push(':');
+    }
+    if let Some(a) = r.authority {
+        out.push_str("//");
+        out.push_str(a);
+    }
+    out.push_str(&path);
+    if let Some(q) = r.query {
+        out.push('?');
+        out.push_str(q);
+    }
+    if let Some(f) = r.fragment {
+        out.push('#');
+        out.push_str(f);
+    }
+    out
+}
+
+fn standardized_url(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let s = url_string(obj);
+    let standard = standardize(&s);
+    if standard == s {
+        return ret(m, obj);
+    }
+    ret(m, url(&standard))
+}
+
 /// Resolves a URL string against a base URL string (RFC 3986, section 5.2).
 pub(crate) fn resolve_reference(reference: &str, base: &str) -> String {
     let r = split_reference(reference);
@@ -1168,7 +1219,7 @@ pub(super) fn setup(nsobject: Class) {
         ("relativeString", absolute_string),
         ("description", absolute_string),
         ("absoluteURL", returns_self),
-        ("standardizedURL", returns_self),
+        ("standardizedURL", standardized_url),
         // A file URL is already a path-based file URL here (there are no
         // file reference URLs); anything else has none.
         ("filePathURL", |m| {
@@ -1362,6 +1413,33 @@ pub(super) fn setup(nsobject: Class) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn standardizes_as_foundation_does() {
+        // Pairs from Foundation's standardizedURL on macOS 27.
+        for (s, want) in [
+            ("x://?a", "x:///?a"),
+            ("x://", "x:///"),
+            ("x://#f", "x:///#f"),
+            ("x://h", "x://h"),
+            ("x://h?a", "x://h?a"),
+            ("x:///", "x:///"),
+            ("x:", "x:"),
+            ("a:b/../c", "a:b/../c"),
+            ("http://h/a/./b/../c", "http://h/a/c"),
+            ("file:///a/../b", "file:///b"),
+            ("x://u@h:80/./p", "x://u@h:80/p"),
+            ("x://h/a//b/../c", "x://h/a//c"),
+            ("x://h/..", "x://h/"),
+            ("rel/../x", "x"),
+            (
+                "helloexpo://?__expo_url=http%3A%2F%2F10.0.0.2%3A8081",
+                "helloexpo:///?__expo_url=http%3A%2F%2F10.0.0.2%3A8081",
+            ),
+        ] {
+            assert_eq!(super::standardize(s), want, "{s}");
+        }
+    }
+
     #[test]
     fn text_strings_files_parse() {
         let t = "/* c */\n\"A\" = \"one\";\n// line\nB = \"two\\n\\\"x\\\"\";\n";
