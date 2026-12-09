@@ -425,6 +425,17 @@ pub(crate) fn glass_rim_ops(
     }
 }
 
+/// Light glass: what is behind it, a little blurred and its colour
+/// deepened, under a grey sheet (see [`glass_shape_ops`]).
+pub(crate) const LIGHT_GLASS: Color = Color {
+    r: 0.9635,
+    g: 0.9635,
+    b: 0.9635,
+    a: 0.55,
+};
+const LIGHT_GLASS_SATURATION: f64 = 2.06;
+const LIGHT_GLASS_BLUR: f64 = 2.0;
+
 /// A glass circle or capsule: a soft shadow under it, its fill, and the
 /// rim (a hairline for a prominent, tinted one).
 pub(crate) fn glass_shape_ops(
@@ -451,6 +462,18 @@ pub(crate) fn glass_shape_ops(
         blur: 4.0,
         clip,
     });
+    if !prominent && !dark {
+        // Light glass deepens the colour of what is behind it before its
+        // grey sheet goes over: on VLC's purple album header (#81479E) the
+        // iOS 27.2 Simulator's back button is #D49EEF, and over white it is
+        // #F9F9FA. Saturation x2.06, then #F6F6F6 at 55%, gives both.
+        ops.push(DrawOp::Backdrop {
+            path: shape.clone(),
+            blur: LIGHT_GLASS_BLUR,
+            saturation: LIGHT_GLASS_SATURATION,
+            clip,
+        });
+    }
     ops.push(DrawOp::Path {
         path: shape.clone(),
         color: glass.with_alpha_scaled(alpha),
@@ -481,7 +504,7 @@ pub(crate) fn group_ops(
     let glass = if dark {
         Color::rgba(1.0, 1.0, 1.0, 0.14)
     } else {
-        Color::rgba(1.0, 1.0, 1.0, 0.6)
+        LIGHT_GLASS
     };
     glass_shape_ops(rect, glass, false, dark, alpha, clip, ops);
 }
@@ -543,7 +566,7 @@ pub(crate) fn item_ops(obj: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops:
     } else if dark {
         Color::rgba(1.0, 1.0, 1.0, 0.14)
     } else {
-        Color::rgba(1.0, 1.0, 1.0, 0.6)
+        LIGHT_GLASS
     };
     // An item in a group of items on one capsule (a navigation bar's
     // neighbouring plain items) draws only its glyph; the group draws the

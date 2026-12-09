@@ -483,7 +483,25 @@ fn table_layout_subviews(m: &mut dyn Machine) -> Result<()> {
             } else {
                 "tableView:heightForHeaderInSection:"
             };
-            let mut h = delegate_height(m, obj, sel, s as u64)?.unwrap_or_else(|| {
+            // A grouped table only asks for a footer's height when the
+            // footer has something to show: in the iOS 27.2 Simulator a
+            // grouped table whose delegate answers heightForFooter (0,
+            // CGFLOAT_MIN, 5 or 30) but gives no footer view or title still
+            // has its 17.33pt footers. VLC's On Air sections rely on that
+            // gap between their cards.
+            let asks = !(footer && is_grouped) || {
+                let ds = props::get(obj, "dataSource");
+                (delegate != 0
+                    && objc::responds_to(delegate, objc::sel("tableView:viewForFooterInSection:")))
+                    || (ds != 0
+                        && objc::responds_to(ds, objc::sel("tableView:titleForFooterInSection:")))
+            };
+            let asked = if asks {
+                delegate_height(m, obj, sel, s as u64)?
+            } else {
+                None
+            };
+            let mut h = asked.unwrap_or_else(|| {
                 get_f(
                     obj,
                     if footer {
@@ -696,7 +714,30 @@ pub(crate) fn table_ops(
     };
     let fill = super::style::color_value(props::get(obj, "_sectionBackground"))
         .unwrap_or(Color::rgba(1.0, 1.0, 1.0, 1.0));
-    for s in sections.into_iter().filter(|s| s.height > 0.0) {
+    // A section whose cells all have a clear background shows no card: on
+    // iOS the grouped look is the cells' own background, and VLC's On Air
+    // cells set theirs to clear to draw cards of their own.
+    let clear_sections: Vec<i64> = tv(obj, |t| {
+        let mut by_section: std::collections::HashMap<i64, bool> = std::collections::HashMap::new();
+        for (k, &v) in &t.views {
+            if k.0 != Element::Cell {
+                continue;
+            }
+            let bg = view::view(v, |d| d.background);
+            let clear = bg != 0 && super::style::color_value(bg).is_some_and(|c| c.a == 0.0);
+            let e = by_section.entry(k.1).or_insert(true);
+            *e = *e && clear;
+        }
+        by_section
+            .into_iter()
+            .filter(|&(_, c)| c)
+            .map(|(s, _)| s)
+            .collect()
+    });
+    for (i, s) in sections.into_iter().enumerate() {
+        if s.height <= 0.0 || clear_sections.contains(&(i as i64)) {
+            continue;
+        }
         let r = Rect::new(
             rect.x + s.x - origin.x,
             rect.y + s.y - origin.y,

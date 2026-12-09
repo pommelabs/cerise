@@ -1261,6 +1261,14 @@ fn setup_background(nsobject: Class) {
             if grouped {
                 props::set_raw(c, "cornerRadius", 10.0f64.to_bits());
             }
+            // The clear configuration's colour is clear, not unset: an unset
+            // colour means the tint colour, which drew VLC's On Air cards on
+            // full-width blue bands.
+            if objc::sel_name(sel) == "clearConfiguration" {
+                let color = objc::class_named("UIColor").unwrap_or(0);
+                let clear = objc::send(m, color, "clearColor", &[])?;
+                props::set_object(m, c, "backgroundColor", clear)?;
+            }
             ret(m, objc::autorelease(c))
         });
     }
