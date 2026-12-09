@@ -32,8 +32,9 @@ const GROUP_SPACING: f64 = 12.0;
 /// A title beside an integrated search button starts 12pt after the
 /// leading items, instead of being centred (VLC's library tabs).
 const LEADING_TITLE_GAP: f64 = 12.0;
-/// UIBarButtonSystemItemSearch.
+/// UIBarButtonSystemItemSearch, UIBarButtonSystemItemClose.
 const SYSTEM_SEARCH: u64 = 12;
+const SYSTEM_CLOSE: u64 = 24;
 const TITLE_SIZE: f64 = 17.0;
 /// A large title's row under the bar's, its text and where the text's
 /// line starts in it (measured from the iOS 27.2 Simulator: VLC's
@@ -42,6 +43,12 @@ pub(crate) const LARGE_TITLE_HEIGHT: f64 = 52.0;
 const LARGE_TITLE_SIZE: f64 = 34.0;
 const LARGE_TITLE_TOP: f64 = 13.0;
 const LARGE_TITLE_MARGIN: f64 = 16.0;
+
+/// The bar's items and title sit in its top 44pt row; the bar is 10pt
+/// taller below it (see containers.rs).
+fn row_height(bar_height: f64) -> f64 {
+    bar_height.min(ITEM_HEIGHT)
+}
 
 fn title_face() -> Face {
     Face::system(Weight::Semibold, TITLE_SIZE)
@@ -149,6 +156,15 @@ fn right_groups(m: &mut dyn Machine, top: Id) -> Result<Vec<Vec<Id>>> {
     let mut groups: Vec<Vec<Id>> = Vec::new();
     if integrated_search(top) {
         let item = made_item(m, top, "_cerise_searchItem", Some(SYSTEM_SEARCH))?;
+        // The button activates the item's search controller.
+        let sc = props::get(top, "searchController");
+        objc::send(m, item, "setTarget:", &[sc])?;
+        objc::send(
+            m,
+            item,
+            "setAction:",
+            &[objc::sel("_ceriseActivateSearch:")],
+        )?;
         groups.push(vec![item]);
     }
     let mut plain: Vec<Id> = Vec::new();
@@ -206,9 +222,88 @@ fn group_views(m: &mut dyn Machine, bar: Id, n: usize) -> Result<Vec<Id>> {
     Ok(views)
 }
 
+/// The item's search controller while it is active, else 0.
+fn active_search(top: Id) -> Id {
+    let sc = props::get(top, "searchController");
+    if sc != 0 && props::get(sc, "isActive") != 0 {
+        sc
+    } else {
+        0
+    }
+}
+
+/// An active search controller's field fills the bar, as in the iOS 27.2
+/// Simulator (VLC's library tabs after their search button): the item's
+/// own items fold into a … button at the leading edge, a close button
+/// takes the trailing edge, and the search bar sits in a glass capsule
+/// between them, 12pt from each.
+fn layout_search(m: &mut dyn Machine, bar: Id, top: Id, sc: Id) -> Result<()> {
+    let overflow = made_item(m, top, "_cerise_searchOverflowItem", None)?;
+    let close = made_item(m, top, "_cerise_searchCloseItem", Some(SYSTEM_CLOSE))?;
+    objc::send(m, close, "setTarget:", &[sc])?;
+    objc::send(m, close, "setAction:", &[objc::sel("_ceriseCloseSearch:")])?;
+    let views = super::toolbar::sync_views(m, bar, &[overflow, close])?;
+    let w = view::view(bar, |d| d.frame.width);
+    let h = view::view(bar, |d| row_height(d.frame.height));
+    let y = ((h - ITEM_HEIGHT) / 2.0).round();
+    let side = ITEM_HEIGHT;
+    view::set_frame(m, views[0], Rect::new(EDGE_MARGIN, y, side, side))?;
+    view::set_frame(
+        m,
+        views[1],
+        Rect::new(w - EDGE_MARGIN - side, y, side, side),
+    )?;
+    let x = EDGE_MARGIN + side + GROUP_SPACING;
+    let field = Rect::new(x, y, (w - 2.0 * x).max(0.0), ITEM_HEIGHT);
+    let backs = group_views(m, bar, 1)?;
+    view::set_frame(m, backs[0], field)?;
+    let shown = props::get(bar, "_titleView");
+    if shown != 0 && view::view(shown, |d| d.superview) == bar {
+        view::remove_from_superview(m, shown)?;
+    }
+    props::set_object(m, bar, "_titleView", 0)?;
+    let sb = objc::send(m, sc, "searchBar", &[])?;
+    let old = props::get(bar, "_searchBar");
+    if old != 0 && old != sb {
+        take_search_bar(m, bar)?;
+    }
+    if sb != 0 {
+        props::set_raw(sb, "_inNavigationBar", 1);
+        if view::view(sb, |d| d.superview) != bar {
+            view::add_subview(m, bar, sb)?;
+        }
+        props::set_object(m, bar, "_searchBar", sb)?;
+        view::set_frame(m, sb, field)?;
+    }
+    props::set_raw(bar, "_titleAtLeading", 0);
+    props::set_raw(bar, "_titleLeading", x.to_bits());
+    props::set_raw(bar, "_titleTrailing", (w - x).to_bits());
+    Ok(())
+}
+
+/// Takes an active search's bar back out of the navigation bar.
+fn take_search_bar(m: &mut dyn Machine, bar: Id) -> Result<()> {
+    let sb = props::get(bar, "_searchBar");
+    if sb == 0 {
+        return Ok(());
+    }
+    props::set_raw(sb, "_inNavigationBar", 0);
+    if view::view(sb, |d| d.superview) == bar {
+        view::remove_from_superview(m, sb)?;
+    }
+    props::set_object(m, bar, "_searchBar", 0)
+}
+
 /// Lays out the top item's content.
 pub(crate) fn layout(m: &mut dyn Machine, bar: Id) -> Result<()> {
     let top = top_item(bar);
+    if top != 0 {
+        let sc = active_search(top);
+        if sc != 0 {
+            return layout_search(m, bar, top, sc);
+        }
+    }
+    take_search_bar(m, bar)?;
     let (left, groups) = if top == 0 {
         (vec![], vec![])
     } else {
@@ -217,7 +312,7 @@ pub(crate) fn layout(m: &mut dyn Machine, bar: Id) -> Result<()> {
     let right: Vec<Id> = groups.iter().flatten().copied().collect();
     let all: Vec<Id> = left.iter().chain(&right).copied().collect();
     let views = super::toolbar::sync_views(m, bar, &all)?;
-    let (w, h) = view::view(bar, |d| (d.frame.width, d.frame.height));
+    let (w, h) = view::view(bar, |d| (d.frame.width, row_height(d.frame.height)));
     let height = ITEM_HEIGHT.min(h.max(0.0));
 
     let mut x = EDGE_MARGIN;
@@ -385,7 +480,7 @@ pub(crate) fn shows_large_title(bar: Id) -> bool {
 /// The top item's title, unless it shows a title view instead.
 pub(crate) fn title(bar: Id) -> Option<String> {
     let top = top_item(bar);
-    if top == 0 || props::get(top, "titleView") != 0 {
+    if top == 0 || props::get(top, "titleView") != 0 || active_search(top) != 0 {
         return None;
     }
     foundation::string_value(props::get(top, "title")).filter(|t| !t.is_empty())
@@ -401,7 +496,7 @@ pub(crate) fn sync_parts(m: &mut dyn Machine, obj: Id) -> Result<()> {
         // Large, at the leading margin in the row under the bar's; the
         // bar's own row shows no title.
         let face = Face::system(Weight::Bold, LARGE_TITLE_SIZE);
-        let (width, height) = view::view(obj, |v| (v.frame.width, v.frame.height));
+        let (width, height) = view::view(obj, |v| (v.frame.width, row_height(v.frame.height)));
         let color = title_color(obj, top_item(obj));
         parts::label(
             m,
@@ -427,7 +522,7 @@ pub(crate) fn sync_parts(m: &mut dyn Machine, obj: Id) -> Result<()> {
     }
     let face = title_face();
     let line = text::shape_line(face, TITLE_SIZE, &t);
-    let (width, height) = view::view(obj, |v| (v.frame.width, v.frame.height));
+    let (width, height) = view::view(obj, |v| (v.frame.width, row_height(v.frame.height)));
     let leading = f64::from_bits(props::get(obj, "_titleLeading"));
     let trailing = f64::from_bits(props::get(obj, "_titleTrailing"));
     let mut x = if props::get(obj, "_titleAtLeading") != 0 {
@@ -535,6 +630,20 @@ pub(crate) fn setup() {
     ] {
         im(item, sel, |m| store(m, false));
     }
+    // The search controller hears which item holds it, so it can have
+    // that item's bar show its field when it becomes active.
+    im(item, "setSearchController:", |m| {
+        let (obj, sc) = (m.x(0), m.x(2));
+        let old = props::get(obj, "searchController");
+        if old != 0 && old != sc && props::get(old, "_navigationItem") == obj {
+            props::set_raw(old, "_navigationItem", 0);
+        }
+        if sc != 0 {
+            props::set_raw(sc, "_navigationItem", obj);
+        }
+        props::set_object(m, obj, "searchController", sc)?;
+        relayout(m, obj)
+    });
     im(item, "setHidesBackButton:", |m| {
         let (obj, v) = (m.x(0), m.x(2));
         props::set_raw(obj, "hidesBackButton", v & 0xff);
@@ -542,7 +651,7 @@ pub(crate) fn setup() {
     });
 
     let bar = objc::class_named("UINavigationBar").expect("UINavigationBar first");
-    props::objects(bar, &["_backItem", "_titleView"]);
+    props::objects(bar, &["_backItem", "_titleView", "_searchBar"]);
     for (sel, f) in [
         (
             "setItems:",

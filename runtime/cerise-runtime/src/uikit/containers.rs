@@ -17,8 +17,13 @@ use super::{bool_arg, ret, ret_bool};
 use crate::foundation::{collections, props};
 use crate::objc::{self, Class, Id};
 
-/// The height of a navigation bar's content, below the status bar.
+/// The height of a navigation bar's row of content, below the status bar.
 const BAR_HEIGHT: f64 = 44.0;
+/// The bar itself is 10pt taller than its row: in the iOS 27.2 Simulator a
+/// navigation bar under the status bar is 54pt tall (62 to 116 on an
+/// iPhone 17 Pro), its items in the top 44pt, and its controller's safe
+/// area starts at its bottom.
+const BAR_BOTTOM_GAP: f64 = 10.0;
 /// How far below a sheet's top edge its navigation bar starts, so the
 /// title and buttons clear the sheet's round corners (measured from the
 /// iOS 26 Simulator: a sheet's title sits about 38 pt below its top edge).
@@ -319,13 +324,20 @@ fn layout_stack(m: &mut dyn Machine, nav: Id) -> Result<()> {
     let mut child_insets = [0.0; 4];
     if !bar_hidden(nav) {
         let bar = bar(m, nav)?;
-        objc::send_f(m, bar, "setFrame:", &[], &[0.0, top_inset, w, BAR_HEIGHT])?;
-        child_insets[0] = top_inset + BAR_HEIGHT;
-        if super::navbar::shows_large_title(bar) {
+        let large = super::navbar::shows_large_title(bar);
+        // A large title's row keeps its own measured place under the bar.
+        let bar_h = if large {
+            BAR_HEIGHT
+        } else {
+            BAR_HEIGHT + BAR_BOTTOM_GAP
+        };
+        objc::send_f(m, bar, "setFrame:", &[], &[0.0, top_inset, w, bar_h])?;
+        child_insets[0] = top_inset + bar_h;
+        if large {
             child_insets[0] += super::navbar::LARGE_TITLE_HEIGHT;
-        }
-        if in_sheet {
-            child_insets[0] += SHEET_BAR_BOTTOM_GAP;
+            if in_sheet {
+                child_insets[0] += SHEET_BAR_BOTTOM_GAP;
+            }
         }
     }
     let palette = props::get(nav, "_shownPalette");

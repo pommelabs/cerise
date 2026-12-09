@@ -23,6 +23,8 @@ const FIELD_HEIGHT: f64 = 36.0;
 const FIELD_INSET: f64 = 8.0;
 /// The space the field's magnifying glass takes before its text.
 pub(crate) const ICON_SPACE: f64 = 30.0;
+/// The same in a navigation bar's search field.
+pub(crate) const BAR_ICON_SPACE: f64 = 40.0;
 /// Space between the field and the Cancel button.
 const CANCEL_SPACING: f64 = 8.0;
 /// `UIControlEventEditingChanged`, `UIControlEventTouchUpInside`.
@@ -92,8 +94,20 @@ fn layout(m: &mut dyn Machine, bar: Id) -> Result<()> {
         return Ok(());
     }
     let frame = view::view(bar, |v| v.frame);
-    let mut right = frame.width - FIELD_INSET;
     let button = props::get(bar, "_cancelButton");
+    if props::get(bar, "_inNavigationBar") != 0 {
+        // In the navigation bar the field is the bar's glass capsule, and
+        // the bar's close button stands in for Cancel.
+        if button != 0 {
+            view::view(button, |v| v.hidden = true);
+        }
+        return view::set_frame(m, f, Rect::new(0.0, 0.0, frame.width, frame.height));
+    }
+    if button != 0 {
+        let shows = props::get(bar, "showsCancelButton") != 0;
+        view::view(button, |v| v.hidden = !shows);
+    }
+    let mut right = frame.width - FIELD_INSET;
     if button != 0 && props::get(bar, "showsCancelButton") != 0 {
         objc::send(m, button, "sizeToFit", &[])?;
         let size = view::view(button, |v| v.frame);
@@ -397,10 +411,67 @@ pub(crate) fn field_fill() -> Color {
     Color::rgba(118.0 / 255.0, 118.0 / 255.0, 128.0 / 255.0, 0.12)
 }
 
+/// Activates or dismisses a search controller, telling its delegate and
+/// results updater as UIKit does. Active, the navigation item that holds
+/// it shows its search bar in the navigation bar (navbar.rs), and the
+/// bar's field takes the keyboard.
+fn set_active(m: &mut dyn Machine, obj: Id, on: bool) -> Result<()> {
+    if (props::get(obj, "isActive") != 0) == on {
+        return Ok(());
+    }
+    let delegate = props::get(obj, "delegate");
+    let (will, did) = if on {
+        (
+            "willPresentSearchController:",
+            "didPresentSearchController:",
+        )
+    } else {
+        (
+            "willDismissSearchController:",
+            "didDismissSearchController:",
+        )
+    };
+    if delegate != 0 {
+        objc::send_if_responds(m, delegate, will, &[obj])?;
+    }
+    props::set_raw(obj, "isActive", on as u64);
+    let item = props::get(obj, "_navigationItem");
+    let bar = if item == 0 {
+        0
+    } else {
+        props::get(item, "_navigationBar")
+    };
+    if bar != 0 {
+        objc::send(m, bar, "setNeedsLayout", &[])?;
+        objc::send(m, bar, "layoutIfNeeded", &[])?;
+    }
+    let sb = objc::send(m, obj, "searchBar", &[])?;
+    if on {
+        if bar != 0 {
+            objc::send(m, sb, "becomeFirstResponder", &[])?;
+        }
+        let updater = props::get(obj, "searchResultsUpdater");
+        if updater != 0 {
+            objc::send_if_responds(
+                m,
+                updater,
+                "updateSearchResultsForSearchController:",
+                &[obj],
+            )?;
+        }
+    } else {
+        objc::send(m, sb, "resignFirstResponder", &[])?;
+    }
+    if delegate != 0 {
+        objc::send_if_responds(m, delegate, did, &[obj])?;
+    }
+    Ok(())
+}
+
 /// `UISearchController`: its search bar (made on first use) and the
-/// settings apps give it. It isn't presented here: a navigation item
-/// that holds one shows no search field, and it never becomes active
-/// unless the app activates it.
+/// settings apps give it. Its results controller isn't presented; a
+/// navigation item that holds one shows its field in the bar only while
+/// it is active.
 pub(crate) fn setup_controller() {
     use objc::add_method as im;
     let Some(vc) = objc::class_named("UIViewController") else {
@@ -461,8 +532,20 @@ pub(crate) fn setup_controller() {
         ("setActive:", |m| {
             let obj = m.x(0);
             let on = bool_arg(m, 2);
-            props::set_raw(obj, "isActive", on as u64);
-            Ok(())
+            set_active(m, obj, on)
+        }),
+        // The integrated search button in the navigation bar.
+        ("_ceriseActivateSearch:", |m| {
+            let obj = m.x(0);
+            set_active(m, obj, true)
+        }),
+        // The close button an active search shows in the navigation bar:
+        // as Cancel, it ends the search.
+        ("_ceriseCloseSearch:", |m| {
+            let obj = m.x(0);
+            let sb = objc::send(m, obj, "searchBar", &[])?;
+            tell(m, sb, "searchBarCancelButtonClicked:", &[])?;
+            set_active(m, obj, false)
         }),
     ] {
         im(cls, sel, f);
