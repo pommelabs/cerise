@@ -523,6 +523,7 @@ fn run_gpu(gpu: &Gpu, lib: &Library, case: &Case) -> Result<Outputs, String> {
                 _ => None,
             })
             .collect(),
+        uniform: (0..3).all(|k| case.grid.threads[k].is_multiple_of(case.grid.group[k].max(1))),
     };
     let shader = lib
         .translate_kernel(&case.kernel, &HashMap::new(), &layout)

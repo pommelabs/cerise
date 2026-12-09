@@ -230,7 +230,7 @@ impl Program {
     pub fn layout(
         &self,
         stage: &Stage,
-        group: [u32; 3],
+        grid: &Grid,
         threadgroup: &[(u32, u32)],
     ) -> Option<KernelLayout> {
         let mut storage = Vec::new();
@@ -246,9 +246,10 @@ impl Program {
             }
         }
         Some(KernelLayout {
-            group,
+            group: grid.group,
             threadgroup: threadgroup.to_vec(),
             storage,
+            uniform: (0..3).all(|k| grid.threads[k].is_multiple_of(grid.group[k].max(1))),
         })
     }
 

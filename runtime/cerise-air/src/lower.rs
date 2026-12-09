@@ -51,6 +51,11 @@ pub struct KernelLayout {
     pub threadgroup: Vec<(u32, u32)>,
     /// The format of each texture it writes, by texture index.
     pub storage: Vec<(u32, naga::StorageFormat)>,
+    /// Whether the grid is a whole number of threadgroups, so no thread
+    /// is past its edge. When it isn't, threads past the edge return at
+    /// once, so a kernel with threadgroup barriers can't be translated:
+    /// a GPU needs every thread of a group to reach them.
+    pub uniform: bool,
 }
 
 #[derive(Debug)]
@@ -1174,16 +1179,18 @@ impl<'l, 'a> Fx<'l, 'a> {
         let depth = self.bin(Bo::Multiply, lz, plane);
         let index = self.bin(Bo::Add, lx, row);
         let index = self.bin(Bo::Add, index, depth);
-        let past = self.bin(Bo::GreaterEqual, gid, threads);
-        let past = self.e(E::Relational {
-            fun: naga::RelationalFunction::Any,
-            argument: past,
-        });
-        self.stmt(S::If {
-            condition: past,
-            accept: Block::from_vec(vec![S::Return { value: None }]),
-            reject: Block::new(),
-        });
+        if !self.l.kernel.is_some_and(|k| k.uniform) {
+            let past = self.bin(Bo::GreaterEqual, gid, threads);
+            let past = self.e(E::Relational {
+                fun: naga::RelationalFunction::Any,
+                argument: past,
+            });
+            self.stmt(S::If {
+                condition: past,
+                accept: Block::from_vec(vec![S::Return { value: None }]),
+                reject: Block::new(),
+            });
+        }
         let simd = |s: &mut Self, i: Option<u32>| -> R<Handle<E>> {
             match i {
                 Some(i) => Ok(s.e(E::FunctionArgument(i))),
@@ -2689,6 +2696,9 @@ impl<'l, 'a> Fx<'l, 'a> {
                     Some(Value::Const(_, Const::Int(f))) => *f as u32,
                     _ => 7,
                 };
+                if self.l.kernel.is_some_and(|k| !k.uniform) {
+                    return fail("a barrier in a grid of partial threadgroups");
+                }
                 let mut b = if base == "wg" {
                     naga::Barrier::WORK_GROUP
                 } else {

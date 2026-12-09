@@ -40,7 +40,10 @@ are bound as `array<u32>` storage buffers so any Metal struct layout reads
 back exactly. A kernel also reads its grid's size in threads from a uniform
 `vec4<u32>` at binding 31 (`DISPATCH_BINDING`): Metal grids needn't be a
 whole number of threadgroups, so threads past the edge return at once, and
-edge threadgroups report their smaller size as on Apple GPUs.
+edge threadgroups report their smaller size as on Apple GPUs. A GPU needs
+every thread of a group to reach a barrier, so a kernel with threadgroup
+barriers is translated only for grids of whole threadgroups
+(`KernelLayout::uniform`); the interpreter runs the others.
 
 ## Not supported yet
 

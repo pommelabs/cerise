@@ -31,7 +31,7 @@ pub(crate) fn compute_on(gpu: &dyn crate::host::gpu::Gpu, pass: &CommandComputeP
         if !simd && program.uses_simd() {
             return false;
         }
-        let Some(layout) = program.layout(&d.stage, d.grid.group, &d.threadgroup) else {
+        let Some(layout) = program.layout(&d.stage, &d.grid, &d.threadgroup) else {
             return false;
         };
         let Some(kernel) = program.kernel(&layout) else {
