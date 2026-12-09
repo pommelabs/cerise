@@ -797,9 +797,33 @@ fn storyboard_dir(sb: Id) -> Option<PathBuf> {
 
 /// Loads a view controller's view from its nib, if it has one: the nib
 /// sets the view through the owner's `view` outlet. Returns whether it did.
+/// The nib a controller made without a nib name loads its view from, as
+/// UIKit documents: for `MyViewController`, `MyView.nib`, else
+/// `MyViewController.nib`, in the main bundle.
+fn default_nib_name(m: &mut dyn Machine, vc: Id) -> Result<Option<String>> {
+    let class = objc::class_name(objc::isa(vc));
+    // A Swift class's runtime name is qualified by its module.
+    let class = class.rsplit('.').next().unwrap_or(&class).to_owned();
+    if class.starts_with("UI") || class.starts_with('_') {
+        return Ok(None);
+    }
+    let dir = bundle_dir(m, 0)?;
+    let mut names = Vec::new();
+    if let Some(stem) = class.strip_suffix("Controller").filter(|s| !s.is_empty()) {
+        names.push(stem.to_owned());
+    }
+    names.push(class);
+    Ok(names.into_iter().find(|n| nib_path(&dir, n).is_some()))
+}
+
 pub(crate) fn load_controller_view(m: &mut dyn Machine, vc: Id) -> Result<bool> {
-    let Some(name) = string_value(props::get(vc, "nibName")) else {
-        return Ok(false);
+    let name = match string_value(props::get(vc, "nibName")) {
+        Some(name) => name,
+        None if props::get(vc, "storyboard") == 0 => match default_nib_name(m, vc)? {
+            Some(name) => name,
+            None => return Ok(false),
+        },
+        None => return Ok(false),
     };
     let sb = props::get(vc, "storyboard");
     let path = match storyboard_dir(sb) {

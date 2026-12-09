@@ -1419,6 +1419,20 @@ pub fn setup() {
             present as HostFn,
         ),
         ("dismissViewControllerAnimated:completion:", dismiss),
+        // iPhone OS 3's modal API, removed from the SDK since: the same
+        // presentation without a completion block.
+        ("presentModalViewController:animated:", |m| {
+            m.set_x(4, 0);
+            present(m)
+        }),
+        ("dismissModalViewControllerAnimated:", |m| {
+            m.set_x(3, 0);
+            dismiss(m)
+        }),
+        ("modalViewController", |m| {
+            let p = presented(m.x(0));
+            ret(m, p)
+        }),
         ("presentedViewController", |m| {
             let p = presented(m.x(0));
             ret(m, p)
