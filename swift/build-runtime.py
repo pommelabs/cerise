@@ -9,6 +9,12 @@ host code (runtime/), but these are compiled for arm64 iOS from source:
                                           library (github.com/swiftlang/swift)
   usr/lib/swift/libswift_Concurrency.dylib
                                           the concurrency runtime (same source)
+  usr/lib/swift/libswift_StringProcessing.dylib
+  usr/lib/swift/libswiftRegexBuilder.dylib
+                                          Regex and RegexBuilder
+                                          (swift-experimental-string-
+                                          processing, as the Swift project
+                                          builds them into the stdlib)
   usr/lib/swift/libswift<Overlay>.dylib   cerise's Swift overlays
                                           (swift/overlays/), with their bodies
   System/Library/Frameworks/<F>.framework the Swift-only frameworks
@@ -469,6 +475,74 @@ class Build:
                  # `if #available` calls __isPlatformVersionAtLeast.
                  self.builtins])
 
+    def string_processing(self):
+        """_StringProcessing (Regex) and RegexBuilder, from the sources
+        build.py makes their interfaces from. _RegexParser, which
+        _StringProcessing imports internally, is built without library
+        evolution, as the Swift project builds it, and linked into
+        libswift_StringProcessing.dylib: apps never import it."""
+        rd = sdk_build.resource_dir(self.tc, self.dir)
+        src = self.dir / "string-processing-src"
+        sdk_build.fetch_string_processing_src(src)
+        srcs = src / "Sources"
+        b = self.dir / "string-processing"
+        b.mkdir(parents=True, exist_ok=True)
+        swift = self.out / "usr/lib/swift"
+        swift.mkdir(parents=True, exist_ok=True)
+        avail = sdk_build.availability_flags(self.swift_src)
+        no_implicit = ["-Xfrontend", "-disable-implicit-string-processing-module-import"]
+        common = ["-target", TRIPLE, "-sdk", str(self.sdk), "-resource-dir", str(rd),
+                  "-module-cache-path", str(b / "module-cache"),
+                  "-swift-version", "5", "-O", "-wmo", "-parse-as-library",
+                  "-runtime-compatibility-version", "none",
+                  "-disable-autolinking-runtime-compatibility-dynamic-replacements",
+                  "-Xfrontend", "-disable-autolinking-runtime-compatibility-concurrency",
+                  *avail]
+
+        step("_RegexParser")
+        rp = b / "_RegexParser"
+        rp.mkdir(exist_ok=True)
+        rp_obj = b / "_RegexParser.o"
+        run([str(self.tc / "bin/swiftc"), *common,
+             "-module-name", "_RegexParser", "-module-link-name", "swift_RegexParser",
+             "-enable-experimental-feature", "AllowRuntimeSymbolDeclarations", *no_implicit,
+             "-emit-module", "-emit-module-path", str(rp / "_RegexParser.swiftmodule"),
+             "-c", "-o", str(rp_obj),
+             *map(str, sorted((srcs / "_RegexParser").rglob("*.swift")))])
+
+        # _CUnicode: the Unicode property tables _StringProcessing reads,
+        # in C, compiled into it as the Swift project does.
+        step("_CUnicode")
+        cunicode = []
+        for c in sorted((srcs / "_CUnicode").glob("*.c")):
+            o = b / f"_CUnicode-{c.stem}.o"
+            run([self.clang(), f"--target={TRIPLE}", "-isysroot", str(self.sdk), "-O2",
+                 "-I", str(srcs / "_CUnicode/include"), "-c", "-o", str(o), str(c)])
+            cunicode.append(str(o))
+
+        for module, files, flags, objs, links in [
+            ("_StringProcessing", sorted((srcs / "_StringProcessing").rglob("*.swift")),
+             ["-D", "RESILIENT_LIBRARIES", *no_implicit,
+              "-Xcc", f"-I{srcs / '_CUnicode/include'}",
+              # _RegexParser is linked in, not loaded.
+              "-Xfrontend", "-disable-autolink-library", "-Xfrontend", "swift_RegexParser"],
+             [str(rp_obj), *cunicode], []),
+            ("RegexBuilder", sorted((srcs / "RegexBuilder").rglob("*.swift")),
+             ["-Xfrontend", "-disable-autolink-library", "-Xfrontend", "swift_RegexParser"],
+             [], ["-lswift_StringProcessing"]),
+        ]:
+            step(f"{module}")
+            obj = b / f"{module}.o"
+            run([str(self.tc / "bin/swiftc"), *common, "-I", str(rp),
+                 "-module-name", module, "-enable-library-evolution",
+                 *flags, "-c", "-o", str(obj), *map(str, files)])
+            name = f"libswift{module}.dylib"
+            run([self.clang(), f"--target={TRIPLE}", "-isysroot", str(self.sdk), "-dynamiclib",
+                 *self.link_flags.split(), "-install_name", f"/usr/lib/swift/{name}",
+                 "-L", str(self.sdk / "usr/lib/swift"),
+                 "-o", str(swift / name), str(obj), *objs, "-lswiftCore", *links,
+                 self.builtins])
+
     def sdk_builder_observation_sources(self):
         """Observation's sources as build.py prepares them."""
         src = self.swift_src / "stdlib/public/Observation/Sources/Observation"
@@ -580,7 +654,8 @@ def main():
     p.add_argument("--sdk", help="the iPhoneOS SDK to build against (default: sdk/iPhoneOS.sdk)")
     p.add_argument("--out", help="where to put the system root (default: build/system-root)")
     p.add_argument("--only",
-                   choices=["libcxx", "libxml2", "swift", "overlays", "frameworks", "fonts"],
+                   choices=["libcxx", "libxml2", "swift", "string-processing", "overlays",
+                            "frameworks", "fonts"],
                    help="build one part (the builtins are always built)")
     args = p.parse_args()
     b = Build(args)
@@ -595,6 +670,11 @@ def main():
         sparse_clone("https://github.com/swiftlang/swift.git", SWIFT_TAG, SWIFT_SPARSE,
                      b.swift_src, "Runtimes/Core/CMakeLists.txt")
         b.swift_core()
+    if args.only in (None, "string-processing"):
+        # Its availability macros come from the Swift sources.
+        sparse_clone("https://github.com/swiftlang/swift.git", SWIFT_TAG, SWIFT_SPARSE,
+                     b.swift_src, "Runtimes/Core/CMakeLists.txt")
+        b.string_processing()
     if args.only in (None, "overlays"):
         b.overlays()
     if args.only in (None, "frameworks"):
