@@ -36,6 +36,7 @@ pub mod paragraph;
 mod parts;
 pub(crate) mod pasteboard;
 pub mod presentation;
+mod sceneaccessory;
 pub mod scroll;
 mod searchbar;
 mod segmented;
@@ -157,6 +158,7 @@ pub(crate) fn setup() {
     image::setup();
     drawing::setup();
     app::setup();
+    sceneaccessory::setup();
     device::setup();
     traits::setup();
     paragraph::setup();

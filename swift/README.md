@@ -128,7 +128,7 @@ in, so people who build apps never need to run it.
   `UIColor(resource:)`, which needs DeveloperToolsSupport) sit behind it, so
   they reach the interface but not `swift/build-runtime.py`'s libraries.
 - **Swift-only frameworks** (`Combine`, `DeveloperToolsSupport`,
-  `SwiftUICore`, `SwiftUI`, `_QuickLook_SwiftUI`, `Network`, `AppIntents`, `ActivityKit`, `WidgetKit`, `TipKit`, `VisionKit`) are written here, in `swift/frameworks/<Module>/`, from Apple's
+  `SwiftUICore`, `SwiftUI`, `_QuickLook_SwiftUI`, `Network`, `AppIntents`, `MediaIntents`, `ActivityKit`, `WidgetKit`, `TipKit`, `VisionKit`) are written here, in `swift/frameworks/<Module>/`, from Apple's
   public documentation. `CryptoKit` is built from
   [swift-crypto](https://github.com/apple/swift-crypto) (Apache 2.0), the
   open-source implementation of its API, with BoringSSL in its library; see
@@ -162,6 +162,13 @@ in, so people who build apps never need to run it.
   keeps tips' state in memory: a tip is pending until `Tips.configure()`,
   then available until it is invalidated or shown its maximum number of
   times; `TipUIPopoverViewController` shows the title and message.
+  `AppIntents` also has the app schema macros (`@AppEntity(schema:)`,
+  `@AppIntent(schema:)`, `@AppEnum(schema:)`, with the audio domain's
+  schemas so far) and `@UnionValue`, which banane's compiler plugin
+  expands, as it does `#Preview`: they add the conformances the macros
+  list, and `@AppIntent(schema:)` makes the intent's stored properties
+  parameters. `MediaIntents` has iOS 27's `AudioSearch` and `VideoSearch`,
+  which an `IntentValueQuery` takes; cerise has no Siri to send one.
 
   SwiftUI covers Xcode's app template so far (conformance's
   `apps/hello-swiftui`). Its `#Preview` macro is
@@ -216,7 +223,7 @@ laid out like the device's root file system:
 | `usr/lib/swift/libswiftCore.dylib` | The Swift runtime and standard library (`Runtimes/Core` at the pinned tag) |
 | `usr/lib/swift/libswift_Concurrency.dylib` | The concurrency runtime (`Runtimes/Core/Concurrency`), on libdispatch's executors. Xcode's app template (default main-actor isolation) links it. It calls a few private libSystem functions (`dispatch_async_swift_job`, vouchers, `os_unfair_recursive_lock`), which cerise implements as host code and dyld binds |
 | `usr/lib/swift/libswift{ObjectiveC,Foundation,UIKit}.dylib` | The overlays in `swift/overlays/`, with their bodies |
-| `System/Library/Frameworks/{SwiftUI,DeveloperToolsSupport,Network,WidgetKit,ActivityKit,TipKit,AppIntents,Combine,CryptoKit,VisionKit}.framework` | The Swift-only frameworks in `swift/frameworks/`, with their bodies. SwiftUI's library holds SwiftUICore too |
+| `System/Library/Frameworks/{SwiftUI,DeveloperToolsSupport,Network,WidgetKit,ActivityKit,TipKit,AppIntents,MediaIntents,Combine,CryptoKit,VisionKit}.framework` | The Swift-only frameworks in `swift/frameworks/`, with their bodies. SwiftUI's library holds SwiftUICore too |
 | `usr/lib/libc++.1.dylib`, `usr/lib/libc++abi.dylib` | libc++ and libc++abi from LLVM (`llvmorg-21.1.8`) |
 | `System/Library/Fonts/NotoSans{SC,TC,HK,JP,KR}-VF.otf` | Noto Sans CJK variable fonts (SIL OFL 1.1, `notofonts/noto-cjk` at `Sans2.004`, checked by SHA-256), standing in for PingFang, Hiragino and Apple SD Gothic Neo, about 52 MB. Core Text falls back to them for Chinese, Japanese and Korean, picking by language as iOS does, with every weight from Thin to Black and slanted italics. They are fetched rather than built |
 

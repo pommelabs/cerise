@@ -365,6 +365,7 @@ exports:
                        UIPreviewTarget, UIPrintFormatter, UIPrintInfo,
                        UIPrintInteractionController, UIPrintPageRenderer, UIProgressView,
                        UIRefreshControl, UIResponder, UIRotationGestureRecognizer, UIScene,
+                       UISceneAccessory, UISceneAccessoryRegistration,
                        UISceneActivationRequestOptions, UISceneConfiguration,
                        UISceneConnectionOptions, UISceneDestructionRequestOptions,
                        UISceneOpenExternalURLOptions, UISceneOpenURLOptions, UISceneSession,

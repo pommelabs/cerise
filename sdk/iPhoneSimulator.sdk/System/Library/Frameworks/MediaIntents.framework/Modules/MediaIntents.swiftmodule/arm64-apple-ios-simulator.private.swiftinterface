@@ -2,6 +2,7 @@
 // swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
 // swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name MediaIntents
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import AppIntents
 import Foundation
 import Swift
 import _Concurrency
@@ -23,6 +24,7 @@ public struct AudioSearch : Swift::Hashable, Swift::Codable, Swift::Sendable {
   }
   public var criteria: MediaIntents::AudioSearch.MediaIntents::Criteria
   public init(criteria: MediaIntents::AudioSearch.MediaIntents::Criteria)
+  public init(criteria: MediaIntents::AudioSearch.MediaIntents::Criteria, spotlightSearchResults: [Swift::Never])
   public static func == (a: MediaIntents::AudioSearch, b: MediaIntents::AudioSearch) -> Swift::Bool
   public func encode(to encoder: any Swift::Encoder) throws
   public func hash(into hasher: inout Swift::Hasher)
@@ -54,4 +56,30 @@ public struct VideoSearch : Swift::Hashable, Swift::Codable, Swift::Sendable {
     get
   }
   public init(from decoder: any Swift::Decoder) throws
+}
+@available(iOS 27.0, *)
+extension MediaIntents::AudioSearch : AppIntents::_IntentValue, AppIntents::PersistentlyIdentifiable, AppIntents::DisplayRepresentable {
+  public typealias ValueType = MediaIntents::AudioSearch
+  public typealias UnwrappedType = MediaIntents::AudioSearch
+  public typealias Specification = AppIntents::EmptyResolverSpecification<MediaIntents::AudioSearch>
+  public static let defaultResolverSpecification: AppIntents::EmptyResolverSpecification<MediaIntents::AudioSearch>
+  public static var typeDisplayRepresentation: AppIntents::TypeDisplayRepresentation {
+    get
+  }
+  public var displayRepresentation: AppIntents::DisplayRepresentation {
+    get
+  }
+}
+@available(iOS 27.0, *)
+extension MediaIntents::VideoSearch : AppIntents::_IntentValue, AppIntents::PersistentlyIdentifiable, AppIntents::DisplayRepresentable {
+  public typealias ValueType = MediaIntents::VideoSearch
+  public typealias UnwrappedType = MediaIntents::VideoSearch
+  public typealias Specification = AppIntents::EmptyResolverSpecification<MediaIntents::VideoSearch>
+  public static let defaultResolverSpecification: AppIntents::EmptyResolverSpecification<MediaIntents::VideoSearch>
+  public static var typeDisplayRepresentation: AppIntents::TypeDisplayRepresentation {
+    get
+  }
+  public var displayRepresentation: AppIntents::DisplayRepresentation {
+    get
+  }
 }

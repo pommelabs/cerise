@@ -44,6 +44,15 @@ public final class IntentParameter<Value>: @unchecked Sendable where Value: _Int
     _requestValueDialog = requestValueDialog
   }
 
+  /// A parameter without a title, which `@AppIntent(schema:)` makes of an
+  /// intent's stored properties: the schema says what each one is. (In the
+  /// class itself, not an extension, as Swift only default-initializes a
+  /// property wrapper with an `init()` of the type's own.)
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  public convenience init() {
+    self.init(_title: nil, _description: nil, _defaultValue: nil, _dialog: nil)
+  }
+
   public final var wrappedValue: Value {
     get {
       if let value = _value { return value }

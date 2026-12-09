@@ -142,6 +142,12 @@ Just enough to build a one-screen Objective-C UIKit app that uses scenes
   property list files as arrays and dictionaries, and the classes and
   constants of the audio session, Media Player, PassKit payments,
   VideoToolbox and Core Video keys it binds at load
+- what VLC for iOS's iOS 27 code adds: MediaIntents (`AudioSearch`,
+  `VideoSearch`), whose presence VLC checks for the iOS 27 SDK; App
+  Intents' audio schemas, union values, `IntentValueQuery` and
+  `IntentPerson`; and UIKit's scene accessories
+  (`registerSceneAccessory(_:)`), which cerise never shows, having no
+  external display
 
 Headers record when each API arrived on iOS (`API_AVAILABLE(ios(...))`
 becomes a clang availability attribute), so an app's `@available` overrides
