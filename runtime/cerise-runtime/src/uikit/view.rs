@@ -1824,21 +1824,41 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if objc::is_kind_of(obj, "UISearchTextField") {
         // A capsule of the system fill, the magnifying glass, then the
         // text after it.
+        // In the navigation bar the field sits on the bar's glass capsule:
+        // no fill of its own, a label-coloured glass 14pt in, and its text
+        // 40pt in (VLC's search in the iOS 27.2 Simulator).
+        let in_bar = foundation::props::get(view(obj, |v| v.superview), "_inNavigationBar") != 0;
         let r = rect.height / 2.0;
-        ops.push(DrawOp::Path {
-            path: crate::graphics::rounded_rect(rect, [r; 4]),
-            color: super::searchbar::field_fill().with_alpha_scaled(alpha),
-            stroke: None,
-            clip,
-        });
+        if !in_bar {
+            ops.push(DrawOp::Path {
+                path: crate::graphics::rounded_rect(rect, [r; 4]),
+                color: super::searchbar::field_fill().with_alpha_scaled(alpha),
+                stroke: None,
+                clip,
+            });
+        }
         let icon = foundation::props::get(obj, "_searchIcon");
         let side = 16.0;
-        let at = Rect::new(
-            rect.x + (super::searchbar::ICON_SPACE - side) / 2.0 + 2.0,
-            rect.y + (rect.height - side) / 2.0,
-            side,
-            side,
-        );
+        let at = if in_bar {
+            Rect::new(
+                rect.x + 13.0,
+                rect.y + (rect.height - side) / 2.0,
+                side,
+                side,
+            )
+        } else {
+            Rect::new(
+                rect.x + (super::searchbar::ICON_SPACE - side) / 2.0 + 2.0,
+                rect.y + (rect.height - side) / 2.0,
+                side,
+                side,
+            )
+        };
+        let icon_space = if in_bar {
+            super::searchbar::BAR_ICON_SPACE
+        } else {
+            super::searchbar::ICON_SPACE
+        };
         if icon != 0 {
             ops.extend(image::image_ops(icon, at).into_iter().map(|op| {
                 op.placed(
@@ -1850,7 +1870,11 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
         } else {
             // A magnifying glass: a ring and its handle, in the
             // placeholder grey.
-            let grey = Color::rgba(0.235, 0.235, 0.263, 0.6 * alpha);
+            let grey = if in_bar {
+                Color::rgba(0.0, 0.0, 0.0, alpha)
+            } else {
+                Color::rgba(0.235, 0.235, 0.263, 0.6 * alpha)
+            };
             let ring = Rect::new(at.x + 1.0, at.y + 1.0, 10.5, 10.5);
             ops.push(DrawOp::Path {
                 path: crate::graphics::rounded_rect(ring, [ring.width / 2.0; 4]),
@@ -1879,9 +1903,9 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
             });
         }
         let inner = Rect::new(
-            rect.x + super::searchbar::ICON_SPACE,
+            rect.x + icon_space,
             rect.y,
-            (rect.width - super::searchbar::ICON_SPACE - 8.0).max(0.0),
+            (rect.width - icon_space - 8.0).max(0.0),
             rect.height,
         );
         text_field_ops(obj, inner, alpha, clip, ops);

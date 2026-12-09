@@ -2628,7 +2628,7 @@ fn sheet_geometry(m: &mut dyn Machine) -> Result<()> {
     )?;
     let bar = objc::send(m, nav, "navigationBar", &[])?;
     objc::send(m, bar, "frame", &[])?;
-    assert_eq!((m.d(1), m.d(3)), (16.0, 44.0));
+    assert_eq!((m.d(1), m.d(3)), (16.0, 54.0));
     let child_view = objc::send(m, child, "view", &[])?;
     objc::send(m, child_view, "safeAreaInsets", &[])?;
     assert_eq!(m.d(0), 70.0);
@@ -3373,6 +3373,9 @@ fn menu_cell_fits(m: &mut dyn Machine) -> Result<()> {
 
 /// A navigation controller's bars and a controller's additional insets
 /// narrow the safe area of the controller's view and what is inside it.
+/// The bar is 54pt tall under the 62pt status bar, so the safe area starts
+/// at 116pt, as in the iOS 27.2 Simulator; a view poking above its
+/// superview takes only the superview's inset there.
 fn controller_safe_area(m: &mut dyn Machine) -> Result<()> {
     let window = objc::send(m, objc::class_named("UIWindow").unwrap(), "alloc", &[])?;
     let window = objc::send_f(m, window, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 874.0])?;
@@ -3399,7 +3402,7 @@ fn controller_safe_area(m: &mut dyn Machine) -> Result<()> {
         objc::send(m, v, "safeAreaInsets", &[])?;
         Ok([m.d(0), m.d(1), m.d(2), m.d(3)])
     };
-    assert_eq!(insets(m, view)?, [106.0, 0.0, 86.0, 0.0]);
+    assert_eq!(insets(m, view)?, [116.0, 0.0, 86.0, 0.0]);
     objc::send_f(
         m,
         child,
@@ -3407,11 +3410,13 @@ fn controller_safe_area(m: &mut dyn Machine) -> Result<()> {
         &[],
         &[0.0, 8.0, 10.0, 0.0],
     )?;
-    assert_eq!(insets(m, view)?, [106.0, 8.0, 96.0, 0.0]);
+    assert_eq!(insets(m, view)?, [116.0, 8.0, 96.0, 0.0]);
     let sub = objc::send(m, objc::class_named("UIView").unwrap(), "alloc", &[])?;
     let sub = objc::send_f(m, sub, "initWithFrame:", &[], &[0.0, 0.0, 402.0, 100.0])?;
     objc::send(m, view, "addSubview:", &[sub])?;
     assert_eq!(insets(m, sub)?, [100.0, 8.0, 0.0, 0.0]);
+    objc::send_f(m, sub, "setFrame:", &[], &[0.0, -116.0, 402.0, 400.0])?;
+    assert_eq!(insets(m, sub)?, [116.0, 8.0, 0.0, 0.0]);
     objc::send(m, nav_view, "removeFromSuperview", &[])?;
     objc::release(m, sub)?;
     objc::release(m, child)?;
