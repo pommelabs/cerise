@@ -208,6 +208,9 @@ FRAMEWORKS = [
     # Language identification. (Version: no Xcode reference build links it
     # yet.)
     ("NaturalLanguage", "1.0.0", "Foundation", "NaturalLanguage"),
+    # Siri's audio and video search requests (iOS 27). (Version: no Xcode
+    # reference build links it yet.)
+    ("MediaIntents", "1.0.0", "Foundation", "MediaIntents"),
 ]
 
 # The -D conditions the Swift CMake build passes when building the standard
