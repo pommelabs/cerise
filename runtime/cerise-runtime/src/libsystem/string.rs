@@ -183,6 +183,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_strtof_l", strtof),
         ("_atoi", atoi),
         ("_atol", atoi),
+        ("_atoll", atoi),
         ("_atof", atof),
     ]
 }

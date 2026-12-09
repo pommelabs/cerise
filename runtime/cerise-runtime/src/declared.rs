@@ -489,7 +489,6 @@ const CLASSES: &[(&str, &str)] = &[
     ("UIPrintInteractionController", "NSObject"),
     ("UIPrintPageRenderer", "NSObject"),
     ("UISegmentedControl", "UIControl"),
-    ("UISlider", "UIControl"),
     ("UISwipeActionsConfiguration", "NSObject"),
     ("UITableViewController", "UIViewController"),
     ("UITableViewHeaderFooterView", "UIView"),

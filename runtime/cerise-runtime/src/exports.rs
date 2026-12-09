@@ -121,6 +121,11 @@ fn functions() -> Vec<(&'static str, HostFn)> {
             "_NSSearchPathForDirectoriesInDomains",
             foundation::misc::ns_search_path_for_directories_in_domains,
         ),
+        ("_NSHomeDirectory", foundation::misc::ns_home_directory),
+        (
+            "_NSTemporaryDirectory",
+            foundation::misc::ns_temporary_directory,
+        ),
         // CoreGraphics
         ("_CGRectGetMinX", cg::get_min_x),
         ("_CGRectGetMinY", cg::get_min_y),

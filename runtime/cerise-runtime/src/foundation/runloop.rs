@@ -1111,6 +1111,19 @@ fn cf_add_timer(m: &mut dyn Machine) -> Result<()> {
     add_timer(rl, t, &mode)
 }
 
+/// `CFRunLoopContainsTimer(rl, timer, mode)`: whether the timer is in that
+/// mode of the loop.
+fn cf_contains_timer(m: &mut dyn Machine) -> Result<()> {
+    let (rl, t, mode) = (m.x(0), m.x(1), mode_name(m.x(2)));
+    let found = {
+        let l = get(rl)?;
+        let st = l.state.lock().unwrap();
+        st.timers.iter().any(|(md, x)| *x == t && *md == mode)
+    };
+    m.set_x(0, found as u64);
+    Ok(())
+}
+
 fn cf_remove_timer(m: &mut dyn Machine) -> Result<()> {
     let (rl, t, mode) = (m.x(0), m.x(1), mode_name(m.x(2)));
     remove_from(m, rl, t, Some(&mode), |st| &mut st.timers).map(|_| ())
@@ -1174,6 +1187,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_CFRunLoopTimerCreate", cf_timer_create),
         ("_CFRunLoopAddTimer", cf_add_timer),
         ("_CFRunLoopRemoveTimer", cf_remove_timer),
+        ("_CFRunLoopContainsTimer", cf_contains_timer),
         ("_CFRunLoopTimerInvalidate", cf_timer_invalidate),
         ("_CFRunLoopTimerSetNextFireDate", cf_timer_set_next),
         ("_CFRunLoopTimerGetNextFireDate", cf_timer_get_next),

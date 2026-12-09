@@ -39,6 +39,7 @@ pub mod presentation;
 pub mod scroll;
 mod searchbar;
 mod segmented;
+mod slider;
 mod stack;
 mod statusbar;
 pub mod style;
@@ -137,6 +138,7 @@ pub(crate) fn setup() {
     accessibility::setup_custom_action();
     controls::setup();
     segmented::setup();
+    slider::setup();
     toolbar::setup();
     navbar::setup();
     searchbar::setup_controller();
