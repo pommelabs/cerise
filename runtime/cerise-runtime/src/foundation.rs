@@ -399,23 +399,41 @@ fn string_init_with_string(m: &mut dyn Machine) -> Result<()> {
     ret(m, obj)
 }
 
+/// An autoreleased string holding `s`, of the receiving class: sent to
+/// NSMutableString (or a subclass), the convenience constructors make a
+/// mutable string, as on iOS.
+fn string_of_class(m: &mut dyn Machine, cls: Class, s: &str) -> Result<Id> {
+    let mutable = objc::class_named("NSMutableString").unwrap_or(0);
+    if mutable == 0 || !objc::is_subclass(cls, mutable) {
+        return Ok(string(s));
+    }
+    let obj = objc::send(m, cls, "alloc", &[])?;
+    init_string(obj, s);
+    Ok(objc::autorelease(obj))
+}
+
 fn string_with_utf8(m: &mut dyn Machine) -> Result<()> {
-    let p = m.x(2);
+    let (cls, p) = (m.x(0), m.x(2));
     if p == 0 {
         return ret(m, 0);
     }
     // SAFETY: x2 is a C string.
     let s = unsafe { mem::cstr(p) };
-    ret(m, string(&s))
+    let obj = string_of_class(m, cls, &s)?;
+    ret(m, obj)
 }
 
 fn string_with_string(m: &mut dyn Machine) -> Result<()> {
+    let cls = m.x(0);
     let s = string_value(m.x(2)).unwrap_or_default();
-    ret(m, string(&s))
+    let obj = string_of_class(m, cls, &s)?;
+    ret(m, obj)
 }
 
 fn string_string(m: &mut dyn Machine) -> Result<()> {
-    ret(m, string(""))
+    let cls = m.x(0);
+    let obj = string_of_class(m, cls, "")?;
+    ret(m, obj)
 }
 
 fn string_length(m: &mut dyn Machine) -> Result<()> {
