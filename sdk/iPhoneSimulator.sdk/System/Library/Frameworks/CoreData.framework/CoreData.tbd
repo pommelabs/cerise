@@ -5,5 +5,31 @@ install-name:    '/System/Library/Frameworks/CoreData.framework/CoreData'
 current-version: 27.2
 exports:
   - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
-    symbols:         [ ]
+    symbols:         [ _NSAddedPersistentStoresKey, _NSAffectedObjectsErrorKey,
+                       _NSAffectedStoresErrorKey, _NSBinaryStoreType, _NSCoreDataVersionNumber,
+                       _NSDeletedObjectsKey, _NSDetailedErrorsKey, _NSErrorMergePolicy,
+                       _NSIgnorePersistentStoreVersioningOption, _NSInMemoryStoreType,
+                       _NSInferMappingModelAutomaticallyOption, _NSInsertedObjectsKey,
+                       _NSInvalidatedAllObjectsKey, _NSInvalidatedObjectsKey,
+                       _NSManagedObjectContextDidSaveNotification,
+                       _NSManagedObjectContextObjectsDidChangeNotification,
+                       _NSManagedObjectContextWillSaveNotification,
+                       _NSMergeByPropertyObjectTrumpMergePolicy,
+                       _NSMergeByPropertyStoreTrumpMergePolicy,
+                       _NSMigratePersistentStoresAutomaticallyOption, _NSOverwriteMergePolicy,
+                       _NSPersistentStoreCoordinatorStoresDidChangeNotification,
+                       _NSPersistentStoreOSCompatibility, _NSPersistentStoreTimeoutOption,
+                       _NSReadOnlyPersistentStoreOption, _NSRefreshedObjectsKey,
+                       _NSRemovedPersistentStoresKey, _NSRollbackMergePolicy,
+                       _NSSQLiteAnalyzeOption, _NSSQLiteErrorDomain, _NSSQLiteManualVacuumOption,
+                       _NSSQLitePragmasOption, _NSSQLiteStoreType, _NSStoreModelVersionHashesKey,
+                       _NSStoreModelVersionIdentifiersKey, _NSStoreTypeKey, _NSStoreUUIDKey,
+                       _NSUUIDChangedPersistentStoresKey, _NSUpdatedObjectsKey,
+                       _NSValidationKeyErrorKey, _NSValidationObjectErrorKey,
+                       _NSValidationPredicateErrorKey, _NSValidationValueErrorKey ]
+    objc-classes:    [ NSAttributeDescription, NSEntityDescription, NSFetchRequest,
+                       NSFetchedPropertyDescription, NSFetchedResultsController, NSManagedObject,
+                       NSManagedObjectContext, NSManagedObjectID, NSManagedObjectModel,
+                       NSPersistentStore, NSPersistentStoreCoordinator, NSPropertyDescription,
+                       NSRelationshipDescription ]
 ...
