@@ -552,6 +552,32 @@ pub(crate) fn cf_release(m: &mut dyn Machine) -> Result<()> {
     objc::release(m, obj)
 }
 
+/// Type encodings of NSObject's own instance methods (arm64 offsets).
+const NSOBJECT_TYPES: &[(&str, &str)] = &[
+    ("init", "@16@0:8"),
+    ("self", "@16@0:8"),
+    ("class", "#16@0:8"),
+    ("superclass", "#16@0:8"),
+    ("isKindOfClass:", "B24@0:8#16"),
+    ("isMemberOfClass:", "B24@0:8#16"),
+    ("respondsToSelector:", "B24@0:8:16"),
+    ("conformsToProtocol:", "B24@0:8@16"),
+    ("isProxy", "B16@0:8"),
+    ("retain", "@16@0:8"),
+    ("release", "Vv16@0:8"),
+    ("autorelease", "@16@0:8"),
+    ("retainCount", "Q16@0:8"),
+    ("hash", "Q16@0:8"),
+    ("isEqual:", "B24@0:8@16"),
+    ("description", "@16@0:8"),
+    ("debugDescription", "@16@0:8"),
+    ("copy", "@16@0:8"),
+    ("mutableCopy", "@16@0:8"),
+    ("performSelector:", "@24@0:8:16"),
+    ("performSelector:withObject:", "@32@0:8:16@24"),
+    ("performSelector:withObject:withObject:", "@40@0:8:16@24@32"),
+];
+
 pub(crate) fn setup() {
     use objc::{add_class_method as cm, add_method as im, define_class};
     let nsobject = define_class("NSObject", None, false);
@@ -609,6 +635,13 @@ pub(crate) fn setup() {
         ("replacementObjectForKeyedArchiver:", returns_self),
     ] {
         im(nsobject, sel, f);
+    }
+    // The NSObject protocol's type encodings, as the Objective-C runtime
+    // records them, so `instanceMethodSignatureForSelector:` answers for
+    // them. A proxy that forwards to a class's signatures (React Native's
+    // RCTBridgeProxy) relies on that for `isKindOfClass:` and the rest.
+    for (sel, types) in NSOBJECT_TYPES {
+        objc::set_types(nsobject, sel, types);
     }
 
     let string_cls = define_class("NSString", Some(nsobject), false);
