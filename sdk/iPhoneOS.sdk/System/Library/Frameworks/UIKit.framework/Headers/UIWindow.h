@@ -43,6 +43,11 @@ UIKIT_EXTERN NSNotificationName const UIKeyboardDidHideNotification;
 UIKIT_EXTERN NSString *const UIKeyboardFrameBeginUserInfoKey API_AVAILABLE(ios(3.2));
 UIKIT_EXTERN NSString *const UIKeyboardFrameEndUserInfoKey API_AVAILABLE(ios(3.2));
 UIKIT_EXTERN NSString *const UIKeyboardAnimationDurationUserInfoKey;
+/* The keyboard's centre and bounds in window coordinates, before iOS 3.2's
+   frame keys. */
+UIKIT_EXTERN NSString *const UIKeyboardCenterBeginUserInfoKey API_DEPRECATED("Use UIKeyboardFrameBeginUserInfoKey", ios(2.0, 3.2));
+UIKIT_EXTERN NSString *const UIKeyboardCenterEndUserInfoKey API_DEPRECATED("Use UIKeyboardFrameEndUserInfoKey", ios(2.0, 3.2));
+UIKIT_EXTERN NSString *const UIKeyboardBoundsUserInfoKey API_DEPRECATED("Use UIKeyboardFrameBeginUserInfoKey or UIKeyboardFrameEndUserInfoKey", ios(2.0, 3.2));
 UIKIT_EXTERN NSString *const UIKeyboardAnimationCurveUserInfoKey;
 UIKIT_EXTERN NSString *const UIKeyboardIsLocalUserInfoKey API_AVAILABLE(ios(9.0));
 UIKIT_EXTERN NSNotificationName const UIKeyboardWillChangeFrameNotification API_AVAILABLE(ios(5.0));
