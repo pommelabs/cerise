@@ -37,6 +37,7 @@ public enum UIAccessibility {
   @_alwaysEmitIntoClient public static var isBoldTextEnabled: Swift::Bool {
     get { UIAccessibilityIsBoldTextEnabled() }
   }
+  @available(iOS 14.0, *)
   @_alwaysEmitIntoClient public static var buttonShapesEnabled: Swift::Bool {
     get { UIAccessibilityButtonShapesEnabled() }
   }
@@ -49,9 +50,11 @@ public enum UIAccessibility {
   @_alwaysEmitIntoClient public static var isReduceMotionEnabled: Swift::Bool {
     get { UIAccessibilityIsReduceMotionEnabled() }
   }
+  @available(iOS 14.0, *)
   @_alwaysEmitIntoClient public static var prefersCrossFadeTransitions: Swift::Bool {
     get { UIAccessibilityPrefersCrossFadeTransitions() }
   }
+  @available(iOS 13.0, *)
   @_alwaysEmitIntoClient public static var isVideoAutoplayEnabled: Swift::Bool {
     get { UIAccessibilityIsVideoAutoplayEnabled() }
   }
@@ -67,12 +70,15 @@ public enum UIAccessibility {
   @_alwaysEmitIntoClient public static var isSpeakScreenEnabled: Swift::Bool {
     get { UIAccessibilityIsSpeakScreenEnabled() }
   }
+  @available(iOS 9.0, *)
   @_alwaysEmitIntoClient public static var isShakeToUndoEnabled: Swift::Bool {
     get { UIAccessibilityIsShakeToUndoEnabled() }
   }
+  @available(iOS 13.0, *)
   @_alwaysEmitIntoClient public static var isOnOffSwitchLabelsEnabled: Swift::Bool {
     get { UIAccessibilityIsOnOffSwitchLabelsEnabled() }
   }
+  @available(iOS 11.0, *)
   @_alwaysEmitIntoClient public static var voiceOverStatusDidChangeNotification: Foundation::NSNotification.Foundation::Name {
     get {
     NSNotification.Name.UIAccessibilityVoiceOverStatusDidChange
