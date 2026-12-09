@@ -289,7 +289,7 @@ pub struct Resources<'a> {
 
 pub struct Draw<'a> {
     /// The vertex and fragment functions, and an identity for each that
-    /// stays the same while their pipeline lives.
+    /// no other shader ever has.
     pub vertex: &'a Shader,
     pub vertex_key: u64,
     pub fragment: &'a Shader,
@@ -341,8 +341,8 @@ pub struct ComputePass<'a> {
 /// with [`Image::store`].
 pub struct Dispatch<'a> {
     /// The kernel, translated for this dispatch's threadgroup size,
-    /// threadgroup memory and texture formats, and an identity that stays
-    /// the same for that translation while its pipeline lives.
+    /// threadgroup memory and texture formats, and an identity no other
+    /// translation ever has.
     pub kernel: &'a Shader,
     pub kernel_key: u64,
     pub resources: Resources<'a>,

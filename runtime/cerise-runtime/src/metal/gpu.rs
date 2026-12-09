@@ -14,13 +14,16 @@ use crate::host::gpu::{
 /// Runs `pass` on the host's GPU, if it has one that takes it. Returns
 /// false when the pass is still to be run.
 pub(crate) fn compute(pass: &CommandComputePass) -> bool {
-    let gpu = crate::host::current().gpu();
+    compute_on(crate::host::current().gpu(), pass)
+}
+
+pub(crate) fn compute_on(gpu: &dyn crate::host::gpu::Gpu, pass: &CommandComputePass) -> bool {
     if !gpu.available() {
         return false;
     }
     let simd = gpu.subgroup_width() == Some(32);
     // The translations, kept alive while the host sees the pass.
-    let mut kernels: Vec<Arc<Shader>> = Vec::new();
+    let mut kernels: Vec<(u64, Arc<Shader>)> = Vec::new();
     for d in &pass.dispatches {
         let Some(program) = d.pipeline.program.as_ref() else {
             continue;
@@ -42,10 +45,10 @@ pub(crate) fn compute(pass: &CommandComputePass) -> bool {
         .iter()
         .filter(|d| d.pipeline.program.is_some())
         .map(|d| {
-            let kernel = k.next().expect("one translation a dispatch");
+            let (key, kernel) = k.next().expect("one translation a dispatch");
             Dispatch {
                 kernel,
-                kernel_key: Arc::as_ptr(kernel) as u64,
+                kernel_key: *key,
                 resources: resources(&d.stage),
                 threads: d.grid.threads,
                 group: d.grid.group,
@@ -196,9 +199,9 @@ fn draw<'a>(pass: &CommandPass, d: &'a CommandDraw) -> Option<Draw<'a>> {
     let ds = &state.depth_stencil;
     Some(Draw {
         vertex: vs.shader()?,
-        vertex_key: vs as *const _ as u64,
+        vertex_key: vs.id,
         fragment: fs.shader()?,
-        fragment_key: fs as *const _ as u64,
+        fragment_key: fs.id,
         blend: pipeline.colors[..colors.min(8)]
             .iter()
             .map(|c| Blend {

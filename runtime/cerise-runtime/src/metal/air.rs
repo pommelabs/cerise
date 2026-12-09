@@ -59,8 +59,20 @@ impl AirLibrary {
     }
 }
 
+/// An identity for a translation that no other has had, so a host can
+/// key its compiled copies by it. Memory addresses can be reused.
+fn next_id() -> u64 {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
+/// A kernel's translation for one layout, and its identity.
+type Kernel = (u64, Arc<Shader>);
+
 /// One shader function, ready to run.
 pub(crate) struct Program {
+    /// Its identity, for [`shader`](Self::shader)'s translation.
+    pub id: u64,
     library: Arc<AirLibrary>,
     module: usize,
     entry: EntryPoint,
@@ -73,7 +85,7 @@ pub(crate) struct Program {
     shader: OnceLock<Option<cerise_air::Shader>>,
     /// A kernel's translations, one for each layout it was dispatched
     /// with.
-    kernels: Mutex<HashMap<KernelLayout, Option<Arc<Shader>>>>,
+    kernels: Mutex<HashMap<KernelLayout, Option<Kernel>>>,
 }
 
 impl Program {
@@ -94,6 +106,7 @@ impl Program {
             .iter()
             .any(|f| f.name.starts_with("air.dfd") || f.name.starts_with("air.fwidth"));
         Some(Program {
+            id: next_id(),
             library: library.clone(),
             module,
             entry,
@@ -124,16 +137,16 @@ impl Program {
             .as_ref()
     }
 
-    /// The kernel translated for a GPU to run with `layout`, or `None`
-    /// when it can't be.
-    pub fn kernel(&self, layout: &KernelLayout) -> Option<Arc<Shader>> {
+    /// The kernel translated for a GPU to run with `layout`, with an
+    /// identity no other translation has had, or `None` when it can't be.
+    pub fn kernel(&self, layout: &KernelLayout) -> Option<Kernel> {
         let mut kernels = self.kernels.lock().unwrap_or_else(|e| e.into_inner());
         kernels
             .entry(layout.clone())
             .or_insert_with(|| {
                 let lib = self.library.get()?;
                 match lib.translate_kernel(&self.entry.name, &self.constants, layout) {
-                    Ok(s) => Some(Arc::new(s)),
+                    Ok(s) => Some((next_id(), Arc::new(s))),
                     Err(e) => {
                         trace!("can't translate {}: {e}", self.entry.name);
                         None
@@ -545,174 +558,5 @@ impl<'a> FragmentRunner<'a> {
         Some(std::array::from_fn(|k| {
             f.get(k).copied().unwrap_or(if k == 3 { 1.0 } else { 0.0 })
         }))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    //! Runs the kernels cerise-air checks against an Apple GPU through the
-    //! runtime's own buffers and textures.
-
-    use super::*;
-    use crate::metal::command::Bound;
-    use crate::metal::texture::{self, Texture};
-    use crate::metal::BufferMem;
-    use std::path::{Path, PathBuf};
-
-    fn fixtures() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../cerise-air/tests/fixtures/compute")
-    }
-
-    fn read(name: &str) -> Vec<u8> {
-        std::fs::read(fixtures().join("reference").join(name)).unwrap()
-    }
-
-    fn buffer(bytes: &[u8]) -> Bound {
-        let ptr = crate::mem::alloc(bytes.len().max(16));
-        // SAFETY: the allocation holds `bytes.len()` bytes.
-        unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), ptr as *mut u8, bytes.len()) };
-        Bound {
-            mem: Arc::new(BufferMem {
-                ptr,
-                len: bytes.len(),
-                owned: true,
-            }),
-            offset: 0,
-        }
-    }
-
-    fn contents(b: &Bound) -> Vec<u8> {
-        // SAFETY: the buffer holds `len` bytes.
-        unsafe { std::slice::from_raw_parts(b.ptr() as *const u8, b.mem.len) }.to_vec()
-    }
-
-    fn pixels(t: &Texture) -> Vec<u8> {
-        (0..t.height as usize)
-            .flat_map(|y| unsafe { t.row(y) }.to_vec())
-            .collect()
-    }
-
-    /// Checks every case whose results don't depend on thread order or
-    /// SIMD width, within each comparison's tolerance.
-    #[test]
-    fn kernels_match_apple_gpu() {
-        let bytes = std::fs::read(fixtures().join("compute.metallib")).unwrap();
-        let library = Arc::new(AirLibrary::new(bytes));
-        let manifest = String::from_utf8(read("cases.txt")).unwrap();
-        let mut checked = 0;
-        let mut failures = Vec::new();
-        for case in manifest.split("\nend").filter(|c| c.contains("case ")) {
-            let lines: Vec<Vec<&str>> = case
-                .lines()
-                .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
-                .map(|l| l.split_whitespace().collect())
-                .collect();
-            let head = &lines[0];
-            let (name, kernel) = (head[1], head[2]);
-            if matches!(name, "atomics" | "simd_ops") {
-                continue;
-            }
-            let n: Vec<u32> = head[4..10].iter().map(|x| x.parse().unwrap()).collect();
-            let group = [n[3], n[4], n[5]];
-            let threads = if head[3] == "groups" {
-                [n[0] * group[0], n[1] * group[1], n[2] * group[2]]
-            } else {
-                [n[0], n[1], n[2]]
-            };
-            let program = Program::new(&library, kernel, &[]).unwrap();
-            let mut stage = Stage::default();
-            let mut threadgroup = Vec::new();
-            let mut expect = Vec::new();
-            for l in &lines[1..] {
-                match l[0] {
-                    "bytes" => {
-                        stage.buffers[l[1].parse::<usize>().unwrap()] = Some(buffer(&read(l[2])))
-                    }
-                    "buffer" => {
-                        let slot: usize = l[1].parse().unwrap();
-                        stage.buffers[slot] = Some(buffer(&read(l[2])));
-                        expect.push((false, slot, read(l[3]), l[4].to_string()));
-                    }
-                    "threadgroup" => {
-                        threadgroup.push((l[1].parse().unwrap(), l[2].parse().unwrap()))
-                    }
-                    "texture" => {
-                        let slot: usize = l[1].parse().unwrap();
-                        let format = match l[2] {
-                            "rgba8unorm" => texture::RGBA8_UNORM,
-                            "rgba8uint" => texture::RGBA8_UINT,
-                            "r32float" => texture::R32_FLOAT,
-                            f => panic!("format {f}"),
-                        };
-                        let t = Texture::new(l[3].parse().unwrap(), l[4].parse().unwrap(), format);
-                        if l[5] != "-" {
-                            let src = read(l[5]);
-                            let row = t.width as usize * t.bpp();
-                            for (y, r) in src.chunks_exact(row).enumerate() {
-                                unsafe { t.row(y) }.copy_from_slice(r);
-                            }
-                        }
-                        stage.textures[slot] = Some(Arc::new(t));
-                        expect.push((true, slot, read(l[6]), l[7].to_string()));
-                    }
-                    "sampler" => {
-                        stage.samplers[0] = Some(Sampler {
-                            min_linear: true,
-                            mag_linear: true,
-                            address: [0, 0],
-                            normalized: true,
-                        })
-                    }
-                    _ => {}
-                }
-            }
-            program.dispatch(&stage, &Grid { threads, group }, &threadgroup);
-            for (is_texture, slot, want, compare) in expect {
-                let got = if is_texture {
-                    pixels(stage.textures[slot].as_ref().unwrap())
-                } else {
-                    contents(stage.buffers[slot].as_ref().unwrap())
-                };
-                let ok = got.len() == want.len()
-                    && match compare.split_once(':') {
-                        Some(("u8", tol)) => {
-                            let tol: i32 = tol.parse().unwrap();
-                            got.iter()
-                                .zip(&want)
-                                .all(|(a, b)| (*a as i32 - *b as i32).abs() <= tol)
-                        }
-                        Some(("f32", tol)) => {
-                            let tol: f32 = tol.parse().unwrap();
-                            got.chunks_exact(4).zip(want.chunks_exact(4)).all(|(a, b)| {
-                                let (a, b) = (
-                                    f32::from_le_bytes(a.try_into().unwrap()),
-                                    f32::from_le_bytes(b.try_into().unwrap()),
-                                );
-                                (a - b).abs() <= tol * b.abs().max(1.0)
-                            })
-                        }
-                        Some(("f16", tol)) => {
-                            let tol: f32 = tol.parse().unwrap();
-                            got.chunks_exact(2).zip(want.chunks_exact(2)).all(|(a, b)| {
-                                let (a, b) = (
-                                    texture::half_to_f32(u16::from_le_bytes([a[0], a[1]])),
-                                    texture::half_to_f32(u16::from_le_bytes([b[0], b[1]])),
-                                );
-                                (a - b).abs() <= tol * b.abs().max(1.0)
-                            })
-                        }
-                        _ => got == want,
-                    };
-                if !ok {
-                    failures.push(format!(
-                        "{name}: {} {slot}",
-                        if is_texture { "texture" } else { "buffer" }
-                    ));
-                }
-                checked += 1;
-            }
-        }
-        assert!(failures.is_empty(), "{failures:?}");
-        assert!(checked >= 15, "checked {checked}");
     }
 }

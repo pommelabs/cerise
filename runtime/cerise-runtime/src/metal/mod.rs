@@ -16,6 +16,8 @@ mod gpu;
 pub(crate) mod raster;
 pub(crate) mod shaders;
 pub(crate) mod surface;
+#[doc(hidden)]
+pub mod testing;
 pub(crate) mod texture;
 
 use std::sync::{Arc, Mutex};
