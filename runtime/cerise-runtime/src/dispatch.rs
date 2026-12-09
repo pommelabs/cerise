@@ -1141,6 +1141,61 @@ fn dispatch_data_create(m: &mut dyn Machine) -> Result<()> {
     Ok(())
 }
 
+/// `dispatch_data_create_concat`: a new object with both objects' bytes.
+fn dispatch_data_create_concat(m: &mut dyn Machine) -> Result<()> {
+    let mut bytes = data_bytes(m.x(0));
+    bytes.extend(data_bytes(m.x(1)));
+    m.set_x(0, crate::foundation::data::new_data(&bytes));
+    Ok(())
+}
+
+/// `dispatch_data_create_subrange`: the bytes from `offset`, at most
+/// `length` of them.
+fn dispatch_data_create_subrange(m: &mut dyn Machine) -> Result<()> {
+    let (d, offset, length) = (m.x(0), m.x(1) as usize, m.x(2) as usize);
+    let bytes = data_bytes(d);
+    let start = offset.min(bytes.len());
+    let end = start.saturating_add(length).min(bytes.len());
+    m.set_x(0, crate::foundation::data::new_data(&bytes[start..end]));
+    Ok(())
+}
+
+/// `dispatch_data_apply`: the data is one contiguous region, so the
+/// applier is called once (not at all when it's empty) with the object
+/// itself as the region. Returns what the applier returned.
+fn dispatch_data_apply(m: &mut dyn Machine) -> Result<()> {
+    let (d, applier) = (m.x(0), m.x(1));
+    let size = data_bytes(d).len() as u64;
+    if size == 0 {
+        m.set_x(0, 1);
+        return Ok(());
+    }
+    let buffer = objc::send(m, d, "bytes", &[])?;
+    crate::blocks::invoke(m, applier, &[d, 0, buffer, size])?;
+    let go_on = m.x(0) & 0xff != 0;
+    m.set_x(0, go_on as u64);
+    Ok(())
+}
+
+/// `dispatch_data_create_map`: the data is already contiguous, so the map
+/// is the object itself (retained), and its bytes.
+fn dispatch_data_create_map(m: &mut dyn Machine) -> Result<()> {
+    let (d, buffer_out, size_out) = (m.x(0), m.x(1), m.x(2));
+    let size = data_bytes(d).len() as u64;
+    let buffer = objc::send(m, d, "bytes", &[])?;
+    // SAFETY: the app passes room for a pointer and a size, or NULL.
+    unsafe {
+        if buffer_out != 0 {
+            mem::write(buffer_out, buffer);
+        }
+        if size_out != 0 {
+            mem::write(size_out, size);
+        }
+    }
+    m.set_x(0, objc::retain(d));
+    Ok(())
+}
+
 /// The bytes of dispatch data.
 pub(crate) fn data_bytes(data: Id) -> Vec<u8> {
     crate::foundation::data::bytes_of(data)
@@ -1149,6 +1204,13 @@ pub(crate) fn data_bytes(data: Id) -> Vec<u8> {
 pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
         ("_dispatch_data_create", dispatch_data_create),
+        ("_dispatch_data_create_concat", dispatch_data_create_concat),
+        (
+            "_dispatch_data_create_subrange",
+            dispatch_data_create_subrange,
+        ),
+        ("_dispatch_data_create_map", dispatch_data_create_map),
+        ("_dispatch_data_apply", dispatch_data_apply),
         ("_dispatch_data_get_size", |m| {
             let n = data_bytes(m.x(0)).len() as u64;
             m.set_x(0, n);
@@ -1257,6 +1319,11 @@ pub(crate) fn data() -> Vec<(&'static str, u64)> {
         ("__dispatch_main_q", c.main),
         ("__dispatch_queue_attr_concurrent", c.concurrent_attr),
         ("__dispatch_source_type_timer", c.timer_type),
+        // `dispatch_data_empty` is this object's address.
+        (
+            "__dispatch_data_empty",
+            objc::make_immortal(crate::foundation::data::new_data(&[])),
+        ),
     ]
 }
 
