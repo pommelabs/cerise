@@ -264,6 +264,12 @@ struct Flight {
 #[derive(Default)]
 struct FlightState {
     events: std::collections::VecDeque<http::Event>,
+    /// The delegate answered `NSURLSessionResponseBecomeStream`.
+    become_stream: bool,
+    /// Once the task has become a stream task, the body goes here as it
+    /// arrives, instead of to the delegate queue, which the app's reader
+    /// may be blocking.
+    stream: Option<Arc<Pipe>>,
     /// A job on the delegate queue is handling events.
     draining: bool,
     /// The body, for completion handlers and downloads.
@@ -305,6 +311,16 @@ impl Flight {
     fn push(self: &Arc<Self>, e: http::Event) {
         let schedule = {
             let mut st = self.state.lock().unwrap();
+            if let Some(pipe) = &st.stream {
+                match &e {
+                    http::Event::Data(d) => {
+                        pipe.write(d);
+                        return;
+                    }
+                    http::Event::Done(r) => pipe.close(r.is_err()),
+                    _ => {}
+                }
+            }
             st.events.push_back(e);
             !std::mem::replace(&mut st.draining, true)
         };
@@ -380,6 +396,9 @@ impl Flight {
                         "URLSession:dataTask:didReceiveResponse:completionHandler:",
                         &[session, task, response, block],
                     )?;
+                    if std::mem::take(&mut self.state.lock().unwrap().become_stream) {
+                        self.become_stream(m, delegate)?;
+                    }
                 }
             }
             http::Event::Data(d) => {
@@ -413,6 +432,50 @@ impl Flight {
                 }
             }
             http::Event::Done(r) => return self.finish(m, r),
+        }
+        Ok(())
+    }
+
+    /// `NSURLSessionResponseBecomeStream`: the rest of the body is read
+    /// from an input stream. The delegate hears
+    /// `URLSession:dataTask:didBecomeStreamTask:`, and once it calls
+    /// `captureStreams`, `URLSession:streamTask:didBecomeInputStream:outputStream:`.
+    fn become_stream(self: &Arc<Self>, m: &mut dyn Machine, delegate: Id) -> Result<()> {
+        let pipe = Arc::new(Pipe::default());
+        {
+            // What already arrived goes to the stream first, in order.
+            let mut st = self.state.lock().unwrap();
+            let mut rest = std::collections::VecDeque::new();
+            for e in st.events.drain(..) {
+                match e {
+                    http::Event::Data(d) => pipe.write(&d),
+                    http::Event::Done(r) => {
+                        pipe.close(r.is_err());
+                        rest.push_back(http::Event::Done(r));
+                    }
+                    e => rest.push_back(e),
+                }
+            }
+            st.events = rest;
+            st.stream = Some(pipe.clone());
+        }
+        let session = self.session;
+        let cls = objc::class_named("NSURLSessionStreamTask").expect("NSURLSessionStreamTask");
+        let stream_task = objc::autorelease(objc::create_instance(cls));
+        objc::send_if_responds(
+            m,
+            delegate,
+            "URLSession:dataTask:didBecomeStreamTask:",
+            &[session, self.task, stream_task],
+        )?;
+        if props::get(stream_task, "_captureStreams") != 0 {
+            let input = objc::autorelease(pipe_input_stream(pipe));
+            objc::send_if_responds(
+                m,
+                delegate,
+                "URLSession:streamTask:didBecomeInputStream:outputStream:",
+                &[session, stream_task, input, 0],
+            )?;
         }
         Ok(())
     }
@@ -615,8 +678,156 @@ pub(crate) fn url_error(m: &mut dyn Machine, e: &http::Error, url: Id) -> Result
     Ok(objc::autorelease(err))
 }
 
-/// The block passed as `didReceiveResponse:`'s completion handler. Only
-/// `NSURLSessionResponseCancel` (0) changes anything: it cancels the task.
+/// Bytes on their way from the network thread to an input stream.
+#[derive(Default)]
+struct Pipe {
+    state: std::sync::Mutex<PipeState>,
+    ready: std::sync::Condvar,
+}
+
+#[derive(Default)]
+struct PipeState {
+    bytes: std::collections::VecDeque<u8>,
+    closed: bool,
+    failed: bool,
+}
+
+impl Pipe {
+    fn write(&self, d: &[u8]) {
+        self.state.lock().unwrap().bytes.extend(d);
+        self.ready.notify_all();
+    }
+
+    fn close(&self, failed: bool) {
+        let mut st = self.state.lock().unwrap();
+        st.closed = true;
+        st.failed = failed;
+        self.ready.notify_all();
+    }
+
+    /// Up to `max` bytes, waiting for some unless the body has ended.
+    fn read(&self, max: usize) -> Vec<u8> {
+        let mut st = self.state.lock().unwrap();
+        while st.bytes.is_empty() && !st.closed {
+            st = self.ready.wait(st).unwrap();
+        }
+        let n = max.min(st.bytes.len());
+        st.bytes.drain(..n).collect()
+    }
+}
+
+#[derive(Default)]
+struct PipeStream(Option<Arc<Pipe>>);
+
+impl crate::objc::Payload for PipeStream {
+    fn references(&self) -> Vec<Id> {
+        Vec::new()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+/// An input stream reading from `pipe`, retained.
+fn pipe_input_stream(pipe: Arc<Pipe>) -> Id {
+    let cls = objc::class_named("_CerisePipeInputStream").expect("_CerisePipeInputStream");
+    let obj = objc::create_instance(cls);
+    objc::payload(obj, |p: &mut PipeStream| p.0 = Some(pipe));
+    obj
+}
+
+fn pipe_of(obj: Id) -> Option<Arc<Pipe>> {
+    objc::try_payload(obj, |p: &mut PipeStream| p.0.clone()).flatten()
+}
+
+/// `NSURLSessionStreamTask` (only what becoming a stream needs) and the
+/// input stream it hands over.
+fn setup_streams(nsobject: Class, task: Class) {
+    use objc::{add_method as im, define_class};
+    let stream_task = objc::class_named("NSURLSessionStreamTask")
+        .unwrap_or_else(|| define_class("NSURLSessionStreamTask", Some(task), false));
+    im(stream_task, "captureStreams", |m| {
+        props::set_raw(m.x(0), "_captureStreams", 1);
+        Ok(())
+    });
+
+    // Declared here if nothing else has defined them yet (see declared.rs).
+    let stream = objc::class_named("NSStream")
+        .unwrap_or_else(|| define_class("NSStream", Some(nsobject), false));
+    let input = objc::class_named("NSInputStream")
+        .unwrap_or_else(|| define_class("NSInputStream", Some(stream), false));
+    let pipe_stream = define_class("_CerisePipeInputStream", Some(input), true);
+    // NSStreamStatusOpen; NSStreamStatusAtEnd once the body is read.
+    im(pipe_stream, "streamStatus", |m| {
+        let status = match pipe_of(m.x(0)) {
+            Some(p) => {
+                let st = p.state.lock().unwrap();
+                if st.closed && st.bytes.is_empty() {
+                    if st.failed {
+                        7
+                    } else {
+                        5
+                    }
+                } else {
+                    2
+                }
+            }
+            None => 0,
+        };
+        ret(m, status)
+    });
+    im(pipe_stream, "open", |_| Ok(()));
+    im(pipe_stream, "close", |_| Ok(()));
+    im(pipe_stream, "setDelegate:", |_| Ok(()));
+    im(pipe_stream, "scheduleInRunLoop:forMode:", |_| Ok(()));
+    im(pipe_stream, "removeFromRunLoop:forMode:", |_| Ok(()));
+    im(pipe_stream, "hasBytesAvailable", |m| {
+        let has = pipe_of(m.x(0)).is_some_and(|p| {
+            let st = p.state.lock().unwrap();
+            !st.bytes.is_empty() || !st.closed
+        });
+        ret(m, has as u64)
+    });
+    // A failed body ends the stream with an error, as a dropped
+    // connection does.
+    im(pipe_stream, "streamError", |m| {
+        let failed = pipe_of(m.x(0)).is_some_and(|p| {
+            let st = p.state.lock().unwrap();
+            st.failed && st.bytes.is_empty()
+        });
+        if !failed {
+            return ret(m, 0);
+        }
+        let cls = objc::class_named("NSError").unwrap_or(0);
+        let err = objc::send(
+            m,
+            cls,
+            "errorWithDomain:code:userInfo:",
+            &[string("NSURLErrorDomain"), (-1005i64) as u64, 0],
+        )?;
+        ret(m, err)
+    });
+    // Blocks until bytes arrive, as a stream over a socket does; 0 at the
+    // end of the body, -1 if it failed.
+    im(pipe_stream, "read:maxLength:", |m| {
+        let (obj, buf, max) = (m.x(0), m.x(2), m.x(3) as usize);
+        let Some(pipe) = pipe_of(obj) else {
+            return ret(m, (-1i64) as u64);
+        };
+        let bytes = pipe.read(max);
+        if bytes.is_empty() && pipe.state.lock().unwrap().failed {
+            return ret(m, (-1i64) as u64);
+        }
+        // SAFETY: the caller's buffer holds `max` bytes, and this is fewer.
+        unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), buf as *mut u8, bytes.len()) };
+        ret(m, bytes.len() as u64)
+    });
+}
+
+/// The block passed as `didReceiveResponse:`'s completion handler.
+/// `NSURLSessionResponseCancel` (0) cancels the task, and
+/// `NSURLSessionResponseBecomeStream` (3) turns it into a stream task once
+/// the delegate returns.
 fn disposition_block(task: Id) -> u64 {
     static INVOKE: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
     static DESCRIPTOR: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
@@ -627,6 +838,10 @@ fn disposition_block(task: Id) -> u64 {
             let task: u64 = unsafe { crate::mem::read(block + 32) };
             if disposition == 0 {
                 objc::send(m, task, "cancel", &[])?;
+            } else if disposition == 3 {
+                if let Some(f) = flight(task) {
+                    f.state.lock().unwrap().become_stream = true;
+                }
             }
             Ok(())
         })
@@ -1031,6 +1246,7 @@ pub(crate) fn setup(nsobject: Class) {
         }
     }
     let data_task = objc::class_named("NSURLSessionDataTask").unwrap();
+    setup_streams(nsobject, task);
     CLASSES.with(|c| c.set((request, mutable_request, config, session, data_task)));
 
     props::objects(session, &["configuration", "delegate", "delegateQueue"]);
