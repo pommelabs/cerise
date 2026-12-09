@@ -268,7 +268,22 @@ pub fn sleep(d: Duration) {
                 |_| {},
             );
         }
-        None => std::thread::sleep(d),
+        None => precise_sleep(d),
+    }
+}
+
+/// Sleeps for `d` on the host's clock, woken on time even where the host
+/// stretches short sleeps (see host::precise).
+fn precise_sleep(d: Duration) {
+    let until = Instant::now() + d;
+    let me = std::thread::current();
+    crate::host::precise::wake_at(until, Box::new(move || me.unpark()));
+    loop {
+        let now = Instant::now();
+        if now >= until {
+            return;
+        }
+        std::thread::park_timeout(until - now);
     }
 }
 
