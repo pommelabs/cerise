@@ -63,13 +63,13 @@ struct ConnState {
 }
 
 /// One stream's view: whether it's open, and where its events go.
-#[derive(Default, Clone)]
+#[derive(Default)]
 struct Side {
     obj: Id,
     opened: bool,
     closed: bool,
     /// The run loop it's scheduled on, if any.
-    run_loop: Id,
+    run_loop: Option<Arc<super::runloop::Loop>>,
     told_open: bool,
 }
 
@@ -107,10 +107,13 @@ impl Conn {
         let (obj, rl) = {
             let st = self.state.lock().unwrap();
             let s = &st.streams[side];
-            if !s.opened || s.closed || s.run_loop == 0 {
+            let Some(rl) = s.run_loop.clone() else {
+                return;
+            };
+            if !s.opened || s.closed {
                 return;
             }
-            (s.obj, s.run_loop)
+            (s.obj, rl)
         };
         let conn = self.clone();
         let job: crate::dispatch::HostJob = Box::new(move |m| {
@@ -122,11 +125,9 @@ impl Conn {
             objc::send_if_responds(m, delegate, "stream:handleEvent:", &[obj, event])?;
             Ok(())
         });
-        if let Err(e) = super::runloop::perform_host(rl, job) {
-            crate::host::current()
-                .environment()
-                .log(&format!("cerise: can't deliver stream events: {e:?}"));
-        }
+        // Posted from the connection's thread, which isn't one of the
+        // app's, through the handle taken when the stream was scheduled.
+        super::runloop::perform_host_on(&rl, job);
     }
 
     /// Opens the connection, once, on a background thread, then reads from
@@ -351,7 +352,8 @@ fn stream_error(m: &mut dyn Machine) -> Result<()> {
 fn schedule(m: &mut dyn Machine) -> Result<()> {
     let (obj, rl) = (m.x(0), m.x(2));
     if let Some((conn, side)) = data_of(obj) {
-        conn.state.lock().unwrap().streams[side].run_loop = rl;
+        let handle = super::runloop::handle(rl)?;
+        conn.state.lock().unwrap().streams[side].run_loop = Some(handle);
         // Events that came before it was scheduled are told now.
         conn.tell_open(side);
         if side == INPUT {
@@ -369,7 +371,7 @@ fn schedule(m: &mut dyn Machine) -> Result<()> {
 
 fn unschedule(m: &mut dyn Machine) -> Result<()> {
     if let Some((conn, side)) = data_of(m.x(0)) {
-        conn.state.lock().unwrap().streams[side].run_loop = 0;
+        conn.state.lock().unwrap().streams[side].run_loop = None;
     }
     Ok(())
 }
