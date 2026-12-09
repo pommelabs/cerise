@@ -518,6 +518,13 @@ fn fast_enumerate(m: &mut dyn Machine) -> Result<()> {
     let enumerator = objc::isa(obj) == classes().enumerator;
     let items = if enumerator {
         enumerator_take(obj, capacity as usize)
+    } else if objc::is_subclass(objc::isa(obj), classes().dictionary)
+        && overrides_dictionary(obj, "keyEnumerator")
+    {
+        dictionary_entries(m, obj)?
+            .into_iter()
+            .map(|(k, _)| k)
+            .collect()
     } else {
         items(obj)
     };
@@ -1265,19 +1272,62 @@ fn dictionary_with_objects_and_keys(m: &mut dyn Machine) -> Result<()> {
     ret(m, objc::autorelease(d))
 }
 
+/// Whether `obj`'s class, a subclass of NSDictionary, implements `sel`
+/// itself, as a subclass that keeps its own storage implements the
+/// primitive methods (`count`, `objectForKey:`, `keyEnumerator`).
+fn overrides_dictionary(obj: Id, sel: &str) -> bool {
+    let sel = objc::sel(sel);
+    objc::lookup(objc::isa(obj), sel) != objc::lookup(classes().dictionary, sel)
+}
+
+/// A dictionary's entries. For a subclass with its own primitives (React
+/// Native's `_RCTTypedModuleConstants`, say), they come from its
+/// `keyEnumerator` and `objectForKey:`, as Foundation's other NSDictionary
+/// methods get them.
+pub fn dictionary_entries(m: &mut dyn Machine, obj: Id) -> Result<Vec<(Id, Id)>> {
+    if !overrides_dictionary(obj, "keyEnumerator") {
+        return Ok(entries(obj));
+    }
+    let e = objc::send(m, obj, "keyEnumerator", &[])?;
+    let mut out = Vec::new();
+    loop {
+        let k = objc::send(m, e, "nextObject", &[])?;
+        if k == 0 {
+            break;
+        }
+        let v = objc::send(m, obj, "objectForKey:", &[k])?;
+        out.push((k, v));
+    }
+    Ok(out)
+}
+
 fn object_for_key(m: &mut dyn Machine) -> Result<()> {
-    let (obj, key) = (m.x(0), m.x(2));
+    let (obj, sel, key) = (m.x(0), m.x(1), m.x(2));
+    // `objectForKeyedSubscript:` and `valueForKey:` go to a subclass's own
+    // `objectForKey:`.
+    if objc::sel_name(sel) != "objectForKey:" && overrides_dictionary(obj, "objectForKey:") {
+        let v = objc::send(m, obj, "objectForKey:", &[key])?;
+        return ret(m, v);
+    }
     let v = lookup(m, obj, key)?.unwrap_or(0);
     ret(m, v)
 }
 
 fn all_keys(m: &mut dyn Machine) -> Result<()> {
-    let keys: Vec<Id> = entries(m.x(0)).into_iter().map(|(k, _)| k).collect();
+    let obj = m.x(0);
+    let keys: Vec<Id> = dictionary_entries(m, obj)?
+        .into_iter()
+        .map(|(k, _)| k)
+        .collect();
     ret(m, array(&keys))
 }
 
 fn all_values(m: &mut dyn Machine) -> Result<()> {
-    let values: Vec<Id> = entries(m.x(0)).into_iter().map(|(_, v)| v).collect();
+    let obj = m.x(0);
+    let values: Vec<Id> = dictionary_entries(m, obj)?
+        .into_iter()
+        .map(|(_, v)| v)
+        .collect();
     ret(m, array(&values))
 }
 
@@ -1303,9 +1353,11 @@ fn value_enumerator(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn enumerate_keys_and_objects(m: &mut dyn Machine, block: u64) -> Result<()> {
+    let obj = m.x(0);
+    let all = dictionary_entries(m, obj)?;
     let stop = mem::alloc(8);
     let mut result = Ok(());
-    for (k, v) in entries(m.x(0)) {
+    for (k, v) in all {
         result = crate::blocks::invoke(m, block, &[k, v, stop]);
         // SAFETY: our stop flag.
         if result.is_err() || unsafe { mem::read::<u8>(stop) } != 0 {
