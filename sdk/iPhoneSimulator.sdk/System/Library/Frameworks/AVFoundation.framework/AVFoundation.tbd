@@ -3,6 +3,9 @@ tbd-version:     4
 targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
 install-name:    '/System/Library/Frameworks/AVFoundation.framework/AVFoundation'
 current-version: 27.2
+reexported-libraries:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    libraries:       [ '/System/Library/Frameworks/AVFAudio.framework/AVFAudio' ]
 exports:
   - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
     symbols:         [ _AVAssetImageGeneratorApertureModeCleanAperture,

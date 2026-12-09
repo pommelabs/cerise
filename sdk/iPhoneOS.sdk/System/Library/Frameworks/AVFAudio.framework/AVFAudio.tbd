@@ -28,12 +28,18 @@ exports:
                        _AVAudioSessionPortThunderbolt, _AVAudioSessionPortUSBAudio,
                        _AVAudioSessionPortVirtual, _AVAudioSessionRouteChangeNotification,
                        _AVAudioSessionRouteChangePreviousRouteKey,
-                       _AVAudioSessionRouteChangeReasonKey, _AVSpeechUtteranceDefaultSpeechRate,
-                       _AVSpeechUtteranceMaximumSpeechRate, _AVSpeechUtteranceMinimumSpeechRate ]
+                       _AVAudioSessionRouteChangeReasonKey, _AVEncoderAudioQualityKey,
+                       _AVEncoderBitDepthHintKey, _AVEncoderBitRateKey,
+                       _AVEncoderBitRatePerChannelKey, _AVFormatIDKey, _AVLinearPCMBitDepthKey,
+                       _AVLinearPCMIsBigEndianKey, _AVLinearPCMIsFloatKey,
+                       _AVLinearPCMIsNonInterleaved, _AVNumberOfChannelsKey,
+                       _AVSampleRateConverterAudioQualityKey, _AVSampleRateKey,
+                       _AVSpeechUtteranceDefaultSpeechRate, _AVSpeechUtteranceMaximumSpeechRate,
+                       _AVSpeechUtteranceMinimumSpeechRate ]
     objc-classes:    [ AVAudioApplication, AVAudioBuffer, AVAudioConverter, AVAudioEngine,
                        AVAudioFormat, AVAudioIONode, AVAudioInputNode, AVAudioMixerNode,
-                       AVAudioNode, AVAudioOutputNode, AVAudioPCMBuffer, AVAudioPlayerNode,
-                       AVAudioSession, AVAudioSessionPortDescription,
-                       AVAudioSessionRouteDescription, AVAudioTime, AVSpeechSynthesisVoice,
-                       AVSpeechSynthesizer, AVSpeechUtterance ]
+                       AVAudioNode, AVAudioOutputNode, AVAudioPCMBuffer, AVAudioPlayer,
+                       AVAudioPlayerNode, AVAudioRecorder, AVAudioSession,
+                       AVAudioSessionPortDescription, AVAudioSessionRouteDescription, AVAudioTime,
+                       AVSpeechSynthesisVoice, AVSpeechSynthesizer, AVSpeechUtterance ]
 ...

@@ -119,6 +119,12 @@ API_AVAILABLE(ios(3.0))
 @property (readonly) AVAudioSessionRecordPermission recordPermission API_DEPRECATED("Use AVAudioApplication's recordPermission", ios(8.0, 17.0));
 - (void)requestRecordPermission:(AVAudioSessionPermissionResponse)response API_DEPRECATED("Use AVAudioApplication's requestRecordPermissionWithCompletionHandler:", ios(7.0, 17.0));
 @property (readonly, getter=isInputAvailable) BOOL inputAvailable API_AVAILABLE(ios(6.0));
+@property (readonly) BOOL inputIsAvailable API_DEPRECATED_WITH_REPLACEMENT("isInputAvailable", ios(3.0, 6.0));
+@property (readonly) double currentHardwareSampleRate API_DEPRECATED_WITH_REPLACEMENT("sampleRate", ios(3.0, 6.0));
+@property (readonly) NSInteger currentHardwareInputNumberChannels API_DEPRECATED_WITH_REPLACEMENT("inputNumberOfChannels", ios(3.0, 6.0));
+@property (readonly) NSInteger currentHardwareOutputNumberChannels API_DEPRECATED_WITH_REPLACEMENT("outputNumberOfChannels", ios(3.0, 6.0));
+@property (readonly) double preferredHardwareSampleRate API_DEPRECATED_WITH_REPLACEMENT("preferredSampleRate", ios(3.0, 6.0));
+- (BOOL)setPreferredHardwareSampleRate:(double)sampleRate error:(NSError **)outError API_DEPRECATED_WITH_REPLACEMENT("setPreferredSampleRate:error:", ios(3.0, 6.0));
 @property (readonly) NSInteger inputNumberOfChannels API_AVAILABLE(ios(6.0));
 @property (readonly) NSInteger outputNumberOfChannels API_AVAILABLE(ios(6.0));
 @property (readonly) double sampleRate API_AVAILABLE(ios(6.0));

@@ -1,0 +1,38 @@
+/* cerise: CFFTPStream, read and write streams for FTP URLs, their
+ * properties, and parsing directory listings (deprecated in iOS 9 for
+ * NSURLSession). Names and signatures from Apple's public CFFTPStream
+ * reference. */
+#ifndef _CERISE_CFFTPSTREAM_H_
+#define _CERISE_CFFTPSTREAM_H_
+#include <CFNetwork/CFNetworkDefs.h>
+CF_ASSUME_NONNULL_BEGIN
+CF_EXTERN_C_BEGIN
+#define CERISE_CFFTP_DEPRECATED API_DEPRECATED("Use NSURLSession.", ios(2.0, 9.0))
+CFN_EXPORT const SInt32 kCFStreamErrorDomainFTP CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFStreamPropertyFTPUserName CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFStreamPropertyFTPPassword CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFStreamPropertyFTPUsePassiveMode CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFStreamPropertyFTPResourceSize CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFStreamPropertyFTPFetchResourceInfo CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFStreamPropertyFTPFileTransferOffset CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFStreamPropertyFTPAttemptPersistentConnection CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFStreamPropertyFTPProxy CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFStreamPropertyFTPProxyHost CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFStreamPropertyFTPProxyPort CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFStreamPropertyFTPProxyUser CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFStreamPropertyFTPProxyPassword CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFFTPResourceMode CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFFTPResourceName CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFFTPResourceOwner CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFFTPResourceGroup CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFFTPResourceLink CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFFTPResourceSize CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFFTPResourceType CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT const CFStringRef kCFFTPResourceModDate CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT CFReadStreamRef CFReadStreamCreateWithFTPURL(CFAllocatorRef _Nullable alloc, CFURLRef ftpURL) CF_RETURNS_RETAINED CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT CFWriteStreamRef CFWriteStreamCreateWithFTPURL(CFAllocatorRef _Nullable alloc, CFURLRef ftpURL) CF_RETURNS_RETAINED CERISE_CFFTP_DEPRECATED;
+CFN_EXPORT CFIndex CFFTPCreateParsedResourceListing(CFAllocatorRef _Nullable alloc, const UInt8 *buffer, CFIndex bufferLength, CFDictionaryRef _Nullable * _Nullable parsed) CERISE_CFFTP_DEPRECATED;
+#undef CERISE_CFFTP_DEPRECATED
+CF_EXTERN_C_END
+CF_ASSUME_NONNULL_END
+#endif

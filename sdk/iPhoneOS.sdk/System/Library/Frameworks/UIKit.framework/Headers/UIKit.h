@@ -108,6 +108,7 @@
 #import <UIKit/UIAlertController.h>
 #import <UIKit/UINavigationController.h>
 #import <UIKit/UIImagePickerController.h>
+#import <UIKit/UIVideoEditorController.h>
 #import <UIKit/UISplitViewController.h>
 #import <UIKit/UIArrangementViewController.h>
 #import <UIKit/UISceneDefinitions.h>
