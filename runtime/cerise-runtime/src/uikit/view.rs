@@ -2900,6 +2900,16 @@ pub(crate) fn setup() {
         ("makeKeyWindow", window_make_key),
         ("makeKeyAndVisible", window_make_key_and_visible),
         ("window", window_window),
+        // UIWindowLevelNormal (0) unless set; higher levels draw on top.
+        ("windowLevel", |m| {
+            let level = window_level(m.x(0));
+            super::ret_f(m, level)
+        }),
+        ("setWindowLevel:", |m| {
+            let (obj, level) = (m.x(0), m.d(0));
+            crate::foundation::props::set_raw(obj, "_windowLevel", level.to_bits());
+            Ok(())
+        }),
     ] {
         im(window_cls, sel, f);
     }
@@ -3031,6 +3041,11 @@ pub(crate) fn setup_extras() {
             im(vc, sel, f);
         }
     }
+}
+
+/// A window's `windowLevel`.
+pub(crate) fn window_level(window: Id) -> f64 {
+    f64::from_bits(crate::foundation::props::get(window, "_windowLevel"))
 }
 
 #[cfg(test)]

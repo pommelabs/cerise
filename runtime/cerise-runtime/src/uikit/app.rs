@@ -229,12 +229,16 @@ fn app_scenes() -> Vec<Id> {
 }
 
 /// Visible windows of every connected scene, back to front.
+/// The windows on screen, back to front: by `windowLevel`, then in the
+/// order they were added.
 pub fn visible_windows() -> Vec<Id> {
-    app_scenes()
+    let mut windows: Vec<Id> = app_scenes()
         .into_iter()
         .flat_map(scene_windows)
         .filter(|&w| !view::view(w, |v| v.hidden))
-        .collect()
+        .collect();
+    windows.sort_by(|&a, &b| view::window_level(a).total_cmp(&view::window_level(b)));
+    windows
 }
 
 // ---- UIApplication ---------------------------------------------------------
