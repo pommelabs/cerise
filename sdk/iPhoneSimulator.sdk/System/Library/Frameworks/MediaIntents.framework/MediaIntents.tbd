@@ -1,0 +1,117 @@
+{
+ "main_library": {
+  "compatibility_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "current_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "exported_symbols": [
+   {
+    "data": {
+     "global": [
+      "_$s12MediaIntents11AudioSearchV8CriteriaON",
+      "_$s12MediaIntents11AudioSearchVN",
+      "_$s12MediaIntents11VideoSearchV8CriteriaON",
+      "_$s12MediaIntents11VideoSearchVN"
+     ]
+    },
+    "text": {
+     "global": [
+      "_$s12MediaIntents11AudioSearchV2eeoiySbAC_ACtFZ",
+      "_$s12MediaIntents11AudioSearchV4fromACs7Decoder_p_tKcfC",
+      "_$s12MediaIntents11AudioSearchV4hash4intoys6HasherVz_tF",
+      "_$s12MediaIntents11AudioSearchV6encode2toys7Encoder_p_tKF",
+      "_$s12MediaIntents11AudioSearchV8CriteriaO11searchQueryyAESScAEmFWC",
+      "_$s12MediaIntents11AudioSearchV8CriteriaO11unspecifiedyA2EmFWC",
+      "_$s12MediaIntents11AudioSearchV8CriteriaO2eeoiySbAE_AEtFZ",
+      "_$s12MediaIntents11AudioSearchV8CriteriaO3urlyAESay10Foundation3URLVGcAEmFWC",
+      "_$s12MediaIntents11AudioSearchV8CriteriaO4fromAEs7Decoder_p_tKcfC",
+      "_$s12MediaIntents11AudioSearchV8CriteriaO4hash4intoys6HasherVz_tF",
+      "_$s12MediaIntents11AudioSearchV8CriteriaO6encode2toys7Encoder_p_tKF",
+      "_$s12MediaIntents11AudioSearchV8CriteriaO9hashValueSivg",
+      "_$s12MediaIntents11AudioSearchV8CriteriaO9hashValueSivpMV",
+      "_$s12MediaIntents11AudioSearchV8CriteriaOMa",
+      "_$s12MediaIntents11AudioSearchV8CriteriaOMn",
+      "_$s12MediaIntents11AudioSearchV8CriteriaOSEAAMc",
+      "_$s12MediaIntents11AudioSearchV8CriteriaOSHAAMc",
+      "_$s12MediaIntents11AudioSearchV8CriteriaOSQAAMc",
+      "_$s12MediaIntents11AudioSearchV8CriteriaOSeAAMc",
+      "_$s12MediaIntents11AudioSearchV8criteriaA2C8CriteriaO_tcfC",
+      "_$s12MediaIntents11AudioSearchV8criteriaAC8CriteriaOvM",
+      "_$s12MediaIntents11AudioSearchV8criteriaAC8CriteriaOvg",
+      "_$s12MediaIntents11AudioSearchV8criteriaAC8CriteriaOvpMV",
+      "_$s12MediaIntents11AudioSearchV8criteriaAC8CriteriaOvs",
+      "_$s12MediaIntents11AudioSearchV9hashValueSivg",
+      "_$s12MediaIntents11AudioSearchV9hashValueSivpMV",
+      "_$s12MediaIntents11AudioSearchVMa",
+      "_$s12MediaIntents11AudioSearchVMn",
+      "_$s12MediaIntents11AudioSearchVSEAAMc",
+      "_$s12MediaIntents11AudioSearchVSHAAMc",
+      "_$s12MediaIntents11AudioSearchVSQAAMc",
+      "_$s12MediaIntents11AudioSearchVSeAAMc",
+      "_$s12MediaIntents11VideoSearchV2eeoiySbAC_ACtFZ",
+      "_$s12MediaIntents11VideoSearchV4fromACs7Decoder_p_tKcfC",
+      "_$s12MediaIntents11VideoSearchV4hash4intoys6HasherVz_tF",
+      "_$s12MediaIntents11VideoSearchV6encode2toys7Encoder_p_tKF",
+      "_$s12MediaIntents11VideoSearchV8CriteriaO11searchQueryyAESScAEmFWC",
+      "_$s12MediaIntents11VideoSearchV8CriteriaO11unspecifiedyA2EmFWC",
+      "_$s12MediaIntents11VideoSearchV8CriteriaO2eeoiySbAE_AEtFZ",
+      "_$s12MediaIntents11VideoSearchV8CriteriaO3urlyAESay10Foundation3URLVGcAEmFWC",
+      "_$s12MediaIntents11VideoSearchV8CriteriaO4fromAEs7Decoder_p_tKcfC",
+      "_$s12MediaIntents11VideoSearchV8CriteriaO4hash4intoys6HasherVz_tF",
+      "_$s12MediaIntents11VideoSearchV8CriteriaO6encode2toys7Encoder_p_tKF",
+      "_$s12MediaIntents11VideoSearchV8CriteriaO9hashValueSivg",
+      "_$s12MediaIntents11VideoSearchV8CriteriaO9hashValueSivpMV",
+      "_$s12MediaIntents11VideoSearchV8CriteriaOMa",
+      "_$s12MediaIntents11VideoSearchV8CriteriaOMn",
+      "_$s12MediaIntents11VideoSearchV8CriteriaOSEAAMc",
+      "_$s12MediaIntents11VideoSearchV8CriteriaOSHAAMc",
+      "_$s12MediaIntents11VideoSearchV8CriteriaOSQAAMc",
+      "_$s12MediaIntents11VideoSearchV8CriteriaOSeAAMc",
+      "_$s12MediaIntents11VideoSearchV8criteriaA2C8CriteriaO_tcfC",
+      "_$s12MediaIntents11VideoSearchV8criteriaAC8CriteriaOvM",
+      "_$s12MediaIntents11VideoSearchV8criteriaAC8CriteriaOvg",
+      "_$s12MediaIntents11VideoSearchV8criteriaAC8CriteriaOvpMV",
+      "_$s12MediaIntents11VideoSearchV8criteriaAC8CriteriaOvs",
+      "_$s12MediaIntents11VideoSearchV9hashValueSivg",
+      "_$s12MediaIntents11VideoSearchV9hashValueSivpMV",
+      "_$s12MediaIntents11VideoSearchVMa",
+      "_$s12MediaIntents11VideoSearchVMn",
+      "_$s12MediaIntents11VideoSearchVSEAAMc",
+      "_$s12MediaIntents11VideoSearchVSHAAMc",
+      "_$s12MediaIntents11VideoSearchVSQAAMc",
+      "_$s12MediaIntents11VideoSearchVSeAAMc"
+     ]
+    }
+   }
+  ],
+  "flags": [
+   {
+    "attributes": [
+     "not_app_extension_safe"
+    ]
+   }
+  ],
+  "install_names": [
+   {
+    "name": "/System/Library/Frameworks/MediaIntents.framework/MediaIntents"
+   }
+  ],
+  "target_info": [
+   {
+    "min_deployment": "15.0",
+    "target": "arm64-ios-simulator"
+   },
+   {
+    "min_deployment": "15.0",
+    "target": "x86_64-ios-simulator"
+   }
+  ]
+ },
+ "tapi_tbd_version": 5
+}

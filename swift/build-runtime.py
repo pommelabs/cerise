@@ -165,6 +165,8 @@ RUNTIME_FRAMEWORKS = [
       "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftUIKit"]),
     ("NaturalLanguage", ["NaturalLanguage"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
+    ("MediaIntents", ["MediaIntents"],
+     ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC"]),
 ]
 
 run = sdk_build.run
