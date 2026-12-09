@@ -19,6 +19,7 @@ pub mod http;
 pub mod names;
 pub mod net;
 pub mod platform;
+pub mod precise;
 pub mod web;
 
 use std::path::PathBuf;

@@ -656,7 +656,7 @@ pub fn run(
 fn run_inner(
     m: &mut dyn Machine,
     rl: Id,
-    l: &Loop,
+    l: &Arc<Loop>,
     mode: &str,
     deadline: Option<Instant>,
     one_pass: bool,
@@ -692,11 +692,25 @@ fn run_inner(
 
 /// Sleeps until woken, a source is signalled, a timer is due or
 /// `deadline`.
-fn wait(l: &Loop, mode: &str, deadline: Option<Instant>) -> Result<()> {
+fn wait(l: &Arc<Loop>, mode: &str, deadline: Option<Instant>) -> Result<()> {
     let until = match (next_timer(l, mode), deadline) {
         (Some(a), Some(b)) => Some(a.min(b)),
         (a, b) => a.or(b),
     };
+    // On the host's clock, have the loop woken on time: a timed wait
+    // alone can come back tens of milliseconds late on macOS, which held
+    // frames to about 20 a second (see host::precise).
+    if let Some(u) = until.filter(|_| crate::sched::elapsed().is_none()) {
+        let weak = Arc::downgrade(l);
+        crate::host::precise::wake_at(
+            u,
+            Box::new(move || {
+                if let Some(l) = weak.upgrade() {
+                    l.wake_up();
+                }
+            }),
+        );
+    }
     let mut st = l.state.lock().unwrap();
     st.waiting = true;
     loop {
