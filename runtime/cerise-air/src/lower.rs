@@ -1064,10 +1064,14 @@ impl<'l, 'a> Fx<'l, 'a> {
                 })))
             }
             Const::Cast(CastOp::Bitcast | CastOp::AddrSpaceCast, v) => self.val(*v),
-            Const::Gep { source, indices } => {
+            Const::Gep {
+                source,
+                pointer,
+                indices,
+            } => {
                 // A constant GEP from a global: compute its offset.
-                let zero = self.u32(0);
-                let off = self.gep_offset(zero, *source, indices)?;
+                let start = self.value(*pointer)?;
+                let off = self.gep_offset(start, *source, indices)?;
                 Ok(V::Ptr(off))
             }
             other => fail(format!("constant {other:?}")),
@@ -1142,9 +1146,7 @@ impl<'l, 'a> Fx<'l, 'a> {
             }
             Some(Value::Const(_, Const::Null | Const::Undef | Const::Poison)) => Base::Null,
             Some(Value::Const(_, Const::Cast(_, p))) => self.base(*p)?,
-            Some(Value::Const(_, Const::Gep { .. })) => {
-                return fail("constant GEP base");
-            }
+            Some(Value::Const(_, Const::Gep { pointer, .. })) => self.base(*pointer)?,
             Some(Value::Inst(i)) => {
                 let inst = self.body.insts[*i].inst.clone();
                 match inst {

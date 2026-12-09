@@ -53,6 +53,7 @@ pub enum Const {
     Cast(CastOp, ValueId),
     Gep {
         source: TypeId,
+        pointer: ValueId,
         indices: Vec<ValueId>,
     },
     Unsupported(u64),

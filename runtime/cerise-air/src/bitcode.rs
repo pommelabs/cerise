@@ -152,6 +152,11 @@ impl Reader {
                                 3 => (o[0] as usize, text(&o[2..])),
                                 _ => continue,
                             };
+                            // With a string table (bitcode version 2), a
+                            // function entry holds only its offset.
+                            if name.is_empty() {
+                                continue;
+                            }
                             match self.m.values.get(id) {
                                 Some(Value::Function(f)) => self.m.functions[*f].name = name,
                                 Some(Value::Global(g)) => self.m.globals[*g].name = name,
@@ -467,14 +472,14 @@ fn constants(
                 Some(op) => Const::Cast(op, o[2] as usize),
                 None => Const::Unsupported(r.id),
             },
-            // CE_GEP variants: [n x operands], with a source type and
-            // flags first in newer forms.
+            // CE_GEP variants. Old GEP (12) and inbounds GEP (20):
+            // [pointee type when the count is odd, (ty, val)*]; GEP (32)
+            // and old in-range GEP (24): [pointee type, flags, (ty, val)*].
             12 | 20 | 24 | 32 => {
-                let (source, rest) = if o.len() % 2 == 1 {
-                    // [pointee type, flags, (ty, val)*]
-                    (o[0] as usize, &o[2..])
-                } else {
-                    (o[0] as usize, &o[1..])
+                let (source, rest) = match r.id {
+                    12 | 20 if o.len() % 2 == 1 => (o[0] as usize, &o[1..]),
+                    12 | 20 => (ty, &o[..]),
+                    _ => (o[0] as usize, &o[2..]),
                 };
                 let mut indices: Vec<ValueId> = rest
                     .chunks(2)
@@ -482,10 +487,16 @@ fn constants(
                     .map(|&v| v as usize)
                     .collect();
                 // The first operand is the pointer.
-                if !indices.is_empty() {
-                    indices.remove(0);
+                if indices.is_empty() {
+                    Const::Unsupported(r.id)
+                } else {
+                    let pointer = indices.remove(0);
+                    Const::Gep {
+                        source,
+                        pointer,
+                        indices,
+                    }
                 }
-                Const::Gep { source, indices }
             }
             other => Const::Unsupported(other),
         };

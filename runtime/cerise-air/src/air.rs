@@ -12,6 +12,15 @@ pub enum Stage {
     Kernel,
 }
 
+/// How a kernel may use a texture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Access {
+    Sample,
+    Read,
+    Write,
+    ReadWrite,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Interpolation {
     Perspective,
@@ -30,9 +39,12 @@ pub enum Sampling {
 pub enum Arg {
     /// A buffer at a Metal buffer index, with the fields of the struct
     /// it holds when the metadata describes them.
+    /// `space` is its address space: 1 device, 2 constant, 3 threadgroup
+    /// (memory the encoder sizes, at threadgroup index `slot`).
     Buffer {
         slot: u32,
         writable: bool,
+        space: u32,
         fields: Vec<Field>,
     },
     /// A texture at a Metal texture index; `ty` is how the source spelled
@@ -41,6 +53,7 @@ pub enum Arg {
         slot: u32,
         ty: String,
         write: bool,
+        access: Access,
     },
     Sampler {
         slot: u32,
@@ -64,6 +77,14 @@ pub enum Arg {
     ThreadPositionInGrid,
     ThreadPositionInThreadgroup,
     ThreadgroupPositionInGrid,
+    ThreadsPerGrid,
+    ThreadsPerThreadgroup,
+    ThreadgroupsPerGrid,
+    ThreadIndexInThreadgroup,
+    ThreadIndexInSimdgroup,
+    ThreadsPerSimdgroup,
+    SimdgroupIndexInThreadgroup,
+    SimdgroupsPerThreadgroup,
     /// What a render target holds now (framebuffer fetch).
     RenderTargetInput {
         index: u32,
@@ -217,6 +238,7 @@ fn arg(m: &Module, node: &[Option<MdId>]) -> Arg {
             Arg::Buffer {
                 slot,
                 writable: has(it, "air.read_write") || has(it, "air.write"),
+                space: after(it, "air.address_space").unwrap_or(1) as u32,
                 fields: info.map(|n| fields(m, n)).unwrap_or_default(),
             }
         }
@@ -226,6 +248,15 @@ fn arg(m: &Module, node: &[Option<MdId>]) -> Arg {
                 .unwrap_or("")
                 .to_string(),
             write: has(it, "air.write") || has(it, "air.read_write"),
+            access: if has(it, "air.read_write") {
+                Access::ReadWrite
+            } else if has(it, "air.write") {
+                Access::Write
+            } else if has(it, "air.read") {
+                Access::Read
+            } else {
+                Access::Sample
+            },
         },
         "air.sampler" => Arg::Sampler { slot },
         "air.vertex_input" => Arg::VertexInput { location: slot },
@@ -253,6 +284,14 @@ fn arg(m: &Module, node: &[Option<MdId>]) -> Arg {
         "air.thread_position_in_grid" => Arg::ThreadPositionInGrid,
         "air.thread_position_in_threadgroup" => Arg::ThreadPositionInThreadgroup,
         "air.threadgroup_position_in_grid" => Arg::ThreadgroupPositionInGrid,
+        "air.threads_per_grid" => Arg::ThreadsPerGrid,
+        "air.threads_per_threadgroup" => Arg::ThreadsPerThreadgroup,
+        "air.threadgroups_per_grid" => Arg::ThreadgroupsPerGrid,
+        "air.thread_index_in_threadgroup" => Arg::ThreadIndexInThreadgroup,
+        "air.thread_index_in_simdgroup" => Arg::ThreadIndexInSimdgroup,
+        "air.threads_per_simdgroup" => Arg::ThreadsPerSimdgroup,
+        "air.simdgroup_index_in_threadgroup" => Arg::SimdgroupIndexInThreadgroup,
+        "air.simdgroups_per_threadgroup" => Arg::SimdgroupsPerThreadgroup,
         "air.render_target" => Arg::RenderTargetInput {
             index: match it.get(2) {
                 Some(Item::Int(i)) => *i as u32,
