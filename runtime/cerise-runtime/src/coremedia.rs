@@ -720,6 +720,8 @@ pub(crate) fn setup() {
     }
 
     props::objects(sync, &["_renderers"]);
+    // Kept only: playback here never waits for media data.
+    props::scalars(sync, &[("delaysRateChangeUntilHasSufficientMediaData", 1)]);
     for (sel, f) in [
         (
             "init",
