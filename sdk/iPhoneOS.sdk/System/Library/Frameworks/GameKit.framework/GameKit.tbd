@@ -6,8 +6,10 @@ current-version: 27.2
 exports:
   - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
     symbols:         [ _GKErrorDomain, _GKPlayerAuthenticationDidChangeNotificationName,
-                       _GKPlayerDidChangeNotificationName ]
+                       _GKPlayerDidChangeNotificationName, _GKSessionErrorDomain,
+                       _GKVoiceChatServiceErrorDomain ]
     objc-classes:    [ GKAccessPoint, GKAchievement, GKAchievementDescription, GKBasePlayer,
                        GKGameCenterViewController, GKLeaderboard, GKLeaderboardEntry,
-                       GKLocalPlayer, GKPlayer, GKScore ]
+                       GKLocalPlayer, GKPeerPickerController, GKPlayer, GKScore, GKSession,
+                       GKVoiceChatService ]
 ...

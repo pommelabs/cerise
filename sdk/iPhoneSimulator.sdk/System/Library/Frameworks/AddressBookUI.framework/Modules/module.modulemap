@@ -1,0 +1,5 @@
+framework module AddressBookUI [system] {
+  umbrella header "AddressBookUI.h"
+  export *
+  module * { export * }
+}

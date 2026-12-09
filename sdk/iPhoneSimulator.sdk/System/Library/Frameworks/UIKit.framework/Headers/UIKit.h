@@ -98,6 +98,7 @@
 #import <UIKit/UIUserNotificationSettings.h>
 #import <UIKit/UILocalNotification.h>
 #import <UIKit/UIApplication.h>
+#import <UIKit/UIAccelerometer.h>
 #import <UIKit/UIScreen.h>
 #import <UIKit/UIWindow.h>
 #import <UIKit/UIStatusBarManager.h>

@@ -84,6 +84,7 @@ CF_EXPORT CFWriteStreamRef CFWriteStreamCreateWithAllocatedBuffers(CFAllocatorRe
 CF_EXPORT CFReadStreamRef _Nullable CFReadStreamCreateWithFile(CFAllocatorRef _Nullable alloc, CFURLRef fileURL);
 CF_EXPORT CFWriteStreamRef _Nullable CFWriteStreamCreateWithFile(CFAllocatorRef _Nullable alloc, CFURLRef fileURL);
 CF_EXPORT void CFStreamCreateBoundPair(CFAllocatorRef _Nullable alloc, CFReadStreamRef _Nullable * _Nullable readStream, CFWriteStreamRef _Nullable * _Nullable writeStream, CFIndex transferBufferSize);
+CF_EXPORT void CFStreamCreatePairWithPeerSocketSignature(CFAllocatorRef _Nullable alloc, const CFSocketSignature *signature, CFReadStreamRef _Nullable * _Nullable readStream, CFWriteStreamRef _Nullable * _Nullable writeStream);
 CF_EXPORT void CFStreamCreatePairWithSocket(CFAllocatorRef _Nullable alloc, CFSocketNativeHandle sock, CFReadStreamRef _Nullable * _Nullable readStream, CFWriteStreamRef _Nullable * _Nullable writeStream);
 CF_EXPORT CFStreamStatus CFReadStreamGetStatus(CFReadStreamRef stream);
 CF_EXPORT CFStreamStatus CFWriteStreamGetStatus(CFWriteStreamRef stream);

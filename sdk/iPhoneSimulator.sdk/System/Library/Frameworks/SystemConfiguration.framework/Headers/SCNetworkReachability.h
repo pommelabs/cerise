@@ -5,6 +5,7 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <dispatch/dispatch.h>
 #include <sys/socket.h>
+#include <SystemConfiguration/SCNetwork.h>
 CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 __BEGIN_DECLS

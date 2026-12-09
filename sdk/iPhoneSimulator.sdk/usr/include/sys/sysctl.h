@@ -34,6 +34,18 @@
 #define KERN_PROC_PID 1
 #define KERN_PROC_PGRP 2
 #define KERN_PROC_UID 5
+#define KERN_IPC 32
+/* CTL_KERN / KERN_IPC names (BSD). */
+#define KIPC_MAXSOCKBUF 1
+#define KIPC_SOCKBUF_WASTE 2
+#define KIPC_SOMAXCONN 3
+#define KIPC_MAX_LINKHDR 4
+#define KIPC_MAX_PROTOHDR 5
+#define KIPC_MAX_HDR 6
+#define KIPC_MAX_DATALEN 7
+#define KIPC_MBSTAT 8
+#define KIPC_NMBCLUSTERS 9
+#define KIPC_SOQLIMITCOMPAT 10
 #define HW_MACHINE 1
 #define HW_MODEL 2
 #define HW_NCPU 3
@@ -41,6 +53,18 @@
 #define HW_PHYSMEM 5
 #define HW_USERMEM 6
 #define HW_PAGESIZE 7
+#define HW_DISKNAMES 8
+#define HW_DISKSTATS 9
+#define HW_EPOCH 10
+#define HW_FLOATINGPT 11
+#define HW_MACHINE_ARCH 12
+#define HW_VECTORUNIT 13
+#define HW_BUS_FREQ 14
+#define HW_L1ICACHESIZE 17
+#define HW_L2SETTINGS 19
+#define HW_L3SETTINGS 21
+#define HW_L3CACHESIZE 22
+#define HW_TB_FREQ 23
 #define HW_MEMSIZE 24
 #define HW_AVAILCPU 25
 #define HW_CPU_FREQ 15

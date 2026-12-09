@@ -22,6 +22,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (class, nonatomic, readonly) NSArray<UIScreen *> *screens API_AVAILABLE(ios(3.2));
 @property (class, nonatomic, readonly) UIScreen *mainScreen;
 @property (nonatomic, readonly) CGRect bounds;
+@property (nonatomic, readonly) CGRect applicationFrame API_DEPRECATED("Use the window scene's coordinate space or the safe area instead.", ios(2.0, 9.0));
 @property (nonatomic, readonly) CGFloat scale API_AVAILABLE(ios(4.0));
 @property (nonatomic, readonly, copy) NSArray<UIScreenMode *> *availableModes API_AVAILABLE(ios(3.2));
 @property (nullable, nonatomic, readonly, strong) UIScreenMode *preferredMode API_AVAILABLE(ios(4.3));

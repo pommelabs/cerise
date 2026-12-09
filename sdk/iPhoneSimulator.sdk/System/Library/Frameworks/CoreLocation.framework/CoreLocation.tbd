@@ -6,9 +6,10 @@ current-version: 27.2
 exports:
   - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
     symbols:         [ _CLLocationCoordinate2DIsValid, _CLLocationCoordinate2DMake,
-                       _CLLocationDistanceMax, _kCLDistanceFilterNone, _kCLLocationAccuracyBest,
+                       _CLLocationDistanceMax, _kCLDistanceFilterNone, _kCLErrorDomain,
+                       _kCLHeadingFilterNone, _kCLLocationAccuracyBest,
                        _kCLLocationAccuracyBestForNavigation, _kCLLocationAccuracyHundredMeters,
                        _kCLLocationAccuracyKilometer, _kCLLocationAccuracyNearestTenMeters,
                        _kCLLocationAccuracyThreeKilometers, _kCLLocationCoordinate2DInvalid ]
-    objc-classes:    [  ]
+    objc-classes:    [ CLHeading, CLLocation, CLLocationManager, CLPlacemark ]
 ...

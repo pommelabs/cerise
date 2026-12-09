@@ -1,0 +1,16 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+install-name:    '/System/Library/Frameworks/MapKit.framework/MapKit'
+current-version: 27.2
+exports:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    symbols:         [ _MKAnnotationCalloutInfoDidChangeNotification, _MKCoordinateForMapPoint,
+                       _MKCoordinateRegionForMapRect, _MKCoordinateRegionMakeWithDistance,
+                       _MKErrorDomain, _MKMapPointForCoordinate, _MKMapPointsPerMeterAtLatitude,
+                       _MKMapRectContainsPoint, _MKMapRectIntersection, _MKMapRectIntersectsRect,
+                       _MKMapRectNull, _MKMapRectUnion, _MKMapRectWorld, _MKMapSizeWorld,
+                       _MKMetersBetweenMapPoints, _MKMetersPerMapPointAtLatitude ]
+    objc-classes:    [ MKAnnotationView, MKMapView, MKPinAnnotationView, MKPlacemark,
+                       MKPointAnnotation, MKReverseGeocoder, MKShape, MKUserLocation ]
+...
