@@ -11,7 +11,7 @@ import _SwiftConcurrencyShims
 @_exported import os
 @_exported import os.signpost
 @available(macOS 11.0, iOS 14.0, watchOS 7.0, tvOS 14.0, *)
-@frozen public struct Logger : @unchecked Swift::Sendable {
+public struct Logger : @unchecked Swift::Sendable {
   @usableFromInline
   internal let logObject: os::OSLog
   public init(subsystem: Swift::String, category: Swift::String)
