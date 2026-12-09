@@ -12,6 +12,23 @@ typedef enum {
     kJSTypeSymbol,
     kJSTypeBigInt,
 } JSType;
+/* The kinds of typed array, and kJSTypedArrayTypeNone for values that are
+   none. */
+typedef enum {
+    kJSTypedArrayTypeInt8Array,
+    kJSTypedArrayTypeInt16Array,
+    kJSTypedArrayTypeInt32Array,
+    kJSTypedArrayTypeUint8Array,
+    kJSTypedArrayTypeUint8ClampedArray,
+    kJSTypedArrayTypeUint16Array,
+    kJSTypedArrayTypeUint32Array,
+    kJSTypedArrayTypeFloat32Array,
+    kJSTypedArrayTypeFloat64Array,
+    kJSTypedArrayTypeArrayBuffer,
+    kJSTypedArrayTypeNone,
+    kJSTypedArrayTypeBigInt64Array,
+    kJSTypedArrayTypeBigUint64Array,
+} JSTypedArrayType API_AVAILABLE(ios(10.0));
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -22,6 +39,9 @@ JS_EXPORT bool JSValueIsBoolean(JSContextRef ctx, JSValueRef value);
 JS_EXPORT bool JSValueIsNumber(JSContextRef ctx, JSValueRef value);
 JS_EXPORT bool JSValueIsString(JSContextRef ctx, JSValueRef value);
 JS_EXPORT bool JSValueIsObject(JSContextRef ctx, JSValueRef value);
+JS_EXPORT bool JSValueIsObjectOfClass(JSContextRef ctx, JSValueRef value, JSClassRef jsClass);
+JS_EXPORT bool JSValueIsInstanceOfConstructor(JSContextRef ctx, JSValueRef value, JSObjectRef constructor, JSValueRef *exception);
+JS_EXPORT JSTypedArrayType JSValueGetTypedArrayType(JSContextRef ctx, JSValueRef value, JSValueRef *exception) API_AVAILABLE(ios(10.0));
 JS_EXPORT bool JSValueIsArray(JSContextRef ctx, JSValueRef value) API_AVAILABLE(ios(9.0));
 JS_EXPORT bool JSValueIsEqual(JSContextRef ctx, JSValueRef a, JSValueRef b, JSValueRef *exception);
 JS_EXPORT bool JSValueIsStrictEqual(JSContextRef ctx, JSValueRef a, JSValueRef b);

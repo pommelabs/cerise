@@ -82,6 +82,18 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)setNeedsUserInterfaceAppearanceUpdate;
 @property (nonatomic) UIUserInterfaceStyle overrideUserInterfaceStyle API_AVAILABLE(ios(13.0));
 @end
+/* The edges of the area bars leave uncovered, before the safe area
+   replaced them (iOS 11). */
+@protocol UILayoutSupport <NSObject>
+@property (nonatomic, readonly) CGFloat length;
+@property (readonly, strong) NSLayoutYAxisAnchor *topAnchor API_AVAILABLE(ios(9.0));
+@property (readonly, strong) NSLayoutYAxisAnchor *bottomAnchor API_AVAILABLE(ios(9.0));
+@property (readonly, strong) NSLayoutDimension *heightAnchor API_AVAILABLE(ios(9.0));
+@end
+@interface UIViewController (UILayoutSupport)
+@property (nonatomic, readonly, strong) id<UILayoutSupport> topLayoutGuide API_DEPRECATED("Use view.safeAreaLayoutGuide.topAnchor", ios(7.0, 11.0));
+@property (nonatomic, readonly, strong) id<UILayoutSupport> bottomLayoutGuide API_DEPRECATED("Use view.safeAreaLayoutGuide.bottomAnchor", ios(7.0, 11.0));
+@end
 @interface UIViewController (NSExtensionAdditions) <NSExtensionRequestHandling>
 @property (nullable, nonatomic, readonly, strong) NSExtensionContext *extensionContext API_AVAILABLE(ios(8.0));
 @end

@@ -8,6 +8,7 @@
 #include <alloca.h>
 #include <arpa/inet.h>
 #include <asl.h>
+#include <complex.h>
 #include <copyfile.h>
 #include <crt_externs.h>
 #include <ctype.h>
@@ -46,9 +47,11 @@
 #include <mach/message.h>
 #include <mach/port.h>
 #include <mach/vm_page_size.h>
+#include <mach/vm_statistics.h>
 #include <machine/endian.h>
 #include <malloc/malloc.h>
 #include <math.h>
+#include <memory.h>
 #include <net/if.h>
 #include <netdb.h>
 #include <netinet/in.h>
@@ -89,6 +92,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <sys/syscall.h>
 #include <sys/sysctl.h>
 #include <sys/syslimits.h>
 #include <sys/syslog.h>

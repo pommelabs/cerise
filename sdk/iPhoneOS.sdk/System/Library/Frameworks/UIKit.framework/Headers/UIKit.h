@@ -195,6 +195,7 @@
 #import <UIKit/UIProgressView.h>
 #import <UIKit/UISegmentedControl.h>
 #import <UIKit/UIDatePicker.h>
+#import <UIKit/UIPickerView.h>
 #import <UIKit/UIDocumentInteractionController.h>
 #import <UIKit/UIMenuController.h>
 #import <UIKit/UIPageControl.h>

@@ -24,6 +24,7 @@ CF_EXPORT CFURLRef _Nullable CFBundleCopyBundleURL(CFBundleRef bundle) CF_RETURN
 CF_EXPORT CFTypeRef _Nullable CFBundleGetValueForInfoDictionaryKey(CFBundleRef bundle, CFStringRef key);
 CF_EXPORT CFDictionaryRef _Nullable CFBundleGetInfoDictionary(CFBundleRef bundle);
 CF_EXPORT CFStringRef _Nullable CFBundleGetIdentifier(CFBundleRef bundle);
+CF_EXPORT UInt32 CFBundleGetVersionNumber(CFBundleRef bundle);
 CF_EXPORT CFURLRef _Nullable CFBundleCopyResourceURL(CFBundleRef bundle, CFStringRef resourceName, CFStringRef _Nullable resourceType, CFStringRef _Nullable subDirName) CF_RETURNS_RETAINED;
 CF_EXPORT CFURLRef _Nullable CFBundleCopyResourcesDirectoryURL(CFBundleRef bundle) CF_RETURNS_RETAINED;
 CF_EXPORT CFBundleRef _Nullable CFBundleCreate(CFAllocatorRef _Nullable allocator, CFURLRef bundleURL) CF_RETURNS_RETAINED;

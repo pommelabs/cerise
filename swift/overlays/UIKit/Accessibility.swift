@@ -28,19 +28,25 @@ public enum UIAccessibility {
   @_alwaysEmitIntoClient public static var isInvertColorsEnabled: Bool { UIAccessibilityIsInvertColorsEnabled() }
   @_alwaysEmitIntoClient public static var isGuidedAccessEnabled: Bool { UIAccessibilityIsGuidedAccessEnabled() }
   @_alwaysEmitIntoClient public static var isBoldTextEnabled: Bool { UIAccessibilityIsBoldTextEnabled() }
+  @available(iOS 14.0, *)
   @_alwaysEmitIntoClient public static var buttonShapesEnabled: Bool { UIAccessibilityButtonShapesEnabled() }
   @_alwaysEmitIntoClient public static var isGrayscaleEnabled: Bool { UIAccessibilityIsGrayscaleEnabled() }
   @_alwaysEmitIntoClient public static var isReduceTransparencyEnabled: Bool { UIAccessibilityIsReduceTransparencyEnabled() }
   @_alwaysEmitIntoClient public static var isReduceMotionEnabled: Bool { UIAccessibilityIsReduceMotionEnabled() }
+  @available(iOS 14.0, *)
   @_alwaysEmitIntoClient public static var prefersCrossFadeTransitions: Bool { UIAccessibilityPrefersCrossFadeTransitions() }
+  @available(iOS 13.0, *)
   @_alwaysEmitIntoClient public static var isVideoAutoplayEnabled: Bool { UIAccessibilityIsVideoAutoplayEnabled() }
   @_alwaysEmitIntoClient public static var isDarkerSystemColorsEnabled: Bool { UIAccessibilityDarkerSystemColorsEnabled() }
   @_alwaysEmitIntoClient public static var isSwitchControlRunning: Bool { UIAccessibilityIsSwitchControlRunning() }
   @_alwaysEmitIntoClient public static var isSpeakSelectionEnabled: Bool { UIAccessibilityIsSpeakSelectionEnabled() }
   @_alwaysEmitIntoClient public static var isSpeakScreenEnabled: Bool { UIAccessibilityIsSpeakScreenEnabled() }
+  @available(iOS 9.0, *)
   @_alwaysEmitIntoClient public static var isShakeToUndoEnabled: Bool { UIAccessibilityIsShakeToUndoEnabled() }
+  @available(iOS 13.0, *)
   @_alwaysEmitIntoClient public static var isOnOffSwitchLabelsEnabled: Bool { UIAccessibilityIsOnOffSwitchLabelsEnabled() }
 
+  @available(iOS 11.0, *)
   @_alwaysEmitIntoClient public static var voiceOverStatusDidChangeNotification: NSNotification.Name {
     NSNotification.Name.UIAccessibilityVoiceOverStatusDidChange
   }

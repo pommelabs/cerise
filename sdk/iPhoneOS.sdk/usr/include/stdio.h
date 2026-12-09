@@ -70,6 +70,10 @@ int getc(FILE *);
 int getchar(void);
 char *gets(char *);
 void perror(const char *) __cold;
+/* The C library's error messages, indexed by errno value, and how many
+   there are (BSD; strerror(3) is the portable way to read them). */
+extern const int sys_nerr;
+extern const char *const sys_errlist[];
 int printf(const char *__restrict, ...) __printflike(1, 2);
 int putc(int, FILE *);
 int putchar(int);
