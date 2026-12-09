@@ -102,6 +102,7 @@ const NAMED: &[&str] = &[
     "_kCFProxyTypeHTTP",
     "_kCFProxyTypeHTTPS",
     "_kCFProxyTypeKey",
+    "_kCFProxyTypeNone",
     "_kCFProxyTypeSOCKS",
     "_kCFProxyUsernameKey",
     // CoreText.
