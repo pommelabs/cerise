@@ -1262,6 +1262,11 @@ pub(crate) fn setup() {
             retain_autorelease_self,
         ),
         ("imageWithConfiguration:", retain_autorelease_self),
+        // Symbol configurations keep nothing yet (see symbol_configurations).
+        (
+            "imageByApplyingSymbolConfiguration:",
+            retain_autorelease_self,
+        ),
         ("renderingMode", |m| {
             let v = objc::try_payload(m.x(0), |d: &mut ImageData| d.rendering).unwrap_or(0);
             ret(m, v)

@@ -31,6 +31,8 @@ struct GState {
     /// The line dash: on and off lengths and phase, in user space.
     dash: Option<[f64; 3]>,
     round_cap: bool,
+    /// `CGContextClipToMask`'s mask, an index into the context's masks.
+    mask: Option<usize>,
 }
 
 impl Default for GState {
@@ -45,6 +47,7 @@ impl Default for GState {
             path_clips: 0,
             dash: None,
             round_cap: false,
+            mask: None,
         }
     }
 }
@@ -63,6 +66,18 @@ pub struct ContextData {
     pub bitmap: Option<super::bitmap::Target>,
     /// `CGContextSetTextMatrix`; the identity when unset.
     pub(crate) text_matrix: Option<Affine>,
+    /// Masks set with `CGContextClipToMask`: where each lies in output
+    /// space, its coverage (one byte a pixel, rows from the top of that
+    /// rectangle), and its size in pixels.
+    masks: Vec<ClipMask>,
+}
+
+/// A mask image's coverage, placed in output space.
+struct ClipMask {
+    rect: Rect,
+    width: u32,
+    height: u32,
+    coverage: Vec<u8>,
 }
 
 impl Payload for ContextData {
@@ -105,6 +120,40 @@ impl ContextData {
             return;
         }
         let color = self.fill_color();
+        if let Some(i) = self.gs.mask {
+            // Under a mask, a fill shows the colour where the mask covers,
+            // within the path's bounds: the mask tinted with the colour (as
+            // apps tint template images).
+            let Some(mask) = self.masks.get(i) else {
+                return;
+            };
+            let mut rgba = Vec::with_capacity(mask.coverage.len() * 4);
+            let rgb =
+                [color.r, color.g, color.b].map(|c| (c.clamp(0.0, 1.0) * 255.0).round() as u8);
+            for &a in &mask.coverage {
+                rgba.extend_from_slice(&rgb);
+                rgba.push(((a as f64) * color.a.clamp(0.0, 1.0)).round() as u8);
+            }
+            let bitmap = std::sync::Arc::new(crate::graphics::Bitmap {
+                width: mask.width,
+                height: mask.height,
+                rgba,
+            });
+            let bounds = PathData {
+                els,
+                ..Default::default()
+            }
+            .bounds(true);
+            let clip = clip_intersection(self.gs.clip, Some(bounds));
+            let rect = mask.rect;
+            self.emit(DrawOp::Image {
+                rect,
+                bitmap,
+                alpha: 1.0,
+                clip,
+            });
+            return;
+        }
         let clip = self.gs.clip;
         self.emit(DrawOp::Path {
             path: els,
@@ -853,6 +902,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             let r = rect_arg(m, 0);
             edit(m, |d| d.clip_to(r))
         }),
+        ("_CGContextClipToMask", clip_to_mask),
         ("_CGContextClipToRects", |m| {
             let v = floats(m.x(1), m.x(2) as usize * 4);
             edit(m, |d| {
@@ -902,6 +952,57 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_CGContextGetTypeID", |m| ret(m, 60)),
     ]
+}
+
+/// `CGContextClipToMask(c, rect, mask)`: later drawing shows only where the
+/// mask image covers `rect`, by its alpha (or its grey level, for an image
+/// without alpha), with the image's top row at the rectangle's top in user
+/// space as Quartz draws images (so at the bottom on screen unless the CTM
+/// flips y, as apps that tint images do). Solid fills honour it; other
+/// drawing is clipped to the rectangle.
+fn clip_to_mask(m: &mut dyn Machine) -> Result<()> {
+    let (ctx, img) = (m.x(0), m.x(1));
+    let r = rect_arg(m, 0);
+    let bitmap = crate::uikit::image::image_ops(img, Rect::new(0.0, 0.0, 1.0, 1.0))
+        .into_iter()
+        .find_map(|op| match op {
+            DrawOp::Image { bitmap, .. } => Some(bitmap),
+            _ => None,
+        });
+    with(ctx, |d| {
+        d.clip_to(r);
+        let Some(b) = bitmap else {
+            return;
+        };
+        let mut p = PathData::default();
+        p.add_rect(&d.gs.ctm, r.standardized());
+        let rect = p.bounds(true);
+        // Quartz puts the image's first row at the user-space top (max y):
+        // on screen that is the top only when the CTM flips y.
+        let flipped = d.gs.ctm.0[3] < 0.0;
+        let has_alpha = b.rgba.as_chunks::<4>().0.iter().any(|px| px[3] != 255);
+        let (w, h) = (b.width as usize, b.height as usize);
+        let mut coverage = vec![0u8; w * h];
+        for y in 0..h {
+            let src = if flipped { y } else { h - 1 - y };
+            for x in 0..w {
+                let px = &b.rgba[(src * w + x) * 4..(src * w + x) * 4 + 4];
+                coverage[y * w + x] = if has_alpha {
+                    px[3]
+                } else {
+                    ((px[0] as u32 + px[1] as u32 + px[2] as u32) / 3) as u8
+                };
+            }
+        }
+        d.masks.push(ClipMask {
+            rect,
+            width: b.width,
+            height: b.height,
+            coverage,
+        });
+        d.gs.mask = Some(d.masks.len() - 1);
+    });
+    Ok(())
 }
 
 /// `CGContextClip` and `CGContextEOClip`. Drawing is clipped to the path

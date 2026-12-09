@@ -432,6 +432,22 @@ fn search_path(directory: u64) -> Option<String> {
     Some(format!("{}/{sub}", home.trim_end_matches('/')))
 }
 
+/// `NSString *NSHomeDirectory(void)`: the app's container (HOME).
+pub(crate) fn ns_home_directory(m: &mut dyn Machine) -> Result<()> {
+    let home = crate::libsystem::process::env_var("HOME").unwrap_or_else(|| "/".into());
+    let home = home.trim_end_matches('/');
+    ret(m, string(if home.is_empty() { "/" } else { home }))
+}
+
+/// `NSString *NSTemporaryDirectory(void)`: the container's tmp folder,
+/// with a trailing slash as on iOS, made if it isn't there yet.
+pub(crate) fn ns_temporary_directory(m: &mut dyn Machine) -> Result<()> {
+    let home = crate::libsystem::process::env_var("HOME").unwrap_or_else(|| "/".into());
+    let p = format!("{}/tmp", home.trim_end_matches('/'));
+    let _ = crate::host::files().create_dir_all(std::path::Path::new(&p));
+    ret(m, string(&format!("{p}/")))
+}
+
 /// `NSArray<NSString *> *NSSearchPathForDirectoriesInDomains(directory,
 /// domainMask, expandTilde)`: the user-domain path, with `~` for the home
 /// folder unless `expandTilde` is set.
@@ -1009,6 +1025,28 @@ fn setup_user_activity(nsobject: Class) {
         ),
         ("becomeCurrent", |m| {
             props::set_raw(m.x(0), "_current", 1);
+            Ok(())
+        }),
+        // The `eligibleFor…` properties' getters are `isEligibleFor…`, so
+        // their setters drop the "is".
+        ("setEligibleForHandoff:", |m| {
+            let v = m.x(2) & 0xff;
+            props::set_raw(m.x(0), "isEligibleForHandoff", v);
+            Ok(())
+        }),
+        ("setEligibleForSearch:", |m| {
+            let v = m.x(2) & 0xff;
+            props::set_raw(m.x(0), "isEligibleForSearch", v);
+            Ok(())
+        }),
+        ("setEligibleForPublicIndexing:", |m| {
+            let v = m.x(2) & 0xff;
+            props::set_raw(m.x(0), "isEligibleForPublicIndexing", v);
+            Ok(())
+        }),
+        ("setEligibleForPrediction:", |m| {
+            let v = m.x(2) & 0xff;
+            props::set_raw(m.x(0), "isEligibleForPrediction", v);
             Ok(())
         }),
         ("resignCurrent", |m| {

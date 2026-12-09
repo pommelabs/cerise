@@ -428,13 +428,24 @@ fn send_control_events(m: &mut dyn Machine, obj: Id, events: u64) -> Result<()> 
 }
 
 fn control_touches_began(m: &mut dyn Machine) -> Result<()> {
-    let obj = m.x(0);
+    let (obj, touches) = (m.x(0), m.x(2));
     if props::get(obj, "isEnabled") == 0 {
         return Ok(());
     }
     props::set_raw(obj, "isTracking", 1);
     objc::send(m, obj, "setHighlighted:", &[1])?;
-    send_control_events(m, obj, TOUCH_DOWN)
+    send_control_events(m, obj, TOUCH_DOWN)?;
+    slider_follows(m, obj, touches)
+}
+
+/// A slider's value follows the touch along its track.
+fn slider_follows(m: &mut dyn Machine, obj: Id, touches: Id) -> Result<()> {
+    if !objc::is_kind_of(obj, "UISlider") {
+        return Ok(());
+    }
+    let p = in_view(touch(first_touch(touches), |d| d.point), obj);
+    let x = p.x - view::view(obj, |v| v.bounds_origin.x);
+    super::slider::track_touch(m, obj, x)
 }
 
 fn control_touches_moved(m: &mut dyn Machine) -> Result<()> {
@@ -442,6 +453,7 @@ fn control_touches_moved(m: &mut dyn Machine) -> Result<()> {
     if props::get(obj, "isTracking") == 0 {
         return Ok(());
     }
+    slider_follows(m, obj, touches)?;
     let inside = control_inside(obj, first_touch(touches));
     objc::send(m, obj, "setHighlighted:", &[inside as u64])?;
     if inside {

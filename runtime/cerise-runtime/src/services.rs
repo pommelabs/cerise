@@ -101,6 +101,8 @@ pub(crate) fn setup() {
     setup_spotlight();
     setup_byte_count();
     setup_bonjour();
+    setup_media_player();
+    setup_date_components_formatter();
     // DeviceCheck: App Attest isn't supported (as in the Simulator).
     methods(
         "DCAppAttestService",
@@ -311,6 +313,15 @@ pub(crate) fn setup() {
             }),
             ("setCategory:withOptions:error:", |m| {
                 no_error(m, 4);
+                ret_bool(m, true)
+            }),
+            ("setCategory:mode:error:", |m| {
+                no_error(m, 4);
+                ret_bool(m, true)
+            }),
+            // VLC's audio player sets its route sharing policy too.
+            ("setCategory:mode:routeSharingPolicy:options:error:", |m| {
+                no_error(m, 6);
                 ret_bool(m, true)
             }),
             ("setMode:error:", |m| {
@@ -581,20 +592,22 @@ pub(crate) fn setup() {
         for sel in [
             "iconWithTemplateImageName:",
             "iconWithSystemImageName:",
-            "iconWithType:",
             "iconWithContact:",
         ] {
             objc::add_class_method(c, sel, |m| {
                 let (cls, arg) = (m.x(0), m.x(2));
                 let obj = objc::autorelease(objc::create_instance(cls));
-                if foundation::string_value(arg).is_some() {
-                    props::set_object(m, obj, "name", arg)?;
-                } else {
-                    props::set_raw(obj, "iconType", arg);
-                }
+                props::set_object(m, obj, "name", arg)?;
                 ret(m, obj)
             });
         }
+        // The argument is a UIApplicationShortcutIconType, not an object.
+        objc::add_class_method(c, "iconWithType:", |m| {
+            let (cls, ty) = (m.x(0), m.x(2));
+            let obj = objc::autorelease(objc::create_instance(cls));
+            props::set_raw(obj, "iconType", ty);
+            ret(m, obj)
+        });
     }
     if let Some(c) = class("UIApplication") {
         props::copies(c, &["shortcutItems"]);
@@ -1804,6 +1817,218 @@ fn setup_byte_count() {
     });
 }
 
+// ---- NSDateComponentsFormatter --------------------------------------------------
+
+/// `NSCalendarUnit` bits for days, hours, minutes and seconds.
+const UNIT_DAY: u64 = 1 << 4;
+const UNIT_HOUR: u64 = 1 << 5;
+const UNIT_MINUTE: u64 = 1 << 6;
+const UNIT_SECOND: u64 = 1 << 7;
+/// `NSDateComponentsFormatterZeroFormattingBehaviorPad`.
+const ZERO_PAD: u64 = 1 << 16;
+
+/// A duration as `NSDateComponentsFormatter` writes it in English:
+/// `units` (NSCalendarUnit bits; days, hours, minutes and seconds count,
+/// none meaning all four), `style` (positional, abbreviated, short, full,
+/// spell-out, brief), `zero` (the zero formatting behaviour) and at most
+/// `max_units` units (0 for no limit).
+fn duration_string(secs: f64, units: u64, style: u64, zero: u64, max_units: u64) -> String {
+    let units = if units & (UNIT_DAY | UNIT_HOUR | UNIT_MINUTE | UNIT_SECOND) == 0 {
+        UNIT_DAY | UNIT_HOUR | UNIT_MINUTE | UNIT_SECOND
+    } else {
+        units
+    };
+    let negative = secs < 0.0;
+    let mut left = secs.abs().round() as u64;
+    // (bit, seconds in one, abbreviated, short, full singular, brief)
+    type Unit = (
+        u64,
+        u64,
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+    );
+    let all: [Unit; 4] = [
+        (UNIT_DAY, 86_400, "d", "day", "day", "d"),
+        (UNIT_HOUR, 3_600, "h", "hr", "hour", "hr"),
+        (UNIT_MINUTE, 60, "m", "min", "minute", "min"),
+        (UNIT_SECOND, 1, "s", "sec", "second", "sec"),
+    ];
+    let chosen: Vec<_> = all.iter().filter(|u| units & u.0 != 0).collect();
+    let mut values: Vec<u64> = Vec::new();
+    for (i, u) in chosen.iter().enumerate() {
+        if i + 1 == chosen.len() {
+            values.push(left / u.1);
+        } else {
+            values.push(left / u.1);
+            left %= u.1;
+        }
+    }
+    let pad = zero & ZERO_PAD != 0;
+    let sign = if negative { "-" } else { "" };
+    if style == 0 {
+        // Positional: leading zero units drop (keeping the last two)
+        // unless padded; the first unit isn't zero-filled.
+        let mut start = 0;
+        if !pad {
+            while start + 2 < values.len() && values[start] == 0 {
+                start += 1;
+            }
+        }
+        let parts: Vec<String> = values[start..]
+            .iter()
+            .enumerate()
+            .map(|(i, v)| {
+                if i == 0 && !pad {
+                    v.to_string()
+                } else {
+                    format!("{v:02}")
+                }
+            })
+            .collect();
+        return format!("{sign}{}", parts.join(":"));
+    }
+    let mut picked: Vec<(u64, &&Unit)> = chosen
+        .iter()
+        .zip(&values)
+        .filter(|(_, &v)| pad || v != 0)
+        .map(|(u, &v)| (v, u))
+        .collect();
+    if picked.is_empty() {
+        if let (Some(u), Some(&v)) = (chosen.last(), values.last()) {
+            picked.push((v, u));
+        }
+    }
+    if max_units > 0 {
+        picked.truncate(max_units as usize);
+    }
+    let words: Vec<String> = picked
+        .iter()
+        .map(|(v, u)| match style {
+            1 => format!("{v}{}", u.2),
+            2 => format!("{v} {}", u.3),
+            5 => format!("{v}{}", u.5),
+            _ => format!("{v} {}{}", u.4, if *v == 1 { "" } else { "s" }),
+        })
+        .collect();
+    let joined = match style {
+        1 | 5 => words.join(" "),
+        _ => words.join(", "),
+    };
+    format!("{sign}{joined}")
+}
+
+/// `NSDateComponentsFormatter`, in English: durations from seconds or
+/// date components.
+fn setup_date_components_formatter() {
+    let Some(cls) = class("NSDateComponentsFormatter") else {
+        return;
+    };
+    props::scalars(
+        cls,
+        &[
+            ("allowedUnits", 0),
+            ("unitsStyle", 0),
+            ("zeroFormattingBehavior", 1),
+            ("maximumUnitCount", 0),
+            ("allowsFractionalUnits", 0),
+            ("collapsesLargestUnit", 0),
+            ("includesApproximationPhrase", 0),
+            ("includesTimeRemainingPhrase", 0),
+            ("formattingContext", 0),
+        ],
+    );
+    props::objects(cls, &["calendar", "referenceDate"]);
+    fn format(obj: Id, secs: f64, units: Option<u64>) -> String {
+        duration_string(
+            secs,
+            units.unwrap_or_else(|| props::get(obj, "allowedUnits")),
+            props::get(obj, "unitsStyle"),
+            props::get(obj, "zeroFormattingBehavior"),
+            props::get(obj, "maximumUnitCount"),
+        )
+    }
+    /// The seconds in an NSDateComponents' days, hours, minutes and
+    /// seconds, and which of them it sets.
+    fn components(m: &mut dyn Machine, c: Id) -> Result<(f64, u64)> {
+        const UNDEFINED: i64 = i64::MAX;
+        let mut secs = 0.0;
+        let mut units = 0;
+        for (sel, bit, k) in [
+            ("day", UNIT_DAY, 86_400.0),
+            ("hour", UNIT_HOUR, 3_600.0),
+            ("minute", UNIT_MINUTE, 60.0),
+            ("second", UNIT_SECOND, 1.0),
+        ] {
+            let v = objc::send(m, c, sel, &[])? as i64;
+            if v != UNDEFINED {
+                secs += v as f64 * k;
+                units |= bit;
+            }
+        }
+        Ok((secs, units))
+    }
+    objc::add_method(cls, "stringFromTimeInterval:", |m| {
+        let (obj, t) = (m.x(0), m.d(0));
+        let s = format(obj, t, None);
+        ret(m, foundation::string(&s))
+    });
+    objc::add_method(cls, "stringFromDateComponents:", |m| {
+        let (obj, c) = (m.x(0), m.x(2));
+        if c == 0 {
+            return ret(m, 0);
+        }
+        let (secs, units) = components(m, c)?;
+        let allowed = props::get(obj, "allowedUnits");
+        let s = format(obj, secs, Some(if allowed != 0 { allowed } else { units }));
+        ret(m, foundation::string(&s))
+    });
+    objc::add_method(cls, "stringForObjectValue:", |m| {
+        let (obj, v) = (m.x(0), m.x(2));
+        if v == 0 {
+            return ret(m, 0);
+        }
+        objc::send(m, v, "doubleValue", &[])?;
+        let t = m.d(0);
+        let s = format(obj, t, None);
+        ret(m, foundation::string(&s))
+    });
+    objc::add_class_method(cls, "localizedStringFromDateComponents:unitsStyle:", |m| {
+        let (c, style) = (m.x(2), m.x(3));
+        if c == 0 {
+            return ret(m, 0);
+        }
+        let (secs, units) = components(m, c)?;
+        let s = duration_string(secs, units, style, 1, 0);
+        ret(m, foundation::string(&s))
+    });
+}
+
+#[cfg(test)]
+mod duration_tests {
+    use super::*;
+
+    #[test]
+    fn durations_read_as_in_english() {
+        let hms = UNIT_HOUR | UNIT_MINUTE | UNIT_SECOND;
+        assert_eq!(
+            duration_string(63.0, UNIT_MINUTE | UNIT_SECOND, 0, ZERO_PAD, 0),
+            "01:03"
+        );
+        assert_eq!(duration_string(3723.0, hms, 0, 1, 0), "1:02:03");
+        assert_eq!(duration_string(63.0, hms, 0, 1, 0), "1:03");
+        assert_eq!(duration_string(3723.0, hms, 1, 1, 0), "1h 2m 3s");
+        assert_eq!(
+            duration_string(3720.0, UNIT_HOUR | UNIT_MINUTE, 2, 2, 0),
+            "1 hr, 2 min"
+        );
+        assert_eq!(duration_string(3601.0, hms, 3, 1, 0), "1 hour, 1 second");
+        assert_eq!(duration_string(0.0, hms, 3, 1, 0), "0 seconds");
+        assert_eq!(duration_string(7322.0, hms, 3, 1, 1), "2 hours");
+    }
+}
+
 #[cfg(test)]
 mod byte_count_tests {
     #[test]
@@ -1812,5 +2037,174 @@ mod byte_count_tests {
         assert_eq!(super::byte_count_string(416_263, 0), "416 KB");
         assert_eq!(super::byte_count_string(512, 0), "512 bytes");
         assert_eq!(super::byte_count_string(0, 0), "Zero KB");
+    }
+}
+
+// ---- MediaPlayer: remote commands and now-playing info --------------------------
+
+/// The remote command center's commands, by property, and each one's class
+/// (Apple's public MPRemoteCommandCenter documentation).
+const REMOTE_COMMANDS: &[(&str, &str)] = &[
+    ("pauseCommand", "MPRemoteCommand"),
+    ("playCommand", "MPRemoteCommand"),
+    ("stopCommand", "MPRemoteCommand"),
+    ("togglePlayPauseCommand", "MPRemoteCommand"),
+    ("nextTrackCommand", "MPRemoteCommand"),
+    ("previousTrackCommand", "MPRemoteCommand"),
+    ("seekForwardCommand", "MPRemoteCommand"),
+    ("seekBackwardCommand", "MPRemoteCommand"),
+    ("skipForwardCommand", "MPSkipIntervalCommand"),
+    ("skipBackwardCommand", "MPSkipIntervalCommand"),
+    ("changePlaybackRateCommand", "MPChangePlaybackRateCommand"),
+    (
+        "changePlaybackPositionCommand",
+        "MPChangePlaybackPositionCommand",
+    ),
+    ("changeRepeatModeCommand", "MPChangeRepeatModeCommand"),
+    ("changeShuffleModeCommand", "MPChangeShuffleModeCommand"),
+    ("ratingCommand", "MPRatingCommand"),
+    ("likeCommand", "MPFeedbackCommand"),
+    ("dislikeCommand", "MPFeedbackCommand"),
+    ("bookmarkCommand", "MPFeedbackCommand"),
+    ("enableLanguageOptionCommand", "MPRemoteCommand"),
+    ("disableLanguageOptionCommand", "MPRemoteCommand"),
+];
+
+/// `MPRemoteCommandCenter` and its commands, and `MPNowPlayingInfoCenter`.
+/// Nothing here sends remote events (there is no lock screen or Control
+/// Center), so commands keep their settings and targets and never fire;
+/// the now-playing info is kept for whoever reads it back.
+fn setup_media_player() {
+    use objc::define_class;
+    let Some(nsobject) = class("NSObject") else {
+        return;
+    };
+    let get_or_define = |name: &str, sup: Class| {
+        class(name).unwrap_or_else(|| define_class(name, Some(sup), false))
+    };
+    let command = get_or_define("MPRemoteCommand", nsobject);
+    props::scalars(command, &[("isEnabled", 1)]);
+    objc::add_method(command, "setEnabled:", |m| {
+        let v = m.x(2) & 0xff;
+        props::set_raw(m.x(0), "isEnabled", v);
+        Ok(())
+    });
+    for (sel, f) in [
+        ("addTarget:action:", nothing as HostFn),
+        ("removeTarget:", nothing),
+        ("removeTarget:action:", nothing),
+        // The handler's token: an object to hand back to removeTarget:.
+        ("addTargetWithHandler:", |m| {
+            let token = objc::send(m, class("NSObject").unwrap_or(0), "new", &[])?;
+            ret(m, objc::autorelease(token))
+        }),
+    ] {
+        objc::add_method(command, sel, f);
+    }
+    let skip = get_or_define("MPSkipIntervalCommand", command);
+    props::copies(skip, &["preferredIntervals"]);
+    let rate = get_or_define("MPChangePlaybackRateCommand", command);
+    props::copies(rate, &["supportedPlaybackRates"]);
+    get_or_define("MPChangePlaybackPositionCommand", command);
+    let repeat = get_or_define("MPChangeRepeatModeCommand", command);
+    props::scalars(repeat, &[("currentRepeatType", 0)]);
+    let shuffle = get_or_define("MPChangeShuffleModeCommand", command);
+    props::scalars(shuffle, &[("currentShuffleType", 0)]);
+    let rating = get_or_define("MPRatingCommand", command);
+    props::floats(rating, &[("minimumRating", 0.0), ("maximumRating", 0.0)]);
+    let feedback = get_or_define("MPFeedbackCommand", command);
+    props::scalars(feedback, &[("isActive", 0)]);
+    props::copies(feedback, &["localizedTitle", "localizedShortTitle"]);
+    objc::add_method(feedback, "setActive:", |m| {
+        let v = m.x(2) & 0xff;
+        props::set_raw(m.x(0), "isActive", v);
+        Ok(())
+    });
+
+    let center = get_or_define("MPRemoteCommandCenter", nsobject);
+    objc::add_class_method(center, "sharedCommandCenter", shared);
+    let keys: Vec<&str> = REMOTE_COMMANDS.iter().map(|&(k, _)| k).collect();
+    props::objects(center, &keys);
+    /// A command property: its command, made on first use.
+    fn command_getter(m: &mut dyn Machine) -> Result<()> {
+        let (obj, sel) = (m.x(0), m.x(1));
+        let name = objc::sel_name(sel);
+        let existing = props::get(obj, &name);
+        if existing != 0 {
+            return ret(m, existing);
+        }
+        let cls_name = REMOTE_COMMANDS
+            .iter()
+            .find(|&&(k, _)| k == name)
+            .map(|&(_, c)| c)
+            .unwrap_or("MPRemoteCommand");
+        let cls = class(cls_name).unwrap_or(0);
+        let c = objc::send(m, cls, "new", &[])?;
+        props::set_object(m, obj, &name, c)?;
+        objc::release(m, c)?;
+        ret(m, c)
+    }
+    for &(k, _) in REMOTE_COMMANDS {
+        objc::add_method(center, k, command_getter);
+    }
+
+    let info = get_or_define("MPNowPlayingInfoCenter", nsobject);
+    objc::add_class_method(info, "defaultCenter", shared);
+    props::copies(info, &["nowPlayingInfo"]);
+    props::scalars(info, &[("playbackState", 0)]);
+
+    // MPMediaItemArtwork: its size, and the image its handler draws.
+    let artwork = get_or_define("MPMediaItemArtwork", nsobject);
+    props::objects(artwork, &["_image", "_handler"]);
+    props::doubles(artwork, &[("_w", 0.0), ("_h", 0.0)]);
+    for (sel, f) in [
+        (
+            "initWithBoundsSize:requestHandler:",
+            (|m: &mut dyn Machine| {
+                let (obj, w, h, handler) = (m.x(0), m.d(0), m.d(1), m.x(2));
+                props::set_raw(obj, "_w", w.to_bits());
+                props::set_raw(obj, "_h", h.to_bits());
+                let copy = if handler == 0 {
+                    0
+                } else {
+                    objc::send(m, handler, "copy", &[])?
+                };
+                props::set_object(m, obj, "_handler", copy)?;
+                objc::release(m, copy)?;
+                ret(m, obj)
+            }) as HostFn,
+        ),
+        ("initWithImage:", |m| {
+            let (obj, img) = (m.x(0), m.x(2));
+            props::set_object(m, obj, "_image", img)?;
+            if img != 0 {
+                objc::send(m, img, "size", &[])?;
+                let (w, h) = (m.d(0), m.d(1));
+                props::set_raw(obj, "_w", w.to_bits());
+                props::set_raw(obj, "_h", h.to_bits());
+            }
+            ret(m, obj)
+        }),
+        ("bounds", |m| {
+            let obj = m.x(0);
+            let (w, h) = (props::get_f64(obj, "_w"), props::get_f64(obj, "_h"));
+            for (i, v) in [0.0, 0.0, w, h].into_iter().enumerate() {
+                m.set_d(i, v);
+            }
+            Ok(())
+        }),
+        ("imageWithSize:", |m| {
+            let (obj, w, h) = (m.x(0), m.d(0), m.d(1));
+            let handler = props::get(obj, "_handler");
+            if handler != 0 {
+                crate::blocks::invoke_f(m, handler, &[], &[w, h])?;
+                let v = m.x(0);
+                return ret(m, v);
+            }
+            let img = props::get(obj, "_image");
+            ret(m, img)
+        }),
+    ] {
+        objc::add_method(artwork, sel, f);
     }
 }
