@@ -191,6 +191,7 @@ fn build() -> HashMap<String, Export> {
             .chain(crate::dispatch::functions())
             .chain(foundation::runloop::functions())
             .chain(foundation::urlsession::functions())
+            .chain(foundation::httpmessage::functions())
             .chain(crate::quartzcore::functions())
             .chain(crate::metal::functions())
             .chain(uikit::accessibility::functions())
