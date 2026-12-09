@@ -1158,9 +1158,15 @@ fn setup_configuration(nsobject: Class) {
             let index = STYLES.iter().position(|&s| s == name).unwrap_or(0);
             let c = objc::create_instance(cls);
             props::set_raw(c, "_style", index as u64);
+            // A button configuration's background starts with no colour of
+            // its own, so the style's base background colour shows (VLC's
+            // orange prominent glass play button); the clear
+            // configuration's colour is clear.
             let bg = objc::class_named("UIBackgroundConfiguration").unwrap_or(0);
             let bg = objc::send(m, bg, "clearConfiguration", &[])?;
-            props::set_raw(c, "background", objc::send(m, bg, "copy", &[])?);
+            let bg = objc::send(m, bg, "copy", &[])?;
+            props::set_object(m, bg, "backgroundColor", 0)?;
+            props::set_raw(c, "background", bg);
             ret(m, objc::autorelease(c))
         });
     }
