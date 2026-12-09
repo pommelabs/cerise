@@ -94,7 +94,6 @@ const CLASSES: &[(&str, &str)] = &[
     // UIKit's text classes
     ("NSParagraphStyle", "NSObject"),
     ("NSMutableParagraphStyle", "NSParagraphStyle"),
-    ("NSShadow", "NSObject"),
     ("NSTextAttachment", "NSObject"),
     ("NSTextContainer", "NSObject"),
     ("NSLayoutManager", "NSObject"),

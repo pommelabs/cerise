@@ -42,8 +42,50 @@ fn copy_as(m: &mut dyn Machine, cls: Class) -> Result<()> {
     ret(m, copy)
 }
 
+/// `NSShadow`, the value of `NSShadowAttributeName`: an offset, a blur
+/// radius and a colour. Its default offset is (0, -3), as UIKit's is.
+/// Text doesn't draw shadows yet; apps can make and read them.
+fn setup_shadow() {
+    use objc::{add_method as im, define_class};
+    let cls = define_class("NSShadow", Some(foundation::nsobject()), false);
+    props::doubles(cls, &[("shadowBlurRadius", 0.0)]);
+    props::objects(cls, &["shadowColor"]);
+    im(cls, "shadowOffset", |m| {
+        let obj = m.x(0);
+        let (w, h) = if props::get(obj, "_offsetSet") != 0 {
+            (
+                f64::from_bits(props::get(obj, "_offsetWidth")),
+                f64::from_bits(props::get(obj, "_offsetHeight")),
+            )
+        } else {
+            (0.0, -3.0)
+        };
+        super::ret_size(
+            m,
+            crate::graphics::Size {
+                width: w,
+                height: h,
+            },
+        )
+    });
+    im(cls, "setShadowOffset:", |m| {
+        let (obj, w, h) = (m.x(0), m.d(0), m.d(1));
+        props::set_raw(obj, "_offsetWidth", w.to_bits());
+        props::set_raw(obj, "_offsetHeight", h.to_bits());
+        props::set_raw(obj, "_offsetSet", 1);
+        Ok(())
+    });
+    objc::set_types(cls, "shadowOffset", "{CGSize=dd}16@0:8");
+    objc::set_types(cls, "setShadowOffset:", "v32@0:8{CGSize=dd}16");
+    im(cls, "copyWithZone:", |m| {
+        let cls = objc::isa(m.x(0));
+        copy_as(m, cls)
+    });
+}
+
 pub(crate) fn setup() {
     use objc::{add_class_method as cm, add_method as im, define_class};
+    setup_shadow();
     let cls = define_class("NSParagraphStyle", Some(foundation::nsobject()), false);
     let mutable = define_class("NSMutableParagraphStyle", Some(cls), false);
     // Declared on the immutable class so both read them; the setters are
