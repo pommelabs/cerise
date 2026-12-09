@@ -1019,6 +1019,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn nsobject_methods_have_signatures() {
+        crate::setup();
+        let nsobject = objc::class_named("NSObject").unwrap();
+        let types = objc::method_types(nsobject, objc::sel("isKindOfClass:")).unwrap();
+        // SAFETY: method types are C strings.
+        assert_eq!(unsafe { mem::cstr(types) }, "B24@0:8#16");
+        // Subclasses inherit them.
+        let string = objc::class_named("NSString").unwrap();
+        assert!(objc::method_types(string, objc::sel("respondsToSelector:")).is_some());
+    }
+
+    #[test]
     fn parses_method_types() {
         let s = Signature::parse("v24@0:8@\"NSString\"16").unwrap();
         assert_eq!(s.ret, Ty::Void);

@@ -791,6 +791,22 @@ pub(crate) fn perform_host(rl: Id, job: crate::dispatch::HostJob) -> Result<()> 
     enqueue(rl, vec![COMMON_MODES.to_owned()], Job::Host(job))
 }
 
+/// A handle on `rl` that other threads, even ones outside the app, can
+/// post to with [`perform_host_on`].
+pub(crate) fn handle(rl: Id) -> Result<Arc<Loop>> {
+    get(rl)
+}
+
+/// [`perform_host`] on a loop from [`handle`].
+pub(crate) fn perform_host_on(l: &Arc<Loop>, job: crate::dispatch::HostJob) {
+    l.state
+        .lock()
+        .unwrap()
+        .jobs
+        .push_back((vec![COMMON_MODES.to_owned()], Job::Host(job)));
+    l.wake_up();
+}
+
 fn enqueue(rl: Id, modes: Vec<String>, job: Job) -> Result<()> {
     let l = get(rl)?;
     l.state.lock().unwrap().jobs.push_back((modes, job));
