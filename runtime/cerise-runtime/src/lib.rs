@@ -19,6 +19,7 @@ pub mod blocks;
 mod constants;
 pub mod corefoundation;
 pub mod coregraphics;
+mod coremedia;
 pub mod coretext;
 mod declared;
 pub mod dispatch;
@@ -70,6 +71,7 @@ pub fn setup() {
     declared::setup();
     uniformtypes::setup();
     services::setup();
+    coremedia::setup();
 }
 
 /// Prepares the runtime to run an app on this thread: defines the classes
