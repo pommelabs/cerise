@@ -17,7 +17,8 @@ lists come straight from LLVM (Apache-2.0 WITH LLVM-exception):
 - usr/lib/libc++abi.tbd      <- libcxxabi/lib/*.exp (the export lists the
   Apple build links with)
 
-Run scripts/make-simulator-sdk.sh afterwards.
+The list is 64-bit; run scripts/libcxx-32bit.py afterwards for the names
+that differ on armv6 and armv7, then scripts/make-simulator-sdk.sh.
 """
 import ast
 import os
