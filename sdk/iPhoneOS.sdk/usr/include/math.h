@@ -41,11 +41,17 @@ __END_DECLS
 #define fpclassify(x) \
 	(sizeof(x) == sizeof(float) ? __fpclassifyf((float)(x)) : \
 	 sizeof(x) == sizeof(double) ? __fpclassifyd((double)(x)) : __fpclassifyl((long double)(x)))
-#define isnormal(x) __builtin_isnormal(x)
-#define isfinite(x) __builtin_isfinite(x)
-#define isinf(x) __builtin_isinf_sign(x)
-#define isnan(x) __builtin_isnan(x)
-#define signbit(x) __builtin_signbit(x)
+/* Like fpclassify, these take any real type: an integer or enum argument is
+   converted to the floating type of its size, as on iOS, where code such as
+   React Native's passes NSTextAlignment to isnan. */
+#define __cerise_fp_generic(fn, x) \
+	(sizeof(x) == sizeof(float) ? fn((float)(x)) : \
+	 sizeof(x) == sizeof(double) ? fn((double)(x)) : fn((long double)(x)))
+#define isnormal(x) __cerise_fp_generic(__builtin_isnormal, x)
+#define isfinite(x) __cerise_fp_generic(__builtin_isfinite, x)
+#define isinf(x) __cerise_fp_generic(__builtin_isinf_sign, x)
+#define isnan(x) __cerise_fp_generic(__builtin_isnan, x)
+#define signbit(x) __cerise_fp_generic(__builtin_signbit, x)
 #define isgreater(x, y) __builtin_isgreater((x), (y))
 #define isgreaterequal(x, y) __builtin_isgreaterequal((x), (y))
 #define isless(x, y) __builtin_isless((x), (y))

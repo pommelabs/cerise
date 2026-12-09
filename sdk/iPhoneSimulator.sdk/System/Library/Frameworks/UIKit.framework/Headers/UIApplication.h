@@ -84,6 +84,10 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, getter=isNetworkActivityIndicatorVisible) BOOL networkActivityIndicatorVisible API_DEPRECATED("", ios(2.0, 13.0));
 @property (readonly, nonatomic) UIStatusBarStyle statusBarStyle API_DEPRECATED("", ios(2.0, 13.0));
 @property (readonly, nonatomic, getter=isStatusBarHidden) BOOL statusBarHidden API_DEPRECATED("", ios(2.0, 13.0));
+/* Before view controllers decided the status bar's look (iOS 9; apps that
+   set UIViewControllerBasedStatusBarAppearance to NO still use these). */
+- (void)setStatusBarStyle:(UIStatusBarStyle)statusBarStyle animated:(BOOL)animated API_DEPRECATED("", ios(2.0, 9.0));
+- (void)setStatusBarHidden:(BOOL)hidden withAnimation:(UIStatusBarAnimation)animation API_DEPRECATED("", ios(3.2, 9.0));
 @property (readonly, nonatomic) UIInterfaceOrientation statusBarOrientation API_DEPRECATED("", ios(2.0, 13.0));
 - (UIInterfaceOrientationMask)supportedInterfaceOrientationsForWindow:(nullable UIWindow *)window API_AVAILABLE(ios(6.0));
 @property (nonatomic, readonly) NSTimeInterval statusBarOrientationAnimationDuration API_DEPRECATED("", ios(2.0, 13.0));
@@ -166,6 +170,9 @@ UIKIT_EXTERN NSNotificationName const UIApplicationSignificantTimeChangeNotifica
 UIKIT_EXTERN NSNotificationName const UIApplicationWillChangeStatusBarFrameNotification API_DEPRECATED("", ios(2.0, 13.0));
 UIKIT_EXTERN NSNotificationName const UIApplicationDidChangeStatusBarFrameNotification API_DEPRECATED("", ios(2.0, 13.0));
 UIKIT_EXTERN NSString *const UIApplicationStatusBarFrameUserInfoKey API_DEPRECATED("", ios(2.0, 13.0));
+UIKIT_EXTERN NSNotificationName const UIApplicationWillChangeStatusBarOrientationNotification API_DEPRECATED("", ios(2.0, 13.0));
+UIKIT_EXTERN NSNotificationName const UIApplicationDidChangeStatusBarOrientationNotification API_DEPRECATED("", ios(2.0, 13.0));
+UIKIT_EXTERN NSString *const UIApplicationStatusBarOrientationUserInfoKey API_DEPRECATED("", ios(2.0, 13.0));
 UIKIT_EXTERN NSNotificationName const UIApplicationBackgroundRefreshStatusDidChangeNotification API_AVAILABLE(ios(7.0));
 UIKIT_EXTERN NSNotificationName const UIApplicationProtectedDataWillBecomeUnavailable API_AVAILABLE(ios(4.0));
 UIKIT_EXTERN NSNotificationName const UIApplicationProtectedDataDidBecomeAvailable API_AVAILABLE(ios(4.0));

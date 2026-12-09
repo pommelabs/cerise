@@ -12,6 +12,13 @@ typedef NS_ENUM(NSInteger, NSOperationQueuePriority) {
     NSOperationQueuePriorityHigh = 4,
     NSOperationQueuePriorityVeryHigh = 8,
 };
+/* The names NSOperation's qualityOfService had before NSQualityOfService
+   replaced them (iOS 8). */
+typedef NSQualityOfService NSOperationQualityOfService;
+#define NSOperationQualityOfServiceUserInteractive NSQualityOfServiceUserInteractive
+#define NSOperationQualityOfServiceUserInitiated NSQualityOfServiceUserInitiated
+#define NSOperationQualityOfServiceUtility NSQualityOfServiceUtility
+#define NSOperationQualityOfServiceBackground NSQualityOfServiceBackground
 @interface NSOperation : NSObject
 - (void)start;
 - (void)main;

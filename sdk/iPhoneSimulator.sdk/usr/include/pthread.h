@@ -76,6 +76,22 @@
 #endif
 #include <sys/_types/_mach_port_t.h>
 
+/* POSIX's cleanup handlers. Each push opens a block that the matching pop,
+   in the same scope, closes; the handler lives on the stack in between. */
+#define pthread_cleanup_push(routine, arg) \
+	{ \
+		pthread_t __cerise_self = pthread_self(); \
+		struct __cerise_pthread_handler __cerise_handler = { \
+			(routine), (arg), __cerise_self->__cleanup_stack}; \
+		__cerise_self->__cleanup_stack = &__cerise_handler; \
+		{
+#define pthread_cleanup_pop(execute) \
+		} \
+		__cerise_self->__cleanup_stack = __cerise_handler.__next; \
+		if (execute) \
+			__cerise_handler.__routine(__cerise_handler.__arg); \
+	}
+
 __BEGIN_DECLS
 int pthread_atfork(void (*)(void), void (*)(void), void (*)(void));
 int pthread_attr_destroy(pthread_attr_t *);

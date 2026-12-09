@@ -88,7 +88,23 @@ __CERISE_OPAQUE(__cerise_pthread_rwlock, 128);
 __CERISE_OPAQUE(__cerise_pthread_rwlockattr, 16);
 __CERISE_OPAQUE(__cerise_pthread_once, 8);
 #endif
-struct __cerise_pthread;
+/* A thread: complete, as on iOS, because pthread_cleanup_push and
+   pthread_cleanup_pop (macros) keep a thread's cleanup handlers, newest
+   first, in it, where pthread_exit and cancellation find and run them. */
+struct __cerise_pthread_handler {
+	void (*__routine)(void *);
+	void *__arg;
+	struct __cerise_pthread_handler *__next;
+};
+struct __cerise_pthread {
+	long __sig;
+	struct __cerise_pthread_handler *__cleanup_stack;
+#if __LP64__
+	char __opaque[8176];
+#else
+	char __opaque[4088];
+#endif
+};
 typedef struct __cerise_pthread *__pthread_t;
 typedef unsigned long __pthread_key_t;
 

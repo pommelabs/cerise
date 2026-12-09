@@ -40,6 +40,10 @@ module _c_assert [system] [extern_c] {
   textual header "assert.h"
   export *
 }
+module _c_complex [system] [extern_c] {
+  header "complex.h"
+  export *
+}
 module _c_copyfile [system] [extern_c] {
   header "copyfile.h"
   export *
@@ -160,12 +164,20 @@ module _c_mach_vm_page_size [system] [extern_c] {
   header "mach/vm_page_size.h"
   export *
 }
+module _c_mach_vm_statistics [system] [extern_c] {
+  header "mach/vm_statistics.h"
+  export *
+}
 module _c_machine_endian [system] [extern_c] {
   header "machine/endian.h"
   export *
 }
 module _c_malloc_malloc [system] [extern_c] {
   header "malloc/malloc.h"
+  export *
+}
+module _c_memory [system] [extern_c] {
+  header "memory.h"
   export *
 }
 module _c_math [system] [extern_c] {
@@ -352,6 +364,10 @@ module _c_sys_sysctl [system] [extern_c] {
   header "sys/sysctl.h"
   export *
 }
+module _c_sys_syscall [system] [extern_c] {
+  header "sys/syscall.h"
+  export *
+}
 module _c_sys_syslimits [system] [extern_c] {
   header "sys/syslimits.h"
   export *
@@ -476,7 +492,7 @@ module SQLite3 [system] [extern_c] {
   link "sqlite3"
   export *
 
-  module Ext {
+  explicit module Ext {
     header "sqlite3ext.h"
     export *
   }

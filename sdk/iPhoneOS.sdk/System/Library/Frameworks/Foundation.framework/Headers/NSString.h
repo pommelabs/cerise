@@ -186,6 +186,21 @@ typedef NSString *NSStringTransform NS_TYPED_EXTENSIBLE_ENUM;
 - (BOOL)writeToFile:(NSString *)path atomically:(BOOL)useAuxiliaryFile encoding:(NSStringEncoding)enc error:(NSError **)error;
 @end
 
+/* Guessing the encoding of text data. The options dictionary takes the keys
+   below; the result is 0 when no encoding fits. */
+typedef NSString *NSStringEncodingDetectionOptionsKey NS_STRING_ENUM;
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionSuggestedEncodingsKey API_AVAILABLE(ios(8.0));
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionDisallowedEncodingsKey API_AVAILABLE(ios(8.0));
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionUseOnlySuggestedEncodingsKey API_AVAILABLE(ios(8.0));
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionAllowLossyKey API_AVAILABLE(ios(8.0));
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionFromWindowsKey API_AVAILABLE(ios(8.0));
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionLossySubstitutionKey API_AVAILABLE(ios(8.0));
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionLikelyLanguageKey API_AVAILABLE(ios(8.0));
+
+@interface NSString (NSStringEncodingDetection)
++ (NSStringEncoding)stringEncodingForData:(NSData *)data encodingOptions:(nullable NSDictionary<NSStringEncodingDetectionOptionsKey, id> *)opts convertedString:(NSString *_Nullable *_Nullable)string usedLossyConversion:(nullable BOOL *)usedLossyConversion API_AVAILABLE(ios(8.0));
+@end
+
 @interface NSMutableString : NSString
 - (void)replaceCharactersInRange:(NSRange)range withString:(NSString *)aString;
 @end

@@ -22,6 +22,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)isEqualToSet:(NSSet<ObjectType> *)otherSet;
 - (BOOL)isSubsetOfSet:(NSSet<ObjectType> *)otherSet;
 - (void)makeObjectsPerformSelector:(SEL)aSelector;
+- (void)makeObjectsPerformSelector:(SEL)aSelector withObject:(nullable id)argument;
 - (NSSet<ObjectType> *)setByAddingObject:(ObjectType)anObject;
 - (NSSet<ObjectType> *)setByAddingObjectsFromSet:(NSSet<ObjectType> *)other;
 - (NSSet<ObjectType> *)setByAddingObjectsFromArray:(NSArray<ObjectType> *)other;
