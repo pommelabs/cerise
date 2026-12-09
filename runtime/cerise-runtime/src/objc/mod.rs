@@ -1334,11 +1334,23 @@ pub fn send_f(
         ensure_initialized(m, cls)?;
     }
     let sel = sel(selector);
-    let imp = resolve(recv, sel)?;
+    // What the class doesn't implement goes through objc_msgSend, which
+    // forwards it as libobjc does (a proxy's forwardInvocation:) or raises.
+    let imp = match lookup(isa(recv), sel) {
+        Some(imp) => imp,
+        None => msg_send_export(),
+    };
     let mut x = vec![recv, sel];
     x.extend_from_slice(args);
     m.call(imp, &x, fargs)?;
     Ok(m.x(0))
+}
+
+fn msg_send_export() -> u64 {
+    match crate::exports::lookup("_objc_msgSend") {
+        Some(crate::exports::Export::Function(a)) => a,
+        _ => unreachable!("objc_msgSend is exported"),
+    }
 }
 
 /// Sends `selector` if `recv` implements it.
