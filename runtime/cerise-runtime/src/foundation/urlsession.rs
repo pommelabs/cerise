@@ -678,6 +678,83 @@ pub(crate) fn url_error(m: &mut dyn Machine, e: &http::Error, url: Id) -> Result
     Ok(objc::autorelease(err))
 }
 
+/// `+[NSHTTPURLResponse localizedStringForStatusCode:]`: Foundation's
+/// phrase for the code, or its class's ("client error" and so on). Codes
+/// outside 100 to 499 are "server error", except 600, which has none.
+/// From Foundation on macOS 27, whose strings iOS shares.
+fn status_code_string(code: i64) -> &'static str {
+    const PHRASES: &[(i64, &str)] = &[
+        (100, "continue"),
+        (101, "switching protocols"),
+        (200, "no error"),
+        (201, "created"),
+        (202, "accepted"),
+        (203, "non-authoritative information"),
+        (204, "no content"),
+        (205, "reset content"),
+        (206, "partial content"),
+        (300, "multiple choices"),
+        (301, "moved permanently"),
+        (302, "found"),
+        (303, "see other"),
+        (304, "not modified"),
+        (305, "needs proxy"),
+        (307, "temporarily redirected"),
+        (400, "bad request"),
+        (401, "unauthorized"),
+        (402, "payment required"),
+        (403, "forbidden"),
+        (404, "not found"),
+        (405, "method not allowed"),
+        (406, "unacceptable"),
+        (407, "proxy authentication required"),
+        (408, "request timed out"),
+        (409, "conflict"),
+        (410, "no longer exists"),
+        (411, "length required"),
+        (412, "precondition failed"),
+        (413, "request too large"),
+        (414, "requested URL too long"),
+        (415, "unsupported media type"),
+        (416, "requested range not satisfiable"),
+        (417, "expectation failed"),
+        (500, "internal server error"),
+        (501, "unimplemented"),
+        (502, "bad gateway"),
+        (503, "service unavailable"),
+        (504, "gateway timed out"),
+        (505, "unsupported version"),
+        (600, ""),
+    ];
+    if let Some((_, phrase)) = PHRASES.iter().find(|(c, _)| *c == code) {
+        return phrase;
+    }
+    match code {
+        100..=199 => "informational",
+        200..=299 => "success",
+        300..=399 => "redirected",
+        400..=499 => "client error",
+        _ => "server error",
+    }
+}
+
+#[cfg(test)]
+mod status_tests {
+    #[test]
+    fn status_codes_read_as_foundation_s() {
+        use super::status_code_string as s;
+        assert_eq!(s(200), "no error");
+        assert_eq!(s(404), "not found");
+        assert_eq!(s(207), "success");
+        assert_eq!(s(308), "redirected");
+        assert_eq!(s(429), "client error");
+        assert_eq!(s(511), "server error");
+        assert_eq!(s(99), "server error");
+        assert_eq!(s(600), "");
+        assert_eq!(s(700), "server error");
+    }
+}
+
 /// Bytes on their way from the network thread to an input stream.
 #[derive(Default)]
 struct Pipe {
@@ -1137,6 +1214,10 @@ pub(crate) fn setup(nsobject: Class) {
     );
     props::objects(http_response, &["allHeaderFields"]);
     props::scalars(http_response, &[("statusCode", 200)]);
+    objc::add_class_method(http_response, "localizedStringForStatusCode:", |m| {
+        let code = m.x(2) as i64;
+        ret(m, string(status_code_string(code)))
+    });
     im(
         http_response,
         "initWithURL:statusCode:HTTPVersion:headerFields:",
