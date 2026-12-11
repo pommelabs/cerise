@@ -114,6 +114,12 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
         ("_open", open),
         ("_close", close),
+        ("_close$NOCANCEL", close),
+        // `creat(path, mode)` is `open(path, O_CREAT | O_WRONLY | O_TRUNC)`.
+        ("_creat", |m| {
+            let path = path_arg(m, 0);
+            open_path(m, &path, O_CREAT | O_WRONLY | O_TRUNC)
+        }),
         ("_read", read),
         ("_pread", pread),
         ("_write", write),

@@ -193,6 +193,8 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_fopen", fopen),
         ("_fdopen", fdopen),
         ("_fdopen$DARWIN_EXTSN", fdopen),
+        ("_fopen$DARWIN_EXTSN", fopen),
+        ("_freopen", freopen),
         ("_fclose", fclose),
         ("_fflush", fflush),
         ("_fileno", fileno),
@@ -287,6 +289,12 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             let (buf, fmt, va) = (m.x(0), m.x(1), VaList(m.sp()));
             print_buf(m, buf, None, fmt, va)
         }),
+        // `__sprintf_chk(buf, flag, size, fmt, ...)`: the compiler has
+        // checked what it could; the size may be `(size_t)-1`.
+        ("___sprintf_chk", |m| {
+            let (buf, fmt, va) = (m.x(0), m.x(3), VaList(m.sp()));
+            print_buf(m, buf, None, fmt, va)
+        }),
         ("_vsprintf", |m| {
             let (buf, fmt, va) = (m.x(0), m.x(1), VaList(m.x(2)));
             print_buf(m, buf, None, fmt, va)
@@ -366,6 +374,18 @@ fn fopen(m: &mut dyn Machine) -> Result<()> {
             ret(m, 0)
         }
     }
+}
+
+/// `freopen(path, mode, stream)`. The standard streams stay connected to
+/// the host's, so reopening one (to /dev/null, say) keeps the stream; any
+/// other stream can't be reopened in place.
+fn freopen(m: &mut dyn Machine) -> Result<()> {
+    let f = m.x(2);
+    if (0..3).any(|i| standard(i) == f) {
+        return ret(m, f);
+    }
+    set_errno(EBADF);
+    ret(m, 0)
 }
 
 fn fdopen(m: &mut dyn Machine) -> Result<()> {

@@ -151,6 +151,9 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_btowc_l", btowc),
         ("_wctob_l", wctob),
         ("_mbrtowc_l", mbrtowc),
+        ("_mbrtowc", mbrtowc),
+        ("_mbrlen", mbrlen),
+        ("_wcrtomb", wcrtomb),
         ("_mbtowc_l", mbtowc),
         ("_mbrlen_l", mbrlen),
         ("_wcrtomb_l", wcrtomb),
@@ -192,6 +195,13 @@ pub(super) fn data() -> Vec<(&'static str, u64)> {
     let locale = rune_locale();
     vec![
         ("__DefaultRuneLocale", locale),
+        // `int __mb_cur_max`: one byte per character in the C locale.
+        ("___mb_cur_max", {
+            let p = mem::leak(4);
+            // SAFETY: fresh 4-byte allocation.
+            unsafe { mem::write(p, 1i32) };
+            p
+        }),
         ("__CurrentRuneLocale", {
             let p = mem::leak(8);
             // SAFETY: fresh 8-byte allocation.
