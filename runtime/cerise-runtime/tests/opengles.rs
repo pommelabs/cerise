@@ -701,3 +701,66 @@ fn es2_draws_points_with_point_coords_and_lines() {
         assert_eq!(px[16 + x], [0, 0, 0, 255], "{x}");
     }
 }
+
+/// A point sprite's texture runs like `gl_PointCoord`: its first row
+/// (t = 0) at the top of the point.
+#[test]
+fn es1_point_sprites_put_the_first_row_at_the_top() {
+    const GL_POINT_SPRITE_OES: u64 = 0x8861;
+    const GL_COORD_REPLACE_OES: u64 = 0x8862;
+    const GL_REPLACE: u64 = 0x1E01;
+    cerise_runtime::setup();
+    let m = &mut HostOnly::default();
+    let _ctx = context(m, 1);
+    framebuffer(m, 8, 8, false, "OES");
+    gl(m, "glClearColor", &[], &[0.0, 0.0, 0.0, 1.0]);
+    gl(m, "glClear", &[GL_COLOR_BUFFER_BIT], &[]);
+    let tex = gen(m, "glGenTextures");
+    gl(m, "glBindTexture", &[GL_TEXTURE_2D, tex], &[]);
+    for p in [GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER] {
+        gl(m, "glTexParameteri", &[GL_TEXTURE_2D, p, GL_NEAREST], &[]);
+    }
+    // 1 x 2: red in the first row, blue in the second.
+    let pixels = bytes(&[255u8, 0, 0, 255, 0, 0, 255, 255]);
+    // SAFETY: the stack holds the ninth argument.
+    unsafe { cerise_abi::mem::write::<u64>(m.sp, pixels) };
+    gl(
+        m,
+        "glTexImage2D",
+        &[
+            GL_TEXTURE_2D,
+            0,
+            GL_RGBA,
+            1,
+            2,
+            0,
+            GL_RGBA,
+            GL_UNSIGNED_BYTE,
+        ],
+        &[],
+    );
+    gl(m, "glEnable", &[GL_TEXTURE_2D], &[]);
+    gl(m, "glEnable", &[GL_POINT_SPRITE_OES], &[]);
+    gl(
+        m,
+        "glTexEnvi",
+        &[GL_POINT_SPRITE_OES, GL_COORD_REPLACE_OES, 1],
+        &[],
+    );
+    gl(
+        m,
+        "glTexEnvi",
+        &[GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE],
+        &[],
+    );
+    gl(m, "glPointSize", &[], &[8.0]);
+    let centre = bytes(&[0.0f32, 0.0]);
+    gl(m, "glEnableClientState", &[GL_VERTEX_ARRAY], &[]);
+    gl(m, "glVertexPointer", &[2, GL_FLOAT, 0, centre], &[]);
+    gl(m, "glDrawArrays", &[0, 0, 1], &[]); // GL_POINTS
+    no_error(m);
+    let px = read_pixels(m, 8, 8);
+    // glReadPixels rows are bottom-up: row 7 is the top.
+    assert_eq!(px[7 * 8 + 3], [255, 0, 0, 255]);
+    assert_eq!(px[3], [0, 0, 255, 255]);
+}

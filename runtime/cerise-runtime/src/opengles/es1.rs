@@ -496,7 +496,8 @@ fn fragment_source(k: &Key) -> String {
     for (i, u) in k.units.iter().enumerate() {
         let Some(u) = u else { continue };
         let coord = if u.sprite {
-            "vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y)".to_string()
+            // Sprite coordinates run like gl_PointCoord: t from the top.
+            "gl_PointCoord".to_string()
         } else {
             format!("v_tex{i}.xy / v_tex{i}.w")
         };
