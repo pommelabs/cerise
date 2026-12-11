@@ -587,6 +587,36 @@ pub(crate) fn scanf(input: &[u8], format: &[u8], outputs: Outputs) -> i32 {
         }
         let Some(&conv) = format.get(f) else { break };
         f += 1;
+        // `%[set]` and `%[^set]`: the characters in (or not in) the set,
+        // where a `]` right after the `[` or `^` is in it, and `a-z` is a range.
+        let mut scanset: Option<(bool, Vec<u8>)> = None;
+        if conv == b'[' {
+            let negated = format.get(f) == Some(&b'^');
+            if negated {
+                f += 1;
+            }
+            let start = f;
+            if format.get(f) == Some(&b']') {
+                f += 1;
+            }
+            while format.get(f).is_some_and(|&c| c != b']') {
+                f += 1;
+            }
+            let spec = &format[start..f.min(format.len())];
+            f += 1;
+            let mut set = Vec::new();
+            let mut k = 0;
+            while k < spec.len() {
+                if k + 2 < spec.len() && spec[k + 1] == b'-' && spec[k] <= spec[k + 2] {
+                    set.extend(spec[k]..=spec[k + 2]);
+                    k += 3;
+                } else {
+                    set.push(spec[k]);
+                    k += 1;
+                }
+            }
+            scanset = Some((negated, set));
+        }
         if conv != b'c' && conv != b'n' && conv != b'[' {
             while input.get(i).is_some_and(|c| c.is_ascii_whitespace()) {
                 i += 1;
@@ -671,6 +701,26 @@ pub(crate) fn scanf(input: &[u8], format: &[u8], outputs: Outputs) -> i32 {
                 if !suppress {
                     store_int(outputs(), i as u64, size);
                 }
+            }
+            b'[' => {
+                let (negated, set) = scanset.take().unwrap_or_default();
+                let len = field
+                    .iter()
+                    .take_while(|c| set.contains(c) != negated)
+                    .count();
+                if len == 0 {
+                    break;
+                }
+                if !suppress {
+                    let p = outputs();
+                    // SAFETY: `%[` passes a buffer big enough for the match.
+                    unsafe {
+                        std::ptr::copy_nonoverlapping(field.as_ptr(), p as *mut u8, len);
+                        mem::write(p + len as u64, 0u8);
+                    }
+                    stored += 1;
+                }
+                i += len;
             }
             _ => break,
         }
@@ -786,5 +836,33 @@ mod tests {
         assert_eq!(&c[..5], b"word\0");
         assert_eq!(scanf(b"", b"%d", &mut || unreachable!()), -1);
         assert_eq!(scanf(b"x", b"%d", &mut || unreachable!()), 0);
+    }
+
+    #[test]
+    fn scans_scansets() {
+        // QEMU's `-global driver.property=value`.
+        let (mut driver, mut property, mut offset) = ([0u8; 64], [0u8; 64], 0i32);
+        let ptrs = [
+            driver.as_mut_ptr() as u64,
+            property.as_mut_ptr() as u64,
+            &mut offset as *mut i32 as u64,
+        ];
+        let mut it = ptrs.iter().copied();
+        let n = scanf(b"PIIX4_PM.disable_s3=1", b"%63[^.=].%63[^=]%n", &mut || {
+            it.next().unwrap()
+        });
+        assert_eq!((n, offset), (2, 19));
+        assert_eq!(&driver[..9], b"PIIX4_PM\0");
+        assert_eq!(&property[..11], b"disable_s3\0");
+
+        let mut word = [0u8; 8];
+        let p = word.as_mut_ptr() as u64;
+        assert_eq!(scanf(b"abc123", b"%[a-c]", &mut || p), 1);
+        assert_eq!(&word[..4], b"abc\0");
+        assert_eq!(scanf(b"]x", b"%[]]", &mut || p), 1);
+        assert_eq!(&word[..2], b"]\0");
+        assert_eq!(scanf(b"abcdef", b"%2[a-z]", &mut || p), 1);
+        assert_eq!(&word[..3], b"ab\0");
+        assert_eq!(scanf(b".x", b"%[^.]", &mut || unreachable!()), 0);
     }
 }

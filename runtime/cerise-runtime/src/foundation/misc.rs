@@ -584,6 +584,10 @@ fn setup_file_manager(nsobject: Class) {
             let items: Vec<Id> = entries.iter().map(|e| string(&e.relative)).collect();
             ret(m, directory_enumerator(entries, items))
         }),
+        ("changeCurrentDirectoryPath:", |m| {
+            let ok = path_arg(m, 2).is_some_and(|p| crate::libsystem::cwd::change(&p).is_ok());
+            ret(m, ok as u64)
+        }),
         ("currentDirectoryPath", |m| {
             let p = crate::libsystem::cwd::display();
             ret(m, string(&p))
