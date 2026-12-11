@@ -79,6 +79,9 @@ OVERLAYS = [
     # standard library. Its macros are the toolchain's ObservationMacros.
     ("Observation", "1.0.0"),
     ("Foundation", "1.0.0"),
+    # StoreKit 2: Product, Transaction, VerificationResult and AppStore. On
+    # iOS this Swift API is in StoreKit.framework (SWIFT_IN_FRAMEWORK).
+    ("StoreKit", "1.0.0"),
     # CMTime's initializers, properties and operators.
     ("CoreMedia", "1.0.0"),
     # UTType. On iOS its Swift API is in this library, not in
@@ -154,6 +157,14 @@ SWIFT_IN_FRAMEWORK = [
     ]),
 ]
 
+# Cross-import overlays: (declaring module, bystanding module, overlay).
+# A file that imports both of the first two also imports the third, as
+# Swift reads it from <declaring>.swiftcrossimport/<bystander>.swiftoverlay
+# beside the declaring module.
+CROSS_IMPORTS = [
+    ("StoreKit", "SwiftUI", "_StoreKit_SwiftUI"),
+]
+
 # Overlays whose OS library exports __swift_FORCE_LOAD_$_<library>, which
 # apps built with Xcode (and Godot's prebuilt engine) reference.
 FORCE_LOAD = {"Dispatch", "os", "QuartzCore"}
@@ -185,6 +196,10 @@ FRAMEWORKS = [
     ("System", "1.0.0", "Darwin", "System"),
     # SwiftUI's Quick Look modifier, a framework of its own on iOS.
     ("_QuickLook_SwiftUI", "1.0.0", "UIKit", "_QuickLook_SwiftUI"),
+    # StoreKit's SwiftUI API (the purchase action), a cross-import overlay
+    # of StoreKit and SwiftUI (CROSS_IMPORTS). (Version: no Xcode reference
+    # build links it yet.)
+    ("_StoreKit_SwiftUI", "1.0.0", "UIKit", "_StoreKit_SwiftUI"),
     # Live Text image analysis. (Version: no Xcode reference build links it
     # yet.)
     ("VisionKit", "1.0.0", "UIKit", "VisionKit"),
@@ -818,6 +833,11 @@ def main():
                     # Absolute build paths would make the output differ by machine.
                     text = text.replace(str(build), "$BUILD").replace(str(src), "$SWIFT_SRC")
                     (out / f.name).write_text(text)
+        for declaring, bystander, overlay in CROSS_IMPORTS:
+            d = dest / f"{declaring}.swiftcrossimport"
+            d.mkdir(exist_ok=True)
+            (d / f"{bystander}.swiftoverlay").write_text(
+                f"---\nversion: 1\nmodules:\n  - name: {overlay}\n")
         print(f"wrote {dest.relative_to(ROOT)}")
 
 

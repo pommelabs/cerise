@@ -3743,7 +3743,22 @@ extension Swift::String {
       public mutating func appendInterpolation(_ value: Swift::Float)
       public mutating func appendInterpolation(_ value: Swift::String)
       public mutating func appendInterpolation<T>(_ value: T)
+      @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+      public mutating func appendInterpolation(placeholder: Swift::String.Foundation::LocalizationValue.Foundation::Placeholder)
       public typealias StringLiteralType = Swift::String
+    }
+    @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+    public enum Placeholder : Swift::Hashable, Swift::Sendable {
+      case int
+      case uint
+      case float
+      case double
+      case object
+      public static func == (a: Swift::String.Foundation::LocalizationValue.Foundation::Placeholder, b: Swift::String.Foundation::LocalizationValue.Foundation::Placeholder) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
     }
     public static func == (a: Swift::String.Foundation::LocalizationValue, b: Swift::String.Foundation::LocalizationValue) -> Swift::Bool
     public typealias ExtendedGraphemeClusterLiteralType = Swift::String

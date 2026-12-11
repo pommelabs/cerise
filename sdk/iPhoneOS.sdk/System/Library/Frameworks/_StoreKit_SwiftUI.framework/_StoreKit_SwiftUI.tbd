@@ -1,0 +1,52 @@
+{
+ "main_library": {
+  "compatibility_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "current_versions": [
+   {
+    "version": "1.0.0"
+   }
+  ],
+  "exported_symbols": [
+   {
+    "data": {
+     "global": [
+      "_$s17_StoreKit_SwiftUI14PurchaseActionV14callAsFunction_7options0aB07ProductV0E6ResultOAH_ShyAH0E6OptionVGtYaKFTu",
+      "_$s17_StoreKit_SwiftUI14PurchaseActionVN"
+     ]
+    },
+    "text": {
+     "global": [
+      "_$s17_StoreKit_SwiftUI14PurchaseActionV14callAsFunction_7options0aB07ProductV0E6ResultOAH_ShyAH0E6OptionVGtYaKF",
+      "_$s17_StoreKit_SwiftUI14PurchaseActionVMa",
+      "_$s17_StoreKit_SwiftUI14PurchaseActionVMn",
+      "_$s7SwiftUI17EnvironmentValuesV010_StoreKit_aB0E8purchaseAD14PurchaseActionVvg",
+      "_$s7SwiftUI17EnvironmentValuesV010_StoreKit_aB0E8purchaseAD14PurchaseActionVvpMV"
+     ]
+    }
+   }
+  ],
+  "flags": [
+   {
+    "attributes": [
+     "not_app_extension_safe"
+    ]
+   }
+  ],
+  "install_names": [
+   {
+    "name": "/System/Library/Frameworks/_StoreKit_SwiftUI.framework/_StoreKit_SwiftUI"
+   }
+  ],
+  "target_info": [
+   {
+    "min_deployment": "15.0",
+    "target": "arm64-ios"
+   }
+  ]
+ },
+ "tapi_tbd_version": 5
+}

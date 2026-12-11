@@ -69,4 +69,32 @@ extension OSLogInterpolation {
       align: align,
       privacy: privacy)
   }
+
+  // cerise: errors, which Apple's os documents as
+  // appendInterpolation(_: @autoclosure () -> any Error, privacy:attributes:)
+  // and its optional form. They are logged as their descriptions.
+
+  /// Defines interpolation for errors.
+  @_optimize(none)
+  @_transparent
+  @_semantics("oslog.requires_constant_arguments")
+  public mutating func appendInterpolation(
+    _ value: @autoclosure @escaping () -> any Error,
+    privacy: OSLogPrivacy = .auto,
+    attributes: String = ""
+  ) {
+    appendInterpolation(String(describing: value()), align: .none, privacy: privacy)
+  }
+
+  /// Defines interpolation for optional errors.
+  @_optimize(none)
+  @_transparent
+  @_semantics("oslog.requires_constant_arguments")
+  public mutating func appendInterpolation(
+    _ value: @autoclosure @escaping () -> (any Error)?,
+    privacy: OSLogPrivacy = .auto,
+    attributes: String = ""
+  ) {
+    appendInterpolation(value().map { String(describing: $0) } ?? "nil", align: .none, privacy: privacy)
+  }
 }

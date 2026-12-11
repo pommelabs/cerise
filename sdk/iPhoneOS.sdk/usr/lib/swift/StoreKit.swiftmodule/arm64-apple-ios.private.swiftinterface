@@ -1,0 +1,201 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -module-link-name swiftStoreKit -language-mode 5 -O -library-level api -module-name StoreKit
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+@_exported import StoreKit
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@available(iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 8.0, *)
+public enum StoreKitError : Swift::Error, Swift::Sendable {
+  case unknown
+  case userCancelled
+  case networkError(Foundation::URLError)
+  case systemError(any Swift::Error)
+  case notAvailableInStorefront
+  case notEntitled
+  @available(iOS 18.4, macOS 15.4, tvOS 18.4, watchOS 11.4, *)
+  case unsupported
+}
+@available(iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 8.0, *)
+public enum VerificationResult<SignedType> : @unchecked Swift::Sendable {
+  public enum VerificationError : Swift::Error, Swift::Sendable {
+    case revokedCertificate
+    case invalidCertificateChain
+    case invalidDeviceVerification
+    case invalidEncoding
+    case invalidSignature
+    case missingRequiredProperties
+    public static func == (a: StoreKit::VerificationResult<SignedType>.StoreKit::VerificationError, b: StoreKit::VerificationResult<SignedType>.StoreKit::VerificationError) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  case unverified(SignedType, StoreKit::VerificationResult<SignedType>.StoreKit::VerificationError)
+  case verified(SignedType)
+  public var payloadValue: SignedType {
+    get throws
+  }
+  public var unsafePayloadValue: SignedType {
+    get
+  }
+}
+@available(iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 8.0, *)
+public struct Product : Swift::Identifiable, Swift::Hashable, Swift::Sendable, Swift::CustomStringConvertible {
+  public struct ProductType : Swift::RawRepresentable, Swift::Hashable, Swift::Sendable {
+    public let rawValue: Swift::String
+    public init(rawValue: Swift::String)
+    public static let consumable: StoreKit::Product.StoreKit::ProductType
+    public static let nonConsumable: StoreKit::Product.StoreKit::ProductType
+    public static let nonRenewable: StoreKit::Product.StoreKit::ProductType
+    public static let autoRenewable: StoreKit::Product.StoreKit::ProductType
+    @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+    public typealias RawValue = Swift::String
+  }
+  public struct PurchaseOption : Swift::Hashable, Swift::Sendable {
+    public static func appAccountToken(_ token: Foundation::UUID) -> StoreKit::Product.StoreKit::PurchaseOption
+    public static func quantity(_ quantity: Swift::Int) -> StoreKit::Product.StoreKit::PurchaseOption
+    public static func simulatesAskToBuyInSandbox(_ simulatesAskToBuy: Swift::Bool) -> StoreKit::Product.StoreKit::PurchaseOption
+    public static func == (a: StoreKit::Product.StoreKit::PurchaseOption, b: StoreKit::Product.StoreKit::PurchaseOption) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum PurchaseResult : Swift::Sendable {
+    case success(StoreKit::VerificationResult<StoreKit::Transaction>)
+    case userCancelled
+    case pending
+  }
+  public struct SubscriptionPeriod : Swift::Hashable, Swift::Sendable {
+    public enum Unit : Swift::Hashable, Swift::Sendable {
+      case day
+      case week
+      case month
+      case year
+      public static func == (a: StoreKit::Product.StoreKit::SubscriptionPeriod.StoreKit::Unit, b: StoreKit::Product.StoreKit::SubscriptionPeriod.StoreKit::Unit) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    public let unit: StoreKit::Product.StoreKit::SubscriptionPeriod.StoreKit::Unit
+    public let value: Swift::Int
+    public static func == (a: StoreKit::Product.StoreKit::SubscriptionPeriod, b: StoreKit::Product.StoreKit::SubscriptionPeriod) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public struct SubscriptionInfo : Swift::Hashable, Swift::Sendable {
+    public struct RenewalState : Swift::RawRepresentable, Swift::Hashable, Swift::Sendable {
+      public let rawValue: Swift::Int
+      public init(rawValue: Swift::Int)
+      public static let subscribed: StoreKit::Product.StoreKit::SubscriptionInfo.StoreKit::RenewalState
+      public static let expired: StoreKit::Product.StoreKit::SubscriptionInfo.StoreKit::RenewalState
+      public static let inBillingRetryPeriod: StoreKit::Product.StoreKit::SubscriptionInfo.StoreKit::RenewalState
+      public static let inGracePeriod: StoreKit::Product.StoreKit::SubscriptionInfo.StoreKit::RenewalState
+      public static let revoked: StoreKit::Product.StoreKit::SubscriptionInfo.StoreKit::RenewalState
+      @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+      public typealias RawValue = Swift::Int
+    }
+    public struct Status : Swift::Sendable {
+      public let state: StoreKit::Product.StoreKit::SubscriptionInfo.StoreKit::RenewalState
+      public let transaction: StoreKit::VerificationResult<StoreKit::Transaction>
+    }
+    public let subscriptionGroupID: Swift::String
+    public let subscriptionPeriod: StoreKit::Product.StoreKit::SubscriptionPeriod
+    public var isEligibleForIntroOffer: Swift::Bool {
+      get async
+    }
+    public var status: [StoreKit::Product.StoreKit::SubscriptionInfo.StoreKit::Status] {
+      get async throws
+    }
+    public static func == (a: StoreKit::Product.StoreKit::SubscriptionInfo, b: StoreKit::Product.StoreKit::SubscriptionInfo) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public let id: Swift::String
+  public let type: StoreKit::Product.StoreKit::ProductType
+  public let displayName: Swift::String
+  public let description: Swift::String
+  public let price: Foundation::Decimal
+  public let displayPrice: Swift::String
+  public let isFamilyShareable: Swift::Bool
+  public let subscription: StoreKit::Product.StoreKit::SubscriptionInfo?
+  public let jsonRepresentation: Foundation::Data
+  public static func products<Identifiers>(for identifiers: Identifiers) async throws -> [StoreKit::Product] where Identifiers : Swift::Collection, Identifiers.Element == Swift::String
+  public func purchase(options: Swift::Set<StoreKit::Product.StoreKit::PurchaseOption> = []) async throws -> StoreKit::Product.StoreKit::PurchaseResult
+  public static func == (lhs: StoreKit::Product, rhs: StoreKit::Product) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+  public typealias ID = Swift::String
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 8.0, *)
+public struct Transaction : Swift::Identifiable, Swift::Hashable, Swift::Sendable {
+  public struct Transactions : _Concurrency::AsyncSequence, Swift::Sendable {
+    public typealias Element = StoreKit::VerificationResult<StoreKit::Transaction>
+    public struct AsyncIterator : _Concurrency::AsyncIteratorProtocol {
+      public mutating func next() async -> StoreKit::Transaction.StoreKit::Transactions.StoreKit::Element?
+      @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+      public typealias Element = StoreKit::Transaction.StoreKit::Transactions.StoreKit::Element
+      @available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)
+      @_implements(_Concurrency::AsyncIteratorProtocol, Failure) public typealias __AsyncIteratorProtocol_Failure = Swift::Never
+    }
+    public func makeAsyncIterator() -> StoreKit::Transaction.StoreKit::Transactions.StoreKit::AsyncIterator
+    @available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)
+    @_implements(_Concurrency::AsyncSequence, Failure) public typealias __AsyncSequence_Failure = Swift::Never
+  }
+  public let id: Swift::UInt64
+  public let originalID: Swift::UInt64
+  public let productID: Swift::String
+  public let productType: StoreKit::Product.StoreKit::ProductType
+  public let purchaseDate: Foundation::Date
+  public let originalPurchaseDate: Foundation::Date
+  public let expirationDate: Foundation::Date?
+  public let revocationDate: Foundation::Date?
+  public let purchasedQuantity: Swift::Int
+  public let appAccountToken: Foundation::UUID?
+  public let jsonRepresentation: Foundation::Data
+  public func finish() async
+  public static var updates: StoreKit::Transaction.StoreKit::Transactions {
+    get
+  }
+  public static var currentEntitlements: StoreKit::Transaction.StoreKit::Transactions {
+    get
+  }
+  public static var all: StoreKit::Transaction.StoreKit::Transactions {
+    get
+  }
+  public static var unfinished: StoreKit::Transaction.StoreKit::Transactions {
+    get
+  }
+  public static func latest(for productID: Swift::String) async -> StoreKit::VerificationResult<StoreKit::Transaction>?
+  public static func currentEntitlement(for productID: Swift::String) async -> StoreKit::VerificationResult<StoreKit::Transaction>?
+  public static func == (lhs: StoreKit::Transaction, rhs: StoreKit::Transaction) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+  public typealias ID = Swift::UInt64
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 8.0, *)
+public enum AppStore {
+  public static var canMakePayments: Swift::Bool {
+    get
+  }
+  public static func sync() async throws
+}
+@available(iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 8.0, *)
+extension StoreKit::VerificationResult.StoreKit::VerificationError : Swift::Equatable {}
+@available(iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 8.0, *)
+extension StoreKit::VerificationResult.StoreKit::VerificationError : Swift::Hashable {}
