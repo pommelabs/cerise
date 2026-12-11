@@ -119,6 +119,8 @@ size_t confstr(int, char *, size_t);
 char *crypt(const char *, const char *);
 int dup(int);
 int dup2(int, int);
+/* iOS 27: dup2 with flags (O_CLOEXEC). */
+int dup3(int, int, int);
 void encrypt(char *, int);
 int execl(const char *, const char *, ...);
 int execle(const char *, const char *, ...);
@@ -163,6 +165,8 @@ int nice(int);
 long pathconf(const char *, int);
 int pause(void);
 int pipe(int[2]);
+/* iOS 27: pipe with flags (O_CLOEXEC, O_NONBLOCK). */
+int pipe2(int[2], int);
 __ssize_t pread(int, void *, size_t, off_t);
 __ssize_t pwrite(int, const void *, size_t, off_t);
 __ssize_t read(int, void *, size_t);

@@ -78,6 +78,9 @@ const CLASSES: &[(&str, &str)] = &[
     ("NSUnitTemperature", "NSDimension"),
     ("NSUnitVolume", "NSDimension"),
     ("NSFileHandle", "NSObject"),
+    ("NSPipe", "NSObject"),
+    ("NSXPCConnection", "NSObject"),
+    ("NSXPCInterface", "NSObject"),
     ("NSISO8601DateFormatter", "NSFormatter"),
     ("NSStream", "NSObject"),
     ("NSInputStream", "NSStream"),
@@ -562,6 +565,17 @@ const CLASSES: &[(&str, &str)] = &[
     ("UINotificationFeedbackGenerator", "UIFeedbackGenerator"),
     ("UISelectionFeedbackGenerator", "UIFeedbackGenerator"),
     ("UITabBar", "UIView"),
+    // UIKit and MetalKit classes UTM uses.
+    ("UIInputView", "UIView"),
+    ("UIPencilInteraction", "NSObject"),
+    ("UIDynamicAnimator", "NSObject"),
+    ("UIDynamicBehavior", "NSObject"),
+    ("UIDynamicItemBehavior", "UIDynamicBehavior"),
+    ("UIPointerRegion", "NSObject"),
+    ("UIPointerStyle", "NSObject"),
+    ("UIDictationPhrase", "NSObject"),
+    ("MTKView", "UIView"),
+    ("MTKTextureLoader", "NSObject"),
 ];
 
 pub(crate) fn setup() {

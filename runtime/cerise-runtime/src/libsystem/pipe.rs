@@ -180,6 +180,21 @@ fn pipe(m: &mut dyn Machine) -> Result<()> {
     ret(m, 0)
 }
 
+/// `pipe2(fds, flags)`: a pipe whose ends start non-blocking when `flags`
+/// has `O_NONBLOCK`. Nothing is executed, so `O_CLOEXEC` changes nothing.
+fn pipe2(m: &mut dyn Machine) -> Result<()> {
+    const O_NONBLOCK: u64 = 0x4;
+    let (fds, flags) = (m.x(0), m.x(1));
+    pipe(m)?;
+    if flags & O_NONBLOCK != 0 {
+        // SAFETY: `pipe` just filled the caller's int[2].
+        let (r, w) = unsafe { (mem::read::<i32>(fds), mem::read::<i32>(fds + 4)) };
+        set_nonblocking(r, true);
+        set_nonblocking(w, true);
+    }
+    Ok(())
+}
+
 pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
-    vec![("_pipe", pipe)]
+    vec![("_pipe", pipe), ("_pipe2", pipe2)]
 }

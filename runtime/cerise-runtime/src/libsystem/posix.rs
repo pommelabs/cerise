@@ -140,6 +140,14 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_truncate", truncate),
         ("_dup", dup),
         ("_dup2", dup2),
+        // `dup3(fd, to, flags)`: `dup2`, except that the same descriptor
+        // twice is an error; `O_CLOEXEC` changes nothing without exec.
+        ("_dup3", |m| {
+            if m.x(0) as i32 == m.x(1) as i32 {
+                return fail(m, EINVAL);
+            }
+            dup2(m)
+        }),
         ("_mkstemp", mkstemp),
         ("_symlink", symlink),
         ("_mmap", mmap),
