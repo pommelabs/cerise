@@ -43,6 +43,7 @@ pub mod misc;
 pub mod notification;
 pub mod nsstring;
 pub mod operation;
+mod plist_serialization;
 pub mod pool;
 pub mod predicate;
 pub mod processinfo;
@@ -728,6 +729,7 @@ pub(crate) fn setup() {
     date::setup(nsobject);
     calendar::setup(nsobject);
     archiver::setup(nsobject);
+    plist_serialization::setup(nsobject);
     filehandle::setup(nsobject);
     exception::setup(nsobject);
     pool::setup(nsobject);

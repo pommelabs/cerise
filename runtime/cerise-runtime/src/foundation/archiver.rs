@@ -87,7 +87,7 @@ fn class_uid(coder: Id, cls: Class) -> u64 {
     })
 }
 
-fn is_kind(m: &mut dyn Machine, obj: Id, class: &str) -> Result<bool> {
+pub(super) fn is_kind(m: &mut dyn Machine, obj: Id, class: &str) -> Result<bool> {
     let Some(cls) = objc::class_named(class) else {
         return Ok(false);
     };
@@ -96,7 +96,7 @@ fn is_kind(m: &mut dyn Machine, obj: Id, class: &str) -> Result<bool> {
 
 /// A property-list value for a plain object (string, number, data), if
 /// it is one.
-fn plain(m: &mut dyn Machine, obj: Id) -> Result<Option<Value>> {
+pub(super) fn plain(m: &mut dyn Machine, obj: Id) -> Result<Option<Value>> {
     if super::is_string(obj) {
         return Ok(string_value(obj).map(Value::String));
     }
