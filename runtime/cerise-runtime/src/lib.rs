@@ -35,6 +35,7 @@ mod locale_names;
 pub mod mem;
 pub mod metal;
 pub mod objc;
+mod opengles;
 pub mod process;
 pub mod quartzcore;
 pub mod sched;
@@ -65,6 +66,7 @@ pub fn setup() {
     webkit::setup();
     quartzcore::setup(foundation::nsobject());
     metal::setup(foundation::nsobject());
+    opengles::setup();
     corefoundation::setup();
     coretext::setup(foundation::nsobject());
     linkpresentation::setup();

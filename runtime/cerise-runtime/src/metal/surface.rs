@@ -157,7 +157,13 @@ fn option(entries: &[(Id, Id)], key: &str) -> Option<u64> {
     })
 }
 
-fn new_surface(width: u32, height: u32, bpr: usize, pixel_format: u32, alloc: usize) -> Id {
+pub(crate) fn new_surface(
+    width: u32,
+    height: u32,
+    bpr: usize,
+    pixel_format: u32,
+    alloc: usize,
+) -> Id {
     let obj = objc::create_instance(SURFACE_CLASS.with(|c| c.get()));
     let len = alloc.max(bpr * height as usize);
     objc::payload(obj, |s: &mut Surface| {

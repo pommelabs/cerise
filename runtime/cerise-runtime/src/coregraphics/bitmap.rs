@@ -644,6 +644,41 @@ fn create(m: &mut dyn Machine) -> Result<()> {
     ret(m, ctx)
 }
 
+/// Draws `ops`, in points with y down, into a new `width` x `height`
+/// image at `scale` pixels per point: a drawn image's pixels.
+pub(crate) fn rasterize(
+    ops: &[DrawOp],
+    width: usize,
+    height: usize,
+    scale: f64,
+) -> Option<crate::graphics::Bitmap> {
+    let mut buf = vec![0u8; width.checked_mul(height)?.checked_mul(4)?];
+    let mut t = Target::new(
+        buf.as_mut_ptr() as u64,
+        width,
+        height,
+        width * 4,
+        8,
+        3,
+        // kCGImageAlphaPremultipliedLast.
+        1,
+        false,
+    );
+    let place = Placement {
+        sx: scale,
+        sy: scale,
+        dx: 0.0,
+        dy: 0.0,
+    };
+    for op in ops {
+        t.draw(&op.placed(&place, 1.0, None));
+    }
+    let out = t.to_bitmap();
+    drop(t);
+    drop(buf);
+    out
+}
+
 pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
         ("_CGBitmapContextCreate", create),

@@ -35,6 +35,17 @@ impl AirLibrary {
         }
     }
 
+    /// A library already read, such as OpenGL ES shaders compiled by
+    /// cerise-air.
+    pub fn from_library(library: Library) -> AirLibrary {
+        let parsed = OnceLock::new();
+        let _ = parsed.set(Some(library));
+        AirLibrary {
+            bytes: Vec::new(),
+            parsed,
+        }
+    }
+
     fn get(&self) -> Option<&Library> {
         self.parsed
             .get_or_init(|| match Library::parse(&self.bytes) {
@@ -455,6 +466,9 @@ impl<'a> VertexRunner<'a> {
                     let f = floats(v);
                     out.position = std::array::from_fn(|k| f.get(k).copied().unwrap_or(0.0));
                 }
+                Output::PointSize => {
+                    out.point_size = floats(v).first().copied().unwrap_or(1.0);
+                }
                 Output::Varying { location, .. } => {
                     let at = 4 * *location as usize;
                     for (k, x) in floats(v).into_iter().take(4).enumerate() {
@@ -501,6 +515,7 @@ impl<'a> FragmentRunner<'a> {
                 }
                 Arg::Position => Val::Agg(position.iter().map(|&x| Val::F(x)).collect()),
                 Arg::FrontFacing => Val::I(input.front as u64),
+                Arg::PointCoord => p.value(i, &input.point_coord),
                 Arg::SampleId => Val::I(0),
                 _ => continue,
             };

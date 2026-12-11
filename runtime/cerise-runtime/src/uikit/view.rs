@@ -961,7 +961,15 @@ pub(crate) fn display(m: &mut dyn Machine, obj: Id) -> Result<()> {
         store_text_rect(m, obj, origin, size)?;
     }
     let stale = needed || drawn != Some(size);
-    if stale && size.width > 0.0 && size.height > 0.0 && draws_content(obj) {
+    let gl = objc::is_kind_of(obj, "GLKView");
+    if gl && stale && size.width > 0.0 && size.height > 0.0 {
+        // A GLKView draws with OpenGL ES into its layer.
+        view(obj, |v| {
+            v.needs_display = false;
+            v.content = Some((size, Vec::new()));
+        });
+        crate::opengles::display_glk_view(m, obj, drawn == Some(size))?;
+    } else if !gl && stale && size.width > 0.0 && size.height > 0.0 && draws_content(obj) {
         view(obj, |v| v.needs_display = false);
         let scale = crate::env::device().scale;
         let ctx = crate::coregraphics::context::new_recording(size, scale);
@@ -2706,6 +2714,31 @@ pub(crate) fn setup() {
                 ret(m, v)
             },
         ),
+        ("contentScaleFactor", |m| {
+            let obj = m.x(0);
+            let set = crate::foundation::props::get(obj, "_contentScaleFactor");
+            let v = if set != 0 {
+                f64::from_bits(set)
+            } else if crate::foundation::props::get(obj, "_layer") != 0 {
+                // What the layer draws at; an OpenGL ES layer stays at 1
+                // until the app raises it.
+                let l = crate::quartzcore::layer::layer_of(m, obj)?;
+                crate::foundation::props::get_f64(l, "contentsScale").max(1.0)
+            } else {
+                crate::env::scale()
+            };
+            m.set_d(0, v);
+            Ok(())
+        }),
+        ("setContentScaleFactor:", |m| {
+            let (obj, v) = (m.x(0), m.d(0));
+            if v > 0.0 {
+                crate::foundation::props::set_raw(obj, "_contentScaleFactor", v.to_bits());
+                let l = crate::quartzcore::layer::layer_of(m, obj)?;
+                crate::foundation::props::set_raw(l, "contentsScale", v.to_bits());
+            }
+            Ok(())
+        }),
         ("setNeedsDisplay", view_set_needs_display),
         ("setNeedsDisplayInRect:", view_set_needs_display),
         ("drawRect:", nothing),

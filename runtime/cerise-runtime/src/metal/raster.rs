@@ -133,8 +133,9 @@ fn run_draw(pass: &RenderPass, draw: &Draw) {
     let (Some(vs), Some(fs)) = (&pipeline.vertex, &pipeline.fragment) else {
         return;
     };
-    // Triangles (3) and triangle strips (4) only.
-    if draw.primitive != 3 && draw.primitive != 4 {
+    // Points (0), lines (1), line strips (2), triangles (3) and
+    // triangle strips (4).
+    if draw.primitive > 4 {
         trace!("skipping primitive type {}", draw.primitive);
         return;
     }
@@ -207,9 +208,41 @@ fn run_draw(pass: &RenderPass, draw: &Draw) {
                 })
                 .clone()
         };
+        let mut fragment = |kind: Kind, v: [&Vert; 3]| {
+            triangle(pass, state, &mut fragment_fn, neighbours, kind, v);
+        };
+        if draw.primitive == 0 {
+            for id in ids.iter().flatten() {
+                if let Some(a) = shade(*id) {
+                    point(&a, &mut fragment);
+                }
+            }
+            continue;
+        }
+        if draw.primitive <= 2 {
+            let mut seg = |a: usize, b: usize| {
+                if let (Some(a), Some(b)) = (shade(a), shade(b)) {
+                    line(&a, &b, &mut fragment);
+                }
+            };
+            if draw.primitive == 1 {
+                for l in ids.as_chunks::<2>().0 {
+                    if let [Some(a), Some(b)] = *l {
+                        seg(a, b);
+                    }
+                }
+            } else {
+                for run in ids.split(|i| i.is_none()) {
+                    for w in run.windows(2) {
+                        seg(w[0].unwrap(), w[1].unwrap());
+                    }
+                }
+            }
+            continue;
+        }
         let mut tri = |a: usize, b: usize, c: usize| {
             if let (Some(a), Some(b), Some(c)) = (shade(a), shade(b), shade(c)) {
-                triangle(pass, state, &mut fragment_fn, neighbours, [&a, &b, &c]);
+                fragment(Kind::Triangle, [&a, &b, &c]);
             }
         };
         if draw.primitive == 3 {
@@ -325,11 +358,60 @@ fn blend(t: &ColorTarget, src: [f32; 4], dst: [f32; 4], k: [f32; 4]) -> [f32; 4]
     ]
 }
 
+/// What a triangle being rasterised is part of.
+#[derive(Clone, Copy)]
+enum Kind {
+    Triangle,
+    /// A point's square: its left and top edges and its size.
+    Point([f32; 3]),
+    /// A line's quad.
+    Line,
+}
+
+/// A point: a square `[[point_size]]` pixels wide, as two triangles.
+fn point(a: &Vert, fragment: &mut dyn FnMut(Kind, [&Vert; 3])) {
+    let size = a.out.point_size.clamp(1.0, 511.0);
+    let (left, top) = (a.x - size / 2.0, a.y - size / 2.0);
+    let corner = |dx: f32, dy: f32| Vert {
+        x: left + dx,
+        y: top + dy,
+        ..a.clone()
+    };
+    let (tl, tr, bl, br) = (
+        corner(0.0, 0.0),
+        corner(size, 0.0),
+        corner(0.0, size),
+        corner(size, size),
+    );
+    let kind = Kind::Point([left, top, size]);
+    fragment(kind, [&tl, &tr, &bl]);
+    fragment(kind, [&bl, &tr, &br]);
+}
+
+/// A line: a quad one pixel wide along it, as two triangles.
+fn line(a: &Vert, b: &Vert, fragment: &mut dyn FnMut(Kind, [&Vert; 3])) {
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    let len = (dx * dx + dy * dy).sqrt();
+    if len == 0.0 {
+        return;
+    }
+    let (nx, ny) = (-dy / len * 0.5, dx / len * 0.5);
+    let at = |v: &Vert, s: f32| Vert {
+        x: v.x + nx * s,
+        y: v.y + ny * s,
+        ..v.clone()
+    };
+    let (a0, a1, b0, b1) = (at(a, 1.0), at(a, -1.0), at(b, 1.0), at(b, -1.0));
+    fragment(Kind::Line, [&a0, &a1, &b0]);
+    fragment(Kind::Line, [&b0, &a1, &b1]);
+}
+
 fn triangle(
     pass: &RenderPass,
     state: &DrawState,
     fragment_fn: &mut dyn FnMut(&FragmentIn) -> Option<[f32; 4]>,
     neighbours: bool,
+    kind: Kind,
     v: [&Vert; 3],
 ) {
     let pipeline = state.pipeline.as_deref().unwrap();
@@ -348,11 +430,18 @@ fn triangle(
     } else {
         !clockwise
     };
-    match state.cull {
-        1 if front => return,
-        2 if !front => return,
-        _ => {}
-    }
+    // Points and lines face the front and aren't culled.
+    let front = match kind {
+        Kind::Triangle => {
+            match state.cull {
+                1 if front => return,
+                2 if !front => return,
+                _ => {}
+            }
+            front
+        }
+        _ => true,
+    };
     // Bounds: the target, the scissor rectangle and the triangle.
     let (mut bx0, mut by0) = (0.0f64, 0.0f64);
     let (mut bx1, mut by1) = (pass.width as f64, pass.height as f64);
@@ -479,6 +568,12 @@ fn triangle(
                 vy: if neighbours { &below[..n] } else { &[] },
                 position: [cx as f32, cy as f32, z, sum],
                 front,
+                point_coord: match kind {
+                    Kind::Point([left, top, size]) => {
+                        [(cx as f32 - left) / size, (cy as f32 - top) / size]
+                    }
+                    _ => [0.0; 2],
+                },
             };
             let Some(out) = fragment_fn(&input) else {
                 continue;

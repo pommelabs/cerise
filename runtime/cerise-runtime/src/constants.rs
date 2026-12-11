@@ -789,6 +789,42 @@ const VALUED: &[(&str, &str)] = &[
     ("_kCAFilterNearest", "nearest"),
     ("_kCAFilterTrilinear", "trilinear"),
     ("_kCAGradientLayerRadial", "radial"),
+    // GLKit: texture loader options and errors.
+    (
+        "_GLKTextureLoaderApplyPremultiplication",
+        "GLKTextureLoaderApplyPremultiplication",
+    ),
+    (
+        "_GLKTextureLoaderGenerateMipmaps",
+        "GLKTextureLoaderGenerateMipmaps",
+    ),
+    (
+        "_GLKTextureLoaderOriginBottomLeft",
+        "GLKTextureLoaderOriginBottomLeft",
+    ),
+    (
+        "_GLKTextureLoaderGrayscaleAsAlpha",
+        "GLKTextureLoaderGrayscaleAsAlpha",
+    ),
+    ("_GLKTextureLoaderSRGB", "GLKTextureLoaderSRGB"),
+    (
+        "_GLKTextureLoaderErrorDomain",
+        "GLKTextureLoaderErrorDomain",
+    ),
+    ("_GLKTextureLoaderErrorKey", "GLKTextureLoaderErrorKey"),
+    ("_GLKTextureLoaderGLErrorKey", "GLKTextureLoaderGLErrorKey"),
+    // OpenGL ES: drawable properties.
+    ("_kEAGLColorFormatRGB565", "EAGLColorFormat565"),
+    ("_kEAGLColorFormatRGBA8", "EAGLColorFormatRGBA8"),
+    ("_kEAGLColorFormatSRGBA8", "EAGLColorFormatSRGBA8"),
+    (
+        "_kEAGLDrawablePropertyColorFormat",
+        "EAGLDrawablePropertyColorFormat",
+    ),
+    (
+        "_kEAGLDrawablePropertyRetainedBacking",
+        "EAGLDrawablePropertyRetainedBacking",
+    ),
     // CoreFoundation, CFNetwork, CoreServices.
     ("_kCFBundleIdentifierKey", "CFBundleIdentifier"),
     ("_kCFBundleNameKey", "CFBundleName"),

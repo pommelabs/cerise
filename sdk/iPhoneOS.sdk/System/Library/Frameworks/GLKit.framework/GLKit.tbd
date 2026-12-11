@@ -1,0 +1,37 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ armv7-ios, arm64-ios ]
+install-name:    '/System/Library/Frameworks/GLKit.framework/GLKit'
+current-version: 1.0
+exports:
+  - targets:         [ armv7-ios, arm64-ios ]
+    symbols:         [ _GLKMathProject, _GLKMathUnproject, _GLKMatrix2Identity,
+                       _GLKMatrix3Identity, _GLKMatrix3Invert, _GLKMatrix3InvertAndTranspose,
+                       _GLKMatrix4Identity, _GLKMatrix4Invert, _GLKMatrix4InvertAndTranspose,
+                       _GLKMatrixStackCreate, _GLKMatrixStackGetMatrix2, _GLKMatrixStackGetMatrix3,
+                       _GLKMatrixStackGetMatrix3Inverse, _GLKMatrixStackGetMatrix3InverseTranspose,
+                       _GLKMatrixStackGetMatrix4, _GLKMatrixStackGetMatrix4Inverse,
+                       _GLKMatrixStackGetMatrix4InverseTranspose, _GLKMatrixStackGetTypeID,
+                       _GLKMatrixStackLoadMatrix4, _GLKMatrixStackMultiplyMatrix4,
+                       _GLKMatrixStackMultiplyMatrixStack, _GLKMatrixStackPop, _GLKMatrixStackPush,
+                       _GLKMatrixStackRotate, _GLKMatrixStackRotateWithVector3,
+                       _GLKMatrixStackRotateWithVector4, _GLKMatrixStackRotateX,
+                       _GLKMatrixStackRotateY, _GLKMatrixStackRotateZ, _GLKMatrixStackScale,
+                       _GLKMatrixStackScaleWithVector3, _GLKMatrixStackScaleWithVector4,
+                       _GLKMatrixStackSize, _GLKMatrixStackTranslate,
+                       _GLKMatrixStackTranslateWithVector3, _GLKMatrixStackTranslateWithVector4,
+                       _GLKQuaternionAngle, _GLKQuaternionAxis, _GLKQuaternionIdentity,
+                       _GLKQuaternionMakeWithMatrix3, _GLKQuaternionMakeWithMatrix4,
+                       _GLKQuaternionRotateVector3Array, _GLKQuaternionRotateVector4Array,
+                       _GLKQuaternionSlerp, _GLKTextureLoaderApplyPremultiplication,
+                       _GLKTextureLoaderErrorDomain, _GLKTextureLoaderErrorKey,
+                       _GLKTextureLoaderGLErrorKey, _GLKTextureLoaderGenerateMipmaps,
+                       _GLKTextureLoaderGrayscaleAsAlpha, _GLKTextureLoaderOriginBottomLeft,
+                       _GLKTextureLoaderSRGB, _NSStringFromGLKMatrix2, _NSStringFromGLKMatrix3,
+                       _NSStringFromGLKMatrix4, _NSStringFromGLKQuaternion,
+                       _NSStringFromGLKVector2, _NSStringFromGLKVector3, _NSStringFromGLKVector4 ]
+    objc-classes:    [ GLKBaseEffect, GLKEffectProperty, GLKEffectPropertyFog,
+                       GLKEffectPropertyLight, GLKEffectPropertyMaterial, GLKEffectPropertyTexture,
+                       GLKEffectPropertyTransform, GLKTextureInfo, GLKTextureLoader, GLKView,
+                       GLKViewController ]
+...

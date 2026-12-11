@@ -51,7 +51,7 @@ done
 # It calls iOS 11+ APIs unguarded, so those warnings are expected here.
 smoke="$here/../smoke"
 objs=""
-for f in main AppDelegate SceneDelegate ViewController Media Motion Navigation Images Games; do
+for f in main AppDelegate SceneDelegate ViewController Media Motion Navigation Images Games Graphics; do
   clang -target armv7-apple-ios10.0 -isysroot "$sdk" -fobjc-arc -fmodules \
     -fmodules-cache-path="$out/mc" -Wall -Werror -Wno-unguarded-availability-new \
     -c "$smoke/$f.m" -o "$out/smoke-$f.o"

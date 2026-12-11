@@ -389,6 +389,21 @@ fn add_handler(m: &mut dyn Machine, completed: bool) -> Result<()> {
     Ok(())
 }
 
+/// Draws a render pass: on the host's GPU when it takes it, else on the
+/// CPU.
+pub(crate) fn run_render(p: &RenderPass) {
+    if super::gpu::render(p) {
+        for c in p.colors.iter().flatten() {
+            super::surface::touched(c.texture.iosurface);
+            if let Some(r) = &c.resolve {
+                super::surface::touched(r.iosurface);
+            }
+        }
+    } else {
+        super::raster::run(p);
+    }
+}
+
 fn commit(m: &mut dyn Machine) -> Result<()> {
     let cb = m.x(0);
     let Some(passes) = with_cb(cb, |c| {
@@ -401,18 +416,7 @@ fn commit(m: &mut dyn Machine) -> Result<()> {
     objc::retain(cb);
     for pass in passes {
         match pass {
-            Pass::Render(p) => {
-                if super::gpu::render(&p) {
-                    for c in p.colors.iter().flatten() {
-                        super::surface::touched(c.texture.iosurface);
-                        if let Some(r) = &c.resolve {
-                            super::surface::touched(r.iosurface);
-                        }
-                    }
-                } else {
-                    super::raster::run(&p);
-                }
-            }
+            Pass::Render(p) => run_render(&p),
             Pass::Blit(ops) => run_blit(ops),
             Pass::Compute(p) => run_compute(&p),
         }
