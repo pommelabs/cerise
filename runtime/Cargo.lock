@@ -247,6 +247,7 @@ dependencies = [
  "tiny-skia",
  "ttf-parser",
  "ureq",
+ "zlib-rs",
  "zune-jpeg",
 ]
 
