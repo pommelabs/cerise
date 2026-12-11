@@ -61,21 +61,52 @@ fn ret(m: &mut dyn Machine, v: u64) -> Result<()> {
     Ok(())
 }
 
+/// Runs `f` on `obj`'s stream state. A stream of another class (an app's
+/// own subclass, say) has none, and looks like one never opened.
 fn with<R>(obj: Id, f: impl FnOnce(&mut FileStream) -> R) -> R {
-    objc::payload(obj, f)
+    let mut f = Some(f);
+    if let Some(r) = objc::try_payload(obj, |s: &mut FileStream| (f.take().unwrap())(s)) {
+        return r;
+    }
+    match f.take() {
+        Some(f) => f(&mut FileStream::default()),
+        None => unreachable!("try_payload returned None after calling f"),
+    }
 }
 
 fn set_target(obj: Id, target: Target, bytes: Vec<u8>) -> Id {
-    with(obj, |s| {
+    objc::payload(obj, |s: &mut FileStream| {
         s.target = target;
         s.bytes = bytes;
     });
     obj
 }
 
-/// A new autoreleased stream of class `cls`.
-fn make(cls: Class, target: Target, bytes: Vec<u8>) -> Id {
-    objc::autorelease(set_target(objc::create_instance(cls), target, bytes))
+crate::process_local! {
+    /// The concrete input and output stream classes, which carry a
+    /// `FileStream`: NSInputStream and NSOutputStream themselves have no
+    /// room for one, as the socket streams have their own.
+    static CLASSES: crate::process::Cell<(Class, Class)> = const { crate::process::Cell::new((0, 0)) };
+}
+
+/// A new autoreleased stream: an output stream if `output`.
+fn make(output: bool, target: Target, bytes: Vec<u8>) -> Id {
+    objc::autorelease(make_owned(output, target, bytes))
+}
+
+/// A new stream with a retain count of one.
+fn make_owned(output: bool, target: Target, bytes: Vec<u8>) -> Id {
+    let (input_cls, output_cls) = CLASSES.with(|c| c.get());
+    let cls = if output { output_cls } else { input_cls };
+    set_target(objc::create_instance(cls), target, bytes)
+}
+
+/// An `init…` form: as in a class cluster, the stream `alloc` made is
+/// released for a concrete one.
+fn init(m: &mut dyn Machine, output: bool, target: Target, bytes: Vec<u8>) -> Result<()> {
+    let obj = m.x(0);
+    objc::release(m, obj)?;
+    ret(m, make_owned(output, target, bytes))
 }
 
 fn url_path(url: Id) -> Option<String> {
@@ -198,47 +229,48 @@ fn read(m: &mut dyn Machine) -> Result<()> {
 
 pub(crate) fn setup() {
     use objc::{add_class_method as cm, add_method as im};
-    let (Some(input), Some(output)) = (
+    let (Some(input_base), Some(output_base)) = (
         objc::class_named("NSInputStream"),
         objc::class_named("NSOutputStream"),
     ) else {
         return;
     };
+    let input = objc::define_class("_CeriseFileInputStream", Some(input_base), true);
+    let output = objc::define_class("_CeriseFileOutputStream", Some(output_base), true);
+    CLASSES.with(|c| c.set((input, output)));
 
     for (sel, f) in [
         (
             "outputStreamToFileAtPath:append:",
             (|m: &mut dyn Machine| {
-                let (cls, path, append) = (m.x(0), string_value(m.x(2)), m.x(3) & 0xff != 0);
-                ret(m, make(cls, file_target(path, append), Vec::new()))
+                let (path, append) = (string_value(m.x(2)), m.x(3) & 0xff != 0);
+                ret(m, make(true, file_target(path, append), Vec::new()))
             }) as HostFn,
         ),
         ("outputStreamWithURL:append:", |m| {
-            let (cls, path, append) = (m.x(0), url_path(m.x(2)), m.x(3) & 0xff != 0);
-            ret(m, make(cls, file_target(path, append), Vec::new()))
+            let (path, append) = (url_path(m.x(2)), m.x(3) & 0xff != 0);
+            ret(m, make(true, file_target(path, append), Vec::new()))
         }),
         ("outputStreamToMemory", |m| {
-            let cls = m.x(0);
-            ret(m, make(cls, Target::Memory, Vec::new()))
+            ret(m, make(true, Target::Memory, Vec::new()))
         }),
     ] {
-        cm(output, sel, f);
+        cm(output_base, sel, f);
     }
     for (sel, f) in [
         (
             "initToFileAtPath:append:",
             (|m: &mut dyn Machine| {
-                let (obj, path, append) = (m.x(0), string_value(m.x(2)), m.x(3) & 0xff != 0);
-                ret(m, set_target(obj, file_target(path, append), Vec::new()))
+                let (path, append) = (string_value(m.x(2)), m.x(3) & 0xff != 0);
+                init(m, true, file_target(path, append), Vec::new())
             }) as HostFn,
         ),
         ("initWithURL:append:", |m| {
-            let (obj, path, append) = (m.x(0), url_path(m.x(2)), m.x(3) & 0xff != 0);
-            ret(m, set_target(obj, file_target(path, append), Vec::new()))
+            let (path, append) = (url_path(m.x(2)), m.x(3) & 0xff != 0);
+            init(m, true, file_target(path, append), Vec::new())
         }),
         ("initToMemory", |m| {
-            let obj = m.x(0);
-            ret(m, set_target(obj, Target::Memory, Vec::new()))
+            init(m, true, Target::Memory, Vec::new())
         }),
         ("open", |m| {
             open(m.x(0), true);
@@ -261,6 +293,7 @@ pub(crate) fn setup() {
             ret(m, bytes.map_or(0, |b| data::data(&b)))
         }),
     ] {
+        im(output_base, sel, f);
         im(output, sel, f);
     }
 
@@ -268,38 +301,38 @@ pub(crate) fn setup() {
         (
             "inputStreamWithFileAtPath:",
             (|m: &mut dyn Machine| {
-                let (cls, path) = (m.x(0), string_value(m.x(2)));
-                ret(m, make(cls, file_target(path, false), Vec::new()))
+                let path = string_value(m.x(2));
+                ret(m, make(false, file_target(path, false), Vec::new()))
             }) as HostFn,
         ),
         ("inputStreamWithURL:", |m| {
-            let (cls, path) = (m.x(0), url_path(m.x(2)));
-            ret(m, make(cls, file_target(path, false), Vec::new()))
+            let path = url_path(m.x(2));
+            ret(m, make(false, file_target(path, false), Vec::new()))
         }),
         ("inputStreamWithData:", |m| {
-            let (cls, d) = (m.x(0), m.x(2));
+            let d = m.x(2);
             let bytes = data::bytes(m, d)?;
-            ret(m, make(cls, Target::Memory, bytes))
+            ret(m, make(false, Target::Memory, bytes))
         }),
     ] {
-        cm(input, sel, f);
+        cm(input_base, sel, f);
     }
     for (sel, f) in [
         (
             "initWithFileAtPath:",
             (|m: &mut dyn Machine| {
-                let (obj, path) = (m.x(0), string_value(m.x(2)));
-                ret(m, set_target(obj, file_target(path, false), Vec::new()))
+                let path = string_value(m.x(2));
+                init(m, false, file_target(path, false), Vec::new())
             }) as HostFn,
         ),
         ("initWithURL:", |m| {
-            let (obj, path) = (m.x(0), url_path(m.x(2)));
-            ret(m, set_target(obj, file_target(path, false), Vec::new()))
+            let path = url_path(m.x(2));
+            init(m, false, file_target(path, false), Vec::new())
         }),
         ("initWithData:", |m| {
-            let (obj, d) = (m.x(0), m.x(2));
+            let d = m.x(2);
             let bytes = data::bytes(m, d)?;
-            ret(m, set_target(obj, Target::Memory, bytes))
+            init(m, false, Target::Memory, bytes)
         }),
         ("open", |m| {
             open(m.x(0), false);
@@ -315,10 +348,11 @@ pub(crate) fn setup() {
         }),
         ("getBuffer:length:", |m| ret(m, 0)),
     ] {
+        im(input_base, sel, f);
         im(input, sel, f);
     }
 
-    for cls in [input, output] {
+    for cls in [input_base, output_base, input, output] {
         for (sel, f) in [
             (
                 "close",
@@ -340,7 +374,7 @@ pub(crate) fn setup() {
         }
     }
     // The delegate is kept but never called: these streams have no events.
-    for cls in [input, output] {
+    for cls in [input_base, output_base] {
         super::props::objects(cls, &["delegate"]);
     }
 }
