@@ -256,8 +256,25 @@ pub fn new_vector_image(size: Size, scale: f64, ops: Vec<DrawOp>) -> Id {
 }
 
 /// An image's pixels, when it holds pixels rather than drawing.
+/// An image's pixels: the ones it holds, or its drawing rasterized at its
+/// scale.
 pub(crate) fn bitmap_of(img: Id) -> Option<Arc<Bitmap>> {
-    objc::try_payload(img, |d: &mut ImageData| d.bitmap.clone()).flatten()
+    if let Some(b) = objc::try_payload(img, |d: &mut ImageData| d.bitmap.clone()).flatten() {
+        return Some(b);
+    }
+    let size = image_size(img);
+    let scale = objc::try_payload(img, |d: &mut ImageData| d.scale)
+        .unwrap_or(1.0)
+        .max(1.0);
+    let (w, h) = (
+        (size.width * scale).round() as usize,
+        (size.height * scale).round() as usize,
+    );
+    if w == 0 || h == 0 {
+        return None;
+    }
+    let ops = image_ops(img, Rect::new(0.0, 0.0, size.width, size.height));
+    crate::coregraphics::bitmap::rasterize(&ops, w, h, scale).map(Arc::new)
 }
 
 /// Makes a `UIImage` from pixels, with a retain count of one.

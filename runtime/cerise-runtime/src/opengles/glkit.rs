@@ -465,7 +465,13 @@ fn drawable(view: Id) -> Option<Drawable> {
 /// The view's size in pixels.
 fn pixel_size(m: &mut dyn Machine, view: Id) -> Result<(u32, u32, Id)> {
     let layer = crate::quartzcore::layer::layer_of(m, view)?;
-    let scale = crate::env::scale();
+    // A GLKView draws at the screen's scale unless the app chose another.
+    let set = props::get(view, "_contentScaleFactor");
+    let scale = if set != 0 {
+        f64::from_bits(set)
+    } else {
+        crate::env::scale()
+    };
     props::set_raw(layer, "contentsScale", scale.to_bits());
     let (w, h) = crate::quartzcore::layer::bounds_size(layer);
     Ok((
