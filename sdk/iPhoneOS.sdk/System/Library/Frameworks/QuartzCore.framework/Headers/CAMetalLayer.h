@@ -3,8 +3,10 @@
 #import <QuartzCore/CALayer.h>
 #import <Metal/Metal.h>
 NS_ASSUME_NONNULL_BEGIN
-@protocol CAMetalDrawable <NSObject>
-@property (readonly) CALayer *layer;
+@class CAMetalLayer;
+@protocol CAMetalDrawable <MTLDrawable>
+@property (readonly) id<MTLTexture> texture;
+@property (readonly) CAMetalLayer *layer;
 @end
 CA_EXTERN API_AVAILABLE(ios(8.0))
 @interface CAMetalLayer : CALayer
