@@ -47,4 +47,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)synchronizeFile;
 - (void)closeFile;
 @end
+@interface NSFileHandle (NSFileHandleAsynchronousAccess)
+@property (nullable, copy) void (^readabilityHandler)(NSFileHandle *) API_AVAILABLE(ios(5.0));
+@property (nullable, copy) void (^writeabilityHandler)(NSFileHandle *) API_AVAILABLE(ios(5.0));
+@end
+@interface NSPipe : NSObject
+@property (readonly, retain) NSFileHandle *fileHandleForReading;
+@property (readonly, retain) NSFileHandle *fileHandleForWriting;
++ (NSPipe *)pipe;
+@end
 NS_ASSUME_NONNULL_END

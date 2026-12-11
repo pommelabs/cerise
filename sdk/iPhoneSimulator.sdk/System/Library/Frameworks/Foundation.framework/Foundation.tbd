@@ -196,8 +196,8 @@ exports:
                        NSMutableString, NSMutableURLRequest, NSNetService, NSNetServiceBrowser,
                        NSNotification, NSNotificationCenter, NSNull, NSNumber, NSNumberFormatter,
                        NSOperation, NSOperationQueue, NSOrderedSet, NSOutputStream,
-                       NSPersonNameComponents, NSPersonNameComponentsFormatter, NSPointerArray,
-                       NSPointerFunctions, NSPredicate, NSProcessInfo, NSProgress,
+                       NSPersonNameComponents, NSPersonNameComponentsFormatter, NSPipe,
+                       NSPointerArray, NSPointerFunctions, NSPredicate, NSProcessInfo, NSProgress,
                        NSPropertyListSerialization, NSProxy, NSRecursiveLock, NSRegularExpression,
                        NSRelativeDateTimeFormatter, NSRunLoop, NSScanner, NSSet, NSSortDescriptor,
                        NSStream, NSString, NSTextCheckingResult, NSThread, NSTimeZone, NSTimer,
@@ -211,5 +211,6 @@ exports:
                        NSUbiquitousKeyValueStore, NSUndoManager, NSUnit, NSUnitConverter,
                        NSUnitConverterLinear, NSUnitDuration, NSUnitFrequency,
                        NSUnitInformationStorage, NSUnitLength, NSUnitMass, NSUnitTemperature,
-                       NSUserActivity, NSUserDefaults, NSValue, NSXMLParser ]
+                       NSUserActivity, NSUserDefaults, NSValue, NSXMLParser, NSXPCCoder,
+                       NSXPCConnection, NSXPCInterface, NSXPCListener, NSXPCListenerEndpoint ]
 ...

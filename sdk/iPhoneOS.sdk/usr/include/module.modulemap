@@ -545,6 +545,15 @@ module dnssd [system] [extern_c] {
   export *
 }
 
+module simd [system] [extern_c] {
+  header "simd/simd.h"
+  header "simd/base.h"
+  header "simd/vector_types.h"
+  header "simd/matrix_types.h"
+  header "simd/vector_make.h"
+  export *
+}
+
 extern module ObjectiveC "objc/module.modulemap"
 extern module Dispatch "dispatch/module.modulemap"
 extern module os "os/module.modulemap"

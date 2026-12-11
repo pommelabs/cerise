@@ -6,7 +6,8 @@ current-version: 27.2
 exports:
   - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
     symbols:         [ _MTLBinaryArchiveDomain, _MTLCommandBufferEncoderInfoErrorKey,
-                       _MTLCommonCounterClipperInvocations, _MTLCommonCounterClipperPrimitivesOut,
+                       _MTLCommandBufferErrorDomain, _MTLCommonCounterClipperInvocations,
+                       _MTLCommonCounterClipperPrimitivesOut,
                        _MTLCommonCounterComputeKernelInvocations, _MTLCommonCounterFragmentCycles,
                        _MTLCommonCounterFragmentInvocations, _MTLCommonCounterFragmentsPassed,
                        _MTLCommonCounterPostTessellationVertexCycles,
@@ -17,13 +18,23 @@ exports:
                        _MTLCommonCounterTessellationInputPatches, _MTLCommonCounterTimestamp,
                        _MTLCommonCounterTotalCycles, _MTLCommonCounterVertexCycles,
                        _MTLCommonCounterVertexInvocations, _MTLCounterErrorDomain,
-                       _MTLCreateSystemDefaultDevice, _MTLIOErrorDomain, _MTLLogStateErrorDomain,
-                       _MTLTensorDomain ]
+                       _MTLCreateSystemDefaultDevice, _MTLIOErrorDomain, _MTLLibraryErrorDomain,
+                       _MTLLogStateErrorDomain, _MTLTensorDomain ]
     objc-classes:    [ MTLArgumentDescriptor, MTLBlitPassDescriptor, MTLCaptureDescriptor,
                        MTLCaptureManager, MTLCommandBufferDescriptor, MTLCompileOptions,
                        MTLComputePipelineDescriptor, MTLCounterSampleBufferDescriptor,
                        MTLDepthStencilDescriptor, MTLFunctionConstantValues, MTLHeapDescriptor,
-                       MTLRenderPassDescriptor, MTLRenderPipelineDescriptor,
-                       MTLResidencySetDescriptor, MTLSamplerDescriptor, MTLSharedEventListener,
-                       MTLStageInputOutputDescriptor, MTLStencilDescriptor, MTLTextureDescriptor ]
+                       MTLPipelineBufferDescriptor, MTLPipelineBufferDescriptorArray,
+                       MTLRenderPassAttachmentDescriptor, MTLRenderPassColorAttachmentDescriptor,
+                       MTLRenderPassColorAttachmentDescriptorArray,
+                       MTLRenderPassDepthAttachmentDescriptor, MTLRenderPassDescriptor,
+                       MTLRenderPassStencilAttachmentDescriptor,
+                       MTLRenderPipelineColorAttachmentDescriptor,
+                       MTLRenderPipelineColorAttachmentDescriptorArray,
+                       MTLRenderPipelineDescriptor, MTLResidencySetDescriptor,
+                       MTLSamplerDescriptor, MTLSharedEventHandle, MTLSharedEventListener,
+                       MTLStageInputOutputDescriptor, MTLStencilDescriptor, MTLTextureDescriptor,
+                       MTLVertexAttributeDescriptor, MTLVertexAttributeDescriptorArray,
+                       MTLVertexBufferLayoutDescriptor, MTLVertexBufferLayoutDescriptorArray,
+                       MTLVertexDescriptor ]
 ...

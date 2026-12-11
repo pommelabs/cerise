@@ -36,6 +36,7 @@ extern const CFStringRef kIOSurfacePixelFormat API_AVAILABLE(ios(11.0));
 CFTypeID IOSurfaceGetTypeID(void) API_AVAILABLE(ios(11.0));
 IOSurfaceRef _Nullable IOSurfaceCreate(CFDictionaryRef properties) CF_RETURNS_RETAINED API_AVAILABLE(ios(11.0));
 IOSurfaceID IOSurfaceGetID(IOSurfaceRef buffer) API_AVAILABLE(ios(11.0));
+IOSurfaceRef _Nullable IOSurfaceLookup(IOSurfaceID csid) CF_RETURNS_RETAINED API_AVAILABLE(ios(11.0));
 void *IOSurfaceGetBaseAddress(IOSurfaceRef buffer) API_AVAILABLE(ios(11.0));
 size_t IOSurfaceGetAllocSize(IOSurfaceRef buffer) API_AVAILABLE(ios(11.0));
 size_t IOSurfaceGetWidth(IOSurfaceRef buffer) API_AVAILABLE(ios(11.0));

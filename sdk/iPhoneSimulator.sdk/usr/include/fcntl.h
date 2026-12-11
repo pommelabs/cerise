@@ -4,32 +4,9 @@
 #include <sys/cdefs.h>
 #include <sys/types.h>
 
-/* File type and mode bits, as POSIX has <fcntl.h> define them
-   (identical to <sys/stat.h>). */
-#define S_IFMT 61440
-#define S_IFIFO 0x1000
-#define S_IFCHR 0x2000
-#define S_IFDIR 0x4000
-#define S_IFBLK 24576
-#define S_IFREG 0x8000
-#define S_IFLNK 40960
-#define S_IFSOCK 49152
-#define S_IFWHT 57344
-#define S_ISUID 0x800
-#define S_ISGID 0x400
-#define S_ISVTX 0x200
-#define S_IRWXU 448
-#define S_IRUSR 0x100
-#define S_IWUSR 128
-#define S_IXUSR 64
-#define S_IRWXG 56
-#define S_IRGRP 32
-#define S_IWGRP 16
-#define S_IXGRP 8
-#define S_IRWXO 7
-#define S_IROTH 4
-#define S_IWOTH 2
-#define S_IXOTH 1
+/* File type and mode bits, which POSIX has <fcntl.h> define too: they
+   come from <sys/stat.h>, so each macro has one definition. */
+#include <sys/stat.h>
 
 #define O_RDONLY 0
 #define O_WRONLY 1
@@ -72,6 +49,14 @@
 #define F_GETPATH 50
 #define F_RDAHEAD 45
 #define F_PREALLOCATE 42
+#define F_GETPROTECTIONCLASS 63
+#define F_SETPROTECTIONCLASS 64
+#define F_PUNCHHOLE 99
+#define F_ALLOCATECONTIG 0x00000002
+#define F_ALLOCATEALL 0x00000004
+#define F_ALLOCATEPERSIST 0x00000008
+#define F_PEOFPOSMODE 3
+#define F_VOLPOSMODE 4
 #define F_BARRIERFSYNC 85
 #define F_RDLCK 1
 #define F_UNLCK 2
@@ -89,6 +74,21 @@
 #define FREAD 0x0001
 #define FWRITE 0x0002
 
+typedef struct fstore {
+	unsigned int fst_flags;
+	int fst_posmode;
+	off_t fst_offset;
+	off_t fst_length;
+	off_t fst_bytesalloc;
+} fstore_t;
+
+typedef struct fpunchhole {
+	unsigned int fp_flags;
+	unsigned int reserved;
+	off_t fp_offset;
+	off_t fp_length;
+} fpunchhole_t;
+
 struct flock {
 	off_t l_start;
 	off_t l_len;
@@ -97,13 +97,36 @@ struct flock {
 	short l_whence;
 };
 
+struct _filesec;
+typedef struct _filesec *filesec_t;
+typedef enum {
+	FILESEC_OWNER = 1,
+	FILESEC_GROUP = 2,
+	FILESEC_UUID = 3,
+	FILESEC_MODE = 4,
+	FILESEC_ACL = 5,
+	FILESEC_GRPUUID = 6,
+	FILESEC_ACL_RAW = 100,
+	FILESEC_ACL_ALLOCSIZE = 101
+} filesec_property_t;
+#define FILESEC_GUID FILESEC_UUID
+#define _FILESEC_UNSET_PROPERTY ((void *)0)
+#define _FILESEC_REMOVE_ACL ((void *)1)
+
 __BEGIN_DECLS
 int open(const char *, int, ...);
 int openat(int, const char *, int, ...);
 int creat(const char *, mode_t);
 int fcntl(int, int, ...);
-int openx_np(const char *, int, void *);
+int openx_np(const char *, int, filesec_t);
 int open_dprotected_np(const char *, int, int, int, ...);
 int flock(int, int);
+filesec_t filesec_init(void);
+filesec_t filesec_dup(filesec_t);
+void filesec_free(filesec_t);
+int filesec_get_property(filesec_t, filesec_property_t, void *);
+int filesec_query_property(filesec_t, filesec_property_t, int *);
+int filesec_set_property(filesec_t, filesec_property_t, const void *);
+int filesec_unset_property(filesec_t, filesec_property_t);
 __END_DECLS
 #endif
