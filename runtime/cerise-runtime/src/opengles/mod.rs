@@ -29,6 +29,8 @@ mod eagl;
 mod enums;
 mod es1;
 mod gl;
+mod glkit;
+mod glkmath;
 mod pixels;
 mod program;
 mod pvrtc;
@@ -44,7 +46,18 @@ use crate::metal::Texture;
 use crate::objc::Id;
 use enums::*;
 
-pub(crate) use eagl::setup;
+pub(crate) use glkit::display_view as display_glk_view;
+
+/// Defines the EAGL and GLKit classes; after UIKit's.
+pub(crate) fn setup() {
+    eagl::setup();
+    glkit::setup();
+}
+
+/// GLKit's constants.
+pub(crate) fn data() -> Vec<(&'static str, u64)> {
+    glkmath::data()
+}
 
 // ---- Objects shared by a sharegroup ----------------------------------------------------
 
@@ -457,5 +470,6 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     f.extend(program::functions());
     f.extend(pixels::functions());
     f.extend(es1::functions());
+    f.extend(glkmath::functions());
     f
 }

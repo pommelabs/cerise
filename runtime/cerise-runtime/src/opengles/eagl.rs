@@ -36,7 +36,7 @@ impl objc::Payload for ContextPayload {
     }
 }
 
-fn group_of(sharegroup: Id) -> Option<Group> {
+pub(crate) fn group_of(sharegroup: Id) -> Option<Group> {
     objc::try_payload(sharegroup, |p: &mut GroupPayload| p.0.clone()).flatten()
 }
 

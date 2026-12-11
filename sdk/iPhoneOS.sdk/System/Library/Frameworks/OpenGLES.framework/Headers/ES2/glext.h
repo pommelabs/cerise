@@ -4,122 +4,50 @@
 #define __gl_es2_glext_h_
 #include <OpenGLES/ES2/gl.h>
 #define GL_APPLE_clip_distance 1
-#ifndef GL_MAX_CLIP_DISTANCES_APPLE
 #define GL_MAX_CLIP_DISTANCES_APPLE 0x0D32
-#endif
-#ifndef GL_CLIP_DISTANCE0_APPLE
 #define GL_CLIP_DISTANCE0_APPLE 0x3000
-#endif
-#ifndef GL_CLIP_DISTANCE1_APPLE
 #define GL_CLIP_DISTANCE1_APPLE 0x3001
-#endif
-#ifndef GL_CLIP_DISTANCE2_APPLE
 #define GL_CLIP_DISTANCE2_APPLE 0x3002
-#endif
-#ifndef GL_CLIP_DISTANCE3_APPLE
 #define GL_CLIP_DISTANCE3_APPLE 0x3003
-#endif
-#ifndef GL_CLIP_DISTANCE4_APPLE
 #define GL_CLIP_DISTANCE4_APPLE 0x3004
-#endif
-#ifndef GL_CLIP_DISTANCE5_APPLE
 #define GL_CLIP_DISTANCE5_APPLE 0x3005
-#endif
-#ifndef GL_CLIP_DISTANCE6_APPLE
 #define GL_CLIP_DISTANCE6_APPLE 0x3006
-#endif
-#ifndef GL_CLIP_DISTANCE7_APPLE
 #define GL_CLIP_DISTANCE7_APPLE 0x3007
-#endif
 #define GL_APPLE_color_buffer_packed_float 1
 #define GL_APPLE_copy_texture_levels 1
 GL_API void glCopyTextureLevelsAPPLE(GLuint destinationTexture, GLuint sourceTexture, GLint sourceBaseLevel, GLsizei sourceLevelCount) API_AVAILABLE(ios(6.0));
 #define GL_APPLE_framebuffer_multisample 1
-#ifndef GL_RENDERBUFFER_SAMPLES_APPLE
 #define GL_RENDERBUFFER_SAMPLES_APPLE 0x8CAB
-#endif
-#ifndef GL_FRAMEBUFFER_INCOMPLETE_MULTISAMPLE_APPLE
 #define GL_FRAMEBUFFER_INCOMPLETE_MULTISAMPLE_APPLE 0x8D56
-#endif
-#ifndef GL_MAX_SAMPLES_APPLE
 #define GL_MAX_SAMPLES_APPLE 0x8D57
-#endif
-#ifndef GL_READ_FRAMEBUFFER_APPLE
 #define GL_READ_FRAMEBUFFER_APPLE 0x8CA8
-#endif
-#ifndef GL_DRAW_FRAMEBUFFER_APPLE
 #define GL_DRAW_FRAMEBUFFER_APPLE 0x8CA9
-#endif
-#ifndef GL_DRAW_FRAMEBUFFER_BINDING_APPLE
 #define GL_DRAW_FRAMEBUFFER_BINDING_APPLE 0x8CA6
-#endif
-#ifndef GL_READ_FRAMEBUFFER_BINDING_APPLE
 #define GL_READ_FRAMEBUFFER_BINDING_APPLE 0x8CAA
-#endif
 GL_API void glRenderbufferStorageMultisampleAPPLE(GLenum target, GLsizei samples, GLenum internalformat, GLsizei width, GLsizei height) API_AVAILABLE(ios(4.0));
 GL_API void glResolveMultisampleFramebufferAPPLE(void) API_AVAILABLE(ios(4.0));
 #define GL_APPLE_rgb_422 1
-#ifndef GL_RGB_422_APPLE
 #define GL_RGB_422_APPLE 0x8A1F
-#endif
-#ifndef GL_UNSIGNED_SHORT_8_8_APPLE
 #define GL_UNSIGNED_SHORT_8_8_APPLE 0x85BA
-#endif
-#ifndef GL_UNSIGNED_SHORT_8_8_REV_APPLE
 #define GL_UNSIGNED_SHORT_8_8_REV_APPLE 0x85BB
-#endif
-#ifndef GL_RGB_RAW_422_APPLE
 #define GL_RGB_RAW_422_APPLE 0x8A51
-#endif
 #define GL_APPLE_sync 1
-#ifndef GL_SYNC_OBJECT_APPLE
 #define GL_SYNC_OBJECT_APPLE 0x8A53
-#endif
-#ifndef GL_MAX_SERVER_WAIT_TIMEOUT_APPLE
 #define GL_MAX_SERVER_WAIT_TIMEOUT_APPLE 0x9111
-#endif
-#ifndef GL_OBJECT_TYPE_APPLE
 #define GL_OBJECT_TYPE_APPLE 0x9112
-#endif
-#ifndef GL_SYNC_CONDITION_APPLE
 #define GL_SYNC_CONDITION_APPLE 0x9113
-#endif
-#ifndef GL_SYNC_STATUS_APPLE
 #define GL_SYNC_STATUS_APPLE 0x9114
-#endif
-#ifndef GL_SYNC_FLAGS_APPLE
 #define GL_SYNC_FLAGS_APPLE 0x9115
-#endif
-#ifndef GL_SYNC_FENCE_APPLE
 #define GL_SYNC_FENCE_APPLE 0x9116
-#endif
-#ifndef GL_SYNC_GPU_COMMANDS_COMPLETE_APPLE
 #define GL_SYNC_GPU_COMMANDS_COMPLETE_APPLE 0x9117
-#endif
-#ifndef GL_UNSIGNALED_APPLE
 #define GL_UNSIGNALED_APPLE 0x9118
-#endif
-#ifndef GL_SIGNALED_APPLE
 #define GL_SIGNALED_APPLE 0x9119
-#endif
-#ifndef GL_ALREADY_SIGNALED_APPLE
 #define GL_ALREADY_SIGNALED_APPLE 0x911A
-#endif
-#ifndef GL_TIMEOUT_EXPIRED_APPLE
 #define GL_TIMEOUT_EXPIRED_APPLE 0x911B
-#endif
-#ifndef GL_CONDITION_SATISFIED_APPLE
 #define GL_CONDITION_SATISFIED_APPLE 0x911C
-#endif
-#ifndef GL_WAIT_FAILED_APPLE
 #define GL_WAIT_FAILED_APPLE 0x911D
-#endif
-#ifndef GL_SYNC_FLUSH_COMMANDS_BIT_APPLE
 #define GL_SYNC_FLUSH_COMMANDS_BIT_APPLE 0x00000001
-#endif
-#ifndef GL_TIMEOUT_IGNORED_APPLE
 #define GL_TIMEOUT_IGNORED_APPLE 0xFFFFFFFFFFFFFFFF
-#endif
 GL_API GLsync glFenceSyncAPPLE(GLenum condition, GLbitfield flags) API_AVAILABLE(ios(6.0));
 GL_API GLboolean glIsSyncAPPLE(GLsync sync) API_AVAILABLE(ios(6.0));
 GL_API void glDeleteSyncAPPLE(GLsync sync) API_AVAILABLE(ios(6.0));
@@ -128,80 +56,34 @@ GL_API void glWaitSyncAPPLE(GLsync sync, GLbitfield flags, GLuint64 timeout) API
 GL_API void glGetInteger64vAPPLE(GLenum pname, GLint64 *params) API_AVAILABLE(ios(6.0));
 GL_API void glGetSyncivAPPLE(GLsync sync, GLenum pname, GLsizei count, GLsizei *length, GLint *values) API_AVAILABLE(ios(6.0));
 #define GL_APPLE_texture_format_BGRA8888 1
-#ifndef GL_BGRA_EXT
 #define GL_BGRA_EXT 0x80E1
-#endif
-#ifndef GL_BGRA8_EXT
 #define GL_BGRA8_EXT 0x93A1
-#endif
 #define GL_APPLE_texture_max_level 1
-#ifndef GL_TEXTURE_MAX_LEVEL_APPLE
 #define GL_TEXTURE_MAX_LEVEL_APPLE 0x813D
-#endif
 #define GL_APPLE_texture_packed_float 1
-#ifndef GL_UNSIGNED_INT_10F_11F_11F_REV_APPLE
 #define GL_UNSIGNED_INT_10F_11F_11F_REV_APPLE 0x8C3B
-#endif
-#ifndef GL_UNSIGNED_INT_5_9_9_9_REV_APPLE
 #define GL_UNSIGNED_INT_5_9_9_9_REV_APPLE 0x8C3E
-#endif
-#ifndef GL_R11F_G11F_B10F_APPLE
 #define GL_R11F_G11F_B10F_APPLE 0x8C3A
-#endif
-#ifndef GL_RGB9_E5_APPLE
 #define GL_RGB9_E5_APPLE 0x8C3D
-#endif
 #define GL_EXT_blend_minmax 1
-#ifndef GL_MIN_EXT
 #define GL_MIN_EXT 0x8007
-#endif
-#ifndef GL_MAX_EXT
 #define GL_MAX_EXT 0x8008
-#endif
 #define GL_EXT_color_buffer_half_float 1
-#ifndef GL_RGBA16F_EXT
 #define GL_RGBA16F_EXT 0x881A
-#endif
-#ifndef GL_RGB16F_EXT
 #define GL_RGB16F_EXT 0x881B
-#endif
-#ifndef GL_RG16F_EXT
 #define GL_RG16F_EXT 0x822F
-#endif
-#ifndef GL_R16F_EXT
 #define GL_R16F_EXT 0x822D
-#endif
-#ifndef GL_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE_EXT
 #define GL_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE_EXT 0x8211
-#endif
-#ifndef GL_UNSIGNED_NORMALIZED_EXT
 #define GL_UNSIGNED_NORMALIZED_EXT 0x8C17
-#endif
 #define GL_EXT_debug_label 1
-#ifndef GL_PROGRAM_PIPELINE_OBJECT_EXT
 #define GL_PROGRAM_PIPELINE_OBJECT_EXT 0x8A4F
-#endif
-#ifndef GL_PROGRAM_OBJECT_EXT
 #define GL_PROGRAM_OBJECT_EXT 0x8B40
-#endif
-#ifndef GL_SHADER_OBJECT_EXT
 #define GL_SHADER_OBJECT_EXT 0x8B48
-#endif
-#ifndef GL_BUFFER_OBJECT_EXT
 #define GL_BUFFER_OBJECT_EXT 0x9151
-#endif
-#ifndef GL_QUERY_OBJECT_EXT
 #define GL_QUERY_OBJECT_EXT 0x9153
-#endif
-#ifndef GL_VERTEX_ARRAY_OBJECT_EXT
 #define GL_VERTEX_ARRAY_OBJECT_EXT 0x9154
-#endif
-#ifndef GL_SAMPLER
 #define GL_SAMPLER 0x82E6
-#endif
-#ifndef GL_TRANSFORM_FEEDBACK
 #define GL_TRANSFORM_FEEDBACK 0x8E22
-#endif
 GL_API void glLabelObjectEXT(GLenum type, GLuint object, GLsizei length, const GLchar *label) API_AVAILABLE(ios(5.0));
 GL_API void glGetObjectLabelEXT(GLenum type, GLuint object, GLsizei bufSize, GLsizei *length, GLchar *label) API_AVAILABLE(ios(5.0));
 #define GL_EXT_debug_marker 1
@@ -209,61 +91,31 @@ GL_API void glInsertEventMarkerEXT(GLsizei length, const GLchar *marker) API_AVA
 GL_API void glPushGroupMarkerEXT(GLsizei length, const GLchar *marker) API_AVAILABLE(ios(5.0));
 GL_API void glPopGroupMarkerEXT(void) API_AVAILABLE(ios(5.0));
 #define GL_EXT_discard_framebuffer 1
-#ifndef GL_COLOR_EXT
 #define GL_COLOR_EXT 0x1800
-#endif
-#ifndef GL_DEPTH_EXT
 #define GL_DEPTH_EXT 0x1801
-#endif
-#ifndef GL_STENCIL_EXT
 #define GL_STENCIL_EXT 0x1802
-#endif
 GL_API void glDiscardFramebufferEXT(GLenum target, GLsizei numAttachments, const GLenum *attachments) API_AVAILABLE(ios(4.0));
 #define GL_EXT_draw_instanced 1
 GL_API void glDrawArraysInstancedEXT(GLenum mode, GLint start, GLsizei count, GLsizei primcount) API_AVAILABLE(ios(7.0));
 GL_API void glDrawElementsInstancedEXT(GLenum mode, GLsizei count, GLenum type, const void *indices, GLsizei primcount) API_AVAILABLE(ios(7.0));
 #define GL_EXT_instanced_arrays 1
-#ifndef GL_VERTEX_ATTRIB_ARRAY_DIVISOR_EXT
 #define GL_VERTEX_ATTRIB_ARRAY_DIVISOR_EXT 0x88FE
-#endif
 GL_API void glVertexAttribDivisorEXT(GLuint index, GLuint divisor) API_AVAILABLE(ios(7.0));
 #define GL_EXT_map_buffer_range 1
-#ifndef GL_MAP_READ_BIT_EXT
 #define GL_MAP_READ_BIT_EXT 0x0001
-#endif
-#ifndef GL_MAP_WRITE_BIT_EXT
 #define GL_MAP_WRITE_BIT_EXT 0x0002
-#endif
-#ifndef GL_MAP_INVALIDATE_RANGE_BIT_EXT
 #define GL_MAP_INVALIDATE_RANGE_BIT_EXT 0x0004
-#endif
-#ifndef GL_MAP_INVALIDATE_BUFFER_BIT_EXT
 #define GL_MAP_INVALIDATE_BUFFER_BIT_EXT 0x0008
-#endif
-#ifndef GL_MAP_FLUSH_EXPLICIT_BIT_EXT
 #define GL_MAP_FLUSH_EXPLICIT_BIT_EXT 0x0010
-#endif
-#ifndef GL_MAP_UNSYNCHRONIZED_BIT_EXT
 #define GL_MAP_UNSYNCHRONIZED_BIT_EXT 0x0020
-#endif
 GL_API void * glMapBufferRangeEXT(GLenum target, GLintptr offset, GLsizeiptr length, GLbitfield access) API_AVAILABLE(ios(6.0));
 GL_API void glFlushMappedBufferRangeEXT(GLenum target, GLintptr offset, GLsizeiptr length) API_AVAILABLE(ios(6.0));
 #define GL_EXT_occlusion_query_boolean 1
-#ifndef GL_ANY_SAMPLES_PASSED_EXT
 #define GL_ANY_SAMPLES_PASSED_EXT 0x8C2F
-#endif
-#ifndef GL_ANY_SAMPLES_PASSED_CONSERVATIVE_EXT
 #define GL_ANY_SAMPLES_PASSED_CONSERVATIVE_EXT 0x8D6A
-#endif
-#ifndef GL_CURRENT_QUERY_EXT
 #define GL_CURRENT_QUERY_EXT 0x8865
-#endif
-#ifndef GL_QUERY_RESULT_EXT
 #define GL_QUERY_RESULT_EXT 0x8866
-#endif
-#ifndef GL_QUERY_RESULT_AVAILABLE_EXT
 #define GL_QUERY_RESULT_AVAILABLE_EXT 0x8867
-#endif
 GL_API void glGenQueriesEXT(GLsizei n, GLuint *ids) API_AVAILABLE(ios(5.0));
 GL_API void glDeleteQueriesEXT(GLsizei n, const GLuint *ids) API_AVAILABLE(ios(5.0));
 GL_API GLboolean glIsQueryEXT(GLuint id) API_AVAILABLE(ios(5.0));
@@ -272,53 +124,23 @@ GL_API void glEndQueryEXT(GLenum target) API_AVAILABLE(ios(5.0));
 GL_API void glGetQueryivEXT(GLenum target, GLenum pname, GLint *params) API_AVAILABLE(ios(5.0));
 GL_API void glGetQueryObjectuivEXT(GLuint id, GLenum pname, GLuint *params) API_AVAILABLE(ios(5.0));
 #define GL_EXT_pvrtc_sRGB 1
-#ifndef GL_COMPRESSED_SRGB_PVRTC_2BPPV1_EXT
 #define GL_COMPRESSED_SRGB_PVRTC_2BPPV1_EXT 0x8A54
-#endif
-#ifndef GL_COMPRESSED_SRGB_PVRTC_4BPPV1_EXT
 #define GL_COMPRESSED_SRGB_PVRTC_4BPPV1_EXT 0x8A55
-#endif
-#ifndef GL_COMPRESSED_SRGB_ALPHA_PVRTC_2BPPV1_EXT
 #define GL_COMPRESSED_SRGB_ALPHA_PVRTC_2BPPV1_EXT 0x8A56
-#endif
-#ifndef GL_COMPRESSED_SRGB_ALPHA_PVRTC_4BPPV1_EXT
 #define GL_COMPRESSED_SRGB_ALPHA_PVRTC_4BPPV1_EXT 0x8A57
-#endif
-#ifndef GL_COMPRESSED_SRGB_ALPHA_PVRTC_2BPPV2_IMG
 #define GL_COMPRESSED_SRGB_ALPHA_PVRTC_2BPPV2_IMG 0x93F0
-#endif
-#ifndef GL_COMPRESSED_SRGB_ALPHA_PVRTC_4BPPV2_IMG
 #define GL_COMPRESSED_SRGB_ALPHA_PVRTC_4BPPV2_IMG 0x93F1
-#endif
 #define GL_EXT_read_format_bgra 1
-#ifndef GL_BGRA_EXT
 #define GL_BGRA_EXT 0x80E1
-#endif
-#ifndef GL_UNSIGNED_SHORT_4_4_4_4_REV_EXT
 #define GL_UNSIGNED_SHORT_4_4_4_4_REV_EXT 0x8365
-#endif
-#ifndef GL_UNSIGNED_SHORT_1_5_5_5_REV_EXT
 #define GL_UNSIGNED_SHORT_1_5_5_5_REV_EXT 0x8366
-#endif
 #define GL_EXT_separate_shader_objects 1
-#ifndef GL_VERTEX_SHADER_BIT_EXT
 #define GL_VERTEX_SHADER_BIT_EXT 0x00000001
-#endif
-#ifndef GL_FRAGMENT_SHADER_BIT_EXT
 #define GL_FRAGMENT_SHADER_BIT_EXT 0x00000002
-#endif
-#ifndef GL_ALL_SHADER_BITS_EXT
 #define GL_ALL_SHADER_BITS_EXT 0xFFFFFFFF
-#endif
-#ifndef GL_PROGRAM_SEPARABLE_EXT
 #define GL_PROGRAM_SEPARABLE_EXT 0x8258
-#endif
-#ifndef GL_ACTIVE_PROGRAM_EXT
 #define GL_ACTIVE_PROGRAM_EXT 0x8259
-#endif
-#ifndef GL_PROGRAM_PIPELINE_BINDING_EXT
 #define GL_PROGRAM_PIPELINE_BINDING_EXT 0x825A
-#endif
 GL_API void glActiveShaderProgramEXT(GLuint pipeline, GLuint program) API_AVAILABLE(ios(5.0));
 GL_API void glBindProgramPipelineEXT(GLuint pipeline) API_AVAILABLE(ios(5.0));
 GL_API GLuint glCreateShaderProgramvEXT(GLenum type, GLsizei count, const GLchar *const*strings) API_AVAILABLE(ios(5.0));
@@ -364,126 +186,50 @@ GL_API void glProgramUniformMatrix4x2fvEXT(GLuint program, GLint location, GLsiz
 GL_API void glProgramUniformMatrix3x4fvEXT(GLuint program, GLint location, GLsizei count, GLboolean transpose, const GLfloat *value) API_AVAILABLE(ios(5.0));
 GL_API void glProgramUniformMatrix4x3fvEXT(GLuint program, GLint location, GLsizei count, GLboolean transpose, const GLfloat *value) API_AVAILABLE(ios(5.0));
 #define GL_EXT_shader_framebuffer_fetch 1
-#ifndef GL_FRAGMENT_SHADER_DISCARDS_SAMPLES_EXT
 #define GL_FRAGMENT_SHADER_DISCARDS_SAMPLES_EXT 0x8A52
-#endif
 #define GL_EXT_shader_texture_lod 1
 #define GL_EXT_shadow_samplers 1
-#ifndef GL_TEXTURE_COMPARE_MODE_EXT
 #define GL_TEXTURE_COMPARE_MODE_EXT 0x884C
-#endif
-#ifndef GL_TEXTURE_COMPARE_FUNC_EXT
 #define GL_TEXTURE_COMPARE_FUNC_EXT 0x884D
-#endif
-#ifndef GL_COMPARE_REF_TO_TEXTURE_EXT
 #define GL_COMPARE_REF_TO_TEXTURE_EXT 0x884E
-#endif
-#ifndef GL_SAMPLER_2D_SHADOW_EXT
 #define GL_SAMPLER_2D_SHADOW_EXT 0x8B62
-#endif
 #define GL_EXT_sRGB 1
-#ifndef GL_SRGB_EXT
 #define GL_SRGB_EXT 0x8C40
-#endif
-#ifndef GL_SRGB_ALPHA_EXT
 #define GL_SRGB_ALPHA_EXT 0x8C42
-#endif
-#ifndef GL_SRGB8_ALPHA8_EXT
 #define GL_SRGB8_ALPHA8_EXT 0x8C43
-#endif
-#ifndef GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING_EXT
 #define GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING_EXT 0x8210
-#endif
 #define GL_EXT_texture_filter_anisotropic 1
-#ifndef GL_TEXTURE_MAX_ANISOTROPY_EXT
 #define GL_TEXTURE_MAX_ANISOTROPY_EXT 0x84FE
-#endif
-#ifndef GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT
 #define GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT 0x84FF
-#endif
 #define GL_EXT_texture_rg 1
-#ifndef GL_RED_EXT
 #define GL_RED_EXT 0x1903
-#endif
-#ifndef GL_RG_EXT
 #define GL_RG_EXT 0x8227
-#endif
-#ifndef GL_R8_EXT
 #define GL_R8_EXT 0x8229
-#endif
-#ifndef GL_RG8_EXT
 #define GL_RG8_EXT 0x822B
-#endif
 #define GL_EXT_texture_storage 1
-#ifndef GL_TEXTURE_IMMUTABLE_FORMAT_EXT
 #define GL_TEXTURE_IMMUTABLE_FORMAT_EXT 0x912F
-#endif
-#ifndef GL_ALPHA8_EXT
 #define GL_ALPHA8_EXT 0x803C
-#endif
-#ifndef GL_LUMINANCE8_EXT
 #define GL_LUMINANCE8_EXT 0x8040
-#endif
-#ifndef GL_LUMINANCE8_ALPHA8_EXT
 #define GL_LUMINANCE8_ALPHA8_EXT 0x8045
-#endif
-#ifndef GL_RGBA32F_EXT
 #define GL_RGBA32F_EXT 0x8814
-#endif
-#ifndef GL_RGB32F_EXT
 #define GL_RGB32F_EXT 0x8815
-#endif
-#ifndef GL_ALPHA32F_EXT
 #define GL_ALPHA32F_EXT 0x8816
-#endif
-#ifndef GL_LUMINANCE32F_EXT
 #define GL_LUMINANCE32F_EXT 0x8818
-#endif
-#ifndef GL_LUMINANCE_ALPHA32F_EXT
 #define GL_LUMINANCE_ALPHA32F_EXT 0x8819
-#endif
-#ifndef GL_RGBA16F_EXT
 #define GL_RGBA16F_EXT 0x881A
-#endif
-#ifndef GL_RGB16F_EXT
 #define GL_RGB16F_EXT 0x881B
-#endif
-#ifndef GL_ALPHA16F_EXT
 #define GL_ALPHA16F_EXT 0x881C
-#endif
-#ifndef GL_LUMINANCE16F_EXT
 #define GL_LUMINANCE16F_EXT 0x881E
-#endif
-#ifndef GL_LUMINANCE_ALPHA16F_EXT
 #define GL_LUMINANCE_ALPHA16F_EXT 0x881F
-#endif
-#ifndef GL_RGB10_A2_EXT
 #define GL_RGB10_A2_EXT 0x8059
-#endif
-#ifndef GL_RGB10_EXT
 #define GL_RGB10_EXT 0x8052
-#endif
-#ifndef GL_BGRA8_EXT
 #define GL_BGRA8_EXT 0x93A1
-#endif
-#ifndef GL_R8_EXT
 #define GL_R8_EXT 0x8229
-#endif
-#ifndef GL_RG8_EXT
 #define GL_RG8_EXT 0x822B
-#endif
-#ifndef GL_R32F_EXT
 #define GL_R32F_EXT 0x822E
-#endif
-#ifndef GL_RG32F_EXT
 #define GL_RG32F_EXT 0x8230
-#endif
-#ifndef GL_R16F_EXT
 #define GL_R16F_EXT 0x822D
-#endif
-#ifndef GL_RG16F_EXT
 #define GL_RG16F_EXT 0x822F
-#endif
 GL_API void glTexStorage1DEXT(GLenum target, GLsizei levels, GLenum internalformat, GLsizei width) API_AVAILABLE(ios(5.0));
 GL_API void glTexStorage2DEXT(GLenum target, GLsizei levels, GLenum internalformat, GLsizei width, GLsizei height) API_AVAILABLE(ios(5.0));
 GL_API void glTexStorage3DEXT(GLenum target, GLsizei levels, GLenum internalformat, GLsizei width, GLsizei height, GLsizei depth) API_AVAILABLE(ios(5.0));
@@ -491,94 +237,46 @@ GL_API void glTextureStorage1DEXT(GLuint texture, GLenum target, GLsizei levels,
 GL_API void glTextureStorage2DEXT(GLuint texture, GLenum target, GLsizei levels, GLenum internalformat, GLsizei width, GLsizei height) API_AVAILABLE(ios(5.0));
 GL_API void glTextureStorage3DEXT(GLuint texture, GLenum target, GLsizei levels, GLenum internalformat, GLsizei width, GLsizei height, GLsizei depth) API_AVAILABLE(ios(5.0));
 #define GL_IMG_read_format 1
-#ifndef GL_BGRA_IMG
 #define GL_BGRA_IMG 0x80E1
-#endif
-#ifndef GL_UNSIGNED_SHORT_4_4_4_4_REV_IMG
 #define GL_UNSIGNED_SHORT_4_4_4_4_REV_IMG 0x8365
-#endif
 #define GL_IMG_texture_compression_pvrtc 1
-#ifndef GL_COMPRESSED_RGB_PVRTC_4BPPV1_IMG
 #define GL_COMPRESSED_RGB_PVRTC_4BPPV1_IMG 0x8C00
-#endif
-#ifndef GL_COMPRESSED_RGB_PVRTC_2BPPV1_IMG
 #define GL_COMPRESSED_RGB_PVRTC_2BPPV1_IMG 0x8C01
-#endif
-#ifndef GL_COMPRESSED_RGBA_PVRTC_4BPPV1_IMG
 #define GL_COMPRESSED_RGBA_PVRTC_4BPPV1_IMG 0x8C02
-#endif
-#ifndef GL_COMPRESSED_RGBA_PVRTC_2BPPV1_IMG
 #define GL_COMPRESSED_RGBA_PVRTC_2BPPV1_IMG 0x8C03
-#endif
 #define GL_OES_depth24 1
-#ifndef GL_DEPTH_COMPONENT24_OES
 #define GL_DEPTH_COMPONENT24_OES 0x81A6
-#endif
 #define GL_OES_depth_texture 1
-#ifndef GL_DEPTH_COMPONENT
 #define GL_DEPTH_COMPONENT 0x1902
-#endif
-#ifndef GL_UNSIGNED_SHORT
 #define GL_UNSIGNED_SHORT 0x1403
-#endif
-#ifndef GL_UNSIGNED_INT
 #define GL_UNSIGNED_INT 0x1405
-#endif
 #define GL_OES_element_index_uint 1
-#ifndef GL_UNSIGNED_INT
 #define GL_UNSIGNED_INT 0x1405
-#endif
 #define GL_OES_fbo_render_mipmap 1
 #define GL_OES_mapbuffer 1
-#ifndef GL_WRITE_ONLY_OES
 #define GL_WRITE_ONLY_OES 0x88B9
-#endif
-#ifndef GL_BUFFER_ACCESS_OES
 #define GL_BUFFER_ACCESS_OES 0x88BB
-#endif
-#ifndef GL_BUFFER_MAPPED_OES
 #define GL_BUFFER_MAPPED_OES 0x88BC
-#endif
-#ifndef GL_BUFFER_MAP_POINTER_OES
 #define GL_BUFFER_MAP_POINTER_OES 0x88BD
-#endif
 GL_API void * glMapBufferOES(GLenum target, GLenum access);
 GL_API GLboolean glUnmapBufferOES(GLenum target);
 GL_API void glGetBufferPointervOES(GLenum target, GLenum pname, void **params);
 #define GL_OES_packed_depth_stencil 1
-#ifndef GL_DEPTH_STENCIL_OES
 #define GL_DEPTH_STENCIL_OES 0x84F9
-#endif
-#ifndef GL_UNSIGNED_INT_24_8_OES
 #define GL_UNSIGNED_INT_24_8_OES 0x84FA
-#endif
-#ifndef GL_DEPTH24_STENCIL8_OES
 #define GL_DEPTH24_STENCIL8_OES 0x88F0
-#endif
 #define GL_OES_rgb8_rgba8 1
-#ifndef GL_RGB8_OES
 #define GL_RGB8_OES 0x8051
-#endif
-#ifndef GL_RGBA8_OES
 #define GL_RGBA8_OES 0x8058
-#endif
 #define GL_OES_standard_derivatives 1
-#ifndef GL_FRAGMENT_SHADER_DERIVATIVE_HINT_OES
 #define GL_FRAGMENT_SHADER_DERIVATIVE_HINT_OES 0x8B8B
-#endif
 #define GL_OES_texture_float 1
-#ifndef GL_FLOAT
 #define GL_FLOAT 0x1406
-#endif
 #define GL_OES_texture_half_float 1
-#ifndef GL_HALF_FLOAT_OES
 #define GL_HALF_FLOAT_OES 0x8D61
-#endif
 #define GL_OES_texture_half_float_linear 1
 #define GL_OES_vertex_array_object 1
-#ifndef GL_VERTEX_ARRAY_BINDING_OES
 #define GL_VERTEX_ARRAY_BINDING_OES 0x85B5
-#endif
 GL_API void glBindVertexArrayOES(GLuint array) API_AVAILABLE(ios(4.0));
 GL_API void glDeleteVertexArraysOES(GLsizei n, const GLuint *arrays) API_AVAILABLE(ios(4.0));
 GL_API void glGenVertexArraysOES(GLsizei n, GLuint *arrays) API_AVAILABLE(ios(4.0));

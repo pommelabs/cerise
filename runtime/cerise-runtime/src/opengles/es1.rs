@@ -23,13 +23,13 @@ use super::{
 pub(crate) const UNITS: usize = 4;
 const LIGHTS: usize = 8;
 
-type Mat = [f32; 16];
+pub(crate) type Mat = [f32; 16];
 
-const IDENTITY: Mat = [
+pub(crate) const IDENTITY: Mat = [
     1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
 ];
 
-fn mul(a: &Mat, b: &Mat) -> Mat {
+pub(crate) fn mul(a: &Mat, b: &Mat) -> Mat {
     let mut r = [0.0; 16];
     for c in 0..4 {
         for row in 0..4 {
@@ -39,12 +39,12 @@ fn mul(a: &Mat, b: &Mat) -> Mat {
     r
 }
 
-fn transform(m: &Mat, v: [f32; 4]) -> [f32; 4] {
+pub(crate) fn transform(m: &Mat, v: [f32; 4]) -> [f32; 4] {
     std::array::from_fn(|row| (0..4).map(|k| m[k * 4 + row] * v[k]).sum())
 }
 
 /// The inverse transpose of the upper 3x3, column-major.
-fn normal_matrix(m: &Mat) -> [f32; 9] {
+pub(crate) fn normal_matrix(m: &Mat) -> [f32; 9] {
     let a = |r: usize, c: usize| m[c * 4 + r];
     let det = a(0, 0) * (a(1, 1) * a(2, 2) - a(2, 1) * a(1, 2))
         - a(0, 1) * (a(1, 0) * a(2, 2) - a(1, 2) * a(2, 0))
@@ -67,26 +67,26 @@ fn normal_matrix(m: &Mat) -> [f32; 9] {
 
 #[derive(Clone, Copy)]
 pub(crate) struct Light {
-    ambient: [f32; 4],
-    diffuse: [f32; 4],
-    specular: [f32; 4],
+    pub(crate) ambient: [f32; 4],
+    pub(crate) diffuse: [f32; 4],
+    pub(crate) specular: [f32; 4],
     /// In eye space.
-    position: [f32; 4],
-    spot_direction: [f32; 3],
-    spot_exponent: f32,
-    spot_cutoff: f32,
-    attenuation: [f32; 3],
+    pub(crate) position: [f32; 4],
+    pub(crate) spot_direction: [f32; 3],
+    pub(crate) spot_exponent: f32,
+    pub(crate) spot_cutoff: f32,
+    pub(crate) attenuation: [f32; 3],
 }
 
 #[derive(Clone, Copy)]
 pub(crate) struct TexEnv {
-    mode: u32,
-    color: [f32; 4],
-    combine: [u32; 2],
-    src: [[u32; 3]; 2],
-    operand: [[u32; 3]; 2],
-    scale: [f32; 2],
-    coord_replace: bool,
+    pub(crate) mode: u32,
+    pub(crate) color: [f32; 4],
+    pub(crate) combine: [u32; 2],
+    pub(crate) src: [[u32; 3]; 2],
+    pub(crate) operand: [[u32; 3]; 2],
+    pub(crate) scale: [f32; 2],
+    pub(crate) coord_replace: bool,
 }
 
 impl Default for TexEnv {
@@ -110,32 +110,31 @@ impl Default for TexEnv {
 }
 
 pub(crate) struct Es1 {
-    matrix_mode: u32,
-    modelview: Vec<Mat>,
-    projection: Vec<Mat>,
-    texture: [Vec<Mat>; UNITS],
-    color: [f32; 4],
-    normal: [f32; 3],
-    texcoord: [[f32; 4]; UNITS],
-    point_size: f32,
-    point_attenuation: [f32; 3],
-    point_size_range: [f32; 2],
-    lights: [Light; LIGHTS],
-    model_ambient: [f32; 4],
-    two_side: bool,
-    material: [[f32; 4]; 4],
-    shininess: f32,
-    env: [TexEnv; UNITS],
-    texture_enabled: [bool; UNITS],
-    fog: [f32; 3],
-    fog_mode: u32,
-    fog_color: [f32; 4],
-    alpha_func: u32,
-    alpha_ref: f32,
-    shade_model: u32,
-    client_texture: usize,
-    clip_planes: [[f32; 4]; 6],
-    programs: HashMap<Key, Arc<Linked>>,
+    pub(crate) matrix_mode: u32,
+    pub(crate) modelview: Vec<Mat>,
+    pub(crate) projection: Vec<Mat>,
+    pub(crate) texture: [Vec<Mat>; UNITS],
+    pub(crate) color: [f32; 4],
+    pub(crate) normal: [f32; 3],
+    pub(crate) texcoord: [[f32; 4]; UNITS],
+    pub(crate) point_size: f32,
+    pub(crate) point_attenuation: [f32; 3],
+    pub(crate) point_size_range: [f32; 2],
+    pub(crate) lights: [Light; LIGHTS],
+    pub(crate) model_ambient: [f32; 4],
+    pub(crate) two_side: bool,
+    pub(crate) material: [[f32; 4]; 4],
+    pub(crate) shininess: f32,
+    pub(crate) env: [TexEnv; UNITS],
+    pub(crate) texture_enabled: [bool; UNITS],
+    pub(crate) fog: [f32; 3],
+    pub(crate) fog_mode: u32,
+    pub(crate) fog_color: [f32; 4],
+    pub(crate) alpha_func: u32,
+    pub(crate) alpha_ref: f32,
+    pub(crate) shade_model: u32,
+    pub(crate) client_texture: usize,
+    pub(crate) clip_planes: [[f32; 4]; 6],
 }
 
 // Material slots.
@@ -195,7 +194,6 @@ impl Default for Es1 {
             shade_model: GL_SMOOTH,
             client_texture: 0,
             clip_planes: [[0.0; 4]; 6],
-            programs: HashMap::new(),
         }
     }
 }
@@ -274,7 +272,7 @@ struct UnitKey {
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
-struct Key {
+pub(crate) struct Key {
     lighting: bool,
     /// For each light on: whether it is positional and a spot light.
     lights: Vec<(usize, bool, bool)>,
@@ -284,14 +282,31 @@ struct Key {
     fog: Option<u32>,
     alpha: Option<u32>,
     point_size_array: bool,
+    /// Colour from `u_color` instead of the colour attribute
+    /// (`GLKBaseEffect.useConstantColor`).
+    constant_color: bool,
 }
 
 fn key(st: &State, o: &Objects) -> Key {
-    let e = &st.es1;
-    let lighting = st.enabled(GL_LIGHTING);
+    let units = std::array::from_fn(|u| st.units[u].texture_2d);
+    let point_sizes = st.default_vao.arrays[ES1_POINT_SIZE].enabled;
+    key_for(&st.es1, &|c| st.enabled(c), o, &units, point_sizes, false)
+}
+
+/// The program key for fixed-function state `e`, with capabilities
+/// `enabled` and textures `units` (by unit).
+pub(crate) fn key_for(
+    e: &Es1,
+    enabled: &dyn Fn(u32) -> bool,
+    o: &Objects,
+    textures: &[u32; UNITS],
+    point_size_array: bool,
+    constant_color: bool,
+) -> Key {
+    let lighting = enabled(GL_LIGHTING);
     let lights = if lighting {
         (0..LIGHTS)
-            .filter(|&i| st.enabled(GL_LIGHT0 + i as u32))
+            .filter(|&i| enabled(GL_LIGHT0 + i as u32))
             .map(|i| {
                 let l = &e.lights[i];
                 (i, l.position[3] != 0.0, l.spot_cutoff != 180.0)
@@ -300,13 +315,13 @@ fn key(st: &State, o: &Objects) -> Key {
     } else {
         Vec::new()
     };
-    let sprite = st.enabled(GL_POINT_SPRITE_OES);
+    let sprite = enabled(GL_POINT_SPRITE_OES);
     let units = (0..UNITS)
         .map(|u| {
             if !e.texture_enabled[u] {
                 return None;
             }
-            let tex = o.textures.get(&st.units[u].texture_2d)?;
+            let tex = o.textures.get(&textures[u])?;
             tex.image.as_ref()?;
             let env = &e.env[u];
             Some(UnitKey {
@@ -322,18 +337,24 @@ fn key(st: &State, o: &Objects) -> Key {
     Key {
         lighting,
         lights,
-        color_material: st.enabled(GL_COLOR_MATERIAL),
-        normalize: st.enabled(GL_NORMALIZE) || st.enabled(GL_RESCALE_NORMAL),
+        color_material: enabled(GL_COLOR_MATERIAL),
+        normalize: enabled(GL_NORMALIZE) || enabled(GL_RESCALE_NORMAL),
         units,
-        fog: st.enabled(GL_FOG).then_some(e.fog_mode),
-        alpha: (st.enabled(GL_ALPHA_TEST) && e.alpha_func != GL_ALWAYS).then_some(e.alpha_func),
-        point_size_array: st.default_vao.arrays[ES1_POINT_SIZE].enabled,
+        fog: enabled(GL_FOG).then_some(e.fog_mode),
+        alpha: (enabled(GL_ALPHA_TEST) && e.alpha_func != GL_ALWAYS).then_some(e.alpha_func),
+        point_size_array,
+        constant_color,
     }
 }
 
 fn vertex_source(k: &Key) -> String {
     let mut s = String::new();
-    s.push_str("attribute vec4 a_position;\nattribute vec4 a_color;\nattribute vec3 a_normal;\n");
+    s.push_str("attribute vec4 a_position;\nattribute vec3 a_normal;\n");
+    if k.constant_color {
+        s.push_str("uniform vec4 u_color;\n#define a_color u_color\n");
+    } else {
+        s.push_str("attribute vec4 a_color;\n");
+    }
     s.push_str("attribute float a_pointsize;\n");
     s.push_str("uniform mat4 u_mvp;\nuniform mat4 u_modelview;\nuniform mat3 u_normalmatrix;\n");
     s.push_str("uniform float u_pointsize;\n");
@@ -557,38 +578,79 @@ fn fragment_source(k: &Key) -> String {
     s
 }
 
+/// Attribute locations: OpenGL ES 1.1's arrays, or GLKit's
+/// `GLKVertexAttrib` numbers.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum Bindings {
+    Es1,
+    GLKit,
+}
+
+crate::process_local! {
+    static PROGRAMS: std::sync::Mutex<HashMap<(Key, Bindings), Arc<Linked>>> =
+        std::sync::Mutex::new(HashMap::new());
+}
+
+/// The program for `k`, made the first time it is needed.
+pub(crate) fn linked_for(k: &Key, bindings: Bindings) -> Option<Arc<Linked>> {
+    let cached = PROGRAMS.with(|p| p.lock().unwrap().get(&(k.clone(), bindings)).cloned());
+    if let Some(l) = cached {
+        return Some(l);
+    }
+    let names: HashMap<String, u32> = match bindings {
+        Bindings::Es1 => [
+            ("a_position", ES1_VERTEX),
+            ("a_normal", ES1_NORMAL),
+            ("a_color", ES1_COLOR),
+            ("a_pointsize", ES1_POINT_SIZE),
+        ]
+        .into_iter()
+        .map(|(n, l)| (n.to_string(), l as u32))
+        .chain((0..UNITS).map(|u| (format!("a_texcoord{u}"), (ES1_TEXCOORD + u) as u32)))
+        .collect(),
+        Bindings::GLKit => [
+            ("a_position", 0),
+            ("a_normal", 1),
+            ("a_color", 2),
+            ("a_texcoord0", 3),
+            ("a_texcoord1", 4),
+            ("a_pointsize", 5),
+        ]
+        .into_iter()
+        .map(|(n, l)| (n.to_string(), l))
+        .collect(),
+    };
+    let (vs, fs) = (vertex_source(k), fragment_source(k));
+    match Linked::from_sources(&vs, &fs, &names) {
+        Ok(l) => {
+            let l = Arc::new(l);
+            PROGRAMS.with(|p| p.lock().unwrap().insert((k.clone(), bindings), l.clone()));
+            Some(l)
+        }
+        Err(e) => {
+            crate::host::current()
+                .environment()
+                .log(&format!("cerise: fixed-function program: {e}\n{vs}\n{fs}"));
+            None
+        }
+    }
+}
+
 /// The program and uniforms for a draw with the current state.
 pub(crate) fn program(st: &mut State, o: &mut Objects) -> Option<DrawProgram> {
     let k = key(st, o);
-    let linked = match st.es1.programs.get(&k) {
-        Some(l) => l.clone(),
-        None => {
-            let bindings: HashMap<String, u32> = [
-                ("a_position", ES1_VERTEX),
-                ("a_normal", ES1_NORMAL),
-                ("a_color", ES1_COLOR),
-                ("a_pointsize", ES1_POINT_SIZE),
-            ]
-            .into_iter()
-            .map(|(n, l)| (n.to_string(), l as u32))
-            .chain((0..UNITS).map(|u| (format!("a_texcoord{u}"), (ES1_TEXCOORD + u) as u32)))
-            .collect();
-            let (vs, fs) = (vertex_source(&k), fragment_source(&k));
-            match Linked::from_sources(&vs, &fs, &bindings) {
-                Ok(l) => {
-                    let l = Arc::new(l);
-                    st.es1.programs.insert(k.clone(), l.clone());
-                    l
-                }
-                Err(e) => {
-                    crate::host::current()
-                        .environment()
-                        .log(&format!("cerise: OpenGL ES 1.1 program: {e}\n{vs}\n{fs}"));
-                    return None;
-                }
-            }
-        }
-    };
+    let linked = linked_for(&k, Bindings::Es1)?;
+    let (uniforms, sampler_units) = uniforms_for(&st.es1, &k, &linked);
+    Some(DrawProgram {
+        linked,
+        uniforms,
+        sampler_units,
+        es1: true,
+    })
+}
+
+/// Uniform values for drawing state `e` with program `linked`.
+pub(crate) fn uniforms_for(e: &Es1, k: &Key, linked: &Arc<Linked>) -> (Vec<u8>, Vec<i32>) {
     let mut p = ProgramObj {
         shaders: Vec::new(),
         bindings: HashMap::new(),
@@ -600,7 +662,6 @@ pub(crate) fn program(st: &mut State, o: &mut Objects) -> Option<DrawProgram> {
         log: String::new(),
         delete_pending: false,
     };
-    let e = &st.es1;
     let mut set = |name: &str, per: usize, matrix: bool, v: Vec<f32>| {
         let loc = linked.location(name);
         if loc >= 0 {
@@ -658,6 +719,7 @@ pub(crate) fn program(st: &mut State, o: &mut Objects) -> Option<DrawProgram> {
         set("u_shininess", 1, false, vec![e.shininess]);
         set("u_modelambient", 4, false, e.model_ambient.to_vec());
     }
+    set("u_color", 4, false, e.color.to_vec());
     set("u_alpharef", 1, false, vec![e.alpha_ref.clamp(0.0, 1.0)]);
     set("u_fogcolor", 4, false, e.fog_color.to_vec());
     set("u_fog", 3, false, e.fog.to_vec());
@@ -670,12 +732,7 @@ pub(crate) fn program(st: &mut State, o: &mut Objects) -> Option<DrawProgram> {
             }
         }
     }
-    Some(DrawProgram {
-        linked,
-        uniforms: p.uniforms,
-        sampler_units: p.sampler_units,
-        es1: true,
-    })
+    (p.uniforms, p.sampler_units)
 }
 
 /// The value a disabled fixed-function array reads.

@@ -255,6 +255,11 @@ pub fn new_vector_image(size: Size, scale: f64, ops: Vec<DrawOp>) -> Id {
     obj
 }
 
+/// An image's pixels, when it holds pixels rather than drawing.
+pub(crate) fn bitmap_of(img: Id) -> Option<Arc<Bitmap>> {
+    objc::try_payload(img, |d: &mut ImageData| d.bitmap.clone()).flatten()
+}
+
 /// Makes a `UIImage` from pixels, with a retain count of one.
 pub fn new_bitmap_image(bitmap: Arc<Bitmap>, scale: f64, name: Option<String>) -> Id {
     let obj = objc::create_instance(image_class());

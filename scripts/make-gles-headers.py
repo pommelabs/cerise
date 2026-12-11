@@ -268,7 +268,7 @@ def core_header(reg, guard, title, features):
             lines.append("#define GL_OES_VERSION_1_1 1")
     for e in enums:
         if e in reg.enums:
-            lines.append(f"#ifndef {e}\n#define {e} {reg.enums[e]}\n#endif")
+            lines.append(f"#define {e} {reg.enums[e]}")
     for c in commands:
         lines.append(reg.prototype(c, since_of.get(c)))
     lines.append("#endif")
@@ -291,7 +291,7 @@ def ext_header(reg, guard, title, api, extensions, include, core_commands):
         lines.append(f"#define {name} 1")
         for e in unique(enums):
             if e in reg.enums:
-                lines.append(f"#ifndef {e}\n#define {e} {reg.enums[e]}\n#endif")
+                lines.append(f"#define {e} {reg.enums[e]}")
         for c in unique(cmds):
             if c in core_commands or c in commands or c not in reg.commands:
                 continue

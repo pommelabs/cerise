@@ -961,7 +961,15 @@ pub(crate) fn display(m: &mut dyn Machine, obj: Id) -> Result<()> {
         store_text_rect(m, obj, origin, size)?;
     }
     let stale = needed || drawn != Some(size);
-    if stale && size.width > 0.0 && size.height > 0.0 && draws_content(obj) {
+    let gl = objc::is_kind_of(obj, "GLKView");
+    if gl && stale && size.width > 0.0 && size.height > 0.0 {
+        // A GLKView draws with OpenGL ES into its layer.
+        view(obj, |v| {
+            v.needs_display = false;
+            v.content = Some((size, Vec::new()));
+        });
+        crate::opengles::display_glk_view(m, obj, drawn == Some(size))?;
+    } else if !gl && stale && size.width > 0.0 && size.height > 0.0 && draws_content(obj) {
         view(obj, |v| v.needs_display = false);
         let scale = crate::env::device().scale;
         let ctx = crate::coregraphics::context::new_recording(size, scale);
