@@ -106,6 +106,9 @@ pub struct StageIface<'a> {
     /// Sampler slots in all.
     pub sampler_slots: u32,
     pub flip_y: bool,
+    /// The varying `gl_PointCoord` is read from, when points are drawn
+    /// as quads.
+    pub point_coord: Option<&'a str>,
 }
 
 pub struct Gen<'a> {
@@ -240,7 +243,12 @@ impl<'a> Gen<'a> {
                     arg_md.push(vec![MdItem::S("air.front_facing")]);
                     inputs.push(("gl_FrontFacing".into(), params.len() - 1, Ty::BOOL));
                 }
-                if mentions(ast, "gl_PointCoord") {
+                let from_varying = iface
+                    .point_coord
+                    .and_then(|name| inputs.iter().find(|i| i.0 == name).map(|i| i.1));
+                if let (true, Some(at)) = (mentions(ast, "gl_PointCoord"), from_varying) {
+                    inputs.push(("gl_PointCoord".into(), at, Ty::vec(2)));
+                } else if mentions(ast, "gl_PointCoord") {
                     params.push(v2);
                     arg_md.push(vec![MdItem::S("air.point_coord")]);
                     inputs.push(("gl_PointCoord".into(), params.len() - 1, Ty::vec(2)));

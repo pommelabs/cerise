@@ -98,6 +98,60 @@ pub struct LinkOptions {
     pub attribute_bindings: HashMap<String, u32>,
     /// Make positions Metal's, keeping GL's bottom-up rows (see above).
     pub flip_y: bool,
+    /// Draw points as quads, for GPUs whose points are one pixel: each
+    /// point is an instance of two triangles. The attribute at this
+    /// location gives the corner (xy, each -1 or 1) and the size of a
+    /// pixel in clip space over w (zw), and moves `gl_Position` out by
+    /// `gl_PointSize`; `gl_PointCoord` comes from the corner too.
+    pub point_quads: Option<u32>,
+}
+
+/// The attribute a point-quad program takes its corner from.
+pub const POINT_CORNER: &str = "_cerise_corner";
+const POINT_COORD: &str = "_cerise_pointcoord";
+
+/// Parses `source` without checking it alone.
+fn parse_only(stage: Stage, source: &str) -> Result<Vec<External>, String> {
+    let tokens = lex::lex(source)?;
+    let out = pp::preprocess(tokens, &defines(stage))?;
+    parse::parse(&out.tokens)
+}
+
+/// `vs` with its `main` run by a new one that moves the vertex to a
+/// corner of its point's quad (see [`LinkOptions::point_quads`]).
+fn with_point_quad(vs: &Shader) -> Result<Shader, String> {
+    let mut ast = vs.ast.clone();
+    for e in &mut ast {
+        if let External::Function(f) = e {
+            if f.name == "main" {
+                f.name = "_cerise_main".into();
+            }
+        }
+    }
+    let (input, output) = if vs.version >= 300 {
+        ("#version 300 es\nin", "out")
+    } else {
+        ("attribute", "varying")
+    };
+    let source = format!(
+        "{input} vec4 {POINT_CORNER};
+{output} vec2 {POINT_COORD};
+void _cerise_main();
+void main() {{
+    _cerise_main();
+    gl_Position = vec4(gl_Position.xy + {POINT_CORNER}.xy * {POINT_CORNER}.zw * gl_PointSize * gl_Position.w, gl_Position.zw);
+    // As a Metal point coordinate: from the top of the stored picture,
+    // which is GL's bottom.
+    {POINT_COORD} = 0.5 + 0.5 * {POINT_CORNER}.xy;
+}}
+"
+    );
+    ast.extend(parse_only(Stage::Vertex, &source)?);
+    Ok(Shader {
+        stage: Stage::Vertex,
+        ast,
+        version: vs.version,
+    })
 }
 
 /// A linked program.
@@ -161,6 +215,14 @@ pub fn link(vs: &Shader, fs: &Shader, options: &LinkOptions) -> Result<Program, 
     if vs.stage != Stage::Vertex || fs.stage != Stage::Fragment {
         return Err("a program needs a vertex and a fragment shader".into());
     }
+    if let Some(corner) = options.point_quads {
+        let vs = with_point_quad(vs)?;
+        let mut options = options.clone();
+        options
+            .attribute_bindings
+            .insert(POINT_CORNER.into(), corner);
+        return build(Some(&vs), Some(fs), &options);
+    }
     build(Some(vs), Some(fs), options)
 }
 
@@ -186,6 +248,7 @@ fn build(
         uniforms: &iface.vars,
         sampler_slots: iface.sampler_slots,
         flip_y: options.flip_y,
+        point_coord: options.point_quads.is_some().then_some(POINT_COORD),
     };
     if let Some(vs) = vs {
         let (_, ps, _) = gen::Gen::stage(&mut b, Stage::Vertex, &vs.ast, &stage_iface)
