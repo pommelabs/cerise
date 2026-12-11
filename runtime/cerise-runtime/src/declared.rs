@@ -78,7 +78,6 @@ const CLASSES: &[(&str, &str)] = &[
     ("NSUnitTemperature", "NSDimension"),
     ("NSUnitVolume", "NSDimension"),
     ("NSFileHandle", "NSObject"),
-    ("NSPipe", "NSObject"),
     ("NSXPCConnection", "NSObject"),
     ("NSXPCInterface", "NSObject"),
     ("NSISO8601DateFormatter", "NSFormatter"),

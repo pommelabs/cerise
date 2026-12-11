@@ -46,7 +46,7 @@ fn end(fd: i32) -> Option<(Arc<Pipe>, bool, bool)> {
     })
 }
 
-pub(super) fn is_pipe(fd: i32) -> bool {
+pub(crate) fn is_pipe(fd: i32) -> bool {
     end(fd).is_some()
 }
 
@@ -66,7 +66,7 @@ pub(super) fn close(fd: i32) -> bool {
 }
 
 /// `read` on a pipe end.
-pub(super) fn read(fd: i32, buf: &mut [u8]) -> Option<std::io::Result<u64>> {
+pub(crate) fn read(fd: i32, buf: &mut [u8]) -> Option<std::io::Result<u64>> {
     let (pipe, write, nonblocking) = end(fd)?;
     if write {
         return Some(Err(std::io::ErrorKind::PermissionDenied.into()));
@@ -87,7 +87,7 @@ pub(super) fn read(fd: i32, buf: &mut [u8]) -> Option<std::io::Result<u64>> {
 }
 
 /// `write` on a pipe end.
-pub(super) fn write(fd: i32, bytes: &[u8]) -> Option<std::io::Result<u64>> {
+pub(crate) fn write(fd: i32, bytes: &[u8]) -> Option<std::io::Result<u64>> {
     let (pipe, write, nonblocking) = end(fd)?;
     if !write {
         return Some(Err(std::io::ErrorKind::PermissionDenied.into()));
@@ -144,8 +144,8 @@ pub(super) fn readiness(fd: i32) -> Option<(bool, bool, bool, usize)> {
     })
 }
 
-fn pipe(m: &mut dyn Machine) -> Result<()> {
-    let fds = m.x(0);
+/// A new pipe: its read end and its write end.
+pub(crate) fn create() -> (i32, i32) {
     let p = Arc::new(Pipe::default());
     {
         let mut s = p.state.lock().unwrap();
@@ -172,6 +172,26 @@ fn pipe(m: &mut dyn Machine) -> Result<()> {
             },
         );
     });
+    (r, w)
+}
+
+/// Waits until pipe read end `fd` has bytes or no writers are left: true
+/// if it has bytes, false at the end. None if `fd` isn't a pipe's read end.
+pub(crate) fn wait_readable(fd: i32) -> Option<bool> {
+    let (pipe, write, _) = end(fd)?;
+    if write {
+        return None;
+    }
+    let mut s = pipe.state.lock().unwrap();
+    while s.data.is_empty() && s.writers > 0 {
+        s = pipe.changed.wait(&pipe.state, s);
+    }
+    Some(!s.data.is_empty())
+}
+
+fn pipe(m: &mut dyn Machine) -> Result<()> {
+    let fds = m.x(0);
+    let (r, w) = create();
     // SAFETY: the app passes an int[2].
     unsafe {
         mem::write(fds, r);
@@ -197,4 +217,24 @@ fn pipe2(m: &mut dyn Machine) -> Result<()> {
 
 pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![("_pipe", pipe), ("_pipe2", pipe2)]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::posix::fdio;
+    use super::*;
+
+    #[test]
+    fn pipe_handles_read_what_is_written_then_end() {
+        let (r, w) = create();
+        fdio::write(w, b"hello").unwrap();
+        assert_eq!(wait_readable(r), Some(true));
+        assert_eq!(fdio::available(r, 3).unwrap(), b"hel");
+        assert_eq!(fdio::available(r, 64).unwrap(), b"lo");
+        fdio::close(w);
+        assert_eq!(wait_readable(r), Some(false));
+        assert!(fdio::available(r, 64).unwrap().is_empty());
+        assert_eq!(wait_readable(w), None);
+        fdio::close(r);
+    }
 }

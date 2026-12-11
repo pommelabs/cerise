@@ -102,6 +102,54 @@ fn seek(m: &mut dyn Machine, obj: Id, to: SeekFrom, out: Option<u64>) -> Result<
     }
 }
 
+/// `setReadabilityHandler:`: keeps a copy of the block and, while it is
+/// set, calls it on a queue of its own whenever the handle has bytes to
+/// read (on a pipe), once more at the end, and once for a file.
+fn set_readability_handler(m: &mut dyn Machine) -> Result<()> {
+    let (obj, block) = (m.x(0), m.x(2));
+    let copy = if block == 0 {
+        0
+    } else {
+        objc::send(m, block, "copy", &[])?
+    };
+    let old = props::get(obj, "readabilityHandler");
+    props::set_raw(obj, "readabilityHandler", copy);
+    objc::release(m, old)?;
+    if copy != 0 && props::get(obj, "_cerise_watching") == 0 {
+        props::set_raw(obj, "_cerise_watching", 1);
+        objc::retain(obj);
+        let q = crate::dispatch::create_queue(true, "com.apple.NSFileHandle.fd_monitoring");
+        crate::dispatch::async_host(q, Box::new(move |m| watch(m, obj)))?;
+    }
+    Ok(())
+}
+
+/// Calls `obj`'s readability handler each time it has bytes to read,
+/// until the handler is cleared or the writers are gone.
+fn watch(m: &mut dyn Machine, obj: Id) -> Result<()> {
+    loop {
+        let fd = fd_of(obj);
+        // Some(true): bytes to read; Some(false): the end; None: not a
+        // pipe, so a file, which is readable now and ends after.
+        let more = crate::libsystem::pipe::wait_readable(fd);
+        let handler = props::get(obj, "readabilityHandler");
+        if handler == 0 {
+            break;
+        }
+        objc::retain(handler);
+        let token = objc::pool_push();
+        let called = crate::blocks::invoke(m, handler, &[obj]);
+        let popped = objc::pool_pop(m, token);
+        objc::release(m, handler)?;
+        called.and(popped)?;
+        if more != Some(true) {
+            break;
+        }
+    }
+    props::set_raw(obj, "_cerise_watching", 0);
+    objc::release(m, obj)
+}
+
 pub(crate) fn setup(nsobject: Class) {
     use objc::{add_class_method as cm, add_method as im, define_class};
     let cls = define_class("NSFileHandle", Some(nsobject), true);
@@ -109,7 +157,9 @@ pub(crate) fn setup(nsobject: Class) {
         cls,
         &[("fileDescriptor", u32::MAX as u64), ("closeOnDealloc", 0)],
     );
-    props::objects(cls, &["readabilityHandler", "writeabilityHandler"]);
+    props::copies(cls, &["readabilityHandler", "writeabilityHandler"]);
+    props::scalars(cls, &[("_cerise_watching", 0)]);
+    im(cls, "setReadabilityHandler:", set_readability_handler);
 
     for (sel, f) in [
         (
@@ -168,7 +218,14 @@ pub(crate) fn setup(nsobject: Class) {
             read(m, obj, None, None)
         }),
         ("availableData", |m| {
+            // On a pipe, the bytes it holds now (waiting for some); on a
+            // file, the rest of it.
             let obj = m.x(0);
+            let fd = fd_of(obj);
+            if crate::libsystem::pipe::is_pipe(fd) {
+                let bytes = fdio::available(fd, 64 * 1024).unwrap_or_default();
+                return ret(m, data::data(&bytes));
+            }
             read(m, obj, None, None)
         }),
         ("readDataToEndOfFileAndReturnError:", |m| {
@@ -279,4 +336,25 @@ pub(crate) fn setup(nsobject: Class) {
     ] {
         im(cls, sel, f);
     }
+
+    // NSPipe: a pipe and a handle for each end, which closes it.
+    let pipe =
+        objc::class_named("NSPipe").unwrap_or_else(|| define_class("NSPipe", Some(nsobject), true));
+    props::objects(pipe, &["fileHandleForReading", "fileHandleForWriting"]);
+    im(pipe, "init", |m| {
+        let obj = m.x(0);
+        let handles = objc::class_named("NSFileHandle").expect("NSFileHandle is set up");
+        let (r, w) = crate::libsystem::pipe::create();
+        for (name, fd) in [("fileHandleForReading", r), ("fileHandleForWriting", w)] {
+            let h = handle(handles, fd, true);
+            props::set_object(m, obj, name, h)?;
+        }
+        ret(m, obj)
+    });
+    cm(pipe, "pipe", |m| {
+        let cls = m.x(0);
+        let obj = objc::create_instance(cls);
+        let obj = objc::send(m, obj, "init", &[])?;
+        ret(m, objc::autorelease(obj))
+    });
 }
