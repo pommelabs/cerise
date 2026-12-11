@@ -17,16 +17,23 @@ pub(crate) struct Backing {
     pub ptr: u64,
     owned: bool,
     /// Goes up each time the pixels change on the CPU, so a host GPU's
-    /// copy knows when it is out of date.
+    /// copy knows when it is out of date. Taken from [`NEXT_VERSION`], so
+    /// no two backings ever share a version.
     version: AtomicU64,
 }
+
+/// The next version any backing gets. A host GPU caches its copies by
+/// [`Backing::ptr`], and memory freed by one texture is often handed to
+/// the next, so versions that started at 1 for every backing made a new
+/// texture look like an up-to-date copy of the old one.
+static NEXT_VERSION: AtomicU64 = AtomicU64::new(1);
 
 impl Backing {
     pub fn new(len: usize) -> Arc<Backing> {
         Arc::new(Backing {
             ptr: mem::alloc(len.max(16)),
             owned: true,
-            version: AtomicU64::new(1),
+            version: AtomicU64::new(NEXT_VERSION.fetch_add(1, Ordering::Relaxed)),
         })
     }
 
@@ -36,7 +43,9 @@ impl Backing {
 
     /// Notes that the pixels changed, and returns the new version.
     pub fn changed(&self) -> u64 {
-        self.version.fetch_add(1, Ordering::Relaxed) + 1
+        let v = NEXT_VERSION.fetch_add(1, Ordering::Relaxed);
+        self.version.fetch_max(v, Ordering::Relaxed);
+        v
     }
 }
 
@@ -639,5 +648,39 @@ pub(crate) fn host_format(format: u64) -> crate::host::gpu::Format {
         DEPTH32_FLOAT_STENCIL8 | DEPTH24_STENCIL8 => F::Depth32FloatStencil8,
         STENCIL8 => F::Stencil8,
         other => F::Other(other),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_backing_never_shares_a_version_with_a_freed_one() {
+        // Free a backing, then make ones of the same size until one gets
+        // its memory back, as the next texture often does.
+        let old = Backing::new(16 * 12 * 4);
+        let (ptr, version) = (old.ptr, old.version());
+        drop(old);
+        let reused: Vec<_> = (0..64).map(|_| Backing::new(16 * 12 * 4)).collect();
+        for b in &reused {
+            assert_ne!(
+                b.version(),
+                version,
+                "a new backing reused version {version}"
+            );
+        }
+        if let Some(b) = reused.iter().find(|b| b.ptr == ptr) {
+            assert!(b.version() > version);
+        }
+    }
+
+    #[test]
+    fn versions_go_up_when_the_pixels_change() {
+        let b = Backing::new(64);
+        let v = b.version();
+        let w = b.changed();
+        assert!(w > v);
+        assert_eq!(b.version(), w);
     }
 }

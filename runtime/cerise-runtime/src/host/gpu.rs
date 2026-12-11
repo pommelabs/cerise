@@ -95,12 +95,16 @@ pub struct Image<'a> {
 }
 
 impl Image<'_> {
-    /// Stays the same while the image's memory lives.
+    /// Stays the same while the image's memory lives. A later image can
+    /// get the same key once this one's memory is freed; its
+    /// [`version`](Self::version) is then different.
     pub fn key(&self) -> u64 {
         self.texture.backing.ptr
     }
 
-    /// Goes up whenever the pixels change on the CPU side.
+    /// Goes up whenever the pixels change on the CPU side. No two images
+    /// ever have the same version, so a copy cached by [`key`](Self::key)
+    /// and version can't be mistaken for a later image's.
     pub fn version(&self) -> u64 {
         self.texture.backing.version()
     }
