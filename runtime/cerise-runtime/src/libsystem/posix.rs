@@ -127,6 +127,8 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_pwrite", pwrite),
         ("_readv", readv),
         ("_writev", writev),
+        ("_preadv", preadv),
+        ("_pwritev", pwritev),
         ("_lseek", lseek),
         ("_fstat", fstat),
         ("_stat", stat),
@@ -767,6 +769,54 @@ fn writev(m: &mut dyn Machine) -> Result<()> {
         bytes.extend(unsafe { mem::bytes(p, n) });
     }
     let r = write_bytes(fd, &bytes);
+    io_result(m, r)
+}
+
+/// `preadv(fd, iov, count, offset)`: `readv` at `offset`, leaving the
+/// file position as it was.
+fn preadv(m: &mut dyn Machine) -> Result<()> {
+    let (fd, v, count, off) = (m.x(0) as i32, m.x(1), m.x(2), m.x(3));
+    let r = with_fd(fd, |f| {
+        let here = f.file.stream_position()?;
+        f.file.seek(SeekFrom::Start(off))?;
+        let mut total = 0;
+        let mut result = Ok(());
+        for (p, n) in iovecs(v, count) {
+            match read_full(&mut *f.file, buffer(p, n)) {
+                Ok(got) => {
+                    total += got;
+                    if (got as usize) < n {
+                        break;
+                    }
+                }
+                Err(e) => {
+                    result = Err(e);
+                    break;
+                }
+            }
+        }
+        f.file.seek(SeekFrom::Start(here))?;
+        result.map(|()| total)
+    });
+    io_result(m, r)
+}
+
+/// `pwritev(fd, iov, count, offset)`: `writev` at `offset`, leaving the
+/// file position as it was.
+fn pwritev(m: &mut dyn Machine) -> Result<()> {
+    let (fd, v, count, off) = (m.x(0) as i32, m.x(1), m.x(2), m.x(3));
+    let mut bytes = Vec::new();
+    for (p, n) in iovecs(v, count) {
+        // SAFETY: each iovec names readable bytes.
+        bytes.extend(unsafe { mem::bytes(p, n) });
+    }
+    let r = with_fd(fd, |f| {
+        let here = f.file.stream_position()?;
+        f.file.seek(SeekFrom::Start(off))?;
+        let r = f.file.write_all(&bytes).map(|_| bytes.len() as u64);
+        f.file.seek(SeekFrom::Start(here))?;
+        r
+    });
     io_result(m, r)
 }
 
