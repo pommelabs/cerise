@@ -1,8 +1,15 @@
 /* cerise: controller elements: buttons and axes. */
 #import <GameController/GCExtern.h>
 NS_ASSUME_NONNULL_BEGIN
+typedef NS_ENUM(NSInteger, GCSystemGestureState) {
+    GCSystemGestureStateEnabled = 0,
+    GCSystemGestureStateAlwaysReceive,
+    GCSystemGestureStateDisabled,
+} NS_SWIFT_NAME(GCControllerElement.SystemGestureState) API_AVAILABLE(ios(14.0));
 API_AVAILABLE(ios(7.0))
 @interface GCControllerElement : NSObject
+@property (nonatomic, readonly, getter=isBoundToSystemGesture) BOOL boundToSystemGesture API_AVAILABLE(ios(14.0));
+@property (nonatomic) GCSystemGestureState preferredSystemGestureState API_AVAILABLE(ios(14.0));
 @property (nonatomic, readonly, nullable) GCControllerElement *collection;
 @property (nonatomic, readonly, getter=isAnalog) BOOL analog;
 @property (nonatomic, copy, nullable) NSString *localizedName API_AVAILABLE(ios(14.0));

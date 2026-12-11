@@ -22,9 +22,11 @@ exports:
                        _GCInputRightThumbstickButton, _GCInputRightTrigger,
                        _GCInputXboxPaddleFour, _GCInputXboxPaddleOne, _GCInputXboxPaddleThree,
                        _GCInputXboxPaddleTwo, _GCKeyboardDidConnectNotification,
-                       _GCKeyboardDidDisconnectNotification ]
+                       _GCKeyboardDidDisconnectNotification, _GCMouseDidBecomeCurrentNotification,
+                       _GCMouseDidConnectNotification, _GCMouseDidDisconnectNotification,
+                       _GCMouseDidStopBeingCurrentNotification ]
     objc-classes:    [ GCColor, GCController, GCControllerAxisInput, GCControllerButtonInput,
                        GCControllerDirectionPad, GCControllerElement, GCDeviceLight,
-                       GCExtendedGamepad, GCHaptics, GCKeyboard, GCMicroGamepad,
-                       GCPhysicalInputProfile ]
+                       GCExtendedGamepad, GCHaptics, GCKeyboard, GCMicroGamepad, GCMouse,
+                       GCMouseInput, GCPhysicalInputProfile ]
 ...

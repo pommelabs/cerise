@@ -1,5 +1,5 @@
 /* cerise: GameController umbrella. A subset: controllers and their
- * connection notifications, button and axis inputs, the keyboard, the
+ * connection notifications, button and axis inputs, the keyboard, the mouse, the
  * controller light colour, input names and haptic localities.
  *
  * Written from Apple's public Game Controller documentation
@@ -12,4 +12,5 @@
 #import <GameController/GCGamepads.h>
 #import <GameController/GCController.h>
 #import <GameController/GCKeyboard.h>
+#import <GameController/GCMouse.h>
 #import <GameController/GCHaptics.h>
