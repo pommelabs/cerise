@@ -43,6 +43,9 @@ struct statfs {
 #define MNT_UNION       0x00000020
 #define MNT_ASYNC       0x00000040
 #define MNT_CPROTECT    0x00000080
+#define MNT_EXPORTED    0x00000100
+#define MNT_REMOVABLE   0x00000200
+#define MNT_QUARANTINE  0x00000400
 #define MNT_LOCAL       0x00001000
 #define MNT_QUOTA       0x00002000
 #define MNT_ROOTFS      0x00004000
@@ -54,8 +57,10 @@ struct statfs {
 #define MNT_NOUSERXATTR 0x01000000
 #define MNT_DEFWRITE    0x02000000
 #define MNT_MULTILABEL  0x04000000
+#define MNT_NOFOLLOW    0x08000000
 #define MNT_NOATIME     0x10000000
 #define MNT_SNAPSHOT    0x40000000
+#define MNT_STRICTATIME 0x80000000
 
 /* getfsstat modes */
 #define MNT_WAIT   1

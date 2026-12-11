@@ -132,7 +132,12 @@ in, so people who build apps never need to run it.
   public documentation. `CryptoKit` is built from
   [swift-crypto](https://github.com/apple/swift-crypto) (Apache 2.0), the
   open-source implementation of its API, with BoringSSL in its library; see
-  `swift/swift_crypto.py`. They go in `System/Library/Frameworks/<Module>.framework`
+  `swift/swift_crypto.py`. `System` (FilePath, FileDescriptor, Errno,
+  FilePermissions) is built from
+  [swift-system](https://github.com/apple/swift-system) (Apache 2.0), the
+  open-source version of the module, unchanged but for leaving out IORing
+  (Linux only) and `Mach` (which needs a `Darwin.Mach` submodule cerise
+  lacks); see `swift/swift_system.py`. They go in `System/Library/Frameworks/<Module>.framework`
   like Apple's, with a `.tbd` and `Modules/<Module>.swiftmodule`. A Swift
   module in a framework autolinks `-framework <Module>`, so these have no
   `-module-link-name`.
@@ -223,7 +228,7 @@ laid out like the device's root file system:
 | `usr/lib/swift/libswiftCore.dylib` | The Swift runtime and standard library (`Runtimes/Core` at the pinned tag) |
 | `usr/lib/swift/libswift_Concurrency.dylib` | The concurrency runtime (`Runtimes/Core/Concurrency`), on libdispatch's executors. Xcode's app template (default main-actor isolation) links it. It calls a few private libSystem functions (`dispatch_async_swift_job`, vouchers, `os_unfair_recursive_lock`), which cerise implements as host code and dyld binds |
 | `usr/lib/swift/libswift{ObjectiveC,Foundation,UIKit}.dylib` | The overlays in `swift/overlays/`, with their bodies |
-| `System/Library/Frameworks/{SwiftUI,DeveloperToolsSupport,Network,WidgetKit,ActivityKit,TipKit,AppIntents,MediaIntents,Combine,CryptoKit,VisionKit,ExtensionFoundation}.framework` | The Swift-only frameworks in `swift/frameworks/`, with their bodies. SwiftUI's library holds SwiftUICore too |
+| `System/Library/Frameworks/{SwiftUI,DeveloperToolsSupport,Network,WidgetKit,ActivityKit,TipKit,AppIntents,MediaIntents,Combine,CryptoKit,System,VisionKit,ExtensionFoundation}.framework` | The Swift-only frameworks in `swift/frameworks/`, with their bodies. SwiftUI's library holds SwiftUICore too |
 | `usr/lib/libc++.1.dylib`, `usr/lib/libc++abi.dylib` | libc++ and libc++abi from LLVM (`llvmorg-21.1.8`) |
 | `System/Library/Fonts/NotoSans{SC,TC,HK,JP,KR}-VF.otf` | Noto Sans CJK variable fonts (SIL OFL 1.1, `notofonts/noto-cjk` at `Sans2.004`, checked by SHA-256), standing in for PingFang, Hiragino and Apple SD Gothic Neo, about 52 MB. Core Text falls back to them for Chinese, Japanese and Korean, picking by language as iOS does, with every weight from Thin to Black and slanted italics. They are fetched rather than built |
 

@@ -28,7 +28,21 @@ struct dirent {
 #define IFTODT(mode) (((mode) & 0170000) >> 12)
 #define DTTOIF(dirtype) ((dirtype) << 12)
 
-typedef struct __cerise_dir DIR;
+/* A complete type, laid out as in Apple's open-source Libc (APSL 2.0), so
+   that Swift imports DIR * as UnsafeMutablePointer<DIR> as on iOS. Its
+   fields belong to the library. */
+typedef struct __cerise_dir {
+	int __dd_fd;
+	size_t __dd_loc;
+	size_t __dd_size;
+	char *__dd_buf;
+	int __dd_len;
+	long __dd_seek;
+	long __padding;
+	int __dd_flags;
+	struct { long __sig; char __opaque[56]; } __dd_lock;
+	struct _telldir *__dd_td;
+} DIR;
 #define DIRBLKSIZ 1024
 
 __BEGIN_DECLS
