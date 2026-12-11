@@ -57,6 +57,10 @@
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <nl_types.h>
+/* cerise: os_proc_available_memory(), which Swift code calls with only
+   Darwin or Foundation imported. A module of its own (os_proc), so this
+   doesn't bring in os and its Swift overlay's Logger. */
+#include <os/proc.h>
 #include <poll.h>
 #include <pthread.h>
 #include <pthread/qos.h>
