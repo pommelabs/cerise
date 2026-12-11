@@ -291,6 +291,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("___assert_rtn", assert_rtn),
         ("___cxa_atexit", |m| ret(m, 0)),
         ("_atexit", |m| ret(m, 0)),
+        ("_atexit_b", |m| ret(m, 0)),
         ("_arc4random", |m| ret(m, random() as u32 as u64)),
         ("_arc4random_uniform", arc4random_uniform),
         ("_arc4random_buf", arc4random_buf),
