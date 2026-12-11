@@ -862,6 +862,9 @@ pub(crate) fn present(m: &mut dyn Machine, ctx: Id) -> Result<bool> {
             );
         }
         let (backing, bpr) = crate::metal::surface::backing_of(r.surface)?;
+        // An opaque layer shows colour only: alpha that blending left
+        // below 1 doesn't let what's behind it through.
+        let opaque = crate::foundation::props::get(r.layer, "isOpaque") != 0;
         for y in 0..h as usize {
             // SAFETY: rows of the image and of the surface, which is as big.
             unsafe {
@@ -871,6 +874,11 @@ pub(crate) fn present(m: &mut dyn Machine, ctx: Id) -> Result<bool> {
                     w as usize * 4,
                 );
                 dst.copy_from_slice(&src[..w as usize * 4]);
+                if opaque {
+                    for px in dst.chunks_exact_mut(4) {
+                        px[3] = 255;
+                    }
+                }
             }
         }
         backing.changed();
