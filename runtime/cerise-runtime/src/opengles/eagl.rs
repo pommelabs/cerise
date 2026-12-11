@@ -53,10 +53,7 @@ fn sharegroup_of(obj: Id) -> Id {
 }
 
 /// Runs `f` with a context's state and objects.
-pub(crate) fn with_context<R>(
-    ctx: &Context,
-    f: impl FnOnce(&mut State, &mut Objects) -> R,
-) -> R {
+pub(crate) fn with_context<R>(ctx: &Context, f: impl FnOnce(&mut State, &mut Objects) -> R) -> R {
     let mut st = ctx.state.lock().unwrap_or_else(|e| e.into_inner());
     let group = st.group.clone();
     let mut o = group.lock().unwrap_or_else(|e| e.into_inner());
@@ -93,7 +90,7 @@ fn init_with_api(m: &mut dyn Machine, obj: Id, api: u64, sharegroup: Id) -> Resu
 /// Runs the current context's gathered draws.
 pub(crate) fn flush_current() {
     if let Some(ctx) = current() {
-        with_context(&ctx, |st, o| super::draw::flush(st, o));
+        with_context(&ctx, super::draw::flush);
         super::draw::account();
     }
 }

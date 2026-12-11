@@ -155,10 +155,25 @@ fn gen(m: &mut HostOnly, name: &str) -> u64 {
 /// asked), bound.
 fn framebuffer(m: &mut HostOnly, w: u64, h: u64, depth: bool, oes: &str) {
     let fb = gen(m, &format!("glGenFramebuffers{oes}"));
-    gl(m, &format!("glBindFramebuffer{oes}"), &[GL_FRAMEBUFFER, fb], &[]);
+    gl(
+        m,
+        &format!("glBindFramebuffer{oes}"),
+        &[GL_FRAMEBUFFER, fb],
+        &[],
+    );
     let rb = gen(m, &format!("glGenRenderbuffers{oes}"));
-    gl(m, &format!("glBindRenderbuffer{oes}"), &[GL_RENDERBUFFER, rb], &[]);
-    gl(m, &format!("glRenderbufferStorage{oes}"), &[GL_RENDERBUFFER, GL_RGBA8_OES, w, h], &[]);
+    gl(
+        m,
+        &format!("glBindRenderbuffer{oes}"),
+        &[GL_RENDERBUFFER, rb],
+        &[],
+    );
+    gl(
+        m,
+        &format!("glRenderbufferStorage{oes}"),
+        &[GL_RENDERBUFFER, GL_RGBA8_OES, w, h],
+        &[],
+    );
     gl(
         m,
         &format!("glFramebufferRenderbuffer{oes}"),
@@ -167,18 +182,38 @@ fn framebuffer(m: &mut HostOnly, w: u64, h: u64, depth: bool, oes: &str) {
     );
     if depth {
         let db = gen(m, &format!("glGenRenderbuffers{oes}"));
-        gl(m, &format!("glBindRenderbuffer{oes}"), &[GL_RENDERBUFFER, db], &[]);
-        gl(m, &format!("glRenderbufferStorage{oes}"), &[GL_RENDERBUFFER, GL_DEPTH_COMPONENT16, w, h], &[]);
+        gl(
+            m,
+            &format!("glBindRenderbuffer{oes}"),
+            &[GL_RENDERBUFFER, db],
+            &[],
+        );
+        gl(
+            m,
+            &format!("glRenderbufferStorage{oes}"),
+            &[GL_RENDERBUFFER, GL_DEPTH_COMPONENT16, w, h],
+            &[],
+        );
         gl(
             m,
             &format!("glFramebufferRenderbuffer{oes}"),
             &[GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, db],
             &[],
         );
-        gl(m, &format!("glBindRenderbuffer{oes}"), &[GL_RENDERBUFFER, rb], &[]);
+        gl(
+            m,
+            &format!("glBindRenderbuffer{oes}"),
+            &[GL_RENDERBUFFER, rb],
+            &[],
+        );
     }
     assert_eq!(
-        gl(m, &format!("glCheckFramebufferStatus{oes}"), &[GL_FRAMEBUFFER], &[]),
+        gl(
+            m,
+            &format!("glCheckFramebufferStatus{oes}"),
+            &[GL_FRAMEBUFFER],
+            &[]
+        ),
         GL_FRAMEBUFFER_COMPLETE
     );
     gl(m, "glViewport", &[0, 0, w, h], &[]);
@@ -186,14 +221,21 @@ fn framebuffer(m: &mut HostOnly, w: u64, h: u64, depth: bool, oes: &str) {
 
 fn read_pixels(m: &mut HostOnly, w: usize, h: usize) -> Vec<[u8; 4]> {
     let out = mem::alloc(w * h * 4);
-    gl(m, "glReadPixels", &[0, 0, w as u64, h as u64, GL_RGBA, GL_UNSIGNED_BYTE, out], &[]);
+    gl(
+        m,
+        "glReadPixels",
+        &[0, 0, w as u64, h as u64, GL_RGBA, GL_UNSIGNED_BYTE, out],
+        &[],
+    );
     // SAFETY: glReadPixels wrote w * h pixels.
     let px = unsafe { std::slice::from_raw_parts(out as *const [u8; 4], w * h) }.to_vec();
     px
 }
 
 fn near(a: [u8; 4], b: [u8; 4]) -> bool {
-    a.iter().zip(b).all(|(&x, y)| (x as i32 - y as i32).abs() <= 2)
+    a.iter()
+        .zip(b)
+        .all(|(&x, y)| (x as i32 - y as i32).abs() <= 2)
 }
 
 fn shader(m: &mut HostOnly, kind: u64, src: &str) -> u64 {
@@ -237,7 +279,12 @@ fn es2_draws_coloured_textured_and_depth_tested_triangles() {
     let _ctx = context(m, 2);
     framebuffer(m, 8, 8, true, "");
     gl(m, "glClearColor", &[], &[0.0, 0.0, 1.0, 1.0]);
-    gl(m, "glClear", &[GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT], &[]);
+    gl(
+        m,
+        "glClear",
+        &[GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT],
+        &[],
+    );
 
     gl(m, "glEnable", &[GL_DEPTH_TEST], &[]);
     // A triangle over the bottom-left half, coloured from a uniform and
@@ -254,8 +301,18 @@ fn es2_draws_coloured_textured_and_depth_tested_triangles() {
     gl(m, "glUniform4f", &[tint], &[1.0, 1.0, 1.0, 1.0]);
     let pos = bytes(&[-1.0f32, -1.0, 1.0, -1.0, -1.0, 1.0]);
     let col = bytes(&[255u8, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]);
-    gl(m, "glVertexAttribPointer", &[0, 2, GL_FLOAT, 0, 0, pos], &[]);
-    gl(m, "glVertexAttribPointer", &[1, 4, GL_UNSIGNED_BYTE, 1, 0, col], &[]);
+    gl(
+        m,
+        "glVertexAttribPointer",
+        &[0, 2, GL_FLOAT, 0, 0, pos],
+        &[],
+    );
+    gl(
+        m,
+        "glVertexAttribPointer",
+        &[1, 4, GL_UNSIGNED_BYTE, 1, 0, col],
+        &[],
+    );
     gl(m, "glEnableVertexAttribArray", &[0], &[]);
     gl(m, "glEnableVertexAttribArray", &[1], &[]);
     gl(m, "glDrawArrays", &[GL_TRIANGLES, 0, 3], &[]);
@@ -279,14 +336,38 @@ fn es2_draws_coloured_textured_and_depth_tested_triangles() {
     let uv_loc = gl(m, "glGetAttribLocation", &[tp, cstr("uv")], &[]);
     let tex = gen(m, "glGenTextures");
     gl(m, "glBindTexture", &[GL_TEXTURE_2D, tex], &[]);
-    gl(m, "glTexParameteri", &[GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST], &[]);
-    gl(m, "glTexParameteri", &[GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST], &[]);
+    gl(
+        m,
+        "glTexParameteri",
+        &[GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST],
+        &[],
+    );
+    gl(
+        m,
+        "glTexParameteri",
+        &[GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST],
+        &[],
+    );
     // 2 x 1 luminance: black on the left, white on the right.
     let lum = bytes(&[0u8, 255, 0, 0]);
     // SAFETY: the stack holds the ninth argument.
     unsafe { cerise_abi::mem::write::<u64>(m.sp, lum) };
     gl(m, "glPixelStorei", &[0x0CF5, 1], &[]);
-    gl(m, "glTexImage2D", &[GL_TEXTURE_2D, 0, GL_LUMINANCE, 2, 1, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE], &[]);
+    gl(
+        m,
+        "glTexImage2D",
+        &[
+            GL_TEXTURE_2D,
+            0,
+            GL_LUMINANCE,
+            2,
+            1,
+            0,
+            GL_LUMINANCE,
+            GL_UNSIGNED_BYTE,
+        ],
+        &[],
+    );
     let s = gl(m, "glGetUniformLocation", &[tp, cstr("s")], &[]);
     gl(m, "glUniform1i", &[s, 0], &[]);
     // Left half at z = 0.5 (behind the triangle at 0), right at -0.5.
@@ -298,16 +379,46 @@ fn es2_draws_coloured_textured_and_depth_tested_triangles() {
     ];
     let vbo = gen(m, "glGenBuffers");
     gl(m, "glBindBuffer", &[GL_ARRAY_BUFFER, vbo], &[]);
-    gl(m, "glBufferData", &[GL_ARRAY_BUFFER, 80, bytes(&verts), GL_STATIC_DRAW], &[]);
+    gl(
+        m,
+        "glBufferData",
+        &[GL_ARRAY_BUFFER, 80, bytes(&verts), GL_STATIC_DRAW],
+        &[],
+    );
     let ibo = gen(m, "glGenBuffers");
     gl(m, "glBindBuffer", &[GL_ELEMENT_ARRAY_BUFFER, ibo], &[]);
-    gl(m, "glBufferData", &[GL_ELEMENT_ARRAY_BUFFER, 12, bytes(&[0u16, 1, 2, 2, 1, 3]), GL_STATIC_DRAW], &[]);
+    gl(
+        m,
+        "glBufferData",
+        &[
+            GL_ELEMENT_ARRAY_BUFFER,
+            12,
+            bytes(&[0u16, 1, 2, 2, 1, 3]),
+            GL_STATIC_DRAW,
+        ],
+        &[],
+    );
     gl(m, "glDisableVertexAttribArray", &[1], &[]);
-    gl(m, "glVertexAttribPointer", &[pos_loc, 3, GL_FLOAT, 0, 20, 0], &[]);
-    gl(m, "glVertexAttribPointer", &[uv_loc, 2, GL_FLOAT, 0, 20, 12], &[]);
+    gl(
+        m,
+        "glVertexAttribPointer",
+        &[pos_loc, 3, GL_FLOAT, 0, 20, 0],
+        &[],
+    );
+    gl(
+        m,
+        "glVertexAttribPointer",
+        &[uv_loc, 2, GL_FLOAT, 0, 20, 12],
+        &[],
+    );
     gl(m, "glEnableVertexAttribArray", &[pos_loc], &[]);
     gl(m, "glEnableVertexAttribArray", &[uv_loc], &[]);
-    gl(m, "glDrawElements", &[GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, 0], &[]);
+    gl(
+        m,
+        "glDrawElements",
+        &[GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, 0],
+        &[],
+    );
     no_error(m);
     let px = read_pixels(m, 8, 8);
     // Bottom-left: the red triangle is in front of the quad.
@@ -321,7 +432,12 @@ fn es2_draws_coloured_textured_and_depth_tested_triangles() {
     // Blending a half-transparent green over everything.
     gl(m, "glDisable", &[GL_DEPTH_TEST], &[]);
     gl(m, "glEnable", &[GL_BLEND], &[]);
-    gl(m, "glBlendFunc", &[GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA], &[]);
+    gl(
+        m,
+        "glBlendFunc",
+        &[GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA],
+        &[],
+    );
     program(
         m,
         "attribute vec2 pos; void main() { gl_Position = vec4(pos, 0.0, 1.0); }",
@@ -334,7 +450,12 @@ fn es2_draws_coloured_textured_and_depth_tested_triangles() {
     for i in 0..4 {
         gl(m, "glDisableVertexAttribArray", &[i], &[]);
     }
-    gl(m, "glVertexAttribPointer", &[0, 2, GL_FLOAT, 0, 0, quad], &[]);
+    gl(
+        m,
+        "glVertexAttribPointer",
+        &[0, 2, GL_FLOAT, 0, 0, quad],
+        &[],
+    );
     gl(m, "glEnableVertexAttribArray", &[0], &[]);
     gl(m, "glDrawArrays", &[GL_TRIANGLE_STRIP, 0, 4], &[]);
     let px = read_pixels(m, 8, 8);
@@ -372,21 +493,52 @@ fn es1_fixed_function_draws_with_matrices_textures_and_alpha_test() {
     gl(m, "glTranslatef", &[], &[4.0, 0.0, 0.0]);
     let tex = gen(m, "glGenTextures");
     gl(m, "glBindTexture", &[GL_TEXTURE_2D, tex], &[]);
-    gl(m, "glTexParameteri", &[GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST], &[]);
-    gl(m, "glTexParameteri", &[GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST], &[]);
+    gl(
+        m,
+        "glTexParameteri",
+        &[GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST],
+        &[],
+    );
+    gl(
+        m,
+        "glTexParameteri",
+        &[GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST],
+        &[],
+    );
     // 1 x 2 alpha, rows bottom-up: transparent, then opaque.
     let alpha = bytes(&[0u8, 0, 0, 0, 255, 0, 0, 0]);
     // SAFETY: the stack holds the ninth argument.
     unsafe { cerise_abi::mem::write::<u64>(m.sp, alpha) };
-    gl(m, "glTexImage2D", &[GL_TEXTURE_2D, 0, GL_ALPHA, 1, 2, 0, GL_ALPHA, GL_UNSIGNED_BYTE], &[]);
+    gl(
+        m,
+        "glTexImage2D",
+        &[
+            GL_TEXTURE_2D,
+            0,
+            GL_ALPHA,
+            1,
+            2,
+            0,
+            GL_ALPHA,
+            GL_UNSIGNED_BYTE,
+        ],
+        &[],
+    );
     gl(m, "glEnable", &[GL_TEXTURE_2D], &[]);
-    gl(m, "glTexEnvi", &[GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE], &[]);
+    gl(
+        m,
+        "glTexEnvi",
+        &[GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE],
+        &[],
+    );
     gl(m, "glEnable", &[GL_ALPHA_TEST], &[]);
     gl(m, "glAlphaFunc", &[GL_GREATER], &[0.5]);
     let uv = bytes(&[0.0f32, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0]);
     gl(m, "glEnableClientState", &[GL_TEXTURE_COORD_ARRAY], &[]);
     gl(m, "glTexCoordPointer", &[2, GL_FLOAT, 0, uv], &[]);
-    let colors = bytes(&[0u8, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255]);
+    let colors = bytes(&[
+        0u8, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255,
+    ]);
     gl(m, "glEnableClientState", &[GL_COLOR_ARRAY], &[]);
     gl(m, "glColorPointer", &[4, GL_UNSIGNED_BYTE, 0, colors], &[]);
     gl(m, "glDrawArrays", &[GL_TRIANGLE_FAN, 0, 4], &[]);
@@ -407,7 +559,12 @@ fn es1_fixed_function_draws_with_matrices_textures_and_alpha_test() {
     gl(m, "glLoadIdentity", &[], &[]);
     gl(m, "glEnable", &[GL_LIGHTING], &[]);
     gl(m, "glEnable", &[GL_LIGHT0], &[]);
-    gl(m, "glLightfv", &[GL_LIGHT0, GL_POSITION, bytes(&[0.0f32, 0.0, 1.0, 0.0])], &[]);
+    gl(
+        m,
+        "glLightfv",
+        &[GL_LIGHT0, GL_POSITION, bytes(&[0.0f32, 0.0, 1.0, 0.0])],
+        &[],
+    );
     gl(m, "glEnable", &[0x0B57], &[]); // GL_COLOR_MATERIAL
     gl(m, "glColor4f", &[], &[1.0, 0.0, 0.0, 1.0]);
     gl(m, "glDrawArrays", &[GL_TRIANGLE_FAN, 0, 4], &[]);
@@ -430,14 +587,40 @@ fn eagl_layer_shows_the_renderbuffer_upright() {
     gl(m, "glBindFramebuffer", &[GL_FRAMEBUFFER, fb], &[]);
     let rb = gen(m, "glGenRenderbuffers");
     gl(m, "glBindRenderbuffer", &[GL_RENDERBUFFER, rb], &[]);
-    let ok = objc::send(m, ctx, "renderbufferStorage:fromDrawable:", &[GL_RENDERBUFFER, layer]).unwrap();
+    let ok = objc::send(
+        m,
+        ctx,
+        "renderbufferStorage:fromDrawable:",
+        &[GL_RENDERBUFFER, layer],
+    )
+    .unwrap();
     assert_eq!(ok, 1);
-    gl(m, "glFramebufferRenderbuffer", &[GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, rb], &[]);
+    gl(
+        m,
+        "glFramebufferRenderbuffer",
+        &[GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, rb],
+        &[],
+    );
     let size = mem::alloc(8);
-    gl(m, "glGetRenderbufferParameteriv", &[GL_RENDERBUFFER, 0x8D42, size], &[]);
-    gl(m, "glGetRenderbufferParameteriv", &[GL_RENDERBUFFER, 0x8D43, size + 4], &[]);
+    gl(
+        m,
+        "glGetRenderbufferParameteriv",
+        &[GL_RENDERBUFFER, 0x8D42, size],
+        &[],
+    );
+    gl(
+        m,
+        "glGetRenderbufferParameteriv",
+        &[GL_RENDERBUFFER, 0x8D43, size + 4],
+        &[],
+    );
     // SAFETY: written above.
-    let (w, h) = unsafe { (cerise_abi::mem::read::<i32>(size), cerise_abi::mem::read::<i32>(size + 4)) };
+    let (w, h) = unsafe {
+        (
+            cerise_abi::mem::read::<i32>(size),
+            cerise_abi::mem::read::<i32>(size + 4),
+        )
+    };
     assert_eq!((w, h), (4, 2));
     // Green over the bottom row only.
     gl(m, "glClearColor", &[], &[0.0, 1.0, 0.0, 1.0]);
@@ -446,7 +629,10 @@ fn eagl_layer_shows_the_renderbuffer_upright() {
     gl(m, "glScissor", &[0, 1, 4, 1], &[]);
     gl(m, "glClearColor", &[], &[1.0, 0.0, 0.0, 1.0]);
     gl(m, "glClear", &[GL_COLOR_BUFFER_BIT], &[]);
-    assert_eq!(objc::send(m, ctx, "presentRenderbuffer:", &[GL_RENDERBUFFER]).unwrap(), 1);
+    assert_eq!(
+        objc::send(m, ctx, "presentRenderbuffer:", &[GL_RENDERBUFFER]).unwrap(),
+        1
+    );
     let contents = objc::send(m, layer, "contents", &[]).unwrap();
     assert_ne!(contents, 0);
     let base = objc::send(m, contents, "baseAddress", &[]).unwrap();
@@ -456,4 +642,62 @@ fn eagl_layer_shows_the_renderbuffer_upright() {
     assert_eq!(px[0], [255, 0, 0, 255]);
     assert_eq!(px[4], [0, 255, 0, 255]);
     let _ = foundation::nsobject();
+}
+
+#[test]
+fn es2_draws_points_with_point_coords_and_lines() {
+    cerise_runtime::setup();
+    let m = &mut HostOnly::default();
+    let _ctx = context(m, 2);
+    framebuffer(m, 8, 8, false, "");
+    gl(m, "glClearColor", &[], &[0.0, 0.0, 0.0, 1.0]);
+    gl(m, "glClear", &[GL_COLOR_BUFFER_BIT], &[]);
+    program(
+        m,
+        "attribute vec2 pos; void main() { gl_PointSize = 4.0; gl_Position = vec4(pos, 0.0, 1.0); }",
+        "precision mediump float; void main() { gl_FragColor = vec4(gl_PointCoord, 0.0, 1.0); }",
+        &[("pos", 0)],
+    );
+    let centre = bytes(&[0.0f32, 0.0]);
+    gl(
+        m,
+        "glVertexAttribPointer",
+        &[0, 2, GL_FLOAT, 0, 0, centre],
+        &[],
+    );
+    gl(m, "glEnableVertexAttribArray", &[0], &[]);
+    gl(m, "glDrawArrays", &[0, 0, 1], &[]); // GL_POINTS
+    no_error(m);
+    let px = read_pixels(m, 8, 8);
+    // The point covers columns and rows 2 to 5; t runs down from its top.
+    assert!(near(px[5 * 8 + 2], [32, 32, 0, 255]), "{:?}", px[5 * 8 + 2]);
+    assert!(
+        near(px[2 * 8 + 5], [223, 223, 0, 255]),
+        "{:?}",
+        px[2 * 8 + 5]
+    );
+    assert_eq!(px[8 + 1], [0, 0, 0, 255]);
+
+    program(
+        m,
+        "attribute vec2 pos; void main() { gl_Position = vec4(pos, 0.0, 1.0); }",
+        "void main() { gl_FragColor = vec4(1.0); }",
+        &[("pos", 0)],
+    );
+    gl(m, "glClear", &[GL_COLOR_BUFFER_BIT], &[]);
+    // Along the middle of row 1.
+    let line = bytes(&[-1.0f32, -0.625, 1.0, -0.625]);
+    gl(
+        m,
+        "glVertexAttribPointer",
+        &[0, 2, GL_FLOAT, 0, 0, line],
+        &[],
+    );
+    gl(m, "glDrawArrays", &[1, 0, 2], &[]); // GL_LINES
+    let px = read_pixels(m, 8, 8);
+    for x in 0..8 {
+        assert_eq!(px[8 + x], [255; 4], "{x}");
+        assert_eq!(px[x], [0, 0, 0, 255], "{x}");
+        assert_eq!(px[16 + x], [0, 0, 0, 255], "{x}");
+    }
 }

@@ -96,8 +96,7 @@ pub fn preprocess(tokens: Vec<Token>, defines: &[(&str, &str)]) -> Result<Output
                     };
                     // A parameter list starts right after the name, with no
                     // space; the lexer drops spaces, so take any `(`.
-                    let (params, body) = if rest.get(1).map(|t| &t.tok) == Some(&Tok::Punct("("))
-                    {
+                    let (params, body) = if rest.get(1).map(|t| &t.tok) == Some(&Tok::Punct("(")) {
                         let mut params = Vec::new();
                         let mut i = 2;
                         loop {
@@ -316,7 +315,12 @@ fn eval(tokens: &[Token], macros: &HashMap<String, Macro>) -> Result<i64, String
     while i < tokens.len() {
         if tokens[i].tok == Tok::Ident("defined".into()) {
             let (name, skip) = match (tokens.get(i + 1).map(|t| &t.tok), tokens.get(i + 2)) {
-                (Some(Tok::Punct("(")), Some(Token { tok: Tok::Ident(n), .. })) => (n.clone(), 4),
+                (
+                    Some(Tok::Punct("(")),
+                    Some(Token {
+                        tok: Tok::Ident(n), ..
+                    }),
+                ) => (n.clone(), 4),
                 (Some(Tok::Ident(n)), _) => (n.clone(), 2),
                 _ => return Err("bad defined()".into()),
             };

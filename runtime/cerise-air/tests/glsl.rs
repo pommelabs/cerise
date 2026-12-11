@@ -41,8 +41,11 @@ fn link(vs: &str, fs: &str, flip: bool) -> glsl::Program {
     )
     .unwrap_or_else(|e| panic!("link: {e}"));
     for name in [&p.vertex, &p.fragment] {
-        let s = p.translate(name).unwrap_or_else(|e| panic!("translate {name}: {e}"));
-        s.validate().unwrap_or_else(|e| panic!("validate {name}: {e}"));
+        let s = p
+            .translate(name)
+            .unwrap_or_else(|e| panic!("translate {name}: {e}"));
+        s.validate()
+            .unwrap_or_else(|e| panic!("validate {name}: {e}"));
     }
     p
 }
@@ -197,8 +200,18 @@ fn textured_quad() {
         0.0, 1.0, 0.0, 1.0,
     ]);
     set(&p, &mut u, "mixAmount", &[0.25]);
-    let pos = p.attributes.iter().find(|a| a.name == "position").unwrap().location;
-    let tc = p.attributes.iter().find(|a| a.name == "texCoord").unwrap().location;
+    let pos = p
+        .attributes
+        .iter()
+        .find(|a| a.name == "position")
+        .unwrap()
+        .location;
+    let tc = p
+        .attributes
+        .iter()
+        .find(|a| a.name == "texCoord")
+        .unwrap()
+        .location;
     let out = run_vertex(
         &p,
         &u,
@@ -272,7 +285,12 @@ void main() { uv = p.xy; gl_Position = p; }
 "#;
     let p = link(vs, fs, false);
     let mut u = Vec::new();
-    set(&p, &mut u, "colors", &[0.1, 0.0, 0.0, 0.0, 0.2, 0.0, 0.0, 0.0, 0.3]);
+    set(
+        &p,
+        &mut u,
+        "colors",
+        &[0.1, 0.0, 0.0, 0.0, 0.2, 0.0, 0.0, 0.0, 0.3],
+    );
     set(&p, &mut u, "count", &[2.0]);
     set(&p, &mut u, "light.dir", &[0.0, 0.0, 2.0]);
     set(&p, &mut u, "light.power", &[0.5]);
@@ -308,7 +326,12 @@ void main() { v = p; gl_Position = p; }
     let p = link(vs, fs, false);
     let mut u = Vec::new();
     // Columns (1,2,3), (4,5,6), (7,8,9).
-    set(&p, &mut u, "m", &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]);
+    set(
+        &p,
+        &mut u,
+        "m",
+        &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0],
+    );
     let c = run_fragment(&p, &u, &[(0, vec![1.0, 1.0, 1.0, 1.0])], [0.0; 4]).unwrap();
     // m * (1,1,1) = (12, 15, 18); (1,1,1) * m = (6, 15, 24).
     // f = 0.5 + 0.25 + 1 + 1; r = (1, 1); t * (1,1) = (4, 6).

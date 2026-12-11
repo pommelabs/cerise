@@ -736,7 +736,9 @@ impl<'a> Gen<'a> {
                     _ => return err("not a constant expression"),
                 }
             }
-            Expr::Call { name, args, .. } if (name == "int" || name == "uint") && args.len() == 1 => {
+            Expr::Call { name, args, .. }
+                if (name == "int" || name == "uint") && args.len() == 1 =>
+            {
                 self.const_int(&args[0])?
             }
             _ => return err("not a constant expression"),
@@ -801,7 +803,10 @@ impl<'a> Gen<'a> {
     /// The lanes of a scalar or vector value.
     fn lanes(&mut self, tv: &TV) -> R<Vec<V>> {
         let Ty::V(b, n) = tv.ty else {
-            return err(format!("expected a scalar or vector, not {}", self.tn(&tv.ty)));
+            return err(format!(
+                "expected a scalar or vector, not {}",
+                self.tn(&tv.ty)
+            ));
         };
         let Val::S(v) = tv.v else {
             return err("bad value");
@@ -834,7 +839,11 @@ impl<'a> Gen<'a> {
             (Ty::Array(..), Val::C(items)) | (Ty::Struct(_), Val::C(items)) => {
                 let tys: Vec<Ty> = match &tv.ty {
                     Ty::Array(t2, n) => vec![(**t2).clone(); *n as usize],
-                    Ty::Struct(s) => self.structs[*s].fields.iter().map(|f| f.1.clone()).collect(),
+                    Ty::Struct(s) => self.structs[*s]
+                        .fields
+                        .iter()
+                        .map(|f| f.1.clone())
+                        .collect(),
                     _ => unreachable!(),
                 };
                 let mut out = Vec::new();
@@ -902,7 +911,12 @@ impl<'a> Gen<'a> {
 
     /// Converts a scalar or vector of `n` lanes between bases.
     fn convert_v(&mut self, v: V, from: Base, to: Base, n: u8) -> V {
-        if from == to || matches!((from, to), (Base::Int, Base::UInt) | (Base::UInt, Base::Int)) {
+        if from == to
+            || matches!(
+                (from, to),
+                (Base::Int, Base::UInt) | (Base::UInt, Base::Int)
+            )
+        {
             return v;
         }
         let to_et = self.scalar_ir(to);
@@ -1137,7 +1151,13 @@ impl<'a> Gen<'a> {
             }
             (Ty::Mat(_, r), Val::M(cols)) => {
                 for (k, c) in cols.iter().enumerate() {
-                    self.store_mem(base, off + k as u32 * SLOT, dynamic, &Ty::vec(*r), &Val::S(*c))?;
+                    self.store_mem(
+                        base,
+                        off + k as u32 * SLOT,
+                        dynamic,
+                        &Ty::vec(*r),
+                        &Val::S(*c),
+                    )?;
                 }
             }
             (Ty::Array(t, _), Val::C(items)) => {
@@ -1376,7 +1396,11 @@ impl<'a> Gen<'a> {
                 // Where the program put this stage's own declarations.
                 for var in &d.vars {
                     let ty = self.var_type(&base, var)?;
-                    let Some(u) = self.uniform_vars.iter().find(|u| u.name == var.name).cloned()
+                    let Some(u) = self
+                        .uniform_vars
+                        .iter()
+                        .find(|u| u.name == var.name)
+                        .cloned()
                     else {
                         return err(format!("uniform {} has no place", var.name));
                     };
@@ -1440,7 +1464,9 @@ impl<'a> Gen<'a> {
             None => base.clone(),
             Some(Some(e)) => self.array_of(base.clone(), Some(e))?,
             Some(None) => match &v.init {
-                Some(Expr::Call { args, .. }) => Ty::Array(Box::new(base.clone()), args.len() as u32),
+                Some(Expr::Call { args, .. }) => {
+                    Ty::Array(Box::new(base.clone()), args.len() as u32)
+                }
                 _ => return err("unsized array"),
             },
         })
@@ -1617,7 +1643,11 @@ impl<'a> Gen<'a> {
                 self.f.br(cont, void);
             }
             Stmt::Return(e, line) => {
-                let (exit, slot) = self.rets.last().cloned().ok_or("return outside a function")?;
+                let (exit, slot) = self
+                    .rets
+                    .last()
+                    .cloned()
+                    .ok_or("return outside a function")?;
                 if let (Some(e), Some((p, ty))) = (e, slot) {
                     let v = self.expr(e).map_err(|x| format!("{line}: {x}"))?;
                     let place = Place::Mem {
@@ -1861,10 +1891,7 @@ impl<'a> Gen<'a> {
             return match &tv.v {
                 Val::C(items) => Ok(Place::Val(TV {
                     ty: elem,
-                    v: items
-                        .get(k as usize)
-                        .cloned()
-                        .ok_or("index out of range")?,
+                    v: items.get(k as usize).cloned().ok_or("index out of range")?,
                 })),
                 Val::M(cols) => Ok(Place::Val(TV {
                     ty: elem,
@@ -1996,7 +2023,11 @@ impl<'a> Gen<'a> {
                 };
                 let nv = self.binary(if *up { "+" } else { "-" }, cur.clone(), one)?;
                 self.store(&p, nv.clone())?;
-                Ok(if matches!(e, Expr::PreInc(..)) { nv } else { cur })
+                Ok(if matches!(e, Expr::PreInc(..)) {
+                    nv
+                } else {
+                    cur
+                })
             }
             Expr::Unary(op, x) => {
                 let v = self.expr(x)?;
@@ -2131,7 +2162,11 @@ impl<'a> Gen<'a> {
             (Val::C(x), Val::C(y)) => {
                 let tys: Vec<Ty> = match ty {
                     Ty::Array(t, n) => vec![(**t).clone(); *n as usize],
-                    Ty::Struct(s) => self.structs[*s].fields.iter().map(|f| f.1.clone()).collect(),
+                    Ty::Struct(s) => self.structs[*s]
+                        .fields
+                        .iter()
+                        .map(|f| f.1.clone())
+                        .collect(),
                     _ => return err("select"),
                 };
                 let mut out = Vec::new();
@@ -2477,8 +2512,8 @@ impl<'a> Gen<'a> {
                 };
                 let Val::S(x) = a.v else { unreachable!() };
                 let mut out = Vec::new();
-                for k in 0..c as usize {
-                    out.push((self.dot_lanes(x, cols[k], r), Base::Float));
+                for &col in cols.iter().take(c as usize) {
+                    out.push((self.dot_lanes(x, col, r), Base::Float));
                 }
                 Ok(TV {
                     ty: Ty::vec(c),
@@ -2493,13 +2528,13 @@ impl<'a> Gen<'a> {
                     unreachable!()
                 };
                 let mut cols = Vec::new();
-                for k in 0..bc as usize {
+                for &bcol in bcols.iter().take(bc as usize) {
                     let col = self.mat_binary(
                         "*",
                         a.clone(),
                         TV {
                             ty: Ty::vec(*br),
-                            v: Val::S(bcols[k]),
+                            v: Val::S(bcol),
                         },
                     )?;
                     let Val::S(c) = col.v else { unreachable!() };
@@ -2743,7 +2778,9 @@ impl<'a> Gen<'a> {
                     return err(format!("not enough values to make a {}", self.tn(t)));
                 }
                 let cols = (0..c as usize)
-                    .map(|k| self.build_vec(Base::Float, &comps[k * r as usize..(k + 1) * r as usize]))
+                    .map(|k| {
+                        self.build_vec(Base::Float, &comps[k * r as usize..(k + 1) * r as usize])
+                    })
                     .collect();
                 Ok(TV {
                     ty: t.clone(),
@@ -2814,9 +2851,10 @@ impl<'a> Gen<'a> {
             }
             loose.get_or_insert(**f);
         }
-        let f = chosen
-            .or(loose)
-            .ok_or(format!("no overload of {} takes these arguments", candidates[0].name))?;
+        let f = chosen.or(loose).ok_or(format!(
+            "no overload of {} takes these arguments",
+            candidates[0].name
+        ))?;
         let void = self.void;
         let ret_ty = self.resolve_type(&f.ret)?;
         let ret_slot = if ret_ty == Ty::Void {
@@ -3340,14 +3378,22 @@ impl<'a> Gen<'a> {
                     ty,
                 })
             }
-            ("texture2D" | "texture" | "texture2DProj" | "textureProj" | "texture2DLod"
-            | "textureLod" | "texture2DLodEXT" | "texture2DProjLod" | "textureProjLod"
-            | "texture2DProjLodEXT" | "texture2DGradEXT" | "textureGrad", _) => {
-                self.texture(name, args)
-            }
-            ("textureCube" | "textureCubeLod", _) => {
-                err("cube map textures aren't supported yet")
-            }
+            (
+                "texture2D"
+                | "texture"
+                | "texture2DProj"
+                | "textureProj"
+                | "texture2DLod"
+                | "textureLod"
+                | "texture2DLodEXT"
+                | "texture2DProjLod"
+                | "textureProjLod"
+                | "texture2DProjLodEXT"
+                | "texture2DGradEXT"
+                | "textureGrad",
+                _,
+            ) => self.texture(name, args),
+            ("textureCube" | "textureCubeLod", _) => err("cube map textures aren't supported yet"),
             ("textureSize", 2) => {
                 let Val::Sampler(slot) = args[0].v else {
                     return err("textureSize needs a sampler");
@@ -3379,11 +3425,13 @@ impl<'a> Gen<'a> {
 
     /// The texture argument for sampler slot `slot`.
     fn texture_arg(&self, slot: u32) -> V {
-        self.f.arg(self.f.params.len() - 2 * self.sampler_slots() as usize + slot as usize)
+        self.f
+            .arg(self.f.params.len() - 2 * self.sampler_slots() as usize + slot as usize)
     }
 
     fn sampler_arg(&self, slot: u32) -> V {
-        self.f.arg(self.f.params.len() - self.sampler_slots() as usize + slot as usize)
+        self.f
+            .arg(self.f.params.len() - self.sampler_slots() as usize + slot as usize)
     }
 
     fn sampler_slots(&self) -> u32 {
@@ -3573,10 +3621,46 @@ fn pure(e: &Expr) -> bool {
 }
 
 const BUILTIN_PURE: &[&str] = &[
-    "sin", "cos", "tan", "asin", "acos", "atan", "pow", "exp", "log", "exp2", "log2", "sqrt",
-    "inversesqrt", "abs", "sign", "floor", "ceil", "fract", "mod", "min", "max", "clamp", "mix",
-    "step", "smoothstep", "length", "distance", "dot", "cross", "normalize", "reflect", "refract",
-    "faceforward", "radians", "degrees", "texture2D", "texture", "any", "all", "not",
+    "sin",
+    "cos",
+    "tan",
+    "asin",
+    "acos",
+    "atan",
+    "pow",
+    "exp",
+    "log",
+    "exp2",
+    "log2",
+    "sqrt",
+    "inversesqrt",
+    "abs",
+    "sign",
+    "floor",
+    "ceil",
+    "fract",
+    "mod",
+    "min",
+    "max",
+    "clamp",
+    "mix",
+    "step",
+    "smoothstep",
+    "length",
+    "distance",
+    "dot",
+    "cross",
+    "normalize",
+    "reflect",
+    "refract",
+    "faceforward",
+    "radians",
+    "degrees",
+    "texture2D",
+    "texture",
+    "any",
+    "all",
+    "not",
 ];
 
 /// Adds a struct type's definition (and its nested ones), returning its
@@ -3600,7 +3684,10 @@ pub fn register_struct(ts: &TypeSpec, structs: &mut Vec<StructInfo>) -> R<Option
         };
         fields.push((name.clone(), t));
     }
-    let name = def.name.clone().unwrap_or_else(|| format!("__anon{}", structs.len()));
+    let name = def
+        .name
+        .clone()
+        .unwrap_or_else(|| format!("__anon{}", structs.len()));
     if let Some(i) = structs.iter().position(|s| s.name == name) {
         return Ok(Some(i));
     }

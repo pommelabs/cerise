@@ -7,8 +7,8 @@ use cerise_abi::{HostFn, Machine, Result};
 
 use super::enums::*;
 use super::{
-    fixed, float, int, read_slice, ret, uint, with_gl, write_slice, Attachment, AttribArray, Buffer, Objects,
-    Renderbuffer, State, Vao, MAX_ATTRIBS,
+    fixed, float, int, read_slice, ret, uint, with_gl, write_slice, Attachment, AttribArray,
+    Buffer, Objects, Renderbuffer, State, Vao, MAX_ATTRIBS,
 };
 use crate::metal::texture as mtex;
 
@@ -203,7 +203,16 @@ fn unmap_buffer(m: &mut dyn Machine) -> Result<()> {
 // ---- Vertex arrays ------------------------------------------------------------------
 
 /// Sets array `index` of the bound vertex array object.
-pub(crate) fn set_pointer(st: &mut State, o: &mut Objects, index: usize, size: i32, ty: u32, normalized: bool, stride: i32, ptr: u64) {
+pub(crate) fn set_pointer(
+    st: &mut State,
+    o: &mut Objects,
+    index: usize,
+    size: i32,
+    ty: u32,
+    normalized: bool,
+    stride: i32,
+    ptr: u64,
+) {
     let buffer = st.array_buffer;
     let a = &mut st.vao_mut(o).arrays[index];
     let enabled = a.enabled;
@@ -219,10 +228,19 @@ pub(crate) fn set_pointer(st: &mut State, o: &mut Objects, index: usize, size: i
 }
 
 fn vertex_attrib_pointer(m: &mut dyn Machine) -> Result<()> {
-    let (index, size, ty, normalized, stride, ptr) =
-        (uint(m, 0), int(m, 1), uint(m, 2), m.x(3) & 0xff != 0, int(m, 4), m.x(5));
+    let (index, size, ty, normalized, stride, ptr) = (
+        uint(m, 0),
+        int(m, 1),
+        uint(m, 2),
+        m.x(3) & 0xff != 0,
+        int(m, 4),
+        m.x(5),
+    );
     with_gl((), |st, o| {
-        if index as usize >= MAX_ATTRIBS || !(1..=4).contains(&size) && size != GL_BGRA_EXT as i32 || stride < 0 {
+        if index as usize >= MAX_ATTRIBS
+            || !(1..=4).contains(&size) && size != GL_BGRA_EXT as i32
+            || stride < 0
+        {
             return st.set_error(GL_INVALID_VALUE);
         }
         set_pointer(st, o, index as usize, size, ty, normalized, stride, ptr);
@@ -350,7 +368,11 @@ fn attach(st: &mut State, o: &mut Objects, target: u32, point: u32, a: Attachmen
 fn framebuffer_renderbuffer(m: &mut dyn Machine) -> Result<()> {
     let (target, point, _rbtarget, rb) = (uint(m, 0), uint(m, 1), uint(m, 2), uint(m, 3));
     with_gl((), |st, o| {
-        let a = if rb == 0 { Attachment::None } else { Attachment::Renderbuffer(rb) };
+        let a = if rb == 0 {
+            Attachment::None
+        } else {
+            Attachment::Renderbuffer(rb)
+        };
         attach(st, o, target, point, a);
     });
     Ok(())
@@ -359,18 +381,31 @@ fn framebuffer_renderbuffer(m: &mut dyn Machine) -> Result<()> {
 fn framebuffer_texture_2d(m: &mut dyn Machine) -> Result<()> {
     let (target, point, _textarget, tex) = (uint(m, 0), uint(m, 1), uint(m, 2), uint(m, 3));
     with_gl((), |st, o| {
-        let a = if tex == 0 { Attachment::None } else { Attachment::Texture(tex) };
+        let a = if tex == 0 {
+            Attachment::None
+        } else {
+            Attachment::Texture(tex)
+        };
         attach(st, o, target, point, a);
     });
     Ok(())
 }
 
-fn renderbuffer_storage(st: &mut State, o: &mut Objects, samples: i32, internal: u32, w: i32, h: i32) {
+fn renderbuffer_storage(
+    st: &mut State,
+    o: &mut Objects,
+    samples: i32,
+    internal: u32,
+    w: i32,
+    h: i32,
+) {
     if w < 0 || h < 0 || w > 4096 || h > 4096 {
         return st.set_error(GL_INVALID_VALUE);
     }
     let format = match internal {
-        GL_RGBA4 | GL_RGB5_A1 | GL_RGB565 | GL_RGBA8_OES | GL_RGB8_OES | GL_BGRA8_EXT => mtex::RGBA8_UNORM,
+        GL_RGBA4 | GL_RGB5_A1 | GL_RGB565 | GL_RGBA8_OES | GL_RGB8_OES | GL_BGRA8_EXT => {
+            mtex::RGBA8_UNORM
+        }
         GL_DEPTH_COMPONENT16 | GL_DEPTH_COMPONENT24_OES => mtex::DEPTH32_FLOAT,
         GL_STENCIL_INDEX8 => mtex::STENCIL8,
         GL_DEPTH24_STENCIL8_OES => mtex::DEPTH32_FLOAT_STENCIL8,
@@ -380,7 +415,9 @@ fn renderbuffer_storage(st: &mut State, o: &mut Objects, samples: i32, internal:
     let Some(r) = o.renderbuffers.get_mut(&rb) else {
         return st.set_error(GL_INVALID_OPERATION);
     };
-    r.image = Some(Arc::new(super::pixels::new_texture(w as u32, h as u32, format)));
+    r.image = Some(Arc::new(super::pixels::new_texture(
+        w as u32, h as u32, format,
+    )));
     r.internal_format = internal;
     r.samples = samples.max(0) as u32;
 }
@@ -438,8 +475,13 @@ fn get_attachment_parameter(m: &mut dyn Machine) -> Result<()> {
         Some(match (pname, a) {
             (GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, Attachment::None) => GL_NONE as i32,
             (GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, Attachment::Texture(_)) => GL_TEXTURE as i32,
-            (GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, Attachment::Renderbuffer(_)) => GL_RENDERBUFFER as i32,
-            (GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME, Attachment::Texture(n) | Attachment::Renderbuffer(n)) => n as i32,
+            (GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, Attachment::Renderbuffer(_)) => {
+                GL_RENDERBUFFER as i32
+            }
+            (
+                GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME,
+                Attachment::Texture(n) | Attachment::Renderbuffer(n),
+            ) => n as i32,
             (GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL, _) => 0,
             (GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE, _) => 0,
             _ => {
@@ -511,7 +553,9 @@ fn get(st: &mut State, o: &mut Objects, pname: u32) -> Option<Vec<f64>> {
     let b = |v: bool| vec![v as u32 as f64];
     let i = |v: i64| vec![v as f64];
     let draw_targets = super::draw::targets(o, st.draw_framebuffer);
-    let color_bits = draw_targets.as_ref().map_or(0, |t| if t.color.is_some() { 8 } else { 0 });
+    let color_bits = draw_targets
+        .as_ref()
+        .map_or(0, |t| if t.color.is_some() { 8 } else { 0 });
     let depth_img = draw_targets.as_ref().and_then(|t| t.depth.clone());
     if let Some(v) = super::es1::get(st, pname) {
         return Some(v);
@@ -565,10 +609,20 @@ fn get(st: &mut State, o: &mut Objects, pname: u32) -> Option<Vec<f64>> {
         GL_PACK_ALIGNMENT => i(st.pack_alignment as i64),
         GL_UNPACK_ALIGNMENT => i(st.unpack_alignment as i64),
         GL_GENERATE_MIPMAP_HINT => i(st.hints.get(&pname).copied().unwrap_or(GL_DONT_CARE) as i64),
-        GL_FRAGMENT_SHADER_DERIVATIVE_HINT_OES => i(st.hints.get(&pname).copied().unwrap_or(GL_DONT_CARE) as i64),
+        GL_FRAGMENT_SHADER_DERIVATIVE_HINT_OES => {
+            i(st.hints.get(&pname).copied().unwrap_or(GL_DONT_CARE) as i64)
+        }
         GL_RED_BITS | GL_GREEN_BITS | GL_BLUE_BITS | GL_ALPHA_BITS => i(color_bits),
-        GL_DEPTH_BITS => i(if depth_img.as_ref().is_some_and(|d| d.has_depth()) { 24 } else { 0 }),
-        GL_STENCIL_BITS => i(if depth_img.as_ref().is_some_and(|d| d.has_stencil()) { 8 } else { 0 }),
+        GL_DEPTH_BITS => i(if depth_img.as_ref().is_some_and(|d| d.has_depth()) {
+            24
+        } else {
+            0
+        }),
+        GL_STENCIL_BITS => i(if depth_img.as_ref().is_some_and(|d| d.has_stencil()) {
+            8
+        } else {
+            0
+        }),
         GL_SUBPIXEL_BITS => i(4),
         GL_MAX_TEXTURE_SIZE | GL_MAX_CUBE_MAP_TEXTURE_SIZE | GL_MAX_RENDERBUFFER_SIZE => i(4096),
         GL_MAX_VIEWPORT_DIMS => vec![4096.0, 4096.0],
@@ -608,14 +662,29 @@ fn get_v(m: &mut dyn Machine, kind: u8) -> Result<()> {
     if let Some(v) = v {
         match kind {
             b'f' => write_slice(out, &v.iter().map(|&x| x as f32).collect::<Vec<_>>()),
-            b'b' => write_slice(out, &v.iter().map(|&x| (x != 0.0) as u8).collect::<Vec<_>>()),
-            b'x' => write_slice(out, &v.iter().map(|&x| (x * 65536.0) as i32).collect::<Vec<_>>()),
+            b'b' => write_slice(
+                out,
+                &v.iter().map(|&x| (x != 0.0) as u8).collect::<Vec<_>>(),
+            ),
+            b'x' => write_slice(
+                out,
+                &v.iter().map(|&x| (x * 65536.0) as i32).collect::<Vec<_>>(),
+            ),
             _ => {
                 // Colours and depths are scaled to the integer range.
-                let scaled = matches!(pname, GL_COLOR_CLEAR_VALUE | GL_BLEND_COLOR | GL_DEPTH_CLEAR_VALUE | GL_DEPTH_RANGE);
+                let scaled = matches!(
+                    pname,
+                    GL_COLOR_CLEAR_VALUE | GL_BLEND_COLOR | GL_DEPTH_CLEAR_VALUE | GL_DEPTH_RANGE
+                );
                 let ints: Vec<i32> = v
                     .iter()
-                    .map(|&x| if scaled { (x * i32::MAX as f64) as i32 } else { x.round() as i64 as i32 })
+                    .map(|&x| {
+                        if scaled {
+                            (x * i32::MAX as f64) as i32
+                        } else {
+                            x.round() as i64 as i32
+                        }
+                    })
                     .collect();
                 write_slice(out, &ints);
             }
@@ -666,7 +735,11 @@ fn get_string(m: &mut dyn Machine) -> Result<()> {
         s
     });
     let p = s.map_or(0, |s| {
-        STRINGS.with(|c| *c.borrow_mut().entry(s).or_insert_with(|| crate::mem::leak_cstr(s)))
+        STRINGS.with(|c| {
+            *c.borrow_mut()
+                .entry(s)
+                .or_insert_with(|| crate::mem::leak_cstr(s))
+        })
     });
     ret(m, p)
 }
@@ -712,92 +785,193 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             let v = with_gl(false, |st, _| st.enabled(cap));
             ret(m, v as u64)
         }),
-        ("_glHint", state!(|st, m| {
-            st.hints.insert(uint(m, 0), uint(m, 1));
-        })),
-        ("_glViewport", state!(|st, m| st.viewport = [int(m, 0), int(m, 1), int(m, 2), int(m, 3)])),
-        ("_glScissor", state!(|st, m| st.scissor = [int(m, 0), int(m, 1), int(m, 2), int(m, 3)])),
-        ("_glDepthRangef", state!(|st, m| st.depth_range = [float(m, 0).clamp(0.0, 1.0), float(m, 1).clamp(0.0, 1.0)])),
-        ("_glDepthRangex", state!(|st, m| st.depth_range = [fixed(int(m, 0)), fixed(int(m, 1))])),
-        ("_glClearColor", state!(|st, m| st.clear_color = [float(m, 0), float(m, 1), float(m, 2), float(m, 3)])),
-        ("_glClearColorx", state!(|st, m| {
-            st.clear_color = [fixed(int(m, 0)), fixed(int(m, 1)), fixed(int(m, 2)), fixed(int(m, 3))]
-        })),
-        ("_glClearDepthf", state!(|st, m| st.clear_depth = float(m, 0))),
-        ("_glClearDepthx", state!(|st, m| st.clear_depth = fixed(int(m, 0)))),
-        ("_glClearStencil", state!(|st, m| st.clear_stencil = int(m, 0))),
-        ("_glColorMask", state!(|st, m| {
-            st.color_mask = [m.x(0) & 0xff != 0, m.x(1) & 0xff != 0, m.x(2) & 0xff != 0, m.x(3) & 0xff != 0]
-        })),
-        ("_glDepthMask", state!(|st, m| st.depth_mask = m.x(0) & 0xff != 0)),
+        (
+            "_glHint",
+            state!(|st, m| {
+                st.hints.insert(uint(m, 0), uint(m, 1));
+            }),
+        ),
+        (
+            "_glViewport",
+            state!(|st, m| st.viewport = [int(m, 0), int(m, 1), int(m, 2), int(m, 3)]),
+        ),
+        (
+            "_glScissor",
+            state!(|st, m| st.scissor = [int(m, 0), int(m, 1), int(m, 2), int(m, 3)]),
+        ),
+        (
+            "_glDepthRangef",
+            state!(
+                |st, m| st.depth_range = [float(m, 0).clamp(0.0, 1.0), float(m, 1).clamp(0.0, 1.0)]
+            ),
+        ),
+        (
+            "_glDepthRangex",
+            state!(|st, m| st.depth_range = [fixed(int(m, 0)), fixed(int(m, 1))]),
+        ),
+        (
+            "_glClearColor",
+            state!(|st, m| st.clear_color = [float(m, 0), float(m, 1), float(m, 2), float(m, 3)]),
+        ),
+        (
+            "_glClearColorx",
+            state!(|st, m| {
+                st.clear_color = [
+                    fixed(int(m, 0)),
+                    fixed(int(m, 1)),
+                    fixed(int(m, 2)),
+                    fixed(int(m, 3)),
+                ]
+            }),
+        ),
+        (
+            "_glClearDepthf",
+            state!(|st, m| st.clear_depth = float(m, 0)),
+        ),
+        (
+            "_glClearDepthx",
+            state!(|st, m| st.clear_depth = fixed(int(m, 0))),
+        ),
+        (
+            "_glClearStencil",
+            state!(|st, m| st.clear_stencil = int(m, 0)),
+        ),
+        (
+            "_glColorMask",
+            state!(|st, m| {
+                st.color_mask = [
+                    m.x(0) & 0xff != 0,
+                    m.x(1) & 0xff != 0,
+                    m.x(2) & 0xff != 0,
+                    m.x(3) & 0xff != 0,
+                ]
+            }),
+        ),
+        (
+            "_glDepthMask",
+            state!(|st, m| st.depth_mask = m.x(0) & 0xff != 0),
+        ),
         ("_glDepthFunc", state!(|st, m| st.depth_func = uint(m, 0))),
-        ("_glBlendFunc", state!(|st, m| {
-            st.blend_src = [uint(m, 0); 2];
-            st.blend_dst = [uint(m, 1); 2];
-        })),
-        ("_glBlendFuncSeparate", state!(|st, m| {
-            st.blend_src = [uint(m, 0), uint(m, 2)];
-            st.blend_dst = [uint(m, 1), uint(m, 3)];
-        })),
-        ("_glBlendFuncSeparateOES", state!(|st, m| {
-            st.blend_src = [uint(m, 0), uint(m, 2)];
-            st.blend_dst = [uint(m, 1), uint(m, 3)];
-        })),
-        ("_glBlendEquation", state!(|st, m| st.blend_eq = [uint(m, 0); 2])),
-        ("_glBlendEquationOES", state!(|st, m| st.blend_eq = [uint(m, 0); 2])),
-        ("_glBlendEquationSeparate", state!(|st, m| st.blend_eq = [uint(m, 0), uint(m, 1)])),
-        ("_glBlendEquationSeparateOES", state!(|st, m| st.blend_eq = [uint(m, 0), uint(m, 1)])),
-        ("_glBlendColor", state!(|st, m| st.blend_color = [float(m, 0), float(m, 1), float(m, 2), float(m, 3)])),
+        (
+            "_glBlendFunc",
+            state!(|st, m| {
+                st.blend_src = [uint(m, 0); 2];
+                st.blend_dst = [uint(m, 1); 2];
+            }),
+        ),
+        (
+            "_glBlendFuncSeparate",
+            state!(|st, m| {
+                st.blend_src = [uint(m, 0), uint(m, 2)];
+                st.blend_dst = [uint(m, 1), uint(m, 3)];
+            }),
+        ),
+        (
+            "_glBlendFuncSeparateOES",
+            state!(|st, m| {
+                st.blend_src = [uint(m, 0), uint(m, 2)];
+                st.blend_dst = [uint(m, 1), uint(m, 3)];
+            }),
+        ),
+        (
+            "_glBlendEquation",
+            state!(|st, m| st.blend_eq = [uint(m, 0); 2]),
+        ),
+        (
+            "_glBlendEquationOES",
+            state!(|st, m| st.blend_eq = [uint(m, 0); 2]),
+        ),
+        (
+            "_glBlendEquationSeparate",
+            state!(|st, m| st.blend_eq = [uint(m, 0), uint(m, 1)]),
+        ),
+        (
+            "_glBlendEquationSeparateOES",
+            state!(|st, m| st.blend_eq = [uint(m, 0), uint(m, 1)]),
+        ),
+        (
+            "_glBlendColor",
+            state!(|st, m| st.blend_color = [float(m, 0), float(m, 1), float(m, 2), float(m, 3)]),
+        ),
         ("_glCullFace", state!(|st, m| st.cull_mode = uint(m, 0))),
         ("_glFrontFace", state!(|st, m| st.front_face = uint(m, 0))),
         ("_glLineWidth", state!(|st, m| st.line_width = float(m, 0))),
-        ("_glLineWidthx", state!(|st, m| st.line_width = fixed(int(m, 0)))),
-        ("_glPolygonOffset", state!(|st, m| st.polygon_offset = [float(m, 0), float(m, 1)])),
-        ("_glPolygonOffsetx", state!(|st, m| st.polygon_offset = [fixed(int(m, 0)), fixed(int(m, 1))])),
+        (
+            "_glLineWidthx",
+            state!(|st, m| st.line_width = fixed(int(m, 0))),
+        ),
+        (
+            "_glPolygonOffset",
+            state!(|st, m| st.polygon_offset = [float(m, 0), float(m, 1)]),
+        ),
+        (
+            "_glPolygonOffsetx",
+            state!(|st, m| st.polygon_offset = [fixed(int(m, 0)), fixed(int(m, 1))]),
+        ),
         ("_glSampleCoverage", |_| Ok(())),
         ("_glSampleCoveragex", |_| Ok(())),
-        ("_glStencilFunc", state!(|st, m| {
-            for &f in stencil_faces(GL_FRONT_AND_BACK) {
-                st.stencil[f].func = uint(m, 0);
-                st.stencil[f].reference = int(m, 1);
-                st.stencil[f].mask = uint(m, 2);
-            }
-        })),
-        ("_glStencilFuncSeparate", state!(|st, m| {
-            for &f in stencil_faces(uint(m, 0)) {
-                st.stencil[f].func = uint(m, 1);
-                st.stencil[f].reference = int(m, 2);
-                st.stencil[f].mask = uint(m, 3);
-            }
-        })),
-        ("_glStencilOp", state!(|st, m| {
-            for &f in stencil_faces(GL_FRONT_AND_BACK) {
-                st.stencil[f].fail = uint(m, 0);
-                st.stencil[f].zfail = uint(m, 1);
-                st.stencil[f].zpass = uint(m, 2);
-            }
-        })),
-        ("_glStencilOpSeparate", state!(|st, m| {
-            for &f in stencil_faces(uint(m, 0)) {
-                st.stencil[f].fail = uint(m, 1);
-                st.stencil[f].zfail = uint(m, 2);
-                st.stencil[f].zpass = uint(m, 3);
-            }
-        })),
-        ("_glStencilMask", state!(|st, m| {
-            for &f in stencil_faces(GL_FRONT_AND_BACK) {
-                st.stencil[f].writemask = uint(m, 0);
-            }
-        })),
-        ("_glStencilMaskSeparate", state!(|st, m| {
-            for &f in stencil_faces(uint(m, 0)) {
-                st.stencil[f].writemask = uint(m, 1);
-            }
-        })),
+        (
+            "_glStencilFunc",
+            state!(|st, m| {
+                for &f in stencil_faces(GL_FRONT_AND_BACK) {
+                    st.stencil[f].func = uint(m, 0);
+                    st.stencil[f].reference = int(m, 1);
+                    st.stencil[f].mask = uint(m, 2);
+                }
+            }),
+        ),
+        (
+            "_glStencilFuncSeparate",
+            state!(|st, m| {
+                for &f in stencil_faces(uint(m, 0)) {
+                    st.stencil[f].func = uint(m, 1);
+                    st.stencil[f].reference = int(m, 2);
+                    st.stencil[f].mask = uint(m, 3);
+                }
+            }),
+        ),
+        (
+            "_glStencilOp",
+            state!(|st, m| {
+                for &f in stencil_faces(GL_FRONT_AND_BACK) {
+                    st.stencil[f].fail = uint(m, 0);
+                    st.stencil[f].zfail = uint(m, 1);
+                    st.stencil[f].zpass = uint(m, 2);
+                }
+            }),
+        ),
+        (
+            "_glStencilOpSeparate",
+            state!(|st, m| {
+                for &f in stencil_faces(uint(m, 0)) {
+                    st.stencil[f].fail = uint(m, 1);
+                    st.stencil[f].zfail = uint(m, 2);
+                    st.stencil[f].zpass = uint(m, 3);
+                }
+            }),
+        ),
+        (
+            "_glStencilMask",
+            state!(|st, m| {
+                for &f in stencil_faces(GL_FRONT_AND_BACK) {
+                    st.stencil[f].writemask = uint(m, 0);
+                }
+            }),
+        ),
+        (
+            "_glStencilMaskSeparate",
+            state!(|st, m| {
+                for &f in stencil_faces(uint(m, 0)) {
+                    st.stencil[f].writemask = uint(m, 1);
+                }
+            }),
+        ),
         // Buffers.
-        ("_glGenBuffers", |m| gen_names(m, |o, n| {
-            o.buffers.insert(n, Buffer::default());
-        })),
+        ("_glGenBuffers", |m| {
+            gen_names(m, |o, n| {
+                o.buffers.insert(n, Buffer::default());
+            })
+        }),
         ("_glDeleteBuffers", delete_buffers),
         ("_glBindBuffer", bind_buffer),
         ("_glBufferData", buffer_data),
@@ -836,7 +1010,11 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_glUnmapBufferOES", unmap_buffer),
         ("_glGetBufferPointervOES", |m| {
             let (target, out) = (uint(m, 0), m.x(2));
-            let p = with_gl(0, |st, o| bound_buffer(st, o, target).and_then(|b| b.mapped).unwrap_or(0));
+            let p = with_gl(0, |st, o| {
+                bound_buffer(st, o, target)
+                    .and_then(|b| b.mapped)
+                    .unwrap_or(0)
+            });
             write_slice(out, &[p]);
             Ok(())
         }),
@@ -857,7 +1035,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             Ok(())
         }),
         ("_glVertexAttrib4f", |m| {
-            vertex_attrib(uint(m, 0), [float(m, 0), float(m, 1), float(m, 2), float(m, 3)]);
+            vertex_attrib(
+                uint(m, 0),
+                [float(m, 0), float(m, 1), float(m, 2), float(m, 3)],
+            );
             Ok(())
         }),
         ("_glVertexAttrib1fv", |m| attrib_v(m, 1)),
@@ -868,13 +1049,17 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_glGetVertexAttribiv", |m| get_vertex_attrib(m, false)),
         ("_glGetVertexAttribPointerv", |m| {
             let (index, out) = (uint(m, 0) as usize, m.x(2));
-            let p = with_gl(0, |st, o| st.vao(o).arrays.get(index).map_or(0, |a| a.pointer));
+            let p = with_gl(0, |st, o| {
+                st.vao(o).arrays.get(index).map_or(0, |a| a.pointer)
+            });
             write_slice(out, &[p]);
             Ok(())
         }),
-        ("_glGenVertexArraysOES", |m| gen_names(m, |o, n| {
-            o.vaos.insert(n, Vao::default());
-        })),
+        ("_glGenVertexArraysOES", |m| {
+            gen_names(m, |o, n| {
+                o.vaos.insert(n, Vao::default());
+            })
+        }),
         ("_glBindVertexArrayOES", bind_vertex_array),
         ("_glDeleteVertexArraysOES", |m| {
             let list = names(m);
@@ -893,12 +1078,16 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             ret(m, v as u64)
         }),
         // Framebuffers and renderbuffers (core, and the ES 1.1 OES names).
-        ("_glGenFramebuffers", |m| gen_names(m, |o, n| {
-            o.framebuffers.insert(n, Default::default());
-        })),
-        ("_glGenFramebuffersOES", |m| gen_names(m, |o, n| {
-            o.framebuffers.insert(n, Default::default());
-        })),
+        ("_glGenFramebuffers", |m| {
+            gen_names(m, |o, n| {
+                o.framebuffers.insert(n, Default::default());
+            })
+        }),
+        ("_glGenFramebuffersOES", |m| {
+            gen_names(m, |o, n| {
+                o.framebuffers.insert(n, Default::default());
+            })
+        }),
         ("_glBindFramebuffer", bind_framebuffer),
         ("_glBindFramebufferOES", bind_framebuffer),
         ("_glDeleteFramebuffers", delete_framebuffers),
@@ -911,14 +1100,24 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_glFramebufferTexture2DOES", framebuffer_texture_2d),
         ("_glCheckFramebufferStatus", check_status),
         ("_glCheckFramebufferStatusOES", check_status),
-        ("_glGetFramebufferAttachmentParameteriv", get_attachment_parameter),
-        ("_glGetFramebufferAttachmentParameterivOES", get_attachment_parameter),
-        ("_glGenRenderbuffers", |m| gen_names(m, |o, n| {
-            o.renderbuffers.insert(n, Renderbuffer::default());
-        })),
-        ("_glGenRenderbuffersOES", |m| gen_names(m, |o, n| {
-            o.renderbuffers.insert(n, Renderbuffer::default());
-        })),
+        (
+            "_glGetFramebufferAttachmentParameteriv",
+            get_attachment_parameter,
+        ),
+        (
+            "_glGetFramebufferAttachmentParameterivOES",
+            get_attachment_parameter,
+        ),
+        ("_glGenRenderbuffers", |m| {
+            gen_names(m, |o, n| {
+                o.renderbuffers.insert(n, Renderbuffer::default());
+            })
+        }),
+        ("_glGenRenderbuffersOES", |m| {
+            gen_names(m, |o, n| {
+                o.renderbuffers.insert(n, Renderbuffer::default());
+            })
+        }),
         ("_glBindRenderbuffer", bind_renderbuffer),
         ("_glBindRenderbufferOES", bind_renderbuffer),
         ("_glDeleteRenderbuffers", delete_renderbuffers),
@@ -937,11 +1136,16 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_glRenderbufferStorageMultisampleAPPLE", |m| {
             let (samples, internal, w, h) = (int(m, 1), uint(m, 2), int(m, 3), int(m, 4));
-            with_gl((), |st, o| renderbuffer_storage(st, o, samples, internal, w, h));
+            with_gl((), |st, o| {
+                renderbuffer_storage(st, o, samples, internal, w, h)
+            });
             Ok(())
         }),
         ("_glGetRenderbufferParameteriv", get_renderbuffer_parameter),
-        ("_glGetRenderbufferParameterivOES", get_renderbuffer_parameter),
+        (
+            "_glGetRenderbufferParameterivOES",
+            get_renderbuffer_parameter,
+        ),
         // Debug labels and markers.
         ("_glLabelObjectEXT", |_| Ok(())),
         ("_glGetObjectLabelEXT", |m| {

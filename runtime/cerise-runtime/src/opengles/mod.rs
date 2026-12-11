@@ -359,7 +359,9 @@ impl State {
     /// The name bound to a texture target on the active unit.
     pub fn bound_texture(&self, target: u32) -> u32 {
         let u = &self.units[self.active_texture as usize];
-        if target == GL_TEXTURE_CUBE_MAP || (GL_TEXTURE_CUBE_MAP_POSITIVE_X..=GL_TEXTURE_CUBE_MAP_NEGATIVE_Z).contains(&target) {
+        if target == GL_TEXTURE_CUBE_MAP
+            || (GL_TEXTURE_CUBE_MAP_POSITIVE_X..=GL_TEXTURE_CUBE_MAP_NEGATIVE_Z).contains(&target)
+        {
             u.texture_cube
         } else {
             u.texture_2d

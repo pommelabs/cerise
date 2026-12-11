@@ -9,7 +9,9 @@ use cerise_air::glsl::{self, Base, Ty};
 use cerise_air::Library;
 
 use super::enums::*;
-use super::{float, int, read_slice, ret, uint, with_gl, write_slice, Objects, ProgramObj, ShaderObj, State};
+use super::{
+    float, int, read_slice, ret, uint, with_gl, write_slice, Objects, ProgramObj, ShaderObj, State,
+};
 use crate::metal::air::{AirLibrary, Program as AirProgram};
 
 /// A linked program, ready to draw with.
@@ -47,8 +49,8 @@ impl Linked {
         let library = Arc::new(AirLibrary::from_library(Library {
             modules: vec![module],
         }));
-        let vertex = AirProgram::new(&library, &info.vertex, &[])
-            .ok_or("the vertex shader can't run")?;
+        let vertex =
+            AirProgram::new(&library, &info.vertex, &[]).ok_or("the vertex shader can't run")?;
         let fragment = AirProgram::new(&library, &info.fragment, &[])
             .ok_or("the fragment shader can't run")?;
         let mut locations = Vec::new();
@@ -181,7 +183,11 @@ pub(crate) fn set_uniform(
                 let (cols, rows) = (cols as usize, rows as usize);
                 for c in 0..cols {
                     for r in 0..rows {
-                        let k = if transpose { r * cols + c } else { c * rows + r };
+                        let k = if transpose {
+                            r * cols + c
+                        } else {
+                            c * rows + r
+                        };
                         put(base + 16 * c + 4 * r, v.f(src + k).to_le_bytes());
                     }
                 }
@@ -233,7 +239,11 @@ fn uniform_value(p: &ProgramObj, loc: i32) -> Option<Vec<f32>> {
 fn is_float_uniform(p: &ProgramObj, loc: i32) -> bool {
     p.linked
         .as_ref()
-        .and_then(|l| l.locations.get(loc as usize).map(|&(ui, _)| &l.info.uniforms[ui]))
+        .and_then(|l| {
+            l.locations
+                .get(loc as usize)
+                .map(|&(ui, _)| &l.info.uniforms[ui])
+        })
         .is_some_and(|u| u.ty.base() == Some(Base::Float))
 }
 
@@ -309,7 +319,14 @@ fn shader_source(m: &mut dyn Machine) -> Result<()> {
     let (name, count, strings, lengths) = (uint(m, 0), int(m, 1), m.x(2), m.x(3));
     let mut src = String::new();
     let ptrs: Vec<u64> = read_slice(strings, count.max(0) as usize);
-    let lens: Vec<i32> = read_slice(lengths, if lengths != 0 { count.max(0) as usize } else { 0 });
+    let lens: Vec<i32> = read_slice(
+        lengths,
+        if lengths != 0 {
+            count.max(0) as usize
+        } else {
+            0
+        },
+    );
     for (i, &p) in ptrs.iter().enumerate() {
         match lens.get(i) {
             Some(&l) if l >= 0 => {
@@ -597,11 +614,21 @@ fn get_program_iv(m: &mut dyn Machine) -> Result<()> {
             GL_ATTACHED_SHADERS => p.shaders.len() as i32,
             GL_ACTIVE_ATTRIBUTES => l.map_or(0, |l| l.info.attributes.len() as i32),
             GL_ACTIVE_ATTRIBUTE_MAX_LENGTH => l.map_or(0, |l| {
-                l.info.attributes.iter().map(|a| a.name.len() as i32 + 1).max().unwrap_or(0)
+                l.info
+                    .attributes
+                    .iter()
+                    .map(|a| a.name.len() as i32 + 1)
+                    .max()
+                    .unwrap_or(0)
             }),
             GL_ACTIVE_UNIFORMS => l.map_or(0, |l| l.info.uniforms.len() as i32),
             GL_ACTIVE_UNIFORM_MAX_LENGTH => l.map_or(0, |l| {
-                l.info.uniforms.iter().map(|a| a.name.len() as i32 + 1).max().unwrap_or(0)
+                l.info
+                    .uniforms
+                    .iter()
+                    .map(|a| a.name.len() as i32 + 1)
+                    .max()
+                    .unwrap_or(0)
             }),
             _ => {
                 st.set_error(GL_INVALID_ENUM);
@@ -626,7 +653,9 @@ fn get_program_info_log(m: &mut dyn Machine) -> Result<()> {
 
 fn get_attached_shaders(m: &mut dyn Machine) -> Result<()> {
     let (name, max, count, out) = (uint(m, 0), int(m, 1), m.x(2), m.x(3));
-    let list = with_gl(None, |st, o| Some(program_mut(st, o, name)?.shaders.clone()));
+    let list = with_gl(None, |st, o| {
+        Some(program_mut(st, o, name)?.shaders.clone())
+    });
     if let Some(l) = list {
         let n = l.len().min(max.max(0) as usize);
         write_slice(out, &l[..n]);
@@ -696,8 +725,15 @@ fn get_uniform_location(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn get_active(m: &mut dyn Machine, uniform: bool) -> Result<()> {
-    let (p, index, bufsize, length, size, ty, name) =
-        (uint(m, 0), uint(m, 1), int(m, 2), m.x(3), m.x(4), m.x(5), m.x(6));
+    let (p, index, bufsize, length, size, ty, name) = (
+        uint(m, 0),
+        uint(m, 1),
+        int(m, 2),
+        m.x(3),
+        m.x(4),
+        m.x(5),
+        m.x(6),
+    );
     let found = with_gl(None, |st, o| {
         let l = linked_of(st, o, p)?;
         let r = if uniform {
@@ -725,7 +761,16 @@ fn get_active(m: &mut dyn Machine, uniform: bool) -> Result<()> {
 }
 
 /// Sets a uniform of the current program.
-fn uniform(st: &mut State, o: &mut Objects, loc: i32, count: usize, per: usize, matrix: bool, transpose: bool, v: Values) {
+fn uniform(
+    st: &mut State,
+    o: &mut Objects,
+    loc: i32,
+    count: usize,
+    per: usize,
+    matrix: bool,
+    transpose: bool,
+    v: Values,
+) {
     if st.program == 0 {
         if loc != -1 {
             st.set_error(GL_INVALID_OPERATION);
@@ -745,7 +790,9 @@ macro_rules! uniform_f {
         |m: &mut dyn Machine| {
             let loc = int(m, 0);
             let v: Vec<f32> = (0..$n).map(|i| float(m, i)).collect();
-            with_gl((), |st, o| uniform(st, o, loc, 1, $n, false, false, Values::F(v)));
+            with_gl((), |st, o| {
+                uniform(st, o, loc, 1, $n, false, false, Values::F(v))
+            });
             Ok(())
         }
     };
@@ -756,7 +803,9 @@ macro_rules! uniform_i {
         |m: &mut dyn Machine| {
             let loc = int(m, 0);
             let v: Vec<i32> = (0..$n).map(|i| int(m, 1 + i)).collect();
-            with_gl((), |st, o| uniform(st, o, loc, 1, $n, false, false, Values::I(v)));
+            with_gl((), |st, o| {
+                uniform(st, o, loc, 1, $n, false, false, Values::I(v))
+            });
             Ok(())
         }
     };
@@ -767,7 +816,9 @@ macro_rules! uniform_fv {
         |m: &mut dyn Machine| {
             let (loc, count, ptr) = (int(m, 0), int(m, 1).max(0) as usize, m.x(2));
             let v: Vec<f32> = read_slice(ptr, count * $n);
-            with_gl((), |st, o| uniform(st, o, loc, count, $n, false, false, Values::F(v)));
+            with_gl((), |st, o| {
+                uniform(st, o, loc, count, $n, false, false, Values::F(v))
+            });
             Ok(())
         }
     };
@@ -778,7 +829,9 @@ macro_rules! uniform_iv {
         |m: &mut dyn Machine| {
             let (loc, count, ptr) = (int(m, 0), int(m, 1).max(0) as usize, m.x(2));
             let v: Vec<i32> = read_slice(ptr, count * $n);
-            with_gl((), |st, o| uniform(st, o, loc, count, $n, false, false, Values::I(v)));
+            with_gl((), |st, o| {
+                uniform(st, o, loc, count, $n, false, false, Values::I(v))
+            });
             Ok(())
         }
     };
@@ -787,8 +840,12 @@ macro_rules! uniform_iv {
 macro_rules! uniform_matrix {
     ($n:expr) => {
         |m: &mut dyn Machine| {
-            let (loc, count, transpose, ptr) =
-                (int(m, 0), int(m, 1).max(0) as usize, m.x(2) & 0xff != 0, m.x(3));
+            let (loc, count, transpose, ptr) = (
+                int(m, 0),
+                int(m, 1).max(0) as usize,
+                m.x(2) & 0xff != 0,
+                m.x(3),
+            );
             let v: Vec<f32> = read_slice(ptr, count * $n * $n);
             with_gl((), |st, o| {
                 uniform(st, o, loc, count, $n * $n, true, transpose, Values::F(v))

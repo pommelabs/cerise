@@ -175,14 +175,18 @@ fn number(s: &str) -> Result<(Tok, usize), String> {
         }
     }
     if float {
-        let v: f32 = s[..i].parse().map_err(|_| format!("bad number {}", &s[..i]))?;
+        let v: f32 = s[..i]
+            .parse()
+            .map_err(|_| format!("bad number {}", &s[..i]))?;
         if i < b.len() && (b[i] == b'f' || b[i] == b'F') {
             i += 1;
         }
         return Ok((Tok::Float(v), i));
     }
     if i < b.len() && (b[i] == b'f' || b[i] == b'F') {
-        let v: f32 = s[..i].parse().map_err(|_| format!("bad number {}", &s[..i]))?;
+        let v: f32 = s[..i]
+            .parse()
+            .map_err(|_| format!("bad number {}", &s[..i]))?;
         return Ok((Tok::Float(v), i + 1));
     }
     let v = if b[0] == b'0' && i > 1 {

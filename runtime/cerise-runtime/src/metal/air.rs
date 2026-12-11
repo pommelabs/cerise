@@ -466,6 +466,9 @@ impl<'a> VertexRunner<'a> {
                     let f = floats(v);
                     out.position = std::array::from_fn(|k| f.get(k).copied().unwrap_or(0.0));
                 }
+                Output::PointSize => {
+                    out.point_size = floats(v).first().copied().unwrap_or(1.0);
+                }
                 Output::Varying { location, .. } => {
                     let at = 4 * *location as usize;
                     for (k, x) in floats(v).into_iter().take(4).enumerate() {
@@ -512,6 +515,7 @@ impl<'a> FragmentRunner<'a> {
                 }
                 Arg::Position => Val::Agg(position.iter().map(|&x| Val::F(x)).collect()),
                 Arg::FrontFacing => Val::I(input.front as u64),
+                Arg::PointCoord => p.value(i, &input.point_coord),
                 Arg::SampleId => Val::I(0),
                 _ => continue,
             };

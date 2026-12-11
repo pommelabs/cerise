@@ -111,7 +111,17 @@ fn is_depth(format: u32) -> bool {
 }
 
 /// Converts `w` x `h` pixels of app data at `src` into texture rows.
-fn convert_into(t: &Texture, x0: usize, y0: usize, w: usize, h: usize, format: u32, ty: u32, src: u64, alignment: i32) {
+fn convert_into(
+    t: &Texture,
+    x0: usize,
+    y0: usize,
+    w: usize,
+    h: usize,
+    format: u32,
+    ty: u32,
+    src: u64,
+    alignment: i32,
+) {
     let Some(size) = pixel_size(format, ty) else {
         return;
     };
@@ -126,7 +136,9 @@ fn convert_into(t: &Texture, x0: usize, y0: usize, w: usize, h: usize, format: u
         }
         let w = w.min((t.width as usize).saturating_sub(x0));
         // SAFETY: the app passed `h` rows of `stride` bytes.
-        let row = unsafe { std::slice::from_raw_parts((src as usize + y * stride) as *const u8, w * size) };
+        let row = unsafe {
+            std::slice::from_raw_parts((src as usize + y * stride) as *const u8, w * size)
+        };
         // SAFETY: a row of the texture.
         let dst = unsafe { t.row(y0 + y) };
         if fast {
@@ -153,7 +165,8 @@ pub(crate) fn new_texture(w: u32, h: u32, format: u64) -> Texture {
 }
 
 fn tex_target_ok(target: u32) -> bool {
-    target == GL_TEXTURE_2D || (GL_TEXTURE_CUBE_MAP_POSITIVE_X..=GL_TEXTURE_CUBE_MAP_NEGATIVE_Z).contains(&target)
+    target == GL_TEXTURE_2D
+        || (GL_TEXTURE_CUBE_MAP_POSITIVE_X..=GL_TEXTURE_CUBE_MAP_NEGATIVE_Z).contains(&target)
 }
 
 /// The texture object bound to `target` on the active unit, made on
@@ -197,8 +210,16 @@ fn image_of(st: &mut State, o: &mut Objects, target: u32) -> Option<Arc<Texture>
 }
 
 fn tex_image_2d(m: &mut dyn Machine) -> Result<()> {
-    let (target, level, internal, w, h, _border, format, ty) =
-        (uint(m, 0), int(m, 1), uint(m, 2), int(m, 3), int(m, 4), int(m, 5), uint(m, 6), uint(m, 7));
+    let (target, level, internal, w, h, _border, format, ty) = (
+        uint(m, 0),
+        int(m, 1),
+        uint(m, 2),
+        int(m, 3),
+        int(m, 4),
+        int(m, 5),
+        uint(m, 6),
+        uint(m, 7),
+    );
     let pixels = stack(m, 0);
     with_gl((), |st, o| {
         if !tex_target_ok(target) {
@@ -220,15 +241,33 @@ fn tex_image_2d(m: &mut dyn Machine) -> Result<()> {
             mtex::RGBA8_UNORM
         };
         let t = new_texture(w as u32, h as u32, fmt);
-        convert_into(&t, 0, 0, w as usize, h as usize, format, ty, pixels, st.unpack_alignment);
+        convert_into(
+            &t,
+            0,
+            0,
+            w as usize,
+            h as usize,
+            format,
+            ty,
+            pixels,
+            st.unpack_alignment,
+        );
         set_image(st, o, target, Arc::new(t), internal);
     });
     Ok(())
 }
 
 fn tex_sub_image_2d(m: &mut dyn Machine) -> Result<()> {
-    let (target, level, x, y, w, h, format, ty) =
-        (uint(m, 0), int(m, 1), int(m, 2), int(m, 3), int(m, 4), int(m, 5), uint(m, 6), uint(m, 7));
+    let (target, level, x, y, w, h, format, ty) = (
+        uint(m, 0),
+        int(m, 1),
+        int(m, 2),
+        int(m, 3),
+        int(m, 4),
+        int(m, 5),
+        uint(m, 6),
+        uint(m, 7),
+    );
     let pixels = stack(m, 0);
     with_gl((), |st, o| {
         if !tex_target_ok(target) {
@@ -240,18 +279,37 @@ fn tex_sub_image_2d(m: &mut dyn Machine) -> Result<()> {
         let Some(t) = image_of(st, o, target) else {
             return st.set_error(GL_INVALID_OPERATION);
         };
-        if x < 0 || y < 0 || w < 0 || h < 0 || (x + w) as u32 > t.width || (y + h) as u32 > t.height {
+        if x < 0 || y < 0 || w < 0 || h < 0 || (x + w) as u32 > t.width || (y + h) as u32 > t.height
+        {
             return st.set_error(GL_INVALID_VALUE);
         }
         super::draw::flush_if_uses(st, o, &t);
-        convert_into(&t, x as usize, y as usize, w as usize, h as usize, format, ty, pixels, st.unpack_alignment);
+        convert_into(
+            &t,
+            x as usize,
+            y as usize,
+            w as usize,
+            h as usize,
+            format,
+            ty,
+            pixels,
+            st.unpack_alignment,
+        );
     });
     Ok(())
 }
 
 fn compressed_tex_image_2d(m: &mut dyn Machine) -> Result<()> {
-    let (target, level, internal, w, h, _border, size, data) =
-        (uint(m, 0), int(m, 1), uint(m, 2), int(m, 3), int(m, 4), int(m, 5), int(m, 6), m.x(7));
+    let (target, level, internal, w, h, _border, size, data) = (
+        uint(m, 0),
+        int(m, 1),
+        uint(m, 2),
+        int(m, 3),
+        int(m, 4),
+        int(m, 5),
+        int(m, 6),
+        m.x(7),
+    );
     with_gl((), |st, o| {
         if !tex_target_ok(target) {
             return st.set_error(GL_INVALID_ENUM);
@@ -278,8 +336,15 @@ fn read_source(st: &mut State, o: &mut Objects) -> Option<Arc<Texture>> {
 }
 
 fn copy_tex_image_2d(m: &mut dyn Machine) -> Result<()> {
-    let (target, level, internal, x, y, w, h) =
-        (uint(m, 0), int(m, 1), uint(m, 2), int(m, 3), int(m, 4), int(m, 5), int(m, 6));
+    let (target, level, internal, x, y, w, h) = (
+        uint(m, 0),
+        int(m, 1),
+        uint(m, 2),
+        int(m, 3),
+        int(m, 4),
+        int(m, 5),
+        int(m, 6),
+    );
     with_gl((), |st, o| {
         if !tex_target_ok(target) {
             return st.set_error(GL_INVALID_ENUM);
@@ -298,8 +363,16 @@ fn copy_tex_image_2d(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn copy_tex_sub_image_2d(m: &mut dyn Machine) -> Result<()> {
-    let (target, level, xo, yo, x, y, w, h) =
-        (uint(m, 0), int(m, 1), int(m, 2), int(m, 3), int(m, 4), int(m, 5), int(m, 6), int(m, 7));
+    let (target, level, xo, yo, x, y, w, h) = (
+        uint(m, 0),
+        int(m, 1),
+        int(m, 2),
+        int(m, 3),
+        int(m, 4),
+        int(m, 5),
+        int(m, 6),
+        int(m, 7),
+    );
     with_gl((), |st, o| {
         if level > 0 {
             return;
@@ -316,7 +389,16 @@ fn copy_tex_sub_image_2d(m: &mut dyn Machine) -> Result<()> {
 }
 
 /// Copies a rectangle between images, clipping to both.
-pub(crate) fn copy_rect(src: &Texture, sx: i32, sy: i32, dst: &Texture, dx: i32, dy: i32, w: i32, h: i32) {
+pub(crate) fn copy_rect(
+    src: &Texture,
+    sx: i32,
+    sy: i32,
+    dst: &Texture,
+    dx: i32,
+    dy: i32,
+    w: i32,
+    h: i32,
+) {
     for j in 0..h {
         let (ys, yd) = (sy + j, dy + j);
         if ys < 0 || yd < 0 || ys >= src.height as i32 || yd >= dst.height as i32 {
@@ -334,8 +416,15 @@ pub(crate) fn copy_rect(src: &Texture, sx: i32, sy: i32, dst: &Texture, dx: i32,
 }
 
 fn read_pixels(m: &mut dyn Machine) -> Result<()> {
-    let (x, y, w, h, format, ty, out) =
-        (int(m, 0), int(m, 1), int(m, 2), int(m, 3), uint(m, 4), uint(m, 5), m.x(6));
+    let (x, y, w, h, format, ty, out) = (
+        int(m, 0),
+        int(m, 1),
+        int(m, 2),
+        int(m, 3),
+        uint(m, 4),
+        uint(m, 5),
+        m.x(6),
+    );
     with_gl((), |st, o| {
         if w < 0 || h < 0 {
             return st.set_error(GL_INVALID_VALUE);
@@ -357,7 +446,11 @@ fn read_pixels(m: &mut dyn Machine) -> Result<()> {
                         continue;
                     }
                     let c = src.read(sx as usize, sy as usize);
-                    let c = if format == GL_BGRA_EXT { [c[2], c[1], c[0], c[3]] } else { c };
+                    let c = if format == GL_BGRA_EXT {
+                        [c[2], c[1], c[0], c[3]]
+                    } else {
+                        c
+                    };
                     for k in 0..4 {
                         row[i as usize * 4 + k] = (c[k].clamp(0.0, 1.0) * 255.0).round() as u8;
                     }
@@ -377,7 +470,10 @@ pub(crate) fn sampler(t: &Tex) -> Sampler {
         _ => 2,
     };
     Sampler {
-        min_linear: matches!(t.min_filter, GL_LINEAR | GL_LINEAR_MIPMAP_NEAREST | GL_LINEAR_MIPMAP_LINEAR),
+        min_linear: matches!(
+            t.min_filter,
+            GL_LINEAR | GL_LINEAR_MIPMAP_NEAREST | GL_LINEAR_MIPMAP_LINEAR
+        ),
         mag_linear: t.mag_filter == GL_LINEAR,
         address: [address(t.wrap_s), address(t.wrap_t)],
         normalized: true,
@@ -399,8 +495,13 @@ fn tex_parameter(st: &mut State, o: &mut Objects, target: u32, pname: u32, v: f3
         GL_TEXTURE_WRAP_T => t.wrap_t = e,
         GL_GENERATE_MIPMAP => t.generate_mipmap = v != 0.0,
         GL_TEXTURE_MAX_ANISOTROPY_EXT => t.max_anisotropy = v,
-        GL_TEXTURE_MAX_LEVEL_APPLE | GL_TEXTURE_WRAP_R | GL_TEXTURE_MIN_LOD | GL_TEXTURE_MAX_LOD
-        | GL_TEXTURE_BASE_LEVEL | GL_TEXTURE_COMPARE_MODE | GL_TEXTURE_COMPARE_FUNC => {}
+        GL_TEXTURE_MAX_LEVEL_APPLE
+        | GL_TEXTURE_WRAP_R
+        | GL_TEXTURE_MIN_LOD
+        | GL_TEXTURE_MAX_LOD
+        | GL_TEXTURE_BASE_LEVEL
+        | GL_TEXTURE_COMPARE_MODE
+        | GL_TEXTURE_COMPARE_FUNC => {}
         _ => st.set_error(GL_INVALID_ENUM),
     }
 }
@@ -522,7 +623,9 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_glBindTexture", bind_texture),
         ("_glIsTexture", |m| {
             let n = uint(m, 0);
-            let v = with_gl(false, |_, o| n != 0 && o.textures.get(&n).is_some_and(|t| t.target != 0));
+            let v = with_gl(false, |_, o| {
+                n != 0 && o.textures.get(&n).is_some_and(|t| t.target != 0)
+            });
             ret(m, v as u64)
         }),
         ("_glActiveTexture", active_texture),
@@ -559,7 +662,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
                 crop(t, [r[0] as f32, r[1] as f32, r[2] as f32, r[3] as f32]);
                 return Ok(());
             }
-            let v = super::read_slice::<i32>(ptr, 1).first().copied().unwrap_or(0);
+            let v = super::read_slice::<i32>(ptr, 1)
+                .first()
+                .copied()
+                .unwrap_or(0);
             with_gl((), |st, o| tex_parameter(st, o, t, p, v as f32));
             Ok(())
         }),
@@ -570,7 +676,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
                 crop(t, [r[0], r[1], r[2], r[3]]);
                 return Ok(());
             }
-            let v = super::read_slice::<f32>(ptr, 1).first().copied().unwrap_or(0.0);
+            let v = super::read_slice::<f32>(ptr, 1)
+                .first()
+                .copied()
+                .unwrap_or(0.0);
             with_gl((), |st, o| tex_parameter(st, o, t, p, v));
             Ok(())
         }),

@@ -12,7 +12,9 @@ use crate::metal::command::{
     run_render, Bound, ColorAttachment, DepthAttachment, Draw, DrawState, Index, RenderPass, Stage,
 };
 use crate::metal::texture::{self as mtex, Texture};
-use crate::metal::{Attribute, BufferMem, ColorTarget, DepthStencil, Layout, Pipeline, StencilFace};
+use crate::metal::{
+    Attribute, BufferMem, ColorTarget, DepthStencil, Layout, Pipeline, StencilFace,
+};
 use crate::objc::{self, Id};
 
 /// What a framebuffer draws into.
@@ -85,7 +87,10 @@ fn same(a: &Option<Arc<Texture>>, b: &Option<Arc<Texture>>) -> bool {
 }
 
 fn pass_color(p: &RenderPass) -> Option<Arc<Texture>> {
-    p.colors.first().and_then(|c| c.as_ref()).map(|c| c.texture.clone())
+    p.colors
+        .first()
+        .and_then(|c| c.as_ref())
+        .map(|c| c.texture.clone())
 }
 
 fn pass_depth(p: &RenderPass) -> Option<Arc<Texture>> {
@@ -183,20 +188,23 @@ fn clear(st: &mut State, o: &mut Objects, mask: u32) {
     let whole = rect == [0, 0, w, h];
     let color = mask & GL_COLOR_BUFFER_BIT != 0 && t.color.is_some();
     let depth = mask & GL_DEPTH_BUFFER_BIT != 0 && t.depth.as_ref().is_some_and(|d| d.has_depth());
-    let stencil = mask & GL_STENCIL_BUFFER_BIT != 0 && t.depth.as_ref().is_some_and(|d| d.has_stencil());
+    let stencil =
+        mask & GL_STENCIL_BUFFER_BIT != 0 && t.depth.as_ref().is_some_and(|d| d.has_stencil());
     let full_color = st.color_mask == [true; 4];
     let full_depth = st.depth_mask;
     let full_stencil = st.stencil[0].writemask & 0xff == 0xff;
-    let all_full = whole
-        && (!color || full_color)
-        && (!depth || full_depth)
-        && (!stencil || full_stencil);
+    let all_full =
+        whole && (!color || full_color) && (!depth || full_depth) && (!stencil || full_stencil);
     let cc = st.clear_color.map(|c| c.clamp(0.0, 1.0));
     let cd = st.clear_depth.clamp(0.0, 1.0);
     let cs = st.clear_stencil as u8;
     if all_full {
         // As the pass's load actions, when nothing was drawn in it yet.
-        if st.pending.as_ref().is_some_and(|p| !p.pass.draws.is_empty()) {
+        if st
+            .pending
+            .as_ref()
+            .is_some_and(|p| !p.pass.draws.is_empty())
+        {
             flush(st, o);
         }
         let pass = pending_for(st, o, &t);
@@ -323,27 +331,51 @@ fn component(ty: u32, normalized: bool, p: &[u8]) -> f32 {
         GL_HALF_FLOAT_OES | GL_HALF_FLOAT => mtex::half_to_f32(u16::from_le_bytes([p[0], p[1]])),
         GL_BYTE => {
             let v = p[0] as i8 as f32;
-            if normalized { (v / 127.0).max(-1.0) } else { v }
+            if normalized {
+                (v / 127.0).max(-1.0)
+            } else {
+                v
+            }
         }
         GL_UNSIGNED_BYTE => {
             let v = p[0] as f32;
-            if normalized { v / 255.0 } else { v }
+            if normalized {
+                v / 255.0
+            } else {
+                v
+            }
         }
         GL_SHORT => {
             let v = i16::from_le_bytes([p[0], p[1]]) as f32;
-            if normalized { (v / 32767.0).max(-1.0) } else { v }
+            if normalized {
+                (v / 32767.0).max(-1.0)
+            } else {
+                v
+            }
         }
         GL_UNSIGNED_SHORT => {
             let v = u16::from_le_bytes([p[0], p[1]]) as f32;
-            if normalized { v / 65535.0 } else { v }
+            if normalized {
+                v / 65535.0
+            } else {
+                v
+            }
         }
         GL_INT => {
             let v = i32::from_le_bytes(p[..4].try_into().unwrap()) as f32;
-            if normalized { (v / i32::MAX as f32).max(-1.0) } else { v }
+            if normalized {
+                (v / i32::MAX as f32).max(-1.0)
+            } else {
+                v
+            }
         }
         GL_UNSIGNED_INT => {
             let v = u32::from_le_bytes(p[..4].try_into().unwrap()) as f32;
-            if normalized { v / u32::MAX as f32 } else { v }
+            if normalized {
+                v / u32::MAX as f32
+            } else {
+                v
+            }
         }
         _ => 0.0,
     }
@@ -362,7 +394,11 @@ fn type_size(ty: u32) -> usize {
 fn fetch(o: &Objects, a: &AttribArray, first: u32, n: usize) -> Option<Vec<[f32; 4]>> {
     let size = a.size.clamp(1, 4) as usize;
     let elem = type_size(a.ty);
-    let stride = if a.stride > 0 { a.stride as usize } else { size * elem };
+    let stride = if a.stride > 0 {
+        a.stride as usize
+    } else {
+        size * elem
+    };
     let need = (first as usize + n.saturating_sub(1)) * stride + size * elem;
     let data: &[u8] = if a.buffer != 0 {
         let b = o.buffers.get(&a.buffer)?;
@@ -479,7 +515,11 @@ fn depth_stencil(st: &State) -> DepthStencil {
         }
     };
     DepthStencil {
-        depth_compare: if depth_test { compare(st.depth_func) } else { 7 },
+        depth_compare: if depth_test {
+            compare(st.depth_func)
+        } else {
+            7
+        },
         depth_write: depth_test && st.depth_mask,
         front: face(&st.stencil[0]),
         back: face(&st.stencil[1]),
@@ -596,15 +636,19 @@ fn draw(st: &mut State, o: &mut Objects, mode: u32, ids: Vec<u32>, instances: us
             .units
             .get(unit.max(0) as usize)
             .and_then(|u| o.textures.get(&u.texture_2d));
-        let (image, sampler) = match tex.and_then(|t| Some((t.image.clone()?, super::pixels::sampler(t)))) {
-            Some(x) => x,
-            None => (black_texture(), crate::metal::Sampler {
-                min_linear: false,
-                mag_linear: false,
-                address: [0, 0],
-                normalized: true,
-            }),
-        };
+        let (image, sampler) =
+            match tex.and_then(|t| Some((t.image.clone()?, super::pixels::sampler(t)))) {
+                Some(x) => x,
+                None => (
+                    black_texture(),
+                    crate::metal::Sampler {
+                        min_linear: false,
+                        mag_linear: false,
+                        address: [0, 0],
+                        normalized: true,
+                    },
+                ),
+            };
         for s in [&mut vertex, &mut fragment] {
             s.textures[k] = Some(image.clone());
             s.samplers[k] = Some(sampler);
@@ -653,7 +697,11 @@ fn draw(st: &mut State, o: &mut Objects, mode: u32, ids: Vec<u32>, instances: us
         return;
     }
     let cull = if st.enabled(GL_CULL_FACE) {
-        if st.cull_mode == GL_FRONT { 1 } else { 2 }
+        if st.cull_mode == GL_FRONT {
+            1
+        } else {
+            2
+        }
     } else {
         0
     };
@@ -739,7 +787,12 @@ fn draw_elements_n(mode: u32, count: i32, ty: u32, ptr: u64, instances: i32) {
 
 /// `-[EAGLContext renderbufferStorage:fromDrawable:]`: storage the size of
 /// the layer, in pixels.
-pub(crate) fn storage_from_layer(m: &mut dyn Machine, ctx: Id, target: u32, layer: Id) -> Result<bool> {
+pub(crate) fn storage_from_layer(
+    m: &mut dyn Machine,
+    ctx: Id,
+    target: u32,
+    layer: Id,
+) -> Result<bool> {
     let Some(ctx) = context_of(ctx) else {
         return Ok(false);
     };
@@ -757,7 +810,11 @@ pub(crate) fn storage_from_layer(m: &mut dyn Machine, ctx: Id, target: u32, laye
         let rb = st.renderbuffer;
         let r = o.renderbuffers.get_mut(&rb)?;
         r.image = (layer != 0).then(|| {
-            Arc::new(super::pixels::new_texture(w.max(1), h.max(1), mtex::RGBA8_UNORM))
+            Arc::new(super::pixels::new_texture(
+                w.max(1),
+                h.max(1),
+                mtex::RGBA8_UNORM,
+            ))
         });
         r.internal_format = GL_RGBA8_OES;
         r.samples = 0;
@@ -796,7 +853,13 @@ pub(crate) fn present(m: &mut dyn Machine, ctx: Id) -> Result<bool> {
             && crate::objc::is_live(r.surface);
         if r.surface == 0 || !fits {
             old = r.surface;
-            r.surface = crate::metal::surface::new_surface(w, h, w as usize * 4, u32::from_be_bytes(*b"RGBA"), 0);
+            r.surface = crate::metal::surface::new_surface(
+                w,
+                h,
+                w as usize * 4,
+                u32::from_be_bytes(*b"RGBA"),
+                0,
+            );
         }
         let (backing, bpr) = crate::metal::surface::backing_of(r.surface)?;
         for y in 0..h as usize {

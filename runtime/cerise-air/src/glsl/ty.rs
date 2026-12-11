@@ -139,7 +139,11 @@ impl Ty {
             Ty::V(..) => SLOT,
             Ty::Mat(c, _) => SLOT * *c as u32,
             Ty::Array(t, n) => t.size(structs) * n,
-            Ty::Struct(s) => structs[*s].fields.iter().map(|(_, t)| t.size(structs)).sum(),
+            Ty::Struct(s) => structs[*s]
+                .fields
+                .iter()
+                .map(|(_, t)| t.size(structs))
+                .sum(),
             _ => 0,
         }
     }

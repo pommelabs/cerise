@@ -135,8 +135,16 @@ pub(crate) fn decode(format: u32, w: usize, h: usize, data: &[u8], out: &Texture
         if (lx + ly) % 2 == 0 {
             (stored(lx, ly), false)
         } else {
-            let left = if lx > 0 { stored(lx - 1, ly) } else { stored(lx + 1, ly) };
-            let right = if lx + 1 < 8 { stored(lx + 1, ly) } else { stored(lx - 1, ly) };
+            let left = if lx > 0 {
+                stored(lx - 1, ly)
+            } else {
+                stored(lx + 1, ly)
+            };
+            let right = if lx + 1 < 8 {
+                stored(lx + 1, ly)
+            } else {
+                stored(lx - 1, ly)
+            };
             ((left + right) / 2, false)
         }
     };

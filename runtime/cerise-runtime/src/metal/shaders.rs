@@ -18,6 +18,8 @@ pub(crate) struct VertexOut {
     pub v: [f32; MAX_VARYINGS],
     /// How many of `v` are used.
     pub count: usize,
+    /// `[[point_size]]`, for points.
+    pub point_size: f32,
 }
 
 impl Default for VertexOut {
@@ -26,6 +28,7 @@ impl Default for VertexOut {
             position: [0.0; 4],
             v: [0.0; MAX_VARYINGS],
             count: 0,
+            point_size: 1.0,
         }
     }
 }
@@ -46,6 +49,9 @@ pub(crate) struct FragmentIn<'a> {
     /// The pixel's centre, depth and 1/w, as `[[position]]`.
     pub position: [f32; 4],
     pub front: bool,
+    /// Where the pixel is in the point being drawn, 0..1 from its
+    /// top-left corner (`[[point_coord]]`).
+    pub point_coord: [f32; 2],
 }
 
 // ---- Reading inputs ---------------------------------------------------------------

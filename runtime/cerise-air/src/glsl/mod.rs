@@ -32,8 +32,8 @@ use std::collections::HashMap;
 use crate::ir::Module;
 pub use gen::UNIFORM_SLOT;
 use parse::{External, Storage, TypeSpec};
-pub use ty::{Base, Ty};
 use ty::StructInfo;
+pub use ty::{Base, Ty};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stage {
@@ -164,7 +164,11 @@ pub fn link(vs: &Shader, fs: &Shader, options: &LinkOptions) -> Result<Program, 
     build(Some(vs), Some(fs), options)
 }
 
-fn build(vs: Option<&Shader>, fs: Option<&Shader>, options: &LinkOptions) -> Result<Program, String> {
+fn build(
+    vs: Option<&Shader>,
+    fs: Option<&Shader>,
+    options: &LinkOptions,
+) -> Result<Program, String> {
     let mut iface = Iface::default();
     if let Some(vs) = vs {
         iface.collect(vs, options)?;
@@ -246,7 +250,9 @@ impl Iface {
             for v in &d.vars {
                 let ty = match &v.array {
                     None => base.clone(),
-                    Some(Some(e)) => Ty::Array(Box::new(base.clone()), const_int(e, &konsts)? as u32),
+                    Some(Some(e)) => {
+                        Ty::Array(Box::new(base.clone()), const_int(e, &konsts)? as u32)
+                    }
                     Some(None) => continue,
                 };
                 if d.storage == Storage::Const {
@@ -335,7 +341,13 @@ impl Iface {
         self.leaves(name, ty, offset, structs)
     }
 
-    fn leaves(&mut self, name: &str, ty: &Ty, offset: u32, structs: &[StructInfo]) -> Result<(), String> {
+    fn leaves(
+        &mut self,
+        name: &str,
+        ty: &Ty,
+        offset: u32,
+        structs: &[StructInfo],
+    ) -> Result<(), String> {
         match ty {
             Ty::Struct(s) => {
                 let mut o = offset;
@@ -380,7 +392,7 @@ impl Iface {
             Ty::Mat(c, _) => *c as u32,
             _ => 1,
         };
-        let mut used = vec![false; 32];
+        let mut used = [false; 32];
         let mut placed: Vec<(usize, u32)> = Vec::new();
         for (i, (name, ty, loc)) in self.pending.iter().enumerate() {
             if let Some(l) = loc.or_else(|| options.attribute_bindings.get(name).copied()) {

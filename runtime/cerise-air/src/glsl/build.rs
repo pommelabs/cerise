@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use crate::ir::{
-    Block, Body, BlockId, Const, Function, Inst, Instruction, Md, MdId, Module, Type, TypeId,
+    Block, BlockId, Body, Const, Function, Inst, Instruction, Md, MdId, Module, Type, TypeId,
     Value, ValueId,
 };
 

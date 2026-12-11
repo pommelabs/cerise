@@ -16,8 +16,8 @@ use super::draw::DrawProgram;
 use super::enums::*;
 use super::program::{set_uniform, Linked, Values};
 use super::{
-    fixed, float, int, read_slice, uint, with_gl, Objects, ProgramObj, State, ES1_COLOR, ES1_NORMAL,
-    ES1_POINT_SIZE, ES1_TEXCOORD, ES1_VERTEX,
+    fixed, float, int, read_slice, uint, with_gl, Objects, ProgramObj, State, ES1_COLOR,
+    ES1_NORMAL, ES1_POINT_SIZE, ES1_TEXCOORD, ES1_VERTEX,
 };
 
 pub(crate) const UNITS: usize = 4;
@@ -148,8 +148,16 @@ impl Default for Es1 {
     fn default() -> Self {
         let light = |i: usize| Light {
             ambient: [0.0, 0.0, 0.0, 1.0],
-            diffuse: if i == 0 { [1.0; 4] } else { [0.0, 0.0, 0.0, 1.0] },
-            specular: if i == 0 { [1.0; 4] } else { [0.0, 0.0, 0.0, 1.0] },
+            diffuse: if i == 0 {
+                [1.0; 4]
+            } else {
+                [0.0, 0.0, 0.0, 1.0]
+            },
+            specular: if i == 0 {
+                [1.0; 4]
+            } else {
+                [0.0, 0.0, 0.0, 1.0]
+            },
             position: [0.0, 0.0, 1.0, 0.0],
             spot_direction: [0.0, 0.0, -1.0],
             spot_exponent: 0.0,
@@ -245,7 +253,11 @@ pub(crate) fn is_cap(cap: u32) -> bool {
 fn channels(internal: u32) -> (bool, bool) {
     match internal {
         GL_ALPHA => (false, true),
-        GL_LUMINANCE | GL_RGB | GL_RGB565 | GL_RGB8_OES | GL_COMPRESSED_RGB_PVRTC_2BPPV1_IMG
+        GL_LUMINANCE
+        | GL_RGB
+        | GL_RGB565
+        | GL_RGB8_OES
+        | GL_COMPRESSED_RGB_PVRTC_2BPPV1_IMG
         | GL_COMPRESSED_RGB_PVRTC_4BPPV1_IMG => (true, false),
         _ => (true, true),
     }
@@ -430,11 +442,19 @@ fn combine_source(u: &UnitKey, i: usize, s: &mut String) {
     };
     let rgb: [String; 3] = std::array::from_fn(|k| arg(u.src[0][k], u.operand[0][k], false));
     let alpha: [String; 3] = std::array::from_fn(|k| arg(u.src[1][k], u.operand[1][k], true));
-    let _ = writeln!(s, "    vec3 rgb = ({}) * u_envscale{i}.x;", func(u.combine[0], rgb, "vec3"));
+    let _ = writeln!(
+        s,
+        "    vec3 rgb = ({}) * u_envscale{i}.x;",
+        func(u.combine[0], rgb, "vec3")
+    );
     if u.combine[0] == GL_DOT3_RGBA {
         s.push_str("    c = clamp(vec4(rgb, rgb.r), 0.0, 1.0);\n");
     } else {
-        let _ = writeln!(s, "    float al = ({}) * u_envscale{i}.y;", func(u.combine[1], alpha, "float"));
+        let _ = writeln!(
+            s,
+            "    float al = ({}) * u_envscale{i}.y;",
+            func(u.combine[1], alpha, "float")
+        );
         s.push_str("    c = clamp(vec4(rgb, al), 0.0, 1.0);\n");
     }
 }
@@ -478,11 +498,19 @@ fn fragment_source(k: &Key) -> String {
                 "c.a".into(),
             ),
             GL_BLEND => (
-                if rgb { format!("mix(c.rgb, {cc}.rgb, t.rgb)") } else { "c.rgb".into() },
+                if rgb {
+                    format!("mix(c.rgb, {cc}.rgb, t.rgb)")
+                } else {
+                    "c.rgb".into()
+                },
                 if alpha { "c.a * t.a" } else { "c.a" }.to_string(),
             ),
             GL_ADD => (
-                if rgb { "c.rgb + t.rgb".into() } else { "c.rgb".into() },
+                if rgb {
+                    "c.rgb + t.rgb".into()
+                } else {
+                    "c.rgb".into()
+                },
                 if alpha { "c.a * t.a" } else { "c.a" }.to_string(),
             ),
             GL_COMBINE => {
@@ -491,7 +519,11 @@ fn fragment_source(k: &Key) -> String {
                 continue;
             }
             _ => (
-                if rgb { "c.rgb * t.rgb".into() } else { "c.rgb".into() },
+                if rgb {
+                    "c.rgb * t.rgb".into()
+                } else {
+                    "c.rgb".into()
+                },
                 if alpha { "c.a * t.a" } else { "c.a" }.to_string(),
             ),
         };
@@ -503,7 +535,10 @@ fn fragment_source(k: &Key) -> String {
             GL_EXP2 => "exp(-(u_fog.x * v_fogz) * (u_fog.x * v_fogz))",
             _ => "exp(-u_fog.x * v_fogz)",
         };
-        let _ = writeln!(s, "  c.rgb = mix(u_fogcolor.rgb, c.rgb, clamp({f}, 0.0, 1.0));");
+        let _ = writeln!(
+            s,
+            "  c.rgb = mix(u_fogcolor.rgb, c.rgb, clamp({f}, 0.0, 1.0));"
+        );
     }
     if let Some(func) = k.alpha {
         let pass = match func {
@@ -581,13 +616,19 @@ pub(crate) fn program(st: &mut State, o: &mut Objects) -> Option<DrawProgram> {
     set("u_pointsize", 1, false, vec![e.point_size]);
     for u in 0..UNITS {
         if k.units.get(u).is_some_and(|x| x.is_some()) {
-            set(&format!("u_texmatrix{u}"), 16, true, e.top(&e.texture[u]).to_vec());
+            set(
+                &format!("u_texmatrix{u}"),
+                16,
+                true,
+                e.top(&e.texture[u]).to_vec(),
+            );
             set(&format!("u_envcolor{u}"), 4, false, e.env[u].color.to_vec());
             set(&format!("u_envscale{u}"), 2, false, e.env[u].scale.to_vec());
         }
     }
     if k.lighting {
-        let flat = |f: fn(&Light) -> [f32; 4]| -> Vec<f32> { e.lights.iter().flat_map(f).collect() };
+        let flat =
+            |f: fn(&Light) -> [f32; 4]| -> Vec<f32> { e.lights.iter().flat_map(f).collect() };
         set("u_lamb[0]", 4, false, flat(|l| l.ambient));
         set("u_ldif[0]", 4, false, flat(|l| l.diffuse));
         set("u_lspec[0]", 4, false, flat(|l| l.specular));
@@ -804,7 +845,8 @@ fn light(index: u32, pname: u32, v: &[f32]) {
         }
         let mv = st.es1.top(&st.es1.modelview);
         let l = &mut st.es1.lights[i];
-        let v4 = |v: &[f32]| -> [f32; 4] { std::array::from_fn(|k| v.get(k).copied().unwrap_or(0.0)) };
+        let v4 =
+            |v: &[f32]| -> [f32; 4] { std::array::from_fn(|k| v.get(k).copied().unwrap_or(0.0)) };
         match pname {
             GL_AMBIENT => l.ambient = v4(v),
             GL_DIFFUSE => l.diffuse = v4(v),
@@ -848,7 +890,9 @@ fn get_light(index: u32, pname: u32) -> Vec<f32> {
 
 fn light_model(pname: u32, v: &[f32]) {
     es1(|st, _| match pname {
-        GL_LIGHT_MODEL_AMBIENT => st.es1.model_ambient = std::array::from_fn(|k| v.get(k).copied().unwrap_or(0.0)),
+        GL_LIGHT_MODEL_AMBIENT => {
+            st.es1.model_ambient = std::array::from_fn(|k| v.get(k).copied().unwrap_or(0.0))
+        }
         GL_LIGHT_MODEL_TWO_SIDE => st.es1.two_side = v[0] != 0.0,
         _ => st.set_error(GL_INVALID_ENUM),
     });
@@ -896,7 +940,9 @@ fn tex_env(target: u32, pname: u32, v: &[f32]) {
         match (target, pname) {
             (GL_POINT_SPRITE_OES, GL_COORD_REPLACE_OES) => e.coord_replace = x != 0.0,
             (_, GL_TEXTURE_ENV_MODE) => e.mode = k,
-            (_, GL_TEXTURE_ENV_COLOR) => e.color = std::array::from_fn(|i| v.get(i).copied().unwrap_or(0.0)),
+            (_, GL_TEXTURE_ENV_COLOR) => {
+                e.color = std::array::from_fn(|i| v.get(i).copied().unwrap_or(0.0))
+            }
             (_, GL_COMBINE_RGB) => e.combine[0] = k,
             (_, GL_COMBINE_ALPHA) => e.combine[1] = k,
             (_, GL_SRC0_RGB) => e.src[0][0] = k,
@@ -944,7 +990,9 @@ fn fog(pname: u32, v: &[f32]) {
             GL_FOG_DENSITY => st.es1.fog[0] = x,
             GL_FOG_START => st.es1.fog[1] = x,
             GL_FOG_END => st.es1.fog[2] = x,
-            GL_FOG_COLOR => st.es1.fog_color = std::array::from_fn(|i| v.get(i).copied().unwrap_or(0.0)),
+            GL_FOG_COLOR => {
+                st.es1.fog_color = std::array::from_fn(|i| v.get(i).copied().unwrap_or(0.0))
+            }
             _ => st.set_error(GL_INVALID_ENUM),
         }
     });
@@ -1039,7 +1087,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             Ok(())
         }),
         ("_glLoadMatrixx", |m| {
-            let v: Vec<f32> = read_slice::<i32>(m.x(0), 16).into_iter().map(fixed).collect();
+            let v: Vec<f32> = read_slice::<i32>(m.x(0), 16)
+                .into_iter()
+                .map(fixed)
+                .collect();
             matrix_op(|t| t.copy_from_slice(&v));
             Ok(())
         }),
@@ -1049,7 +1100,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             Ok(())
         }),
         ("_glMultMatrixx", |m| {
-            let v: Vec<f32> = read_slice::<i32>(m.x(0), 16).into_iter().map(fixed).collect();
+            let v: Vec<f32> = read_slice::<i32>(m.x(0), 16)
+                .into_iter()
+                .map(fixed)
+                .collect();
             mult(v.try_into().unwrap_or(IDENTITY));
             Ok(())
         }),
@@ -1101,7 +1155,12 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             Ok(())
         }),
         ("_glRotatex", |m| {
-            rotate(fixed(int(m, 0)), fixed(int(m, 1)), fixed(int(m, 2)), fixed(int(m, 3)));
+            rotate(
+                fixed(int(m, 0)),
+                fixed(int(m, 1)),
+                fixed(int(m, 2)),
+                fixed(int(m, 3)),
+            );
             Ok(())
         }),
         ("_glFrustumf", |m| {
@@ -1147,9 +1206,16 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             Ok(())
         }),
         ("_glMultiTexCoord4f", |m| {
-            let (u, t) = (uint(m, 0), [float(m, 0), float(m, 1), float(m, 2), float(m, 3)]);
+            let (u, t) = (
+                uint(m, 0),
+                [float(m, 0), float(m, 1), float(m, 2), float(m, 3)],
+            );
             es1(|st, _| {
-                if let Some(x) = st.es1.texcoord.get_mut(u.wrapping_sub(GL_TEXTURE0) as usize) {
+                if let Some(x) = st
+                    .es1
+                    .texcoord
+                    .get_mut(u.wrapping_sub(GL_TEXTURE0) as usize)
+                {
                     *x = t;
                 }
             });
@@ -1157,9 +1223,18 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_glMultiTexCoord4x", |m| {
             let u = uint(m, 0);
-            let t = [fixed(int(m, 1)), fixed(int(m, 2)), fixed(int(m, 3)), fixed(int(m, 4))];
+            let t = [
+                fixed(int(m, 1)),
+                fixed(int(m, 2)),
+                fixed(int(m, 3)),
+                fixed(int(m, 4)),
+            ];
             es1(|st, _| {
-                if let Some(x) = st.es1.texcoord.get_mut(u.wrapping_sub(GL_TEXTURE0) as usize) {
+                if let Some(x) = st
+                    .es1
+                    .texcoord
+                    .get_mut(u.wrapping_sub(GL_TEXTURE0) as usize)
+                {
                     *x = t;
                 }
             });
@@ -1229,7 +1304,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             Ok(())
         }),
         ("_glLightxv", |m| {
-            let v: Vec<f32> = read_slice::<i32>(m.x(2), 4).into_iter().map(fixed).collect();
+            let v: Vec<f32> = read_slice::<i32>(m.x(2), 4)
+                .into_iter()
+                .map(fixed)
+                .collect();
             light(uint(m, 0), uint(m, 1), &v);
             Ok(())
         }),
@@ -1239,7 +1317,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             Ok(())
         }),
         ("_glGetLightxv", |m| {
-            let v: Vec<i32> = get_light(uint(m, 0), uint(m, 1)).iter().map(|x| (x * 65536.0) as i32).collect();
+            let v: Vec<i32> = get_light(uint(m, 0), uint(m, 1))
+                .iter()
+                .map(|x| (x * 65536.0) as i32)
+                .collect();
             super::write_slice(m.x(2), &v);
             Ok(())
         }),
@@ -1267,7 +1348,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             Ok(())
         }),
         ("_glMaterialxv", |m| {
-            let v: Vec<f32> = read_slice::<i32>(m.x(2), 4).into_iter().map(fixed).collect();
+            let v: Vec<f32> = read_slice::<i32>(m.x(2), 4)
+                .into_iter()
+                .map(fixed)
+                .collect();
             material(uint(m, 1), &v);
             Ok(())
         }),
@@ -1287,7 +1371,11 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_glTexEnvx", |m| {
             // Enums passed as fixed are passed as their value.
             let (t, p, v) = (uint(m, 0), uint(m, 1), int(m, 2));
-            let x = if matches!(p, GL_RGB_SCALE | GL_ALPHA_SCALE) { fixed(v) } else { v as f32 };
+            let x = if matches!(p, GL_RGB_SCALE | GL_ALPHA_SCALE) {
+                fixed(v)
+            } else {
+                v as f32
+            };
             tex_env(t, p, &[x]);
             Ok(())
         }),
@@ -1302,7 +1390,13 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             let n = if p == GL_TEXTURE_ENV_COLOR { 4 } else { 1 };
             let v: Vec<f32> = read_slice::<i32>(m.x(2), n)
                 .into_iter()
-                .map(|x| if n == 4 { x as f32 / i32::MAX as f32 } else { x as f32 })
+                .map(|x| {
+                    if n == 4 {
+                        x as f32 / i32::MAX as f32
+                    } else {
+                        x as f32
+                    }
+                })
                 .collect();
             tex_env(t, p, &v);
             Ok(())
@@ -1397,7 +1491,11 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_glClipPlanef", |m| {
             let (p, v) = (uint(m, 0), read_slice::<f32>(m.x(1), 4));
             es1(|st, _| {
-                if let Some(c) = st.es1.clip_planes.get_mut(p.wrapping_sub(GL_CLIP_PLANE0) as usize) {
+                if let Some(c) = st
+                    .es1
+                    .clip_planes
+                    .get_mut(p.wrapping_sub(GL_CLIP_PLANE0) as usize)
+                {
                     c.copy_from_slice(&v);
                 }
             });
@@ -1406,14 +1504,25 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_glClipPlanex", |_| Ok(())),
         ("_glGetClipPlanef", |m| {
             let p = uint(m, 0);
-            let v = es1(|st, _| st.es1.clip_planes.get(p.wrapping_sub(GL_CLIP_PLANE0) as usize).copied());
+            let v = es1(|st, _| {
+                st.es1
+                    .clip_planes
+                    .get(p.wrapping_sub(GL_CLIP_PLANE0) as usize)
+                    .copied()
+            });
             if let Some(v) = v {
                 super::write_slice(m.x(1), &v);
             }
             Ok(())
         }),
         ("_glDrawTexfOES", |m| {
-            let v = [float(m, 0), float(m, 1), float(m, 2), float(m, 3), float(m, 4)];
+            let v = [
+                float(m, 0),
+                float(m, 1),
+                float(m, 2),
+                float(m, 3),
+                float(m, 4),
+            ];
             draw_tex(v);
             Ok(())
         }),
@@ -1438,7 +1547,10 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             Ok(())
         }),
         ("_glDrawTexivOES", |m| {
-            let v: Vec<f32> = read_slice::<i32>(m.x(0), 5).into_iter().map(|x| x as f32).collect();
+            let v: Vec<f32> = read_slice::<i32>(m.x(0), 5)
+                .into_iter()
+                .map(|x| x as f32)
+                .collect();
             draw_tex(v.try_into().unwrap_or([0.0; 5]));
             Ok(())
         }),
@@ -1486,10 +1598,13 @@ fn draw_tex([x, y, z, w, h]: [f32; 5]) {
         let corners = [ndc(x, y), ndc(x + w, y), ndc(x, y + h), ndc(x + w, y + h)];
         let mut texcoords = Vec::new();
         for u in 0..UNITS {
-            let crop = o
-                .textures
-                .get(&st.units[u].texture_2d)
-                .and_then(|t| Some((t.crop?, t.image.as_ref()?.width as f32, t.image.as_ref()?.height as f32)));
+            let crop = o.textures.get(&st.units[u].texture_2d).and_then(|t| {
+                Some((
+                    t.crop?,
+                    t.image.as_ref()?.width as f32,
+                    t.image.as_ref()?.height as f32,
+                ))
+            });
             let tc = match crop {
                 Some(([cx, cy, cw, ch], tw, th)) => [
                     [cx / tw, cy / th],

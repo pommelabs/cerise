@@ -318,10 +318,7 @@ impl P<'_> {
         let mut storage = Storage::None;
         let mut flat = false;
         let mut location = None;
-        loop {
-            let Some(Tok::Ident(s)) = self.peek() else {
-                break;
-            };
+        while let Some(Tok::Ident(s)) = self.peek() {
             let s = s.clone();
             if !Self::is_qualifier(&s) {
                 break;
@@ -414,7 +411,8 @@ impl P<'_> {
             return Ok(None);
         }
         // invariant gl_Position;
-        if self.is_word("invariant") && matches!(self.peek_at(1), Some(Tok::Ident(s)) if !Self::is_qualifier(s) && !self.is_type_name(s))
+        if self.is_word("invariant")
+            && matches!(self.peek_at(1), Some(Tok::Ident(s)) if !Self::is_qualifier(s) && !self.is_type_name(s))
         {
             while !self.eat(";") {
                 self.i += 1;
@@ -713,7 +711,9 @@ impl P<'_> {
 
     fn assignment(&mut self) -> Result<Expr, String> {
         let lhs = self.ternary()?;
-        for op in ["=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", "&=", "|=", "^="] {
+        for op in [
+            "=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", "&=", "|=", "^=",
+        ] {
             if self.eat(op) {
                 let rhs = self.assignment()?;
                 return Ok(Expr::Assign(op, Box::new(lhs), Box::new(rhs)));
@@ -735,10 +735,7 @@ impl P<'_> {
 
     fn binary(&mut self, min: u8) -> Result<Expr, String> {
         let mut lhs = self.unary()?;
-        loop {
-            let Some(Tok::Punct(op)) = self.peek() else {
-                break;
-            };
+        while let Some(Tok::Punct(op)) = self.peek() {
             let op: &'static str = op;
             let pr = match op {
                 "||" => 1,
