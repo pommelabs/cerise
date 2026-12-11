@@ -2,6 +2,7 @@
 #ifndef _CERISE_SYS_IOCTL_H_
 #define _CERISE_SYS_IOCTL_H_
 #include <sys/cdefs.h>
+#include <sys/ioccom.h>
 struct winsize {
 	unsigned short ws_row;
 	unsigned short ws_col;

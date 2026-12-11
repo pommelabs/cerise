@@ -114,3 +114,12 @@
 #include <sys/event.h>
 #include <sys/fsctl.h>
 #include <sys/mount.h>
+#include <err.h>
+#include <fts.h>
+#include <membership.h>
+#include <ntsid.h>
+#include <ptrcheck.h>
+#include <sys/acl.h>
+#include <sys/clonefile.h>
+#include <sys/ioccom.h>
+#include <sys/kauth.h>

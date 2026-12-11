@@ -73,6 +73,18 @@ struct stat {
 #define UF_HIDDEN 0x8000
 #define SF_IMMUTABLE 0x20000
 #define SF_APPEND 0x40000
+#define UF_OPAQUE 0x00000008
+#define UF_COMPRESSED 0x00000020
+#define UF_TRACKED 0x00000040
+#define UF_DATAVAULT 0x00000080
+#define UF_SETTABLE 0x0000ffff
+#define SF_ARCHIVED 0x00010000
+#define SF_RESTRICTED 0x00080000
+#define SF_NOUNLINK 0x00100000
+#define SF_FIRMLINK 0x00800000
+#define SF_DATALESS 0x40000000
+#define SF_SUPPORTED 0x009f0000
+#define SF_SETTABLE 0x3fff0000
 
 #define S_ISBLK(m) (((m) & S_IFMT) == S_IFBLK)
 #define S_ISCHR(m) (((m) & S_IFMT) == S_IFCHR)
@@ -107,5 +119,13 @@ int chflags(const char *, __uint32_t);
 int lchflags(const char *, __uint32_t);
 int lchmod(const char *, mode_t);
 int fchflags(int, __uint32_t);
+struct _filesec;
+int chmodx_np(const char *, struct _filesec *);
+int fchmodx_np(int, struct _filesec *);
+int fstatx_np(int, struct stat *, struct _filesec *) __DARWIN_INODE64(fstatx_np);
+int lstatx_np(const char *, struct stat *, struct _filesec *) __DARWIN_INODE64(lstatx_np);
+int mkdirx_np(const char *, struct _filesec *);
+int mkfifox_np(const char *, struct _filesec *);
+int statx_np(const char *, struct stat *, struct _filesec *) __DARWIN_INODE64(statx_np);
 __END_DECLS
 #endif
