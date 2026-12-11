@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use cerise_abi::{HostFn, Machine, Result, Trap};
 
 use super::ret;
-use super::sync::{thread_id, Cond, Lock, Table, WaitQueue};
+use super::sync::{thread_id, Cond, Lock, RwLock, Table, WaitQueue};
 use crate::mem;
 use crate::process::{ThreadStart, ThreadWork};
 
@@ -41,6 +41,7 @@ struct Exit {
 crate::process_local! {
     static NEXT_KEY: crate::process::Cell<u64> = const { crate::process::Cell::new(FIRST_KEY) };
     static MUTEXES: Table<Lock> = Table::default();
+    static RWLOCKS: Table<RwLock> = Table::default();
     static CONDS: Table<Cond> = Table::default();
     static WAITS: Table<WaitQueue> = Table::default();
     static EXITS: Table<Exit> = Table::default();
@@ -204,14 +205,19 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             ret(m, 0)
         }),
         ("_pthread_rwlock_init", ok),
-        ("_pthread_rwlock_destroy", ok),
-        ("_pthread_rwlock_rdlock", rwlock_lock),
-        ("_pthread_rwlock_wrlock", rwlock_lock),
-        ("_pthread_rwlock_tryrdlock", rwlock_trylock),
-        ("_pthread_rwlock_trywrlock", rwlock_trylock),
-        ("_pthread_rwlock_unlock", |m| {
-            MUTEXES.with(|t| t.get(m.x(0))).unlock();
+        ("_pthread_rwlock_destroy", |m| {
+            RWLOCKS.with(|t| t.remove(m.x(0)));
             ret(m, 0)
+        }),
+        ("_pthread_rwlock_rdlock", |m| rwlock_lock(m, false, true)),
+        ("_pthread_rwlock_wrlock", |m| rwlock_lock(m, true, true)),
+        ("_pthread_rwlock_tryrdlock", |m| {
+            rwlock_lock(m, false, false)
+        }),
+        ("_pthread_rwlock_trywrlock", |m| rwlock_lock(m, true, false)),
+        ("_pthread_rwlock_unlock", |m| {
+            let ok = RWLOCKS.with(|t| t.get(m.x(0))).unlock();
+            ret(m, if ok { 0 } else { EPERM })
         }),
         ("_pthread_cond_init", ok),
         ("_pthread_cond_destroy", |m| {
@@ -348,17 +354,9 @@ fn mutex_unlock(m: &mut dyn Machine) -> Result<()> {
     ret(m, if ok { 0 } else { EPERM })
 }
 
-fn rwlock_lock(m: &mut dyn Machine) -> Result<()> {
-    // Readers and writers both take the lock outright: correct, if less
-    // concurrent than iOS's.
-    MUTEXES.with(|t| t.get(m.x(0))).lock(true);
-    ret(m, 0)
-}
-
-fn rwlock_trylock(m: &mut dyn Machine) -> Result<()> {
-    const EBUSY: u64 = 16;
-    let got = MUTEXES.with(|t| t.get(m.x(0))).try_lock(true);
-    ret(m, if got { 0 } else { EBUSY })
+fn rwlock_lock(m: &mut dyn Machine, write: bool, wait: bool) -> Result<()> {
+    let r = RWLOCKS.with(|t| t.get(m.x(0))).lock(write, wait);
+    ret(m, r.err().unwrap_or(0))
 }
 
 fn unfair_lock(m: &mut dyn Machine) -> Result<()> {
