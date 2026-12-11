@@ -220,7 +220,10 @@ pub(crate) fn setup() {
     methods("GCKeyboard", &[("coalescedKeyboard", nil)], &[]);
     methods(
         "GCMouse",
-        &[("current", nil), ("mice", |m| ret(m, foundation::empty_array()))],
+        &[
+            ("current", nil),
+            ("mice", |m| ret(m, foundation::empty_array())),
+        ],
         &[],
     );
 
