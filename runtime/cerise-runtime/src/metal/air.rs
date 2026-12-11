@@ -35,6 +35,17 @@ impl AirLibrary {
         }
     }
 
+    /// A library already read, such as OpenGL ES shaders compiled by
+    /// cerise-air.
+    pub fn from_library(library: Library) -> AirLibrary {
+        let parsed = OnceLock::new();
+        let _ = parsed.set(Some(library));
+        AirLibrary {
+            bytes: Vec::new(),
+            parsed,
+        }
+    }
+
     fn get(&self) -> Option<&Library> {
         self.parsed
             .get_or_init(|| match Library::parse(&self.bytes) {

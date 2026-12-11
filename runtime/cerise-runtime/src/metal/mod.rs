@@ -9,10 +9,10 @@
 //! Every Metal object is an instance of a private class whose payload is an
 //! [`Obj`]. Descriptors are plain property bags ([`props`]).
 
-mod air;
+pub(crate) mod air;
 pub(crate) mod command;
 mod descriptors;
-mod gpu;
+pub(crate) mod gpu;
 pub(crate) mod raster;
 pub(crate) mod shaders;
 pub(crate) mod surface;
@@ -158,8 +158,8 @@ pub(crate) struct Layout {
 /// A render pipeline: its shader functions and fixed-function state.
 pub(crate) struct Pipeline {
     pub label: String,
-    pub vertex: Option<air::Program>,
-    pub fragment: Option<air::Program>,
+    pub vertex: Option<Arc<air::Program>>,
+    pub fragment: Option<Arc<air::Program>>,
     pub vertex_name: String,
     pub fragment_name: String,
     pub colors: [ColorTarget; 8],
@@ -487,7 +487,9 @@ fn new_pipeline(desc: Id) -> Id {
         }
     }
     let program = |f: Id, name: &str, constants: &[Constant]| {
-        function_library(f).and_then(|l| air::Program::new(&l, name, constants))
+        function_library(f)
+            .and_then(|l| air::Program::new(&l, name, constants))
+            .map(Arc::new)
     };
     let vertex = program(vertex_function, &vertex_name, &vertex_constants);
     let fragment = program(fragment_function, &fragment_name, &fragment_constants);

@@ -17,6 +17,7 @@
 
 pub mod air;
 pub mod bitcode;
+pub mod glsl;
 mod cfg;
 pub mod interp;
 pub mod ir;
