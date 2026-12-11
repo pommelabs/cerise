@@ -137,6 +137,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_pthread_attr_destroy", ok),
         ("_pthread_attr_setstacksize", ok),
         ("_pthread_attr_setdetachstate", ok),
+        ("_pthread_attr_setinheritsched", ok),
         ("_pthread_attr_set_qos_class_np", ok),
         ("_pthread_setname_np", ok),
         // Threads are never cancelled here, but each keeps the state and
@@ -206,6 +207,8 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_pthread_rwlock_destroy", ok),
         ("_pthread_rwlock_rdlock", rwlock_lock),
         ("_pthread_rwlock_wrlock", rwlock_lock),
+        ("_pthread_rwlock_tryrdlock", rwlock_trylock),
+        ("_pthread_rwlock_trywrlock", rwlock_trylock),
         ("_pthread_rwlock_unlock", |m| {
             MUTEXES.with(|t| t.get(m.x(0))).unlock();
             ret(m, 0)
@@ -350,6 +353,12 @@ fn rwlock_lock(m: &mut dyn Machine) -> Result<()> {
     // concurrent than iOS's.
     MUTEXES.with(|t| t.get(m.x(0))).lock(true);
     ret(m, 0)
+}
+
+fn rwlock_trylock(m: &mut dyn Machine) -> Result<()> {
+    const EBUSY: u64 = 16;
+    let got = MUTEXES.with(|t| t.get(m.x(0))).try_lock(true);
+    ret(m, if got { 0 } else { EBUSY })
 }
 
 fn unfair_lock(m: &mut dyn Machine) -> Result<()> {

@@ -27,6 +27,7 @@ mod stdio;
 mod string;
 pub(crate) mod sync;
 pub(crate) mod thread;
+mod unix;
 mod uuid;
 
 use cerise_abi::{HostFn, Machine, Result};
@@ -85,6 +86,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     v.extend(commonhmac::functions());
     v.extend(pipe::functions());
     v.extend(socket::functions());
+    v.extend(unix::functions());
     v
 }
 
