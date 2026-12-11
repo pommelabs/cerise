@@ -50,6 +50,8 @@
 #import <UIKit/UIAccessibilityCustomAction.h>
 #import <UIKit/UIAccessibility.h>
 #import <UIKit/UIDynamicBehavior.h>
+#import <UIKit/UIDynamicAnimator.h>
+#import <UIKit/UIDynamicItemBehavior.h>
 #import <UIKit/NSLayoutConstraint.h>
 #import <UIKit/NSLayoutAnchor.h>
 #import <UIKit/UILayoutGuide.h>
@@ -124,6 +126,7 @@
 #import <UIKit/UIStoryboard.h>
 #import <UIKit/UIAccessibilityIdentification.h>
 #import <UIKit/UIInteraction.h>
+#import <UIKit/UIPencilInteraction.h>
 #import <UIKit/UITimingCurveProvider.h>
 #import <UIKit/UITimingParameters.h>
 #import <UIKit/UIViewAnimating.h>

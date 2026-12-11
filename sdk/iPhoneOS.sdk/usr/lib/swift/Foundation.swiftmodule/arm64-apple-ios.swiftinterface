@@ -7205,6 +7205,11 @@ public struct URL : Swift::Hashable, Swift::Equatable, Swift::CustomStringConver
   public func setResourceValues(_ keyedValues: [Foundation::URLResourceKey : Swift::AnyObject]) throws
   public func startAccessingSecurityScopedResource() -> Swift::Bool
   public func stopAccessingSecurityScopedResource()
+  public typealias BookmarkCreationOptions = Foundation::NSURL.Foundation::BookmarkCreationOptions
+  public typealias BookmarkResolutionOptions = Foundation::NSURL.Foundation::BookmarkResolutionOptions
+  public init(resolvingBookmarkData data: __shared Foundation::Data, options: Foundation::URL.Foundation::BookmarkResolutionOptions = [], relativeTo url: __shared Foundation::URL? = nil, bookmarkDataIsStale: inout Swift::Bool) throws
+  public func bookmarkData(options: Foundation::URL.Foundation::BookmarkCreationOptions = [], includingResourceValuesForKeys keys: Swift::Set<Foundation::URLResourceKey>? = nil, relativeTo url: Foundation::URL? = nil) throws -> Foundation::Data
+  public static func resourceValues(forKeys keys: Swift::Set<Foundation::URLResourceKey>, fromBookmarkData data: Foundation::Data) -> Foundation::URLResourceValues?
   public var description: Swift::String {
     get
   }
