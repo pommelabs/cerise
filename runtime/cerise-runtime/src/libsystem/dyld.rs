@@ -180,7 +180,13 @@ fn resolve(path: &str) -> String {
     if let Some(rest) = rest {
         return bundle().join(rest).display().to_string();
     }
-    if let Some(rest) = path.strip_prefix("@rpath/") {
+    // `@rpath/…`, and a relative path such as `Foo.framework/Foo`, which
+    // dyld looks for along the app's run paths before the working
+    // directory.
+    let relative = path
+        .strip_prefix("@rpath/")
+        .or_else(|| (!path.starts_with('/') && !path.starts_with('@')).then_some(path));
+    if let Some(rest) = relative {
         let b = bundle();
         let candidates = [b.join("Frameworks").join(rest), b.join(rest)];
         if let Some(found) = candidates
@@ -188,6 +194,9 @@ fn resolve(path: &str) -> String {
             .find(|c| crate::host::files::is_file(c.as_ref()))
         {
             return found.display().to_string();
+        }
+        if !path.starts_with('@') {
+            return super::cwd::absolute(path);
         }
     }
     path.to_owned()
