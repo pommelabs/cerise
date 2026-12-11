@@ -11,8 +11,6 @@ Typedefs:
   Availability: nonswift
 - Name: dispatch_io_t
   Availability: nonswift
-- Name: dispatch_data_t
-  Availability: nonswift
 - Name: dispatch_group_t
   Availability: nonswift
 - Name: dispatch_qos_class_t

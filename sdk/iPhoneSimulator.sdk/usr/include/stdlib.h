@@ -9,6 +9,9 @@
 #include <stddef.h>
 #include <sys/wait.h>
 #include <Availability.h>
+/* Apple's <stdlib.h> brings in <os/base.h> (its OS_* attribute macros)
+   through malloc's headers, and code such as Apple's copyfile relies on it. */
+#include <os/base.h>
 
 typedef struct { int quot; int rem; } div_t;
 typedef struct { long quot; long rem; } ldiv_t;
@@ -123,6 +126,11 @@ int heapsort(void *, size_t, size_t, int (*)(const void *, const void *));
 int mergesort(void *, size_t, size_t, int (*)(const void *, const void *));
 void psort(void *, size_t, size_t, int (*)(const void *, const void *));
 void qsort_r(void *, size_t, size_t, void *, int (*)(void *, const void *, const void *));
+#ifdef __BLOCKS__
+void qsort_b(void *, size_t, size_t, int (^)(const void *, const void *));
+int heapsort_b(void *, size_t, size_t, int (^)(const void *, const void *));
+int mergesort_b(void *, size_t, size_t, int (^)(const void *, const void *));
+#endif
 int radixsort(const unsigned char **, int, const unsigned char *, unsigned);
 int sradixsort(const unsigned char **, int, const unsigned char *, unsigned);
 void sranddev(void);

@@ -8,6 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 typedef NSString *CIImageOption NS_TYPED_ENUM;
 CORE_IMAGE_EXPORT CIImageOption const kCIImageColorSpace;
 CORE_IMAGE_EXPORT CIImageOption const kCIImageApplyOrientationProperty API_AVAILABLE(ios(11.0));
+@protocol MTLTexture;
 CORE_IMAGE_EXPORT API_AVAILABLE(ios(5.0))
 @interface CIImage : NSObject <NSSecureCoding, NSCopying>
 + (CIImage *)imageWithCGImage:(CGImageRef)image;
@@ -21,6 +22,9 @@ CORE_IMAGE_EXPORT API_AVAILABLE(ios(5.0))
 - (nullable instancetype)initWithData:(NSData *)data;
 - (nullable instancetype)initWithContentsOfURL:(NSURL *)url;
 - (instancetype)initWithColor:(CIColor *)color;
++ (nullable CIImage *)imageWithMTLTexture:(id<MTLTexture>)texture options:(nullable NSDictionary<CIImageOption, id> *)options API_AVAILABLE(ios(9.0));
+- (nullable instancetype)initWithMTLTexture:(id<MTLTexture>)texture options:(nullable NSDictionary<CIImageOption, id> *)options API_AVAILABLE(ios(9.0));
+- (CIImage *)imageBySettingAlphaOneInExtent:(CGRect)extent NS_SWIFT_NAME(settingAlphaOne(in:)) API_AVAILABLE(ios(10.0));
 - (CIImage *)imageByApplyingTransform:(CGAffineTransform)matrix NS_SWIFT_NAME(transformed(by:));
 - (CIImage *)imageByApplyingOrientation:(int)orientation NS_SWIFT_NAME(oriented(forExifOrientation:)) API_AVAILABLE(ios(8.0));
 - (CIImage *)imageByCroppingToRect:(CGRect)rect NS_SWIFT_NAME(cropped(to:));

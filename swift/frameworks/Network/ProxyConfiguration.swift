@@ -9,36 +9,8 @@
 import Foundation
 import ObjectiveC
 
-/// Options for a protocol in a connection's protocol stack.
-public class NWProtocolOptions: @unchecked Sendable {
-  internal init() {}
-}
+// NWProtocolOptions, NWProtocolTLS and NWProtocolTCP are in Connections.swift.
 
-/// A network protocol.
-public class NWProtocol: @unchecked Sendable {
-  internal init() {}
-}
-
-/// The TLS protocol.
-final public class NWProtocolTLS: NWProtocol {
-  /// Options that configure TLS for a connection.
-  final public class Options: NWProtocolOptions {
-    public override init() {}
-  }
-}
-
-/// The TCP protocol.
-final public class NWProtocolTCP: NWProtocol {
-  /// Options that configure TCP for a connection.
-  final public class Options: NWProtocolOptions {
-    public override init() {}
-    public var noDelay = false
-    public var connectionTimeout = 0
-    public var enableKeepalive = false
-  }
-}
-
-/// A proxy that a connection or URL session routes its traffic through.
 @available(iOS 17.0, *)
 public struct ProxyConfiguration: @unchecked Sendable {
   /// A relay server that a connection reaches over HTTP/3 or HTTP/2.

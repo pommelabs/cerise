@@ -475,6 +475,42 @@ module libkern [system] [extern_c] {
   export *
 }
 
+module _c_err [system] [extern_c] {
+  header "err.h"
+  export *
+}
+module _c_fts [system] [extern_c] {
+  header "fts.h"
+  export *
+}
+module _c_membership [system] [extern_c] {
+  header "membership.h"
+  export *
+}
+module _c_ntsid [system] [extern_c] {
+  header "ntsid.h"
+  export *
+}
+module _c_ptrcheck [system] [extern_c] {
+  header "ptrcheck.h"
+  export *
+}
+module _c_sys_acl [system] [extern_c] {
+  header "sys/acl.h"
+  export *
+}
+module _c_sys_clonefile [system] [extern_c] {
+  header "sys/clonefile.h"
+  export *
+}
+module _c_sys_ioccom [system] [extern_c] {
+  header "sys/ioccom.h"
+  export *
+}
+module _c_sys_kauth [system] [extern_c] {
+  header "sys/kauth.h"
+  export *
+}
 module Darwin [system] [extern_c] {
   header "_darwin.h"
   link "System"
@@ -506,6 +542,15 @@ module zlib [system] [extern_c] {
 
 module dnssd [system] [extern_c] {
   header "dns_sd.h"
+  export *
+}
+
+module simd [system] [extern_c] {
+  header "simd/simd.h"
+  header "simd/base.h"
+  header "simd/vector_types.h"
+  header "simd/matrix_types.h"
+  header "simd/vector_make.h"
   export *
 }
 

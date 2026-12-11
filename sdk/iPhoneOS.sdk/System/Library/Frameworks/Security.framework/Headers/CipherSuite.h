@@ -1,0 +1,43 @@
+/* cerise: TLS cipher suite numbers. The values are the IANA TLS Cipher
+   Suites registry's (iana.org/assignments/tls-parameters), the names those
+   in Apple's Security documentation. */
+#ifndef _CERISE_SECURITY_CIPHERSUITE_H_
+#define _CERISE_SECURITY_CIPHERSUITE_H_
+#include <stdint.h>
+#include <CoreFoundation/CFBase.h>
+#define TLS_NULL_WITH_NULL_NULL 0x0000
+#define TLS_RSA_WITH_AES_128_CBC_SHA 0x002F
+#define TLS_RSA_WITH_AES_256_CBC_SHA 0x0035
+#define TLS_PSK_WITH_AES_128_CBC_SHA 0x008C
+#define TLS_PSK_WITH_AES_256_CBC_SHA 0x008D
+#define TLS_RSA_WITH_AES_128_GCM_SHA256 0x009C
+#define TLS_RSA_WITH_AES_256_GCM_SHA384 0x009D
+#define TLS_PSK_WITH_AES_128_GCM_SHA256 0x00A8
+#define TLS_PSK_WITH_AES_256_GCM_SHA384 0x00A9
+#define TLS_PSK_WITH_AES_128_CBC_SHA256 0x00AE
+#define TLS_PSK_WITH_AES_256_CBC_SHA384 0x00AF
+#define TLS_AES_128_GCM_SHA256 0x1301
+#define TLS_AES_256_GCM_SHA384 0x1302
+#define TLS_CHACHA20_POLY1305_SHA256 0x1303
+#define TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 0xC02B
+#define TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 0xC02C
+#define TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 0xC02F
+#define TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 0xC030
+#define TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 0xCCA8
+#define TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 0xCCA9
+typedef CF_ENUM(uint16_t, tls_ciphersuite_t) {
+    tls_ciphersuite_RSA_WITH_AES_128_CBC_SHA = 0x002F,
+    tls_ciphersuite_RSA_WITH_AES_256_CBC_SHA = 0x0035,
+    tls_ciphersuite_RSA_WITH_AES_128_GCM_SHA256 = 0x009C,
+    tls_ciphersuite_RSA_WITH_AES_256_GCM_SHA384 = 0x009D,
+    tls_ciphersuite_AES_128_GCM_SHA256 = 0x1301,
+    tls_ciphersuite_AES_256_GCM_SHA384 = 0x1302,
+    tls_ciphersuite_CHACHA20_POLY1305_SHA256 = 0x1303,
+    tls_ciphersuite_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 = 0xC02B,
+    tls_ciphersuite_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 = 0xC02C,
+    tls_ciphersuite_ECDHE_RSA_WITH_AES_128_GCM_SHA256 = 0xC02F,
+    tls_ciphersuite_ECDHE_RSA_WITH_AES_256_GCM_SHA384 = 0xC030,
+    tls_ciphersuite_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 = 0xCCA8,
+    tls_ciphersuite_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 = 0xCCA9,
+} API_AVAILABLE(ios(13.0));
+#endif

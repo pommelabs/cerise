@@ -65,6 +65,19 @@ FOUNDATION_EXPORT NSURLResourceKey const NSURLVolumeAvailableCapacityForImportan
 FOUNDATION_EXPORT NSURLResourceKey const NSURLVolumeAvailableCapacityForOpportunisticUsageKey API_AVAILABLE(ios(11.0));
 
 NS_SWIFT_SENDABLE
+typedef NS_OPTIONS(NSUInteger, NSURLBookmarkCreationOptions) {
+    NSURLBookmarkCreationMinimalBookmark = (1UL << 9),
+    NSURLBookmarkCreationSuitableForBookmarkFile = (1UL << 10),
+    NSURLBookmarkCreationWithSecurityScope API_UNAVAILABLE(ios) = (1UL << 11),
+    NSURLBookmarkCreationSecurityScopeAllowOnlyReadAccess API_UNAVAILABLE(ios) = (1UL << 12),
+    NSURLBookmarkCreationWithoutImplicitSecurityScope API_AVAILABLE(ios(14.0)) = (1UL << 29),
+} API_AVAILABLE(ios(4.0));
+typedef NS_OPTIONS(NSUInteger, NSURLBookmarkResolutionOptions) {
+    NSURLBookmarkResolutionWithoutUI = (1UL << 8),
+    NSURLBookmarkResolutionWithoutMounting = (1UL << 9),
+    NSURLBookmarkResolutionWithSecurityScope API_UNAVAILABLE(ios) = (1UL << 10),
+    NSURLBookmarkResolutionWithoutImplicitStartAccessing API_AVAILABLE(ios(14.0)) = (1UL << 15),
+} API_AVAILABLE(ios(4.0));
 @interface NSURL : NSObject <NSSecureCoding, NSCopying>
 - (nullable instancetype)initWithScheme:(NSString *)scheme host:(nullable NSString *)host path:(NSString *)path;
 - (instancetype)initFileURLWithPath:(NSString *)path isDirectory:(BOOL)isDir relativeToURL:(nullable NSURL *)baseURL NS_DESIGNATED_INITIALIZER API_AVAILABLE(ios(9.0));
@@ -113,6 +126,10 @@ NS_SWIFT_SENDABLE
 - (BOOL)setResourceValues:(NSDictionary<NSURLResourceKey, id> *)keyedValues error:(NSError **)error API_AVAILABLE(ios(4.0));
 - (BOOL)startAccessingSecurityScopedResource API_AVAILABLE(ios(8.0));
 - (void)stopAccessingSecurityScopedResource API_AVAILABLE(ios(8.0));
+- (nullable NSData *)bookmarkDataWithOptions:(NSURLBookmarkCreationOptions)options includingResourceValuesForKeys:(nullable NSArray<NSURLResourceKey> *)keys relativeToURL:(nullable NSURL *)relativeURL error:(NSError **)error API_AVAILABLE(ios(4.0));
+- (nullable instancetype)initByResolvingBookmarkData:(NSData *)bookmarkData options:(NSURLBookmarkResolutionOptions)options relativeToURL:(nullable NSURL *)relativeURL bookmarkDataIsStale:(BOOL * _Nullable)isStale error:(NSError **)error API_AVAILABLE(ios(4.0));
++ (nullable instancetype)URLByResolvingBookmarkData:(NSData *)bookmarkData options:(NSURLBookmarkResolutionOptions)options relativeToURL:(nullable NSURL *)relativeURL bookmarkDataIsStale:(BOOL * _Nullable)isStale error:(NSError **)error API_AVAILABLE(ios(4.0));
++ (nullable NSDictionary<NSURLResourceKey, id> *)resourceValuesForKeys:(NSArray<NSURLResourceKey> *)keys fromBookmarkData:(NSData *)bookmarkData API_AVAILABLE(ios(4.0));
 @end
 
 @interface NSURL (NSURLPathUtilities)

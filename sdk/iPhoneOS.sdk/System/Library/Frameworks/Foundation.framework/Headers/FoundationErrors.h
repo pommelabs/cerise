@@ -33,4 +33,10 @@ NS_ENUM(NSInteger) {
     NSPropertyListWriteInvalidError = 3852,
     NSPropertyListWriteStreamError = 3851,
     NSUserCancelledError = 3072,
+    NSXPCConnectionInterrupted API_AVAILABLE(ios(6.0)) = 4097,
+    NSXPCConnectionInvalid API_AVAILABLE(ios(6.0)) = 4099,
+    NSXPCConnectionReplyInvalid API_AVAILABLE(ios(6.0)) = 4101,
+    NSXPCConnectionCodeSigningRequirementFailure API_AVAILABLE(ios(17.0)) = 4102,
+    NSXPCConnectionErrorMinimum API_AVAILABLE(ios(6.0)) = 4096,
+    NSXPCConnectionErrorMaximum API_AVAILABLE(ios(6.0)) = 4224,
 };

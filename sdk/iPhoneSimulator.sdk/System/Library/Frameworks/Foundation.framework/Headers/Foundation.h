@@ -97,6 +97,7 @@
 #import <Foundation/NSURLConnection.h>
 #import <Foundation/NSNetServices.h>
 #import <Foundation/NSXMLParser.h>
+#import <Foundation/NSXPCConnection.h>
 #import <Foundation/NSUnit.h>
 #import <Foundation/NSMeasurement.h>
 #import <Foundation/NSMeasurementFormatter.h>

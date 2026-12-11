@@ -10,4 +10,8 @@
 #include <Security/SecTrust.h>
 #include <Security/SecImportExport.h>
 #include <Security/SecProtocolTypes.h>
+#include <Security/CipherSuite.h>
+#include <Security/SecProtocolObject.h>
+#include <Security/SecProtocolOptions.h>
+#include <Security/SecProtocolMetadata.h>
 #include <Security/SecureTransport.h>

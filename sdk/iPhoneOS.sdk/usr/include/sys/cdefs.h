@@ -2,6 +2,10 @@
 #ifndef _CERISE_SYS_CDEFS_H_
 #define _CERISE_SYS_CDEFS_H_
 
+/* Bounds-safety annotations (__counted_by, __unsafe_indexable, ...), which
+   Apple's headers and code written for them use. */
+#include <ptrcheck.h>
+
 #if defined(__cplusplus)
 #define __BEGIN_DECLS extern "C" {
 #define __END_DECLS }

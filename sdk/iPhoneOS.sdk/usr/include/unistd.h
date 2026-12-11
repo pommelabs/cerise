@@ -95,6 +95,8 @@
 #define _PC_NO_TRUNC 8
 #define _PC_VDISABLE 9
 #define _PC_FILESIZEBITS 18
+#define _PC_XATTR_SIZE_BITS 26
+#define _PC_MIN_HOLE_SIZE 27
 #define _CS_PATH 1
 #define _CS_DARWIN_USER_DIR 0x10000
 #define _CS_DARWIN_USER_TEMP_DIR 0x10001

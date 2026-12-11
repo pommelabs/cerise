@@ -30,6 +30,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSArray<KeyType> *)keysSortedByValueUsingComparator:(NSComparator NS_NOESCAPE)cmptr API_AVAILABLE(ios(4.0));
 - (NSArray<KeyType> *)keysSortedByValueWithOptions:(NSSortOptions)opts usingComparator:(NSComparator NS_NOESCAPE)cmptr API_AVAILABLE(ios(4.0));
 - (NSSet<KeyType> *)keysOfEntriesPassingTest:(BOOL (NS_NOESCAPE ^)(KeyType key, ObjectType obj, BOOL *stop))predicate API_AVAILABLE(ios(4.0));
+- (BOOL)writeToFile:(NSString *)path atomically:(BOOL)useAuxiliaryFile API_DEPRECATED("Use -writeToURL:error: instead", ios(2.0, API_TO_BE_DEPRECATED));
+- (BOOL)writeToURL:(NSURL *)url atomically:(BOOL)atomically API_DEPRECATED("Use -writeToURL:error: instead", ios(2.0, API_TO_BE_DEPRECATED));
 @end
 
 @interface NSDictionary<KeyType, ObjectType> (NSDictionaryCreation)

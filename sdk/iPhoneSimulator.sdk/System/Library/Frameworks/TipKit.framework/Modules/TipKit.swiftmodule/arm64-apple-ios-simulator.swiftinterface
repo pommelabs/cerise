@@ -185,6 +185,7 @@ extension SwiftUICore::View {
   @available(*, unavailable)
   @_Concurrency::MainActor @objc required dynamic public init?(coder: Foundation::NSCoder)
   @_Concurrency::MainActor @objc override dynamic open func loadView()
+  @_Concurrency::MainActor @objc override dynamic open func viewDidLoad()
   @objc deinit
 }
 @objc @available(iOS 17.0, *)

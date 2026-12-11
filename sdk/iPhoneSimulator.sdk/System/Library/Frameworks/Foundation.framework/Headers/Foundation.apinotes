@@ -988,3 +988,10 @@ Typedefs:
   SwiftName: URLResourceKey
 - Name: NSURLUbiquitousItemDownloadingStatus
   SwiftName: URLUbiquitousItemDownloadingStatus
+# Swift 4 mode (packages whose swift-tools-version is 4.0) keeps the name
+# NSAttributedString.Key had before Swift 4.2.
+SwiftVersions:
+- Version: 4
+  Typedefs:
+  - Name: NSAttributedStringKey
+    SwiftName: NSAttributedStringKey

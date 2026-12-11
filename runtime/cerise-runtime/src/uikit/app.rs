@@ -1125,6 +1125,10 @@ pub(crate) fn setup() {
         }),
         ("setStatusBarStyle:animated:", |_| Ok(())),
         ("setStatusBarHidden:withAnimation:", |_| Ok(())),
+        // The deprecated property setters: as the methods above, the
+        // status bar is the device frame's, so there is nothing to change.
+        ("setStatusBarStyle:", |_| Ok(())),
+        ("setStatusBarHidden:", |_| Ok(())),
         ("setNetworkActivityIndicatorVisible:", |_| Ok(())),
         ("sendAction:to:from:forEvent:", |m| {
             // To the target, or with none, to the first responder up the
