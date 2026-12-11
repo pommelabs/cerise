@@ -81,6 +81,7 @@ typedef NS_ENUM(NSInteger, UIWritingToolsBehavior) {
     UIWritingToolsBehaviorComplete = 1,
     UIWritingToolsBehaviorLimited = 2,
 };
+NS_SWIFT_UI_ACTOR
 @protocol UITextInputTraits <NSObject>
 @optional
 @property (nonatomic) UITextAutocapitalizationType autocapitalizationType;

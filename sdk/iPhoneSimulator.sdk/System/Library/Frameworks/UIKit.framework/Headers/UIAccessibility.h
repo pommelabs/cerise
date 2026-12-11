@@ -85,4 +85,15 @@ UIKIT_EXTERN BOOL UIAccessibilityIsSpeakScreenEnabled(void) API_AVAILABLE(ios(8.
 UIKIT_EXTERN BOOL UIAccessibilityIsShakeToUndoEnabled(void) API_AVAILABLE(ios(9.0));
 UIKIT_EXTERN BOOL UIAccessibilityIsOnOffSwitchLabelsEnabled(void) API_AVAILABLE(ios(13.0));
 UIKIT_EXTERN CGRect UIAccessibilityConvertFrameToScreenCoordinates(CGRect rect, UIView *view) API_AVAILABLE(ios(7.0));
+API_AVAILABLE(ios(5.0)) NS_SWIFT_UI_ACTOR
+@protocol UIAccessibilityReadingContent
+@required
+- (NSInteger)accessibilityLineNumberForPoint:(CGPoint)point;
+- (nullable NSString *)accessibilityContentForLineNumber:(NSInteger)lineNumber;
+- (CGRect)accessibilityFrameForLineNumber:(NSInteger)lineNumber;
+- (nullable NSString *)accessibilityPageContent;
+@optional
+- (nullable NSAttributedString *)accessibilityAttributedContentForLineNumber:(NSInteger)lineNumber API_AVAILABLE(ios(11.0));
+- (nullable NSAttributedString *)accessibilityAttributedPageContent API_AVAILABLE(ios(11.0));
+@end
 NS_ASSUME_NONNULL_END

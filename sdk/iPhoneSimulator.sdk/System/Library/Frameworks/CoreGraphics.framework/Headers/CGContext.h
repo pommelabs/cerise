@@ -172,6 +172,12 @@ CG_EXTERN void CGContextSetShouldAntialias(CGContextRef _Nullable c, bool should
 CG_EXTERN void CGContextSetAllowsAntialiasing(CGContextRef _Nullable c, bool allowsAntialiasing);
 CG_EXTERN void CGContextSetShouldSmoothFonts(CGContextRef _Nullable c, bool shouldSmoothFonts);
 CG_EXTERN void CGContextSetAllowsFontSmoothing(CGContextRef _Nullable c, bool allowsFontSmoothing);
+CG_EXTERN void CGContextSetShouldSubpixelPositionFonts(CGContextRef _Nullable c, bool shouldSubpixelPositionFonts);
+CG_EXTERN void CGContextSetAllowsFontSubpixelPositioning(CGContextRef _Nullable c, bool allowsFontSubpixelPositioning);
+CG_EXTERN void CGContextSetShouldSubpixelQuantizeFonts(CGContextRef _Nullable c, bool shouldSubpixelQuantizeFonts);
+CG_EXTERN void CGContextSetAllowsFontSubpixelQuantization(CGContextRef _Nullable c, bool allowsFontSubpixelQuantization);
+CG_EXTERN void CGContextSetShouldSmoothFonts(CGContextRef _Nullable c, bool shouldSmoothFonts);
+CG_EXTERN void CGContextSetAllowsFontSmoothing(CGContextRef _Nullable c, bool allowsFontSmoothing);
 CG_EXTERN void CGContextBeginTransparencyLayer(CGContextRef _Nullable c, CFDictionaryRef _Nullable auxiliaryInfo);
 CG_EXTERN void CGContextBeginTransparencyLayerWithRect(CGContextRef _Nullable c, CGRect rect, CFDictionaryRef _Nullable auxInfo);
 CG_EXTERN void CGContextEndTransparencyLayer(CGContextRef _Nullable c);

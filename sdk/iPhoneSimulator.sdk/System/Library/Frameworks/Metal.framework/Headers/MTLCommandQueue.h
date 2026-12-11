@@ -54,10 +54,10 @@ API_AVAILABLE(ios(8.0))
 - (void)waitUntilCompleted;
 @property (readonly) MTLCommandBufferStatus status;
 @property (nullable, readonly) NSError *error;
-- (nullable id<MTLBlitCommandEncoder>)blitCommandEncoder;
-- (nullable id<MTLRenderCommandEncoder>)renderCommandEncoderWithDescriptor:(MTLRenderPassDescriptor *)renderPassDescriptor;
-- (nullable id<MTLComputeCommandEncoder>)computeCommandEncoder;
-- (nullable id<MTLBlitCommandEncoder>)blitCommandEncoderWithDescriptor:(MTLBlitPassDescriptor *)blitPassDescriptor API_AVAILABLE(ios(14.0));
+- (nullable id<MTLBlitCommandEncoder>)blitCommandEncoder NS_SWIFT_NAME(makeBlitCommandEncoder());
+- (nullable id<MTLRenderCommandEncoder>)renderCommandEncoderWithDescriptor:(MTLRenderPassDescriptor *)renderPassDescriptor NS_SWIFT_NAME(makeRenderCommandEncoder(descriptor:));
+- (nullable id<MTLComputeCommandEncoder>)computeCommandEncoder NS_SWIFT_NAME(makeComputeCommandEncoder());
+- (nullable id<MTLBlitCommandEncoder>)blitCommandEncoderWithDescriptor:(MTLBlitPassDescriptor *)blitPassDescriptor API_AVAILABLE(ios(14.0)) NS_SWIFT_NAME(makeBlitCommandEncoder(descriptor:));
 - (void)encodeWaitForEvent:(id<MTLEvent>)event value:(uint64_t)value API_AVAILABLE(ios(12.0));
 - (void)encodeSignalEvent:(id<MTLEvent>)event value:(uint64_t)value API_AVAILABLE(ios(12.0));
 - (void)pushDebugGroup:(NSString *)string API_AVAILABLE(ios(13.0));
@@ -67,9 +67,9 @@ API_AVAILABLE(ios(8.0))
 @protocol MTLCommandQueue <NSObject>
 @property (nullable, copy, atomic) NSString *label;
 @property (readonly) id<MTLDevice> device;
-- (nullable id<MTLCommandBuffer>)commandBuffer;
-- (nullable id<MTLCommandBuffer>)commandBufferWithDescriptor:(MTLCommandBufferDescriptor *)descriptor API_AVAILABLE(ios(14.0));
-- (nullable id<MTLCommandBuffer>)commandBufferWithUnretainedReferences;
+- (nullable id<MTLCommandBuffer>)commandBuffer NS_SWIFT_NAME(makeCommandBuffer());
+- (nullable id<MTLCommandBuffer>)commandBufferWithDescriptor:(MTLCommandBufferDescriptor *)descriptor API_AVAILABLE(ios(14.0)) NS_SWIFT_NAME(makeCommandBuffer(descriptor:));
+- (nullable id<MTLCommandBuffer>)commandBufferWithUnretainedReferences NS_SWIFT_NAME(makeCommandBufferWithUnretainedReferences());
 - (void)insertDebugCaptureBoundary API_DEPRECATED("Use MTLCaptureScope instead", ios(8.0, 11.0));
 @end
 NS_ASSUME_NONNULL_END

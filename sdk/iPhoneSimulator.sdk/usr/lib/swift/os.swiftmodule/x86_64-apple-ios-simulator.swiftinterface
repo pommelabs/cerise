@@ -1278,6 +1278,8 @@ public var OS_LOG_TYPE_ERROR: os::OSLogType {
 public var OS_LOG_TYPE_FAULT: os::OSLogType {
   get
 }
+extension os::OSLog : @unchecked Swift::Sendable {
+}
 @available(macOS 10.14, iOS 12.0, watchOS 5.0, tvOS 12.0, *)
 public func os_signpost(_ type: os::OSSignpostType, dso: Swift::UnsafeRawPointer = #dsohandle, log: os::OSLog, name: Swift::StaticString, signpostID: os::OSSignpostID = .exclusive)
 @available(macOS 10.14, iOS 12.0, watchOS 5.0, tvOS 12.0, *)

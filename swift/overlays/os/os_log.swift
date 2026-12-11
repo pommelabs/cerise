@@ -109,3 +109,6 @@ public var OS_LOG_TYPE_ERROR: OSLogType {
 public var OS_LOG_TYPE_FAULT: OSLogType {
   fatalError()
 }
+
+// A log object is immutable once made and safe to use from any thread.
+extension OSLog: @unchecked Sendable {}

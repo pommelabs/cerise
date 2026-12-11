@@ -48,6 +48,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) UIUserInterfaceIdiom userInterfaceIdiom API_AVAILABLE(ios(3.2));
 - (void)playInputClick API_AVAILABLE(ios(4.2));
 @end
+NS_SWIFT_UI_ACTOR
 @protocol UIInputViewAudioFeedback <NSObject>
 @optional
 @property (nonatomic, readonly) BOOL enableInputClicksWhenVisible;

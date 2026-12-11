@@ -69,7 +69,7 @@ MTL_EXPORT API_AVAILABLE(ios(8.0))
 @end
 MTL_EXPORT API_AVAILABLE(ios(10.0))
 @interface MTLFunctionConstantValues : NSObject <NSCopying>
-- (void)setConstantValue:(const void *)value type:(NSUInteger)type atIndex:(NSUInteger)index;
+- (void)setConstantValue:(const void *)value type:(NSUInteger)type atIndex:(NSUInteger)index NS_SWIFT_NAME(setConstantValue(_:type:index:));
 - (void)setConstantValue:(const void *)value type:(NSUInteger)type withName:(NSString *)name;
 - (void)reset;
 @end
@@ -159,9 +159,9 @@ MTL_EXPORT API_AVAILABLE(ios(8.0))
 @end
 MTL_EXPORT API_AVAILABLE(ios(8.0))
 @interface MTLTextureDescriptor : NSObject <NSCopying>
-+ (MTLTextureDescriptor *)texture2DDescriptorWithPixelFormat:(MTLPixelFormat)pixelFormat width:(NSUInteger)width height:(NSUInteger)height mipmapped:(BOOL)mipmapped;
-+ (MTLTextureDescriptor *)textureCubeDescriptorWithPixelFormat:(MTLPixelFormat)pixelFormat size:(NSUInteger)size mipmapped:(BOOL)mipmapped;
-+ (MTLTextureDescriptor *)textureBufferDescriptorWithPixelFormat:(MTLPixelFormat)pixelFormat width:(NSUInteger)width resourceOptions:(MTLResourceOptions)resourceOptions usage:(MTLTextureUsage)usage API_AVAILABLE(ios(12.0));
++ (MTLTextureDescriptor *)texture2DDescriptorWithPixelFormat:(MTLPixelFormat)pixelFormat width:(NSUInteger)width height:(NSUInteger)height mipmapped:(BOOL)mipmapped NS_SWIFT_NAME(texture2DDescriptor(pixelFormat:width:height:mipmapped:));
++ (MTLTextureDescriptor *)textureCubeDescriptorWithPixelFormat:(MTLPixelFormat)pixelFormat size:(NSUInteger)size mipmapped:(BOOL)mipmapped NS_SWIFT_NAME(textureCubeDescriptor(pixelFormat:size:mipmapped:));
++ (MTLTextureDescriptor *)textureBufferDescriptorWithPixelFormat:(MTLPixelFormat)pixelFormat width:(NSUInteger)width resourceOptions:(MTLResourceOptions)resourceOptions usage:(MTLTextureUsage)usage API_AVAILABLE(ios(12.0)) NS_SWIFT_NAME(textureBufferDescriptor(with:width:resourceOptions:usage:));
 @property (readwrite, nonatomic) MTLPixelFormat pixelFormat;
 @property (readwrite, nonatomic) NSUInteger width;
 @property (readwrite, nonatomic) NSUInteger height;

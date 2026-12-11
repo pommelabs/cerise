@@ -18,7 +18,7 @@ MTL_EXPORT API_AVAILABLE(ios(12.0))
 API_AVAILABLE(ios(12.0))
 @protocol MTLSharedEvent <MTLEvent>
 - (void)notifyListener:(MTLSharedEventListener *)listener atValue:(uint64_t)value block:(MTLSharedEventNotificationBlock)block;
-- (MTLSharedEventHandle *)newSharedEventHandle;
+- (MTLSharedEventHandle *)newSharedEventHandle NS_SWIFT_NAME(makeSharedEventHandle());
 - (BOOL)waitUntilSignaledValue:(uint64_t)value timeoutMS:(uint64_t)milliseconds API_AVAILABLE(ios(17.0));
 @property (readwrite) uint64_t signaledValue;
 @end
