@@ -26,6 +26,15 @@ struct _SheetModifier<Content: View>: ViewModifier, _PrimitiveModifier {
       let host = _GraphHost { root }
       let controller = _HostingViewController(host: host)
       box.value = controller
+      // The content's `presentationMode.dismiss()` and a swipe down both
+      // set the binding back; the next update then dismisses the sheet.
+      let dismissed = self.dismissed
+      host.dismiss = {
+        dismissed()
+        _GraphHost.flushAll()
+      }
+      let delegate = _SheetDelegate(dismissed: dismissed)
+      controller.sheetDelegate = delegate
       let parent = ctx.host
       parent.afterUpdate {
         guard let presenter = _topController(of: parent.view) else { return }
@@ -37,6 +46,7 @@ struct _SheetModifier<Content: View>: ViewModifier, _PrimitiveModifier {
           sheet.detents = _uiDetents(detents)
         }
         presenter.present(controller, animated: true)
+        controller.presentationController?.delegate = controller.sheetDelegate
       }
     } else if !presented, let controller = box.value {
       box.value = nil
@@ -45,6 +55,21 @@ struct _SheetModifier<Content: View>: ViewModifier, _PrimitiveModifier {
       }
     }
     return nodes
+  }
+}
+
+/// Sets a sheet's binding back when the user swipes the sheet away.
+@available(iOS 13.0, *)
+@objc(_CeriseSwiftUISheetDelegate)
+final class _SheetDelegate: NSObject, UIAdaptivePresentationControllerDelegate {
+  let dismissed: () -> Void
+  init(dismissed: @escaping () -> Void) { self.dismissed = dismissed }
+
+  func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+    MainActor.assumeIsolated {
+      dismissed()
+      _GraphHost.flushAll()
+    }
   }
 }
 
