@@ -814,7 +814,7 @@ fn bool_value(s: &str) -> bool {
 
 // ---- Paths ---------------------------------------------------------------------
 
-fn path_components(s: &str) -> Vec<String> {
+pub(crate) fn path_components(s: &str) -> Vec<String> {
     let mut v = Vec::new();
     if s.starts_with('/') {
         v.push("/".to_owned());
@@ -898,7 +898,7 @@ pub(crate) fn appending_path_component(s: &str, c: &str) -> String {
     out
 }
 
-fn standardized(s: &str) -> String {
+pub(crate) fn standardized(s: &str) -> String {
     let expanded = expand_tilde(s);
     if !expanded.starts_with('/') {
         return expanded;
