@@ -19,6 +19,8 @@ typedef NS_OPTIONS(NSUInteger, NSDirectoryEnumerationOptions) {
     NSDirectoryEnumerationSkipsSubdirectoryDescendants = 1,
     NSDirectoryEnumerationSkipsPackageDescendants = 2,
     NSDirectoryEnumerationSkipsHiddenFiles = 4,
+    NSDirectoryEnumerationIncludesDirectoriesPostOrder API_AVAILABLE(ios(13.0)) = 1UL << 3,
+    NSDirectoryEnumerationProducesRelativePathURLs API_AVAILABLE(ios(13.0)) = 1UL << 4,
 };
 typedef NS_OPTIONS(NSUInteger, NSFileManagerItemReplacementOptions) {
     NSFileManagerItemReplacementUsingNewMetadataOnly = 1,
