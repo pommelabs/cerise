@@ -44,8 +44,7 @@ fn link(vs: &str, fs: &str, flip: bool) -> glsl::Program {
         let s = p
             .translate(name)
             .unwrap_or_else(|e| panic!("translate {name}: {e}"));
-        s.validate()
-            .unwrap_or_else(|e| panic!("validate {name}: {e}"));
+        s.wgsl().unwrap_or_else(|e| panic!("wgsl {name}: {e}"));
     }
     p
 }

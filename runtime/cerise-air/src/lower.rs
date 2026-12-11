@@ -891,8 +891,15 @@ impl<'a> Lower<'a> {
                     _ => vec![ret],
                 };
                 let mut members = Vec::new();
+                let mut kept = Vec::new();
                 let mut offset = 0;
                 for (k, &ft) in fields.iter().enumerate() {
+                    // WGSL has no point size: points are one pixel there,
+                    // so the output is left out.
+                    if matches!(ep.outputs.get(k), Some(Output::PointSize)) {
+                        continue;
+                    }
+                    kept.push(k as u32);
                     let ty = self.value_type(ft)?;
                     let binding = match ep.outputs.get(k) {
                         Some(Output::Position) => {
@@ -911,7 +918,6 @@ impl<'a> Lower<'a> {
                             per_primitive: false,
                         },
                         Some(Output::Depth) => naga::Binding::BuiltIn(naga::BuiltIn::FragDepth),
-                        Some(Output::PointSize) => naga::Binding::BuiltIn(naga::BuiltIn::PointSize),
                         other => return fail(format!("output {other:?}")),
                     };
                     let l = self.size_of(ty)?;
@@ -927,7 +933,7 @@ impl<'a> Lower<'a> {
                 let span = naga::proc::Alignment::SIXTEEN.round_up(offset.max(1));
                 let ty = self.ty(Ti::Struct { members, span });
                 nf.result = Some(naga::FunctionResult { ty, binding: None });
-                out_struct = Some((ty, fields.len(), matches!(ret_ty, Type::Struct { .. })));
+                out_struct = Some((ty, kept, matches!(ret_ty, Type::Struct { .. })));
             }
         } else {
             for (i, &p) in params.iter().enumerate() {
@@ -1080,9 +1086,9 @@ struct Fx<'l, 'a> {
     def_block: HashMap<ValueId, BlockId>,
     allocas: HashMap<ValueId, Handle<LocalVariable>>,
     loops: Vec<LoopCtx>,
-    /// The entry point's output struct type, field count, and whether
-    /// LLVM returns a struct.
-    out: Option<(Handle<NType>, usize, bool)>,
+    /// The entry point's output struct type, the source fields it keeps
+    /// (all but a point size), and whether LLVM returns a struct.
+    out: Option<(Handle<NType>, Vec<u32>, bool)>,
     kernel_inputs: Option<KernelInputs>,
 }
 
@@ -1093,7 +1099,7 @@ impl<'l, 'a> Fx<'l, 'a> {
         f: Function,
         args: Vec<Option<V>>,
         arg_bases: HashMap<usize, Base>,
-        out: Option<(Handle<NType>, usize, bool)>,
+        out: Option<(Handle<NType>, Vec<u32>, bool)>,
     ) -> Self {
         let cfg = Cfg::new(body);
         let mut def_block = HashMap::new();
@@ -3603,11 +3609,11 @@ impl<'l, 'a> Fx<'l, 'a> {
 
     fn ret_value(&mut self, v: ValueId) -> R<Handle<E>> {
         let x = self.value(v)?;
-        let Some((ty, n, is_struct)) = self.out else {
+        let Some((ty, kept, is_struct)) = self.out.clone() else {
             return Ok(x);
         };
         let comps = if is_struct {
-            (0..n as u32)
+            kept.into_iter()
                 .map(|k| self.e(E::AccessIndex { base: x, index: k }))
                 .collect()
         } else {

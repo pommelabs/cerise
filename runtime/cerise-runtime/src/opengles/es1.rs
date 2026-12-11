@@ -1731,3 +1731,59 @@ fn draw_tex([x, y, z, w, h]: [f32; 5]) {
         st.caps.insert(GL_FOG, saved_fog.unwrap_or(false));
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::Tex;
+    use super::*;
+
+    /// Every fixed-function program can go to a GPU, not only the CPU.
+    #[test]
+    fn fixed_function_programs_translate_for_a_gpu() {
+        let mut o = Objects::default();
+        o.textures.insert(
+            1,
+            Tex {
+                image: Some(Arc::new(super::super::pixels::new_texture(
+                    1,
+                    1,
+                    crate::metal::texture::RGBA8_UNORM,
+                ))),
+                internal_format: GL_RGBA,
+                ..Default::default()
+            },
+        );
+        let mut e = Es1::default();
+        e.texture_enabled[0] = true;
+        let cases: Vec<(&[u32], [u32; UNITS], bool)> = vec![
+            (&[], [0; UNITS], false),
+            (&[], [0; UNITS], true),
+            (&[GL_LIGHTING, GL_LIGHT0, GL_NORMALIZE], [0; UNITS], false),
+            (
+                &[GL_LIGHTING, GL_LIGHT0, GL_LIGHT1, GL_COLOR_MATERIAL],
+                [0; UNITS],
+                false,
+            ),
+            (&[], [1, 0, 0, 0], false),
+            (&[GL_FOG, GL_ALPHA_TEST], [1, 0, 0, 0], false),
+        ];
+        let mut failed = Vec::new();
+        for (caps, textures, constant) in cases {
+            e.alpha_func = GL_GREATER;
+            let enabled = |c: u32| caps.contains(&c);
+            let k = key_for(&e, &enabled, &o, &textures, false, constant);
+            for b in [Bindings::Es1, Bindings::GLKit] {
+                let l = linked_for(&k, b).expect("links");
+                for p in [&l.vertex, &l.fragment] {
+                    if let Err(e) = p.shader().map(|s| s.wgsl()).unwrap_or(Ok(String::new())) {
+                        failed.push(format!("{k:?}: {e}"));
+                    }
+                    if p.shader().is_none() {
+                        failed.push(format!("{k:?}: no translation"));
+                    }
+                }
+            }
+        }
+        assert!(failed.is_empty(), "no GPU translation for {failed:#?}");
+    }
+}
