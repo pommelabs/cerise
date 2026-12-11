@@ -1162,6 +1162,36 @@ fn get_resource_value(m: &mut dyn Machine) -> Result<()> {
     ret_bool(m, true)
 }
 
+/// Bookmark data: this prefix, then the URL's absolute string. The bytes
+/// are opaque to apps, which only store them and resolve them later.
+const BOOKMARK_PREFIX: &[u8] = b"cerise-bookmark:";
+
+/// `-bookmarkDataWithOptions:includingResourceValuesForKeys:relativeToURL:error:`.
+fn bookmark_data(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let s = url_string(obj);
+    let s = match file_path(obj).filter(|_| s.starts_with("file:")) {
+        Some(path) => file_url_string(&path, is_directory(&path)),
+        None => s,
+    };
+    let mut bytes = BOOKMARK_PREFIX.to_vec();
+    bytes.extend_from_slice(s.as_bytes());
+    ret(m, super::data::data(&bytes))
+}
+
+/// The URL string in the bookmark data in `x2`, clearing the
+/// `bookmarkDataIsStale` out-parameter (`x5`): a path stays valid.
+fn resolve_bookmark(m: &mut dyn Machine) -> Option<String> {
+    let stale = m.x(5);
+    if stale != 0 {
+        // SAFETY: the caller passes a `BOOL *`.
+        unsafe { mem::write(stale, 0u8) };
+    }
+    let bytes = super::data::bytes_of(m.x(2));
+    let rest = bytes.strip_prefix(BOOKMARK_PREFIX)?;
+    String::from_utf8(rest.to_vec()).ok()
+}
+
 pub(super) fn setup(nsobject: Class) {
     use objc::{add_class_method as cm, add_method as im, define_class};
     let url_cls = define_class("NSURL", Some(nsobject), true);
@@ -1273,9 +1303,43 @@ pub(super) fn setup(nsobject: Class) {
         ("getResourceValue:forKey:error:", get_resource_value),
         ("removeAllCachedResourceValues", |m| ret(m, 0)),
         ("removeCachedResourceValueForKey:", |m| ret(m, 0)),
+        // An app's own container needs no security scope; as on iOS for
+        // such URLs, starting access reports NO and stopping does nothing.
+        ("startAccessingSecurityScopedResource", |m| {
+            ret_bool(m, false)
+        }),
+        ("stopAccessingSecurityScopedResource", |m| ret(m, 0)),
+        (
+            "bookmarkDataWithOptions:includingResourceValuesForKeys:relativeToURL:error:",
+            bookmark_data,
+        ),
+        (
+            "initByResolvingBookmarkData:options:relativeToURL:bookmarkDataIsStale:error:",
+            |m| {
+                let obj = m.x(0);
+                match resolve_bookmark(m) {
+                    Some(s) => {
+                        objc::payload(obj, |u: &mut UrlData| u.string = s);
+                        ret(m, obj)
+                    }
+                    None => {
+                        objc::release(m, obj)?;
+                        ret(m, 0)
+                    }
+                }
+            },
+        ),
     ] {
         im(url_cls, sel, f);
     }
+    cm(
+        url_cls,
+        "URLByResolvingBookmarkData:options:relativeToURL:bookmarkDataIsStale:error:",
+        |m| match resolve_bookmark(m) {
+            Some(s) => ret(m, url(&s)),
+            None => ret(m, 0),
+        },
+    );
 
     let bundle = define_class("NSBundle", Some(nsobject), true);
     cm(bundle, "mainBundle", main_bundle);
