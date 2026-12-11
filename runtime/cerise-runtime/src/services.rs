@@ -216,8 +216,13 @@ pub(crate) fn setup() {
         ],
     );
 
-    // GameController: no hardware keyboard.
+    // GameController: no hardware keyboard or mouse.
     methods("GCKeyboard", &[("coalescedKeyboard", nil)], &[]);
+    methods(
+        "GCMouse",
+        &[("current", nil), ("mice", |m| ret(m, foundation::empty_array()))],
+        &[],
+    );
 
     // Intents: no Siri shortcuts.
     methods(

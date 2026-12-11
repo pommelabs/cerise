@@ -411,6 +411,7 @@ const CLASSES: &[(&str, &str)] = &[
     ("DCAppAttestService", "NSObject"),
     // GameController
     ("GCKeyboard", "NSObject"),
+    ("GCMouse", "NSObject"),
     // LocalAuthentication
     ("LAContext", "NSObject"),
     // LinkPresentation
