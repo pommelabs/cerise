@@ -196,11 +196,6 @@ impl ModuleBuilder {
         self.constant(t, Const::Int(v as i128))
     }
 
-    pub fn i8(&mut self, v: i8) -> V {
-        let t = self.int(8);
-        self.constant(t, Const::Int(v as i128))
-    }
-
     /// A constant vector (or scalar) of type `t` with these lanes' bits.
     pub fn data(&mut self, t: TypeId, bits: Vec<u64>) -> V {
         self.constant(t, Const::Data(bits))

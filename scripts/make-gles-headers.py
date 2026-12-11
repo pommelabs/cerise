@@ -44,6 +44,7 @@ ES1_EXTENSIONS = {
     "GL_OES_blend_subtract": None,
     "GL_OES_compressed_paletted_texture": None,
     "GL_OES_depth24": None,
+    "GL_OES_draw_texture": None,
     "GL_OES_element_index_uint": None,
     "GL_OES_fbo_render_mipmap": None,
     "GL_OES_framebuffer_object": None,

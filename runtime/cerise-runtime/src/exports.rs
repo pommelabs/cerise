@@ -195,6 +195,7 @@ fn build() -> HashMap<String, Export> {
             .chain(foundation::socketstream::functions())
             .chain(crate::quartzcore::functions())
             .chain(crate::metal::functions())
+            .chain(crate::opengles::functions())
             .chain(uikit::accessibility::functions())
             .chain(uikit::traits::functions())
             .chain(uikit::drawing::functions())

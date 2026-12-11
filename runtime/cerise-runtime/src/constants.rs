@@ -789,6 +789,18 @@ const VALUED: &[(&str, &str)] = &[
     ("_kCAFilterNearest", "nearest"),
     ("_kCAFilterTrilinear", "trilinear"),
     ("_kCAGradientLayerRadial", "radial"),
+    // OpenGL ES: drawable properties.
+    ("_kEAGLColorFormatRGB565", "EAGLColorFormat565"),
+    ("_kEAGLColorFormatRGBA8", "EAGLColorFormatRGBA8"),
+    ("_kEAGLColorFormatSRGBA8", "EAGLColorFormatSRGBA8"),
+    (
+        "_kEAGLDrawablePropertyColorFormat",
+        "EAGLDrawablePropertyColorFormat",
+    ),
+    (
+        "_kEAGLDrawablePropertyRetainedBacking",
+        "EAGLDrawablePropertyRetainedBacking",
+    ),
     // CoreFoundation, CFNetwork, CoreServices.
     ("_kCFBundleIdentifierKey", "CFBundleIdentifier"),
     ("_kCFBundleNameKey", "CFBundleName"),

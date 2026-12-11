@@ -334,6 +334,18 @@ GL_API void glBlendEquationOES(GLenum mode);
 #ifndef GL_DEPTH_COMPONENT24_OES
 #define GL_DEPTH_COMPONENT24_OES 0x81A6
 #endif
+#define GL_OES_draw_texture 1
+#ifndef GL_TEXTURE_CROP_RECT_OES
+#define GL_TEXTURE_CROP_RECT_OES 0x8B9D
+#endif
+GL_API void glDrawTexsOES(GLshort x, GLshort y, GLshort z, GLshort width, GLshort height);
+GL_API void glDrawTexiOES(GLint x, GLint y, GLint z, GLint width, GLint height);
+GL_API void glDrawTexxOES(GLfixed x, GLfixed y, GLfixed z, GLfixed width, GLfixed height);
+GL_API void glDrawTexsvOES(const GLshort *coords);
+GL_API void glDrawTexivOES(const GLint *coords);
+GL_API void glDrawTexxvOES(const GLfixed *coords);
+GL_API void glDrawTexfOES(GLfloat x, GLfloat y, GLfloat z, GLfloat width, GLfloat height);
+GL_API void glDrawTexfvOES(const GLfloat *coords);
 #define GL_OES_element_index_uint 1
 #ifndef GL_UNSIGNED_INT
 #define GL_UNSIGNED_INT 0x1405
