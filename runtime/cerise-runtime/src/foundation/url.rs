@@ -280,6 +280,25 @@ pub(crate) fn standardize(s: &str) -> String {
     out
 }
 
+/// `-URLByStandardizingPath`: a file URL with `.`, `..` and `~` resolved
+/// and `/private` dropped from `/private/var` and `/private/tmp`, as
+/// `-stringByStandardizingPath` does; any other URL is returned as is.
+fn standardizing_path(m: &mut dyn Machine) -> Result<()> {
+    let obj = m.x(0);
+    let s = url_string(obj);
+    let Some(path) = file_path(obj).filter(|_| s.starts_with("file:")) else {
+        return ret(m, obj);
+    };
+    let mut p = super::nsstring::standardized(&path);
+    for alias in ["/private/var", "/private/tmp"] {
+        if p == alias || p.starts_with(&format!("{alias}/")) {
+            p = p["/private".len()..].to_owned();
+        }
+    }
+    let dir = path.ends_with('/') || is_directory(&p);
+    ret(m, url(&file_url_string(&p, dir)))
+}
+
 fn standardized_url(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     let s = url_string(obj);
@@ -1281,6 +1300,35 @@ pub(super) fn setup(nsobject: Class) {
             "checkResourceIsReachableAndReturnError:",
             check_resource_is_reachable,
         ),
+        (
+            "checkPromisedItemIsReachableAndReturnError:",
+            check_resource_is_reachable,
+        ),
+        ("URLByStandardizingPath", standardizing_path),
+        // The app's sandbox has no symbolic links of its own to resolve,
+        // so this is the standardized path.
+        ("URLByResolvingSymlinksInPath", standardizing_path),
+        ("pathComponents", |m| {
+            let path = path_of(&parts(m));
+            let items: Vec<Id> = super::nsstring::path_components(&path)
+                .iter()
+                .map(|p| string(p))
+                .collect();
+            ret(m, super::array(&items))
+        }),
+        ("isFileReferenceURL", |m| ret_bool(m, false)),
+        ("resourceSpecifier", |m| {
+            let s = url_string(m.x(0));
+            let rest = match s.split_once(':') {
+                Some((scheme, rest)) if !scheme.contains('/') => rest.to_owned(),
+                _ => s,
+            };
+            ret(m, string(&rest))
+        }),
+        ("dataRepresentation", |m| {
+            let s = url_string(m.x(0));
+            ret(m, super::data::data(s.as_bytes()))
+        }),
         ("hasDirectoryPath", has_directory_path),
         ("fileSystemRepresentation", file_system_representation),
         ("URLByAppendingPathComponent:", appending_path_component),
