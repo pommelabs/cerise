@@ -15,7 +15,7 @@ build() { # sdk triple label
   sdk="$here/../../sdk/$1"
   target="-target $2 -isysroot $sdk"
   objs=""
-  for f in main AppDelegate SceneDelegate ViewController Media Motion Navigation Images Games Graphics; do
+  for f in main AppDelegate SceneDelegate ViewController Media Motion Navigation Images Games Graphics Metal; do
     clang $target -fobjc-arc -fmodules -fmodules-cache-path="$out/mc-$3" -Wall -Werror \
       -c "$here/$f.m" -o "$out/$f-$3.o"
     objs="$objs $out/$f-$3.o"
@@ -23,7 +23,7 @@ build() { # sdk triple label
   clang $target -fuse-ld=lld --ld-path="$ld" $objs -o "$out/Hello-$3-modules"
 
   objs=""
-  for f in main AppDelegate SceneDelegate ViewController Media Motion Navigation Images Games Graphics; do
+  for f in main AppDelegate SceneDelegate ViewController Media Motion Navigation Images Games Graphics Metal; do
     clang $target -fobjc-arc -Wall -Werror -c "$here/$f.m" -o "$out/$f-$3.o"
     objs="$objs $out/$f-$3.o"
   done
@@ -33,7 +33,7 @@ build() { # sdk triple label
     -framework CoreMotion -framework Security -framework JavaScriptCore \
     -framework UniformTypeIdentifiers -framework CoreImage -framework GameKit -framework StoreKit \
     -framework AuthenticationServices -framework AVFoundation -framework Photos \
-    -framework OpenGLES -framework GLKit -framework QuartzCore
+    -framework OpenGLES -framework GLKit -framework QuartzCore -framework Metal
   echo "ok: $3"
 }
 
