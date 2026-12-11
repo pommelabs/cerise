@@ -1469,6 +1469,27 @@ pub(crate) fn setup(nsobject: Class) {
     ] {
         cm(cls, sel, f);
     }
+    // The Swift standard library bridges a small ASCII String by sending
+    // these to its own string classes, which it makes subclasses of
+    // NSString. A new (+1) NSString for the bytes; nil makes it fall back
+    // to a native string.
+    for sel in [
+        "newTaggedNSStringWithASCIIBytes_:length_:",
+        "newIndirectTaggedNSStringWithConstantNullTerminatedASCIIBytes_:length_:",
+    ] {
+        cm(cls, sel, |m| {
+            let (p, n) = (m.x(2), m.x(3) as usize);
+            if p == 0 {
+                return ret(m, 0);
+            }
+            // SAFETY: the caller passes `n` bytes of ASCII.
+            let bytes = unsafe { crate::mem::bytes(p, n) };
+            let Ok(text) = String::from_utf8(bytes) else {
+                return ret(m, 0);
+            };
+            ret(m, objc::retain(super::string(&text)))
+        });
+    }
     for (sel, f) in [
         ("initWithFormat:", init_with_format as HostFn),
         ("initWithFormat:arguments:", init_with_format_arguments),
