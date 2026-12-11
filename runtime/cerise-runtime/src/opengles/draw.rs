@@ -581,6 +581,14 @@ fn draw(st: &mut State, o: &mut Objects, mode: u32, ids: Vec<u32>, instances: us
     if n > 1 << 24 {
         return st.set_error(GL_OUT_OF_MEMORY);
     }
+    // GPUs draw points one pixel wide, so points become instanced quads:
+    // each attribute steps once a point, and a corner attribute moves the
+    // quad's six vertices out by the point size.
+    let quads = if primitive == 0 && instances == 1 {
+        prog.linked.point_quads()
+    } else {
+        None
+    };
     let mut vertex = Stage::default();
     let mut attributes = [None; 31];
     let mut layouts = [Layout::default(); 31];
@@ -602,7 +610,7 @@ fn draw(st: &mut State, o: &mut Objects, mode: u32, ids: Vec<u32>, instances: us
                 continue;
             }
             let array = vao.arrays[slot];
-            let values = if array.enabled {
+            let mut values = if array.enabled {
                 match fetch(o, &array, min, n) {
                     Some(v) => v,
                     None => return st.set_error(GL_INVALID_OPERATION),
@@ -617,6 +625,9 @@ fn draw(st: &mut State, o: &mut Objects, mode: u32, ids: Vec<u32>, instances: us
                 };
                 vec![k; n]
             };
+            if quads.is_some() {
+                values = ids.iter().map(|&i| values[(i - min) as usize]).collect();
+            }
             vertex.buffers[loc] = Some(Bound {
                 mem: new_buffer(&values),
                 offset: 0,
@@ -628,10 +639,44 @@ fn draw(st: &mut State, o: &mut Objects, mode: u32, ids: Vec<u32>, instances: us
             });
             layouts[loc] = Layout {
                 stride: 16,
-                step: 1,
+                step: if quads.is_some() { 2 } else { 1 },
                 rate: 1,
             };
         }
+    }
+    if let Some((_, corner)) = &quads {
+        // A pixel, in clip space over w, is 2 / the viewport's size; the
+        // corners are half the point size out.
+        let (pw, ph) = (
+            1.0 / st.viewport[2].max(1) as f32,
+            1.0 / st.viewport[3].max(1) as f32,
+        );
+        let corners: Vec<[f32; 4]> = [
+            [-1.0, -1.0],
+            [1.0, -1.0],
+            [-1.0, 1.0],
+            [-1.0, 1.0],
+            [1.0, -1.0],
+            [1.0, 1.0],
+        ]
+        .into_iter()
+        .map(|[x, y]| [x, y, pw, ph])
+        .collect();
+        let loc = *corner as usize;
+        vertex.buffers[loc] = Some(Bound {
+            mem: new_buffer(&corners),
+            offset: 0,
+        });
+        attributes[loc] = Some(Attribute {
+            format: 31,
+            offset: 0,
+            buffer: loc as u64,
+        });
+        layouts[loc] = Layout {
+            stride: 16,
+            step: 1,
+            rate: 1,
+        };
     }
     let uniforms = Bound {
         mem: new_buffer(&prog.uniforms),
@@ -684,12 +729,13 @@ fn draw(st: &mut State, o: &mut Objects, mode: u32, ids: Vec<u32>, instances: us
     };
     let mut colors = [ColorTarget::default(); 8];
     colors[0] = color;
+    let linked = quads.as_ref().map_or(&prog.linked, |q| &q.0);
     let pipeline = Arc::new(Pipeline {
         label: "OpenGL ES".into(),
-        vertex: Some(prog.linked.vertex.clone()),
-        fragment: Some(prog.linked.fragment.clone()),
-        vertex_name: prog.linked.info.vertex.clone(),
-        fragment_name: prog.linked.info.fragment.clone(),
+        vertex: Some(linked.vertex.clone()),
+        fragment: Some(linked.fragment.clone()),
+        vertex_name: linked.info.vertex.clone(),
+        fragment_name: linked.info.fragment.clone(),
         colors,
         attributes,
         layouts,
@@ -740,17 +786,29 @@ fn draw(st: &mut State, o: &mut Objects, mode: u32, ids: Vec<u32>, instances: us
         winding,
         blend_color: st.blend_color,
     });
-    let count = rebased.len();
     let pass = pending_for(st, o, &t);
-    pass.draws.push(Draw {
-        state,
-        primitive,
-        start: 0,
-        count,
-        instances,
-        base_instance: 0,
-        base_vertex: 0,
-        index: Some(index),
+    pass.draws.push(if quads.is_some() {
+        Draw {
+            state,
+            primitive: 3,
+            start: 0,
+            count: 6,
+            instances: rebased.len(),
+            base_instance: 0,
+            base_vertex: 0,
+            index: None,
+        }
+    } else {
+        Draw {
+            state,
+            primitive,
+            start: 0,
+            count: rebased.len(),
+            instances,
+            base_instance: 0,
+            base_vertex: 0,
+            index: Some(index),
+        }
     });
 }
 

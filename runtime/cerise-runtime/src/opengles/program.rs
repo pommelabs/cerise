@@ -1,7 +1,7 @@
 //! Shaders, programs and uniforms.
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use cerise_abi::mem::cstr;
 use cerise_abi::{HostFn, Machine, Result};
@@ -21,6 +21,9 @@ pub(crate) struct Linked {
     pub fragment: Arc<AirProgram>,
     /// Each uniform location: the uniform and the array element.
     pub locations: Vec<(usize, u32)>,
+    shaders: (glsl::Shader, glsl::Shader),
+    /// The same program drawing points as quads, made when first needed.
+    quads: OnceLock<Option<(Arc<Linked>, u32)>>,
 }
 
 impl Linked {
@@ -43,8 +46,17 @@ impl Linked {
         let options = glsl::LinkOptions {
             attribute_bindings: bindings.clone(),
             flip_y: true,
+            point_quads: None,
         };
-        let mut info = glsl::link(vs, fs, &options)?;
+        Linked::build(vs, fs, &options)
+    }
+
+    fn build(
+        vs: &glsl::Shader,
+        fs: &glsl::Shader,
+        options: &glsl::LinkOptions,
+    ) -> std::result::Result<Linked, String> {
+        let mut info = glsl::link(vs, fs, options)?;
         let module = std::mem::take(&mut info.module);
         let library = Arc::new(AirLibrary::from_library(Library {
             modules: vec![module],
@@ -64,7 +76,43 @@ impl Linked {
             vertex: Arc::new(vertex),
             fragment: Arc::new(fragment),
             locations,
+            shaders: (vs.clone(), fs.clone()),
+            quads: OnceLock::new(),
         })
+    }
+
+    /// This program with points drawn as quads (see
+    /// [`glsl::LinkOptions::point_quads`]), and the corner attribute's
+    /// location: the first one the program leaves free. `None` when no
+    /// location is free or the program doesn't link that way.
+    pub fn point_quads(&self) -> Option<(Arc<Linked>, u32)> {
+        self.quads
+            .get_or_init(|| {
+                let mut used = [false; super::MAX_ATTRIBS];
+                let mut bindings = HashMap::new();
+                for a in &self.info.attributes {
+                    let columns = match a.ty {
+                        Ty::Mat(c, _) => c as u32,
+                        _ => 1,
+                    };
+                    for c in 0..columns {
+                        if let Some(u) = used.get_mut((a.location + c) as usize) {
+                            *u = true;
+                        }
+                    }
+                    bindings.insert(a.name.clone(), a.location);
+                }
+                let corner = used.iter().position(|&u| !u)? as u32;
+                let options = glsl::LinkOptions {
+                    attribute_bindings: bindings,
+                    flip_y: true,
+                    point_quads: Some(corner),
+                };
+                let (vs, fs) = &self.shaders;
+                let linked = Linked::build(vs, fs, &options).ok()?;
+                Some((Arc::new(linked), corner))
+            })
+            .clone()
     }
 
     /// The location of a uniform called `name` (`a`, `a[2]`, `s.f`).

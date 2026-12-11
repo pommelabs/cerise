@@ -365,3 +365,58 @@ fn compile_errors() {
     assert!(glsl::compile(Stage::Fragment, "void main() { gl_FragColor = ").is_err());
     assert!(glsl::compile(Stage::Vertex, "void notmain() {}").is_err());
 }
+
+/// Points drawn as quads: the corner attribute moves each vertex out by
+/// half the point size, and `gl_PointCoord` reads the corner's varying.
+#[test]
+fn point_quads() {
+    let vs = "attribute vec4 pos; attribute vec4 color; varying vec4 c;
+        void main() { gl_Position = pos; gl_PointSize = 4.0; c = color; }";
+    let fs = "precision mediump float;
+        varying vec4 c; void main() { gl_FragColor = vec4(gl_PointCoord, c.b, 1.0); }";
+    let v = glsl::compile(Stage::Vertex, vs).unwrap();
+    let f = glsl::compile(Stage::Fragment, fs).unwrap();
+    let bindings = [("pos".to_string(), 0), ("color".to_string(), 1)];
+    let p = glsl::link(
+        &v,
+        &f,
+        &LinkOptions {
+            attribute_bindings: bindings.into_iter().collect(),
+            flip_y: false,
+            point_quads: Some(2),
+        },
+    )
+    .unwrap();
+    let at = |name: &str| {
+        p.attributes
+            .iter()
+            .find(|a| a.name == name)
+            .unwrap()
+            .location
+    };
+    assert_eq!((at("pos"), at("color"), at(glsl::POINT_CORNER)), (0, 1, 2));
+    // A 4-pixel point at (0.5, 0.5, 0, 2), in a 100 x 50 viewport: a
+    // pixel is 2/100 by 2/50 of clip space over w, so the top-right
+    // corner moves out by 2 pixels: 0.04 and 0.08, times w = 2.
+    let out = run_vertex(
+        &p,
+        &[],
+        &[
+            (0, vec![0.5, 0.5, 0.0, 2.0]),
+            (1, vec![0.0, 0.0, 1.0, 1.0]),
+            (2, vec![1.0, 1.0, 0.01, 0.02]),
+        ],
+    );
+    close(&out[0], &[0.58, 0.66, 0.0, 2.0]);
+    let coord = p
+        .varyings
+        .iter()
+        .position(|v| v.name == "_cerise_pointcoord")
+        .unwrap();
+    close(&out[1 + coord], &[1.0, 1.0]);
+    // Both stages translate for a GPU.
+    for name in [&p.vertex, &p.fragment] {
+        let e = entry(&p, name);
+        assert!(!format!("{:?}", e.args).contains("PointCoord"), "{name}");
+    }
+}

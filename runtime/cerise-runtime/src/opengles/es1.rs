@@ -1768,7 +1768,9 @@ mod tests {
             ),
             (&[], [1, 0, 0, 0], false),
             (&[GL_FOG, GL_ALPHA_TEST], [1, 0, 0, 0], false),
+            (&[GL_POINT_SPRITE_OES], [1, 0, 0, 0], false),
         ];
+        e.env[0].coord_replace = true;
         let mut failed = Vec::new();
         for (caps, textures, constant) in cases {
             e.alpha_func = GL_GREATER;
@@ -1776,13 +1778,32 @@ mod tests {
             let k = key_for(&e, &enabled, &o, &textures, false, constant);
             for b in [Bindings::Es1, Bindings::GLKit] {
                 let l = linked_for(&k, b).expect("links");
+                // Points are drawn as quads on a GPU.
+                let Some((quads, corner)) = l.point_quads() else {
+                    failed.push(format!("{k:?}: no point quads"));
+                    continue;
+                };
+                assert!((corner as usize) < super::super::MAX_ATTRIBS);
+                for p in [&quads.vertex, &quads.fragment] {
+                    match p.shader().map(|s| s.wgsl()) {
+                        Some(Ok(_)) => {}
+                        Some(Err(e)) => failed.push(format!("{k:?} as quads: {e}")),
+                        None => failed.push(format!("{k:?} as quads: no translation")),
+                    }
+                }
                 // GPUs take attribute locations 0..16 only.
                 for a in &l.info.attributes {
                     if a.location as usize >= super::super::MAX_ATTRIBS {
                         failed.push(format!("{k:?}: {} at location {}", a.name, a.location));
                     }
                 }
+                // Point sprites read point coordinates, which only the
+                // quads above have on a GPU.
+                let sprite = k.units.iter().flatten().any(|u| u.sprite);
                 for p in [&l.vertex, &l.fragment] {
+                    if sprite {
+                        continue;
+                    }
                     if let Err(e) = p.shader().map(|s| s.wgsl()).unwrap_or(Ok(String::new())) {
                         failed.push(format!("{k:?}: {e}"));
                     }
