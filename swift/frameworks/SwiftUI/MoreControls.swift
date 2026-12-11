@@ -867,3 +867,10 @@ extension View {
   nonisolated public func navigationSplitViewColumnWidth(min: CGFloat? = nil, ideal: CGFloat, max: CGFloat? = nil)
     -> some View { self }
 }
+
+/// On iPhone, a split view collapses to a navigation stack that starts on
+/// its sidebar, as UIKit's split view controller does in compact width.
+@available(iOS 16.0, *)
+extension NavigationSplitView: _PrimitiveView {
+  func _nodes(_ ctx: _BuildContext) -> [_Node] { _navigationNodes(sidebar, ctx.child("sidebar")) }
+}
