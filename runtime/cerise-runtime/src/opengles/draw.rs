@@ -588,10 +588,16 @@ fn draw(st: &mut State, o: &mut Objects, mode: u32, ids: Vec<u32>, instances: us
         };
         for c in 0..columns {
             let loc = (a.location + c) as usize;
-            if loc >= super::ARRAYS {
+            // ES 1.1's fixed-function shaders number the client arrays from 0.
+            let slot = if prog.es1 {
+                loc + super::ES1_VERTEX
+            } else {
+                loc
+            };
+            if slot >= super::ARRAYS {
                 continue;
             }
-            let array = vao.arrays[loc];
+            let array = vao.arrays[slot];
             let values = if array.enabled {
                 match fetch(o, &array, min, n) {
                     Some(v) => v,
@@ -599,7 +605,7 @@ fn draw(st: &mut State, o: &mut Objects, mode: u32, ids: Vec<u32>, instances: us
                 }
             } else {
                 let k = if prog.es1 {
-                    super::es1::constant(st, loc)
+                    super::es1::constant(st, slot)
                 } else if loc < MAX_ATTRIBS {
                     st.current_attrib[loc]
                 } else {

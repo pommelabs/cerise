@@ -598,15 +598,17 @@ pub(crate) fn linked_for(k: &Key, bindings: Bindings) -> Option<Arc<Linked>> {
         return Some(l);
     }
     let names: HashMap<String, u32> = match bindings {
+        // The shader numbers the client arrays from 0, since GPUs take 16
+        // attributes at most; `draw` adds `ES1_VERTEX` back.
         Bindings::Es1 => [
-            ("a_position", ES1_VERTEX),
-            ("a_normal", ES1_NORMAL),
-            ("a_color", ES1_COLOR),
-            ("a_pointsize", ES1_POINT_SIZE),
+            ("a_position".to_string(), ES1_VERTEX),
+            ("a_normal".to_string(), ES1_NORMAL),
+            ("a_color".to_string(), ES1_COLOR),
+            ("a_pointsize".to_string(), ES1_POINT_SIZE),
         ]
         .into_iter()
-        .map(|(n, l)| (n.to_string(), l as u32))
-        .chain((0..UNITS).map(|u| (format!("a_texcoord{u}"), (ES1_TEXCOORD + u) as u32)))
+        .chain((0..UNITS).map(|u| (format!("a_texcoord{u}"), ES1_TEXCOORD + u)))
+        .map(|(n, l)| (n, (l - ES1_VERTEX) as u32))
         .collect(),
         Bindings::GLKit => [
             ("a_position", 0),
@@ -1774,6 +1776,12 @@ mod tests {
             let k = key_for(&e, &enabled, &o, &textures, false, constant);
             for b in [Bindings::Es1, Bindings::GLKit] {
                 let l = linked_for(&k, b).expect("links");
+                // GPUs take attribute locations 0..16 only.
+                for a in &l.info.attributes {
+                    if a.location as usize >= super::super::MAX_ATTRIBS {
+                        failed.push(format!("{k:?}: {} at location {}", a.name, a.location));
+                    }
+                }
                 for p in [&l.vertex, &l.fragment] {
                     if let Err(e) = p.shader().map(|s| s.wgsl()).unwrap_or(Ok(String::new())) {
                         failed.push(format!("{k:?}: {e}"));
