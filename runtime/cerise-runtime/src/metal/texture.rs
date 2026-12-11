@@ -15,6 +15,9 @@ use crate::objc::Id;
 /// IOSurface it may come from.
 pub(crate) struct Backing {
     pub ptr: u64,
+    /// Never reused, unlike `ptr`, whose memory a later texture can get
+    /// once this one is freed.
+    pub id: u64,
     owned: bool,
     /// Goes up each time the pixels change on the CPU, so a host GPU's
     /// copy knows when it is out of date.
@@ -23,8 +26,10 @@ pub(crate) struct Backing {
 
 impl Backing {
     pub fn new(len: usize) -> Arc<Backing> {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
         Arc::new(Backing {
             ptr: mem::alloc(len.max(16)),
+            id: NEXT.fetch_add(1, Ordering::Relaxed),
             owned: true,
             version: AtomicU64::new(1),
         })

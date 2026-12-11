@@ -95,9 +95,10 @@ pub struct Image<'a> {
 }
 
 impl Image<'_> {
-    /// Stays the same while the image's memory lives.
+    /// Stays the same while the image's memory lives, and is never given
+    /// to another image, even one that later gets the same memory.
     pub fn key(&self) -> u64 {
-        self.texture.backing.ptr
+        self.texture.backing.id
     }
 
     /// Goes up whenever the pixels change on the CPU side.
@@ -370,5 +371,26 @@ impl Dispatch<'_> {
         let len = data.len().min(b.mem.len.saturating_sub(b.offset));
         // SAFETY: the buffer's memory is `len` bytes from its offset.
         unsafe { std::ptr::copy_nonoverlapping(data.as_ptr(), b.ptr() as *mut u8, len) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Image;
+    use crate::metal::texture::{Texture, RGBA8_UNORM};
+
+    /// A host GPU caches its copies of textures by key, so a texture
+    /// that gets a freed texture's memory must not get its key too, or
+    /// the host draws with the old texture's pixels.
+    #[test]
+    fn a_texture_in_freed_memory_gets_a_new_key() {
+        let mut keys = Vec::new();
+        for _ in 0..50 {
+            let t = Texture::new(16, 12, RGBA8_UNORM);
+            keys.push(Image { texture: &t }.key());
+        }
+        keys.sort_unstable();
+        keys.dedup();
+        assert_eq!(keys.len(), 50);
     }
 }
