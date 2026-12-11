@@ -221,42 +221,222 @@ fn path_arg(m: &dyn Machine, i: usize) -> Option<String> {
     string_value(m.x(i))
 }
 
-/// The paths under `root`, depth first in name order, as a directory
-/// enumerator lists them. `options` are NSDirectoryEnumerationOptions:
-/// skip descendants (1), package descendants (2) and hidden files (4).
-fn walk(root: Option<String>, options: u64) -> Vec<String> {
-    fn visit(dir: &std::path::Path, options: u64, out: &mut Vec<String>) {
+// NSDirectoryEnumerationOptions.
+const SKIPS_SUBDIRECTORY_DESCENDANTS: u64 = 1 << 0;
+const SKIPS_PACKAGE_DESCENDANTS: u64 = 1 << 1;
+const SKIPS_HIDDEN_FILES: u64 = 1 << 2;
+const INCLUDES_DIRECTORIES_POST_ORDER: u64 = 1 << 3;
+const PRODUCES_RELATIVE_PATH_URLS: u64 = 1 << 4;
+
+/// One item a directory enumerator returns.
+#[derive(Clone, Debug, PartialEq)]
+struct Walked {
+    path: String,
+    /// Its path under the root.
+    relative: String,
+    /// How deep it is: 1 for the root's own entries.
+    level: u64,
+    is_dir: bool,
+    /// A directory returned again after its contents.
+    post_order: bool,
+}
+
+/// The entries under `root`, depth first in name order, as a directory
+/// enumerator lists them with `options`.
+fn walk(root: &str, options: u64) -> Vec<Walked> {
+    fn visit(dir: &std::path::Path, rel: &str, level: u64, options: u64, out: &mut Vec<Walked>) {
         let Ok(rd) = crate::host::files().read_dir(dir) else {
             return;
         };
-        let mut entries: Vec<_> = rd
-            .into_iter()
-            .map(|e| crate::host::names::join(dir, &e.name))
-            .collect();
-        entries.sort();
-        for p in entries {
-            let name = p
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            if options & 4 != 0 && name.starts_with('.') {
+        let mut names: Vec<String> = rd.into_iter().map(|e| e.name).collect();
+        names.sort();
+        for name in names {
+            if options & SKIPS_HIDDEN_FILES != 0 && name.starts_with('.') {
                 continue;
             }
-            out.push(p.display().to_string());
+            let p = crate::host::names::join(dir, &name);
+            let relative = if rel.is_empty() {
+                name.clone()
+            } else {
+                format!("{rel}/{name}")
+            };
+            let is_dir = crate::host::files::is_dir(&p);
+            let entry = Walked {
+                path: p.display().to_string(),
+                relative,
+                level,
+                is_dir,
+                post_order: false,
+            };
+            out.push(entry.clone());
             let package = p
                 .extension()
                 .is_some_and(|e| ["app", "framework", "bundle"].contains(&&*e.to_string_lossy()));
-            if crate::host::files::is_dir(&p) && options & 1 == 0 && !(options & 2 != 0 && package)
+            if is_dir
+                && options & SKIPS_SUBDIRECTORY_DESCENDANTS == 0
+                && !(options & SKIPS_PACKAGE_DESCENDANTS != 0 && package)
             {
-                visit(&p, options, out);
+                visit(&p, &entry.relative, level + 1, options, out);
+                if options & INCLUDES_DIRECTORIES_POST_ORDER != 0 {
+                    out.push(Walked {
+                        post_order: true,
+                        ..entry
+                    });
+                }
             }
         }
     }
     let mut out = Vec::new();
-    if let Some(r) = root {
-        visit(std::path::Path::new(&r), options, &mut out);
-    }
+    visit(std::path::Path::new(root), "", 1, options, &mut out);
     out
+}
+
+/// An NSDirectoryEnumerator's entries, the objects it returns for them
+/// (paths or URLs, retained) and where it is.
+#[derive(Default)]
+struct DirEnumData {
+    entries: Vec<Walked>,
+    objects: Vec<Id>,
+    next: usize,
+    /// The entry last returned.
+    current: Option<usize>,
+}
+
+impl Payload for DirEnumData {
+    fn references(&self) -> Vec<Id> {
+        self.objects.clone()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+/// An autoreleased NSDirectoryEnumerator over `entries`, returning
+/// `objects`, one for each.
+fn directory_enumerator(entries: Vec<Walked>, objects: Vec<Id>) -> Id {
+    let cls = objc::class_named("NSDirectoryEnumerator").expect("NSDirectoryEnumerator is set up");
+    let obj = objc::create_instance(cls);
+    for &o in &objects {
+        objc::retain(o);
+    }
+    objc::payload(obj, |d: &mut DirEnumData| {
+        d.entries = entries;
+        d.objects = objects;
+    });
+    objc::autorelease(obj)
+}
+
+/// Moves to the next entry: its object, or 0 at the end.
+fn directory_next(obj: Id) -> Id {
+    objc::try_payload(obj, |d: &mut DirEnumData| {
+        let i = d.next;
+        if i >= d.objects.len() {
+            d.current = None;
+            return 0;
+        }
+        d.next += 1;
+        d.current = Some(i);
+        d.objects[i]
+    })
+    .unwrap_or(0)
+}
+
+fn directory_current(obj: Id) -> Option<Walked> {
+    objc::try_payload(obj, |d: &mut DirEnumData| {
+        d.current.map(|i| d.entries[i].clone())
+    })
+    .flatten()
+}
+
+fn setup_directory_enumerator() {
+    use objc::{add_method as im, define_class};
+    let superclass = objc::class_named("NSEnumerator");
+    let cls = define_class("NSDirectoryEnumerator", superclass, true);
+    im(cls, "nextObject", |m| {
+        let v = directory_next(m.x(0));
+        ret(m, v)
+    });
+    im(cls, "allObjects", |m| {
+        let obj = m.x(0);
+        let mut rest = Vec::new();
+        loop {
+            let v = directory_next(obj);
+            if v == 0 {
+                break;
+            }
+            rest.push(v);
+        }
+        ret(m, super::collections::array(&rest))
+    });
+    // One object at a time, so that `level` and
+    // `isEnumeratingDirectoryPostOrder` describe the object just returned.
+    im(cls, "countByEnumeratingWithState:objects:count:", |m| {
+        let (obj, state, buffer, capacity) = (m.x(0), m.x(2), m.x(3), m.x(4));
+        let v = if capacity == 0 {
+            0
+        } else {
+            directory_next(obj)
+        };
+        // SAFETY: x2 points at an NSFastEnumerationState and x3 at room
+        // for x4 objects.
+        unsafe {
+            if v != 0 {
+                crate::mem::write(buffer, v);
+            }
+            crate::mem::write(state, 1u64);
+            crate::mem::write(state + 8, buffer);
+            crate::mem::write(state + 16, state + 24);
+        }
+        ret(m, (v != 0) as u64)
+    });
+    im(cls, "isEnumeratingDirectoryPostOrder", |m| {
+        let v = directory_current(m.x(0)).is_some_and(|e| e.post_order);
+        ret(m, v as u64)
+    });
+    im(cls, "level", |m| {
+        let v = directory_current(m.x(0)).map_or(0, |e| e.level);
+        ret(m, v)
+    });
+    // Skips what's under the directory just returned.
+    im(cls, "skipDescendants", |m| {
+        objc::try_payload(m.x(0), |d: &mut DirEnumData| {
+            let Some(cur) = d.current.map(|i| d.entries[i].clone()) else {
+                return;
+            };
+            if !cur.is_dir || cur.post_order {
+                return;
+            }
+            let prefix = format!("{}/", cur.relative);
+            while d.next < d.entries.len() {
+                let e = &d.entries[d.next];
+                let under = e.relative.starts_with(&prefix);
+                let own_post = e.post_order && e.relative == cur.relative;
+                if !(under || own_post) {
+                    break;
+                }
+                d.next += 1;
+            }
+        });
+        Ok(())
+    });
+    im(cls, "skipDescendents", |m| {
+        let obj = m.x(0);
+        objc::send(m, obj, "skipDescendants", &[])?;
+        Ok(())
+    });
+    for sel in ["fileAttributes", "directoryAttributes"] {
+        im(cls, sel, |m| {
+            let obj = m.x(0);
+            let Some(e) = directory_current(obj) else {
+                return ret(m, 0);
+            };
+            let fm = objc::class_named("NSFileManager").unwrap_or(0);
+            let fm = objc::send(m, fm, "defaultManager", &[])?;
+            let path = string(&e.path);
+            let v = objc::send(m, fm, "attributesOfItemAtPath:error:", &[path, 0])?;
+            ret(m, v)
+        });
+    }
 }
 
 fn setup_file_manager(nsobject: Class) {
@@ -367,37 +547,42 @@ fn setup_file_manager(nsobject: Class) {
             "enumeratorAtURL:includingPropertiesForKeys:options:errorHandler:",
             |m| {
                 let (url, options) = (m.x(2), m.x(4));
-                let path = objc::send(m, url, "path", &[])?;
-                let paths = walk(string_value(path), options);
+                let Some(root) = super::url::file_path(url) else {
+                    return ret(m, 0);
+                };
+                let entries = walk(&root, options);
                 let urls_cls = objc::class_named("NSURL").unwrap_or(0);
+                // A relative URL's base is the root, as a directory.
+                let base = if options & PRODUCES_RELATIVE_PATH_URLS != 0 {
+                    let dir = format!("{}/", root.trim_end_matches('/'));
+                    super::url::file_url_relative_to(&dir, true, 0)
+                } else {
+                    0
+                };
                 let mut urls = Vec::new();
-                for p in paths {
-                    let s = string(&p);
-                    urls.push(objc::send(m, urls_cls, "fileURLWithPath:", &[s])?);
+                for e in &entries {
+                    let u = if base != 0 {
+                        super::url::file_url_relative_to(&e.relative, e.is_dir, base)
+                    } else {
+                        let s = string(&e.path);
+                        let d = e.is_dir as u64;
+                        objc::send(m, urls_cls, "fileURLWithPath:isDirectory:", &[s, d])?
+                    };
+                    urls.push(u);
                 }
-                let array = super::collections::array(&urls);
-                let e = objc::send(m, array, "objectEnumerator", &[])?;
-                ret(m, e)
+                ret(m, directory_enumerator(entries, urls))
             },
         ),
         ("enumeratorAtPath:", |m| {
-            let root = path_arg(m, 2);
-            let Some(root) = root else {
+            let Some(root) = path_arg(m, 2) else {
                 return ret(m, 0);
             };
-            let items: Vec<Id> = walk(Some(root.clone()), 0)
-                .iter()
-                .map(|p| {
-                    let rel = std::path::Path::new(p)
-                        .strip_prefix(&root)
-                        .map(|r| r.display().to_string())
-                        .unwrap_or_default();
-                    string(&rel)
-                })
-                .collect();
-            let array = super::collections::array(&items);
-            let e = objc::send(m, array, "objectEnumerator", &[])?;
-            ret(m, e)
+            if !crate::host::files::is_dir(root.as_ref()) {
+                return ret(m, 0);
+            }
+            let entries = walk(&root, 0);
+            let items: Vec<Id> = entries.iter().map(|e| string(&e.relative)).collect();
+            ret(m, directory_enumerator(entries, items))
         }),
         ("currentDirectoryPath", |m| {
             let p = crate::libsystem::cwd::display();
@@ -966,6 +1151,7 @@ pub(crate) fn setup(nsobject: Class) {
     setup_cache(nsobject);
     setup_uuid(nsobject);
     setup_file_manager(nsobject);
+    setup_directory_enumerator();
     setup_extras(nsobject);
     setup_user_activity(nsobject);
 }
@@ -1115,5 +1301,42 @@ mod tests {
         assert_eq!(&s[14..15], "4");
         assert_eq!(parse_uuid(&s), Some(u));
         assert_eq!(parse_uuid("nope"), None);
+    }
+}
+
+#[cfg(test)]
+mod walk_tests {
+    use super::*;
+
+    #[test]
+    fn walks_depth_first_with_post_order_and_hidden_files_skipped() {
+        let root = std::env::temp_dir().join(format!("cerise-walk-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("b/c")).unwrap();
+        std::fs::write(root.join("a"), b"").unwrap();
+        std::fs::write(root.join("b/c/d"), b"").unwrap();
+        std::fs::write(root.join(".hidden"), b"").unwrap();
+        let root_s = root.display().to_string();
+        let got: Vec<(String, u64, bool)> = walk(
+            &root_s,
+            SKIPS_HIDDEN_FILES | INCLUDES_DIRECTORIES_POST_ORDER,
+        )
+        .into_iter()
+        .map(|e| (e.relative, e.level, e.post_order))
+        .collect();
+        let want = [
+            ("a", 1, false),
+            ("b", 1, false),
+            ("b/c", 2, false),
+            ("b/c/d", 3, false),
+            ("b/c", 2, true),
+            ("b", 1, true),
+        ];
+        let want: Vec<(String, u64, bool)> =
+            want.iter().map(|&(p, l, o)| (p.to_owned(), l, o)).collect();
+        assert_eq!(got, want);
+        let plain: Vec<String> = walk(&root_s, 0).into_iter().map(|e| e.relative).collect();
+        assert_eq!(plain, [".hidden", "a", "b", "b/c", "b/c/d"]);
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }
