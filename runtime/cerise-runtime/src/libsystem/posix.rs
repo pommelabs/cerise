@@ -307,6 +307,14 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_tzset", |_| Ok(())),
         ("_localtime_r", |m| broken_down(m, true)),
         ("_gmtime_r", |m| broken_down(m, false)),
+        ("_localtime", |m| {
+            m.set_x(1, static_tm());
+            broken_down(m, true)
+        }),
+        ("_gmtime", |m| {
+            m.set_x(1, static_tm());
+            broken_down(m, false)
+        }),
         ("_mktime", |m| make_time(m, true)),
         ("_timelocal", |m| make_time(m, true)),
         ("_timegm", |m| make_time(m, false)),
@@ -497,6 +505,22 @@ pub(crate) mod fdio {
         if fd == 0 {
             return Ok(Vec::new());
         }
+        if super::super::pipe::is_pipe(fd) {
+            // Up to `max` bytes, or everything until no writers are left.
+            let mut out = Vec::new();
+            loop {
+                let want = max.map_or(64 * 1024, |n| n - out.len());
+                if want == 0 {
+                    break;
+                }
+                let got = available(fd, want)?;
+                if got.is_empty() {
+                    break;
+                }
+                out.extend(got);
+            }
+            return Ok(out);
+        }
         let r = with_fd(fd, |f| {
             let mut out = Vec::new();
             match max {
@@ -518,7 +542,32 @@ pub(crate) mod fdio {
         }
     }
 
+    /// What one `read` of up to `max` bytes gets: on a pipe, the bytes
+    /// it holds (waiting for some, or for the end); on a file, up to `max`.
+    pub(crate) fn available(fd: i32, max: usize) -> std::result::Result<Vec<u8>, u64> {
+        let mut buf = vec![0; max];
+        match super::super::pipe::read(fd, &mut buf) {
+            Some(Ok(n)) => {
+                buf.truncate(n as usize);
+                Ok(buf)
+            }
+            Some(Err(e)) => Err(errno(&e)),
+            None => read(fd, Some(max)),
+        }
+    }
+
     pub(crate) fn write(fd: i32, bytes: &[u8]) -> std::result::Result<(), u64> {
+        if super::super::pipe::is_pipe(fd) {
+            let mut rest = bytes;
+            while !rest.is_empty() {
+                match super::super::pipe::write(fd, rest) {
+                    Some(Ok(n)) => rest = &rest[n as usize..],
+                    Some(Err(e)) => return Err(errno(&e)),
+                    None => return Err(EBADF),
+                }
+            }
+            return Ok(());
+        }
         match write_bytes(fd, bytes) {
             Some(Ok(_)) => Ok(()),
             Some(Err(e)) => Err(errno(&e)),
@@ -1275,6 +1324,15 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
 }
 
 /// `localtime_r` (in the host's time zone, when `local`) and `gmtime_r`.
+/// The `struct tm` that `localtime` and `gmtime` return, one per thread
+/// as Darwin's are, kept for good.
+fn static_tm() -> u64 {
+    thread_local! {
+        static TM: u64 = mem::leak(64);
+    }
+    TM.with(|t| *t)
+}
+
 fn broken_down(m: &mut dyn Machine, local: bool) -> Result<()> {
     let (tp, out) = (m.x(0), m.x(1));
     // SAFETY: the caller passes a `time_t *`.

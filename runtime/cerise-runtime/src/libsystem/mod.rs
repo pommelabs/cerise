@@ -19,7 +19,7 @@ mod kqueue;
 mod math;
 mod memory;
 mod osatomic;
-mod pipe;
+pub(crate) mod pipe;
 pub(crate) mod posix;
 pub(crate) mod process;
 pub mod socket;
