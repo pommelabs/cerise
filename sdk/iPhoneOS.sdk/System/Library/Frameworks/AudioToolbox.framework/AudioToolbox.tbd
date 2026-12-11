@@ -31,7 +31,9 @@ exports:
                        _AudioSessionAddPropertyListener, _AudioSessionGetProperty,
                        _AudioSessionGetPropertySize, _AudioSessionInitialize,
                        _AudioSessionRemovePropertyListenerWithUserData, _AudioSessionSetActive,
-                       _AudioSessionSetProperty, _AudioUnitGetProperty, _AudioUnitGetPropertyInfo,
-                       _AudioUnitInitialize, _AudioUnitRender, _AudioUnitReset,
+                       _AudioSessionSetProperty, _AudioUnitAddPropertyListener,
+                       _AudioUnitGetParameter, _AudioUnitGetProperty, _AudioUnitGetPropertyInfo,
+                       _AudioUnitInitialize, _AudioUnitRemovePropertyListenerWithUserData,
+                       _AudioUnitRender, _AudioUnitReset, _AudioUnitSetParameter,
                        _AudioUnitSetProperty, _AudioUnitUninitialize ]
 ...
