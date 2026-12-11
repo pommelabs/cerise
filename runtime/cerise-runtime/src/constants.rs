@@ -86,6 +86,9 @@ const NAMED: &[&str] = &[
     "_UIFontWeightTrait",
     // Foundation.
     "_NSFileSize",
+    "_NSFilePosixPermissions",
+    "_NSURLFileResourceIdentifierKey",
+    "_NSURLSessionDownloadTaskResumeData",
     "_NSStringEncodingDetectionSuggestedEncodingsKey",
     "_NSUserActivityTypeBrowsingWeb",
     "_NSUserDefaultsDidChangeNotification",
@@ -885,6 +888,8 @@ const DOUBLES: &[(&str, f64)] = &[
     ("_UITableViewAutomaticDimension", -1.0),
     ("_UIWindowLevelNormal", 0.0),
     ("_kCFCoreFoundationVersionNumber", 4000.0),
+    // Above every NSFoundationVersionNumber_iOS_* value apps compare with.
+    ("_NSFoundationVersionNumber", 4000.0),
 ];
 
 /// `UIAccessibilityTraits` bits (and the `UIAccessibilityNotifications`

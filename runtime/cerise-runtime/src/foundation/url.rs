@@ -1089,6 +1089,8 @@ fn resource_value(m: &mut dyn Machine, path: &str, key: &str) -> Result<Id> {
         "NSURLCreationDateKey" => date(st.changed),
         "NSURLContentAccessDateKey" => date(st.accessed),
         "NSURLLinkCountKey" => n(st.links as u64),
+        // An object that is equal for the same file: its inode number.
+        "NSURLFileResourceIdentifierKey" => n(st.inode),
         "NSURLFileResourceTypeKey" => string(match st.kind {
             Kind::Directory => "NSURLFileResourceTypeDirectory",
             Kind::Symlink => "NSURLFileResourceTypeSymbolicLink",
