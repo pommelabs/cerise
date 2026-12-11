@@ -105,6 +105,29 @@ extension String {
       public mutating func appendInterpolation<T>(_ value: T) {
         _format += "%@"; _arguments.append(.object(String(describing: value)))
       }
+
+      /// A format specifier for a value that is filled in later, such as
+      /// the count in App Intents' `numericFormat`.
+      @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+      public mutating func appendInterpolation(placeholder: Placeholder) {
+        switch placeholder {
+        case .int: _format += "%lld"
+        case .uint: _format += "%llu"
+        case .float: _format += "%f"
+        case .double: _format += "%lf"
+        case .object: _format += "%@"
+        }
+      }
+    }
+
+    /// The type of a value a format specifier stands for.
+    @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+    public enum Placeholder: Hashable, Sendable {
+      case int
+      case uint
+      case float
+      case double
+      case object
     }
   }
 

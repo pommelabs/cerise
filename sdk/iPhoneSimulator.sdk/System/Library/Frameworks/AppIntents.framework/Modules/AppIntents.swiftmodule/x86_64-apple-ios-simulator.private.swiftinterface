@@ -300,6 +300,97 @@ public struct IntentDescription : Swift::Sendable, Swift::ExpressibleByStringLit
   @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
   public typealias UnicodeScalarLiteralType = Swift::String
 }
+@_hasMissingDesignatedInitializers @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+final public class AppDependencyManager : @unchecked Swift::Sendable {
+  public static let shared: AppIntents::AppDependencyManager
+  final public func add<Dependency>(key: Swift::AnyHashable? = nil, dependency: @autoclosure @escaping @Sendable () -> Dependency) where Dependency : Swift::Sendable
+  final public func add<Dependency>(key: Swift::AnyHashable? = nil, dependency: @escaping @Sendable () async -> Dependency) where Dependency : Swift::Sendable
+  @objc deinit
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@propertyWrapper public struct AppDependency<Value> : @unchecked Swift::Sendable {
+  public init()
+  public init(key: Swift::AnyHashable)
+  public var wrappedValue: Value {
+    get
+  }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::_SupportsAppDependencies {
+  public typealias Dependency = AppIntents::AppDependency
+}
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+public struct IntentModes : Swift::OptionSet, Swift::Hashable, Swift::Sendable {
+  public let rawValue: Swift::Int
+  public init(rawValue: Swift::Int)
+  public static var background: AppIntents::IntentModes {
+    get
+  }
+  public static var foreground: AppIntents::IntentModes {
+    get
+  }
+  public static func foreground(_ mode: AppIntents::IntentModes.AppIntents::ForegroundMode) -> AppIntents::IntentModes
+  public struct ForegroundMode : Swift::Hashable, Swift::Sendable {
+    public static var immediate: AppIntents::IntentModes.AppIntents::ForegroundMode {
+      get
+    }
+    public static var dynamic: AppIntents::IntentModes.AppIntents::ForegroundMode {
+      get
+    }
+    public static var deferred: AppIntents::IntentModes.AppIntents::ForegroundMode {
+      get
+    }
+    public static func == (a: AppIntents::IntentModes.AppIntents::ForegroundMode, b: AppIntents::IntentModes.AppIntents::ForegroundMode) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public struct Current : Swift::Hashable, Swift::Sendable, Swift::CustomDebugStringConvertible {
+    public static var background: AppIntents::IntentModes.AppIntents::Current {
+      get
+    }
+    public static var foreground: AppIntents::IntentModes.AppIntents::Current {
+      get
+    }
+    public var canContinueInForeground: Swift::Bool {
+      get
+    }
+    public var debugDescription: Swift::String {
+      get
+    }
+    public static func == (a: AppIntents::IntentModes.AppIntents::Current, b: AppIntents::IntentModes.AppIntents::Current) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+  public typealias ArrayLiteralElement = AppIntents::IntentModes
+  @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+  public typealias Element = AppIntents::IntentModes
+  @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+  public typealias RawValue = Swift::Int
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct IntentSystemContext : Swift::Sendable {
+  @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+  public var currentMode: AppIntents::IntentModes.AppIntents::Current {
+    get
+  }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::AppIntent {
+  public var systemContext: AppIntents::IntentSystemContext {
+    get
+  }
+  @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+  public static var supportedModes: AppIntents::IntentModes {
+    get
+  }
+  @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+  public func continueInForeground(_ dialog: AppIntents::IntentDialog? = nil, alwaysConfirm: Swift::Bool = true) async throws
+}
 @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
 public protocol AppValue : AppIntents::PersistentlyIdentifiable, AppIntents::TypeDisplayRepresentable, AppIntents::_IntentValue, Swift::Sendable where Self == Self.UnwrappedType, Self.UnwrappedType == Self.ValueType {
 }
@@ -608,6 +699,72 @@ extension AppIntents::WidgetConfigurationIntent {
   public func perform() async throws -> Swift::Never
 }
 @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension Swift::Bool {
+  public struct IntentDisplayName : Swift::Sendable {
+    public init(true: Foundation::LocalizedStringResource, false: Foundation::LocalizedStringResource)
+  }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::IntentParameter where Value.ValueType == Swift::Bool {
+  convenience public init(title: Foundation::LocalizedStringResource, description: Foundation::LocalizedStringResource? = nil, default defaultValue: _const Value.UnwrappedType? = nil, displayName: Swift::Bool.AppIntents::IntentDisplayName? = nil, requestValueDialog: AppIntents::IntentDialog? = nil, inputConnectionBehavior: _const AppIntents::InputConnectionBehavior = .default)
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::IntentParameter {
+  public enum IntegerControlStyle : Swift::Sendable {
+    case field
+    case slider
+    case stepper
+    public static func == (a: AppIntents::IntentParameter<Value>.AppIntents::IntegerControlStyle, b: AppIntents::IntentParameter<Value>.AppIntents::IntegerControlStyle) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::IntentParameter where Value.ValueType == Swift::Int {
+  convenience public init(title: Foundation::LocalizedStringResource, description: Foundation::LocalizedStringResource? = nil, default defaultValue: _const Value.UnwrappedType? = nil, controlStyle: _const AppIntents::IntentParameter<Value>.AppIntents::IntegerControlStyle = .stepper, inclusiveRange: _const AppIntents::IntentParameter<Value>.AppIntents::InclusiveRange<Value.ValueType>? = nil, requestValueDialog: AppIntents::IntentDialog? = nil, inputConnectionBehavior: _const AppIntents::InputConnectionBehavior = .default)
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension Swift::Array : AppIntents::_IntentValue where Element : AppIntents::_IntentValue {
+  public typealias ValueType = Element.ValueType
+  public typealias UnwrappedType = Swift::Array<Element>
+  public typealias Specification = AppIntents::EmptyResolverSpecification<Swift::Array<Element>>
+  public static var defaultResolverSpecification: AppIntents::EmptyResolverSpecification<Swift::Array<Element>> {
+    get
+  }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::EntityProperty where Value.ValueType : AppIntents::AppEnum {
+  convenience public init(title: Foundation::LocalizedStringResource)
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  convenience public init()
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::EntityProperty where Value.ValueType == Swift::Int {
+  convenience public init(title: Foundation::LocalizedStringResource)
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  convenience public init()
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::EntityProperty where Value.ValueType == Swift::Double {
+  convenience public init(title: Foundation::LocalizedStringResource)
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  convenience public init()
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::EntityProperty where Value.ValueType == Foundation::Date {
+  convenience public init(title: Foundation::LocalizedStringResource)
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  convenience public init()
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::EntityProperty where Value.ValueType == Foundation::URL {
+  convenience public init(title: Foundation::LocalizedStringResource)
+  @available(iOS 18.0, macOS 15.0, tvOS 18.0, watchOS 11.0, *)
+  convenience public init()
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
 public enum InputConnectionBehavior : Swift::Sendable {
   case `default`
   case never
@@ -871,6 +1028,155 @@ extension AppIntents::IntentPerson : AppIntents::DisplayRepresentable {
     get
   }
   public var displayRepresentation: AppIntents::DisplayRepresentation {
+    get
+  }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public enum EntityQueryComparatorMode : Swift::Sendable {
+  case and
+  case or
+  public static func == (a: AppIntents::EntityQueryComparatorMode, b: AppIntents::EntityQueryComparatorMode) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct EntityQuerySort<Entity> : @unchecked Swift::Sendable where Entity : AppIntents::AppEntity {
+  public enum Ordering : Swift::Sendable {
+    case ascending
+    case descending
+    public static func == (a: AppIntents::EntityQuerySort<Entity>.AppIntents::Ordering, b: AppIntents::EntityQuerySort<Entity>.AppIntents::Ordering) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public let by: Swift::PartialKeyPath<Entity>
+  public let order: AppIntents::EntityQuerySort<Entity>.AppIntents::Ordering
+  public init(by: Swift::PartialKeyPath<Entity>, order: AppIntents::EntityQuerySort<Entity>.AppIntents::Ordering)
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol EntityQueryComparator<Value, MappedType> : Swift::Sendable {
+  associatedtype Value
+  associatedtype MappedType
+  var mappingTransform: (Self.Value) -> Self.MappedType { get }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct EqualToComparator<Value, MappedType> : AppIntents::EntityQueryComparator, @unchecked Swift::Sendable {
+  public let mappingTransform: (Value) -> MappedType
+  public init(mappingTransform: @escaping (Value) -> MappedType)
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct NotEqualToComparator<Value, MappedType> : AppIntents::EntityQueryComparator, @unchecked Swift::Sendable {
+  public let mappingTransform: (Value) -> MappedType
+  public init(mappingTransform: @escaping (Value) -> MappedType)
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct ContainsComparator<Value, MappedType> : AppIntents::EntityQueryComparator, @unchecked Swift::Sendable {
+  public let mappingTransform: (Value) -> MappedType
+  public init(mappingTransform: @escaping (Value) -> MappedType)
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct HasPrefixComparator<Value, MappedType> : AppIntents::EntityQueryComparator, @unchecked Swift::Sendable {
+  public let mappingTransform: (Value) -> MappedType
+  public init(mappingTransform: @escaping (Value) -> MappedType)
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct HasSuffixComparator<Value, MappedType> : AppIntents::EntityQueryComparator, @unchecked Swift::Sendable {
+  public let mappingTransform: (Value) -> MappedType
+  public init(mappingTransform: @escaping (Value) -> MappedType)
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct LessThanComparator<Value, MappedType> : AppIntents::EntityQueryComparator, @unchecked Swift::Sendable {
+  public let mappingTransform: (Value) -> MappedType
+  public init(mappingTransform: @escaping (Value) -> MappedType)
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct LessThanOrEqualToComparator<Value, MappedType> : AppIntents::EntityQueryComparator, @unchecked Swift::Sendable {
+  public let mappingTransform: (Value) -> MappedType
+  public init(mappingTransform: @escaping (Value) -> MappedType)
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct GreaterThanComparator<Value, MappedType> : AppIntents::EntityQueryComparator, @unchecked Swift::Sendable {
+  public let mappingTransform: (Value) -> MappedType
+  public init(mappingTransform: @escaping (Value) -> MappedType)
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct GreaterThanOrEqualToComparator<Value, MappedType> : AppIntents::EntityQueryComparator, @unchecked Swift::Sendable {
+  public let mappingTransform: (Value) -> MappedType
+  public init(mappingTransform: @escaping (Value) -> MappedType)
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@_functionBuilder public enum EntityQueryComparatorsBuilder<Value, MappedType> {
+  public typealias Component = [any AppIntents::EntityQueryComparator<Value, MappedType>]
+  public static func buildExpression<C>(_ comparator: C) -> AppIntents::EntityQueryComparatorsBuilder<Value, MappedType>.AppIntents::Component where Value == C.Value, MappedType == C.MappedType, C : AppIntents::EntityQueryComparator
+  public static func buildBlock(_ components: AppIntents::EntityQueryComparatorsBuilder<Value, MappedType>.AppIntents::Component...) -> AppIntents::EntityQueryComparatorsBuilder<Value, MappedType>.AppIntents::Component
+  public static func buildOptional(_ component: AppIntents::EntityQueryComparatorsBuilder<Value, MappedType>.AppIntents::Component?) -> AppIntents::EntityQueryComparatorsBuilder<Value, MappedType>.AppIntents::Component
+  public static func buildEither(first component: AppIntents::EntityQueryComparatorsBuilder<Value, MappedType>.AppIntents::Component) -> AppIntents::EntityQueryComparatorsBuilder<Value, MappedType>.AppIntents::Component
+  public static func buildEither(second component: AppIntents::EntityQueryComparatorsBuilder<Value, MappedType>.AppIntents::Component) -> AppIntents::EntityQueryComparatorsBuilder<Value, MappedType>.AppIntents::Component
+  public static func buildLimitedAvailability(_ component: AppIntents::EntityQueryComparatorsBuilder<Value, MappedType>.AppIntents::Component) -> AppIntents::EntityQueryComparatorsBuilder<Value, MappedType>.AppIntents::Component
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct EntityQueryProperty<Entity, ComparatorMappingType> : @unchecked Swift::Sendable {
+  public let keyPath: Swift::PartialKeyPath<Entity>
+  public init<Value>(_ keyPath: Swift::KeyPath<Entity, AppIntents::EntityProperty<Value>>, @AppIntents::EntityQueryComparatorsBuilder<Value, ComparatorMappingType> comparators: () -> [any AppIntents::EntityQueryComparator<Value, ComparatorMappingType>]) where Value : AppIntents::_IntentValue, Value : Swift::Sendable
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@_functionBuilder public enum EntityQueryPropertiesBuilder<Entity, ComparatorMappingType> {
+  public typealias Component = [AppIntents::EntityQueryProperty<Entity, ComparatorMappingType>]
+  public static func buildExpression(_ property: AppIntents::EntityQueryProperty<Entity, ComparatorMappingType>) -> AppIntents::EntityQueryPropertiesBuilder<Entity, ComparatorMappingType>.AppIntents::Component
+  public static func buildBlock(_ components: AppIntents::EntityQueryPropertiesBuilder<Entity, ComparatorMappingType>.AppIntents::Component...) -> AppIntents::EntityQueryPropertiesBuilder<Entity, ComparatorMappingType>.AppIntents::Component
+  public static func buildOptional(_ component: AppIntents::EntityQueryPropertiesBuilder<Entity, ComparatorMappingType>.AppIntents::Component?) -> AppIntents::EntityQueryPropertiesBuilder<Entity, ComparatorMappingType>.AppIntents::Component
+  public static func buildEither(first component: AppIntents::EntityQueryPropertiesBuilder<Entity, ComparatorMappingType>.AppIntents::Component) -> AppIntents::EntityQueryPropertiesBuilder<Entity, ComparatorMappingType>.AppIntents::Component
+  public static func buildEither(second component: AppIntents::EntityQueryPropertiesBuilder<Entity, ComparatorMappingType>.AppIntents::Component) -> AppIntents::EntityQueryPropertiesBuilder<Entity, ComparatorMappingType>.AppIntents::Component
+  public static func buildLimitedAvailability(_ component: AppIntents::EntityQueryPropertiesBuilder<Entity, ComparatorMappingType>.AppIntents::Component) -> AppIntents::EntityQueryPropertiesBuilder<Entity, ComparatorMappingType>.AppIntents::Component
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct EntityQueryProperties<Entity, ComparatorMappingType> : @unchecked Swift::Sendable {
+  public let properties: [AppIntents::EntityQueryProperty<Entity, ComparatorMappingType>]
+  public init(@AppIntents::EntityQueryPropertiesBuilder<Entity, ComparatorMappingType> properties: () -> [AppIntents::EntityQueryProperty<Entity, ComparatorMappingType>])
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct EntityQuerySortableByProperty<Entity> : @unchecked Swift::Sendable {
+  public let keyPath: Swift::PartialKeyPath<Entity>
+  public init<Value>(_ keyPath: Swift::KeyPath<Entity, AppIntents::EntityProperty<Value>>) where Value : AppIntents::_IntentValue, Value : Swift::Sendable
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@_functionBuilder public enum EntityQuerySortingOptionsBuilder<Entity> {
+  public typealias Component = [AppIntents::EntityQuerySortableByProperty<Entity>]
+  public static func buildExpression(_ option: AppIntents::EntityQuerySortableByProperty<Entity>) -> AppIntents::EntityQuerySortingOptionsBuilder<Entity>.AppIntents::Component
+  public static func buildBlock(_ components: AppIntents::EntityQuerySortingOptionsBuilder<Entity>.AppIntents::Component...) -> AppIntents::EntityQuerySortingOptionsBuilder<Entity>.AppIntents::Component
+  public static func buildBlock() -> AppIntents::EntityQuerySortingOptionsBuilder<Entity>.AppIntents::Component
+  public static func buildOptional(_ component: AppIntents::EntityQuerySortingOptionsBuilder<Entity>.AppIntents::Component?) -> AppIntents::EntityQuerySortingOptionsBuilder<Entity>.AppIntents::Component
+  public static func buildEither(first component: AppIntents::EntityQuerySortingOptionsBuilder<Entity>.AppIntents::Component) -> AppIntents::EntityQuerySortingOptionsBuilder<Entity>.AppIntents::Component
+  public static func buildEither(second component: AppIntents::EntityQuerySortingOptionsBuilder<Entity>.AppIntents::Component) -> AppIntents::EntityQuerySortingOptionsBuilder<Entity>.AppIntents::Component
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct EntityQuerySortingOptions<Entity> : @unchecked Swift::Sendable {
+  public let options: [AppIntents::EntityQuerySortableByProperty<Entity>]
+  public init(@AppIntents::EntityQuerySortingOptionsBuilder<Entity> options: () -> [AppIntents::EntityQuerySortableByProperty<Entity>])
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol EntityPropertyQuery : AppIntents::EntityQuery {
+  associatedtype ComparatorMappingType
+  typealias QueryProperties = AppIntents::EntityQueryProperties<Self.Entity, Self.ComparatorMappingType>
+  typealias Property = AppIntents::EntityQueryProperty<Self.Entity, Self.ComparatorMappingType>
+  typealias SortingOptions = AppIntents::EntityQuerySortingOptions<Self.Entity>
+  typealias SortableBy = AppIntents::EntityQuerySortableByProperty<Self.Entity>
+  typealias Sort = AppIntents::EntityQuerySort<Self.Entity>
+  typealias ComparatorMode = AppIntents::EntityQueryComparatorMode
+  static var properties: Self.QueryProperties { get }
+  static var sortingOptions: Self.SortingOptions { get }
+  static var findIntentDescription: AppIntents::IntentDescription? { get }
+  func entities(matching comparators: [Self.ComparatorMappingType], mode: Self.ComparatorMode, sortedBy: [AppIntents::EntityQuerySort<Self.Entity>], limit: Swift::Int?) async throws -> Self.Result
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::EntityPropertyQuery {
+  public static var sortingOptions: Self.SortingOptions {
+    get
+  }
+  public static var findIntentDescription: AppIntents::IntentDescription? {
     get
   }
 }
@@ -1280,6 +1586,10 @@ extension AppIntents::IntentAuthenticationPolicy : Swift::Equatable {}
 @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
 extension AppIntents::IntentAuthenticationPolicy : Swift::Hashable {}
 @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::IntentParameter.AppIntents::IntegerControlStyle : Swift::Equatable {}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::IntentParameter.AppIntents::IntegerControlStyle : Swift::Hashable {}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
 extension AppIntents::InputConnectionBehavior : Swift::Equatable {}
 @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
 extension AppIntents::InputConnectionBehavior : Swift::Hashable {}
@@ -1287,6 +1597,14 @@ extension AppIntents::InputConnectionBehavior : Swift::Hashable {}
 extension AppIntents::IntentParameter.AppIntents::DoubleControlStyle : Swift::Equatable {}
 @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
 extension AppIntents::IntentParameter.AppIntents::DoubleControlStyle : Swift::Hashable {}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::EntityQueryComparatorMode : Swift::Equatable {}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::EntityQueryComparatorMode : Swift::Hashable {}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::EntityQuerySort.AppIntents::Ordering : Swift::Equatable {}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension AppIntents::EntityQuerySort.AppIntents::Ordering : Swift::Hashable {}
 @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
 extension AppIntents::AppShortcutPhraseToken : Swift::Equatable {}
 @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)

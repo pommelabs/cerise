@@ -143,6 +143,8 @@
       "_$s2os18OSLogInterpolationV06appendC0_6format5align7privacyySiyXA_AA0B17IntegerFormattingVAA0B15StringAlignmentVAA0B7PrivacyVtF",
       "_$s2os18OSLogInterpolationV06appendC0_6format5align7privacyySuyXA_AA0B17IntegerFormattingVAA0B15StringAlignmentVAA0B7PrivacyVtF",
       "_$s2os18OSLogInterpolationV06appendC0_6format5align7privacyys5Int32VyXA_AA0B17IntegerFormattingVAA0B15StringAlignmentVAA0B7PrivacyVtF",
+      "_$s2os18OSLogInterpolationV06appendC0_7privacy10attributesys5Error_pSgyXA_AA0B7PrivacyVSStF",
+      "_$s2os18OSLogInterpolationV06appendC0_7privacy10attributesys5Error_pyXA_AA0B7PrivacyVSStF",
       "_$s2os18OSLogInterpolationV06appendC0_7privacyySo8NSObjectCyXA_AA0B7PrivacyVtF",
       "_$s2os18OSLogInterpolationV12ArgumentTypeO2eeoiySbAE_AEtFZ",
       "_$s2os18OSLogInterpolationV12ArgumentTypeO4hash4intoys6HasherVz_tF",

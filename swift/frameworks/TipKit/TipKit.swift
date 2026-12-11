@@ -9,7 +9,8 @@
 // maximum number of times.
 
 import Foundation
-import SwiftUI
+// TipKit re-exports SwiftUI, as on iOS: tips name Text and Image.
+@_exported import SwiftUI
 import UIKit
 
 /// TipKit's namespace.
@@ -171,7 +172,7 @@ public protocol Tip: Identifiable, Sendable where ID == String {
   var title: Text { get }
   var message: Text? { get }
   var image: Image? { get }
-  var actions: [Tips.Action] { get }
+  @Tips.ActionBuilder var actions: [Tips.Action] { get }
   @Tips.RuleBuilder var rules: [Tips.Rule] { get }
   @Tips.OptionsBuilder var options: [any TipOption] { get }
 }
@@ -359,6 +360,11 @@ public struct TipView<Content: Tip>: View {
 extension View {
   /// Shows a tip in a popover anchored to this view.
   public func popoverTip(_ tip: some Tip, arrowEdge: Edge = .top, action: @escaping (Tips.Action) -> Void = { _ in }) -> some View {
+    self
+  }
+
+  /// Shows a tip in a popover whose arrow may point from any of `arrowEdges`.
+  public func popoverTip(_ tip: some Tip, arrowEdges: Edge.Set, action: @escaping (Tips.Action) -> Void = { _ in }) -> some View {
     self
   }
 

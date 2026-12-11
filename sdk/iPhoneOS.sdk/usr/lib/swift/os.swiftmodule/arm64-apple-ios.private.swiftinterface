@@ -1231,6 +1231,12 @@ extension os::OSLogInterpolation {
       align: align,
       privacy: privacy)
   }
+  @_optimize(none) @_transparent @_semantics("oslog.requires_constant_arguments") public mutating func appendInterpolation(_ value: @autoclosure @escaping () -> any Swift::Error, privacy: os::OSLogPrivacy = .auto, attributes: Swift::String = "") {
+    appendInterpolation(String(describing: value()), align: .none, privacy: privacy)
+  }
+  @_optimize(none) @_transparent @_semantics("oslog.requires_constant_arguments") public mutating func appendInterpolation(_ value: @autoclosure @escaping () -> (any Swift::Error)?, privacy: os::OSLogPrivacy = .auto, attributes: Swift::String = "") {
+    appendInterpolation(value().map { String(describing: $0) } ?? "nil", align: .none, privacy: privacy)
+  }
 }
 @available(macOS 10.14, iOS 12.0, watchOS 5.0, tvOS 12.0, *)
 public func os_log(_ type: os::OSLogType, dso: Swift::UnsafeRawPointer = #dsohandle, log: os::OSLog = .default, _ message: Swift::StaticString, _ args: any Swift::CVarArg...)

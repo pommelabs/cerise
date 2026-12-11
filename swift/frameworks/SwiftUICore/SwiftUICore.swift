@@ -476,6 +476,9 @@ public struct Binding<Value> {
 
   public var projectedValue: Binding<Value> { self }
 
+  /// A binding from its projected value, for `$name` closure parameters.
+  public init(projectedValue: Binding<Value>) { self = projectedValue }
+
   public subscript<Subject>(dynamicMember keyPath: WritableKeyPath<Value, Subject>) -> Binding<Subject> {
     let base = self
     return Binding<Subject>(

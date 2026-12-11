@@ -111,6 +111,8 @@ OVERLAY_LINKS = {
                "-framework", "Network"],
     "PhotosUI": ["-lobjc", "-framework", "Foundation", "-framework", "PhotosUI",
                  "-framework", "CoreTransferable", "-lswiftFoundation", "-lswiftObjectiveC"],
+    "StoreKit": ["-lobjc", "-framework", "Foundation", "-framework", "StoreKit",
+                 "-lswiftFoundation", "-lswiftObjectiveC"],
     "Speech": ["-lobjc", "-framework", "Foundation", "-framework", "Speech", "-framework", "AVFAudio",
                "-lswiftFoundation", "-lswiftObjectiveC"],
 }
@@ -169,6 +171,9 @@ RUNTIME_FRAMEWORKS = [
     ("Charts", ["Charts"],
      ["-lobjc", "-framework", "Foundation", "-framework", "UIKit", "-framework", "SwiftUI",
       "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftUIKit"]),
+    ("_StoreKit_SwiftUI", ["_StoreKit_SwiftUI"],
+     ["-lobjc", "-framework", "Foundation", "-framework", "StoreKit", "-framework", "SwiftUI",
+      "-lswiftFoundation", "-lswiftObjectiveC"]),
     ("TipKit", ["TipKit"],
      ["-lobjc", "-framework", "Foundation", "-framework", "UIKit", "-framework", "SwiftUI",
       "-lswiftFoundation", "-lswiftObjectiveC", "-lswiftUIKit"]),

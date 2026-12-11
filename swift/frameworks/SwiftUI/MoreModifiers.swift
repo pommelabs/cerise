@@ -424,10 +424,46 @@ extension TabViewStyle where Self == TabBarOnlyTabViewStyle {
 /// A type that applies standard interaction behavior and a custom appearance
 /// to all menus within a view hierarchy.
 @available(iOS 14.0, *)
-public protocol MenuStyle {}
+@MainActor @preconcurrency
+public protocol MenuStyle {
+  associatedtype Body: View
+  @ViewBuilder @MainActor @preconcurrency func makeBody(configuration: Configuration) -> Body
+  typealias Configuration = MenuStyleConfiguration
+}
 
-@available(iOS 14.0, *) public struct DefaultMenuStyle: MenuStyle { public init() {} }
-@available(iOS 16.0, *) public struct ButtonMenuStyle: MenuStyle { public init() {} }
+/// A menu's label and content, which a menu style lays out.
+@available(iOS 14.0, *)
+public struct MenuStyleConfiguration {
+  /// The menu's label.
+  public struct Label: View {
+    internal var view: AnyView
+    public var body: some View { view }
+  }
+  /// The menu's content.
+  public struct Content: View {
+    internal var view: AnyView
+    public var body: some View { view }
+  }
+  internal var label: Label
+  internal var content: Content
+}
+
+@available(iOS 14.0, *)
+extension Menu where Label == MenuStyleConfiguration.Label, Content == MenuStyleConfiguration.Content {
+  /// A menu with the label and content of a style's configuration.
+  nonisolated public init(_ configuration: MenuStyleConfiguration) {
+    self.init(content: { configuration.content }, label: { configuration.label })
+  }
+}
+
+@available(iOS 14.0, *) public struct DefaultMenuStyle: MenuStyle {
+  public init() {}
+  public func makeBody(configuration: Configuration) -> some View { Menu(configuration) }
+}
+@available(iOS 16.0, *) public struct ButtonMenuStyle: MenuStyle {
+  public init() {}
+  public func makeBody(configuration: Configuration) -> some View { Menu(configuration) }
+}
 
 @available(iOS 14.0, *)
 extension MenuStyle where Self == DefaultMenuStyle {
@@ -780,6 +816,7 @@ extension View {
   @available(iOS 18.0, *)
   nonisolated public func presentationSizing<S: PresentationSizing>(_ sizing: S) -> some View { self }
 
+  @available(iOS 18.0, *)
   nonisolated public func popover<Content: View>(
     isPresented: Binding<Bool>, attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds),
     arrowEdge: Edge? = nil, @ViewBuilder content: @escaping () -> Content
@@ -789,6 +826,44 @@ extension View {
   nonisolated public func confirmationDialog<A: View, M: View>(
     _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic,
     @ViewBuilder actions: () -> A, @ViewBuilder message: () -> M
+  ) -> some View { self }
+
+  @available(iOS 15.0, *)
+  nonisolated public func confirmationDialog<A: View, T>(
+    _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic,
+    presenting data: T?, @ViewBuilder actions: (T) -> A
+  ) -> some View { self }
+
+  @available(iOS 15.0, *)
+  nonisolated public func confirmationDialog<A: View, M: View, T>(
+    _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic,
+    presenting data: T?, @ViewBuilder actions: (T) -> A, @ViewBuilder message: (T) -> M
+  ) -> some View { self }
+
+  @available(iOS 15.0, *)
+  @_disfavoredOverload
+  nonisolated public func confirmationDialog<S: StringProtocol, A: View, T>(
+    _ title: S, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic,
+    presenting data: T?, @ViewBuilder actions: (T) -> A
+  ) -> some View { self }
+
+  @available(iOS 15.0, *)
+  @_disfavoredOverload
+  nonisolated public func confirmationDialog<S: StringProtocol, A: View, M: View, T>(
+    _ title: S, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic,
+    presenting data: T?, @ViewBuilder actions: (T) -> A, @ViewBuilder message: (T) -> M
+  ) -> some View { self }
+
+  @available(iOS 15.0, *)
+  nonisolated public func alert<A: View, T>(
+    _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, presenting data: T?,
+    @ViewBuilder actions: (T) -> A
+  ) -> some View { self }
+
+  @available(iOS 15.0, *)
+  nonisolated public func alert<A: View, M: View, T>(
+    _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, presenting data: T?,
+    @ViewBuilder actions: (T) -> A, @ViewBuilder message: (T) -> M
   ) -> some View { self }
 
   @available(iOS 15.0, *)
