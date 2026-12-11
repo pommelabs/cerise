@@ -429,12 +429,21 @@ fn file_url_relative(path: &str, is_dir: bool, base: Id) -> String {
     if path.starts_with('/') || base == 0 {
         return file_url_string(path, is_dir);
     }
-    let base_path = path_of(&parse(&url_string(base)));
+    file_url_string(&resolve_file_path(path, &url_string(base)), is_dir)
+}
+
+/// Relative `path` resolved against the URL string `base`: in the base's
+/// directory, which is the base itself when its path ends in `/`.
+fn resolve_file_path(path: &str, base: &str) -> String {
+    // The path as written: `path_of` drops the trailing `/` that marks a
+    // directory.
+    let base_path = parse(base).path;
     let dir = match base_path.rfind('/') {
         Some(i) => &base_path[..=i],
         None => "/",
     };
-    file_url_string(&format!("{dir}{path}"), is_dir)
+    let dir = super::nsstring::remove_percent_encoding(dir).unwrap_or_else(|| dir.to_owned());
+    format!("{dir}{path}")
 }
 
 /// `+fileURLWithPath:relativeToURL:` and `+fileURLWithPath:isDirectory:relativeToURL:`.
@@ -1658,5 +1667,27 @@ mod tests {
         assert_eq!(f.path, "/App.app/main file.jsbundle");
         assert_eq!(file_url_string("/a b", true), "file:///a%20b/");
         assert_eq!(with_path("http://h:1/x?q", "/y"), "http://h:1/y?q");
+    }
+}
+
+#[cfg(test)]
+mod relative_tests {
+    use super::resolve_file_path;
+
+    #[test]
+    fn resolves_in_a_directory_base_or_beside_a_file_base() {
+        assert_eq!(
+            resolve_file_path("bios.bin", "file:///app/qemu/"),
+            "/app/qemu/bios.bin"
+        );
+        assert_eq!(
+            resolve_file_path("a/b", "file:///app/qemu/"),
+            "/app/qemu/a/b"
+        );
+        assert_eq!(
+            resolve_file_path("bios.bin", "file:///app/qemu"),
+            "/app/bios.bin"
+        );
+        assert_eq!(resolve_file_path("x", "file:///My%20Docs/"), "/My Docs/x");
     }
 }
