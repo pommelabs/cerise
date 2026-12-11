@@ -393,13 +393,29 @@ fn is_directory(path: &str) -> bool {
 
 fn file_url_with_path(m: &mut dyn Machine) -> Result<()> {
     let path = string_value(m.x(2)).unwrap_or_default();
-    ret(m, url(&file_url_string(&path, is_directory(&path))))
+    let obj = url(&file_url_string(&path, is_directory(&path)));
+    relative_to_cwd(obj, &path);
+    ret(m, obj)
 }
 
 fn file_url_with_path_is_dir(m: &mut dyn Machine) -> Result<()> {
     let path = string_value(m.x(2)).unwrap_or_default();
     let is_dir = m.x(3) & 0xff != 0;
-    ret(m, url(&file_url_string(&path, is_dir)))
+    let obj = url(&file_url_string(&path, is_dir));
+    relative_to_cwd(obj, &path);
+    ret(m, obj)
+}
+
+/// A relative `path` makes a URL relative to the current directory, as
+/// on iOS: `relativePath` gives the path as written (to be resolved
+/// wherever the app is when it uses it), `path` the absolute one.
+fn relative_to_cwd(obj: Id, path: &str) {
+    if path.is_empty() || path.starts_with('/') {
+        return;
+    }
+    let base = file_url_string(&crate::libsystem::cwd::display(), true);
+    let path = path.to_owned();
+    objc::payload(obj, |u: &mut UrlData| u.relative = Some((path, base)));
 }
 
 fn init_file_url_with_path(m: &mut dyn Machine) -> Result<()> {
@@ -409,6 +425,7 @@ fn init_file_url_with_path(m: &mut dyn Machine) -> Result<()> {
     objc::payload(obj, |u: &mut UrlData| {
         u.string = file_url_string(&path, is_dir)
     });
+    relative_to_cwd(obj, &path);
     ret(m, obj)
 }
 
@@ -419,6 +436,7 @@ fn init_file_url_with_path_is_dir(m: &mut dyn Machine) -> Result<()> {
     objc::payload(obj, |u: &mut UrlData| {
         u.string = file_url_string(&path, is_dir)
     });
+    relative_to_cwd(obj, &path);
     ret(m, obj)
 }
 
@@ -1309,7 +1327,15 @@ pub(super) fn setup(nsobject: Class) {
             None => absolute_string(m),
         }),
         ("description", absolute_string),
-        ("absoluteURL", returns_self),
+        // A relative URL's absolute form is a URL of its own, without
+        // the base.
+        ("absoluteURL", |m| match relative_of(m.x(0)) {
+            Some(_) => {
+                let s = url_string(m.x(0));
+                ret(m, url(&s))
+            }
+            None => returns_self(m),
+        }),
         ("standardizedURL", standardized_url),
         // A file URL is already a path-based file URL here (there are no
         // file reference URLs); anything else has none.
