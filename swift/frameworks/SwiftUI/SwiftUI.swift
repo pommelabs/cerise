@@ -151,6 +151,11 @@ extension ViewBuilder {
   ) -> TupleView<(C0, C1, C2, C3, C4, C5, C6, C7, C8, C9)> {
     TupleView((c0, c1, c2, c3, c4, c5, c6, c7, c8, c9))
   }
+  /// Any number of views. The overloads above take ten or fewer.
+  @_alwaysEmitIntoClient
+  public static func buildBlock<each Content: View>(_ content: repeat each Content) -> TupleView<(repeat each Content)> {
+    TupleView((repeat each content))
+  }
 }
 
 // MARK: - Layout values
