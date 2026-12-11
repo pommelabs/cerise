@@ -265,6 +265,26 @@ extension CoreGraphics::CGMutablePath {
     self.__addPath(transform: [transform], path: path)
   }
 }
+extension CoreFoundation::CGPoint : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+extension CoreFoundation::CGSize : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+extension CoreFoundation::CGVector : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+extension CoreFoundation::CGRect : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
+extension CoreGraphics::CGAffineTransform : Swift::Codable {
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+}
 extension CoreFoundation::CGPoint : Swift::Equatable {
   @_transparent public static func == (lhs: CoreFoundation::CGPoint, rhs: CoreFoundation::CGPoint) -> Swift::Bool {
     lhs.x == rhs.x && lhs.y == rhs.y

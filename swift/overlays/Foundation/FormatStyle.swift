@@ -339,6 +339,9 @@ extension Date {
     var time: TimeStyle?
     var localeIdentifier: String?
     var timeZoneIdentifier: String?
+    /// The fields asked for with year(), month() and the rest, as a
+    /// date format template (a skeleton): field letter to pattern.
+    var fields: [String: String] = [:]
 
     public init(
       date: DateStyle? = nil, time: TimeStyle? = nil, locale: Locale = .autoupdatingCurrent,
@@ -354,6 +357,11 @@ extension Date {
       let formatter = DateFormatter()
       if let id = localeIdentifier { formatter.locale = Locale(identifier: id) }
       if let id = timeZoneIdentifier, let zone = TimeZone(identifier: id) { formatter.timeZone = zone }
+      if !fields.isEmpty {
+        let order = ["G", "y", "M", "E", "d", "j", "m", "s"]
+        formatter.setLocalizedDateFormatFromTemplate(order.compactMap { fields[$0] }.joined())
+        return formatter.string(from: value)
+      }
       let d = date ?? (time == nil ? .numeric : .omitted)
       let t = time ?? (date == nil ? .shortened : .omitted)
       formatter.dateStyle = DateFormatter.Style(rawValue: d.raw) ?? .none
@@ -365,6 +373,96 @@ extension Date {
       var s = self
       s.localeIdentifier = locale.identifier
       return s
+    }
+
+    private func adding(_ field: String, _ pattern: String) -> Self {
+      var s = self
+      s.fields[field] = pattern
+      return s
+    }
+
+    /// Adds the era.
+    public func era(_ format: Symbol.Era = .abbreviated) -> Self { adding("G", format.pattern) }
+    /// Adds the year.
+    public func year(_ format: Symbol.Year = .defaultDigits) -> Self { adding("y", format.pattern) }
+    /// Adds the month.
+    public func month(_ format: Symbol.Month = .abbreviated) -> Self { adding("M", format.pattern) }
+    /// Adds the day of the month.
+    public func day(_ format: Symbol.Day = .defaultDigits) -> Self { adding("d", format.pattern) }
+    /// Adds the day of the week.
+    public func weekday(_ format: Symbol.Weekday = .abbreviated) -> Self { adding("E", format.pattern) }
+    /// Adds the hour.
+    public func hour(_ format: Symbol.Hour = .defaultDigits(amPM: .abbreviated)) -> Self {
+      adding("j", format.pattern)
+    }
+    /// Adds the minute.
+    public func minute(_ format: Symbol.Minute = .defaultDigits) -> Self { adding("m", format.pattern) }
+    /// Adds the second.
+    public func second(_ format: Symbol.Second = .defaultDigits) -> Self { adding("s", format.pattern) }
+
+    /// The ways each field of a date can be shown.
+    public struct Symbol: Hashable, Sendable {
+      public struct Era: Hashable, Sendable {
+        let pattern: String
+        public static let abbreviated = Era(pattern: "G")
+        public static let wide = Era(pattern: "GGGG")
+        public static let narrow = Era(pattern: "GGGGG")
+      }
+      public struct Year: Hashable, Sendable {
+        let pattern: String
+        public static let defaultDigits = Year(pattern: "y")
+        public static let twoDigits = Year(pattern: "yy")
+        public static func padded(_ length: Int) -> Year {
+          Year(pattern: String(repeating: "y", count: max(1, min(length, 10))))
+        }
+      }
+      public struct Month: Hashable, Sendable {
+        let pattern: String
+        public static let defaultDigits = Month(pattern: "M")
+        public static let twoDigits = Month(pattern: "MM")
+        public static let abbreviated = Month(pattern: "MMM")
+        public static let wide = Month(pattern: "MMMM")
+        public static let narrow = Month(pattern: "MMMMM")
+      }
+      public struct Day: Hashable, Sendable {
+        let pattern: String
+        public static let defaultDigits = Day(pattern: "d")
+        public static let twoDigits = Day(pattern: "dd")
+      }
+      public struct Weekday: Hashable, Sendable {
+        let pattern: String
+        public static let abbreviated = Weekday(pattern: "E")
+        public static let wide = Weekday(pattern: "EEEE")
+        public static let narrow = Weekday(pattern: "EEEEE")
+        public static let short = Weekday(pattern: "EEEEEE")
+      }
+      public struct Hour: Hashable, Sendable {
+        let pattern: String
+        /// Whether and how an hour on a 12-hour clock shows AM or PM.
+        public struct AMPMStyle: Hashable, Sendable {
+          let omitted: Bool
+          public static let omitted = AMPMStyle(omitted: true)
+          public static let narrow = AMPMStyle(omitted: false)
+          public static let abbreviated = AMPMStyle(omitted: false)
+          public static let wide = AMPMStyle(omitted: false)
+        }
+        public static func defaultDigits(amPM: AMPMStyle) -> Hour {
+          Hour(pattern: amPM.omitted ? "J" : "j")
+        }
+        public static func twoDigits(amPM: AMPMStyle) -> Hour {
+          Hour(pattern: amPM.omitted ? "JJ" : "jj")
+        }
+      }
+      public struct Minute: Hashable, Sendable {
+        let pattern: String
+        public static let defaultDigits = Minute(pattern: "m")
+        public static let twoDigits = Minute(pattern: "mm")
+      }
+      public struct Second: Hashable, Sendable {
+        let pattern: String
+        public static let defaultDigits = Second(pattern: "s")
+        public static let twoDigits = Second(pattern: "ss")
+      }
     }
   }
 

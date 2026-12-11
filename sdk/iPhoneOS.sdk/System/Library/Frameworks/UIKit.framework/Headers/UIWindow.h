@@ -26,7 +26,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (void)makeKeyWindow NS_SWIFT_NAME(makeKey());
 - (void)makeKeyAndVisible;
 @property (nullable, nonatomic, strong) UIViewController *rootViewController API_AVAILABLE(ios(4.0));
-- (void)sendEvent:(UIEvent *)event;
+- (void)sendEvent:(UIEvent *)event NS_SWIFT_NAME(sendEvent(_:));
 - (CGPoint)convertPoint:(CGPoint)point toWindow:(nullable UIWindow *)window;
 - (CGPoint)convertPoint:(CGPoint)point fromWindow:(nullable UIWindow *)window;
 - (CGRect)convertRect:(CGRect)rect toWindow:(nullable UIWindow *)window;

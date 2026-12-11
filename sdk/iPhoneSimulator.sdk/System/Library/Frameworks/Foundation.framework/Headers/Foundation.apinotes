@@ -186,6 +186,8 @@ Classes:
     SwiftName: userInfoValueProvider(forDomain:)
 - Name: NSFileHandle
   SwiftName: FileHandle
+- Name: NSPipe
+  SwiftName: Pipe
 - Name: NSFileManager
   SwiftName: FileManager
   Methods:

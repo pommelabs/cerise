@@ -569,6 +569,10 @@ module os_object [system] [extern_c] {
   header "os/object.h"
   export *
 }
+module os_proc [system] [extern_c] {
+  header "os/proc.h"
+  export *
+}
 module os_trace_base [system] [extern_c] {
   header "os/trace_base.h"
   export *

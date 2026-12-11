@@ -364,6 +364,7 @@ public struct URLResourceValues {
   public var path: String? { _get(.pathKey) }
   public var canonicalPath: String? { _get(.canonicalPathKey) }
   public var documentIdentifier: Int? { _get(.documentIdentifierKey) }
+  public var fileResourceIdentifier: (NSCopying & NSSecureCoding & NSObjectProtocol)? { _get(.fileResourceIdentifierKey) }
   public var addedToDirectoryDate: Date? { _get(.addedToDirectoryDateKey) }
   public var volumeLocalizedFormatDescription: String? { _get(.volumeLocalizedFormatDescriptionKey) }
   public var volumeTotalCapacity: Int? { _get(.volumeTotalCapacityKey) }

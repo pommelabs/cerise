@@ -77,7 +77,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 - (BOOL)openURL:(NSURL *)url NS_SWIFT_NAME(openURL(_:)) API_DEPRECATED("", ios(2.0, 10.0));
 - (BOOL)canOpenURL:(NSURL *)url NS_SWIFT_NAME(canOpenURL(_:));
 - (void)openURL:(NSURL *)url options:(NSDictionary<UIApplicationOpenExternalURLOptionsKey, id> *)options completionHandler:(void (^ _Nullable)(BOOL success))completionHandler API_AVAILABLE(ios(10.0));
-- (void)sendEvent:(UIEvent *)event;
+- (void)sendEvent:(UIEvent *)event NS_SWIFT_NAME(sendEvent(_:));
 @property (nullable, nonatomic, readonly) UIWindow *keyWindow API_DEPRECATED("", ios(2.0, 13.0));
 @property (nonatomic, readonly) NSArray<__kindof UIWindow *> *windows API_DEPRECATED("", ios(2.0, 15.0));
 - (BOOL)sendAction:(SEL)action to:(nullable id)target from:(nullable id)sender forEvent:(nullable UIEvent *)event;

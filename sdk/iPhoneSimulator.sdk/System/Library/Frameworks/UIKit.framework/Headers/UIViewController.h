@@ -160,6 +160,9 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIViewController (UIViewControllerHomeIndicatorAutoHidden)
 @property (nonatomic, readonly) BOOL prefersHomeIndicatorAutoHidden API_AVAILABLE(ios(11.0));
 - (void)setNeedsUpdateOfHomeIndicatorAutoHidden API_AVAILABLE(ios(11.0));
+@property (nonatomic, readonly) BOOL prefersPointerLocked API_AVAILABLE(ios(14.0));
+@property (nonatomic, readonly, nullable) UIViewController *childViewControllerForPointerLock API_AVAILABLE(ios(14.0));
+- (void)setNeedsUpdateOfPrefersPointerLocked API_AVAILABLE(ios(14.0));
 @property (nonatomic, readonly) UIRectEdge preferredScreenEdgesDeferringSystemGestures API_AVAILABLE(ios(11.0));
 - (void)setNeedsUpdateOfScreenEdgesDeferringSystemGestures API_AVAILABLE(ios(11.0));
 @end
