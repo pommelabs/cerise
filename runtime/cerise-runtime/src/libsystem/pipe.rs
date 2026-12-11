@@ -122,6 +122,32 @@ pub(super) fn set_nonblocking(fd: i32, on: bool) -> bool {
     })
 }
 
+/// A new descriptor (`to`, or the next free one) on pipe end `fd`. The
+/// caller closes `to` first.
+pub(super) fn dup(fd: i32, to: Option<i32>) -> Option<i32> {
+    let (pipe, write, nonblocking) = end(fd)?;
+    {
+        let mut s = pipe.state.lock().unwrap();
+        if write {
+            s.writers += 1;
+        } else {
+            s.readers += 1;
+        }
+    }
+    let new = to.unwrap_or_else(super::stdio::allocate_fd);
+    ENDS.with(|e| {
+        e.lock().unwrap().insert(
+            new,
+            End {
+                pipe,
+                write,
+                nonblocking,
+            },
+        )
+    });
+    Some(new)
+}
+
 /// What a pipe end is ready for (`POLL*` bits) and how many bytes a read
 /// would get.
 pub(super) fn readiness(fd: i32) -> Option<(bool, bool, bool, usize)> {

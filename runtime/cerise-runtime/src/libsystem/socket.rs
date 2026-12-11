@@ -6,7 +6,8 @@
 //! `write`, `close` and `fcntl(O_NONBLOCK)` work on them too. Addresses
 //! are Darwin's: `sockaddr_in` and `sockaddr_in6` start with a length
 //! byte, and `AF_INET6` is 30. Blocking calls block the calling app thread
-//! only, as on iOS. `AF_UNIX` and raw sockets aren't supported yet.
+//! only, as on iOS. `AF_UNIX` sockets live in the process (see
+//! [`unixsock`](super::unixsock)); raw sockets aren't supported.
 
 use std::collections::{HashMap, VecDeque};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
@@ -239,6 +240,7 @@ fn socket(m: &mut dyn Machine) -> Result<()> {
         m.x(2) as u32 as u64,
     );
     let family = match domain {
+        super::unixsock::AF_UNIX => return super::unixsock::socket(m),
         AF_INET => Family::V4,
         AF_INET6 => Family::V6,
         _ => return fail(m, EAFNOSUPPORT),
@@ -586,6 +588,9 @@ fn getsockopt(m: &mut dyn Machine) -> Result<()> {
 
 /// What `fd` is ready for now (`POLL*` bits), without blocking.
 pub(super) fn readiness(fd: i32, want: u16) -> u16 {
+    if let Some(r) = super::unixsock::readiness(fd, want) {
+        return r;
+    }
     if let Some((r, w, hup, _)) = super::pipe::readiness(fd) {
         let bits = if r { POLLIN } else { 0 }
             | if w { POLLOUT } else { 0 }
@@ -1068,19 +1073,109 @@ fn inet_addr(m: &mut dyn Machine) -> Result<()> {
     }
 }
 
+/// An entry for `functions()` that hands Unix-domain sockets (`x0`) to
+/// [`unixsock`](super::unixsock).
+macro_rules! routed {
+    ($name:literal, $f:expr) => {
+        ($name, |m: &mut dyn Machine| {
+            if super::unixsock::is_unix(m.x(0) as i32) {
+                (super::unixsock::call($name).expect("a Unix-domain call"))(m)
+            } else {
+                ($f)(m)
+            }
+        })
+    };
+}
+
+/// `sendmsg` on a host socket: the bytes of its iovecs, to its address.
+/// Control messages aren't sent.
+pub(super) fn sendmsg_host(m: &mut dyn Machine) -> Result<()> {
+    let (fd, msg, flags) = (m.x(0) as i32, m.x(1), m.x(2));
+    // SAFETY: the caller passes a msghdr: name, namelen, iov, iovlen.
+    let (name, namelen, iov, iovlen): (u64, u32, u64, i32) = unsafe {
+        (
+            mem::read(msg),
+            mem::read(msg + 8),
+            mem::read(msg + 16),
+            mem::read(msg + 24),
+        )
+    };
+    let mut bytes = Vec::new();
+    for i in 0..iovlen.max(0) as u64 {
+        // SAFETY: `iov` holds `iovlen` iovecs of readable bytes.
+        unsafe {
+            let (p, n): (u64, u64) = (mem::read(iov + 16 * i), mem::read(iov + 16 * i + 8));
+            bytes.extend(mem::bytes(p, n as usize));
+        }
+    }
+    let to = if name == 0 {
+        None
+    } else {
+        read_addr(name, namelen as u64)
+    };
+    send_to(m, fd, bytes.as_ptr() as u64, bytes.len(), flags, to)
+}
+
+/// `recvmsg` on a host socket: into its iovecs, with no control messages.
+pub(super) fn recvmsg_host(m: &mut dyn Machine) -> Result<()> {
+    let (fd, msg, flags) = (m.x(0) as i32, m.x(1), m.x(2));
+    // SAFETY: the caller passes a msghdr.
+    let (name, iov, iovlen): (u64, u64, i32) =
+        unsafe { (mem::read(msg), mem::read(msg + 16), mem::read(msg + 24)) };
+    let vecs: Vec<(u64, usize)> = (0..iovlen.max(0) as u64)
+        // SAFETY: `iov` holds `iovlen` iovecs.
+        .map(|i| unsafe {
+            (
+                mem::read(iov + 16 * i),
+                mem::read::<u64>(iov + 16 * i + 8) as usize,
+            )
+        })
+        .collect();
+    let mut buf = vec![0u8; vecs.iter().map(|v| v.1).sum()];
+    let from = (name != 0).then_some((name, msg + 8));
+    receive(m, fd, buf.as_mut_ptr() as u64, buf.len(), flags, from)?;
+    let got = m.x(0) as i64;
+    if got > 0 {
+        let mut off = 0;
+        for (p, n) in vecs {
+            let k = n.min(got as usize - off);
+            // SAFETY: each iovec names writable bytes.
+            unsafe { std::ptr::copy_nonoverlapping(buf[off..].as_ptr(), p as *mut u8, k) };
+            off += k;
+        }
+    }
+    if got >= 0 {
+        // SAFETY: as above: controllen and flags.
+        unsafe {
+            mem::write(msg + 40, 0u32);
+            mem::write(msg + 44, 0i32);
+        }
+    }
+    Ok(())
+}
+
+/// A new descriptor (`to`, or the next free one) on host socket `fd`.
+/// The caller closes `to` first.
+pub(super) fn dup(fd: i32, to: Option<i32>) -> Option<i32> {
+    let s = get(fd)?;
+    let new = to.unwrap_or_else(super::stdio::allocate_fd);
+    SOCKETS.with(|t| t.lock().unwrap().insert(new, s));
+    Some(new)
+}
+
 pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
         ("_socket", socket as HostFn),
-        ("_connect", connect),
-        ("_bind", bind),
-        ("_listen", listen),
-        ("_accept", accept),
-        ("_shutdown", shutdown),
-        ("_recv", |m| {
+        routed!("_connect", connect),
+        routed!("_bind", bind),
+        routed!("_listen", listen),
+        routed!("_accept", accept),
+        routed!("_shutdown", shutdown),
+        routed!("_recv", |m: &mut dyn Machine| {
             let (fd, p, n, flags) = (m.x(0) as i32, m.x(1), m.x(2) as usize, m.x(3));
             receive(m, fd, p, n, flags, None)
         }),
-        ("_recvfrom", |m| {
+        routed!("_recvfrom", |m: &mut dyn Machine| {
             let (fd, p, n, flags, ap, lenp) = (
                 m.x(0) as i32,
                 m.x(1),
@@ -1091,11 +1186,11 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             );
             receive(m, fd, p, n, flags, Some((ap, lenp)))
         }),
-        ("_send", |m| {
+        routed!("_send", |m: &mut dyn Machine| {
             let (fd, p, n, flags) = (m.x(0) as i32, m.x(1), m.x(2) as usize, m.x(3));
             send_to(m, fd, p, n, flags, None)
         }),
-        ("_sendto", |m| {
+        routed!("_sendto", |m: &mut dyn Machine| {
             let (fd, p, n, flags, ap, len) = (
                 m.x(0) as i32,
                 m.x(1),
@@ -1107,10 +1202,10 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             let to = if ap == 0 { None } else { read_addr(ap, len) };
             send_to(m, fd, p, n, flags, to)
         }),
-        ("_getsockname", |m| name(m, false)),
-        ("_getpeername", |m| name(m, true)),
-        ("_setsockopt", setsockopt),
-        ("_getsockopt", getsockopt),
+        routed!("_getsockname", |m: &mut dyn Machine| name(m, false)),
+        routed!("_getpeername", |m: &mut dyn Machine| name(m, true)),
+        routed!("_setsockopt", setsockopt),
+        routed!("_getsockopt", getsockopt),
         ("_poll", poll),
         ("_select", select),
         ("_getaddrinfo", getaddrinfo),
