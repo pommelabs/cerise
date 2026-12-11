@@ -34,6 +34,9 @@ struct stat {
 #define st_ctim st_ctimespec
 #define st_birthtim st_birthtimespec
 
+/* The Darwin Swift overlay declares these as mode_t, as Apple's does; it
+   can't shadow a macro from another module, so Swift doesn't see these. */
+#ifndef __swift__
 #define S_IFMT 61440
 #define S_IFIFO 0x1000
 #define S_IFCHR 0x2000
@@ -61,6 +64,7 @@ struct stat {
 #define S_IREAD 0x100
 #define S_IWRITE 128
 #define S_IEXEC 64
+#endif
 #define ACCESSPERMS 511
 #define ALLPERMS 4095
 #define DEFFILEMODE 438

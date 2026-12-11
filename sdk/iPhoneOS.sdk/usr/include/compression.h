@@ -45,10 +45,9 @@ typedef enum {
     COMPRESSION_STREAM_DECODE = 1,
 } compression_stream_operation;
 
-enum {
+typedef enum {
     COMPRESSION_STREAM_FINALIZE = 0x0001,
-};
-typedef int compression_stream_flags;
+} compression_stream_flags;
 
 typedef enum {
     COMPRESSION_STATUS_OK = 0,

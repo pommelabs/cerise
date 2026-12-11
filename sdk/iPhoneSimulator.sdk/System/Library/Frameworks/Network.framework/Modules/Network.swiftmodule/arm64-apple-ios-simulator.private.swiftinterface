@@ -5,10 +5,492 @@
 import Dispatch
 import Foundation
 import ObjectiveC
+@_exported import Security
 import Swift
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
+@_exported import dnssd
+public enum NWError : Swift::Error, Swift::Equatable, Swift::CustomDebugStringConvertible, @unchecked Swift::Sendable {
+  case posix(Darwin::POSIXErrorCode)
+  case dns(dnssd::DNSServiceErrorType)
+  case tls(_c_MacTypes::OSStatus)
+  public var debugDescription: Swift::String {
+    get
+  }
+  public var errorCode: Swift::Int32 {
+    get
+  }
+  public static func == (a: Network::NWError, b: Network::NWError) -> Swift::Bool
+}
+@_hasMissingDesignatedInitializers public class NWProtocol : @unchecked Swift::Sendable {
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers public class NWProtocolDefinition : Swift::Equatable, Swift::CustomDebugStringConvertible, @unchecked Swift::Sendable {
+  final public let name: Swift::String
+  public static func == (lhs: Network::NWProtocolDefinition, rhs: Network::NWProtocolDefinition) -> Swift::Bool
+  public var debugDescription: Swift::String {
+    get
+  }
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers public class NWProtocolOptions : @unchecked Swift::Sendable {
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers public class NWProtocolMetadata : @unchecked Swift::Sendable {
+  @objc deinit
+}
+@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers final public class NWProtocolIP : Network::NWProtocol, @unchecked Swift::Sendable {
+  public static let definition: Network::NWProtocolDefinition
+  @_hasMissingDesignatedInitializers final public class Options : Network::NWProtocolOptions, @unchecked Swift::Sendable {
+    public enum Version : Swift::Sendable {
+      case any, v4, v6
+      public static func == (a: Network::NWProtocolIP.Network::Options.Network::Version, b: Network::NWProtocolIP.Network::Options.Network::Version) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    final public var version: Network::NWProtocolIP.Network::Options.Network::Version
+    final public var hopLimit: Swift::UInt8
+    final public var useMinimumMTU: Swift::Bool
+    final public var disableFragmentation: Swift::Bool
+    final public var shouldCalculateReceiveTime: Swift::Bool
+    @objc deinit
+  }
+  @_hasMissingDesignatedInitializers final public class Metadata : Network::NWProtocolMetadata, @unchecked Swift::Sendable {
+    public init()
+    @objc deinit
+  }
+  @objc deinit
+}
+@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers final public class NWProtocolTCP : Network::NWProtocol, @unchecked Swift::Sendable {
+  public static let definition: Network::NWProtocolDefinition
+  @_hasMissingDesignatedInitializers final public class Options : Network::NWProtocolOptions, @unchecked Swift::Sendable {
+    final public var noDelay: Swift::Bool
+    final public var noPush: Swift::Bool
+    final public var noOptions: Swift::Bool
+    final public var enableKeepalive: Swift::Bool
+    final public var keepaliveCount: Swift::Int
+    final public var keepaliveIdle: Swift::Int
+    final public var keepaliveInterval: Swift::Int
+    final public var maximumSegmentSize: Swift::Int
+    final public var connectionTimeout: Swift::Int
+    final public var persistTimeout: Swift::Int
+    final public var connectionDropTime: Swift::Int
+    final public var retransmitFinDrop: Swift::Bool
+    final public var disableAckStretching: Swift::Bool
+    final public var enableFastOpen: Swift::Bool
+    final public var disableECN: Swift::Bool
+    public init()
+    @objc deinit
+  }
+  @_hasMissingDesignatedInitializers final public class Metadata : Network::NWProtocolMetadata, @unchecked Swift::Sendable {
+    final public var availableReceiveBuffer: Swift::UInt32 {
+      get
+    }
+    final public var availableSendBuffer: Swift::UInt32 {
+      get
+    }
+    @objc deinit
+  }
+  @objc deinit
+}
+@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers final public class NWProtocolUDP : Network::NWProtocol, @unchecked Swift::Sendable {
+  public static let definition: Network::NWProtocolDefinition
+  @_hasMissingDesignatedInitializers final public class Options : Network::NWProtocolOptions, @unchecked Swift::Sendable {
+    final public var preferNoChecksum: Swift::Bool
+    public init()
+    @objc deinit
+  }
+  @_hasMissingDesignatedInitializers final public class Metadata : Network::NWProtocolMetadata, @unchecked Swift::Sendable {
+    public init()
+    @objc deinit
+  }
+  @objc deinit
+}
+@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers final public class NWProtocolTLS : Network::NWProtocol, @unchecked Swift::Sendable {
+  public static let definition: Network::NWProtocolDefinition
+  @_hasMissingDesignatedInitializers final public class Options : Network::NWProtocolOptions, @unchecked Swift::Sendable {
+    final public let securityProtocolOptions: Security::sec_protocol_options_t
+    public init()
+    @objc deinit
+  }
+  @_hasMissingDesignatedInitializers final public class Metadata : Network::NWProtocolMetadata, @unchecked Swift::Sendable {
+    final public let securityProtocolMetadata: Security::sec_protocol_metadata_t
+    @objc deinit
+  }
+  @objc deinit
+}
+public protocol NWProtocolFramerImplementation : AnyObject {
+  static var definition: Network::NWProtocolFramer.Network::Definition { get }
+  static var label: Swift::String { get }
+  init(framer: Network::NWProtocolFramer.Network::Instance)
+  func start(framer: Network::NWProtocolFramer.Network::Instance) -> Network::NWProtocolFramer.Network::StartResult
+  func handleInput(framer: Network::NWProtocolFramer.Network::Instance) -> Swift::Int
+  func handleOutput(framer: Network::NWProtocolFramer.Network::Instance, message: Network::NWProtocolFramer.Network::Message, messageLength: Swift::Int, isComplete: Swift::Bool)
+  func wakeup(framer: Network::NWProtocolFramer.Network::Instance)
+  func stop(framer: Network::NWProtocolFramer.Network::Instance) -> Swift::Bool
+  func cleanup(framer: Network::NWProtocolFramer.Network::Instance)
+}
+@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers final public class NWProtocolFramer : Network::NWProtocol, @unchecked Swift::Sendable {
+  public enum StartResult : Swift::Sendable {
+    case ready, willMarkReady
+    public static func == (a: Network::NWProtocolFramer.Network::StartResult, b: Network::NWProtocolFramer.Network::StartResult) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  @_hasMissingDesignatedInitializers final public class Definition : Network::NWProtocolDefinition, @unchecked Swift::Sendable {
+    public init(implementation: any Network::NWProtocolFramerImplementation.Type)
+    @objc deinit
+  }
+  @_hasMissingDesignatedInitializers final public class Options : Network::NWProtocolOptions, @unchecked Swift::Sendable {
+    public init(definition: Network::NWProtocolFramer.Network::Definition)
+    @objc deinit
+  }
+  @_hasMissingDesignatedInitializers final public class Message : Network::NWProtocolMetadata, @unchecked Swift::Sendable {
+    public init(definition: Network::NWProtocolFramer.Network::Definition)
+    final public subscript(key: Swift::String) -> Any? {
+      get
+      set
+    }
+    @objc deinit
+  }
+  @_hasMissingDesignatedInitializers final public class Instance : @unchecked Swift::Sendable {
+    public typealias ParseCompletion = (Swift::UnsafeMutableRawBufferPointer?, Swift::Bool) -> Swift::Int
+    final public var debugDescription: Swift::String {
+      get
+    }
+    final public func parseInput(minimumIncompleteLength: Swift::Int, maximumLength: Swift::Int, parse: Network::NWProtocolFramer.Network::Instance.Network::ParseCompletion) -> Swift::Bool
+    final public func deliverInput(data: Foundation::Data, message: Network::NWProtocolFramer.Network::Message, isComplete: Swift::Bool)
+    final public func deliverInputNoCopy(length: Swift::Int, message: Network::NWProtocolFramer.Network::Message, isComplete: Swift::Bool) -> Swift::Bool
+    final public func parseOutput(minimumIncompleteLength: Swift::Int, maximumLength: Swift::Int, parse: Network::NWProtocolFramer.Network::Instance.Network::ParseCompletion) -> Swift::Bool
+    final public func writeOutput(data: Foundation::Data)
+    final public func writeOutput<Output>(data: Output) where Output : Foundation::DataProtocol
+    final public func writeOutputNoCopy(length: Swift::Int) throws
+    final public func passThroughInput()
+    final public func passThroughOutput()
+    final public func markReady()
+    final public func markFailed(error: Network::NWError?)
+    final public func scheduleWakeup(wakeupTime: Dispatch::DispatchTime)
+    final public func async(execute block: @escaping () -> Swift::Void)
+    final public func prependApplicationProtocol(options: Network::NWProtocolOptions) throws
+    final public func showWakeupAsync()
+    @objc deinit
+  }
+  @objc deinit
+}
+final public class NWParameters : Swift::CustomDebugStringConvertible, @unchecked Swift::Sendable {
+  @_hasMissingDesignatedInitializers final public class ProtocolStack : @unchecked Swift::Sendable {
+    final public var applicationProtocols: [Network::NWProtocolOptions]
+    final public var transportProtocol: Network::NWProtocolOptions?
+    final public var internetProtocol: Network::NWProtocolOptions?
+    @objc deinit
+  }
+  public enum MultipathServiceType : Swift::Sendable {
+    case disabled, handover, interactive, aggregate
+    public static func == (a: Network::NWParameters.Network::MultipathServiceType, b: Network::NWParameters.Network::MultipathServiceType) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum ServiceClass : Swift::Sendable {
+    case bestEffort, background, interactiveVideo, interactiveVoice, responsiveData, signaling
+    public static func == (a: Network::NWParameters.Network::ServiceClass, b: Network::NWParameters.Network::ServiceClass) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum ExpiredDNSBehavior : Swift::Sendable {
+    case systemDefault, allow, prohibit
+    public static func == (a: Network::NWParameters.Network::ExpiredDNSBehavior, b: Network::NWParameters.Network::ExpiredDNSBehavior) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  final public var defaultProtocolStack: Network::NWParameters.Network::ProtocolStack
+  final public var requiredInterfaceType: Network::NWInterface.Network::InterfaceType
+  final public var requiredInterface: Network::NWInterface?
+  final public var prohibitedInterfaceTypes: [Network::NWInterface.Network::InterfaceType]?
+  final public var prohibitedInterfaces: [Network::NWInterface]?
+  final public var prohibitExpensivePaths: Swift::Bool
+  final public var prohibitConstrainedPaths: Swift::Bool
+  final public var preferNoProxies: Swift::Bool
+  final public var requiredLocalEndpoint: Network::NWEndpoint?
+  final public var allowLocalEndpointReuse: Swift::Bool
+  final public var acceptLocalOnly: Swift::Bool
+  final public var includePeerToPeer: Swift::Bool
+  final public var allowFastOpen: Swift::Bool
+  final public var multipathServiceType: Network::NWParameters.Network::MultipathServiceType
+  final public var serviceClass: Network::NWParameters.Network::ServiceClass
+  final public var expiredDNSBehavior: Network::NWParameters.Network::ExpiredDNSBehavior
+  public init()
+  public init(tls: Network::NWProtocolTLS.Network::Options?, tcp: Network::NWProtocolTCP.Network::Options = .init())
+  public init(dtls: Network::NWProtocolTLS.Network::Options?, udp: Network::NWProtocolUDP.Network::Options = .init())
+  final public class var tcp: Network::NWParameters {
+    get
+  }
+  final public class var tls: Network::NWParameters {
+    get
+  }
+  final public class var udp: Network::NWParameters {
+    get
+  }
+  final public class var dtls: Network::NWParameters {
+    get
+  }
+  final public func copy() -> Network::NWParameters
+  final public var debugDescription: Swift::String {
+    get
+  }
+  @objc deinit
+}
+public struct NWTXTRecord : Swift::Hashable, Swift::CustomDebugStringConvertible, Swift::Sendable {
+  public enum Entry : Swift::Hashable, Swift::Sendable {
+    case none
+    case empty
+    case string(Swift::String)
+    case data(Foundation::Data)
+    public static func == (a: Network::NWTXTRecord.Network::Entry, b: Network::NWTXTRecord.Network::Entry) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public init(_ dictionary: [Swift::String : Swift::String] = [:])
+  public init?(_ txtRecord: Foundation::Data)
+  public var data: Foundation::Data {
+    get
+  }
+  public var dictionary: [Swift::String : Swift::String] {
+    get
+  }
+  public var count: Swift::Int {
+    get
+  }
+  public var isEmpty: Swift::Bool {
+    get
+  }
+  public subscript(key: Swift::String) -> Swift::String? {
+    get
+    set
+  }
+  public func getEntry(for key: Swift::String) -> Network::NWTXTRecord.Network::Entry?
+  @discardableResult
+  public mutating func setEntry(_ entry: Network::NWTXTRecord.Network::Entry, for key: Swift::String) -> Swift::Bool
+  @discardableResult
+  public mutating func removeEntry(key: Swift::String) -> Swift::Bool
+  public var debugDescription: Swift::String {
+    get
+  }
+  public static func == (a: Network::NWTXTRecord, b: Network::NWTXTRecord) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+final public class NWConnection : Swift::CustomDebugStringConvertible, @unchecked Swift::Sendable {
+  public enum State : Swift::Equatable, Swift::Sendable {
+    case setup
+    case waiting(Network::NWError)
+    case preparing
+    case ready
+    case failed(Network::NWError)
+    case cancelled
+    public static func == (a: Network::NWConnection.Network::State, b: Network::NWConnection.Network::State) -> Swift::Bool
+  }
+  final public class ContentContext : @unchecked Swift::Sendable {
+    final public let identifier: Swift::String
+    final public let expirationMilliseconds: Swift::UInt64
+    final public let relativePriority: Swift::Double
+    final public let isFinal: Swift::Bool
+    final public let antecedent: Network::NWConnection.Network::ContentContext?
+    final public var protocolMetadata: [Network::NWProtocolMetadata]
+    public init(identifier: Swift::String, expiration: Swift::UInt64 = 0, priority: Swift::Double = 0.5, isFinal: Swift::Bool = false, antecedent: Network::NWConnection.Network::ContentContext? = nil, metadata: [Network::NWProtocolMetadata]? = [])
+    final public func protocolMetadata(definition: Network::NWProtocolDefinition) -> Network::NWProtocolMetadata?
+    public static let defaultMessage: Network::NWConnection.Network::ContentContext
+    public static let finalMessage: Network::NWConnection.Network::ContentContext
+    public static let defaultStream: Network::NWConnection.Network::ContentContext
+    @objc deinit
+  }
+  public enum SendCompletion : Swift::Sendable {
+    case contentProcessed(@Sendable (Network::NWError?) -> Swift::Void)
+    case idempotent
+  }
+  final public let endpoint: Network::NWEndpoint
+  final public let parameters: Network::NWParameters
+  final public var state: Network::NWConnection.Network::State {
+    get
+  }
+  final public var queue: Dispatch::DispatchQueue? {
+    get
+  }
+  final public var currentPath: Network::NWPath? {
+    get
+  }
+  final public var maximumDatagramSize: Swift::Int {
+    get
+  }
+  @preconcurrency final public var stateUpdateHandler: (@Sendable (_ state: Network::NWConnection.Network::State) -> Swift::Void)?
+  @preconcurrency final public var pathUpdateHandler: (@Sendable (_ newPath: Network::NWPath) -> Swift::Void)?
+  @preconcurrency final public var viabilityUpdateHandler: (@Sendable (_ isViable: Swift::Bool) -> Swift::Void)?
+  @preconcurrency final public var betterPathUpdateHandler: (@Sendable (_ betterPathAvailable: Swift::Bool) -> Swift::Void)?
+  public init(to endpoint: Network::NWEndpoint, using parameters: Network::NWParameters)
+  convenience public init(host: Network::NWEndpoint.Network::Host, port: Network::NWEndpoint.Network::Port, using parameters: Network::NWParameters)
+  final public func start(queue: Dispatch::DispatchQueue)
+  final public func restart()
+  final public func cancel()
+  final public func forceCancel()
+  final public func cancelCurrentEndpoint()
+  final public func send(content: Foundation::Data?, contentContext: Network::NWConnection.Network::ContentContext = .defaultMessage, isComplete: Swift::Bool = true, completion: Network::NWConnection.Network::SendCompletion)
+  final public func batch(_ block: () -> Swift::Void)
+  final public func receive(minimumIncompleteLength: Swift::Int, maximumLength: Swift::Int, completion: @escaping @Sendable (_ content: Foundation::Data?, _ contentContext: Network::NWConnection.Network::ContentContext?, _ isComplete: Swift::Bool, _ error: Network::NWError?) -> Swift::Void)
+  final public func receiveMessage(completion: @escaping @Sendable (_ completeContent: Foundation::Data?, _ contentContext: Network::NWConnection.Network::ContentContext?, _ isComplete: Swift::Bool, _ error: Network::NWError?) -> Swift::Void)
+  final public func metadata(definition: Network::NWProtocolDefinition) -> Network::NWProtocolMetadata?
+  final public var debugDescription: Swift::String {
+    get
+  }
+  @objc deinit
+}
+final public class NWListener : Swift::CustomDebugStringConvertible, @unchecked Swift::Sendable {
+  public enum State : Swift::Equatable, Swift::Sendable {
+    case setup
+    case waiting(Network::NWError)
+    case ready
+    case failed(Network::NWError)
+    case cancelled
+    public static func == (a: Network::NWListener.Network::State, b: Network::NWListener.Network::State) -> Swift::Bool
+  }
+  public struct Service : Swift::Equatable, Swift::CustomDebugStringConvertible, Swift::Sendable {
+    public let name: Swift::String?
+    public let type: Swift::String
+    public let domain: Swift::String?
+    public let txtRecord: Foundation::Data?
+    public let noAutoRename: Swift::Bool
+    public init(name: Swift::String? = nil, type: Swift::String, domain: Swift::String? = nil, txtRecord: Foundation::Data? = nil)
+    public init(name: Swift::String? = nil, type: Swift::String, domain: Swift::String? = nil, txtRecord: Network::NWTXTRecord, noAutoRename: Swift::Bool = false)
+    public var debugDescription: Swift::String {
+      get
+    }
+    public static func == (a: Network::NWListener.Network::Service, b: Network::NWListener.Network::Service) -> Swift::Bool
+  }
+  public enum ServiceRegistrationChange : Swift::Sendable {
+    case add(Network::NWEndpoint)
+    case remove(Network::NWEndpoint)
+  }
+  final public let parameters: Network::NWParameters
+  final public var service: Network::NWListener.Network::Service?
+  final public var port: Network::NWEndpoint.Network::Port? {
+    get
+  }
+  final public var newConnectionLimit: Swift::Int
+  final public var state: Network::NWListener.Network::State {
+    get
+  }
+  final public var queue: Dispatch::DispatchQueue? {
+    get
+  }
+  @preconcurrency final public var stateUpdateHandler: (@Sendable (_ newState: Network::NWListener.Network::State) -> Swift::Void)?
+  @preconcurrency final public var newConnectionHandler: (@Sendable (_ connection: Network::NWConnection) -> Swift::Void)?
+  @preconcurrency final public var serviceRegistrationUpdateHandler: (@Sendable (_ change: Network::NWListener.Network::ServiceRegistrationChange) -> Swift::Void)?
+  @preconcurrency final public var newConnectionLimitStateChanged: (@Sendable (_ limitReached: Swift::Bool) -> Swift::Void)?
+  public init(using parameters: Network::NWParameters, on port: Network::NWEndpoint.Network::Port = .any) throws
+  convenience public init(service: Network::NWListener.Network::Service, using parameters: Network::NWParameters) throws
+  final public func start(queue: Dispatch::DispatchQueue)
+  final public func cancel()
+  final public var debugDescription: Swift::String {
+    get
+  }
+  @objc deinit
+}
+final public class NWBrowser : Swift::CustomDebugStringConvertible, @unchecked Swift::Sendable {
+  public enum Descriptor : Swift::Hashable, Swift::Sendable {
+    case bonjour(type: Swift::String, domain: Swift::String?)
+    case bonjourWithTXTRecord(type: Swift::String, domain: Swift::String?)
+    public static func == (a: Network::NWBrowser.Network::Descriptor, b: Network::NWBrowser.Network::Descriptor) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum State : Swift::Equatable, Swift::Sendable {
+    case setup
+    case ready
+    case failed(Network::NWError)
+    case cancelled
+    case waiting(Network::NWError)
+    public static func == (a: Network::NWBrowser.Network::State, b: Network::NWBrowser.Network::State) -> Swift::Bool
+  }
+  public struct Result : Swift::Hashable, Swift::CustomDebugStringConvertible, Swift::Sendable {
+    public enum Metadata : Swift::Hashable, Swift::Sendable {
+      case bonjour(Network::NWTXTRecord)
+      case none
+      public static func == (a: Network::NWBrowser.Network::Result.Network::Metadata, b: Network::NWBrowser.Network::Result.Network::Metadata) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    public enum Change : Swift::Hashable, Swift::Sendable {
+      public struct Flags : Swift::OptionSet, Swift::Hashable, Swift::Sendable {
+        public let rawValue: Swift::UInt32
+        public init(rawValue: Swift::UInt32)
+        public static let identical: Network::NWBrowser.Network::Result.Network::Change.Network::Flags
+        public static let interfaceAdded: Network::NWBrowser.Network::Result.Network::Change.Network::Flags
+        public static let interfaceRemoved: Network::NWBrowser.Network::Result.Network::Change.Network::Flags
+        public static let metadataChanged: Network::NWBrowser.Network::Result.Network::Change.Network::Flags
+        public typealias ArrayLiteralElement = Network::NWBrowser.Network::Result.Network::Change.Network::Flags
+        public typealias Element = Network::NWBrowser.Network::Result.Network::Change.Network::Flags
+        public typealias RawValue = Swift::UInt32
+      }
+      case identical
+      case added(Network::NWBrowser.Network::Result)
+      case removed(Network::NWBrowser.Network::Result)
+      case changed(old: Network::NWBrowser.Network::Result, new: Network::NWBrowser.Network::Result, flags: Network::NWBrowser.Network::Result.Network::Change.Network::Flags)
+      public static func == (a: Network::NWBrowser.Network::Result.Network::Change, b: Network::NWBrowser.Network::Result.Network::Change) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    public let endpoint: Network::NWEndpoint
+    public let metadata: Network::NWBrowser.Network::Result.Network::Metadata
+    public let interfaces: [Network::NWInterface]
+    public var debugDescription: Swift::String {
+      get
+    }
+    public static func == (a: Network::NWBrowser.Network::Result, b: Network::NWBrowser.Network::Result) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  final public let descriptor: Network::NWBrowser.Network::Descriptor
+  final public let parameters: Network::NWParameters
+  final public var browseResults: Swift::Set<Network::NWBrowser.Network::Result> {
+    get
+  }
+  final public var state: Network::NWBrowser.Network::State {
+    get
+  }
+  final public var queue: Dispatch::DispatchQueue? {
+    get
+  }
+  @preconcurrency final public var stateUpdateHandler: (@Sendable (_ newState: Network::NWBrowser.Network::State) -> Swift::Void)?
+  @preconcurrency final public var browseResultsChangedHandler: (@Sendable (_ newResults: Swift::Set<Network::NWBrowser.Network::Result>, _ changes: Swift::Set<Network::NWBrowser.Network::Result.Network::Change>) -> Swift::Void)?
+  public init(for descriptor: Network::NWBrowser.Network::Descriptor, using parameters: Network::NWParameters)
+  final public func start(queue: Dispatch::DispatchQueue)
+  final public func cancel()
+  final public var debugDescription: Swift::String {
+    get
+  }
+  @objc deinit
+}
 public struct NWInterface : Swift::Hashable, Swift::CustomDebugStringConvertible, Swift::Sendable {
   public enum InterfaceType : Swift::Hashable, Swift::Sendable {
     case other
@@ -143,29 +625,6 @@ final public class NWPathMonitor : @unchecked Swift::Sendable {
   final public func cancel()
   @objc deinit
 }
-@_hasMissingDesignatedInitializers public class NWProtocolOptions : @unchecked Swift::Sendable {
-  @objc deinit
-}
-@_hasMissingDesignatedInitializers public class NWProtocol : @unchecked Swift::Sendable {
-  @objc deinit
-}
-@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers final public class NWProtocolTLS : Network::NWProtocol {
-  @_inheritsConvenienceInitializers final public class Options : Network::NWProtocolOptions {
-    public init()
-    @objc deinit
-  }
-  @objc deinit
-}
-@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers final public class NWProtocolTCP : Network::NWProtocol {
-  @_inheritsConvenienceInitializers final public class Options : Network::NWProtocolOptions {
-    public init()
-    final public var noDelay: Swift::Bool
-    final public var connectionTimeout: Swift::Int
-    final public var enableKeepalive: Swift::Bool
-    @objc deinit
-  }
-  @objc deinit
-}
 @available(iOS 17.0, *)
 public struct ProxyConfiguration : @unchecked Swift::Sendable {
   public struct RelayHop : @unchecked Swift::Sendable {
@@ -191,5 +650,15 @@ extension Foundation::URLSessionConfiguration {
     set
   }
 }
+extension Network::NWProtocolIP.Network::Options.Network::Version : Swift::Equatable {}
+extension Network::NWProtocolIP.Network::Options.Network::Version : Swift::Hashable {}
+extension Network::NWProtocolFramer.Network::StartResult : Swift::Equatable {}
+extension Network::NWProtocolFramer.Network::StartResult : Swift::Hashable {}
+extension Network::NWParameters.Network::MultipathServiceType : Swift::Equatable {}
+extension Network::NWParameters.Network::MultipathServiceType : Swift::Hashable {}
+extension Network::NWParameters.Network::ServiceClass : Swift::Equatable {}
+extension Network::NWParameters.Network::ServiceClass : Swift::Hashable {}
+extension Network::NWParameters.Network::ExpiredDNSBehavior : Swift::Equatable {}
+extension Network::NWParameters.Network::ExpiredDNSBehavior : Swift::Hashable {}
 extension Network::NWPath.Network::Status : Swift::Hashable {}
 extension Network::NWPath.Network::UnsatisfiedReason : Swift::Hashable {}

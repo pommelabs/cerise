@@ -6780,15 +6780,15 @@ extension SwiftUI::UIApplicationDelegateAdaptor : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::UIViewRepresentableContext : Swift::Sendable {}
 @available(iOS 18.0, *)
-extension SwiftUI::_EmptyTabContent : Swift::Sendable {}
+extension SwiftUI::Tab : Swift::Sendable {}
 @available(iOS 18.0, *)
 extension SwiftUI::TupleTabContent : Swift::Sendable {}
 @available(iOS 18.0, *)
-extension SwiftUI::_ConditionalTabContent : Swift::Sendable {}
-@available(iOS 18.0, *)
 extension SwiftUI::TabContentBuilder.SwiftUI::Content : Swift::Sendable {}
 @available(iOS 18.0, *)
-extension SwiftUI::Tab : Swift::Sendable {}
+extension SwiftUI::_EmptyTabContent : Swift::Sendable {}
+@available(iOS 18.0, *)
+extension SwiftUI::_ConditionalTabContent : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::Image.SwiftUI::Orientation : Swift::RawRepresentable {}
 @available(iOS 13.0, *)

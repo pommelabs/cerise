@@ -1,0 +1,151 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Swift version 6.4.3 (swift-6.4.3-RELEASE)
+// swift-module-flags: -target x86_64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -O -library-level api -module-name ExtensionFoundation
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
+import Foundation
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@available(iOS 16.0, *)
+public protocol AppExtensionConfiguration {
+  func accept(connection: Foundation::NSXPCConnection) -> Swift::Bool
+}
+@available(iOS 16.0, *)
+public struct ConnectionHandler : ExtensionFoundation::AppExtensionConfiguration {
+  public init(onConnection: @escaping (Foundation::NSXPCConnection) -> Swift::Bool)
+  public func accept(connection: Foundation::NSXPCConnection) -> Swift::Bool
+}
+@available(iOS 16.0, *)
+public protocol AppExtension {
+  associatedtype Configuration : ExtensionFoundation::AppExtensionConfiguration
+  var configuration: Self.Configuration { get }
+  init()
+}
+@available(iOS 16.0, *)
+extension ExtensionFoundation::AppExtension {
+  public static func main() throws
+}
+@available(iOS 26.0, *)
+public struct AppExtensionIdentity : Swift::Hashable, Swift::Identifiable, Swift::Sendable {
+  public let bundleIdentifier: Swift::String
+  public let extensionPointIdentifier: Swift::String
+  public let localizedName: Swift::String
+  public var id: Swift::String {
+    get
+  }
+  public static func == (a: ExtensionFoundation::AppExtensionIdentity, b: ExtensionFoundation::AppExtensionIdentity) -> Swift::Bool
+  @available(iOS 26.0, *)
+  public typealias ID = Swift::String
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 26.0, *)
+public struct AppExtensionPoint : Swift::Hashable, Swift::Identifiable, Swift::Sendable {
+  public let id: Swift::String
+  public init(identifier: Swift::StaticString) throws
+  public protocol Attribute {
+  }
+  public struct Name : ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Attribute, Swift::Sendable {
+    public let name: Swift::String
+    public init(_ name: Swift::String)
+  }
+  public struct UserInterface : ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Attribute, Swift::Sendable {
+    public let value: Swift::Bool
+    public init(_ value: Swift::Bool)
+  }
+  public struct EnhancedSecurity : ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Attribute, Swift::Sendable {
+    public let value: Swift::Bool
+    public init(_ value: Swift::Bool)
+  }
+  public struct Scope : ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Attribute, Swift::Sendable {
+    public enum Restriction : Swift::Sendable {
+      case none, application
+      public static func == (a: ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Scope.ExtensionFoundation::Restriction, b: ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Scope.ExtensionFoundation::Restriction) -> Swift::Bool
+      public func hash(into hasher: inout Swift::Hasher)
+      public var hashValue: Swift::Int {
+        get
+      }
+    }
+    public let restriction: ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Scope.ExtensionFoundation::Restriction
+    public init(restriction: ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Scope.ExtensionFoundation::Restriction)
+  }
+  @_functionBuilder public struct Definition {
+    public static func buildBlock<each T>(_ name: ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Name, _ attributes: repeat each T) -> ExtensionFoundation::AppExtensionPoint
+  }
+  public struct Identifier : Swift::Hashable, Swift::Sendable {
+    public let host: Swift::String?
+    public let name: Swift::String
+    public init(name: Swift::String)
+    public init(host: Swift::String, name: Swift::String)
+    public static func == (a: ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Identifier, b: ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Identifier) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  @_functionBuilder public struct Bind {
+    public static func buildBlock(_ identifier: ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Identifier) -> ExtensionFoundation::AppExtensionPoint
+  }
+  public enum Error : Swift::Error, Swift::Sendable {
+    case unknown
+    case invalidExtensionPoint
+    public static func == (a: ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Error, b: ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Error) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  final public class Monitor : @unchecked Swift::Sendable {
+    public struct State : Swift::Sendable {
+      public var identities: [ExtensionFoundation::AppExtensionIdentity]
+      public var disabledCount: Swift::Int
+      public var unapprovedCount: Swift::Int
+    }
+    public init()
+    convenience public init(appExtensionPoint: ExtensionFoundation::AppExtensionPoint) async throws
+    final public func addAppExtensionPoint(_ point: ExtensionFoundation::AppExtensionPoint) async throws
+    final public func removeAppExtensionPoint(_ point: ExtensionFoundation::AppExtensionPoint) async throws
+    final public var identities: [ExtensionFoundation::AppExtensionIdentity] {
+      get
+    }
+    final public var state: ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Monitor.ExtensionFoundation::State {
+      get
+    }
+    @objc deinit
+  }
+  public static func == (a: ExtensionFoundation::AppExtensionPoint, b: ExtensionFoundation::AppExtensionPoint) -> Swift::Bool
+  @available(iOS 26.0, *)
+  public typealias ID = Swift::String
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@available(iOS 26.0, *)
+extension ExtensionFoundation::AppExtension {
+  public typealias Bind = ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Bind
+  public typealias Identifier = ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Identifier
+}
+@available(iOS 26.0, *)
+public struct AppExtensionProcess : Swift::Sendable {
+  public struct Configuration : Swift::Sendable {
+    public let appExtensionIdentity: ExtensionFoundation::AppExtensionIdentity
+    public let onInterruption: @Sendable () -> Swift::Void
+    public init(appExtensionIdentity: ExtensionFoundation::AppExtensionIdentity, onInterruption: @escaping @Sendable () -> Swift::Void = {})
+  }
+  public init(configuration: ExtensionFoundation::AppExtensionProcess.ExtensionFoundation::Configuration) throws
+  public init(configuration: ExtensionFoundation::AppExtensionProcess.ExtensionFoundation::Configuration) async throws
+  public func makeXPCConnection() throws -> Foundation::NSXPCConnection
+  public func invalidate()
+}
+@available(iOS 26.0, *)
+extension ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Scope.ExtensionFoundation::Restriction : Swift::Equatable {}
+@available(iOS 26.0, *)
+extension ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Scope.ExtensionFoundation::Restriction : Swift::Hashable {}
+@available(iOS 26.0, *)
+extension ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Error : Swift::Equatable {}
+@available(iOS 26.0, *)
+extension ExtensionFoundation::AppExtensionPoint.ExtensionFoundation::Error : Swift::Hashable {}

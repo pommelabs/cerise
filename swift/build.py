@@ -211,6 +211,9 @@ FRAMEWORKS = [
     # Siri's audio and video search requests (iOS 27). (Version: no Xcode
     # reference build links it yet.)
     ("MediaIntents", "1.0.0", "Foundation", "MediaIntents"),
+    # App extensions a host app defines, discovers and launches (iOS 26
+    # for the host side). (Version: no Xcode reference build links it yet.)
+    ("ExtensionFoundation", "1.0.0", "Foundation", "ExtensionFoundation"),
 ]
 
 # The -D conditions the Swift CMake build passes when building the standard

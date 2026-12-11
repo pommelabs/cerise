@@ -2685,6 +2685,10 @@ extension Foundation::FileHandle {
   @discardableResult
   public func seekToEnd() throws -> Swift::UInt64
 }
+extension Foundation::FileManager {
+  @available(swift 4)
+  public func replaceItemAt(_ originalItemURL: Foundation::URL, withItemAt newItemURL: Foundation::URL, backupItemName: Swift::String? = nil, options: Foundation::FileManager.Foundation::ItemReplacementOptions = []) throws -> Foundation::URL?
+}
 @available(iOS 15.0, *)
 public protocol FormatStyle<FormatInput, FormatOutput> : Swift::Decodable, Swift::Encodable, Swift::Hashable {
   associatedtype FormatInput
@@ -6402,6 +6406,9 @@ extension Foundation::NSString {
 }
 extension Foundation::NSMutableString {
   public func appendFormat(_ format: Foundation::NSString, _ args: any Swift::CVarArg...)
+}
+extension Foundation::NSString : Swift::_HasCustomAnyHashableRepresentation {
+  @nonobjc public func _toCustomAnyHashable() -> Swift::AnyHashable?
 }
 extension Swift::String {
   public static var availableStringEncodings: [Swift::String.Foundation::Encoding] {
