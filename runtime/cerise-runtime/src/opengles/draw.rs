@@ -288,12 +288,16 @@ fn read_indices(st: &State, o: &Objects, ty: u32, count: usize, ptr: u64) -> Opt
     Some(match size {
         1 => bytes.iter().map(|&b| b as u32).collect(),
         2 => bytes
-            .chunks_exact(2)
-            .map(|c| u16::from_le_bytes([c[0], c[1]]) as u32)
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&c| u16::from_le_bytes(c) as u32)
             .collect(),
         _ => bytes
-            .chunks_exact(4)
-            .map(|c| u32::from_le_bytes(c.try_into().unwrap()))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|&c| u32::from_le_bytes(c))
             .collect(),
     })
 }
@@ -881,7 +885,7 @@ pub(crate) fn present(m: &mut dyn Machine, ctx: Id) -> Result<bool> {
                 );
                 dst.copy_from_slice(&src[..w as usize * 4]);
                 if opaque {
-                    for px in dst.chunks_exact_mut(4) {
+                    for px in dst.as_chunks_mut::<4>().0 {
                         px[3] = 255;
                     }
                 }

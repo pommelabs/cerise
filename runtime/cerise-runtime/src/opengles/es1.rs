@@ -1656,8 +1656,8 @@ fn draw_tex([x, y, z, w, h]: [f32; 5]) {
         };
         let corners = [ndc(x, y), ndc(x + w, y), ndc(x, y + h), ndc(x + w, y + h)];
         let mut texcoords = Vec::new();
-        for u in 0..UNITS {
-            let crop = o.textures.get(&st.units[u].texture_2d).and_then(|t| {
+        for unit in &st.units[..UNITS] {
+            let crop = o.textures.get(&unit.texture_2d).and_then(|t| {
                 Some((
                     t.crop?,
                     t.image.as_ref()?.width as f32,

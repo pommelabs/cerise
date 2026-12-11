@@ -72,24 +72,32 @@ fn unpack(format: u32, ty: u32, p: &[u8]) -> [f32; 4] {
             ];
         }
         GL_UNSIGNED_SHORT => p
-            .chunks_exact(2)
-            .map(|c| u16::from_le_bytes([c[0], c[1]]) as f32 / 65535.0)
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&c| u16::from_le_bytes(c) as f32 / 65535.0)
             .collect(),
         GL_UNSIGNED_INT => p
-            .chunks_exact(4)
-            .map(|c| u32::from_le_bytes(c.try_into().unwrap()) as f32 / u32::MAX as f32)
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|&c| u32::from_le_bytes(c) as f32 / u32::MAX as f32)
             .collect(),
         GL_UNSIGNED_INT_24_8_OES => {
             let v = u32::from_le_bytes(p[..4].try_into().unwrap());
             vec![(v >> 8) as f32 / 16_777_215.0]
         }
         GL_FLOAT => p
-            .chunks_exact(4)
-            .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|&c| f32::from_le_bytes(c))
             .collect(),
         GL_HALF_FLOAT_OES | GL_HALF_FLOAT => p
-            .chunks_exact(2)
-            .map(|c| mtex::half_to_f32(u16::from_le_bytes([c[0], c[1]])))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&c| mtex::half_to_f32(u16::from_le_bytes(c)))
             .collect(),
         _ => vec![0.0; 4],
     };

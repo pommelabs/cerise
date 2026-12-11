@@ -1061,17 +1061,24 @@ fn load(
     let (w, h) = (bitmap.width, bitmap.height);
     let px = &bitmap.rgba;
     let gray = px
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .all(|p| p[0] == p[1] && p[1] == p[2] && p[3] == 255);
     let as_alpha = gray_alpha && gray;
-    let has_alpha = !as_alpha && px.chunks_exact(4).any(|p| p[3] != 255);
+    let has_alpha = !as_alpha && px.as_chunks::<4>().0.iter().any(|p| p[3] != 255);
     let t = super::pixels::new_texture(w.max(1), h.max(1), mtex::RGBA8_UNORM);
     for y in 0..h as usize {
         let src_y = if bottom_left { h as usize - 1 - y } else { y };
         let row = &px[src_y * w as usize * 4..(src_y + 1) * w as usize * 4];
         // SAFETY: a row of the new texture.
         let dst = unsafe { t.row(y) };
-        for (d, s) in dst.chunks_exact_mut(4).zip(row.chunks_exact(4)) {
+        for (d, s) in dst
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(row.as_chunks::<4>().0)
+        {
             if as_alpha {
                 d.copy_from_slice(&[0, 0, 0, s[0]]);
             } else if premultiply && has_alpha {
