@@ -32,6 +32,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import swift_crypto  # noqa: E402
+import swift_system  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SWIFT_TAG = "swift-6.4.3-RELEASE"
@@ -178,6 +179,10 @@ FRAMEWORKS = [
     # Built from swift-crypto (swift/swift_crypto.py). (Version: no Xcode
     # reference build links it yet.)
     ("CryptoKit", "1.0.0", "Foundation", "CryptoKit"),
+    # FilePath, FileDescriptor, Errno and the rest, built from swift-system
+    # (swift/swift_system.py). It imports only Darwin. (Version: no Xcode
+    # reference build links it yet.)
+    ("System", "1.0.0", "Darwin", "System"),
     # SwiftUI's Quick Look modifier, a framework of its own on iOS.
     ("_QuickLook_SwiftUI", "1.0.0", "UIKit", "_QuickLook_SwiftUI"),
     # Live Text image analysis. (Version: no Xcode reference build links it
@@ -567,6 +572,9 @@ class Builder:
             if module == "CryptoKit":
                 # Built from swift-crypto (swift/swift_crypto.py).
                 files, flags = self.crypto
+            elif module == "System":
+                # Built from swift-system (swift/swift_system.py).
+                files, flags = self.system
             tbds[module] = self.compile(
                 stage, triple, stem, module, files, flags, linked,
                 f"/System/Library/Frameworks/{linked}.framework/{linked}", framework=True)
@@ -695,6 +703,8 @@ def main():
     ap.add_argument("--swift-src", type=pathlib.Path)
     ap.add_argument("--swift-crypto-src", type=pathlib.Path,
                     help=f"a checkout of apple/swift-crypto at {swift_crypto.TAG}")
+    ap.add_argument("--swift-system-src", type=pathlib.Path,
+                    help=f"a checkout of apple/swift-system at {swift_system.TAG}")
     ap.add_argument("--build-dir", type=pathlib.Path, default=ROOT / "build/swift")
     ap.add_argument("--jobs", type=int, default=3)
     args = ap.parse_args()
@@ -713,6 +723,8 @@ def main():
     builder = Builder(toolchain, src, build, rdir, sp_src)
     crypto_src = swift_crypto.fetch(args.swift_crypto_src or build / "swift-crypto-src")
     builder.crypto = swift_crypto.prepare(crypto_src, build / "cryptokit")
+    builder.system = swift_system.prepare(
+        swift_system.fetch(args.swift_system_src or build / "swift-system-src"))
 
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         results = list(pool.map(lambda t: builder.build_target(*t), TARGETS))

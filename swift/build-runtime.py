@@ -54,6 +54,7 @@ _spec = importlib.util.spec_from_file_location("sdk_build", ROOT / "swift/build.
 sdk_build = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sdk_build)
 swift_crypto = sdk_build.swift_crypto
+swift_system = sdk_build.swift_system
 
 SWIFT_TAG = sdk_build.SWIFT_TAG
 DEPLOYMENT = sdk_build.DEPLOYMENT
@@ -133,6 +134,8 @@ RUNTIME_FRAMEWORKS = [
     # swift-crypto's API over BoringSSL, which is partly C++.
     ("CryptoKit", ["CryptoKit"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation", "-lswiftObjectiveC", "-lc++"]),
+    # swift-system's API as System, with its C shims.
+    ("System", ["System"], ["-lswiftDarwin"]),
     ("Network", ["Network"],
      ["-lobjc", "-framework", "Foundation", "-lswiftFoundation",
       "-lswiftObjectiveC", "-lswiftDispatch"]),
@@ -231,6 +234,8 @@ class Build:
         self.llvm_src = pathlib.Path(args.llvm_src) if args.llvm_src else self.dir / "llvm-src"
         self.crypto_src = (pathlib.Path(args.swift_crypto_src) if args.swift_crypto_src
                            else self.dir / "swift-crypto-src")
+        self.system_src = (pathlib.Path(args.swift_system_src) if args.swift_system_src
+                           else self.dir / "swift-system-src")
         self.link_flags = f"-fuse-ld=lld --ld-path={self.ld} -Wl,-fixup_chains"
 
     def clang(self, cxx=False):
@@ -578,6 +583,9 @@ class Build:
             if module == "CryptoKit":
                 files, flags = self.cryptokit()
                 objs += self.boringssl()
+            elif module == "System":
+                files, flags, c_objs = self.system()
+                objs += c_objs
             obj = b / f"{module}.o"
             run([str(self.tc / "bin/swiftc"), "-target", TRIPLE, "-sdk", str(self.sdk),
                  "-resource-dir", str(rd), "-module-cache-path", str(b / "module-cache"),
@@ -620,6 +628,21 @@ class Build:
         src = swift_crypto.fetch(self.crypto_src)
         return swift_crypto.prepare(src, self.dir / "cryptokit")
 
+    def system(self):
+        """System's Swift sources and flags, from swift-system, and its C
+        shims compiled."""
+        src = swift_system.fetch(self.system_src)
+        files, flags = swift_system.prepare(src)
+        out = self.dir / "swift-system"
+        out.mkdir(parents=True, exist_ok=True)
+        objs = []
+        for f, cflags in swift_system.c_sources(src):
+            obj = out / (f.stem + ".o")
+            run([self.clang(), f"--target={TRIPLE}", "-isysroot", str(self.sdk), "-O2", "-fPIC",
+                 "-fvisibility=hidden", *cflags, "-c", str(f), "-o", str(obj)])
+            objs.append(str(obj))
+        return files, flags, objs
+
     def boringssl(self):
         """BoringSSL and swift-crypto's shims, compiled for CryptoKit's
         library. Returns the object files."""
@@ -651,6 +674,8 @@ def main():
     p.add_argument("--llvm-src", help=f"a checkout of llvm/llvm-project at {LLVM_TAG}")
     p.add_argument("--swift-crypto-src",
                    help=f"a checkout of apple/swift-crypto at {swift_crypto.TAG}")
+    p.add_argument("--swift-system-src",
+                   help=f"a checkout of apple/swift-system at {swift_system.TAG}")
     p.add_argument("--sdk", help="the iPhoneOS SDK to build against (default: sdk/iPhoneOS.sdk)")
     p.add_argument("--out", help="where to put the system root (default: build/system-root)")
     p.add_argument("--only",
