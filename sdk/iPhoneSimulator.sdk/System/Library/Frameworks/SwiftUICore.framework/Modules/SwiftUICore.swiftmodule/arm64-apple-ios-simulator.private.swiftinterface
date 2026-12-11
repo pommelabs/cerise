@@ -293,6 +293,7 @@ extension SwiftUICore::Color {
   public var projectedValue: SwiftUICore::Binding<Value> {
     get
   }
+  public init(projectedValue: SwiftUICore::Binding<Value>)
   public subscript<Subject>(dynamicMember keyPath: Swift::WritableKeyPath<Value, Subject>) -> SwiftUICore::Binding<Subject> {
     get
   }

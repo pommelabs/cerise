@@ -4,11 +4,42 @@
 // swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.3
 import Foundation
 import Swift
-import SwiftUI
+@_exported import SwiftUI
 import UIKit
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
+@available(iOS 17.0, *)
+extension TipKit::Tips {
+  public struct ParameterOption : Swift::Sendable {
+    public static let transient: TipKit::Tips.TipKit::ParameterOption
+  }
+  @propertyWrapper public struct Parameter<Value> : Swift::Sendable where Value : Swift::Decodable, Value : Swift::Encodable, Value : Swift::Sendable {
+    public let id: Swift::String
+    public init(wrappedValue: Value, _ options: TipKit::Tips.TipKit::ParameterOption...)
+    public init(wrappedValue: Value, _ id: Swift::String, _ options: TipKit::Tips.TipKit::ParameterOption...)
+    public var wrappedValue: Value {
+      get
+      nonmutating set
+    }
+    public var projectedValue: TipKit::Tips.TipKit::Parameter<Value> {
+      get
+    }
+  }
+}
+@available(iOS 17.0, *)
+extension TipKit::Tip {
+  public typealias Parameter<Value> = TipKit::Tips.TipKit::Parameter<Value> where Value : Swift::Decodable, Value : Swift::Encodable, Value : Swift::Sendable
+}
+@available(iOS 17.0, *)
+extension TipKit::Tips.TipKit::Rule {
+  public init<A>(_ a: TipKit::Tips.TipKit::Parameter<A>, _ body: @escaping (A) -> Swift::Bool) where A : Swift::Decodable, A : Swift::Encodable, A : Swift::Sendable
+  public init<A, B>(_ a: TipKit::Tips.TipKit::Parameter<A>, _ b: TipKit::Tips.TipKit::Parameter<B>, _ body: @escaping (A, B) -> Swift::Bool) where A : Swift::Decodable, A : Swift::Encodable, A : Swift::Sendable, B : Swift::Decodable, B : Swift::Encodable, B : Swift::Sendable
+}
+@available(iOS 17.0, *)
+@freestanding(expression) public macro Rule<A>(_ a: TipKit::Tips.TipKit::Parameter<A>, _ body: (A) -> Swift::Bool) -> TipKit::Tips.TipKit::Rule = #externalMacro(module: "TipKitMacros", type: "RuleMacro") where A : Swift::Decodable, A : Swift::Encodable, A : Swift::Sendable
+@available(iOS 17.0, *)
+@freestanding(expression) public macro Rule<A, B>(_ a: TipKit::Tips.TipKit::Parameter<A>, _ b: TipKit::Tips.TipKit::Parameter<B>, _ body: (A, B) -> Swift::Bool) -> TipKit::Tips.TipKit::Rule = #externalMacro(module: "TipKitMacros", type: "RuleMacro") where A : Swift::Decodable, A : Swift::Encodable, A : Swift::Sendable, B : Swift::Decodable, B : Swift::Encodable, B : Swift::Sendable
 @available(iOS 17.0, *)
 public enum Tips {
   public enum Status : Swift::Hashable, Swift::Sendable {
@@ -109,7 +140,7 @@ public protocol Tip : Swift::Identifiable, Swift::Sendable where Self.ID == Swif
   var title: SwiftUI::Text { get }
   var message: SwiftUI::Text? { get }
   var image: SwiftUI::Image? { get }
-  var actions: [TipKit::Tips.TipKit::Action] { get }
+  @TipKit::Tips.TipKit::ActionBuilder var actions: [TipKit::Tips.TipKit::Action] { get }
   @TipKit::Tips.TipKit::RuleBuilder var rules: [TipKit::Tips.TipKit::Rule] { get }
   @TipKit::Tips.TipKit::OptionsBuilder var options: [any TipKit::TipOption] { get }
 }
@@ -166,6 +197,8 @@ extension TipKit::Tip {
 @available(iOS 17.0, *)
 extension SwiftUICore::View {
   @_Concurrency::MainActor @preconcurrency public func popoverTip(_ tip: some Tip, arrowEdge: SwiftUI::Edge = .top, action: @escaping (TipKit::Tips.TipKit::Action) -> Swift::Void = { _ in }) -> some SwiftUICore::View
+  
+  @_Concurrency::MainActor @preconcurrency public func popoverTip(_ tip: some Tip, arrowEdges: SwiftUI::Edge.SwiftUI::Set, action: @escaping (TipKit::Tips.TipKit::Action) -> Swift::Void = { _ in }) -> some SwiftUICore::View
   
   @_Concurrency::MainActor @preconcurrency public func tipBackground(_ style: some ShapeStyle) -> some SwiftUICore::View
   
