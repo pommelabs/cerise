@@ -82,8 +82,8 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @property (nonatomic, readonly) NSArray<__kindof UIWindow *> *windows API_DEPRECATED("", ios(2.0, 15.0));
 - (BOOL)sendAction:(SEL)action to:(nullable id)target from:(nullable id)sender forEvent:(nullable UIEvent *)event;
 @property (nonatomic, getter=isNetworkActivityIndicatorVisible) BOOL networkActivityIndicatorVisible API_DEPRECATED("", ios(2.0, 13.0));
-@property (readonly, nonatomic) UIStatusBarStyle statusBarStyle API_DEPRECATED("", ios(2.0, 13.0));
-@property (readonly, nonatomic, getter=isStatusBarHidden) BOOL statusBarHidden API_DEPRECATED("", ios(2.0, 13.0));
+@property (readwrite, nonatomic) UIStatusBarStyle statusBarStyle API_DEPRECATED("Use -[UIViewController preferredStatusBarStyle]", ios(2.0, 9.0));
+@property (readwrite, nonatomic, getter=isStatusBarHidden) BOOL statusBarHidden API_DEPRECATED("Use -[UIViewController prefersStatusBarHidden]", ios(2.0, 9.0));
 /* Before view controllers decided the status bar's look (iOS 9; apps that
    set UIViewControllerBasedStatusBarAppearance to NO still use these). */
 - (void)setStatusBarStyle:(UIStatusBarStyle)statusBarStyle animated:(BOOL)animated API_DEPRECATED("", ios(2.0, 9.0));

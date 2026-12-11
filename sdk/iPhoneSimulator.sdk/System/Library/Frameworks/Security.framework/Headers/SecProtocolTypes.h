@@ -4,12 +4,12 @@
 #include <stdint.h>
 #include <CoreFoundation/CFBase.h>
 typedef CF_ENUM(uint16_t, tls_protocol_version_t) {
-    tls_protocol_version_TLSv10 = 0x0301,
-    tls_protocol_version_TLSv11 = 0x0302,
-    tls_protocol_version_TLSv12 = 0x0303,
-    tls_protocol_version_TLSv13 = 0x0304,
-    tls_protocol_version_DTLSv10 = 0xfeff,
-    tls_protocol_version_DTLSv12 = 0xfefd,
+    tls_protocol_version_TLSv10 CF_SWIFT_NAME(TLSv10) = 0x0301,
+    tls_protocol_version_TLSv11 CF_SWIFT_NAME(TLSv11) = 0x0302,
+    tls_protocol_version_TLSv12 CF_SWIFT_NAME(TLSv12) = 0x0303,
+    tls_protocol_version_TLSv13 CF_SWIFT_NAME(TLSv13) = 0x0304,
+    tls_protocol_version_DTLSv10 CF_SWIFT_NAME(DTLSv10) = 0xfeff,
+    tls_protocol_version_DTLSv12 CF_SWIFT_NAME(DTLSv12) = 0xfefd,
 };
 typedef CF_ENUM(uint16_t, tls_ciphersuite_group_t) {
     tls_ciphersuite_group_default = 0,

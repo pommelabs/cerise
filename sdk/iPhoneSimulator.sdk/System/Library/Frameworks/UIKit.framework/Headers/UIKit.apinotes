@@ -689,6 +689,18 @@ Globals:
   SwiftName: UIApplication.willEnterForegroundNotification
 - Name: UIApplicationDidFinishLaunchingNotification
   SwiftName: UIApplication.didFinishLaunchingNotification
+- Name: UIApplicationWillChangeStatusBarFrameNotification
+  SwiftName: UIApplication.willChangeStatusBarFrameNotification
+- Name: UIApplicationDidChangeStatusBarFrameNotification
+  SwiftName: UIApplication.didChangeStatusBarFrameNotification
+- Name: UIApplicationStatusBarFrameUserInfoKey
+  SwiftName: UIApplication.statusBarFrameUserInfoKey
+- Name: UIApplicationWillChangeStatusBarOrientationNotification
+  SwiftName: UIApplication.willChangeStatusBarOrientationNotification
+- Name: UIApplicationDidChangeStatusBarOrientationNotification
+  SwiftName: UIApplication.didChangeStatusBarOrientationNotification
+- Name: UIApplicationStatusBarOrientationUserInfoKey
+  SwiftName: UIApplication.statusBarOrientationUserInfoKey
 - Name: UIScreenDidConnectNotification
   SwiftName: UIScreen.didConnectNotification
 - Name: UIScreenDidDisconnectNotification
@@ -709,10 +721,6 @@ Globals:
   SwiftName: UIApplication.willTerminateNotification
 - Name: UIApplicationSignificantTimeChangeNotification
   SwiftName: UIApplication.significantTimeChangeNotification
-- Name: UIApplicationWillChangeStatusBarFrameNotification
-  SwiftName: UIApplication.willChangeStatusBarFrameNotification
-- Name: UIApplicationDidChangeStatusBarFrameNotification
-  SwiftName: UIApplication.didChangeStatusBarFrameNotification
 - Name: UIApplicationBackgroundRefreshStatusDidChangeNotification
   SwiftName: UIApplication.backgroundRefreshStatusDidChangeNotification
 - Name: UIApplicationUserDidTakeScreenshotNotification
@@ -984,3 +992,457 @@ Protocols:
     SwiftName: appearance(whenContainedInInstancesOf:)
 - Name: UITabBarControllerSidebarAnimating
   SwiftName: UITabBarController.Sidebar.Animating
+# Swift 4 mode (packages whose swift-tools-version is 4.0) keeps the names
+# from before Swift 4.2 nested them in their classes: enums and typedefs
+# keep their C names, and constants take the names the importer gives them
+# by default (notifications as NSNotification.Name members, and so on).
+SwiftVersions:
+- Version: 4
+  Classes:
+  # In Swift 4 the getter's keys were plain strings.
+  - Name: UIBarItem
+    Methods:
+    - Selector: 'titleTextAttributesForState:'
+      MethodKind: Instance
+      ResultType: 'NSDictionary<NSString *, id> * _Nullable'
+  Tags:
+  - Name: NSLayoutRelation
+    SwiftName: NSLayoutRelation
+  - Name: NSLayoutAttribute
+    SwiftName: NSLayoutAttribute
+  - Name: NSLayoutFormatOptions
+    SwiftName: NSLayoutFormatOptions
+  - Name: UILayoutConstraintAxis
+    SwiftName: UILayoutConstraintAxis
+  - Name: NSLineBreakStrategy
+    SwiftName: NSLineBreakStrategy
+  - Name: NSTextStorageEditActions
+    SwiftName: NSTextStorageEditActions
+  - Name: UIActivityIndicatorViewStyle
+    SwiftName: UIActivityIndicatorViewStyle
+  - Name: UIAlertActionStyle
+    SwiftName: UIAlertActionStyle
+  - Name: UIAlertControllerStyle
+    SwiftName: UIAlertControllerStyle
+  - Name: UIApplicationState
+    SwiftName: UIApplicationState
+  - Name: UIApplicationShortcutIconType
+    SwiftName: UIApplicationShortcutIconType
+  - Name: UIBarButtonItemStyle
+    SwiftName: UIBarButtonItemStyle
+  - Name: UIBarButtonSystemItem
+    SwiftName: UIBarButtonSystemItem
+  - Name: UIBlurEffectStyle
+    SwiftName: UIBlurEffectStyle
+  - Name: UIButtonType
+    SwiftName: UIButtonType
+  - Name: UIButtonRole
+    SwiftName: UIButtonRole
+  - Name: UIControlEvents
+    SwiftName: UIControlEvents
+  - Name: UIControlContentVerticalAlignment
+    SwiftName: UIControlContentVerticalAlignment
+  - Name: UIControlContentHorizontalAlignment
+    SwiftName: UIControlContentHorizontalAlignment
+  - Name: UIControlState
+    SwiftName: UIControlState
+  - Name: UIDeviceBatteryState
+    SwiftName: UIDeviceBatteryState
+  - Name: UIEventType
+    SwiftName: UIEventType
+  - Name: UIEventSubtype
+    SwiftName: UIEventSubtype
+  - Name: UIEventButtonMask
+    SwiftName: UIEventButtonMask
+  - Name: UIImpactFeedbackStyle
+    SwiftName: UIImpactFeedbackStyle
+  - Name: UINotificationFeedbackType
+    SwiftName: UINotificationFeedbackType
+  - Name: UIFontDescriptorSymbolicTraits
+    SwiftName: UIFontDescriptorSymbolicTraits
+  - Name: UIGestureRecognizerState
+    SwiftName: UIGestureRecognizerState
+  - Name: UIImageOrientation
+    SwiftName: UIImageOrientation
+  - Name: UIImageResizingMode
+    SwiftName: UIImageResizingMode
+  - Name: UIImageRenderingMode
+    SwiftName: UIImageRenderingMode
+  - Name: UIImageSymbolScale
+    SwiftName: UIImageSymbolScale
+  - Name: UIImageSymbolWeight
+    SwiftName: UIImageSymbolWeight
+  - Name: UIImageDynamicRange
+    SwiftName: UIImageDynamicRange
+  - Name: UIMenuOptions
+    SwiftName: UIMenuOptions
+  - Name: UIMenuElementState
+    SwiftName: UIMenuElementState
+  - Name: UIMenuElementAttributes
+    SwiftName: UIMenuElementAttributes
+  - Name: UINavigationControllerOperation
+    SwiftName: UINavigationControllerOperation
+  - Name: UINavigationItemLargeTitleDisplayMode
+    SwiftName: UINavigationItemLargeTitleDisplayMode
+  - Name: UINavigationItemBackButtonDisplayMode
+    SwiftName: UINavigationItemBackButtonDisplayMode
+  - Name: UINavigationItemSearchBarPlacement
+    SwiftName: UINavigationItemSearchBarPlacement
+  - Name: UINavigationItemStyle
+    SwiftName: UINavigationItemStyle
+  - Name: UIPointerEffectTintMode
+    SwiftName: UIPointerEffectTintMode
+  - Name: UIPressPhase
+    SwiftName: UIPressPhase
+  - Name: UIPressType
+    SwiftName: UIPressType
+  - Name: UISceneActivationState
+    SwiftName: UISceneActivationState
+  - Name: UIWindowSceneDismissalAnimation
+    SwiftName: UIWindowSceneDismissalAnimation
+  - Name: UIScreenOverscanCompensation
+    SwiftName: UIScreenOverscanCompensation
+  - Name: UISearchBarIcon
+    SwiftName: UISearchBarIcon
+  - Name: UISearchBarStyle
+    SwiftName: UISearchBarStyle
+  - Name: UISearchControllerScopeBarActivation
+    SwiftName: UISearchControllerScopeBarActivation
+  - Name: UISplitViewControllerDisplayMode
+    SwiftName: UISplitViewControllerDisplayMode
+  - Name: UISplitViewControllerPrimaryEdge
+    SwiftName: UISplitViewControllerPrimaryEdge
+  - Name: UISplitViewControllerBackgroundStyle
+    SwiftName: UISplitViewControllerBackgroundStyle
+  - Name: UISplitViewControllerStyle
+    SwiftName: UISplitViewControllerStyle
+  - Name: UISplitViewControllerSplitBehavior
+    SwiftName: UISplitViewControllerSplitBehavior
+  - Name: UISplitViewControllerColumn
+    SwiftName: UISplitViewControllerColumn
+  - Name: UISplitViewControllerDisplayModeButtonVisibility
+    SwiftName: UISplitViewControllerDisplayModeButtonVisibility
+  - Name: UIStackViewDistribution
+    SwiftName: UIStackViewDistribution
+  - Name: UIStackViewAlignment
+    SwiftName: UIStackViewAlignment
+  - Name: UISwipeGestureRecognizerDirection
+    SwiftName: UISwipeGestureRecognizerDirection
+  - Name: UISwitchStyle
+    SwiftName: UISwitchStyle
+  - Name: UITabBarItemPositioning
+    SwiftName: UITabBarItemPositioning
+  - Name: UITabBarControllerMode
+    SwiftName: UITabBarControllerMode
+  - Name: UITabBarMinimizeBehavior
+    SwiftName: UITabBarMinimizeBehavior
+  - Name: UITabBarSystemItem
+    SwiftName: UITabBarSystemItem
+  - Name: UITableViewStyle
+    SwiftName: UITableViewStyle
+  - Name: UITableViewScrollPosition
+    SwiftName: UITableViewScrollPosition
+  - Name: UITableViewRowAnimation
+    SwiftName: UITableViewRowAnimation
+  - Name: UITableViewCellStyle
+    SwiftName: UITableViewCellStyle
+  - Name: UITableViewCellSeparatorStyle
+    SwiftName: UITableViewCellSeparatorStyle
+  - Name: UITableViewCellSelectionStyle
+    SwiftName: UITableViewCellSelectionStyle
+  - Name: UITableViewCellFocusStyle
+    SwiftName: UITableViewCellFocusStyle
+  - Name: UITableViewCellEditingStyle
+    SwiftName: UITableViewCellEditingStyle
+  - Name: UITableViewCellAccessoryType
+    SwiftName: UITableViewCellAccessoryType
+  - Name: UITextBorderStyle
+    SwiftName: UITextBorderStyle
+  - Name: UITextFieldViewMode
+    SwiftName: UITextFieldViewMode
+  - Name: UITextFieldDidEndEditingReason
+    SwiftName: UITextFieldDidEndEditingReason
+  - Name: UITouchPhase
+    SwiftName: UITouchPhase
+  - Name: UITouchType
+    SwiftName: UITouchType
+  - Name: UITouchProperties
+    SwiftName: UITouchProperties
+  - Name: UIViewAnimationCurve
+    SwiftName: UIViewAnimationCurve
+  - Name: UIViewContentMode
+    SwiftName: UIViewContentMode
+  - Name: UIViewAnimationTransition
+    SwiftName: UIViewAnimationTransition
+  - Name: UIViewAutoresizing
+    SwiftName: UIViewAutoresizing
+  - Name: UIViewAnimationOptions
+    SwiftName: UIViewAnimationOptions
+  - Name: UIViewKeyframeAnimationOptions
+    SwiftName: UIViewKeyframeAnimationOptions
+  - Name: UISystemAnimation
+    SwiftName: UISystemAnimation
+  - Name: UIViewTintAdjustmentMode
+    SwiftName: UIViewTintAdjustmentMode
+  - Name: UITableViewSeparatorInsetReference
+    SwiftName: UITableViewSeparatorInsetReference
+  - Name: UITableViewSelfSizingInvalidation
+    SwiftName: UITableViewSelfSizingInvalidation
+  - Name: UITableViewCellDragState
+    SwiftName: UITableViewCellDragState
+  - Name: UIActivityCategory
+    SwiftName: UIActivityCategory
+  - Name: UICollectionViewScrollPosition
+    SwiftName: UICollectionViewScrollPosition
+  - Name: UICollectionViewReorderingCadence
+    SwiftName: UICollectionViewReorderingCadence
+  - Name: UICollectionViewSelfSizingInvalidation
+    SwiftName: UICollectionViewSelfSizingInvalidation
+  - Name: UICollectionViewDropIntent
+    SwiftName: UICollectionViewDropIntent
+  - Name: UICollectionViewCellDragState
+    SwiftName: UICollectionViewCellDragState
+  - Name: UICollectionViewFlowLayoutSectionInsetReference
+    SwiftName: UICollectionViewFlowLayoutSectionInsetReference
+  - Name: UICollectionElementCategory
+    SwiftName: UICollectionElementCategory
+  - Name: UICollectionViewScrollDirection
+    SwiftName: UICollectionViewScrollDirection
+  - Name: UICollectionUpdateAction
+    SwiftName: UICollectionUpdateAction
+  - Name: UIContextualActionStyle
+    SwiftName: UIContextualActionStyle
+  - Name: UIDatePickerMode
+    SwiftName: UIDatePickerMode
+  - Name: UIMenuControllerArrowDirection
+    SwiftName: UIMenuControllerArrowDirection
+  - Name: UIPageControlInteractionState
+    SwiftName: UIPageControlInteractionState
+  - Name: UIPageControlBackgroundStyle
+    SwiftName: UIPageControlBackgroundStyle
+  - Name: UIPageControlDirection
+    SwiftName: UIPageControlDirection
+  - Name: UIPageViewControllerNavigationOrientation
+    SwiftName: UIPageViewControllerNavigationOrientation
+  - Name: UIPageViewControllerSpineLocation
+    SwiftName: UIPageViewControllerSpineLocation
+  - Name: UIPageViewControllerNavigationDirection
+    SwiftName: UIPageViewControllerNavigationDirection
+  - Name: UIPageViewControllerTransitionStyle
+    SwiftName: UIPageViewControllerTransitionStyle
+  - Name: UIProgressViewStyle
+    SwiftName: UIProgressViewStyle
+  - Name: UISegmentedControlStyle
+    SwiftName: UISegmentedControlStyle
+  - Name: UISegmentedControlSegment
+    SwiftName: UISegmentedControlSegment
+  - Name: UIWebViewNavigationType
+    SwiftName: UIWebViewNavigationType
+  - Name: UIWebPaginationMode
+    SwiftName: UIWebPaginationMode
+  - Name: UIWebPaginationBreakingMode
+    SwiftName: UIWebPaginationBreakingMode
+  - Name: UIButtonConfigurationSize
+    SwiftName: UIButtonConfigurationSize
+  - Name: UIButtonConfigurationTitleAlignment
+    SwiftName: UIButtonConfigurationTitleAlignment
+  - Name: UIButtonConfigurationCornerStyle
+    SwiftName: UIButtonConfigurationCornerStyle
+  - Name: UIButtonConfigurationMacIdiomStyle
+    SwiftName: UIButtonConfigurationMacIdiomStyle
+  - Name: UIButtonConfigurationIndicator
+    SwiftName: UIButtonConfigurationIndicator
+  - Name: UITabBarControllerSidebarLayout
+    SwiftName: UITabBarControllerSidebarLayout
+  - Name: UITabBarControllerSidebarPlacement
+    SwiftName: UITabBarControllerSidebarPlacement
+  - Name: UITextItemContentType
+    SwiftName: UITextItemContentType
+  Typedefs:
+  - Name: NSAttributedStringDocumentAttributeKey
+    SwiftName: NSAttributedStringDocumentAttributeKey
+  - Name: NSAttributedStringDocumentReadingOptionKey
+    SwiftName: NSAttributedStringDocumentReadingOptionKey
+  - Name: NSAttributedStringDocumentType
+    SwiftName: NSAttributedStringDocumentType
+  - Name: NSTextEffectStyle
+    SwiftName: NSTextEffectStyle
+  - Name: NSTextTabOptionKey
+    SwiftName: NSTextTabOptionKey
+  - Name: UIActionIdentifier
+    SwiftName: UIActionIdentifier
+  - Name: UIActivityType
+    SwiftName: UIActivityType
+  - Name: UIActivityViewControllerCompletionHandler
+    SwiftName: UIActivityViewControllerCompletionHandler
+  - Name: UIActivityViewControllerCompletionWithItemsHandler
+    SwiftName: UIActivityViewControllerCompletionWithItemsHandler
+  - Name: UIApplicationExtensionPointIdentifier
+    SwiftName: UIApplicationExtensionPointIdentifier
+  - Name: UIApplicationOpenExternalURLOptionsKey
+    SwiftName: UIApplicationOpenExternalURLOptionsKey
+  - Name: UIButtonConfigurationUpdateHandler
+    SwiftName: UIButtonConfigurationUpdateHandler
+  - Name: UIContextualActionHandler
+    SwiftName: UIContextualActionHandler
+  - Name: UIImagePickerControllerInfoKey
+    SwiftName: UIImagePickerControllerInfoKey
+  - Name: UIMenuIdentifier
+    SwiftName: UIMenuIdentifier
+  - Name: UINibOptionsKey
+    SwiftName: UINibOptionsKey
+  - Name: UIPageViewControllerOptionsKey
+    SwiftName: UIPageViewControllerOptionsKey
+  - Name: UIPasteboardName
+    SwiftName: UIPasteboardName
+  - Name: UIPasteboardOption
+    SwiftName: UIPasteboardOption
+  - Name: UISceneSessionRole
+    SwiftName: UISceneSessionRole
+  - Name: UITextFieldDidEndEditingReason
+    SwiftName: UITextFieldDidEndEditingReason
+  Globals:
+  - Name: UIDeviceBatteryLevelDidChangeNotification
+    SwiftName: ''
+  - Name: UIDeviceBatteryStateDidChangeNotification
+    SwiftName: ''
+  - Name: UIDeviceOrientationDidChangeNotification
+    SwiftName: ''
+  - Name: UIDeviceProximityStateDidChangeNotification
+    SwiftName: ''
+  - Name: UILargeContentViewerInteractionEnabledStatusDidChangeNotification
+    SwiftName: ''
+  - Name: UIMenuControllerDidHideMenuNotification
+    SwiftName: ''
+  - Name: UIMenuControllerDidShowMenuNotification
+    SwiftName: ''
+  - Name: UIMenuControllerMenuFrameDidChangeNotification
+    SwiftName: ''
+  - Name: UIMenuControllerWillHideMenuNotification
+    SwiftName: ''
+  - Name: UIMenuControllerWillShowMenuNotification
+    SwiftName: ''
+  - Name: UIPasteboardChangedNotification
+    SwiftName: ''
+  - Name: UIPasteboardRemovedNotification
+    SwiftName: ''
+  - Name: UISceneDidActivateNotification
+    SwiftName: ''
+  - Name: UISceneDidDisconnectNotification
+    SwiftName: ''
+  - Name: UISceneDidEnterBackgroundNotification
+    SwiftName: ''
+  - Name: UISceneWillConnectNotification
+    SwiftName: ''
+  - Name: UISceneWillDeactivateNotification
+    SwiftName: ''
+  - Name: UISceneWillEnterForegroundNotification
+    SwiftName: ''
+  - Name: UITableViewSelectionDidChangeNotification
+    SwiftName: ''
+  - Name: UITextFieldTextDidBeginEditingNotification
+    SwiftName: ''
+  - Name: UITextFieldTextDidChangeNotification
+    SwiftName: ''
+  - Name: UITextFieldTextDidEndEditingNotification
+    SwiftName: ''
+  - Name: UITextViewTextDidBeginEditingNotification
+    SwiftName: ''
+  - Name: UITextViewTextDidChangeNotification
+    SwiftName: ''
+  - Name: UITextViewTextDidEndEditingNotification
+    SwiftName: ''
+  - Name: UIWindowDidBecomeHiddenNotification
+    SwiftName: ''
+  - Name: UIWindowDidBecomeKeyNotification
+    SwiftName: ''
+  - Name: UIWindowDidBecomeVisibleNotification
+    SwiftName: ''
+  - Name: UIWindowDidResignKeyNotification
+    SwiftName: ''
+  - Name: UIApplicationDidEnterBackgroundNotification
+    SwiftName: ''
+  - Name: UIApplicationWillEnterForegroundNotification
+    SwiftName: ''
+  - Name: UIApplicationDidFinishLaunchingNotification
+    SwiftName: ''
+  - Name: UIApplicationWillChangeStatusBarFrameNotification
+    SwiftName: ''
+  - Name: UIApplicationDidChangeStatusBarFrameNotification
+    SwiftName: ''
+  - Name: UIApplicationStatusBarFrameUserInfoKey
+    SwiftName: ''
+  - Name: UIApplicationWillChangeStatusBarOrientationNotification
+    SwiftName: ''
+  - Name: UIApplicationDidChangeStatusBarOrientationNotification
+    SwiftName: ''
+  - Name: UIApplicationStatusBarOrientationUserInfoKey
+    SwiftName: ''
+  - Name: UIScreenDidConnectNotification
+    SwiftName: ''
+  - Name: UIScreenDidDisconnectNotification
+    SwiftName: ''
+  - Name: UIScreenModeDidChangeNotification
+    SwiftName: ''
+  - Name: UIScreenBrightnessDidChangeNotification
+    SwiftName: ''
+  - Name: UIScreenCapturedDidChangeNotification
+    SwiftName: ''
+  - Name: UIApplicationDidBecomeActiveNotification
+    SwiftName: ''
+  - Name: UIApplicationWillResignActiveNotification
+    SwiftName: ''
+  - Name: UIApplicationDidReceiveMemoryWarningNotification
+    SwiftName: ''
+  - Name: UIApplicationWillTerminateNotification
+    SwiftName: ''
+  - Name: UIApplicationSignificantTimeChangeNotification
+    SwiftName: ''
+  - Name: UIApplicationBackgroundRefreshStatusDidChangeNotification
+    SwiftName: ''
+  - Name: UIApplicationUserDidTakeScreenshotNotification
+    SwiftName: ''
+  - Name: UIApplicationProtectedDataWillBecomeUnavailable
+    SwiftName: ''
+  - Name: UIApplicationProtectedDataDidBecomeAvailable
+    SwiftName: ''
+  - Name: UIContentSizeCategoryDidChangeNotification
+    SwiftName: ''
+  - Name: UIEdgeInsetsZero
+    SwiftName: ''
+  - Name: NSDirectionalEdgeInsetsZero
+    SwiftName: ''
+  - Name: UIOffsetZero
+    SwiftName: ''
+  - Name: UITableViewAutomaticDimension
+    SwiftName: ''
+  - Name: UIKeyboardWillShowNotification
+    SwiftName: ''
+  - Name: UIKeyboardDidShowNotification
+    SwiftName: ''
+  - Name: UIKeyboardWillHideNotification
+    SwiftName: ''
+  - Name: UIKeyboardDidHideNotification
+    SwiftName: ''
+  - Name: UIKeyboardFrameBeginUserInfoKey
+    SwiftName: ''
+  - Name: UIKeyboardFrameEndUserInfoKey
+    SwiftName: ''
+  - Name: UIKeyboardAnimationDurationUserInfoKey
+    SwiftName: ''
+  - Name: UIKeyboardAnimationCurveUserInfoKey
+    SwiftName: ''
+  - Name: UIKeyboardIsLocalUserInfoKey
+    SwiftName: ''
+  - Name: UIKeyboardWillChangeFrameNotification
+    SwiftName: ''
+  - Name: UIKeyboardDidChangeFrameNotification
+    SwiftName: ''
+  - Name: UIApplicationOpenSettingsURLString
+    SwiftName: ''
+  - Name: UIViewNoIntrinsicMetric
+    SwiftName: ''
+  - Name: UILayoutFittingCompressedSize
+    SwiftName: ''
+  - Name: UILayoutFittingExpandedSize
+    SwiftName: ''
