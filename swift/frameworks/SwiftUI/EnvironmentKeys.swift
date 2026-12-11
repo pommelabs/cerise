@@ -299,8 +299,8 @@ public struct PresentationMode {
 
   internal init(_dismiss: (() -> Void)? = nil) { self._dismiss = _dismiss }
 
-  /// Dismisses the view if it is presented. (cerise: presenters don't set a
-  /// dismiss action yet, so this does nothing.)
+  /// Dismisses the view if it is presented. (cerise: sheets set this;
+  /// other presentations don't yet, and there it does nothing.)
   public mutating func dismiss() { _dismiss?() }
 }
 

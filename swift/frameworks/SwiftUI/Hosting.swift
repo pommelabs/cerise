@@ -58,6 +58,10 @@ final class _GraphHost {
     appearActions.append(action)
   }
 
+  /// Dismisses the sheet this host shows the content of, for its
+  /// content's `presentationMode`; nil when the host isn't a sheet's.
+  var dismiss: (() -> Void)? = nil
+
   /// The detents `presentationDetents(_:)` gave the content of a sheet
   /// this host shows, in its last update (`PresentationDetent._id`s).
   var presentationDetents: [Double]? = nil
@@ -85,7 +89,11 @@ final class _GraphHost {
     self.view = view
     needsUpdate = false
     keptNow = [:]
-    let ctx = _BuildContext(host: self, env: _Environment(), path: "root")
+    var env = _Environment()
+    if let dismiss {
+      env.values.presentationMode = .constant(PresentationMode(_dismiss: dismiss))
+    }
+    let ctx = _BuildContext(host: self, env: env, path: "root")
     let root = _single(build(ctx))
     kept = keptNow
 
@@ -140,6 +148,9 @@ final class _HostingView: UIView {
 @objc(_CeriseSwiftUIHostingController)
 final class _HostingViewController: UIViewController {
   let host: _GraphHost
+  /// Told when the user swipes the sheet this controller shows away (a
+  /// presentation controller keeps its delegate weakly).
+  var sheetDelegate: _SheetDelegate?
 
   init(host: _GraphHost) {
     self.host = host

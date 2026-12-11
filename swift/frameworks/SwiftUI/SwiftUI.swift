@@ -1500,7 +1500,9 @@ open class UIHostingController<Content: View>: UIViewController {
   }
 
   /// Keeps the root view's state and shows it in this controller's view.
-  private lazy var _host: _GraphHost = _GraphHost { [unowned self] in self.rootView }
+  /// Weak: the host can outlive the controller (its view may still be in a
+  /// window), and then shows nothing rather than reading a freed object.
+  private lazy var _host: _GraphHost = _GraphHost { [weak self] in self?.rootView }
 
   open override func loadView() {
     view = _HostingView(host: _host)

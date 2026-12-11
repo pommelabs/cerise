@@ -179,7 +179,9 @@ protocol _PrimitiveModifier {
 /// Where in the view tree a view is being built, and what it inherits.
 @available(iOS 13.0, *)
 struct _BuildContext {
-  unowned let host: _GraphHost
+  /// Strong, not unowned: closures a view keeps (actions, subscriptions)
+  /// can outlive the host that built them, and must not crash when called.
+  let host: _GraphHost
   var env: _Environment
   /// The view's position in the tree, for matching its state between
   /// updates.
