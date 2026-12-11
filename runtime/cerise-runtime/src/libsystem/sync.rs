@@ -102,6 +102,81 @@ impl Lock {
     }
 }
 
+/// A reader-writer lock: many readers or one writer, owned by thread ids.
+#[derive(Default)]
+pub(crate) struct RwLock {
+    state: Mutex<RwState>,
+    free: Condvar,
+}
+
+#[derive(Default)]
+struct RwState {
+    writer: u64,
+    depth: u64,
+    /// Read holds by thread.
+    readers: HashMap<u64, u64>,
+}
+
+impl RwLock {
+    /// Takes the lock for reading (`write` false) or writing, waiting
+    /// unless `wait` is false. Errors: `EDEADLK` (11) when this thread's
+    /// own hold would block it forever, `EBUSY` (16) when it can't wait.
+    pub(crate) fn lock(&self, write: bool, wait: bool) -> Result<(), u64> {
+        let me = thread_id();
+        let mut s = self.state.lock().unwrap();
+        loop {
+            if s.writer == me {
+                if write {
+                    return Err(11);
+                }
+                // Reading under one's own write lock: counted as a write.
+                s.depth += 1;
+                return Ok(());
+            }
+            let others_read = s.readers.iter().any(|(&t, _)| t != me);
+            if write && s.readers.contains_key(&me) {
+                return Err(11);
+            }
+            let free = s.writer == 0 && !(write && others_read);
+            if free {
+                if write {
+                    s.writer = me;
+                    s.depth = 1;
+                } else {
+                    *s.readers.entry(me).or_default() += 1;
+                }
+                return Ok(());
+            }
+            if !wait {
+                return Err(16);
+            }
+            s = self.free.wait(&self.state, s);
+        }
+    }
+
+    /// Releases this thread's latest hold. False if it holds none.
+    pub(crate) fn unlock(&self) -> bool {
+        let me = thread_id();
+        let mut s = self.state.lock().unwrap();
+        if s.writer == me {
+            s.depth -= 1;
+            if s.depth == 0 {
+                s.writer = 0;
+            }
+        } else {
+            match s.readers.get_mut(&me) {
+                Some(n) if *n > 1 => *n -= 1,
+                Some(_) => {
+                    s.readers.remove(&me);
+                }
+                None => return false,
+            }
+        }
+        self.free.notify_all();
+        true
+    }
+}
+
 /// A condition variable: a counter of signals waiters watch.
 #[derive(Default)]
 pub(crate) struct Cond {
@@ -209,6 +284,27 @@ impl<T: Default> Table<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rwlocks_share_reading_and_exclude_writing() {
+        let l = std::sync::Arc::new(RwLock::default());
+        l.lock(false, true).unwrap();
+        let other = l.clone();
+        // Another thread reads alongside, but can't write.
+        std::thread::spawn(move || {
+            other.lock(false, false).unwrap();
+            assert_eq!(other.lock(true, false), Err(11));
+            assert!(other.unlock());
+            assert_eq!(other.lock(true, false), Err(16));
+        })
+        .join()
+        .unwrap();
+        assert!(l.unlock());
+        l.lock(true, false).unwrap();
+        l.lock(false, false).unwrap();
+        assert!(l.unlock() && l.unlock());
+        assert!(!l.unlock());
+    }
 
     #[test]
     fn locks_exclude_other_threads() {
