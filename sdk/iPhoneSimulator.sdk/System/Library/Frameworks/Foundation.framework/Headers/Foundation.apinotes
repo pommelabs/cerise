@@ -772,6 +772,10 @@ Tags:
   SwiftName: PropertyListSerialization.MutabilityOptions
 - Name: NSQualityOfService
   SwiftName: QualityOfService
+- Name: NSURLBookmarkCreationOptions
+  SwiftName: NSURL.BookmarkCreationOptions
+- Name: NSURLBookmarkResolutionOptions
+  SwiftName: NSURL.BookmarkResolutionOptions
 - Name: NSRegularExpressionOptions
   SwiftName: NSRegularExpression.Options
 - Name: NSRoundingMode

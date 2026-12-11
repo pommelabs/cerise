@@ -179,6 +179,44 @@ public struct URL: Hashable, Equatable, CustomStringConvertible,
     _url.stopAccessingSecurityScopedResource()
   }
 
+  public typealias BookmarkCreationOptions = NSURL.BookmarkCreationOptions
+  public typealias BookmarkResolutionOptions = NSURL.BookmarkResolutionOptions
+
+  /// Creates a URL from bookmark data, saying whether the bookmark is stale.
+  public init(
+    resolvingBookmarkData data: __shared Data,
+    options: BookmarkResolutionOptions = [],
+    relativeTo url: __shared URL? = nil,
+    bookmarkDataIsStale: inout Bool
+  ) throws {
+    var stale: ObjCBool = false
+    let resolved = try NSURL(
+      byResolvingBookmarkData: data, options: options, relativeTo: url,
+      bookmarkDataIsStale: &stale)
+    bookmarkDataIsStale = stale.boolValue
+    _url = resolved
+  }
+
+  /// Bookmark data that locates the file this URL names.
+  public func bookmarkData(
+    options: BookmarkCreationOptions = [],
+    includingResourceValuesForKeys keys: Set<URLResourceKey>? = nil,
+    relativeTo url: URL? = nil
+  ) throws -> Data {
+    try _url.bookmarkData(
+      options: options, includingResourceValuesForKeys: keys.map { Array($0) },
+      relativeTo: url)
+  }
+
+  /// The resource values stored in bookmark data.
+  public static func resourceValues(
+    forKeys keys: Set<URLResourceKey>, fromBookmarkData data: Data
+  ) -> URLResourceValues? {
+    guard let values = NSURL.resourceValues(forKeys: Array(keys), fromBookmarkData: data)
+    else { return nil }
+    return URLResourceValues(keys: keys, values: values)
+  }
+
   public var description: String { _url.description }
   public var debugDescription: String { description }
 
