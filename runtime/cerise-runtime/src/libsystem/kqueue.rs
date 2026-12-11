@@ -96,6 +96,10 @@ pub(super) fn close(fd: i32) -> bool {
     })
 }
 
+pub(super) fn is_kqueue(fd: i32) -> bool {
+    QUEUES.with(|q| q.lock().unwrap().fds.contains_key(&fd))
+}
+
 /// A new descriptor on the same queue as `fd`, if `fd` is a kqueue.
 pub(super) fn dup(fd: i32, to: Option<i32>) -> Option<i32> {
     let id = QUEUES.with(|q| q.lock().unwrap().fds.get(&fd).copied())?;

@@ -461,12 +461,70 @@ pub(super) fn open_path(m: &mut dyn Machine, path: &str, flags: u64) -> Result<(
     }
 }
 
+/// Closes `fd` if it's a socket, pipe end or kqueue: false if not.
+fn close_special(fd: i32) -> bool {
+    super::unixsock::close(fd)
+        || super::socket::close(fd)
+        || super::pipe::close(fd)
+        || super::kqueue::close(fd)
+}
+
+/// A new descriptor on what `fd` is, as `dup` makes: None if `fd` isn't
+/// open.
+pub(super) fn dup_any(fd: i32) -> Option<i32> {
+    dup_to(fd, None).ok()
+}
+
+/// `dup` (`to` None) and `dup2`.
+fn dup_to(fd: i32, to: Option<i32>) -> std::result::Result<i32, u64> {
+    if to == Some(fd) {
+        return Ok(fd);
+    }
+    let open = super::unixsock::is_unix(fd)
+        || super::socket::is_socket(fd)
+        || super::pipe::is_pipe(fd)
+        || super::kqueue::is_kqueue(fd)
+        || is_open(fd);
+    if !open {
+        return Err(EBADF);
+    }
+    if let Some(to) = to {
+        if (0..=2).contains(&to) {
+            // The standard streams stay as they are.
+            return Ok(to);
+        }
+        if !close_special(to) {
+            FDS.with(|t| t.lock().unwrap().remove(&to));
+        }
+    }
+    if let Some(new) = super::kqueue::dup(fd, to)
+        .or_else(|| super::unixsock::dup(fd, to))
+        .or_else(|| super::socket::dup(fd, to))
+        .or_else(|| super::pipe::dup(fd, to))
+    {
+        return Ok(new);
+    }
+    match with_fd(fd, |f| {
+        f.file.try_clone().map(|c| (c, f.flags, f.path.clone()))
+    }) {
+        Some(Ok((file, flags, path))) => Ok(match to {
+            Some(to) => {
+                FDS.with(|t| t.lock().unwrap().insert(to, Fd { file, flags, path }));
+                to
+            }
+            None => add_fd(file, flags, path),
+        }),
+        Some(Err(e)) => Err(errno_of(&e)),
+        None => Err(EBADF),
+    }
+}
+
 fn close(m: &mut dyn Machine) -> Result<()> {
     let fd = m.x(0) as i32;
     if (0..=2).contains(&fd) {
         return ret(m, 0);
     }
-    if super::socket::close(fd) || super::pipe::close(fd) || super::kqueue::close(fd) {
+    if close_special(fd) {
         return ret(m, 0);
     }
     match FDS.with(|t| t.lock().unwrap().remove(&fd)) {
@@ -594,7 +652,7 @@ pub(crate) mod fdio {
     }
 
     pub(crate) fn close(fd: i32) {
-        if fd > 2 && !super::super::socket::close(fd) && !super::super::pipe::close(fd) {
+        if fd > 2 && !super::close_special(fd) {
             FDS.with(|t| t.lock().unwrap().remove(&fd));
         }
     }
@@ -626,6 +684,12 @@ fn read(m: &mut dyn Machine) -> Result<()> {
     let (fd, p, n) = (m.x(0) as i32, m.x(1), m.x(2) as usize);
     if fd == 0 {
         return ret(m, 0);
+    }
+    if let Some(r) = super::unixsock::read(fd, buffer(p, n)) {
+        return match r {
+            Ok(k) => ret(m, k),
+            Err(e) => fail(m, e),
+        };
     }
     if let Some(r) =
         super::socket::read(fd, buffer(p, n)).or_else(|| super::pipe::read(fd, buffer(p, n)))
@@ -663,6 +727,12 @@ fn write(m: &mut dyn Machine) -> Result<()> {
     let (fd, p, n) = (m.x(0) as i32, m.x(1), m.x(2) as usize);
     // SAFETY: the caller passes `n` readable bytes.
     let bytes = unsafe { mem::bytes(p, n) };
+    if let Some(r) = super::unixsock::write(fd, &bytes) {
+        return match r {
+            Ok(k) => ret(m, k),
+            Err(e) => fail(m, e),
+        };
+    }
     if let Some(r) = super::socket::write(fd, &bytes).or_else(|| super::pipe::write(fd, &bytes)) {
         return match r {
             Ok(k) => ret(m, k),
@@ -747,6 +817,22 @@ fn iovecs(p: u64, count: u64) -> Vec<(u64, usize)> {
 
 fn readv(m: &mut dyn Machine) -> Result<()> {
     let (fd, v, count) = (m.x(0) as i32, m.x(1), m.x(2));
+    if !is_open(fd) && fd != 0 {
+        // A socket or pipe: one read, spread over the buffers.
+        let vecs = iovecs(v, count);
+        let mut buf = vec![0u8; vecs.iter().map(|v| v.1).sum()];
+        m.set_x(1, buf.as_mut_ptr() as u64);
+        m.set_x(2, buf.len() as u64);
+        read(m)?;
+        let got = m.x(0) as i64;
+        let mut off = 0;
+        for (p, n) in vecs {
+            let k = n.min(got.max(0) as usize - off);
+            buffer(p, k).copy_from_slice(&buf[off..off + k]);
+            off += k;
+        }
+        return Ok(());
+    }
     let r = with_fd(fd, |f| {
         let mut total = 0;
         for (p, n) in iovecs(v, count) {
@@ -767,6 +853,12 @@ fn writev(m: &mut dyn Machine) -> Result<()> {
     for (p, n) in iovecs(v, count) {
         // SAFETY: each iovec names readable bytes.
         bytes.extend(unsafe { mem::bytes(p, n) });
+    }
+    if !is_open(fd) && fd > 2 {
+        // A socket or pipe.
+        m.set_x(1, bytes.as_ptr() as u64);
+        m.set_x(2, bytes.len() as u64);
+        return write(m);
     }
     let r = write_bytes(fd, &bytes);
     io_result(m, r)
@@ -930,6 +1022,16 @@ fn fcntl(m: &mut dyn Machine) -> Result<()> {
             super::pipe::set_nonblocking(fd, flags & O_NONBLOCK != 0);
             ret(m, 0)
         }
+        F_GETFL if super::unixsock::is_unix(fd) => {
+            let nb = super::unixsock::nonblocking(fd).unwrap_or(false);
+            ret(m, O_RDWR | if nb { O_NONBLOCK } else { 0 })
+        }
+        F_SETFL if super::unixsock::is_unix(fd) => {
+            // fcntl's third argument is variadic: on the stack.
+            let flags: u64 = unsafe { mem::read(m.sp()) };
+            super::unixsock::set_nonblocking(fd, flags & O_NONBLOCK != 0);
+            ret(m, 0)
+        }
         F_GETFL if super::socket::is_socket(fd) => {
             let nb = super::socket::nonblocking(fd).unwrap_or(false);
             ret(m, O_RDWR | if nb { O_NONBLOCK } else { 0 })
@@ -1009,32 +1111,17 @@ fn truncate(m: &mut dyn Machine) -> Result<()> {
 
 fn dup(m: &mut dyn Machine) -> Result<()> {
     let fd = m.x(0) as i32;
-    if let Some(new) = super::kqueue::dup(fd, None) {
-        return ret(m, new as u64);
-    }
-    match with_fd(fd, |f| {
-        f.file.try_clone().map(|c| (c, f.flags, f.path.clone()))
-    }) {
-        Some(Ok((file, flags, path))) => ret(m, add_fd(file, flags, path) as u64),
-        Some(Err(e)) => fail(m, errno_of(&e)),
-        None => ret_i(m, -1),
+    match dup_to(fd, None) {
+        Ok(new) => ret(m, new as u64),
+        Err(e) => fail(m, e),
     }
 }
 
 fn dup2(m: &mut dyn Machine) -> Result<()> {
     let (fd, to) = (m.x(0) as i32, m.x(1) as i32);
-    if let Some(new) = super::kqueue::dup(fd, Some(to)) {
-        return ret(m, new as u64);
-    }
-    match with_fd(fd, |f| {
-        f.file.try_clone().map(|c| (c, f.flags, f.path.clone()))
-    }) {
-        Some(Ok((file, flags, path))) => {
-            FDS.with(|t| t.lock().unwrap().insert(to, Fd { file, flags, path }));
-            ret(m, to as u64)
-        }
-        Some(Err(e)) => fail(m, errno_of(&e)),
-        None => ret_i(m, -1),
+    match dup_to(fd, Some(to)) {
+        Ok(new) => ret(m, new as u64),
+        Err(e) => fail(m, e),
     }
 }
 

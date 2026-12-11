@@ -490,7 +490,6 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_sysctlnametomib", sysctlnametomib),
         ("_tcgetattr", |m| fail(m, 25)),
         ("_tcsetattr", |m| fail(m, 25)),
-        ("_ioctl", |m| fail(m, 25)),
         ("_if_nametoindex", |m| ret(m, 0)),
         ("_copyfile", |m| fail(m, 45)),
         ("_CCRandomGenerateBytes", |m| {
