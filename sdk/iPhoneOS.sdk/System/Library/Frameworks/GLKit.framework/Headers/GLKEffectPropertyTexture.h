@@ -11,7 +11,7 @@ typedef NS_ENUM(GLenum, GLKTextureTarget) {
     GLKTextureTargetCubeMap = GL_TEXTURE_CUBE_MAP,
     GLKTextureTargetCt = 2,
 };
-GLK_EXTERN GLK_API_AVAILABLE
+GLK_EXTERN API_AVAILABLE(ios(5.0))
 @interface GLKEffectPropertyTexture : GLKEffectProperty
 @property (nonatomic, assign) GLboolean enabled;
 @property (nonatomic, assign) GLuint name;

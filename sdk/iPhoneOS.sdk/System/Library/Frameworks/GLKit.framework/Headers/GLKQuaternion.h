@@ -11,7 +11,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-GLK_EXTERN const GLKQuaternion GLKQuaternionIdentity GLK_API_AVAILABLE;
+GLK_EXTERN const GLKQuaternion GLKQuaternionIdentity API_AVAILABLE(ios(5.0));
 GLK_INLINE GLKQuaternion GLKQuaternionMake(float x, float y, float z, float w) { GLKQuaternion q = { .q = { x, y, z, w } }; return q; }
 GLK_INLINE GLKQuaternion GLKQuaternionMakeWithVector3(GLKVector3 vector, float scalar) { return GLKQuaternionMake(vector.v[0], vector.v[1], vector.v[2], scalar); }
 GLK_INLINE GLKQuaternion GLKQuaternionMakeWithArray(float values[4]) { return GLKQuaternionMake(values[0], values[1], values[2], values[3]); }
@@ -20,10 +20,10 @@ GLK_INLINE GLKQuaternion GLKQuaternionMakeWithAngleAndAxis(float radians, float 
     return GLKQuaternionMake(s * x, s * y, s * z, cosf(radians / 2.0f));
 }
 GLK_INLINE GLKQuaternion GLKQuaternionMakeWithAngleAndVector3Axis(float radians, GLKVector3 axisVector) { return GLKQuaternionMakeWithAngleAndAxis(radians, axisVector.v[0], axisVector.v[1], axisVector.v[2]); }
-GLK_EXTERN GLKQuaternion GLKQuaternionMakeWithMatrix3(GLKMatrix3 matrix) GLK_API_AVAILABLE;
-GLK_EXTERN GLKQuaternion GLKQuaternionMakeWithMatrix4(GLKMatrix4 matrix) GLK_API_AVAILABLE;
-GLK_EXTERN float GLKQuaternionAngle(GLKQuaternion quaternion) GLK_API_AVAILABLE;
-GLK_EXTERN GLKVector3 GLKQuaternionAxis(GLKQuaternion quaternion) GLK_API_AVAILABLE;
+GLK_EXTERN GLKQuaternion GLKQuaternionMakeWithMatrix3(GLKMatrix3 matrix) API_AVAILABLE(ios(5.0));
+GLK_EXTERN GLKQuaternion GLKQuaternionMakeWithMatrix4(GLKMatrix4 matrix) API_AVAILABLE(ios(5.0));
+GLK_EXTERN float GLKQuaternionAngle(GLKQuaternion quaternion) API_AVAILABLE(ios(5.0));
+GLK_EXTERN GLKVector3 GLKQuaternionAxis(GLKQuaternion quaternion) API_AVAILABLE(ios(5.0));
 GLK_INLINE GLKQuaternion GLKQuaternionAdd(GLKQuaternion quaternionLeft, GLKQuaternion quaternionRight) {
     return GLKQuaternionMake(quaternionLeft.q[0] + quaternionRight.q[0], quaternionLeft.q[1] + quaternionRight.q[1], quaternionLeft.q[2] + quaternionRight.q[2], quaternionLeft.q[3] + quaternionRight.q[3]);
 }
@@ -61,9 +61,9 @@ GLK_INLINE GLKVector4 GLKQuaternionRotateVector4(GLKQuaternion quaternion, GLKVe
     v = GLKQuaternionMultiply(GLKQuaternionMultiply(quaternion, v), GLKQuaternionInvert(quaternion));
     return GLKVector4Make(v.q[0], v.q[1], v.q[2], vector.v[3]);
 }
-GLK_EXTERN GLKQuaternion GLKQuaternionSlerp(GLKQuaternion quaternionStart, GLKQuaternion quaternionEnd, float t) GLK_API_AVAILABLE;
-GLK_EXTERN void GLKQuaternionRotateVector3Array(GLKQuaternion quaternion, GLKVector3 * __nonnull vectors, size_t vectorCount) GLK_API_AVAILABLE;
-GLK_EXTERN void GLKQuaternionRotateVector4Array(GLKQuaternion quaternion, GLKVector4 * __nonnull vectors, size_t vectorCount) GLK_API_AVAILABLE;
+GLK_EXTERN GLKQuaternion GLKQuaternionSlerp(GLKQuaternion quaternionStart, GLKQuaternion quaternionEnd, float t) API_AVAILABLE(ios(5.0));
+GLK_EXTERN void GLKQuaternionRotateVector3Array(GLKQuaternion quaternion, GLKVector3 * __nonnull vectors, size_t vectorCount) API_AVAILABLE(ios(5.0));
+GLK_EXTERN void GLKQuaternionRotateVector4Array(GLKQuaternion quaternion, GLKVector4 * __nonnull vectors, size_t vectorCount) API_AVAILABLE(ios(5.0));
 #ifdef __cplusplus
 }
 #endif

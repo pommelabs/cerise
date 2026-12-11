@@ -6,7 +6,7 @@ typedef NS_ENUM(GLint, GLKVertexAttrib) {
     GLKVertexAttribColor,
     GLKVertexAttribTexCoord0,
     GLKVertexAttribTexCoord1,
-} GLK_API_AVAILABLE;
+} API_AVAILABLE(ios(5.0));
 #import <GLKit/GLKEffectProperty.h>
 #import <GLKit/GLKEffectPropertyTransform.h>
 #import <GLKit/GLKEffectPropertyLight.h>

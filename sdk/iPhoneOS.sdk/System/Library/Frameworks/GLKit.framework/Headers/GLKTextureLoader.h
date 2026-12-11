@@ -6,14 +6,14 @@
 #import <OpenGLES/ES2/gl.h>
 #import <GLKit/GLKitBase.h>
 NS_ASSUME_NONNULL_BEGIN
-GLK_EXTERN NSString *const GLKTextureLoaderApplyPremultiplication GLK_API_AVAILABLE;
-GLK_EXTERN NSString *const GLKTextureLoaderGenerateMipmaps GLK_API_AVAILABLE;
-GLK_EXTERN NSString *const GLKTextureLoaderOriginBottomLeft GLK_API_AVAILABLE;
-GLK_EXTERN NSString *const GLKTextureLoaderGrayscaleAsAlpha GLK_API_AVAILABLE;
+GLK_EXTERN NSString *const GLKTextureLoaderApplyPremultiplication API_AVAILABLE(ios(5.0));
+GLK_EXTERN NSString *const GLKTextureLoaderGenerateMipmaps API_AVAILABLE(ios(5.0));
+GLK_EXTERN NSString *const GLKTextureLoaderOriginBottomLeft API_AVAILABLE(ios(5.0));
+GLK_EXTERN NSString *const GLKTextureLoaderGrayscaleAsAlpha API_AVAILABLE(ios(5.0));
 GLK_EXTERN NSString *const GLKTextureLoaderSRGB API_AVAILABLE(ios(7.0));
-GLK_EXTERN NSString *const GLKTextureLoaderErrorDomain GLK_API_AVAILABLE;
-GLK_EXTERN NSString *const GLKTextureLoaderErrorKey GLK_API_AVAILABLE;
-GLK_EXTERN NSString *const GLKTextureLoaderGLErrorKey GLK_API_AVAILABLE;
+GLK_EXTERN NSString *const GLKTextureLoaderErrorDomain API_AVAILABLE(ios(5.0));
+GLK_EXTERN NSString *const GLKTextureLoaderErrorKey API_AVAILABLE(ios(5.0));
+GLK_EXTERN NSString *const GLKTextureLoaderGLErrorKey API_AVAILABLE(ios(5.0));
 typedef NS_ENUM(GLuint, GLKTextureLoaderError) {
     GLKTextureLoaderErrorFileOrURLNotFound = 0,
     GLKTextureLoaderErrorInvalidNSData = 1,
@@ -46,7 +46,7 @@ typedef NS_ENUM(GLint, GLKTextureInfoOrigin) {
     GLKTextureInfoOriginTopLeft,
     GLKTextureInfoOriginBottomLeft,
 };
-GLK_EXTERN GLK_API_AVAILABLE
+GLK_EXTERN API_AVAILABLE(ios(5.0))
 @interface GLKTextureInfo : NSObject <NSCopying>
 @property (readonly) GLuint name;
 @property (readonly) GLenum target;
@@ -60,7 +60,7 @@ GLK_EXTERN GLK_API_AVAILABLE
 @property (readonly) GLuint arrayLength API_AVAILABLE(ios(10.0));
 @end
 typedef void (^GLKTextureLoaderCallback)(GLKTextureInfo *__nullable textureInfo, NSError *__nullable outError);
-GLK_EXTERN GLK_API_AVAILABLE
+GLK_EXTERN API_AVAILABLE(ios(5.0))
 @interface GLKTextureLoader : NSObject
 + (nullable GLKTextureInfo *)textureWithContentsOfFile:(NSString *)path options:(nullable NSDictionary<NSString *, NSNumber *> *)options error:(NSError *__nullable *__nullable)outError;
 + (nullable GLKTextureInfo *)textureWithContentsOfURL:(NSURL *)url options:(nullable NSDictionary<NSString *, NSNumber *> *)options error:(NSError *__nullable *__nullable)outError;

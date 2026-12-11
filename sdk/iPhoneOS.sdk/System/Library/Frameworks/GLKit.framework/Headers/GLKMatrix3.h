@@ -15,7 +15,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-GLK_EXTERN const GLKMatrix3 GLKMatrix3Identity GLK_API_AVAILABLE;
+GLK_EXTERN const GLKMatrix3 GLKMatrix3Identity API_AVAILABLE(ios(5.0));
 GLK_INLINE GLKMatrix3 GLKMatrix3Make(float m00, float m01, float m02, float m10, float m11, float m12, float m20, float m21, float m22) { GLKMatrix3 m = { { m00, m01, m02, m10, m11, m12, m20, m21, m22 } }; return m; }
 GLK_INLINE GLKMatrix3 GLKMatrix3MakeAndTranspose(float m00, float m01, float m02, float m10, float m11, float m12, float m20, float m21, float m22) { GLKMatrix3 m = { { m00, m10, m20, m01, m11, m21, m02, m12, m22 } }; return m; }
 GLK_INLINE GLKMatrix3 GLKMatrix3MakeWithArray(float values[9]) { GLKMatrix3 m = { { values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7], values[8] } }; return m; }
@@ -30,8 +30,8 @@ GLK_INLINE GLKMatrix3 GLKMatrix3Transpose(GLKMatrix3 matrix) { GLKMatrix3 m = { 
 GLK_INLINE GLKMatrix3 GLKMatrix3Multiply(GLKMatrix3 matrixLeft, GLKMatrix3 matrixRight) { GLKMatrix3 m = { { matrixLeft.m[0] * matrixRight.m[0] + matrixLeft.m[3] * matrixRight.m[1] + matrixLeft.m[6] * matrixRight.m[2], matrixLeft.m[1] * matrixRight.m[0] + matrixLeft.m[4] * matrixRight.m[1] + matrixLeft.m[7] * matrixRight.m[2], matrixLeft.m[2] * matrixRight.m[0] + matrixLeft.m[5] * matrixRight.m[1] + matrixLeft.m[8] * matrixRight.m[2], matrixLeft.m[0] * matrixRight.m[3] + matrixLeft.m[3] * matrixRight.m[4] + matrixLeft.m[6] * matrixRight.m[5], matrixLeft.m[1] * matrixRight.m[3] + matrixLeft.m[4] * matrixRight.m[4] + matrixLeft.m[7] * matrixRight.m[5], matrixLeft.m[2] * matrixRight.m[3] + matrixLeft.m[5] * matrixRight.m[4] + matrixLeft.m[8] * matrixRight.m[5], matrixLeft.m[0] * matrixRight.m[6] + matrixLeft.m[3] * matrixRight.m[7] + matrixLeft.m[6] * matrixRight.m[8], matrixLeft.m[1] * matrixRight.m[6] + matrixLeft.m[4] * matrixRight.m[7] + matrixLeft.m[7] * matrixRight.m[8], matrixLeft.m[2] * matrixRight.m[6] + matrixLeft.m[5] * matrixRight.m[7] + matrixLeft.m[8] * matrixRight.m[8] } }; return m; }
 GLK_INLINE GLKMatrix3 GLKMatrix3Add(GLKMatrix3 matrixLeft, GLKMatrix3 matrixRight) { GLKMatrix3 m = { { matrixLeft.m[0] + matrixRight.m[0], matrixLeft.m[1] + matrixRight.m[1], matrixLeft.m[2] + matrixRight.m[2], matrixLeft.m[3] + matrixRight.m[3], matrixLeft.m[4] + matrixRight.m[4], matrixLeft.m[5] + matrixRight.m[5], matrixLeft.m[6] + matrixRight.m[6], matrixLeft.m[7] + matrixRight.m[7], matrixLeft.m[8] + matrixRight.m[8] } }; return m; }
 GLK_INLINE GLKMatrix3 GLKMatrix3Subtract(GLKMatrix3 matrixLeft, GLKMatrix3 matrixRight) { GLKMatrix3 m = { { matrixLeft.m[0] - matrixRight.m[0], matrixLeft.m[1] - matrixRight.m[1], matrixLeft.m[2] - matrixRight.m[2], matrixLeft.m[3] - matrixRight.m[3], matrixLeft.m[4] - matrixRight.m[4], matrixLeft.m[5] - matrixRight.m[5], matrixLeft.m[6] - matrixRight.m[6], matrixLeft.m[7] - matrixRight.m[7], matrixLeft.m[8] - matrixRight.m[8] } }; return m; }
-GLK_EXTERN GLKMatrix3 GLKMatrix3Invert(GLKMatrix3 matrix, bool * __nullable isInvertible) GLK_API_AVAILABLE;
-GLK_EXTERN GLKMatrix3 GLKMatrix3InvertAndTranspose(GLKMatrix3 matrix, bool * __nullable isInvertible) GLK_API_AVAILABLE;
+GLK_EXTERN GLKMatrix3 GLKMatrix3Invert(GLKMatrix3 matrix, bool * __nullable isInvertible) API_AVAILABLE(ios(5.0));
+GLK_EXTERN GLKMatrix3 GLKMatrix3InvertAndTranspose(GLKMatrix3 matrix, bool * __nullable isInvertible) API_AVAILABLE(ios(5.0));
 GLK_INLINE GLKMatrix3 GLKMatrix3MakeWithQuaternion(GLKQuaternion quaternion) {
     float len = sqrtf(quaternion.q[0] * quaternion.q[0] + quaternion.q[1] * quaternion.q[1] + quaternion.q[2] * quaternion.q[2] + quaternion.q[3] * quaternion.q[3]);
     float x = quaternion.q[0] / len, y = quaternion.q[1] / len, z = quaternion.q[2] / len, w = quaternion.q[3] / len;

@@ -3,7 +3,7 @@
 #import <Foundation/Foundation.h>
 #import <GLKit/GLKitBase.h>
 NS_ASSUME_NONNULL_BEGIN
-GLK_API_AVAILABLE
+API_AVAILABLE(ios(5.0))
 @protocol GLKNamedEffect
 @required
 - (void)prepareToDraw;

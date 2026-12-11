@@ -7,7 +7,7 @@ typedef NS_ENUM(GLint, GLKLightingType) {
     GLKLightingTypePerVertex,
     GLKLightingTypePerPixel,
 };
-GLK_EXTERN GLK_API_AVAILABLE
+GLK_EXTERN API_AVAILABLE(ios(5.0))
 @interface GLKEffectPropertyLight : GLKEffectProperty
 @property (nonatomic, assign) GLboolean enabled;
 @property (nonatomic, assign) GLKVector4 position;

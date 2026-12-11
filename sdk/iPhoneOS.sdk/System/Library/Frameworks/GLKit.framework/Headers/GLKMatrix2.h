@@ -11,7 +11,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-GLK_EXTERN const GLKMatrix2 GLKMatrix2Identity GLK_API_AVAILABLE;
+GLK_EXTERN const GLKMatrix2 GLKMatrix2Identity API_AVAILABLE(ios(5.0));
 GLK_INLINE GLKMatrix2 GLKMatrix2Make(float m00, float m01, float m10, float m11) { GLKMatrix2 m = { { m00, m01, m10, m11 } }; return m; }
 GLK_INLINE GLKMatrix2 GLKMatrix2MakeAndTranspose(float m00, float m01, float m10, float m11) { GLKMatrix2 m = { { m00, m10, m01, m11 } }; return m; }
 GLK_INLINE GLKMatrix2 GLKMatrix2MakeWithArray(float values[4]) { GLKMatrix2 m = { { values[0], values[1], values[2], values[3] } }; return m; }

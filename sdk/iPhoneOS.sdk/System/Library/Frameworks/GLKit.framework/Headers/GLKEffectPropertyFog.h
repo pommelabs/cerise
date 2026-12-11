@@ -7,7 +7,7 @@ typedef NS_ENUM(GLint, GLKFogMode) {
     GLKFogModeExp2,
     GLKFogModeLinear,
 };
-GLK_EXTERN GLK_API_AVAILABLE
+GLK_EXTERN API_AVAILABLE(ios(5.0))
 @interface GLKEffectPropertyFog : GLKEffectProperty
 @property (nonatomic, assign) GLboolean enabled;
 @property (nonatomic, assign) GLint mode;

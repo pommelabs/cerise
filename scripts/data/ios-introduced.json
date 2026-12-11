@@ -229,6 +229,19 @@
   "NSUserActivity": "8.0",
   "NSValue": "2.0"
  },
+ "GLKit": {
+  "GLKBaseEffect": "5.0",
+  "GLKEffectProperty": "5.0",
+  "GLKEffectPropertyFog": "5.0",
+  "GLKEffectPropertyLight": "5.0",
+  "GLKEffectPropertyMaterial": "5.0",
+  "GLKEffectPropertyTexture": "5.0",
+  "GLKEffectPropertyTransform": "5.0",
+  "GLKTextureInfo": "5.0",
+  "GLKTextureLoader": "5.0",
+  "GLKView": "5.0",
+  "GLKViewController": "5.0"
+ },
  "GameController": {
   "GCColor": "14.0",
   "GCController": "7.0",

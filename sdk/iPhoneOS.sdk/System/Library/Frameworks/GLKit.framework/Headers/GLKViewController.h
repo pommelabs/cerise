@@ -5,7 +5,7 @@
 #import <GLKit/GLKView.h>
 NS_ASSUME_NONNULL_BEGIN
 @protocol GLKViewControllerDelegate;
-GLK_EXTERN GLK_API_AVAILABLE
+GLK_EXTERN API_AVAILABLE(ios(5.0))
 @interface GLKViewController : UIViewController <NSCoding, GLKViewDelegate>
 @property (nullable, nonatomic, assign) IBOutlet id <GLKViewControllerDelegate> delegate;
 @property (nonatomic) NSInteger preferredFramesPerSecond;
@@ -19,7 +19,7 @@ GLK_EXTERN GLK_API_AVAILABLE
 @property (nonatomic) BOOL pauseOnWillResignActive;
 @property (nonatomic) BOOL resumeOnDidBecomeActive;
 @end
-GLK_API_AVAILABLE
+API_AVAILABLE(ios(5.0))
 @protocol GLKViewControllerDelegate <NSObject>
 @required
 - (void)glkViewControllerUpdate:(GLKViewController *)controller;

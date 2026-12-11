@@ -24,7 +24,7 @@ typedef NS_ENUM(GLint, GLKViewDrawableMultisample) {
     GLKViewDrawableMultisample4X,
 };
 @protocol GLKViewDelegate;
-GLK_EXTERN GLK_API_AVAILABLE
+GLK_EXTERN API_AVAILABLE(ios(5.0))
 @interface GLKView : UIView <NSCoding>
 - (instancetype)initWithFrame:(CGRect)frame context:(EAGLContext *)context;
 @property (nullable, nonatomic, assign) IBOutlet id <GLKViewDelegate> delegate;
@@ -41,7 +41,7 @@ GLK_EXTERN GLK_API_AVAILABLE
 @property (nonatomic) BOOL enableSetNeedsDisplay;
 - (void)display;
 @end
-GLK_API_AVAILABLE
+API_AVAILABLE(ios(5.0))
 @protocol GLKViewDelegate <NSObject>
 @required
 - (void)glkView:(GLKView *)view drawInRect:(CGRect)rect;

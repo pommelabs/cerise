@@ -9,7 +9,7 @@
 #import <GLKit/GLKEffectPropertyTexture.h>
 #import <GLKit/GLKEffectPropertyFog.h>
 NS_ASSUME_NONNULL_BEGIN
-GLK_EXTERN GLK_API_AVAILABLE
+GLK_EXTERN API_AVAILABLE(ios(5.0))
 @interface GLKBaseEffect : NSObject <GLKNamedEffect>
 - (void)prepareToDraw;
 @property (nonatomic, assign) GLboolean colorMaterialEnabled;
