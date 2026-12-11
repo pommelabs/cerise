@@ -4418,22 +4418,60 @@ extension SwiftUI::IndexViewStyle where Self == SwiftUI::PageIndexViewStyle {
 }
 @available(iOS 14.0, *)
 public protocol LabelStyle {
+  associatedtype Body : SwiftUICore::View
+  typealias Configuration = SwiftUI::LabelStyleConfiguration
+  @SwiftUICore::ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
+}
+@available(iOS 14.0, *)
+public struct LabelStyleConfiguration {
+  @_Concurrency::MainActor @preconcurrency public struct Title : SwiftUICore::View {
+    @_Concurrency::MainActor @preconcurrency public var body: some SwiftUICore::View {
+      get
+    }
+    @available(iOS 14.0, *)
+    public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI23LabelStyleConfigurationV5TitleV4bodyQrvp", 0) __
+  }
+  @_Concurrency::MainActor @preconcurrency public struct Icon : SwiftUICore::View {
+    @_Concurrency::MainActor @preconcurrency public var body: some SwiftUICore::View {
+      get
+    }
+    @available(iOS 14.0, *)
+    public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI23LabelStyleConfigurationV4IconV4bodyQrvp", 0) __
+  }
+  public var title: SwiftUI::LabelStyleConfiguration.SwiftUI::Title
+  public var icon: SwiftUI::LabelStyleConfiguration.SwiftUI::Icon
 }
 @available(iOS 14.0, *)
 public struct DefaultLabelStyle : SwiftUI::LabelStyle {
   public init()
+  public func makeBody(configuration: SwiftUI::DefaultLabelStyle.SwiftUI::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 14.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI17DefaultLabelStyleV8makeBody13configurationQrAA0dE13ConfigurationV_tF", 0) __
 }
 @available(iOS 14.0, *)
 public struct IconOnlyLabelStyle : SwiftUI::LabelStyle {
   public init()
+  public func makeBody(configuration: SwiftUI::IconOnlyLabelStyle.SwiftUI::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 14.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI18IconOnlyLabelStyleV8makeBody13configurationQrAA0eF13ConfigurationV_tF", 0) __
 }
 @available(iOS 14.0, *)
 public struct TitleOnlyLabelStyle : SwiftUI::LabelStyle {
   public init()
+  public func makeBody(configuration: SwiftUI::TitleOnlyLabelStyle.SwiftUI::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 14.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI19TitleOnlyLabelStyleV8makeBody13configurationQrAA0eF13ConfigurationV_tF", 0) __
 }
 @available(iOS 14.5, *)
 public struct TitleAndIconLabelStyle : SwiftUI::LabelStyle {
   public init()
+  public func makeBody(configuration: SwiftUI::TitleAndIconLabelStyle.SwiftUI::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 14.5, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI22TitleAndIconLabelStyleV8makeBody13configurationQrAA0fG13ConfigurationV_tF", 0) __
 }
 @available(iOS 14.0, *)
 extension SwiftUI::LabelStyle where Self == SwiftUI::DefaultLabelStyle {
@@ -4943,6 +4981,9 @@ extension SwiftUICore::View {
   
   @available(iOS 14.0, *)
   nonisolated public func labelStyle<S>(_ style: S) -> some SwiftUICore::View where S : SwiftUI::LabelStyle
+  
+  @available(iOS 14.0, *)
+  nonisolated public func handlesExternalEvents(preferring: Swift::Set<Swift::String>, allowing: Swift::Set<Swift::String>) -> some SwiftUICore::View
   
   @available(iOS 17.0, *)
   nonisolated public func toolbarTitleDisplayMode(_ mode: SwiftUI::ToolbarTitleDisplayMode) -> some SwiftUICore::View
@@ -6012,6 +6053,9 @@ extension SwiftUICore::ViewBuilder {
   }
   @_alwaysEmitIntoClient public static func buildBlock<C0, C1, C2, C3, C4, C5, C6, C7, C8, C9>(_ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5, _ c6: C6, _ c7: C7, _ c8: C8, _ c9: C9) -> SwiftUI::TupleView<(C0, C1, C2, C3, C4, C5, C6, C7, C8, C9)> where C0 : SwiftUICore::View, C1 : SwiftUICore::View, C2 : SwiftUICore::View, C3 : SwiftUICore::View, C4 : SwiftUICore::View, C5 : SwiftUICore::View, C6 : SwiftUICore::View, C7 : SwiftUICore::View, C8 : SwiftUICore::View, C9 : SwiftUICore::View {
     TupleView((c0, c1, c2, c3, c4, c5, c6, c7, c8, c9))
+  }
+  @_alwaysEmitIntoClient public static func buildBlock<each Content>(_ content: repeat each Content) -> SwiftUI::TupleView<(repeat each Content)> where repeat each Content : SwiftUICore::View {
+    TupleView((repeat each content))
   }
 }
 @available(iOS 13.0, *)
@@ -7624,6 +7668,10 @@ extension SwiftUI::MenuStyleConfiguration.SwiftUI::Content : Swift::Sendable {}
 extension SwiftUI::DefaultMenuStyle : Swift::Sendable {}
 @available(iOS 16.0, *)
 extension SwiftUI::ButtonMenuStyle : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::LabelStyleConfiguration.SwiftUI::Title : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::LabelStyleConfiguration.SwiftUI::Icon : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::Edge : Swift::RawRepresentable {}
 @available(iOS 18.0, *)

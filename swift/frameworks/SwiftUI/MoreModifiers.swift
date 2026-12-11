@@ -546,12 +546,54 @@ extension IndexViewStyle where Self == PageIndexViewStyle {
 
 /// A type that defines the behavior of how labels are displayed.
 @available(iOS 14.0, *)
-public protocol LabelStyle {}
+public protocol LabelStyle {
+  /// The view that a style makes of a label.
+  associatedtype Body: View
+  /// The properties of a label.
+  typealias Configuration = LabelStyleConfiguration
+  /// Makes the view of a label.
+  @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
+}
 
-@available(iOS 14.0, *) public struct DefaultLabelStyle: LabelStyle { public init() {} }
-@available(iOS 14.0, *) public struct IconOnlyLabelStyle: LabelStyle { public init() {} }
-@available(iOS 14.0, *) public struct TitleOnlyLabelStyle: LabelStyle { public init() {} }
-@available(iOS 14.5, *) public struct TitleAndIconLabelStyle: LabelStyle { public init() {} }
+/// The title and icon of a label, given to a label style.
+@available(iOS 14.0, *)
+public struct LabelStyleConfiguration {
+  /// The label's title.
+  public struct Title: View {
+    internal var view: AnyView
+    public var body: some View { view }
+  }
+  /// The label's icon.
+  public struct Icon: View {
+    internal var view: AnyView
+    public var body: some View { view }
+  }
+  /// The label's title.
+  public var title: LabelStyleConfiguration.Title
+  /// The label's icon.
+  public var icon: LabelStyleConfiguration.Icon
+}
+
+@available(iOS 14.0, *) public struct DefaultLabelStyle: LabelStyle {
+  public init() {}
+  public func makeBody(configuration: Configuration) -> some View {
+    HStack { configuration.icon; configuration.title }
+  }
+}
+@available(iOS 14.0, *) public struct IconOnlyLabelStyle: LabelStyle {
+  public init() {}
+  public func makeBody(configuration: Configuration) -> some View { configuration.icon }
+}
+@available(iOS 14.0, *) public struct TitleOnlyLabelStyle: LabelStyle {
+  public init() {}
+  public func makeBody(configuration: Configuration) -> some View { configuration.title }
+}
+@available(iOS 14.5, *) public struct TitleAndIconLabelStyle: LabelStyle {
+  public init() {}
+  public func makeBody(configuration: Configuration) -> some View {
+    HStack { configuration.icon; configuration.title }
+  }
+}
 
 @available(iOS 14.0, *)
 extension LabelStyle where Self == DefaultLabelStyle {
@@ -1087,6 +1129,11 @@ extension View {
   nonisolated public func indexViewStyle<S: IndexViewStyle>(_ style: S) -> some View { self }
   @available(iOS 14.0, *)
   nonisolated public func labelStyle<S: LabelStyle>(_ style: S) -> some View { self }
+
+  /// The external events, such as URLs to open, that this view's scene
+  /// prefers and allows. cerise has one scene, which takes them all.
+  @available(iOS 14.0, *)
+  nonisolated public func handlesExternalEvents(preferring: Set<String>, allowing: Set<String>) -> some View { self }
   @available(iOS 17.0, *)
   nonisolated public func toolbarTitleDisplayMode(_ mode: ToolbarTitleDisplayMode) -> some View { self }
   nonisolated public func tabItem<V: View>(@ViewBuilder _ label: () -> V) -> some View { self }
