@@ -13,6 +13,9 @@ use crate::{env, mem};
 #[derive(Default)]
 pub struct UrlData {
     pub string: String,
+    /// For a file URL made relative to a base URL: its path as given and
+    /// the base's absolute string, for `relativePath` and `baseURL`.
+    pub relative: Option<(String, String)>,
 }
 
 impl Payload for UrlData {
@@ -437,7 +440,31 @@ fn file_url_relative(path: &str, is_dir: bool, base: Id) -> String {
 /// `+fileURLWithPath:relativeToURL:` and `+fileURLWithPath:isDirectory:relativeToURL:`.
 fn file_url_with_path_relative(m: &mut dyn Machine, is_dir: bool, base: Id) -> Result<()> {
     let path = string_value(m.x(2)).unwrap_or_default();
-    ret(m, url(&file_url_relative(&path, is_dir, base)))
+    let obj = url(&file_url_relative(&path, is_dir, base));
+    set_relative(obj, &path, base);
+    ret(m, obj)
+}
+
+/// Remembers that `obj` was made from relative `path` and `base`.
+fn set_relative(obj: Id, path: &str, base: Id) {
+    if path.starts_with('/') || base == 0 {
+        return;
+    }
+    let base = url_string(base);
+    let path = path.to_owned();
+    objc::payload(obj, |u: &mut UrlData| u.relative = Some((path, base)));
+}
+
+/// A file URL for `relative` (a path under `base`), as
+/// `fileURLWithPath:relativeToURL:` makes it.
+pub(crate) fn file_url_relative_to(relative: &str, is_dir: bool, base: Id) -> Id {
+    let obj = url(&file_url_relative(relative, is_dir, base));
+    set_relative(obj, relative, base);
+    obj
+}
+
+fn relative_of(obj: Id) -> Option<(String, String)> {
+    objc::try_payload(obj, |u: &mut UrlData| u.relative.clone()).flatten()
 }
 
 /// `-initFileURLWithPath:relativeToURL:` and its `isDirectory:` form.
@@ -447,6 +474,7 @@ fn init_file_url_with_path_relative(m: &mut dyn Machine, is_dir: bool, base: Id)
     objc::payload(obj, |u: &mut UrlData| {
         u.string = file_url_relative(&path, is_dir, base)
     });
+    set_relative(obj, &path, base);
     ret(m, obj)
 }
 
@@ -1267,7 +1295,10 @@ pub(super) fn setup(nsobject: Class) {
             init_file_url_with_path_relative(m, is_dir, base)
         }),
         ("absoluteString", absolute_string),
-        ("relativeString", absolute_string),
+        ("relativeString", |m| match relative_of(m.x(0)) {
+            Some((rel, _)) => ret(m, string(&rel)),
+            None => absolute_string(m),
+        }),
         ("description", absolute_string),
         ("absoluteURL", returns_self),
         ("standardizedURL", standardized_url),
@@ -1283,7 +1314,10 @@ pub(super) fn setup(nsobject: Class) {
             let v = if file_path(obj).is_some() { obj } else { 0 };
             ret(m, v)
         }),
-        ("baseURL", null),
+        ("baseURL", |m| match relative_of(m.x(0)) {
+            Some((_, base)) => ret(m, url(&base)),
+            None => null(m),
+        }),
         ("scheme", scheme),
         ("host", host),
         ("port", port),
@@ -1292,7 +1326,10 @@ pub(super) fn setup(nsobject: Class) {
         ("query", query),
         ("fragment", fragment),
         ("path", path),
-        ("relativePath", path),
+        ("relativePath", |m| match relative_of(m.x(0)) {
+            Some((rel, _)) => ret(m, string(rel.trim_end_matches('/'))),
+            None => path(m),
+        }),
         ("lastPathComponent", last_path_component),
         ("pathExtension", path_extension),
         ("isFileURL", is_file_url),
