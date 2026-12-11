@@ -38,13 +38,13 @@ typedef NS_ENUM(NSUInteger, MTLHazardTrackingMode) {
 #define MTLResourceHazardTrackingModeMask (0x3UL << MTLResourceHazardTrackingModeShift)
 
 typedef NS_OPTIONS(NSUInteger, MTLResourceOptions) {
-    MTLResourceCPUCacheModeDefaultCache = MTLCPUCacheModeDefaultCache << MTLResourceCPUCacheModeShift,
+    MTLResourceCPUCacheModeDefaultCache NS_SWIFT_NAME(cpuCacheModeDefaultCache) = MTLCPUCacheModeDefaultCache << MTLResourceCPUCacheModeShift,
     MTLResourceCPUCacheModeWriteCombined = MTLCPUCacheModeWriteCombined << MTLResourceCPUCacheModeShift,
-    MTLResourceStorageModeShared API_AVAILABLE(ios(9.0)) = MTLStorageModeShared << MTLResourceStorageModeShift,
+    MTLResourceStorageModeShared NS_SWIFT_NAME(storageModeShared) API_AVAILABLE(ios(9.0)) = MTLStorageModeShared << MTLResourceStorageModeShift,
     MTLResourceStorageModeManaged API_UNAVAILABLE(ios) = 1UL << MTLResourceStorageModeShift,
     MTLResourceStorageModePrivate API_AVAILABLE(ios(9.0)) = MTLStorageModePrivate << MTLResourceStorageModeShift,
     MTLResourceStorageModeMemoryless API_AVAILABLE(ios(10.0)) = 3UL << MTLResourceStorageModeShift,
-    MTLResourceHazardTrackingModeDefault API_AVAILABLE(ios(13.0)) = 0UL << MTLResourceHazardTrackingModeShift,
+    MTLResourceHazardTrackingModeDefault NS_SWIFT_NAME(hazardTrackingModeDefault) API_AVAILABLE(ios(13.0)) = 0UL << MTLResourceHazardTrackingModeShift,
     MTLResourceHazardTrackingModeUntracked API_AVAILABLE(ios(10.0)) = 1UL << MTLResourceHazardTrackingModeShift,
     MTLResourceHazardTrackingModeTracked API_AVAILABLE(ios(13.0)) = 2UL << MTLResourceHazardTrackingModeShift,
     MTLResourceOptionCPUCacheModeDefault = MTLResourceCPUCacheModeDefaultCache,

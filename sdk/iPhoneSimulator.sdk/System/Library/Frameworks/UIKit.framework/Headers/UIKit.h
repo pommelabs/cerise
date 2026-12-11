@@ -127,6 +127,7 @@
 #import <UIKit/UIAccessibilityIdentification.h>
 #import <UIKit/UIInteraction.h>
 #import <UIKit/UIPencilInteraction.h>
+#import <UIKit/UIInputView.h>
 #import <UIKit/UITimingCurveProvider.h>
 #import <UIKit/UITimingParameters.h>
 #import <UIKit/UIViewAnimating.h>

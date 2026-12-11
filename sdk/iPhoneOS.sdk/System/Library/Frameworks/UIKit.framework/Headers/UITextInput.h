@@ -31,11 +31,18 @@ typedef NS_ENUM(NSInteger, UITextAlternativeStyle) {
     UITextAlternativeStyleNone = 0,
     UITextAlternativeStyleLowConfidence = 1,
 };
+UIKIT_EXTERN API_AVAILABLE(ios(5.1)) NS_SWIFT_UI_ACTOR
+@interface UIDictationPhrase : NSObject
+@property (nonatomic, readonly) NSString *text;
+@property (nullable, nonatomic, readonly) NSArray<NSString *> *alternativeInterpretations;
+@end
+NS_SWIFT_UI_ACTOR
 @protocol UIKeyInput <UITextInputTraits>
 @property (nonatomic, readonly) BOOL hasText;
 - (void)insertText:(NSString *)text;
 - (void)deleteBackward;
 @end
+NS_SWIFT_UI_ACTOR
 @protocol UITextInput <UIKeyInput>
 @required
 - (nullable NSString *)textInRange:(UITextRange *)range;
@@ -71,7 +78,7 @@ typedef NS_ENUM(NSInteger, UITextAlternativeStyle) {
 - (NSInteger)characterOffsetOfPosition:(UITextPosition *)position withinRange:(UITextRange *)range;
 @property (nonatomic, readonly) __kindof UIView *textInputView;
 @property (nonatomic) UITextStorageDirection selectionAffinity;
-- (void)insertDictationResult:(NSArray *)dictationResult;
+- (void)insertDictationResult:(NSArray<UIDictationPhrase *> *)dictationResult;
 - (void)dictationRecordingDidEnd;
 - (void)dictationRecognitionFailed;
 - (void)beginFloatingCursorAtPoint:(CGPoint)point;

@@ -5,7 +5,14 @@
 CF_IMPLICIT_BRIDGING_ENABLED
 CF_ASSUME_NONNULL_BEGIN
 typedef const struct CF_BRIDGED_TYPE(id) __CTRun *CTRunRef;
+typedef CF_OPTIONS(uint32_t, CTRunStatus) {
+    kCTRunStatusNoStatus = 0,
+    kCTRunStatusRightToLeft = (1 << 0),
+    kCTRunStatusNonMonotonic = (1 << 1),
+    kCTRunStatusHasNonIdentityMatrix = (1 << 2),
+};
 CT_EXPORT CFTypeID CTRunGetTypeID(void) API_AVAILABLE(ios(3.2));
+CT_EXPORT CTRunStatus CTRunGetStatus(CTRunRef run) API_AVAILABLE(ios(3.2));
 CT_EXPORT CFIndex CTRunGetGlyphCount(CTRunRef run) API_AVAILABLE(ios(3.2));
 CT_EXPORT CFDictionaryRef CTRunGetAttributes(CTRunRef run) API_AVAILABLE(ios(3.2));
 CT_EXPORT CFRange CTRunGetStringRange(CTRunRef run) API_AVAILABLE(ios(3.2));

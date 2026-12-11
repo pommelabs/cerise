@@ -24,6 +24,7 @@ CF_EXPORT CFIndex CFAttributedStringGetLength(CFAttributedStringRef aStr);
 CF_EXPORT CFDictionaryRef _Nullable CFAttributedStringGetAttributes(CFAttributedStringRef aStr, CFIndex loc, CFRange * _Nullable effectiveRange);
 CF_EXPORT void CFAttributedStringReplaceString(CFMutableAttributedStringRef aStr, CFRange range, CFStringRef _Nullable replacement);
 CF_EXPORT void CFAttributedStringSetAttribute(CFMutableAttributedStringRef aStr, CFRange range, CFStringRef attrName, CFTypeRef value);
+CF_EXPORT void CFAttributedStringSetAttributes(CFMutableAttributedStringRef aStr, CFRange range, CFDictionaryRef _Nullable replacement, Boolean clearOtherAttributes);
 CF_ASSUME_NONNULL_END
 CF_IMPLICIT_BRIDGING_DISABLED
 CF_EXTERN_C_END

@@ -36,7 +36,7 @@ MTK_EXPORT API_AVAILABLE(ios(9.0))
 @property (nonatomic, getter=isPaused) BOOL paused;
 - (void)draw;
 @end
-API_AVAILABLE(ios(9.0))
+API_AVAILABLE(ios(9.0)) NS_SWIFT_UI_ACTOR
 @protocol MTKViewDelegate <NSObject>
 - (void)mtkView:(MTKView *)view drawableSizeWillChange:(CGSize)size;
 - (void)drawInMTKView:(MTKView *)view;

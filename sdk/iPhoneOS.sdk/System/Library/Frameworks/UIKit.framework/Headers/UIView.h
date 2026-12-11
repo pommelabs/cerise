@@ -199,7 +199,7 @@ UIKIT_EXTERN NS_SWIFT_UI_ACTOR
 @interface UIView (UIViewRendering)
 - (void)drawRect:(CGRect)rect;
 - (void)setNeedsDisplay;
-- (void)setNeedsDisplayInRect:(CGRect)rect;
+- (void)setNeedsDisplayInRect:(CGRect)rect NS_SWIFT_NAME(setNeedsDisplay(_:));
 @property (nonatomic) BOOL clipsToBounds;
 @property (nullable, nonatomic, copy) UIColor *backgroundColor UI_APPEARANCE_SELECTOR;
 @property (nonatomic) CGFloat alpha;

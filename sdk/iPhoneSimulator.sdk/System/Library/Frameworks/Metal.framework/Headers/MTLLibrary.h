@@ -52,9 +52,9 @@ API_AVAILABLE(ios(8.0))
 @protocol MTLLibrary <NSObject>
 @property (nullable, copy, atomic) NSString *label;
 @property (readonly) id<MTLDevice> device;
-- (nullable id<MTLFunction>)newFunctionWithName:(NSString *)functionName;
-- (nullable id<MTLFunction>)newFunctionWithName:(NSString *)name constantValues:(MTLFunctionConstantValues *)constantValues error:(__autoreleasing NSError **)error API_AVAILABLE(ios(10.0));
-- (void)newFunctionWithName:(NSString *)name constantValues:(MTLFunctionConstantValues *)constantValues completionHandler:(void (^)(id<MTLFunction> __nullable function, NSError * __nullable error))completionHandler API_AVAILABLE(ios(10.0));
+- (nullable id<MTLFunction>)newFunctionWithName:(NSString *)functionName NS_SWIFT_NAME(makeFunction(name:));
+- (nullable id<MTLFunction>)newFunctionWithName:(NSString *)name constantValues:(MTLFunctionConstantValues *)constantValues error:(__autoreleasing NSError **)error API_AVAILABLE(ios(10.0)) NS_SWIFT_NAME(makeFunction(name:constantValues:));
+- (void)newFunctionWithName:(NSString *)name constantValues:(MTLFunctionConstantValues *)constantValues completionHandler:(void (^)(id<MTLFunction> __nullable function, NSError * __nullable error))completionHandler API_AVAILABLE(ios(10.0)) NS_SWIFT_NAME(makeFunction(name:constantValues:completionHandler:));
 @property (readonly) NSArray<NSString *> *functionNames;
 @property (readonly) MTLLibraryType type API_AVAILABLE(ios(14.0));
 @property (readonly, nullable) NSString *installName API_AVAILABLE(ios(14.0));

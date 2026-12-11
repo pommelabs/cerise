@@ -22,7 +22,7 @@ UIKIT_EXTERN NS_SWIFT_SENDABLE
 + (void)removePasteboardWithName:(UIPasteboardName)pasteboardName;
 @property (readonly, nonatomic) NSInteger changeCount;
 @property (nonatomic, copy) NSArray<__kindof NSItemProvider *> *itemProviders API_AVAILABLE(ios(11.0));
-@property (readonly, nonatomic) NSArray<NSString *> *pasteboardTypes;
+@property (readonly, nonatomic) NSArray<NSString *> *pasteboardTypes NS_SWIFT_NAME(types);
 - (BOOL)containsPasteboardTypes:(NSArray<NSString *> *)pasteboardTypes;
 - (nullable NSData *)dataForPasteboardType:(NSString *)pasteboardType;
 - (nullable id)valueForPasteboardType:(NSString *)pasteboardType;

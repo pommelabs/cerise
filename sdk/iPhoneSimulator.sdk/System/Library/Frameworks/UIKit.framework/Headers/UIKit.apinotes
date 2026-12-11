@@ -293,6 +293,8 @@ Tags:
   SwiftName: NSParagraphStyle.LineBreakStrategy
 - Name: NSTextStorageEditActions
   SwiftName: NSTextStorage.EditActions
+- Name: UIInputViewStyle
+  SwiftName: UIInputView.Style
 - Name: UIActivityIndicatorViewStyle
   SwiftName: UIActivityIndicatorView.Style
 - Name: UIAlertActionStyle
