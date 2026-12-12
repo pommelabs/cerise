@@ -8,7 +8,7 @@ use cerise_abi::{HostFn, Machine, Result, Trap};
 
 use super::api::{method_owner, method_struct};
 use super::*;
-use crate::libsystem::sync::{Lock, Table};
+use crate::libsystem::sync::{HostLock, Table};
 
 pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
@@ -197,7 +197,7 @@ fn imp_remove_block(m: &mut dyn Machine) -> Result<()> {
 
 crate::process_local! {
     /// `@synchronized` locks, by object.
-    static SYNC: Table<Lock> = Table::default();
+    static SYNC: Table<HostLock> = Table::default();
 }
 
 /// `int objc_sync_enter(id obj)`: takes the recursive lock for `obj`.
@@ -205,7 +205,7 @@ fn objc_sync_enter(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
     if obj != 0 {
         let lock = SYNC.with(|t| t.get(obj));
-        if !lock.lock(true) {
+        if !lock.get(true).lock() {
             return Err(Trap::Crash("objc_sync_enter: lock failed".into()));
         }
     }
@@ -220,5 +220,12 @@ fn objc_sync_exit(m: &mut dyn Machine) -> Result<()> {
         return ret(m, 0);
     }
     let lock = SYNC.with(|t| t.get(obj));
-    ret(m, if lock.unlock() { 0 } else { -1i64 as u64 })
+    ret(
+        m,
+        if lock.get(true).unlock() {
+            0
+        } else {
+            -1i64 as u64
+        },
+    )
 }

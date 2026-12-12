@@ -11,6 +11,7 @@ mod commonhmac;
 pub(crate) mod cwd;
 pub mod dyld;
 mod extra;
+mod fast;
 mod format;
 mod fs;
 mod iconv;
@@ -102,6 +103,7 @@ pub(crate) fn data() -> Vec<(&'static str, u64)> {
     v.extend(string::data());
     v.extend(posix::data());
     v.extend(jump::data());
+    v.extend(fast::data());
     v
 }
 

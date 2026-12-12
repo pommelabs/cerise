@@ -7,12 +7,12 @@ use std::time::{Duration, Instant};
 use cerise_abi::{HostFn, Machine, Result};
 
 use super::{date, ret, ret_bool, string_value};
-use crate::libsystem::sync::{Cond, Lock};
+use crate::libsystem::sync::{Cond, HostLock};
 use crate::objc::{self, Class, Id, Payload};
 
 #[derive(Default)]
 struct LockData {
-    lock: Arc<Lock>,
+    lock: Arc<HostLock>,
     cond: Arc<Cond>,
     name: Id,
     /// NSConditionLock's condition.
@@ -33,7 +33,7 @@ impl Payload for LockData {
     }
 }
 
-fn parts(obj: Id) -> (Arc<Lock>, Arc<Cond>, bool) {
+fn parts(obj: Id) -> (Arc<HostLock>, Arc<Cond>, bool) {
     objc::payload(obj, |d: &mut LockData| {
         (d.lock.clone(), d.cond.clone(), d.recursive)
     })
@@ -47,7 +47,7 @@ fn init(m: &mut dyn Machine, recursive: bool) -> Result<()> {
 
 fn lock(m: &mut dyn Machine) -> Result<()> {
     let (l, _, recursive) = parts(m.x(0));
-    if !l.lock(recursive) {
+    if !l.get(recursive).lock() {
         // Locking an NSLock twice on one thread deadlocks on iOS.
         crate::env::log("*** -[NSLock lock]: deadlock (the lock is already held by this thread)");
         loop {
@@ -62,8 +62,8 @@ fn lock(m: &mut dyn Machine) -> Result<()> {
 
 fn unlock(m: &mut dyn Machine) -> Result<()> {
     let obj = m.x(0);
-    let (l, _, _) = parts(obj);
-    if !l.unlock() {
+    let (l, _, recursive) = parts(obj);
+    if !l.get(recursive).unlock() {
         let name = objc::class_name(objc::isa(obj));
         crate::env::log(&format!(
             "*** -[{name} unlock]: lock ({obj:#x}) unlocked from thread which did not lock it"
@@ -74,13 +74,13 @@ fn unlock(m: &mut dyn Machine) -> Result<()> {
 
 fn try_lock(m: &mut dyn Machine) -> Result<()> {
     let (l, _, recursive) = parts(m.x(0));
-    ret_bool(m, l.try_lock(recursive))
+    ret_bool(m, l.get(recursive).try_lock())
 }
 
 /// Takes the lock by `deadline`, polling, as `lockBeforeDate:` does.
-fn lock_until(l: &Lock, recursive: bool, deadline: Option<Instant>) -> bool {
+fn lock_until(l: &HostLock, recursive: bool, deadline: Option<Instant>) -> bool {
     loop {
-        if l.try_lock(recursive) {
+        if l.get(recursive).try_lock() {
             return true;
         }
         if deadline.is_some_and(|d| crate::sched::now() >= d) || crate::process::ending() {
@@ -98,16 +98,16 @@ fn lock_before_date(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn wait(m: &mut dyn Machine) -> Result<()> {
-    let (l, c, _) = parts(m.x(0));
-    c.wait(&l, None);
+    let (l, c, recursive) = parts(m.x(0));
+    c.wait(&l.get(recursive), None);
     Ok(())
 }
 
 fn wait_until(m: &mut dyn Machine) -> Result<()> {
     let (obj, limit) = (m.x(0), m.x(2));
-    let (l, c, _) = parts(obj);
+    let (l, c, recursive) = parts(obj);
     let deadline = date::time_of(limit).and_then(date::deadline_at);
-    ret_bool(m, c.wait(&l, deadline))
+    ret_bool(m, c.wait(&l.get(recursive), deadline))
 }
 
 fn condition(obj: Id) -> i64 {
@@ -121,8 +121,8 @@ fn lock_when(obj: Id, want: i64, deadline: Option<Instant>) -> bool {
         return false;
     }
     while condition(obj) != want {
-        if !c.wait(&l, deadline) && condition(obj) != want {
-            l.unlock();
+        if !c.wait(&l.get(false), deadline) && condition(obj) != want {
+            l.get(false).unlock();
             return false;
         }
     }
@@ -203,11 +203,11 @@ pub(crate) fn setup(nsobject: Class) {
     im(condition_lock, "tryLockWhenCondition:", |m| {
         let (obj, c) = (m.x(0), m.x(2) as i64);
         let (l, _, _) = parts(obj);
-        let v = if l.try_lock(false) {
+        let v = if l.get(false).try_lock() {
             if condition(obj) == c {
                 true
             } else {
-                l.unlock();
+                l.get(false).unlock();
                 false
             }
         } else {
@@ -226,7 +226,7 @@ pub(crate) fn setup(nsobject: Class) {
         let (l, cond, _) = parts(obj);
         objc::payload(obj, |d: &mut LockData| d.condition = c);
         cond.signal(true);
-        l.unlock();
+        l.get(false).unlock();
         Ok(())
     });
 }

@@ -7,7 +7,7 @@
 
 use crate::sched::Condvar;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -22,113 +22,189 @@ pub(crate) fn thread_id() -> u64 {
     ID.with(|i| *i)
 }
 
-/// A mutex that may be held across host calls: owned by a thread id rather
-/// than a guard. Recursive locks count re-entries.
-///
-/// Apps take and drop locks constantly, nearly always uncontended, so the
-/// owner is an atomic: taking a free lock or dropping one nobody waits for
-/// is a single atomic operation. Only waiting goes through `state` and
-/// `free`.
+/// The host side of a lock whose state lives in a word of app memory: the
+/// owning thread's id, with [`WAITERS`] set while threads wait for it.
+/// Locking a free lock and unlocking one nobody waits for change only that
+/// word, so app code can do it itself (see `fast.rs`) and the runtime is
+/// called only to wait or to wake a waiter. Recursive locks keep a second
+/// word, the levels held beyond the first.
 #[derive(Default)]
 pub(crate) struct Lock {
-    /// The owning thread's id, or 0.
-    owner: AtomicU64,
-    /// Levels held; only the owner touches it.
-    depth: AtomicU64,
     /// Threads waiting (or about to wait) on `free`.
-    waiters: AtomicU64,
-    state: Mutex<()>,
+    waiting: Mutex<u32>,
     free: Condvar,
 }
 
-impl Lock {
-    fn try_take(&self, me: u64) -> bool {
-        self.owner
+/// Set in a lock word while threads wait for the lock: its owner must call
+/// the runtime to unlock, to wake one.
+pub(crate) const WAITERS: u32 = 1 << 31;
+
+/// This thread's id as lock words hold it.
+pub(crate) fn lock_id() -> u32 {
+    let id = thread_id();
+    debug_assert!(id < WAITERS as u64);
+    id as u32
+}
+
+/// A lock in app memory: its word, its depth word if it is recursive, and
+/// its host side.
+pub(crate) struct AppLock<'a> {
+    pub(crate) word: &'a AtomicU32,
+    pub(crate) depth: Option<&'a AtomicU32>,
+    pub(crate) host: &'a Lock,
+}
+
+/// The 32-bit word of app memory at `addr`.
+///
+/// # Safety
+/// `addr` must be a live, 4-byte-aligned word that is only accessed
+/// atomically while the lock is in use.
+pub(crate) unsafe fn word_at<'a>(addr: u64) -> &'a AtomicU32 {
+    &*(addr as *const AtomicU32)
+}
+
+impl AppLock<'_> {
+    fn owner(&self) -> u32 {
+        self.word.load(Ordering::SeqCst) & !WAITERS
+    }
+
+    fn try_take(&self, me: u32) -> bool {
+        self.word
             .compare_exchange(0, me, Ordering::SeqCst, Ordering::SeqCst)
             .is_ok()
     }
 
     /// Waits until this thread takes the lock.
-    fn take_slow(&self, me: u64) {
-        let mut g = self.state.lock().unwrap();
-        self.waiters.fetch_add(1, Ordering::SeqCst);
-        // An unlock between the increment and this check is seen here; one
-        // after it sees the waiter and notifies under `state`.
-        while !self.try_take(me) {
-            g = self.free.wait(&self.state, g);
+    fn take(&self, me: u32) {
+        if self.try_take(me) {
+            return;
         }
-        self.waiters.fetch_sub(1, Ordering::SeqCst);
+        let mut waiting = self.host.waiting.lock().unwrap();
+        *waiting += 1;
+        loop {
+            let cur = self.word.load(Ordering::SeqCst);
+            if cur == 0 {
+                // Others still waiting keep the flag, so this thread's
+                // unlock wakes one of them.
+                let new = if *waiting > 1 { me | WAITERS } else { me };
+                if self
+                    .word
+                    .compare_exchange(0, new, Ordering::SeqCst, Ordering::SeqCst)
+                    .is_ok()
+                {
+                    break;
+                }
+                continue;
+            }
+            // The flag is only set under `waiting`, and an owner that sees
+            // it takes `waiting` to wake a waiter, so the wake can't come
+            // between here and the wait.
+            if cur & WAITERS == 0
+                && self
+                    .word
+                    .compare_exchange(cur, cur | WAITERS, Ordering::SeqCst, Ordering::SeqCst)
+                    .is_err()
+            {
+                continue;
+            }
+            waiting = self.host.free.wait(&self.host.waiting, waiting);
+        }
+        *waiting -= 1;
     }
 
     /// Lets the lock go, waking a waiter if there is one.
-    fn release(&self) {
-        self.owner.store(0, Ordering::SeqCst);
-        if self.waiters.load(Ordering::SeqCst) > 0 {
-            let _g = self.state.lock().unwrap();
-            self.free.notify_one();
+    fn release(&self, me: u32) {
+        if self
+            .word
+            .compare_exchange(me, 0, Ordering::SeqCst, Ordering::SeqCst)
+            .is_ok()
+        {
+            return;
         }
+        let _g = self.host.waiting.lock().unwrap();
+        self.word.store(0, Ordering::SeqCst);
+        self.host.free.notify_one();
     }
 
     /// Takes the lock, waiting for it. Returns false (without waiting) if
     /// this thread holds it already and it isn't recursive.
-    pub(crate) fn lock(&self, recursive: bool) -> bool {
-        let me = thread_id();
-        if self.owner.load(Ordering::SeqCst) == me {
-            if !recursive {
+    pub(crate) fn lock(&self) -> bool {
+        let me = lock_id();
+        if self.owner() == me {
+            let Some(depth) = self.depth else {
                 return false;
-            }
-            self.depth.fetch_add(1, Ordering::Relaxed);
+            };
+            depth.fetch_add(1, Ordering::Relaxed);
             return true;
         }
-        if !self.try_take(me) {
-            self.take_slow(me);
-        }
-        self.depth.store(1, Ordering::Relaxed);
+        self.take(me);
         true
     }
 
-    pub(crate) fn try_lock(&self, recursive: bool) -> bool {
-        let me = thread_id();
+    pub(crate) fn try_lock(&self) -> bool {
+        let me = lock_id();
         if self.try_take(me) {
-            self.depth.store(1, Ordering::Relaxed);
             return true;
         }
-        if recursive && self.owner.load(Ordering::SeqCst) == me {
-            self.depth.fetch_add(1, Ordering::Relaxed);
-            return true;
+        match self.depth {
+            Some(depth) if self.owner() == me => {
+                depth.fetch_add(1, Ordering::Relaxed);
+                true
+            }
+            _ => false,
         }
-        false
     }
 
     /// Releases one level. Returns false if this thread doesn't hold it.
     pub(crate) fn unlock(&self) -> bool {
-        if self.owner.load(Ordering::SeqCst) != thread_id() {
+        let me = lock_id();
+        if self.owner() != me {
             return false;
         }
-        if self.depth.fetch_sub(1, Ordering::Relaxed) <= 1 {
-            self.depth.store(0, Ordering::Relaxed);
-            self.release();
+        if let Some(depth) = self.depth {
+            if depth.load(Ordering::Relaxed) > 0 {
+                depth.fetch_sub(1, Ordering::Relaxed);
+                return true;
+            }
         }
+        self.release(me);
         true
     }
 
-    /// Releases every level, for a condition wait. Returns the depth.
-    fn unlock_all(&self) -> u64 {
-        let depth = self.depth.swap(0, Ordering::Relaxed);
-        self.release();
-        depth
+    /// Releases every level, for a condition wait. Returns the levels held.
+    fn unlock_all(&self) -> u32 {
+        let extra = self.depth.map_or(0, |d| d.swap(0, Ordering::Relaxed));
+        self.release(lock_id());
+        extra + 1
     }
 
-    fn relock(&self, depth: u64) {
-        let me = thread_id();
-        if !self.try_take(me) {
-            self.take_slow(me);
+    fn relock(&self, levels: u32) {
+        self.take(lock_id());
+        if let Some(depth) = self.depth {
+            depth.store(levels.saturating_sub(1), Ordering::Relaxed);
         }
-        self.depth.store(depth.max(1), Ordering::Relaxed);
     }
 
     pub(crate) fn owned_by_me(&self) -> bool {
-        self.owner.load(Ordering::SeqCst) == thread_id()
+        self.owner() == lock_id()
+    }
+}
+
+/// A lock the runtime keeps for itself, words and all.
+#[derive(Default)]
+pub(crate) struct HostLock {
+    word: AtomicU32,
+    depth: AtomicU32,
+    host: Lock,
+}
+
+impl HostLock {
+    pub(crate) fn get(&self, recursive: bool) -> AppLock<'_> {
+        AppLock {
+            word: &self.word,
+            depth: recursive.then_some(&self.depth),
+            host: &self.host,
+        }
     }
 }
 
@@ -217,10 +293,10 @@ pub(crate) struct Cond {
 impl Cond {
     /// Releases `lock`, waits for a signal or `deadline`, and retakes the
     /// lock. Returns false on timeout.
-    pub(crate) fn wait(&self, lock: &Lock, deadline: Option<Instant>) -> bool {
+    pub(crate) fn wait(&self, lock: &AppLock, deadline: Option<Instant>) -> bool {
         let mut g = self.generation.lock().unwrap();
         let start = *g;
-        let depth = lock.unlock_all();
+        let levels = lock.unlock_all();
         let mut signalled = true;
         while *g == start {
             match deadline {
@@ -236,7 +312,7 @@ impl Cond {
             }
         }
         drop(g);
-        lock.relock(depth);
+        lock.relock(levels);
         signalled
     }
 
@@ -321,14 +397,15 @@ mod tests {
 
     #[test]
     fn locks_exclude_other_threads_and_count_reentries() {
-        let l = Arc::new(Lock::default());
+        let w = Arc::new(HostLock::default());
         let count = Arc::new(std::sync::atomic::AtomicU64::new(0));
         let threads: Vec<_> = (0..4)
             .map(|_| {
-                let (l, count) = (l.clone(), count.clone());
+                let (w, count) = (w.clone(), count.clone());
                 std::thread::spawn(move || {
+                    let l = w.get(false);
                     for _ in 0..20_000 {
-                        assert!(l.lock(false));
+                        assert!(l.lock());
                         // A non-atomic read-modify-write, safe only under the lock.
                         let v = count.load(Ordering::Relaxed);
                         count.store(v + 1, Ordering::Relaxed);
@@ -341,11 +418,35 @@ mod tests {
             t.join().unwrap();
         }
         assert_eq!(count.load(Ordering::Relaxed), 80_000);
-        assert!(l.lock(true) && l.lock(true));
-        assert!(!l.lock(false));
-        assert!(l.unlock() && l.owned_by_me() && l.unlock());
-        assert!(!l.owned_by_me() && !l.unlock());
-        assert!(l.try_lock(false) && !l.try_lock(false) && l.unlock());
+        // Nobody waits any more, and the lock is free.
+        assert_eq!(w.word.load(Ordering::SeqCst), 0);
+        let (r, l) = (w.get(true), w.get(false));
+        assert!(r.lock() && r.lock());
+        assert_eq!(w.depth.load(Ordering::SeqCst), 1);
+        assert!(!l.lock());
+        assert!(r.unlock() && r.owned_by_me() && r.unlock());
+        assert!(!r.owned_by_me() && !r.unlock());
+        assert!(l.try_lock() && !l.try_lock() && l.unlock());
+    }
+
+    #[test]
+    fn a_waiter_is_flagged_in_the_word_and_woken() {
+        let w = Arc::new(HostLock::default());
+        assert!(w.get(false).lock());
+        let me = lock_id();
+        let other = w.clone();
+        let t = std::thread::spawn(move || {
+            let l = other.get(false);
+            assert!(l.lock());
+            assert!(l.unlock());
+        });
+        // The waiter marks the word; then unlocking must go the slow way.
+        while w.word.load(Ordering::SeqCst) != me | WAITERS {
+            std::thread::yield_now();
+        }
+        assert!(w.get(false).unlock());
+        t.join().unwrap();
+        assert_eq!(w.word.load(Ordering::SeqCst), 0);
     }
 
     #[test]
@@ -371,16 +472,16 @@ mod tests {
 
     #[test]
     fn locks_exclude_other_threads() {
-        let lock = Arc::new(Lock::default());
+        let words = Arc::new(HostLock::default());
         let cond = Arc::new(Cond::default());
         let counter = Arc::new(Mutex::new(0));
-        assert!(lock.lock(false));
-        assert!(!lock.lock(false));
-        assert!(lock.lock(true));
-        assert!(lock.unlock());
-        let (l, c, n) = (lock.clone(), cond.clone(), counter.clone());
+        let lock = words.get(false);
+        assert!(lock.lock());
+        assert!(!lock.lock());
+        let (w, c, n) = (words.clone(), cond.clone(), counter.clone());
         let t = std::thread::spawn(move || {
-            assert!(l.lock(false));
+            let l = w.get(false);
+            assert!(l.lock());
             *n.lock().unwrap() += 1;
             c.signal(true);
             assert!(l.unlock());

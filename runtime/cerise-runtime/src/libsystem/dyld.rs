@@ -35,6 +35,9 @@ struct Entry {
     end: u64,
     /// `names[0]` as a C string.
     name: u64,
+    /// The thread data key holding each thread's block of the image's
+    /// thread-local variables, once one is used; 0 before.
+    tlv_key: u64,
 }
 
 #[derive(Default)]
@@ -79,7 +82,14 @@ pub fn add_image(image: Image) {
         .unwrap_or(image.header)
         .max(image.header + 1);
     let name = mem::leak_cstr(image.names.first().map_or("", |s| s.as_str()));
-    REGISTRY.with(|r| r.borrow_mut().images.push(Entry { image, end, name }));
+    REGISTRY.with(|r| {
+        r.borrow_mut().images.push(Entry {
+            image,
+            end,
+            name,
+            tlv_key: 0,
+        })
+    });
 }
 
 /// `addr` as `image+offset`, with the nearest export before it, for crash
@@ -151,7 +161,6 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("__dyld_register_func_for_remove_image", |_| Ok(())),
         ("__dyld_find_unwind_sections", find_unwind_sections),
         ("_objc_addLoadImageFunc", add_load_image_func),
-        ("__tlv_bootstrap", tlv_bootstrap),
         ("__tlv_atexit", |_| Ok(())),
     ]
 }
@@ -421,31 +430,58 @@ fn register_add_image(m: &mut dyn Machine) -> Result<()> {
     Ok(())
 }
 
-/// The thunk of every thread-local variable descriptor
-/// (`{ thunk, key, offset }`): returns the variable's address in `x0`,
-/// leaving every other register alone. Each thread has its own block of an
-/// image's variables, set up from the image's `__thread_data` template on
-/// the thread's first use.
-fn tlv_bootstrap(m: &mut dyn Machine) -> Result<()> {
+/// The slow path of the thunk of every thread-local variable descriptor
+/// (`{ thunk, key, offset }`, see `fast.rs`): returns the variable's
+/// address in `x0`, leaving every other register alone. Each thread has
+/// its own block of an image's variables, set up from the image's
+/// `__thread_data` template on the thread's first use. The block goes in
+/// the thread data slot of the image's key, and the key in the
+/// descriptor, so later reads find it without calling the runtime.
+pub(super) fn tlv_bootstrap(m: &mut dyn Machine) -> Result<()> {
     let descriptor = m.x(0);
     // SAFETY: the caller passes its descriptor.
     let offset: u64 = unsafe { mem::read(descriptor + 16) };
-    // Apps read thread-local variables all the time: after a thread's first
-    // use in an image, finding its block is a short search of its own list.
-    let known = TLV.with(|t| {
-        t.borrow()
-            .iter()
-            .find(|&&(start, end, _)| (start..end).contains(&descriptor))
-            .map(|&(_, _, block)| block)
+    let key = with(|r| {
+        let e = r
+            .images
+            .iter_mut()
+            .find(|e| (e.image.header..e.end).contains(&descriptor))?;
+        if e.tlv_key == 0 {
+            e.tlv_key = super::thread::new_key();
+        }
+        Some(e.tlv_key)
     });
-    let block = match known {
-        Some(b) => b,
-        None => new_tlv_block(descriptor).ok_or_else(|| {
-            cerise_abi::Trap::Crash(format!(
-                "thread-local variable {descriptor:#x} is in no loaded image"
-            ))
-        })?,
+    let slot = key.and_then(super::thread::thread_slot);
+    // SAFETY: the slot is inside the thread's data array.
+    let cached = slot.map_or(0, |p| unsafe { mem::read::<u64>(p) });
+    let block = if cached != 0 {
+        cached
+    } else {
+        // Without a slot (a thread data array too short for the key), the
+        // block is found again in this thread's own list each time.
+        let known = TLV.with(|t| {
+            t.borrow()
+                .iter()
+                .find(|&&(start, end, _)| (start..end).contains(&descriptor))
+                .map(|&(_, _, block)| block)
+        });
+        match known {
+            Some(b) => b,
+            None => new_tlv_block(descriptor).ok_or_else(|| {
+                cerise_abi::Trap::Crash(format!(
+                    "thread-local variable {descriptor:#x} is in no loaded image"
+                ))
+            })?,
+        }
     };
+    if let (Some(key), Some(p)) = (key, slot) {
+        // SAFETY: as above, and the descriptor is the image's writable data.
+        unsafe {
+            mem::write(p, block);
+            (*((descriptor + 8) as *const std::sync::atomic::AtomicU64))
+                .store(key, std::sync::atomic::Ordering::Release);
+        }
+    }
     ret(m, block + offset)
 }
 
