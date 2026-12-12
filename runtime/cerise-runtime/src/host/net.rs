@@ -9,6 +9,7 @@
 //! loading still works through [`Http`](super::http::Http).
 
 use std::io;
+#[cfg(not(target_arch = "wasm32"))]
 use std::mem::MaybeUninit;
 use std::net::{Shutdown, SocketAddr, ToSocketAddrs};
 use std::time::Duration;
@@ -73,6 +74,7 @@ pub trait Socket: Send + Sync {
 
 /// The host's network.
 pub trait Network: Send + Sync {
+    #[cfg(not(target_arch = "wasm32"))]
     fn socket(&self, family: Family, kind: Kind) -> io::Result<Box<dyn Socket>> {
         use socket2::{Domain, Type};
         let domain = match family {
@@ -84,6 +86,12 @@ pub trait Network: Send + Sync {
             Kind::Datagram => Type::DGRAM,
         };
         Ok(Box::new(socket2::Socket::new(domain, ty, None)?))
+    }
+
+    /// A browser has no sockets: the app sees the network as down.
+    #[cfg(target_arch = "wasm32")]
+    fn socket(&self, _family: Family, _kind: Kind) -> io::Result<Box<dyn Socket>> {
+        Err(io::ErrorKind::NetworkDown.into())
     }
 
     /// The addresses `host` has, with `port`, by the host's resolver.
@@ -100,12 +108,14 @@ pub struct StdNetwork;
 
 impl Network for StdNetwork {}
 
+#[cfg(not(target_arch = "wasm32"))]
 fn uninit(buf: &mut [u8]) -> &mut [MaybeUninit<u8>] {
     // SAFETY: initialized bytes are valid `MaybeUninit`s, and the socket
     // only writes to them.
     unsafe { &mut *(buf as *mut [u8] as *mut [MaybeUninit<u8>]) }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Socket for socket2::Socket {
     fn kind(&self) -> io::Result<Kind> {
         Ok(if self.r#type()? == socket2::Type::DGRAM {

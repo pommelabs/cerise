@@ -6,12 +6,11 @@
 //! against the host's trust store, as Apple's Simulator trusts the Mac's,
 //! the host's proxy settings (`HTTPS_PROXY` and so on) apply, redirects
 //! are followed and gzip and Brotli bodies decoded, as CFNetwork does. A
-//! browser host would run them with `fetch`.
+//! browser host would run them with `fetch`; built for wasm, `StdHttp`
+//! has no network and fails every request as offline.
 
-use std::io::Read;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock};
-use std::time::Duration;
+use std::sync::Arc;
 
 /// Runs HTTP and HTTPS requests.
 pub trait Http: Send + Sync {
@@ -26,7 +25,16 @@ pub trait Http: Send + Sync {
         cancel: &Cancel,
         sink: &mut dyn FnMut(Event),
     ) -> Result<(), Error> {
-        run_http(request, cancel, sink)
+        #[cfg(not(target_arch = "wasm32"))]
+        return std_http::run(request, cancel, sink);
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = (request, cancel, sink);
+            Err(Error::new(
+                ErrorKind::NotConnectedToInternet,
+                "no network in this build".to_string(),
+            ))
+        }
     }
 }
 
@@ -57,6 +65,7 @@ pub enum ErrorKind {
     CannotFindHost = -1003,
     CannotConnectToHost = -1004,
     ConnectionLost = -1005,
+    NotConnectedToInternet = -1009,
     TooManyRedirects = -1007,
     ResourceUnavailable = -1008,
     BadServerResponse = -1011,
@@ -82,6 +91,7 @@ impl ErrorKind {
             ErrorKind::CannotFindHost => "A server with the specified hostname could not be found.",
             ErrorKind::CannotConnectToHost => "Could not connect to the server.",
             ErrorKind::ConnectionLost => "The network connection was lost.",
+            ErrorKind::NotConnectedToInternet => "The Internet connection appears to be offline.",
             ErrorKind::TooManyRedirects => "too many HTTP redirects",
             ErrorKind::ResourceUnavailable => "resource unavailable",
             ErrorKind::BadServerResponse => "bad server response",
@@ -192,143 +202,155 @@ pub fn parse_content_type(ct: &str) -> (Option<String>, Option<String>) {
     (mime, charset)
 }
 
-/// How much to read before handing data on.
-const CHUNK: usize = 64 * 1024;
+/// [`StdHttp`] on `ureq`.
+#[cfg(not(target_arch = "wasm32"))]
+mod std_http {
+    use std::io::Read;
+    use std::sync::OnceLock;
+    use std::time::Duration;
 
-fn agent() -> &'static ureq::Agent {
-    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
-    AGENT.get_or_init(|| {
-        let tls = ureq::tls::TlsConfig::builder()
-            .root_certs(ureq::tls::RootCerts::PlatformVerifier)
-            .build();
-        ureq::Agent::new_with_config(
-            ureq::Agent::config_builder()
-                .http_status_as_error(false)
-                // CFNetwork gives up after 16 redirects.
-                .max_redirects(16)
-                .save_redirect_history(false)
-                .tls_config(tls)
-                .proxy(ureq::Proxy::try_from_env())
-                // The app's request sets these; see `run_http`.
-                .user_agent(ureq::config::AutoHeaderValue::None)
-                .build(),
-        )
-    })
-}
+    use super::{map_io, Cancel, Error, ErrorKind, Event, Head, Request};
 
-fn run_http(
-    request: &Request,
-    cancel: &Cancel,
-    sink: &mut dyn FnMut(Event),
-) -> std::result::Result<(), Error> {
-    let timeout = (request.timeout.is_finite() && request.timeout > 0.0)
-        .then(|| Duration::from_secs_f64(request.timeout));
-    let mut b = ureq::http::Request::builder()
-        .method(request.method.as_str())
-        .uri(request.url.as_str());
-    for (k, v) in &request.headers {
-        b = b.header(k.as_str(), v.as_str());
-    }
-    let body = request.body.clone().unwrap_or_default();
-    let sent = body.len() as u64;
-    let req = b
-        .body(body)
-        .map_err(|e| Error::new(ErrorKind::BadUrl, e.to_string()))?;
-    let req = agent()
-        .configure_request(req)
-        .timeout_resolve(timeout)
-        .timeout_connect(timeout)
-        .timeout_recv_response(timeout)
-        .timeout_per_read(timeout)
-        .build();
-    if cancel.is_cancelled() {
-        return Ok(());
-    }
-    let response = agent().run(req).map_err(map_error)?;
-    if sent > 0 {
-        sink(Event::Sent(sent, sent));
-    }
-    if cancel.is_cancelled() {
-        return Ok(());
-    }
-    use ureq::ResponseExt;
-    let url = response.get_uri().to_string();
-    let status = response.status().as_u16();
-    let headers: Vec<(String, String)> = response
-        .headers()
-        .iter()
-        .map(|(k, v)| {
-            (
-                title_case(k.as_str()),
-                String::from_utf8_lossy(v.as_bytes()).into_owned(),
+    /// How much to read before handing data on.
+    const CHUNK: usize = 64 * 1024;
+
+    fn agent() -> &'static ureq::Agent {
+        static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+        AGENT.get_or_init(|| {
+            let tls = ureq::tls::TlsConfig::builder()
+                .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+                .build();
+            ureq::Agent::new_with_config(
+                ureq::Agent::config_builder()
+                    .http_status_as_error(false)
+                    // CFNetwork gives up after 16 redirects.
+                    .max_redirects(16)
+                    .save_redirect_history(false)
+                    .tls_config(tls)
+                    .proxy(ureq::Proxy::try_from_env())
+                    // The app's request sets these; see `run_http`.
+                    .user_agent(ureq::config::AutoHeaderValue::None)
+                    .build(),
             )
         })
-        .collect();
-    let mut head = Head::new(url, status, headers);
-    head.expected_length = response
-        .headers()
-        .get("content-length")
-        .and_then(|v| v.to_str().ok()?.trim().parse().ok())
-        .unwrap_or(-1);
-    sink(Event::Head(head));
+    }
 
-    let mut reader = response
-        .into_body()
-        .into_with_config()
-        .limit(u64::MAX)
-        .reader();
-    let mut buf = vec![0u8; CHUNK];
-    loop {
+    pub(super) fn run(
+        request: &Request,
+        cancel: &Cancel,
+        sink: &mut dyn FnMut(Event),
+    ) -> std::result::Result<(), Error> {
+        let timeout = (request.timeout.is_finite() && request.timeout > 0.0)
+            .then(|| Duration::from_secs_f64(request.timeout));
+        let mut b = ureq::http::Request::builder()
+            .method(request.method.as_str())
+            .uri(request.url.as_str());
+        for (k, v) in &request.headers {
+            b = b.header(k.as_str(), v.as_str());
+        }
+        let body = request.body.clone().unwrap_or_default();
+        let sent = body.len() as u64;
+        let req = b
+            .body(body)
+            .map_err(|e| Error::new(ErrorKind::BadUrl, e.to_string()))?;
+        let req = agent()
+            .configure_request(req)
+            .timeout_resolve(timeout)
+            .timeout_connect(timeout)
+            .timeout_recv_response(timeout)
+            .timeout_per_read(timeout)
+            .build();
         if cancel.is_cancelled() {
             return Ok(());
         }
-        match reader.read(&mut buf) {
-            Ok(0) => return Ok(()),
-            Ok(n) => sink(Event::Data(buf[..n].to_vec())),
-            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-            Err(e) => return Err(map_io(&e)),
+        let response = agent().run(req).map_err(map_error)?;
+        if sent > 0 {
+            sink(Event::Sent(sent, sent));
         }
-    }
-}
-
-/// Header names as servers usually spell them (`content-type` becomes
-/// `Content-Type`): HTTP/2 and the `http` crate lowercase them, but iOS
-/// apps see them as sent over HTTP/1.1.
-fn title_case(name: &str) -> String {
-    let mut out = String::with_capacity(name.len());
-    let mut upper = true;
-    for c in name.chars() {
-        out.push(if upper { c.to_ascii_uppercase() } else { c });
-        upper = c == '-';
-    }
-    out
-}
-
-fn map_error(e: ureq::Error) -> Error {
-    let detail = e.to_string();
-    let kind = match &e {
-        ureq::Error::Timeout(_) => ErrorKind::TimedOut,
-        ureq::Error::HostNotFound => ErrorKind::CannotFindHost,
-        ureq::Error::ConnectionFailed | ureq::Error::ConnectProxyFailed(_) => {
-            ErrorKind::CannotConnectToHost
+        if cancel.is_cancelled() {
+            return Ok(());
         }
-        ureq::Error::TooManyRedirects | ureq::Error::RedirectFailed => ErrorKind::TooManyRedirects,
-        ureq::Error::BadUri(_) | ureq::Error::Http(_) => ErrorKind::BadUrl,
-        ureq::Error::Io(io) => return map_io(io),
-        ureq::Error::Rustls(_) | ureq::Error::Tls(_) | ureq::Error::TlsRequired => {
-            if detail.to_ascii_lowercase().contains("certificate") {
-                ErrorKind::ServerCertificateUntrusted
-            } else {
-                ErrorKind::SecureConnectionFailed
+        use ureq::ResponseExt;
+        let url = response.get_uri().to_string();
+        let status = response.status().as_u16();
+        let headers: Vec<(String, String)> = response
+            .headers()
+            .iter()
+            .map(|(k, v)| {
+                (
+                    title_case(k.as_str()),
+                    String::from_utf8_lossy(v.as_bytes()).into_owned(),
+                )
+            })
+            .collect();
+        let mut head = Head::new(url, status, headers);
+        head.expected_length = response
+            .headers()
+            .get("content-length")
+            .and_then(|v| v.to_str().ok()?.trim().parse().ok())
+            .unwrap_or(-1);
+        sink(Event::Head(head));
+
+        let mut reader = response
+            .into_body()
+            .into_with_config()
+            .limit(u64::MAX)
+            .reader();
+        let mut buf = vec![0u8; CHUNK];
+        loop {
+            if cancel.is_cancelled() {
+                return Ok(());
+            }
+            match reader.read(&mut buf) {
+                Ok(0) => return Ok(()),
+                Ok(n) => sink(Event::Data(buf[..n].to_vec())),
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(e) => return Err(map_io(&e)),
             }
         }
-        ureq::Error::Decompress(..) => ErrorKind::CannotDecodeContentData,
-        ureq::Error::Protocol(_) | ureq::Error::LargeResponseHeader(..) => {
-            ErrorKind::BadServerResponse
+    }
+
+    /// Header names as servers usually spell them (`content-type` becomes
+    /// `Content-Type`): HTTP/2 and the `http` crate lowercase them, but iOS
+    /// apps see them as sent over HTTP/1.1.
+    pub(super) fn title_case(name: &str) -> String {
+        let mut out = String::with_capacity(name.len());
+        let mut upper = true;
+        for c in name.chars() {
+            out.push(if upper { c.to_ascii_uppercase() } else { c });
+            upper = c == '-';
         }
-        _ => ErrorKind::ConnectionLost,
-    };
-    Error::new(kind, detail)
+        out
+    }
+
+    fn map_error(e: ureq::Error) -> Error {
+        let detail = e.to_string();
+        let kind = match &e {
+            ureq::Error::Timeout(_) => ErrorKind::TimedOut,
+            ureq::Error::HostNotFound => ErrorKind::CannotFindHost,
+            ureq::Error::ConnectionFailed | ureq::Error::ConnectProxyFailed(_) => {
+                ErrorKind::CannotConnectToHost
+            }
+            ureq::Error::TooManyRedirects | ureq::Error::RedirectFailed => {
+                ErrorKind::TooManyRedirects
+            }
+            ureq::Error::BadUri(_) | ureq::Error::Http(_) => ErrorKind::BadUrl,
+            ureq::Error::Io(io) => return map_io(io),
+            ureq::Error::Rustls(_) | ureq::Error::Tls(_) | ureq::Error::TlsRequired => {
+                if detail.to_ascii_lowercase().contains("certificate") {
+                    ErrorKind::ServerCertificateUntrusted
+                } else {
+                    ErrorKind::SecureConnectionFailed
+                }
+            }
+            ureq::Error::Decompress(..) => ErrorKind::CannotDecodeContentData,
+            ureq::Error::Protocol(_) | ureq::Error::LargeResponseHeader(..) => {
+                ErrorKind::BadServerResponse
+            }
+            _ => ErrorKind::ConnectionLost,
+        };
+        Error::new(kind, detail)
+    }
 }
 
 /// An I/O error as URL loading reports it.
@@ -354,7 +376,7 @@ pub fn map_io(e: &std::io::Error) -> Error {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::std_http::title_case;
 
     #[test]
     fn header_names() {
