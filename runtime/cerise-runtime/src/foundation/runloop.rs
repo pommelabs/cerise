@@ -915,6 +915,20 @@ fn source_create(m: &mut dyn Machine) -> Result<()> {
     ret(m, obj)
 }
 
+/// A source that never fires, for a notification port nothing posts to.
+pub(crate) fn idle_source() -> Id {
+    let obj = objc::create_instance(classes().source);
+    objc::payload(obj, |s: &mut SourceData| {
+        *s = SourceData {
+            context: [0; 10],
+            signalled: false,
+            valid: true,
+            order: 0,
+        }
+    });
+    obj
+}
+
 fn source_signal(m: &mut dyn Machine) -> Result<()> {
     objc::payload(m.x(0), |s: &mut SourceData| s.signalled = true);
     Ok(())

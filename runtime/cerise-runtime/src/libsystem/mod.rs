@@ -15,6 +15,7 @@ mod fast;
 mod format;
 mod fs;
 mod iconv;
+mod iokit;
 mod jump;
 mod kqueue;
 mod math;
@@ -92,6 +93,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     v.extend(unixsock::functions());
     v.extend(zlib::functions());
     v.extend(unix::functions());
+    v.extend(iokit::functions());
     v
 }
 
@@ -104,6 +106,7 @@ pub(crate) fn data() -> Vec<(&'static str, u64)> {
     v.extend(posix::data());
     v.extend(jump::data());
     v.extend(fast::data());
+    v.extend(iokit::data());
     v
 }
 

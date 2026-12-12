@@ -84,6 +84,11 @@
 #define __CERISE_NONNULL
 #endif
 
+/* Pointer annotations for the kernel; empty for apps. */
+#define __kernel_ptr_semantics
+#define __kernel_data_semantics
+#define __kernel_dual_semantics
+
 #ifndef __has_attribute
 #define __has_attribute(x) 0
 #endif

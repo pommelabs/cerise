@@ -201,8 +201,6 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             Ok(())
         }),
         ("_sys_dcache_flush", |_| Ok(())),
-        // IOKit: apps can't reach the I/O Registry's services from the
-        // sandbox, so lookups find nothing (`kIOReturnNotFound`).
         // DNS Service Discovery: registrations succeed but nothing is
         // advertised, as there is no network to announce on; the reply
         // callback is never called.
@@ -215,22 +213,6 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         }),
         ("_DNSServiceSetDispatchQueue", |m| ret(m, 0)),
         ("_DNSServiceRefDeallocate", |_| Ok(())),
-        ("_IOServiceMatching", |m| ret(m, 0)),
-        ("_IOServiceNameMatching", |m| ret(m, 0)),
-        ("_IOServiceGetMatchingServices", |m| {
-            if m.x(2) != 0 {
-                // SAFETY: an `io_iterator_t *`.
-                unsafe { mem::write(m.x(2), 0u32) };
-            }
-            ret(m, 0xe000_02f0)
-        }),
-        ("_IOServiceGetMatchingService", |m| ret(m, 0)),
-        ("_IOIteratorNext", |m| ret(m, 0)),
-        ("_IOObjectRelease", |m| ret(m, 0)),
-        ("_IORegistryEntryGetChildIterator", |m| ret(m, 0xe000_02f0)),
-        ("_IORegistryEntryCreateCFProperties", |m| {
-            ret(m, 0xe000_02f0)
-        }),
         ("_mlock", |m| ret(m, 0)),
         ("_munlock", |m| ret(m, 0)),
         ("_getrlimit", getrlimit),
@@ -365,16 +347,7 @@ pub(super) fn data() -> Vec<(&'static str, u64)> {
     let nerr = mem::leak(8);
     // SAFETY: a fresh allocation.
     unsafe { mem::write(nerr, 107i32) };
-    // IOKit's default main port is MACH_PORT_NULL on iOS too.
-    let io_main_port = mem::leak(8);
-    // SAFETY: a fresh allocation.
-    unsafe { mem::write(io_main_port, 0u32) };
-    vec![
-        ("_mach_task_self_", task),
-        ("_sys_nerr", nerr),
-        ("_kIOMasterPortDefault", io_main_port),
-        ("_kIOMainPortDefault", io_main_port),
-    ]
+    vec![("_mach_task_self_", task), ("_sys_nerr", nerr)]
 }
 
 fn zero(p: u64, n: usize) {

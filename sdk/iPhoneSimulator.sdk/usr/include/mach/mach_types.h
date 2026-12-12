@@ -9,6 +9,8 @@ typedef natural_t mach_port_name_t;
 #include <sys/_types/_mach_port_t.h>
 typedef mach_port_t task_t;
 typedef mach_port_t task_name_t;
+typedef mach_port_t task_port_t;
+typedef mach_port_t thread_port_t;
 typedef mach_port_t thread_t;
 typedef mach_port_t thread_act_t;
 typedef mach_port_t host_t;
