@@ -1128,7 +1128,9 @@ extension View {
   @available(iOS 14.0, *)
   nonisolated public func indexViewStyle<S: IndexViewStyle>(_ style: S) -> some View { self }
   @available(iOS 14.0, *)
-  nonisolated public func labelStyle<S: LabelStyle>(_ style: S) -> some View { self }
+  nonisolated public func labelStyle<S: LabelStyle>(_ style: S) -> some View {
+    modifier(_CeriseEnvironmentModifier { $0.labelStyle = style })
+  }
 
   /// The external events, such as URLs to open, that this view's scene
   /// prefers and allows. cerise has one scene, which takes them all.
