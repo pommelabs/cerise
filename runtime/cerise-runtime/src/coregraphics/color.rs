@@ -162,6 +162,11 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
                 None => ret(m, 0),
             }
         }),
+        // Colours are kept as sRGB here, so matching copies them.
+        ("_CGColorCreateCopyByMatchingToColorSpace", |m| {
+            let v = value(m.x(2)).map(new).unwrap_or(0);
+            ret(m, v)
+        }),
         ("_CGColorCreateCopy", |m| {
             let v = value(m.x(0)).map(new).unwrap_or(0);
             ret(m, v)

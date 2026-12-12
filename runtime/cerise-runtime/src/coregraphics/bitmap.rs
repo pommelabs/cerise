@@ -679,9 +679,138 @@ pub(crate) fn rasterize(
     out
 }
 
+/// Pixels laid out as `CGImageCreate` describes them, as straight RGBA.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn image_from_pixels(
+    bytes: &[u8],
+    width: usize,
+    height: usize,
+    bits_per_component: usize,
+    bits_per_pixel: usize,
+    bytes_per_row: usize,
+    components: usize,
+    info: u32,
+) -> Option<crate::graphics::Bitmap> {
+    if width == 0
+        || height == 0
+        || bytes.len() < bytes_per_row * (height - 1) + width * bits_per_pixel / 8
+    {
+        return None;
+    }
+    let mut copy = bytes.to_vec();
+    let t = Target::new(
+        copy.as_mut_ptr() as u64,
+        width,
+        height,
+        bytes_per_row,
+        bits_per_component,
+        components,
+        info,
+        false,
+    );
+    if t.layout()?.bytes * 8 != bits_per_pixel {
+        return None;
+    }
+    let b = t.to_bitmap();
+    drop(t);
+    drop(copy);
+    b
+}
+
+/// `CGImageCreate(width, height, bitsPerComponent, bitsPerPixel,
+/// bytesPerRow, space, bitmapInfo, provider, decode, shouldInterpolate,
+/// intent)`: the provider is the CFData holding the pixels.
+fn image_create(m: &mut dyn Machine) -> Result<()> {
+    let (w, h, bpc, bpp, bpr, space, info, provider) = (
+        m.x(0) as usize,
+        m.x(1) as usize,
+        m.x(2) as usize,
+        m.x(3) as usize,
+        m.x(4) as usize,
+        m.x(5),
+        m.x(6) as u32,
+        m.x(7),
+    );
+    let bytes = crate::foundation::data::bytes_of(provider);
+    let components = if space == 0 {
+        3
+    } else {
+        super::color::components_of(space)
+    };
+    let img = image_from_pixels(&bytes, w, h, bpc, bpp, bpr, components, info).map_or(0, |b| {
+        crate::uikit::image::new_bitmap_image(std::sync::Arc::new(b), 1.0, None)
+    });
+    ret(m, img)
+}
+
+/// `CGImageCreateWithImageInRect(image, rect)`: the pixels inside `rect`
+/// (in pixels, from the top left), or NULL when they don't meet.
+fn image_in_rect(m: &mut dyn Machine) -> Result<()> {
+    let img = m.x(0);
+    let (x, y, w, h) = (m.d(0), m.d(1), m.d(2), m.d(3));
+    let Some(src) = crate::uikit::image::bitmap_of(img) else {
+        return ret(m, 0);
+    };
+    let (sw, sh) = (src.width as f64, src.height as f64);
+    let (x0, y0) = (x.floor().max(0.0), y.floor().max(0.0));
+    let (x1, y1) = ((x + w).ceil().min(sw), (y + h).ceil().min(sh));
+    if !(x1 > x0 && y1 > y0) {
+        return ret(m, 0);
+    }
+    let (x0, y0, x1, y1) = (x0 as usize, y0 as usize, x1 as usize, y1 as usize);
+    let mut rgba = Vec::with_capacity((x1 - x0) * (y1 - y0) * 4);
+    for row in y0..y1 {
+        let start = (row * src.width as usize + x0) * 4;
+        rgba.extend_from_slice(&src.rgba[start..start + (x1 - x0) * 4]);
+    }
+    let b = crate::graphics::Bitmap {
+        width: (x1 - x0) as u32,
+        height: (y1 - y0) as u32,
+        rgba,
+    };
+    let v = crate::uikit::image::new_bitmap_image(std::sync::Arc::new(b), 1.0, None);
+    ret(m, v)
+}
+
 pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
         ("_CGBitmapContextCreate", create),
+        ("_CGImageCreate", image_create),
+        ("_CGImageCreateWithImageInRect", image_in_rect),
+        // A data provider is the CFData it reads from.
+        ("_CGDataProviderCreateWithCFData", |m| {
+            let v = crate::objc::retain(m.x(0));
+            ret(m, v)
+        }),
+        ("_CGDataProviderCopyData", |m| {
+            let v = crate::objc::retain(m.x(0));
+            ret(m, v)
+        }),
+        ("_CGDataProviderRetain", |m| {
+            let v = crate::objc::retain(m.x(0));
+            ret(m, v)
+        }),
+        ("_CGDataProviderRelease", |m| {
+            let v = m.x(0);
+            if v != 0 {
+                crate::objc::release(m, v)?;
+            }
+            Ok(())
+        }),
+        // `CGDataProviderCreateWithData(info, data, size, release)`: a copy
+        // of the bytes. The release callback isn't called; the caller's
+        // buffer stays theirs.
+        ("_CGDataProviderCreateWithData", |m| {
+            let (p, n) = (m.x(1), m.x(2) as usize);
+            // SAFETY: the caller passes `n` readable bytes.
+            let bytes = if p == 0 {
+                Vec::new()
+            } else {
+                unsafe { mem::bytes(p, n) }
+            };
+            let v = crate::foundation::data::new_data(&bytes);
+            ret(m, v)
+        }),
         ("_CGBitmapContextCreateWithData", create),
         // The pixels so far, copied into a new image (owned by the caller).
         ("_CGBitmapContextCreateImage", |m| {
@@ -931,5 +1060,20 @@ mod tests {
         let inked = buf.chunks(4).filter(|p| p[3] > 128).count();
         assert!(inked > 20, "{inked} pixels inked");
         assert_eq!(px(&buf, 32, 2, 2), [0; 4]);
+    }
+
+    #[test]
+    fn images_from_little_endian_skip_first_pixels() {
+        // kCGBitmapByteOrder32Little | kCGImageAlphaNoneSkipFirst: B, G,
+        // R, unused in memory. Two pixels a row, rows padded to 12 bytes.
+        let bytes = [
+            0x30, 0x20, 0x10, 0, 1, 2, 3, 0, 9, 9, 9, 9, //
+            0, 0, 0xff, 0, 0xff, 0, 0, 0, 9, 9, 9, 9,
+        ];
+        let b = image_from_pixels(&bytes, 2, 2, 8, 32, 12, 3, 0x2000 | 6).unwrap();
+        assert_eq!((b.width, b.height), (2, 2));
+        assert_eq!(&b.rgba[..4], &[0x10, 0x20, 0x30, 0xff]);
+        assert_eq!(&b.rgba[8..16], &[0xff, 0, 0, 0xff, 0, 0, 0xff, 0xff]);
+        assert!(image_from_pixels(&bytes[..10], 2, 2, 8, 32, 12, 3, 6).is_none());
     }
 }
