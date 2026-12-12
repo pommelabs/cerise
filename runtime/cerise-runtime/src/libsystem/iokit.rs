@@ -120,7 +120,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_IOKitWaitQuiet", |m| ret(m, 0)),
         ("_IOServiceAuthorize", |m| ret(m, NOT_PERMITTED)),
         ("_IOServiceAuthorizeAgent", |m| ret(m, NOT_PERMITTED)),
-        ("_IOServiceSetAuthorizationID", |m| ret(m, NOT_PERMITTED)),
+        ("__IOServiceSetAuthorizationID", |m| ret(m, NOT_PERMITTED)),
         ("_IOCreatePlugInInterfaceForService", |m| {
             clear_pointer(m.x(3));
             clear_handle(m.x(4));

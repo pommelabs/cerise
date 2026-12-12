@@ -12,6 +12,8 @@ use crate::mem;
 
 /// String constants whose value is their name without the leading `_`.
 const NAMED: &[&str] = &[
+    // CoreLocation
+    "_kCLErrorDomain",
     // IOSurface: surface property keys.
     "_kIOSurfaceAllocSize",
     "_kIOSurfaceBytesPerElement",
@@ -898,6 +900,16 @@ const DOUBLES: &[(&str, f64)] = &[
     ("_UIScrollViewDecelerationRateFast", 0.99),
     ("_UITableViewAutomaticDimension", -1.0),
     ("_UIWindowLevelNormal", 0.0),
+    // CoreLocation accuracies and filters, in meters.
+    ("_kCLLocationAccuracyBestForNavigation", -2.0),
+    ("_kCLLocationAccuracyBest", -1.0),
+    ("_kCLLocationAccuracyNearestTenMeters", 10.0),
+    ("_kCLLocationAccuracyHundredMeters", 100.0),
+    ("_kCLLocationAccuracyKilometer", 1000.0),
+    ("_kCLLocationAccuracyThreeKilometers", 3000.0),
+    ("_kCLDistanceFilterNone", -1.0),
+    ("_kCLHeadingFilterNone", -1.0),
+    ("_CLLocationDistanceMax", f64::MAX),
     ("_kCFCoreFoundationVersionNumber", 4000.0),
     // Above every NSFoundationVersionNumber_iOS_* value apps compare with.
     ("_NSFoundationVersionNumber", 4000.0),

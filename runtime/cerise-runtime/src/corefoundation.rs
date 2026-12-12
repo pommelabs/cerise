@@ -38,6 +38,8 @@ pub(crate) const TYPE_CT_FONT_COLLECTION: u64 = 302;
 pub(crate) const TYPE_CG_FONT: u64 = 303;
 /// SystemConfiguration's `SCNetworkReachability`.
 pub(crate) const TYPE_SC_REACHABILITY: u64 = 304;
+/// `CFUUID` (an `NSUUID` here).
+pub(crate) const TYPE_UUID: u64 = 305;
 
 /// `CFGetTypeID`.
 pub(crate) fn type_id(obj: Id) -> u64 {
@@ -73,6 +75,8 @@ pub(crate) fn type_id(obj: Id) -> u64 {
         TYPE_LOCALE
     } else if kind("NSError") {
         TYPE_ERROR
+    } else if kind("NSUUID") {
+        TYPE_UUID
     } else if crate::systemconfiguration::is_reachability(obj) {
         TYPE_SC_REACHABILITY
     } else {
@@ -968,6 +972,7 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
     f.extend(misc_functions());
     f.extend(error_functions());
     f.extend(notification_functions());
+    f.extend(crate::foundation::misc::cf_uuid_functions());
     f
 }
 

@@ -1344,3 +1344,91 @@ mod walk_tests {
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
+
+// ---- CFUUID ----------------------------------------------------------------------------
+//
+// A CFUUID is an NSUUID here.
+
+fn new_uuid(u: [u8; 16]) -> Id {
+    let Some(cls) = objc::class_named("NSUUID") else {
+        return 0;
+    };
+    let obj = objc::create_instance(cls);
+    set_uuid(obj, u);
+    obj
+}
+
+/// The 16 bytes of a `CFUUIDBytes` passed by value, in `x{first}` and the
+/// register after it.
+fn bytes_in_registers(m: &dyn Machine, first: usize) -> [u8; 16] {
+    let mut u = [0u8; 16];
+    u[..8].copy_from_slice(&m.x(first).to_le_bytes());
+    u[8..].copy_from_slice(&m.x(first + 1).to_le_bytes());
+    u
+}
+
+/// The 16 `UInt8` arguments after the allocator, as
+/// `CFUUIDGetConstantUUIDWithBytes` and `CFUUIDCreateWithBytes` take them:
+/// seven in `x1`..`x7`, the rest packed a byte each on the stack.
+fn byte_arguments(m: &dyn Machine) -> [u8; 16] {
+    let mut u = [0u8; 16];
+    for (i, b) in u.iter_mut().enumerate() {
+        *b = if i < 7 {
+            m.x(i + 1) as u8
+        } else {
+            // SAFETY: the caller pushed the remaining arguments.
+            unsafe { crate::mem::read::<u8>(m.sp() + (i - 7) as u64) }
+        };
+    }
+    u
+}
+
+/// `CFUUIDGetConstantUUIDWithBytes`: one immortal UUID per value.
+fn constant_uuid(m: &mut dyn Machine) -> Result<()> {
+    crate::process_local! {
+        static CONSTANTS: std::sync::Mutex<std::collections::HashMap<[u8; 16], Id>> =
+            std::sync::Mutex::new(std::collections::HashMap::new());
+    }
+    let u = byte_arguments(m);
+    let obj = CONSTANTS.with(|c| {
+        *c.lock()
+            .unwrap()
+            .entry(u)
+            .or_insert_with(|| objc::make_immortal(new_uuid(u)))
+    });
+    ret(m, obj)
+}
+
+pub(crate) fn cf_uuid_functions() -> Vec<(&'static str, HostFn)> {
+    vec![
+        ("_CFUUIDGetTypeID", |m| {
+            ret(m, crate::corefoundation::TYPE_UUID)
+        }),
+        ("_CFUUIDCreate", |m| ret(m, new_uuid(random_uuid()))),
+        ("_CFUUIDCreateWithBytes", |m| {
+            let u = byte_arguments(m);
+            ret(m, new_uuid(u))
+        }),
+        ("_CFUUIDCreateFromUUIDBytes", |m| {
+            let u = bytes_in_registers(m, 1);
+            ret(m, new_uuid(u))
+        }),
+        ("_CFUUIDCreateFromString", |m| {
+            match string_value(m.x(1)).as_deref().and_then(parse_uuid) {
+                Some(u) => ret(m, new_uuid(u)),
+                None => ret(m, 0),
+            }
+        }),
+        ("_CFUUIDCreateString", |m| {
+            let s = format_uuid(&uuid_of(m.x(1)));
+            ret(m, super::new_string(&s))
+        }),
+        ("_CFUUIDGetConstantUUIDWithBytes", constant_uuid),
+        // A 16-byte struct comes back in x0 and x1.
+        ("_CFUUIDGetUUIDBytes", |m| {
+            let u = uuid_of(m.x(0));
+            m.set_x(1, u64::from_le_bytes(u[8..].try_into().unwrap()));
+            ret(m, u64::from_le_bytes(u[..8].try_into().unwrap()))
+        }),
+    ]
+}

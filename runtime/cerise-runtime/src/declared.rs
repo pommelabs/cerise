@@ -406,6 +406,11 @@ const CLASSES: &[(&str, &str)] = &[
     // CoreSpotlight
     ("CSPerson", "NSObject"),
     ("CSSearchableItem", "NSObject"),
+    // CoreLocation
+    ("CLHeading", "NSObject"),
+    ("CLLocation", "NSObject"),
+    ("CLLocationManager", "NSObject"),
+    ("CLPlacemark", "NSObject"),
     // CoreTelephony
     ("CTCellularData", "NSObject"),
     ("CTTelephonyNetworkInfo", "NSObject"),

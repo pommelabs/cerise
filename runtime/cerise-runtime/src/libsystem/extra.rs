@@ -500,5 +500,23 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             let (n, p) = (m.x(1), m.x(2));
             random_bytes(m, p, n)
         }),
+        // `SecTask`: the app's own task, which has no entitlements to read.
+        ("_SecTaskCreateFromSelf", |m| {
+            let task = crate::objc::create_instance(crate::foundation::nsobject());
+            ret(m, task)
+        }),
+        ("_SecTaskCopyValueForEntitlement", |m| {
+            if m.x(2) != 0 {
+                // SAFETY: a `CFErrorRef *`.
+                unsafe { mem::write(m.x(2), 0u64) };
+            }
+            ret(m, 0)
+        }),
+        // `proc_pidinfo`: an app may not inspect processes (it returns no
+        // bytes, with EPERM).
+        ("_proc_pidinfo", |m| {
+            super::process::set_errno(1);
+            ret(m, 0)
+        }),
     ]
 }
