@@ -757,7 +757,13 @@ pub fn service_main(m: &mut dyn Machine) -> Result<()> {
         .cloned()
         .unwrap_or_else(|| DEFAULT_MODE.to_owned());
     notify(m, rl, &l, &mode, AFTER_WAITING)?;
-    pass(m, rl, &l, &mode)?;
+    // Each pass drains its own pool, as in `run_inner`: what the pass's
+    // timers and sources autorelease, such as each frame's drawable, goes
+    // at the end of the pass rather than piling up for the app's life.
+    let token = objc::pool_push();
+    let handled = pass(m, rl, &l, &mode);
+    objc::pool_pop(m, token)?;
+    handled?;
     notify(m, rl, &l, &mode, BEFORE_WAITING)
 }
 
