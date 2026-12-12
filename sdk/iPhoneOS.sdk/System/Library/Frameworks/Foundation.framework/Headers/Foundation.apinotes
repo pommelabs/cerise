@@ -475,6 +475,13 @@ Classes:
     SwiftName: init(timeInterval:target:selector:userInfo:repeats:)
 - Name: NSURL
   SwiftBridge: Foundation.URL
+  Properties:
+  - Name: absoluteURL
+    SwiftName: absoluteURL
+  - Name: baseURL
+    SwiftName: baseURL
+  - Name: filePathURL
+    SwiftName: filePathURL
 - Name: NSURLAuthenticationChallenge
   SwiftName: URLAuthenticationChallenge
 - Name: NSURLCache

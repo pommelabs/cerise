@@ -347,6 +347,12 @@ public struct WidgetInfo : Swift::Sendable, Swift::CustomDebugStringConvertible,
   public var debugDescription: Swift::String {
     get
   }
+  @available(iOS, introduced: 14.0, deprecated: 100000)
+  public var configuration: Intents::INIntent? {
+    get
+  }
+  @available(iOS 17.0, *)
+  public func widgetConfigurationIntent<Intent>(of intentType: Intent.Type = Intent.self) -> Intent? where Intent : AppIntents::WidgetConfigurationIntent
   public static func == (a: WidgetKit::WidgetInfo, b: WidgetKit::WidgetInfo) -> Swift::Bool
   public typealias ID = WidgetKit::WidgetInfo
   public func hash(into hasher: inout Swift::Hasher)

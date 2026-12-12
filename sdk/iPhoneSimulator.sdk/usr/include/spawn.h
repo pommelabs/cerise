@@ -23,13 +23,13 @@ __BEGIN_DECLS
 int posix_spawn(pid_t * __restrict, const char * __restrict,
                 const posix_spawn_file_actions_t *,
                 const posix_spawnattr_t * __restrict,
-                char *const __argv[__restrict],
-                char *const __envp[__restrict]);
+                char *const __argv[__restrict_arr],
+                char *const __envp[__restrict_arr]);
 int posix_spawnp(pid_t * __restrict, const char * __restrict,
                  const posix_spawn_file_actions_t *,
                  const posix_spawnattr_t * __restrict,
-                 char *const __argv[__restrict],
-                 char *const __envp[__restrict]);
+                 char *const __argv[__restrict_arr],
+                 char *const __envp[__restrict_arr]);
 int posix_spawnattr_init(posix_spawnattr_t *);
 int posix_spawnattr_destroy(posix_spawnattr_t *);
 int posix_spawnattr_setflags(posix_spawnattr_t *, short);

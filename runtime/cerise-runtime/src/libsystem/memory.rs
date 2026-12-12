@@ -35,6 +35,9 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             ret(m, mem::leak_cstr("DefaultMallocZone"))
         }),
         ("_malloc_zone_print", nothing),
+        // Foundation's zones are malloc zones, and there is one.
+        ("_NSDefaultMallocZone", malloc_default_zone),
+        ("_NSZoneFromPointer", malloc_default_zone),
         ("_malloc_zone_check", |m| ret(m, 1)),
         ("_malloc_zone_pressure_relief", |m| ret(m, 0)),
     ]

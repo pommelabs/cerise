@@ -518,5 +518,86 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             super::process::set_errno(1);
             ret(m, 0)
         }),
+        // `vm_region_64`: no region information for an app
+        // (KERN_INVALID_ADDRESS).
+        ("_vm_region_64", |m| ret(m, 1)),
+        // libmacho's architecture lookups, for the architectures an iOS
+        // app can name.
+        ("_NXGetArchInfoFromName", |m| {
+            // SAFETY: a C string.
+            let name = unsafe { mem::cstr(m.x(0)) };
+            let info = ARCHS.iter().position(|a| a.0 == name).map_or(0, arch_info);
+            ret(m, info)
+        }),
+        ("_NXGetArchInfoFromCpuType", |m| {
+            let (ty, sub) = (m.x(0) as i32, m.x(1) as i32);
+            let info = ARCHS
+                .iter()
+                .position(|a| a.1 == ty && (sub == -1 || a.2 == sub & 0x00ff_ffff))
+                .or_else(|| ARCHS.iter().position(|a| a.1 == ty))
+                .map_or(0, arch_info);
+            ret(m, info)
+        }),
+        ("_macho_arch_name_for_cpu_type", |m| {
+            let (ty, sub) = (m.x(0) as i32, m.x(1) as i32);
+            let name = ARCHS
+                .iter()
+                .position(|a| a.1 == ty && a.2 == sub & 0x00ff_ffff)
+                .map_or(0, arch_name);
+            ret(m, name)
+        }),
+        ("_macho_cpu_type_for_arch_name", |m| {
+            // SAFETY: a C string.
+            let name = unsafe { mem::cstr(m.x(0)) };
+            let Some(a) = ARCHS.iter().find(|a| a.0 == name) else {
+                return ret(m, 0);
+            };
+            // SAFETY: the two out-parameters.
+            unsafe {
+                mem::write(m.x(1), a.1);
+                mem::write(m.x(2), a.2);
+            }
+            ret(m, 1)
+        }),
     ]
+}
+
+/// The architectures libmacho's lookups know: name, CPU type, CPU subtype.
+const ARCHS: &[(&str, i32, i32)] = &[
+    ("arm64", 0x0100_000c, 0),
+    ("arm64e", 0x0100_000c, 2),
+    ("armv7", 12, 9),
+    ("armv7s", 12, 11),
+    ("armv6", 12, 6),
+    ("x86_64", 0x0100_0007, 3),
+    ("i386", 7, 3),
+];
+
+/// The architecture's name as a C string that lives for the program.
+fn arch_name(i: usize) -> u64 {
+    static NAMES: std::sync::OnceLock<Vec<u64>> = std::sync::OnceLock::new();
+    NAMES.get_or_init(|| ARCHS.iter().map(|a| mem::leak_cstr(a.0)).collect())[i]
+}
+
+/// The architecture's `NXArchInfo` (name, cputype, cpusubtype, byteorder,
+/// description), which lives for the program.
+fn arch_info(i: usize) -> u64 {
+    static INFOS: std::sync::OnceLock<Vec<u64>> = std::sync::OnceLock::new();
+    INFOS.get_or_init(|| {
+        (0..ARCHS.len())
+            .map(|i| {
+                let (_, ty, sub) = ARCHS[i];
+                let p = mem::leak(32);
+                // SAFETY: a new 32-byte block.
+                unsafe {
+                    mem::write(p, arch_name(i));
+                    mem::write(p + 8, ty);
+                    mem::write(p + 12, sub);
+                    mem::write(p + 16, 1i32); // NX_LittleEndian
+                    mem::write(p + 24, arch_name(i));
+                }
+                p
+            })
+            .collect()
+    })[i]
 }
