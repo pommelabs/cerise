@@ -9,7 +9,10 @@
 //! runs until it finishes or reaches a barrier or a SIMD-group function,
 //! and the group goes on once every thread has.
 
+use std::borrow::Cow;
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use crate::air::{self, Arg};
 use crate::ir::{BinOp, CastOp, Const, Inst, Module, Type, TypeId, Value, ValueId};
@@ -258,7 +261,27 @@ pub struct Machine<'a> {
     limit: u64,
     /// The memory of each threadgroup buffer argument, by argument number.
     threadgroup: Vec<(usize, usize)>,
+    /// Module-level constants and globals' addresses, worked out once.
+    module_vals: Vec<Option<Val>>,
+    /// Each function's frame as a call starts, its constants worked out
+    /// once, by function.
+    templates: RefCell<Vec<Option<Arc<Template>>>>,
+    /// Finished frames' values, for the next calls to reuse.
+    pool: RefCell<Vec<Vec<Option<Val>>>>,
+    /// Bytes on their way to memory.
+    scratch: RefCell<Vec<u8>>,
 }
+
+/// A function's values as a call starts: its constants, and where its
+/// arguments go.
+struct Template {
+    vals: Vec<Option<Val>>,
+    /// (value, argument number)
+    args: Vec<(usize, usize)>,
+}
+
+/// Finished frames whose values are kept for reuse.
+const POOL: usize = 16;
 
 impl<'a> Machine<'a> {
     pub fn new(
@@ -284,8 +307,22 @@ impl<'a> Machine<'a> {
             discarded: false,
             limit: 5_000_000,
             threadgroup: Vec::new(),
+            module_vals: Vec::new(),
+            templates: RefCell::new(vec![None; m.functions.len()]),
+            pool: RefCell::new(Vec::new()),
+            scratch: RefCell::new(Vec::new()),
         };
         machine.init_globals();
+        // Module-level values never change, so are worked out once, in
+        // order, as a constant may refer to the ones before it.
+        for value in &m.values {
+            let x = match value {
+                Value::Const(t, c) => machine.constant(*t, c, &[]).ok(),
+                Value::Global(g) => Some(Val::Ptr(machine.globals[g], 0)),
+                _ => None,
+            };
+            machine.module_vals.push(x);
+        }
         machine
     }
 
@@ -664,9 +701,21 @@ impl<'a> Machine<'a> {
     }
 
     fn get(&self, v: ValueId, frame: &[Option<Val>]) -> R<Val> {
+        self.get_cow(v, frame).map(Cow::into_owned)
+    }
+
+    /// A value, borrowed where it's kept.
+    fn get_cow<'b>(&'b self, v: ValueId, frame: &'b [Option<Val>]) -> R<Cow<'b, Val>> {
         if let Some(Some(x)) = frame.get(v) {
-            return Ok(x.clone());
+            return Ok(Cow::Borrowed(x));
         }
+        if let Some(Some(x)) = self.module_vals.get(v) {
+            return Ok(Cow::Borrowed(x));
+        }
+        Ok(Cow::Owned(self.get_slow(v, frame)?))
+    }
+
+    fn get_slow(&self, v: ValueId, frame: &[Option<Val>]) -> R<Val> {
         match self.m.values.get(v) {
             Some(Value::Const(t, c)) => self.constant(*t, c, frame),
             Some(Value::Global(g)) => Ok(Val::Ptr(self.globals[g], 0)),
@@ -697,21 +746,13 @@ impl<'a> Machine<'a> {
         })
     }
 
-    fn frame(&self, f: usize, args: Vec<Val>, dest: Option<ValueId>) -> R<Frame> {
-        let m = self.m;
-        let func = &m.functions[f];
-        let Some(body) = &func.body else {
-            return fail(format!("call to {}", func.name));
-        };
-        let mut vals: Vec<Option<Val>> = vec![None; body.values.len()];
-        // Function-level constants and arguments.
-        for (v, value) in body.values.iter().enumerate() {
-            match value {
-                Value::Arg(i) => vals[v] = args.get(*i).cloned(),
-                Value::Const(t, c) if v >= m.values.len() => {
-                    vals[v] = Some(self.constant(*t, c, &vals)?);
-                }
-                _ => {}
+    fn frame(&self, f: usize, mut args: Vec<Val>, dest: Option<ValueId>) -> R<Frame> {
+        let template = self.template(f)?;
+        let mut vals = self.pool.borrow_mut().pop().unwrap_or_default();
+        vals.clone_from(&template.vals);
+        for &(v, i) in &template.args {
+            if let Some(a) = args.get_mut(i) {
+                vals[v] = Some(std::mem::replace(a, Val::I(0)));
             }
         }
         Ok(Frame {
@@ -723,6 +764,43 @@ impl<'a> Machine<'a> {
             dest,
             pending: None,
         })
+    }
+
+    /// Function `f`'s frame as a call starts, made on its first call.
+    fn template(&self, f: usize) -> R<Arc<Template>> {
+        if let Some(Some(t)) = self.templates.borrow().get(f) {
+            return Ok(t.clone());
+        }
+        let m = self.m;
+        let func = &m.functions[f];
+        let Some(body) = &func.body else {
+            return fail(format!("call to {}", func.name));
+        };
+        let mut vals: Vec<Option<Val>> = vec![None; body.values.len()];
+        let mut args = Vec::new();
+        // Function-level constants and arguments.
+        for (v, value) in body.values.iter().enumerate() {
+            match value {
+                Value::Arg(i) => args.push((v, *i)),
+                Value::Const(t, c) if v >= m.values.len() => {
+                    vals[v] = Some(self.constant(*t, c, &vals)?);
+                }
+                _ => {}
+            }
+        }
+        let t = Arc::new(Template { vals, args });
+        if let Some(slot) = self.templates.borrow_mut().get_mut(f) {
+            *slot = Some(t.clone());
+        }
+        Ok(t)
+    }
+
+    /// Keeps a finished frame's values for the next call.
+    fn recycle(&self, vals: Vec<Option<Val>>) {
+        let mut pool = self.pool.borrow_mut();
+        if pool.len() < POOL {
+            pool.push(vals);
+        }
     }
 
     /// Runs a thread until it finishes, or stops at a barrier or a
@@ -856,7 +934,9 @@ impl<'a> Machine<'a> {
             };
             if let Some(v) = ret {
                 let dest = fr.dest;
-                th.frames.pop();
+                if let Some(done) = th.frames.pop() {
+                    self.recycle(done.vals);
+                }
                 match th.frames.last_mut() {
                     None => return Ok(Stop::Done(v)),
                     Some(caller) => {
@@ -885,19 +965,19 @@ impl<'a> Machine<'a> {
         body: &crate::ir::Body,
     ) -> R<Option<Val>> {
         let types = &self.m.types;
-        let g = |v: ValueId| self.get(v, frame);
+        let g = |v: ValueId| self.get_cow(v, frame);
         Ok(Some(match inst {
             Inst::Bin { op, lhs, rhs } => {
                 let bits = int_bits(types, t);
                 let (a, b) = (g(*lhs)?, g(*rhs)?);
                 zip(&a, &b, &mut |x, y| bin(*op, bits, x, y))?
             }
-            Inst::FNeg(v) => map(&g(*v)?, &mut |x| Ok(Val::F(-x.f())))?,
+            Inst::FNeg(v) => map(&*g(*v)?, &mut |x| Ok(Val::F(-x.f())))?,
             Inst::Cast { op, value, to } => {
                 let from = body.types[*value];
                 let x = g(*value)?;
                 if matches!(types[*to], Type::Ptr(_)) {
-                    return Ok(Some(x));
+                    return Ok(Some(x.into_owned()));
                 }
                 if *op == CastOp::Bitcast {
                     let mut bytes = Vec::new();
@@ -919,7 +999,7 @@ impl<'a> Machine<'a> {
             Inst::Select { cond, then, other } => {
                 let c = g(*cond)?;
                 let (a, b) = (g(*then)?, g(*other)?);
-                match (&c, &a, &b) {
+                match (&*c, &*a, &*b) {
                     (Val::Agg(c), Val::Agg(a), Val::Agg(b)) => Val::Agg(
                         c.iter()
                             .zip(a.iter().zip(b))
@@ -928,9 +1008,9 @@ impl<'a> Machine<'a> {
                     ),
                     _ => {
                         if c.i() & 1 != 0 {
-                            a
+                            a.into_owned()
                         } else {
-                            b
+                            b.into_owned()
                         }
                     }
                 }
@@ -948,13 +1028,13 @@ impl<'a> Machine<'a> {
                 let mut v = g(*vector)?.parts().to_vec();
                 let i = g(*index)?.i() as usize;
                 if i < v.len() {
-                    v[i] = g(*element)?;
+                    v[i] = g(*element)?.into_owned();
                 }
                 Val::Agg(v)
             }
             Inst::Shuffle { a, b, mask } => {
-                let a = g(*a)?.parts().to_vec();
-                let b = g(*b)?.parts().to_vec();
+                let (a, b) = (g(*a)?, g(*b)?);
+                let (a, b) = (a.parts(), b.parts());
                 let n = match types[t] {
                     Type::Vector(n, _) => n as usize,
                     _ => 1,
@@ -979,19 +1059,20 @@ impl<'a> Machine<'a> {
                 )
             }
             Inst::ExtractValue { aggregate, indices } => {
-                let mut v = g(*aggregate)?;
+                let agg = g(*aggregate)?;
+                let mut v: &Val = &agg;
                 for &i in indices {
-                    v = v.parts()[i as usize].clone();
+                    v = &v.parts()[i as usize];
                 }
-                v
+                v.clone()
             }
             Inst::InsertValue {
                 aggregate,
                 value,
                 indices,
             } => {
-                let mut agg = g(*aggregate)?;
-                insert(&mut agg, indices, g(*value)?);
+                let mut agg = g(*aggregate)?.into_owned();
+                insert(&mut agg, indices, g(*value)?.into_owned());
                 agg
             }
             Inst::Gep {
@@ -1003,40 +1084,37 @@ impl<'a> Machine<'a> {
                 for &i in indices {
                     idx.push(sext(int_bits(types, body.types[i]), g(i)?.i()));
                 }
-                gep(types, g(*pointer)?, *source, &idx)?
+                gep(types, g(*pointer)?.into_owned(), *source, &idx)?
             }
             Inst::Load { pointer } => {
                 if let Some(g) = self.function_constant(*pointer, body) {
                     return Ok(Some(self.fc_value(g, t)));
                 }
-                let Val::Ptr(region, off) = g(*pointer)? else {
+                let Val::Ptr(region, off) = *g(*pointer)? else {
                     return fail("load through a non-pointer");
                 };
                 let size = alloc_size(types, t) as usize;
-                let mem = &self.memory[region];
-                let mut bytes = vec![0u8; size];
-                let start = off as usize;
-                if start < mem.len() {
-                    let n = size.min(mem.len() - start);
-                    bytes[..n].copy_from_slice(&mem[start..start + n]);
-                }
-                from_bytes(types, t, &bytes)
+                // Bytes past the end of memory read as zero.
+                let bytes = self.memory[region].get(off as usize..).unwrap_or(&[]);
+                from_bytes(types, t, &bytes[..size.min(bytes.len())])
             }
             Inst::Store { pointer, value } => {
                 if self.function_constant(*pointer, body).is_some() {
                     return Ok(None);
                 }
-                let Val::Ptr(region, off) = g(*pointer)? else {
+                let Val::Ptr(region, off) = *g(*pointer)? else {
                     return fail("store through a non-pointer");
                 };
-                let mut bytes = Vec::new();
-                to_bytes(types, body.types[*value], &g(*value)?, &mut bytes);
+                let mut bytes = std::mem::take(&mut *self.scratch.borrow_mut());
+                bytes.clear();
+                to_bytes(types, body.types[*value], &*g(*value)?, &mut bytes);
                 let mem = &mut self.memory[region];
                 let start = off as usize;
                 if start + bytes.len() > mem.len() {
                     mem.resize(start + bytes.len(), 0);
                 }
                 mem[start..start + bytes.len()].copy_from_slice(&bytes);
+                *self.scratch.borrow_mut() = bytes;
                 return Ok(None);
             }
             Inst::Alloca { allocated } => {
@@ -1050,9 +1128,9 @@ impl<'a> Machine<'a> {
                     return fail("indirect call");
                 };
                 let name = &self.m.functions[*f].name;
-                let mut a = Vec::new();
+                let mut a = Vec::with_capacity(args.len());
                 for &x in args {
-                    a.push(g(x)?);
+                    a.push(g(x)?.into_owned());
                 }
                 if let Some(n) = name.strip_prefix("air.") {
                     return self.intrinsic(n, args, &a, t, body);
@@ -1070,7 +1148,7 @@ impl<'a> Machine<'a> {
                 }
                 r
             }
-            Inst::Freeze(v) => g(*v)?,
+            Inst::Freeze(v) => g(*v)?.into_owned(),
             other => return fail(format!("instruction {other:?}")),
         }))
     }
