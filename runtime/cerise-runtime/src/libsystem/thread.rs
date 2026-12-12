@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use cerise_abi::{HostFn, Machine, Result, Trap};
 
 use super::ret;
-use super::sync::{thread_id, Cond, Lock, RwLock, Table, WaitQueue};
+use super::sync::{thread_id, word_at, AppLock, Cond, HostLock, Lock, RwLock, Table, WaitQueue};
 use crate::mem;
 use crate::process::{ThreadStart, ThreadWork};
 
@@ -41,6 +41,7 @@ struct Exit {
 crate::process_local! {
     static NEXT_KEY: crate::process::Cell<u64> = const { crate::process::Cell::new(FIRST_KEY) };
     static MUTEXES: Table<Lock> = Table::default();
+    static ONCES: Table<HostLock> = Table::default();
     static RWLOCKS: Table<RwLock> = Table::default();
     static CONDS: Table<Cond> = Table::default();
     static WAITS: Table<WaitQueue> = Table::default();
@@ -59,9 +60,9 @@ fn self_handle() -> u64 {
     })
 }
 
-/// Keys below this are Apple's reserved keys, which `pthread_key_init_np`
-/// claims by number.
-const FIRST_KEY: u64 = 256;
+/// Keys below 256 are Apple's reserved keys, which `pthread_key_init_np`
+/// claims by number; the runtime keeps the next for lock ids.
+const FIRST_KEY: u64 = super::fast::LOCK_ID_KEY + 1;
 
 /// Tells the runtime where the app thread's data slots are: the array of
 /// `count` words `TPIDRRO_EL0` points at. Apple's libraries read their
@@ -69,6 +70,24 @@ const FIRST_KEY: u64 = 256;
 /// `pthread_getspecific` must use the same slots.
 pub fn set_thread_data(base: u64, count: u64) {
     SLOTS.with(|s| s.set((base, count)));
+    if let Some(p) = slot(super::fast::LOCK_ID_KEY) {
+        // SAFETY: the slot is inside the thread's data array.
+        unsafe { mem::write(p, super::sync::lock_id() as u64) };
+    }
+}
+
+/// This thread's data slot for `key`, if it has one.
+pub(super) fn thread_slot(key: u64) -> Option<u64> {
+    slot(key)
+}
+
+/// A new thread data key.
+pub(super) fn new_key() -> u64 {
+    NEXT_KEY.with(|k| {
+        let v = k.get();
+        k.set(v + 1);
+        v
+    })
 }
 
 /// The slot holding `key`'s value, if the key has one.
@@ -190,9 +209,7 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             MUTEXES.with(|t| t.remove(m.x(0)));
             ret(m, 0)
         }),
-        ("_pthread_mutex_lock", mutex_lock),
         ("_pthread_mutex_trylock", mutex_trylock),
-        ("_pthread_mutex_unlock", mutex_unlock),
         ("_pthread_mutexattr_init", |m| {
             // SAFETY: the caller passes a pthread_mutexattr_t.
             unsafe { mem::write(m.x(0) + 8, 0u64) };
@@ -242,20 +259,25 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             cond_wait(m, Some(deadline))
         }),
         ("_pthread_once", pthread_once),
-        ("_os_unfair_lock_lock", unfair_lock),
-        ("_os_unfair_lock_lock_with_options", unfair_lock),
-        ("_os_unfair_lock_unlock", unfair_unlock),
         ("_os_unfair_lock_trylock", |m| {
-            let ok = MUTEXES.with(|t| t.get(m.x(0))).try_lock(false);
+            let ok = with_unfair(m.x(0), false, |l| l.try_lock());
             ret(m, ok as u64)
         }),
         ("_os_unfair_lock_assert_owner", |_| Ok(())),
         ("_os_unfair_lock_assert_not_owner", |_| Ok(())),
         ("_os_unfair_recursive_lock_lock_with_options", |m| {
-            MUTEXES.with(|t| t.get(m.x(0))).lock(true);
+            with_unfair(m.x(0), true, |l| l.lock());
             Ok(())
         }),
-        ("_os_unfair_recursive_lock_unlock", unfair_unlock),
+        ("_os_unfair_recursive_lock_unlock", |m| {
+            let addr = m.x(0);
+            if with_unfair(addr, true, |l| l.unlock()) {
+                return Ok(());
+            }
+            Err(Trap::Crash(format!(
+                "os_unfair_recursive_lock at {addr:#x} unlocked by a thread that doesn't own it"
+            )))
+        }),
         ("___ulock_wait", |m| {
             let t = m.x(3);
             ulock_wait(m, t)
@@ -307,6 +329,45 @@ fn mutex_kind(addr: u64) -> (bool, bool) {
     (sig == RECURSIVE_MUTEX_SIG, sig == ERRORCHECK_MUTEX_SIG)
 }
 
+/// Where a `pthread_mutex_t` keeps its state, in the opaque bytes after
+/// its signature: the lock word, and the levels a recursive mutex holds
+/// beyond the first. The static initialisers leave both zero: free.
+pub(super) const MUTEX_WORD: u64 = 8;
+pub(super) const MUTEX_DEPTH: u64 = 12;
+
+/// Runs `f` on the mutex at `addr`, telling it whether the mutex checks
+/// errors.
+fn with_mutex<R>(addr: u64, f: impl FnOnce(&AppLock, bool) -> R) -> R {
+    let (recursive, errorcheck) = mutex_kind(addr);
+    let host = MUTEXES.with(|t| t.get(addr));
+    // SAFETY: a pthread_mutex_t is 8-byte aligned, and these words are
+    // its own, only used atomically.
+    let lock = unsafe {
+        AppLock {
+            word: word_at(addr + MUTEX_WORD),
+            depth: recursive.then(|| word_at(addr + MUTEX_DEPTH)),
+            host: &host,
+        }
+    };
+    f(&lock, errorcheck)
+}
+
+/// Runs `f` on the `os_unfair_lock` at `addr` (its word), or on the
+/// `os_unfair_recursive_lock` (the word, then the extra levels held).
+fn with_unfair<R>(addr: u64, recursive: bool, f: impl FnOnce(&AppLock) -> R) -> R {
+    let host = MUTEXES.with(|t| t.get(addr));
+    // SAFETY: the lock is a 4-byte-aligned word (two for the recursive
+    // kind), only used atomically.
+    let lock = unsafe {
+        AppLock {
+            word: word_at(addr),
+            depth: recursive.then(|| word_at(addr + 4)),
+            host: &host,
+        }
+    };
+    f(&lock)
+}
+
 fn mutex_init(m: &mut dyn Machine) -> Result<()> {
     let (mutex, attr) = (m.x(0), m.x(1));
     // SAFETY: the caller passes a pthread_mutex_t and maybe an attr.
@@ -321,16 +382,20 @@ fn mutex_init(m: &mut dyn Machine) -> Result<()> {
         _ => MUTEX_SIG,
     };
     // SAFETY: as above.
-    unsafe { mem::write(mutex, sig) };
+    unsafe {
+        mem::write(mutex, sig);
+        mem::write(mutex + MUTEX_WORD, 0u64);
+    }
     MUTEXES.with(|t| t.remove(mutex));
     ret(m, 0)
 }
 
-fn mutex_lock(m: &mut dyn Machine) -> Result<()> {
+/// `pthread_mutex_lock` when app code couldn't take the lock itself
+/// (`fast.rs`): it is held, maybe by this thread.
+pub(super) fn mutex_lock(m: &mut dyn Machine) -> Result<()> {
     let mutex = m.x(0);
-    let (recursive, errorcheck) = mutex_kind(mutex);
-    let lock = MUTEXES.with(|t| t.get(mutex));
-    if lock.lock(recursive) {
+    let (took, errorcheck) = with_mutex(mutex, |l, e| (l.lock(), e));
+    if took {
         return ret(m, 0);
     }
     if errorcheck {
@@ -343,14 +408,14 @@ fn mutex_lock(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn mutex_trylock(m: &mut dyn Machine) -> Result<()> {
-    let mutex = m.x(0);
-    let (recursive, _) = mutex_kind(mutex);
-    let ok = MUTEXES.with(|t| t.get(mutex)).try_lock(recursive);
+    let ok = with_mutex(m.x(0), |l, _| l.try_lock());
     ret(m, if ok { 0 } else { EBUSY })
 }
 
-fn mutex_unlock(m: &mut dyn Machine) -> Result<()> {
-    let ok = MUTEXES.with(|t| t.get(m.x(0))).unlock();
+/// `pthread_mutex_unlock` when app code couldn't drop the lock itself:
+/// threads wait for it, it is held more than once, or not by this thread.
+pub(super) fn mutex_unlock(m: &mut dyn Machine) -> Result<()> {
+    let ok = with_mutex(m.x(0), |l, _| l.unlock());
     ret(m, if ok { 0 } else { EPERM })
 }
 
@@ -359,9 +424,9 @@ fn rwlock_lock(m: &mut dyn Machine, write: bool, wait: bool) -> Result<()> {
     ret(m, r.err().unwrap_or(0))
 }
 
-fn unfair_lock(m: &mut dyn Machine) -> Result<()> {
+pub(super) fn unfair_lock(m: &mut dyn Machine) -> Result<()> {
     let addr = m.x(0);
-    if MUTEXES.with(|t| t.get(addr)).lock(false) {
+    if with_unfair(addr, false, |l| l.lock()) {
         return Ok(());
     }
     Err(Trap::Crash(format!(
@@ -369,9 +434,9 @@ fn unfair_lock(m: &mut dyn Machine) -> Result<()> {
     )))
 }
 
-fn unfair_unlock(m: &mut dyn Machine) -> Result<()> {
+pub(super) fn unfair_unlock(m: &mut dyn Machine) -> Result<()> {
     let addr = m.x(0);
-    if MUTEXES.with(|t| t.get(addr)).unlock() {
+    if with_unfair(addr, false, |l| l.unlock()) {
         return Ok(());
     }
     Err(Trap::Crash(format!(
@@ -394,10 +459,20 @@ fn timespec_deadline(p: u64) -> Instant {
 
 fn cond_wait(m: &mut dyn Machine, deadline: Option<Instant>) -> Result<()> {
     let (cond, mutex) = (m.x(0), m.x(1));
-    let lock = MUTEXES.with(|t| t.get(mutex));
-    if !lock.owned_by_me() {
-        return ret(m, EPERM);
-    }
+    with_mutex(mutex, |lock, _| {
+        if !lock.owned_by_me() {
+            return ret(m, EPERM);
+        }
+        cond_wait_on(m, cond, lock, deadline)
+    })
+}
+
+fn cond_wait_on(
+    m: &mut dyn Machine,
+    cond: u64,
+    lock: &AppLock,
+    deadline: Option<Instant>,
+) -> Result<()> {
     let cond = CONDS.with(|t| t.get(cond));
     // The main thread wakes now and then while it waits without a deadline,
     // so a crash on another thread (which may be what it waits for) ends
@@ -405,10 +480,7 @@ fn cond_wait(m: &mut dyn Machine, deadline: Option<Instant>) -> Result<()> {
     let main = IS_MAIN.with(|i| i.get());
     if deadline.is_none() && main {
         loop {
-            if cond.wait(
-                &lock,
-                Some(crate::sched::now() + Duration::from_millis(250)),
-            ) {
+            if cond.wait(lock, Some(crate::sched::now() + Duration::from_millis(250))) {
                 return ret(m, 0);
             }
             if let Some(trap) = crate::process::take_crash() {
@@ -416,7 +488,7 @@ fn cond_wait(m: &mut dyn Machine, deadline: Option<Instant>) -> Result<()> {
             }
         }
     }
-    let signalled = cond.wait(&lock, deadline);
+    let signalled = cond.wait(lock, deadline);
     ret(m, if signalled { 0 } else { ETIMEDOUT })
 }
 
@@ -494,11 +566,7 @@ fn stack() -> (u64, u64) {
 
 fn key_create(m: &mut dyn Machine) -> Result<()> {
     let out = m.x(0);
-    let key = NEXT_KEY.with(|k| {
-        let v = k.get();
-        k.set(v + 1);
-        v
-    });
+    let key = new_key();
     // SAFETY: the caller passes a `pthread_key_t` to fill in.
     unsafe { mem::write(out, key) };
     ret(m, 0)
@@ -539,8 +607,9 @@ pub(crate) fn once(m: &mut dyn Machine, predicate: u64, f: u64, args: &[u64]) ->
         return Ok(());
     }
     // A lock per predicate, by address, serialises the first callers.
-    let lock = MUTEXES.with(|t| t.get(predicate));
-    if !lock.lock(false) {
+    let host = ONCES.with(|t| t.get(predicate));
+    let lock = host.get(false);
+    if !lock.lock() {
         return Err(Trap::Crash(format!(
             "once predicate at {predicate:#x} used again while it runs"
         )));
@@ -559,7 +628,7 @@ pub(crate) fn once(m: &mut dyn Machine, predicate: u64, f: u64, args: &[u64]) ->
     } else {
         lock.unlock();
     }
-    MUTEXES.with(|t| t.remove(predicate));
+    ONCES.with(|t| t.remove(predicate));
     Ok(())
 }
 
