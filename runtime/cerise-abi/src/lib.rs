@@ -95,14 +95,33 @@ struct Registry {
 
 const SLOTS: usize = 1 << 16;
 
+/// Bytes between neighbouring host function addresses. Sixteen leaves room
+/// for a CPU that runs app code natively to put a short stub at each one.
+pub const HOST_SLOT_SIZE: u64 = 16;
+
+/// Bytes after the host function addresses that the registry keeps free for
+/// a CPU's own stubs ([`host_stub_space`]).
+const STUB_SPACE: u64 = 64 << 10;
+
+/// The largest page size of any host pomme runs on (64 KiB, on some arm64
+/// Linux kernels). The host function block starts and ends on such a page
+/// boundary, so a CPU can change its protection without touching anything
+/// else's memory.
+const MAX_PAGE: u64 = 64 << 10;
+
 fn registry() -> &'static Mutex<Registry> {
     static REGISTRY: OnceLock<Mutex<Registry>> = OnceLock::new();
     REGISTRY.get_or_init(|| {
         // Reserve real memory so no other allocation can ever land on a host
-        // function address. It is never read or executed.
-        let block: &'static mut [u32] = Box::leak(vec![0u32; SLOTS].into_boxed_slice());
+        // function address. The interpreter never reads or executes it; a
+        // native CPU fills it with stubs ([`host_block`]). It is padded by a
+        // page on each side so the aligned block inside owns whole pages.
+        let size = SLOTS as u64 * HOST_SLOT_SIZE + STUB_SPACE;
+        let block: &'static mut [u8] =
+            Box::leak(vec![0u8; (size + 2 * MAX_PAGE) as usize].into_boxed_slice());
+        let base = (block.as_ptr() as u64 + MAX_PAGE - 1) & !(MAX_PAGE - 1);
         Mutex::new(Registry {
-            base: block.as_ptr() as u64,
+            base,
             entries: Vec::new(),
         })
     })
@@ -114,26 +133,76 @@ pub fn register(name: &'static str, func: HostFn) -> u64 {
     let mut reg = registry().lock().unwrap();
     assert!(reg.entries.len() < SLOTS, "too many host functions");
     reg.entries.push(Entry { func, name });
-    reg.base + 4 * (reg.entries.len() as u64 - 1)
+    reg.base + HOST_SLOT_SIZE * (reg.entries.len() as u64 - 1)
 }
 
 /// The range of addresses host functions can have, for CPUs that want a
 /// cheap check before calling [`lookup`].
 pub fn host_range() -> std::ops::Range<u64> {
     let base = registry().lock().unwrap().base;
-    base..base + 4 * SLOTS as u64
+    base..base + HOST_SLOT_SIZE * SLOTS as u64
+}
+
+/// The whole block of memory reserved for host functions: [`host_range`],
+/// then [`host_stub_space`]. It starts and ends on a page boundary (for any
+/// page size up to 64 KiB) and nothing else lives in its pages, so a CPU that
+/// runs app code natively may write stubs into it and make it executable.
+pub fn host_block() -> std::ops::Range<u64> {
+    let range = host_range();
+    range.start..range.end + STUB_SPACE
+}
+
+/// 64 KiB right after [`host_range`] that cerise never uses, for a native
+/// CPU's shared stub code: it is in reach of a direct branch from every host
+/// function address.
+pub fn host_stub_space() -> std::ops::Range<u64> {
+    let end = host_range().end;
+    end..end + STUB_SPACE
+}
+
+/// The slot number of host function address `addr` (0 for the first
+/// address [`register`] gave out), whether or not one is registered there.
+pub fn host_slot(addr: u64) -> Option<usize> {
+    let range = host_range();
+    (range.contains(&addr) && (addr - range.start).is_multiple_of(HOST_SLOT_SIZE))
+        .then(|| ((addr - range.start) / HOST_SLOT_SIZE) as usize)
 }
 
 /// The host function at `addr`, if `addr` is a host function address.
 pub fn lookup(addr: u64) -> Option<(HostFn, &'static str)> {
     let reg = registry().lock().unwrap();
     let offset = addr.checked_sub(reg.base)?;
-    if offset % 4 != 0 {
+    if !offset.is_multiple_of(HOST_SLOT_SIZE) {
         return None;
     }
     reg.entries
-        .get((offset / 4) as usize)
+        .get((offset / HOST_SLOT_SIZE) as usize)
         .map(|e| (e.func, e.name))
+}
+
+/// Puts arm64 code the runtime itself provides (such as `setjmp`) in memory
+/// the CPU can run.
+pub type CodeAllocator = fn(&[u32]) -> u64;
+
+static CODE_ALLOCATOR: OnceLock<CodeAllocator> = OnceLock::new();
+
+/// Lets a CPU decide where runtime-provided arm64 code goes: a CPU that runs
+/// app code natively needs it in executable memory. Call it before any app
+/// code is loaded; only the first call counts. Returns false if an
+/// allocator was already set.
+pub fn set_code_allocator(allocator: CodeAllocator) -> bool {
+    CODE_ALLOCATOR.set(allocator).is_ok()
+}
+
+/// Copies `words` (arm64 instructions) somewhere app code can branch to and
+/// returns their address. They are never freed. Without a
+/// [`set_code_allocator`] they go on the heap, which suits an interpreter.
+pub fn code(words: &[u32]) -> u64 {
+    if let Some(allocator) = CODE_ALLOCATOR.get() {
+        return allocator(words);
+    }
+    let block: &'static mut [u32] = Box::leak(words.to_vec().into_boxed_slice());
+    block.as_ptr() as u64
 }
 
 /// Memory access helpers. Guest pointers are host pointers, so these are thin
@@ -184,5 +253,27 @@ mod tests {
         assert_eq!(lookup(b).unwrap().1, "b");
         assert!(lookup(a + 1).is_none());
         assert!(lookup(0).is_none());
+    }
+
+    #[test]
+    fn host_addresses_are_slots_in_a_page_aligned_block() {
+        let a = register("slot a", nothing);
+        let b = register("slot b", nothing);
+        assert_eq!(b - a, HOST_SLOT_SIZE);
+        assert_eq!(host_slot(b), Some(host_slot(a).unwrap() + 1));
+        assert_eq!(host_slot(a + 4), None);
+        let block = host_block();
+        assert_eq!(block.start % MAX_PAGE, 0);
+        assert_eq!(block.end % MAX_PAGE, 0);
+        assert!(block.contains(&a) && !host_range().contains(&host_stub_space().start));
+        assert_eq!(host_stub_space().end, block.end);
+    }
+
+    #[test]
+    fn runtime_code_lands_in_readable_memory() {
+        let words = [0xd2800540, 0xd65f03c0];
+        let at = code(&words);
+        // SAFETY: `code` returns a never-freed copy of `words`.
+        assert_eq!(unsafe { mem::read::<u32>(at + 4) }, 0xd65f03c0);
     }
 }
