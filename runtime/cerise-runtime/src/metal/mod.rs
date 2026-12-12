@@ -211,6 +211,7 @@ pub(crate) enum Obj {
     Drawable {
         layer: Id,
         texture: Id,
+        surface: Id,
     },
     TextureCache,
 }
@@ -221,7 +222,9 @@ impl objc::Payload for Payload {
     fn references(&self) -> Vec<Id> {
         match &self.0 {
             Obj::CommandBuffer(c) => c.references(),
-            Obj::Drawable { texture, .. } => vec![*texture],
+            Obj::Drawable {
+                texture, surface, ..
+            } => vec![*texture, *surface],
             _ => Vec::new(),
         }
     }
@@ -1016,6 +1019,12 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
 }
 
 /// Defines the Metal classes; after Core Animation's.
+/// How many texture and surface memory blocks are allocated, for finding
+/// leaks.
+pub fn live_texture_blocks() -> u64 {
+    texture::LIVE.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 pub(crate) fn setup(nsobject: Class) {
     use objc::{add_method as im, define_class};
     let class = |name: &str, methods: Vec<(&'static str, HostFn)>| {

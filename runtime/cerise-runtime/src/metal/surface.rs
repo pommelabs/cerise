@@ -242,20 +242,19 @@ fn next_drawable(m: &mut dyn Machine) -> Result<()> {
     t.iosurface = surface;
     t.usage = 4;
     let tex = new_object(Obj::Texture(Arc::new(t)));
-    // The texture keeps the surface alive through the layer's contents
-    // once presented; until then the drawable owns both.
-    props::set_object(m, tex, "_surface", surface)?;
-    objc::release(m, surface)?;
+    // The drawable owns the texture and the surface (+1 each); once
+    // presented, the layer's contents keep the surface too.
     let drawable = new_object(Obj::Drawable {
         layer,
         texture: tex,
+        surface,
     });
     ret(m, objc::autorelease(drawable))
 }
 
 fn drawable_parts(d: Id) -> (Id, Id) {
     with_obj(d, |o| match o {
-        Obj::Drawable { layer, texture } => (*layer, *texture),
+        Obj::Drawable { layer, texture, .. } => (*layer, *texture),
         _ => (0, 0),
     })
     .unwrap_or((0, 0))
