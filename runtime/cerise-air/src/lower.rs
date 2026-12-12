@@ -865,13 +865,21 @@ impl<'a> Lower<'a> {
                             return fail(format!("entry argument {other:?}"));
                         }
                         let ty = self.value_type(p)?;
-                        let ty = match (&other, self.out.types[ty].inner.clone()) {
+                        let flag = is_bool(&self.out.types[ty].inner)
+                            && matches!(other, Arg::Varying { .. });
+                        let (ty, binding) = match (&other, self.out.types[ty].inner.clone()) {
                             // Position is always a float4.
-                            (Arg::Position, _) => self.ty(Ti::Vector {
-                                size: VectorSize::Quad,
-                                scalar: Scalar::F32,
-                            }),
-                            _ => ty,
+                            (Arg::Position, _) => (
+                                self.ty(Ti::Vector {
+                                    size: VectorSize::Quad,
+                                    scalar: Scalar::F32,
+                                }),
+                                binding,
+                            ),
+                            // A bool can't cross between stages: it goes
+                            // as a flat u32.
+                            _ if flag => (self.scalar_ty(Scalar::U32), binding.map(flat)),
+                            _ => (ty, binding),
                         };
                         let idx = nf.arguments.len() as u32;
                         nf.arguments.push(naga::FunctionArgument {
@@ -879,7 +887,7 @@ impl<'a> Lower<'a> {
                             ty,
                             binding,
                         });
-                        arg_exprs.push((i, idx));
+                        arg_exprs.push((i, idx, flag));
                     }
                 }
             }
@@ -899,8 +907,15 @@ impl<'a> Lower<'a> {
                     if matches!(ep.outputs.get(k), Some(Output::PointSize)) {
                         continue;
                     }
-                    kept.push(k as u32);
                     let ty = self.value_type(ft)?;
+                    let flag = is_bool(&self.out.types[ty].inner)
+                        && matches!(ep.outputs.get(k), Some(Output::Varying { .. }));
+                    kept.push((k as u32, flag));
+                    let ty = if flag {
+                        self.scalar_ty(Scalar::U32)
+                    } else {
+                        ty
+                    };
                     let binding = match ep.outputs.get(k) {
                         Some(Output::Position) => {
                             naga::Binding::BuiltIn(naga::BuiltIn::Position { invariant: false })
@@ -909,7 +924,14 @@ impl<'a> Lower<'a> {
                             location,
                             interpolation,
                             sampling,
-                        }) => location_binding(*location, *interpolation, *sampling),
+                        }) => {
+                            let b = location_binding(*location, *interpolation, *sampling);
+                            if flag {
+                                flat(b)
+                            } else {
+                                b
+                            }
+                        }
                         Some(Output::RenderTarget { index }) => naga::Binding::Location {
                             location: *index,
                             interpolation: None,
@@ -946,17 +968,32 @@ impl<'a> Lower<'a> {
                     ty,
                     binding: None,
                 });
-                arg_exprs.push((i, i as u32));
+                arg_exprs.push((i, i as u32, false));
             }
             if !matches!(m.types[ret], Type::Void) {
                 let ty = self.value_type(ret)?;
                 nf.result = Some(naga::FunctionResult { ty, binding: None });
             }
         }
-        for (i, idx) in arg_exprs {
-            let e = nf
+        let mut flags = Vec::new();
+        for (i, idx, flag) in arg_exprs {
+            let mut e = nf
                 .expressions
                 .append(E::FunctionArgument(idx), Span::UNDEFINED);
+            if flag {
+                let zero = nf
+                    .expressions
+                    .append(E::Literal(naga::Literal::U32(0)), Span::UNDEFINED);
+                e = nf.expressions.append(
+                    E::Binary {
+                        op: naga::BinaryOperator::NotEqual,
+                        left: e,
+                        right: zero,
+                    },
+                    Span::UNDEFINED,
+                );
+                flags.push(e);
+            }
             args[i] = Some(V::E(e));
         }
         // A struct position argument is a float4 already.
@@ -964,6 +1001,9 @@ impl<'a> Lower<'a> {
         let mut fx = Fx::new(self, body, nf, args, bases, out_struct);
         fx.kernel_inputs = kernel_inputs;
         let mut block = Block::new();
+        for e in flags {
+            block.push(S::Emit(naga::Range::new_from_bounds(e, e)), Span::UNDEFINED);
+        }
         for init in inits {
             block.push(
                 S::Call {
@@ -1037,6 +1077,35 @@ fn sanitize(name: &str) -> String {
     s
 }
 
+fn is_bool(t: &Ti) -> bool {
+    matches!(
+        t,
+        Ti::Scalar(Scalar {
+            kind: naga::ScalarKind::Bool,
+            ..
+        })
+    )
+}
+
+/// A location binding made flat, as integers must be.
+fn flat(b: naga::Binding) -> naga::Binding {
+    match b {
+        naga::Binding::Location {
+            location,
+            blend_src,
+            per_primitive,
+            ..
+        } => naga::Binding::Location {
+            location,
+            interpolation: Some(naga::Interpolation::Flat),
+            sampling: Some(naga::Sampling::First),
+            blend_src,
+            per_primitive,
+        },
+        other => other,
+    }
+}
+
 fn location_binding(
     location: u32,
     interpolation: air::Interpolation,
@@ -1059,6 +1128,11 @@ fn location_binding(
         per_primitive: false,
     }
 }
+
+/// An entry point's output struct type, the source fields it keeps (each
+/// flagged when it is a bool sent as a u32), and whether LLVM returns a
+/// struct.
+type OutStruct = (Handle<NType>, Vec<(u32, bool)>, bool);
 
 struct LoopCtx {
     header: BlockId,
@@ -1088,7 +1162,7 @@ struct Fx<'l, 'a> {
     loops: Vec<LoopCtx>,
     /// The entry point's output struct type, the source fields it keeps
     /// (all but a point size), and whether LLVM returns a struct.
-    out: Option<(Handle<NType>, Vec<u32>, bool)>,
+    out: Option<OutStruct>,
     kernel_inputs: Option<KernelInputs>,
 }
 
@@ -1099,7 +1173,7 @@ impl<'l, 'a> Fx<'l, 'a> {
         f: Function,
         args: Vec<Option<V>>,
         arg_bases: HashMap<usize, Base>,
-        out: Option<(Handle<NType>, Vec<u32>, bool)>,
+        out: Option<OutStruct>,
     ) -> Self {
         let cfg = Cfg::new(body);
         let mut def_block = HashMap::new();
@@ -3612,13 +3686,25 @@ impl<'l, 'a> Fx<'l, 'a> {
         let Some((ty, kept, is_struct)) = self.out.clone() else {
             return Ok(x);
         };
-        let comps = if is_struct {
-            kept.into_iter()
-                .map(|k| self.e(E::AccessIndex { base: x, index: k }))
-                .collect()
-        } else {
-            vec![x]
-        };
+        let mut comps = Vec::new();
+        for (k, flag) in kept {
+            let c = if is_struct {
+                self.e(E::AccessIndex { base: x, index: k })
+            } else {
+                x
+            };
+            comps.push(if flag {
+                let one = self.e(E::Literal(naga::Literal::U32(1)));
+                let zero = self.e(E::Literal(naga::Literal::U32(0)));
+                self.e(E::Select {
+                    condition: c,
+                    accept: one,
+                    reject: zero,
+                })
+            } else {
+                c
+            });
+        }
         Ok(self.e(E::Compose {
             ty,
             components: comps,

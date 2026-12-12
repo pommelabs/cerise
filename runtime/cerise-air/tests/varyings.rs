@@ -70,3 +70,17 @@ fn a_fragment_shader_samples_at_its_varying_coordinate() {
     let rgba: Vec<f32> = c.iter().map(Val::f).collect();
     assert_eq!(rgba, [0.25, 0.75, 0.25, 1.0]);
 }
+
+#[test]
+fn bool_varyings_cross_to_the_gpu_as_flat_integers() {
+    let lib = fixture("cocoaspice.metallib");
+    for name in ["vertexShader", "samplingShader"] {
+        let shader = lib.translate(name, &HashMap::new()).unwrap();
+        shader.validate().unwrap();
+        let wgsl = shader.wgsl().unwrap();
+        assert!(
+            wgsl.contains("@location(1) @interpolate(flat, first)"),
+            "{name}: {wgsl}"
+        );
+    }
+}
