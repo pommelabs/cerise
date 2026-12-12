@@ -23,6 +23,17 @@ const NAMED: &[&str] = &[
     // Core Graphics: colour space names.
     "_kCGColorSpaceSRGB",
     "_kCGColorSpaceExtendedSRGB",
+    // MetalKit: texture loader options and their values.
+    "_MTKTextureLoaderOptionAllocateMipmaps",
+    "_MTKTextureLoaderOptionGenerateMipmaps",
+    "_MTKTextureLoaderOptionOrigin",
+    "_MTKTextureLoaderOptionSRGB",
+    "_MTKTextureLoaderOptionTextureCPUCacheMode",
+    "_MTKTextureLoaderOptionTextureStorageMode",
+    "_MTKTextureLoaderOptionTextureUsage",
+    "_MTKTextureLoaderOriginBottomLeft",
+    "_MTKTextureLoaderOriginFlippedVertically",
+    "_MTKTextureLoaderOriginTopLeft",
     // UIKit: application and scene life cycle.
     "_UIApplicationDidBecomeActiveNotification",
     "_UIApplicationDidChangeStatusBarFrameNotification",
