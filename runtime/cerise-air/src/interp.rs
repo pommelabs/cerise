@@ -584,7 +584,19 @@ impl<'a> Machine<'a> {
         self.limit = 5_000_000;
         self.discarded = false;
         let args = self.entry_args(entry, inputs);
-        let r = self.call(entry.function, args)?;
+        // A shader the interpreter gets wrong fails its draw or dispatch
+        // rather than taking the app down with it.
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            self.call(entry.function, args)
+        }))
+        .unwrap_or_else(|p| {
+            let why = p
+                .downcast_ref::<String>()
+                .map(String::as_str)
+                .or_else(|| p.downcast_ref::<&str>().copied())
+                .unwrap_or("a panic");
+            fail(format!("the interpreter failed: {why}"))
+        })?;
         Ok(match r {
             Val::Agg(v) if matches!(self.ret_type(entry.function), Some(Type::Struct { .. })) => v,
             other => vec![other],
@@ -1290,6 +1302,7 @@ impl<'a> Machine<'a> {
                     return fail("sample without a texture and sampler");
                 };
                 let c = a[2].parts();
+                let (x, y) = (c.first().map_or(0.0, Val::f), c.get(1).map_or(0.0, Val::f));
                 let explicit = a[5].i() & 1 != 0;
                 let lod = a[6].f();
                 let level = if explicit {
@@ -1299,9 +1312,7 @@ impl<'a> Machine<'a> {
                 } else {
                     Level::Bias(lod)
                 };
-                let s = self
-                    .textures
-                    .sample(*tex, *smp, [c[0].f(), c[1].f()], level);
+                let s = self.textures.sample(*tex, *smp, [x, y], level);
                 with_residency(types, t, Val::Agg(s.iter().map(|&x| Val::F(x)).collect()))
             }
             other => return fail(format!("intrinsic {other} ({name})")),

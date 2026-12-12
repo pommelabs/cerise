@@ -3,6 +3,8 @@
 //! named metadata (`air.vertex`, `air.fragment`, `air.kernel`) in shipped
 //! metallibs.
 
+use std::collections::HashMap;
+
 use crate::ir::{Md, MdId, Module};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -143,6 +145,56 @@ fn user_location(s: &str) -> Option<u32> {
     s.strip_prefix("user(locn")?.strip_suffix(')')?.parse().ok()
 }
 
+/// The locations of a module's varyings.
+///
+/// `[[user(locnN)]]` names its location. Other varyings are linked by
+/// name: Apple's compiler names an unattributed member
+/// `generated(<length><member><mangled type>)`, and `[[user(name)]]` names
+/// it outright. Those get locations after the numbered ones, in the order
+/// the module's vertex functions output them and then the order its
+/// fragment functions take any others, so a vertex function's outputs and
+/// a fragment function's inputs with the same names meet.
+struct Varyings {
+    next: u32,
+    named: HashMap<String, u32>,
+}
+
+impl Varyings {
+    fn new(m: &Module) -> Varyings {
+        // Past the highest numbered location any of the module's strings
+        // names.
+        let next = m
+            .metadata
+            .iter()
+            .filter_map(|md| match md {
+                Md::String(s) => user_location(s),
+                _ => None,
+            })
+            .max()
+            .map_or(0, |n| n + 1);
+        Varyings {
+            next,
+            named: HashMap::new(),
+        }
+    }
+
+    fn location(&mut self, name: &str) -> Option<u32> {
+        if let Some(n) = user_location(name) {
+            return Some(n);
+        }
+        if !(name.starts_with("generated(") || name.starts_with("user(")) {
+            return None;
+        }
+        if let Some(&n) = self.named.get(name) {
+            return Some(n);
+        }
+        let n = self.next;
+        self.next += 1;
+        self.named.insert(name.to_string(), n);
+        Some(n)
+    }
+}
+
 /// The strings and integers of a metadata node, in order.
 #[derive(Debug)]
 enum Item<'a> {
@@ -221,7 +273,7 @@ fn fields(m: &Module, node: &[Option<MdId>]) -> Vec<Field> {
         .collect()
 }
 
-fn arg(m: &Module, node: &[Option<MdId>]) -> Arg {
+fn arg(m: &Module, node: &[Option<MdId>], names: &mut Varyings) -> Arg {
     let it = &items(m, node)[..];
     let kind = match it.get(1) {
         Some(Item::Str(s)) => *s,
@@ -262,7 +314,7 @@ fn arg(m: &Module, node: &[Option<MdId>]) -> Arg {
         "air.vertex_input" => Arg::VertexInput { location: slot },
         "air.fragment_input" => {
             let location = match it.get(2) {
-                Some(Item::Str(s)) => user_location(s),
+                Some(Item::Str(s)) => names.location(s),
                 _ => None,
             };
             let (interpolation, sampling) = interpolation(it);
@@ -302,7 +354,7 @@ fn arg(m: &Module, node: &[Option<MdId>]) -> Arg {
     }
 }
 
-fn output(it: &[Item]) -> Output {
+fn output(it: &[Item], names: &mut Varyings) -> Output {
     let kind = match it.first() {
         Some(Item::Str(s)) => *s,
         _ => return Output::Other(String::new()),
@@ -311,7 +363,7 @@ fn output(it: &[Item]) -> Output {
         "air.position" => Output::Position,
         "air.vertex_output" => {
             let location = match it.get(1) {
-                Some(Item::Str(s)) => user_location(s),
+                Some(Item::Str(s)) => names.location(s),
                 _ => None,
             };
             let (interpolation, sampling) = interpolation(it);
@@ -339,6 +391,7 @@ fn output(it: &[Item]) -> Output {
 /// The module's shader entry points.
 pub fn entry_points(m: &Module) -> Vec<EntryPoint> {
     let mut out = Vec::new();
+    let mut names = Varyings::new(m);
     for (key, stage) in [
         ("air.vertex", Stage::Vertex),
         ("air.fragment", Stage::Fragment),
@@ -358,7 +411,7 @@ pub fn entry_points(m: &Module) -> Vec<EntryPoint> {
                 .and_then(|&o| m.md_node(o))
                 .map(|list| {
                     list.iter()
-                        .map(|&o| output(&items(m, m.md_node(o).unwrap_or(&[]))))
+                        .map(|&o| output(&items(m, m.md_node(o).unwrap_or(&[])), &mut names))
                         .collect()
                 })
                 .unwrap_or_default();
@@ -367,7 +420,7 @@ pub fn entry_points(m: &Module) -> Vec<EntryPoint> {
                 .and_then(|&a| m.md_node(a))
                 .map(|list| {
                     list.iter()
-                        .map(|&a| arg(m, m.md_node(a).unwrap_or(&[])))
+                        .map(|&a| arg(m, m.md_node(a).unwrap_or(&[]), &mut names))
                         .collect()
                 })
                 .unwrap_or_default();
