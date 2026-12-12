@@ -7,7 +7,7 @@
 //! so any class (and an app's subclass of it) can use them; object values
 //! are retained (or copied) and released when the object is deallocated.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
 use cerise_abi::{HostFn, Machine, Result};
@@ -41,6 +41,9 @@ pub fn as_float_reg(v: f64) -> f64 {
 #[derive(Default)]
 struct Table {
     values: HashMap<Id, HashMap<Sel, u64>>,
+    /// Undeclared properties stored with [`set_object`], which own their
+    /// values.
+    owned: HashMap<Id, HashSet<Sel>>,
     /// Each property's kind and default, by class and getter.
     declared: HashMap<(Class, Sel), (Kind, u64)>,
     /// The getter a setter stores into.
@@ -83,14 +86,22 @@ pub fn get_f64(obj: Id, name: &str) -> f64 {
 /// scalar properties set by the runtime itself.
 pub fn set_raw(obj: Id, name: &str, value: u64) {
     let getter = objc::sel(name);
-    with(|t| t.values.entry(obj).or_default().insert(getter, value));
+    with(|t| {
+        t.values.entry(obj).or_default().insert(getter, value);
+        if let Some(owned) = t.owned.get_mut(&obj) {
+            owned.remove(&getter);
+        }
+    });
 }
 
 /// Stores an object property, retaining it and releasing the old value.
 pub fn set_object(m: &mut dyn Machine, obj: Id, name: &str, value: Id) -> Result<()> {
     objc::retain(value);
     let getter = objc::sel(name);
-    let old = with(|t| t.values.entry(obj).or_default().insert(getter, value));
+    let old = with(|t| {
+        t.owned.entry(obj).or_default().insert(getter);
+        t.values.entry(obj).or_default().insert(getter, value)
+    });
     objc::release(m, old.unwrap_or(0))
 }
 
@@ -219,25 +230,35 @@ pub fn floats(cls: Class, props: &[(&str, f64)]) {
 /// Copies every stored property of `from` to `to` (for `copyWithZone:`),
 /// retaining object values.
 pub fn copy_all(from: Id, to: Id) {
-    let values = with(|t| t.values.get(&from).cloned()).unwrap_or_default();
+    let (values, owned) = with(|t| (t.values.get(&from).cloned(), t.owned.get(&from).cloned()));
+    let (values, owned) = (values.unwrap_or_default(), owned.unwrap_or_default());
     for (&getter, &v) in &values {
-        if matches!(declared(from, getter), Some((Kind::Object | Kind::Copy, _))) {
+        if owned.contains(&getter)
+            || matches!(declared(from, getter), Some((Kind::Object | Kind::Copy, _)))
+        {
             objc::retain(v);
         }
     }
-    with(|t| t.values.insert(to, values));
+    with(|t| {
+        t.values.insert(to, values);
+        t.owned.insert(to, owned);
+    });
 }
 
 /// Forgets `obj`'s properties as it is deallocated; returns the objects
 /// to release.
 pub(crate) fn take(obj: Id) -> Vec<Id> {
-    let Some(values) = with(|t| t.values.remove(&obj)) else {
+    let (values, owned) = with(|t| (t.values.remove(&obj), t.owned.remove(&obj)));
+    let Some(values) = values else {
         return Vec::new();
     };
+    let owned = owned.unwrap_or_default();
     values
         .into_iter()
         .filter(|&(getter, v)| {
-            v != 0 && matches!(declared(obj, getter), Some((Kind::Object | Kind::Copy, _)))
+            v != 0
+                && (owned.contains(&getter)
+                    || matches!(declared(obj, getter), Some((Kind::Object | Kind::Copy, _))))
         })
         .map(|(_, v)| v)
         .collect()

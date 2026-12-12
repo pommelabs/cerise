@@ -26,9 +26,13 @@ pub(crate) struct Backing {
     pub(crate) on_gpu: AtomicBool,
 }
 
+/// Texture and surface memory blocks not yet freed.
+pub(crate) static LIVE: AtomicU64 = AtomicU64::new(0);
+
 impl Backing {
     pub fn new(len: usize) -> Arc<Backing> {
         static NEXT: AtomicU64 = AtomicU64::new(1);
+        LIVE.fetch_add(1, Ordering::Relaxed);
         Arc::new(Backing {
             ptr: mem::alloc(len.max(16)),
             id: NEXT.fetch_add(1, Ordering::Relaxed),
@@ -54,6 +58,7 @@ impl Drop for Backing {
             crate::host::gpu::image_freed(self.id);
         }
         if self.owned {
+            LIVE.fetch_sub(1, Ordering::Relaxed);
             mem::free(self.ptr);
         }
     }
