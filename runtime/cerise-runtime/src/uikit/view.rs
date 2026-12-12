@@ -2719,9 +2719,9 @@ pub(crate) fn setup() {
             let set = crate::foundation::props::get(obj, "_contentScaleFactor");
             let v = if set != 0 {
                 f64::from_bits(set)
-            } else if crate::foundation::props::get(obj, "_layer") != 0 {
-                // What the layer draws at; an OpenGL ES layer stays at 1
-                // until the app raises it.
+            } else if eagl_backed(m, obj)? {
+                // An OpenGL ES layer draws at 1 until the app raises it;
+                // every other view draws at the screen's scale.
                 let l = crate::quartzcore::layer::layer_of(m, obj)?;
                 crate::foundation::props::get_f64(l, "contentsScale").max(1.0)
             } else {
@@ -3098,6 +3098,15 @@ pub(crate) fn setup_extras() {
 /// A window's `windowLevel`.
 pub(crate) fn window_level(window: Id) -> f64 {
     f64::from_bits(crate::foundation::props::get(window, "_windowLevel"))
+}
+
+/// Whether `view`'s layer is an OpenGL ES layer.
+fn eagl_backed(m: &mut dyn Machine, view: Id) -> Result<bool> {
+    let Some(eagl) = objc::class_named("CAEAGLLayer") else {
+        return Ok(false);
+    };
+    let layer_class = objc::send(m, objc::isa(view), "layerClass", &[])?;
+    Ok(objc::is_subclass(layer_class, eagl))
 }
 
 #[cfg(test)]

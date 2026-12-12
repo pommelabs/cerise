@@ -865,7 +865,14 @@ extension Menu: _PrimitiveView {
 @available(iOS 14.0, *)
 extension Label: _PrimitiveView {
   func _nodes(_ ctx: _BuildContext) -> [_Node] {
-    [_StackNode(axis: .horizontal, alignment: 1, spacing: nil,
+    if let style = ctx.env.labelStyle {
+      let configuration = LabelStyleConfiguration(
+        title: .init(view: AnyView(title)), icon: .init(view: AnyView(icon)))
+      var c = ctx.child("style")
+      c.env.labelStyle = nil
+      return _buildNodes(any: style.makeBody(configuration: configuration), c)
+    }
+    return [_StackNode(axis: .horizontal, alignment: 1, spacing: nil,
                 children: _buildNodes(icon, ctx.child("icon")) + _buildNodes(title, ctx.child("title")))]
   }
 }

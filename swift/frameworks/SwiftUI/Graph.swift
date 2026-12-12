@@ -37,6 +37,8 @@ struct _Environment {
   var primitiveButtonStyle: (any PrimitiveButtonStyle)? = nil
   /// The custom toggle style.
   var toggleStyle: (any ToggleStyle)? = nil
+  /// `labelStyle(_:)`.
+  var labelStyle: (any LabelStyle)? = nil
 
   /// The app's accent color: its asset catalog's AccentColor, as Xcode
   /// sets it, or system blue.

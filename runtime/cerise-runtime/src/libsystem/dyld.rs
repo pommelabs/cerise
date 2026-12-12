@@ -44,8 +44,9 @@ struct Registry {
 }
 
 thread_local! {
-    /// This thread's block of thread-local variables, by image header.
-    static TLV: std::cell::RefCell<HashMap<u64, u64>> = std::cell::RefCell::new(HashMap::new());
+    /// This thread's block of thread-local variables for each image it has
+    /// used one in: the image's address range, and the block.
+    static TLV: std::cell::RefCell<Vec<(u64, u64, u64)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 crate::process_local! {
@@ -429,44 +430,67 @@ fn tlv_bootstrap(m: &mut dyn Machine) -> Result<()> {
     let descriptor = m.x(0);
     // SAFETY: the caller passes its descriptor.
     let offset: u64 = unsafe { mem::read(descriptor + 16) };
-    let image = with(|r| {
+    // Apps read thread-local variables all the time: after a thread's first
+    // use in an image, finding its block is a short search of its own list.
+    let known = TLV.with(|t| {
+        t.borrow()
+            .iter()
+            .find(|&&(start, end, _)| (start..end).contains(&descriptor))
+            .map(|&(_, _, block)| block)
+    });
+    let block = match known {
+        Some(b) => b,
+        None => new_tlv_block(descriptor).ok_or_else(|| {
+            cerise_abi::Trap::Crash(format!(
+                "thread-local variable {descriptor:#x} is in no loaded image"
+            ))
+        })?,
+    };
+    ret(m, block + offset)
+}
+
+/// Sets up this thread's block of the variables of the image holding
+/// `descriptor`, from the image's `__thread_data` template.
+fn new_tlv_block(descriptor: u64) -> Option<u64> {
+    let (header, end, data, bss) = with(|r| {
         r.images
             .iter()
             .find(|e| (e.image.header..e.end).contains(&descriptor))
-            .map(|e| (e.image.header, e.image.sections.clone()))
-    });
-    let block = image.map(|(header, sections)| {
-        TLV.with(|t| {
-            *t.borrow_mut().entry(header).or_insert_with(|| {
-                let tlv = |name: &str| sections.iter().find(|s| s.name == name);
-                let (data, bss) = (tlv("__thread_data"), tlv("__thread_bss"));
-                let start = data.or(bss).map_or(0, |s| s.addr);
-                let end = [data, bss]
-                    .iter()
-                    .flatten()
-                    .map(|s| s.addr + s.size)
-                    .max()
-                    .unwrap_or(start);
-                // Zeroed, so `__thread_bss` starts out zero.
-                let block = mem::alloc((end - start) as usize + 16);
-                if let Some(d) = data {
-                    // SAFETY: the template is mapped; the block has room for it.
-                    unsafe {
-                        std::ptr::copy_nonoverlapping(
-                            d.addr as *const u8,
-                            (block + d.addr - start) as *mut u8,
-                            d.size as usize,
-                        )
-                    };
-                }
-                block
+            .map(|e| {
+                let section = |name: &str| {
+                    e.image
+                        .sections
+                        .iter()
+                        .find(|s| s.name == name)
+                        .map(|s| (s.addr, s.size))
+                };
+                (
+                    e.image.header,
+                    e.end,
+                    section("__thread_data"),
+                    section("__thread_bss"),
+                )
             })
-        })
-    });
-    match block {
-        Some(b) => ret(m, b + offset),
-        None => Err(cerise_abi::Trap::Crash(format!(
-            "thread-local variable {descriptor:#x} is in no loaded image"
-        ))),
+    })?;
+    let start = data.or(bss).map_or(0, |s| s.0);
+    let stop = [data, bss]
+        .iter()
+        .flatten()
+        .map(|s| s.0 + s.1)
+        .max()
+        .unwrap_or(start);
+    // Zeroed, so `__thread_bss` starts out zero.
+    let block = mem::alloc((stop - start) as usize + 16);
+    if let Some((addr, size)) = data {
+        // SAFETY: the template is mapped; the block has room for it.
+        unsafe {
+            std::ptr::copy_nonoverlapping(
+                addr as *const u8,
+                (block + addr - start) as *mut u8,
+                size as usize,
+            )
+        };
     }
+    TLV.with(|t| t.borrow_mut().push((header, end, block)));
+    Some(block)
 }
