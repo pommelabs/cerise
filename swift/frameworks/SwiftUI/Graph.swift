@@ -525,6 +525,12 @@ extension ModifiedContent: _PrimitiveView where Content: View, Modifier: ViewMod
     if let m = modifier as? any _PrimitiveModifier {
       return m._apply(ctx) { _buildNodes(content, $0.child("content")) }
     }
+    if let effect = modifier as? any GeometryEffect {
+      // A geometry effect has no body: it moves its content by the
+      // transform it gives for the size the content is placed at.
+      let child = _single(_buildNodes(content, ctx.child("content")))
+      return [_GeometryEffectNode(child: child) { effect.effectValue(size: $0) }]
+    }
     // A custom modifier: its body, with its content standing for the view
     // it modifies.
     var m = modifier

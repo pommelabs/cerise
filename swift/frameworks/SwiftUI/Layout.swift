@@ -656,6 +656,31 @@ final class _SafeAreaIgnoringNode: _Node {
   }
 }
 
+/// A `GeometryEffect`: its content where it would be, moved by the
+/// effect's translation. Scaling, rotation and perspective aren't drawn.
+@available(iOS 13.0, *)
+final class _GeometryEffectNode: _Node {
+  let child: _Node
+  let effect: (CGSize) -> ProjectionTransform
+
+  init(child: _Node, effect: @escaping (CGSize) -> ProjectionTransform) {
+    self.child = child
+    self.effect = effect
+  }
+
+  override var children: [_Node] { [child] }
+
+  override func size(_ p: _Proposal) -> CGSize { child.size(p) }
+
+  override func place(_ rect: CGRect) {
+    frame = rect
+    let t = effect(rect.size)
+    child.place(rect.offsetBy(dx: t.m31, dy: t.m32))
+  }
+
+  override func render(into host: _RenderTarget) { child.render(into: host) }
+}
+
 @available(iOS 13.0, *)
 final class _HiddenNode: _Node {
   let child: _Node
