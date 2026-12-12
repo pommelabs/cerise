@@ -315,8 +315,8 @@ impl<'a> Machine<'a> {
         machine.init_globals();
         // Module-level values never change, so are worked out once, in
         // order, as a constant may refer to the ones before it.
-        for v in 0..m.values.len() {
-            let x = match &m.values[v] {
+        for value in &m.values {
+            let x = match value {
                 Value::Const(t, c) => machine.constant(*t, c, &[]).ok(),
                 Value::Global(g) => Some(Val::Ptr(machine.globals[g], 0)),
                 _ => None,
