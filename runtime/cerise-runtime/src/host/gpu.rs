@@ -89,6 +89,19 @@ pub enum Format {
     Other(u64),
 }
 
+/// The images freed since the last call, by [`Image::key`]: a host GPU
+/// drops its copies of them. Only images whose key was asked for are
+/// listed.
+pub fn freed_images() -> Vec<u64> {
+    std::mem::take(&mut *FREED.lock().unwrap())
+}
+
+static FREED: std::sync::Mutex<Vec<u64>> = std::sync::Mutex::new(Vec::new());
+
+pub(crate) fn image_freed(key: u64) {
+    FREED.lock().unwrap().push(key);
+}
+
 /// A texture's pixels: base level, first slice.
 pub struct Image<'a> {
     pub(crate) texture: &'a crate::metal::Texture,
@@ -98,6 +111,10 @@ impl Image<'_> {
     /// Stays the same while the image's memory lives, and is never given
     /// to another image, even one that later gets the same memory.
     pub fn key(&self) -> u64 {
+        self.texture
+            .backing
+            .on_gpu
+            .store(true, std::sync::atomic::Ordering::Relaxed);
         self.texture.backing.id
     }
 
@@ -392,5 +409,23 @@ mod tests {
         keys.sort_unstable();
         keys.dedup();
         assert_eq!(keys.len(), 50);
+    }
+}
+
+#[cfg(test)]
+mod freed_tests {
+    #[test]
+    fn images_a_gpu_was_given_are_listed_once_freed() {
+        let texture = crate::metal::Texture::new(4, 4, crate::metal::texture::RGBA8_UNORM);
+        let image = super::Image { texture: &texture };
+        let key = image.key();
+        let quiet = crate::metal::Texture::new(4, 4, crate::metal::texture::RGBA8_UNORM);
+        let quiet_key = quiet.backing.id;
+        drop(quiet);
+        assert!(!super::freed_images().contains(&key));
+        drop(texture);
+        let freed = super::freed_images();
+        assert!(freed.contains(&key));
+        assert!(!freed.contains(&quiet_key));
     }
 }

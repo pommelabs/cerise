@@ -4,7 +4,7 @@
 //! multisample texture keeps one sample per pixel, so resolving it is a
 //! copy.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 use crate::foundation::props;
@@ -22,6 +22,8 @@ pub(crate) struct Backing {
     /// Goes up each time the pixels change on the CPU, so a host GPU's
     /// copy knows when it is out of date.
     version: AtomicU64,
+    /// Whether a host GPU was given it, so is told when it goes.
+    pub(crate) on_gpu: AtomicBool,
 }
 
 impl Backing {
@@ -32,6 +34,7 @@ impl Backing {
             id: NEXT.fetch_add(1, Ordering::Relaxed),
             owned: true,
             version: AtomicU64::new(1),
+            on_gpu: AtomicBool::new(false),
         })
     }
 
@@ -47,6 +50,9 @@ impl Backing {
 
 impl Drop for Backing {
     fn drop(&mut self) {
+        if *self.on_gpu.get_mut() {
+            crate::host::gpu::image_freed(self.id);
+        }
         if self.owned {
             mem::free(self.ptr);
         }
