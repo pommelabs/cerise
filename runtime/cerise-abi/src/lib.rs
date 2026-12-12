@@ -88,9 +88,13 @@ struct Entry {
     name: &'static str,
 }
 
+/// Host functions by slot. App code calls them all the time from every
+/// thread, so finding one takes no lock: each slot is set once.
 struct Registry {
     base: u64,
-    entries: Vec<Entry>,
+    slots: Box<[OnceLock<Entry>]>,
+    /// How many slots are given out; held while giving one out.
+    used: Mutex<usize>,
 }
 
 const SLOTS: usize = 1 << 16;
@@ -109,8 +113,8 @@ const STUB_SPACE: u64 = 64 << 10;
 /// else's memory.
 const MAX_PAGE: u64 = 64 << 10;
 
-fn registry() -> &'static Mutex<Registry> {
-    static REGISTRY: OnceLock<Mutex<Registry>> = OnceLock::new();
+fn registry() -> &'static Registry {
+    static REGISTRY: OnceLock<Registry> = OnceLock::new();
     REGISTRY.get_or_init(|| {
         // Reserve real memory so no other allocation can ever land on a host
         // function address. The interpreter never reads or executes it; a
@@ -120,26 +124,31 @@ fn registry() -> &'static Mutex<Registry> {
         let block: &'static mut [u8] =
             Box::leak(vec![0u8; (size + 2 * MAX_PAGE) as usize].into_boxed_slice());
         let base = (block.as_ptr() as u64 + MAX_PAGE - 1) & !(MAX_PAGE - 1);
-        Mutex::new(Registry {
+        Registry {
             base,
-            entries: Vec::new(),
-        })
+            slots: (0..SLOTS).map(|_| OnceLock::new()).collect(),
+            used: Mutex::new(0),
+        }
     })
 }
 
 /// Gives `func` an address that app code can branch to. `name` is used in
 /// traces and error messages.
 pub fn register(name: &'static str, func: HostFn) -> u64 {
-    let mut reg = registry().lock().unwrap();
-    assert!(reg.entries.len() < SLOTS, "too many host functions");
-    reg.entries.push(Entry { func, name });
-    reg.base + HOST_SLOT_SIZE * (reg.entries.len() as u64 - 1)
+    let reg = registry();
+    let mut used = reg.used.lock().unwrap_or_else(|e| e.into_inner());
+    assert!(*used < SLOTS, "too many host functions");
+    let slot = *used;
+    *used += 1;
+    // Set before the address is handed out, so a lookup of it never misses.
+    let _ = reg.slots[slot].set(Entry { func, name });
+    reg.base + HOST_SLOT_SIZE * slot as u64
 }
 
 /// The range of addresses host functions can have, for CPUs that want a
 /// cheap check before calling [`lookup`].
 pub fn host_range() -> std::ops::Range<u64> {
-    let base = registry().lock().unwrap().base;
+    let base = registry().base;
     base..base + HOST_SLOT_SIZE * SLOTS as u64
 }
 
@@ -170,13 +179,14 @@ pub fn host_slot(addr: u64) -> Option<usize> {
 
 /// The host function at `addr`, if `addr` is a host function address.
 pub fn lookup(addr: u64) -> Option<(HostFn, &'static str)> {
-    let reg = registry().lock().unwrap();
+    let reg = registry();
     let offset = addr.checked_sub(reg.base)?;
     if !offset.is_multiple_of(HOST_SLOT_SIZE) {
         return None;
     }
-    reg.entries
-        .get((offset / HOST_SLOT_SIZE) as usize)
+    reg.slots
+        .get((offset / HOST_SLOT_SIZE) as usize)?
+        .get()
         .map(|e| (e.func, e.name))
 }
 
