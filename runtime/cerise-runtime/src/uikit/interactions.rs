@@ -21,6 +21,7 @@ const CLASSES: &[(&str, &str)] = &[
     ("UIDropInteraction", "initWithDelegate:"),
     ("UILargeContentViewerInteraction", "initWithDelegate:"),
     ("UIPointerInteraction", "initWithDelegate:"),
+    ("UIPencilInteraction", "initWithDelegate:"),
     ("UIFindInteraction", "initWithSessionDelegate:"),
     ("UIToolTipInteraction", "initWithDefaultToolTip:"),
 ];
@@ -191,6 +192,58 @@ pub(crate) fn setup() {
     }
     if let Some(pointer) = objc::class_named("UIPointerInteraction") {
         im(pointer, "invalidate", |_| Ok(()));
+    }
+    // What a pointer delegate answers with. No pointer ever asks, so the
+    // region and style are only kept.
+    let region = define_class("UIPointerRegion", Some(nsobject), false);
+    props::copies(region, &["identifier"]);
+    props::doubles(
+        region,
+        &[("_x", 0.0), ("_y", 0.0), ("_w", 0.0), ("_h", 0.0)],
+    );
+    cm(region, "regionWithRect:identifier:", |m| {
+        let (cls, id) = (m.x(0), m.x(2));
+        let r = [m.d(0), m.d(1), m.d(2), m.d(3)];
+        let obj = objc::send(m, cls, "new", &[])?;
+        for (k, v) in ["_x", "_y", "_w", "_h"].into_iter().zip(r) {
+            props::set_raw(obj, k, v.to_bits());
+        }
+        objc::send(m, obj, "setIdentifier:", &[id])?;
+        ret(m, objc::autorelease(obj))
+    });
+    im(region, "rect", |m| {
+        let obj = m.x(0);
+        for (i, k) in ["_x", "_y", "_w", "_h"].into_iter().enumerate() {
+            m.set_d(i, props::get_f64(obj, k));
+        }
+        Ok(())
+    });
+    let style = define_class("UIPointerStyle", Some(nsobject), false);
+    props::scalars(style, &[("_hidden", 0)]);
+    cm(style, "hiddenPointerStyle", |m| {
+        let cls = m.x(0);
+        let obj = objc::send(m, cls, "new", &[])?;
+        props::set_raw(obj, "_hidden", 1);
+        ret(m, objc::autorelease(obj))
+    });
+    cm(style, "systemPointerStyle", |m| {
+        let cls = m.x(0);
+        let obj = objc::send(m, cls, "new", &[])?;
+        ret(m, objc::autorelease(obj))
+    });
+
+    if let Some(pencil) = objc::class_named("UIPencilInteraction") {
+        // Made with `init` and a delegate set later, too.
+        im(pencil, "init", |m| {
+            let obj = m.x(0);
+            ret(m, obj)
+        });
+        // There is no pencil to tap or squeeze; the user's choice is to
+        // ignore it, and drawing with a finger is allowed.
+        cm(pencil, "preferredTapAction", |m| ret(m, 0));
+        cm(pencil, "preferredSqueezeAction", |m| ret(m, 0));
+        cm(pencil, "prefersPencilOnlyDrawing", |m| ret(m, 0));
+        cm(pencil, "prefersHoverToolPreview", |m| ret(m, 0));
     }
     if let Some(find) = objc::class_named("UIFindInteraction") {
         props::copies(find, &["searchText", "replacementText"]);

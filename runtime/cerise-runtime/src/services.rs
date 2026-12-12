@@ -216,7 +216,25 @@ pub(crate) fn setup() {
         ],
     );
 
-    // GameController: no hardware keyboard or mouse.
+    // GameController: no game controller, hardware keyboard or mouse.
+    methods(
+        "GCController",
+        &[
+            ("controllers", |m| ret(m, foundation::empty_array())),
+            ("current", nil),
+            (
+                "startWirelessControllerDiscoveryWithCompletionHandler:",
+                |m| {
+                    // Discovery finds nothing and ends at once.
+                    complete(m, 2, &[])
+                },
+            ),
+            ("stopWirelessControllerDiscovery", nothing),
+            ("shouldMonitorBackgroundEvents", |m| ret_bool(m, false)),
+            ("setShouldMonitorBackgroundEvents:", nothing),
+        ],
+        &[],
+    );
     methods("GCKeyboard", &[("coalescedKeyboard", nil)], &[]);
     methods(
         "GCMouse",
