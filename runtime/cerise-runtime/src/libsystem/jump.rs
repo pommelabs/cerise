@@ -5,8 +5,6 @@
 //! A `jmp_buf` holds x19 to x30, then sp, then d8 to d15: 168 of its 192
 //! bytes. The signal mask isn't saved; signals aren't delivered here.
 
-use crate::mem;
-
 /// `setjmp(env)`: saves the registers, returns 0.
 const SETJMP: [u32; 14] = [
     0xa9005013, // stp x19, x20, [x0]
@@ -45,17 +43,8 @@ const LONGJMP: [u32; 15] = [
     0xd65f03c0, // ret
 ];
 
-fn code(words: &[u32]) -> u64 {
-    let p = mem::leak(words.len() * 4);
-    for (i, w) in words.iter().enumerate() {
-        // SAFETY: a fresh allocation of the right size.
-        unsafe { mem::write(p + 4 * i as u64, *w) };
-    }
-    p
-}
-
 pub(super) fn data() -> Vec<(&'static str, u64)> {
-    let (set, long) = (code(&SETJMP), code(&LONGJMP));
+    let (set, long) = (cerise_abi::code(&SETJMP), cerise_abi::code(&LONGJMP));
     vec![
         ("_setjmp", set),
         ("__setjmp", set),
