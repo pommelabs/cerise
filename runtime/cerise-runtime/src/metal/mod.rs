@@ -13,6 +13,7 @@ pub(crate) mod air;
 pub(crate) mod command;
 mod descriptors;
 pub(crate) mod gpu;
+mod metalkit;
 pub(crate) mod raster;
 pub(crate) mod shaders;
 pub(crate) mod surface;
@@ -1036,4 +1037,5 @@ pub(crate) fn setup(nsobject: Class) {
     CLASSES.with(|cl| cl.set(c));
     descriptors::setup(nsobject);
     surface::setup();
+    metalkit::setup();
 }

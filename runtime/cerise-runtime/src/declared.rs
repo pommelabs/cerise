@@ -573,7 +573,6 @@ const CLASSES: &[(&str, &str)] = &[
     ("UIPointerRegion", "NSObject"),
     ("UIPointerStyle", "NSObject"),
     ("UIDictationPhrase", "NSObject"),
-    ("MTKView", "UIView"),
     ("MTKTextureLoader", "NSObject"),
 ];
 
