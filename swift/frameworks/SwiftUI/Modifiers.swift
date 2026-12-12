@@ -1226,6 +1226,27 @@ extension EnvironmentObject: _EnvironmentReading {
   }
 }
 
+/// Like `@ObservedObject`, an `@EnvironmentObject` updates its view when
+/// the object will change. The environment is read first, so the object
+/// is known here.
+@available(iOS 13.0, *)
+extension EnvironmentObject: _HostedProperty {
+  static func _attach(_ pointer: UnsafeMutableRawPointer, kept: AnyObject?, host: _GraphHost) -> AnyObject {
+    let box = (kept as? _ObservationBox) ?? _ObservationBox()
+    let values = pointer.assumingMemoryBound(to: EnvironmentObject<ObjectType>.self).pointee._values
+    guard let object = values?[_object: ObjectIdentifier(ObjectType.self)] as? ObjectType else {
+      return box
+    }
+    if box.object !== object {
+      box.object = object
+      box.cancellable = object.objectWillChange.sink { [weak host] _ in
+        MainActor.assumeIsolated { host?.invalidate() }
+      }
+    }
+    return box
+  }
+}
+
 /// A dynamic property that scales a numeric value.
 @available(iOS 14.0, *)
 @propertyWrapper

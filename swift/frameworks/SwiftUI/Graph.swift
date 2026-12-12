@@ -218,8 +218,8 @@ func _buildNodes<V: View>(_ view: V, _ ctx: _BuildContext) -> [_Node] {
     _unimplemented("\(V.self) (a view without a body)")
   }
   var v = view
-  ctx.host.attachState(to: &v, path: ctx.path)
   _injectEnvironment(into: &v, ctx.env.values)
+  ctx.host.attachState(to: &v, path: ctx.path)
   let body = v.body
   return _buildNodes(body, ctx.child("\(type(of: body))"))
 }
@@ -528,8 +528,8 @@ extension ModifiedContent: _PrimitiveView where Content: View, Modifier: ViewMod
     // A custom modifier: its body, with its content standing for the view
     // it modifies.
     var m = modifier
-    ctx.host.attachState(to: &m, path: ctx.path + "/modifier")
     _injectEnvironment(into: &m, ctx.env.values)
+    ctx.host.attachState(to: &m, path: ctx.path + "/modifier")
     let body = m.body(content: _ViewModifier_Content<Modifier>())
     var c = ctx.child("\(type(of: body))")
     c.contents.append { _buildNodes(content, $0.child("content")) }

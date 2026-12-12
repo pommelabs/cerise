@@ -37,8 +37,8 @@ func _platformStorage<Platform, Coordinator>(
 @MainActor
 func _platformNode<R: UIViewRepresentable>(_ representable: R, _ ctx: _BuildContext) -> _Node {
   var r = representable
-  ctx.host.attachState(to: &r, path: ctx.path)
   _injectEnvironment(into: &r, ctx.env.values)
+  ctx.host.attachState(to: &r, path: ctx.path)
   let made = r
   let storage = _platformStorage(ctx) { () -> (R.UIViewType, R.Coordinator) in
     let coordinator = made.makeCoordinator()
@@ -52,8 +52,8 @@ func _platformNode<R: UIViewRepresentable>(_ representable: R, _ ctx: _BuildCont
 @MainActor
 func _platformNode<R: UIViewControllerRepresentable>(_ representable: R, _ ctx: _BuildContext) -> _Node {
   var r = representable
-  ctx.host.attachState(to: &r, path: ctx.path)
   _injectEnvironment(into: &r, ctx.env.values)
+  ctx.host.attachState(to: &r, path: ctx.path)
   let made = r
   let storage = _platformStorage(ctx) { () -> (R.UIViewControllerType, R.Coordinator) in
     let coordinator = made.makeCoordinator()
