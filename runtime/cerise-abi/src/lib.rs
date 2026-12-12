@@ -244,8 +244,13 @@ mod tests {
         Ok(())
     }
 
+    /// Tests run in parallel, and a registration from one test could land
+    /// between two in another; these tests take turns.
+    static REGISTERING: Mutex<()> = Mutex::new(());
+
     #[test]
     fn registered_functions_have_distinct_addresses() {
+        let _turn = REGISTERING.lock().unwrap_or_else(|e| e.into_inner());
         let a = register("a", nothing);
         let b = register("b", nothing);
         assert_ne!(a, b);
@@ -257,6 +262,7 @@ mod tests {
 
     #[test]
     fn host_addresses_are_slots_in_a_page_aligned_block() {
+        let _turn = REGISTERING.lock().unwrap_or_else(|e| e.into_inner());
         let a = register("slot a", nothing);
         let b = register("slot b", nothing);
         assert_eq!(b - a, HOST_SLOT_SIZE);
