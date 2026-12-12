@@ -274,6 +274,23 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("__availability_version_check", availability_version_check),
         // Mach.
         ("_mach_host_self", |m| ret(m, 0x103)),
+        // Ports: names are handed out, but no messages ever arrive, so
+        // a server loop returns at once and nothing raises exceptions.
+        ("_mach_port_allocate", |m| {
+            static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x1003);
+            let name = NEXT.fetch_add(4, std::sync::atomic::Ordering::Relaxed);
+            if m.x(2) != 0 {
+                // SAFETY: the caller passes a `mach_port_name_t *`.
+                unsafe { mem::write(m.x(2), name) };
+            }
+            ret(m, 0)
+        }),
+        ("_mach_port_insert_right", |m| ret(m, 0)),
+        ("_task_set_exception_ports", |m| ret(m, 0)),
+        ("_mach_msg_server", |m| ret(m, 0x1000_4002)), // MACH_RCV_INVALID_NAME
+        ("_exc_server", |m| ret(m, 0)),
+        // `memorystatus_control`: an app can't change its memory limits.
+        ("_memorystatus_control", |m| fail(m, 1)), // EPERM
         ("_host_page_size", |m| {
             // SAFETY: the caller passes a `vm_size_t *`.
             unsafe { mem::write(m.x(1), PAGE_SIZE) };

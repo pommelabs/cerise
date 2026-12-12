@@ -105,7 +105,6 @@
 #define _POSIX_THREAD_ATTR_STACKSIZE 200112L
 
 __BEGIN_DECLS
-extern char **environ;
 extern char *optarg;
 extern int optind, opterr, optopt, optreset;
 

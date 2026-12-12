@@ -124,6 +124,10 @@ module _c_mach_clock_types [system] [extern_c] {
   header "mach/clock_types.h"
   export *
 }
+module _c_mach_exception_types [system] [extern_c] {
+  header "mach/exception_types.h"
+  export *
+}
 module _c_mach_host_info [system] [extern_c] {
   header "mach/host_info.h"
   export *
@@ -162,6 +166,10 @@ module _c_mach_message [system] [extern_c] {
 }
 module _c_mach_port [system] [extern_c] {
   header "mach/port.h"
+  export *
+}
+module _c_mach_vm_types [system] [extern_c] {
+  header "mach/vm_types.h"
   export *
 }
 module _c_mach_vm_page_size [system] [extern_c] {

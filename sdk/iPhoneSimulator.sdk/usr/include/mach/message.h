@@ -8,6 +8,8 @@ typedef integer_t mach_msg_id_t;
 typedef int mach_msg_return_t;
 typedef integer_t mach_msg_option_t;
 typedef natural_t mach_msg_timeout_t;
+typedef unsigned int mach_msg_type_name_t;
+typedef integer_t mach_msg_options_t;
 typedef struct {
 	mach_msg_bits_t msgh_bits;
 	mach_msg_size_t msgh_size;
