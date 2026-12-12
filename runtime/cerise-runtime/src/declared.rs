@@ -565,7 +565,6 @@ const CLASSES: &[(&str, &str)] = &[
     ("UISelectionFeedbackGenerator", "UIFeedbackGenerator"),
     ("UITabBar", "UIView"),
     // UIKit and MetalKit classes UTM uses.
-    ("UIInputView", "UIView"),
     ("UIPencilInteraction", "NSObject"),
     ("UIDynamicAnimator", "NSObject"),
     ("UIDynamicBehavior", "NSObject"),

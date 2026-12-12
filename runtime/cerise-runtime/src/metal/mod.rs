@@ -656,6 +656,24 @@ fn device_methods() -> Vec<(&'static str, HostFn)> {
             let bytes = crate::host::files().read(&path).unwrap_or_default();
             ret(m, new_library(bytes))
         }),
+        ("newDefaultLibraryWithBundle:error:", |m| {
+            // A package's shaders, built into default.metallib among the
+            // bundle's resources.
+            let (bundle, err) = (m.x(2), m.x(3));
+            clear_error(err);
+            let dir = if bundle == 0 {
+                0
+            } else {
+                objc::send(m, bundle, "resourcePath", &[])?
+            };
+            let Some(dir) = foundation::string_value(dir) else {
+                set_error(m, err, "The bundle has no default library")?;
+                return ret(m, 0);
+            };
+            let path = std::path::Path::new(&dir).join("default.metallib");
+            let bytes = crate::host::files().read(&path).unwrap_or_default();
+            ret(m, new_library(bytes))
+        }),
         ("newLibraryWithData:error:", |m| {
             let (data, err) = (m.x(2), m.x(3));
             clear_error(err);

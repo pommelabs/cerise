@@ -255,6 +255,34 @@ pub(crate) fn setup() {
         nil,
     );
     field_text_input(field);
+    input_view();
+}
+
+/// UIInputView: the view an app shows as a custom keyboard or as the bar
+/// above the keyboard. Its style picks the keyboard's own background.
+fn input_view() {
+    use objc::add_method as im;
+    let Some(uiview) = objc::class_named("UIView") else {
+        return;
+    };
+    let cls = objc::define_class("UIInputView", Some(uiview), true);
+    // UIInputViewStyleDefault; the view keeps the size it is given.
+    props::scalars(cls, &[("_inputViewStyle", 0), ("allowsSelfSizing", 0)]);
+    im(cls, "initWithFrame:inputViewStyle:", |m| {
+        let (obj, style, f) = (m.x(0), m.x(2), [m.d(0), m.d(1), m.d(2), m.d(3)]);
+        // UIView's own initializer: a Swift subclass with initializers of
+        // its own has an `initWithFrame:` that traps.
+        let uiview = objc::class_named("UIView").unwrap_or(0);
+        let obj = objc::send_super(m, obj, uiview, "initWithFrame:", &[], &f)?;
+        if obj != 0 {
+            props::set_raw(obj, "_inputViewStyle", style);
+        }
+        ret(m, obj)
+    });
+    im(cls, "inputViewStyle", |m| {
+        let v = props::get(m.x(0), "_inputViewStyle");
+        ret(m, v)
+    });
 }
 
 /// A position in a text field's text: a UTF-16 offset.
