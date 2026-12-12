@@ -3,6 +3,7 @@
 #define _CERISE_MACH_MACH_H_
 #include <sys/cdefs.h>
 #include <mach/mach_types.h>
+#include <mach/mach_init.h>
 #include <mach/kern_return.h>
 #include <mach/mach_time.h>
 #include <mach/clock_types.h>
@@ -36,12 +37,6 @@
 #define THREAD_PRECEDENCE_POLICY 3
 
 __BEGIN_DECLS
-extern mach_port_t mach_task_self_;
-extern vm_size_t vm_page_size;
-extern vm_size_t vm_page_mask;
-extern int vm_page_shift;
-mach_port_t mach_host_self(void);
-mach_port_t mach_thread_self(void);
 kern_return_t task_info(task_name_t, task_flavor_t, task_info_t, mach_msg_type_number_t *);
 kern_return_t task_threads(task_t, thread_act_array_t *, mach_msg_type_number_t *);
 kern_return_t thread_info(thread_act_t, thread_flavor_t, thread_info_t, mach_msg_type_number_t *);
@@ -65,6 +60,4 @@ kern_return_t thread_suspend(thread_act_t);
 kern_return_t thread_resume(thread_act_t);
 char *mach_error_string(kern_return_t);
 __END_DECLS
-#define mach_task_self() mach_task_self_
-#define current_task() mach_task_self()
 #endif

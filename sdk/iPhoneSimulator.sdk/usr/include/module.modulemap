@@ -136,6 +136,10 @@ module _c_mach_mach [system] [extern_c] {
   header "mach/mach.h"
   export *
 }
+module _c_mach_mach_init [system] [extern_c] {
+  header "mach/mach_init.h"
+  export *
+}
 module _c_mach_mach_host [system] [extern_c] {
   header "mach/mach_host.h"
   export *
@@ -242,6 +246,10 @@ module _c_setjmp [system] [extern_c] {
 }
 module _c_signal [system] [extern_c] {
   header "signal.h"
+  export *
+}
+module _c_spawn [system] [extern_c] {
+  header "spawn.h"
   export *
 }
 module _c_stdint [system] [extern_c] {

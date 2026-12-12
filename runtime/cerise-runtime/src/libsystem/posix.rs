@@ -60,6 +60,8 @@ crate::process_local! {
     /// many aliases are still mapped: unmapping one of those leaves the
     /// memory to the original mapping.
     static ALIASES: Mutex<HashMap<u64, usize>> = Mutex::new(HashMap::new());
+    /// Second views the CPU made (`JitHooks::alias`), and their lengths.
+    static VIEWS: Mutex<HashMap<u64, usize>> = Mutex::new(HashMap::new());
 }
 
 const MAP_SHARED: u64 = 0x1;
@@ -180,10 +182,24 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
             ret(m, 0)
         }),
         ("_mach_vm_remap", vm_remap),
-        ("_mprotect", |m| ret(m, 0)),
-        // The CPU reads instructions straight from memory, with no cache
-        // to invalidate, so code a JIT writes runs as soon as it's written.
-        ("_sys_icache_invalidate", |_| Ok(())),
+        ("_mprotect", mprotect),
+        ("_csops", csops),
+        ("_csops_audittoken", csops),
+        // `ptrace(PT_TRACE_ME)` and `ptrace(PT_DENY_ATTACH)` succeed: the
+        // app runs as if launched by a debugger, which may not attach.
+        ("_ptrace", |m| match m.x(0) as i32 {
+            0 | 31 => ret(m, 0),
+            _ => fail(m, 1), // EPERM
+        }),
+        // An interpreter reads instructions straight from memory, so code
+        // a JIT writes runs as soon as it's written; a native CPU flushes
+        // the host's instruction cache.
+        ("_sys_icache_invalidate", |m| {
+            if let Some(h) = cerise_abi::jit_hooks() {
+                (h.flush)(m.x(0), m.x(1));
+            }
+            Ok(())
+        }),
         ("_sys_dcache_flush", |_| Ok(())),
         // IOKit: apps can't reach the I/O Registry's services from the
         // sandbox, so lookups find nothing (`kIOReturnNotFound`).
@@ -1279,6 +1295,11 @@ fn vm_remap(m: &mut dyn Machine) -> Result<()> {
         // SAFETY: both regions hold `size` bytes.
         unsafe { std::ptr::copy_nonoverlapping(src as *const u8, p as *mut u8, size) };
         p
+    } else if let Some(view) = cerise_abi::jit_hooks().and_then(|h| (h.alias)(src, len as u64)) {
+        // A native CPU makes a real second view, which a JIT can make
+        // executable while it writes through the first.
+        VIEWS.with(|t| t.lock().unwrap().insert(view, len));
+        view
     } else {
         ALIASES.with(|t| *t.lock().unwrap().entry(src).or_insert(0) += 1);
         src
@@ -1328,8 +1349,66 @@ fn vm_map(m: &mut dyn Machine) -> Result<()> {
     ret(m, 0)
 }
 
+/// `csops(pid, ops, buf, size)`: the code signing status of the app,
+/// that of an app run from a debugger (valid, debuggable, being debugged),
+/// which iOS lets generate code at run time, as apps here can.
+fn csops(m: &mut dyn Machine) -> Result<()> {
+    const CS_OPS_STATUS: u64 = 0;
+    const STATUS: u32 = 0x1 // CS_VALID
+        | 0x4 // CS_GET_TASK_ALLOW
+        | 0x200 // CS_KILL
+        | 0x1000_0000; // CS_DEBUGGED
+    let (ops, buf, size) = (m.x(1), m.x(2), m.x(3));
+    if ops != CS_OPS_STATUS {
+        return fail(m, 22); // EINVAL
+    }
+    if buf == 0 || size < 4 {
+        return fail(m, 22);
+    }
+    // SAFETY: the app passes `size` bytes at `buf`.
+    unsafe { mem::write(buf, STATUS) };
+    ret(m, 0)
+}
+
+/// `mprotect(addr, len, prot)`. App memory is always readable and
+/// writable; making pages executable is up to a native CPU (an
+/// interpreter runs code from anywhere). Only whole mapped pages are
+/// changed, as the rest of the heap is shared with the runtime.
+fn mprotect(m: &mut dyn Machine) -> Result<()> {
+    const PROT_EXEC: i32 = 4;
+    let (addr, len, prot) = (m.x(0), m.x(1), m.x(2) as i32);
+    let Some(h) = cerise_abi::jit_hooks() else {
+        return ret(m, 0);
+    };
+    if prot & PROT_EXEC == 0 || len == 0 {
+        return ret(m, 0);
+    }
+    let end = addr.saturating_add(len);
+    let within = |t: &Mutex<HashMap<u64, usize>>| {
+        t.lock()
+            .unwrap()
+            .iter()
+            .any(|(&a, &l)| a <= addr && end <= a + l as u64)
+    };
+    let mapped = VIEWS.with(within) || MAPS.with(within);
+    if !addr.is_multiple_of(PAGE_SIZE) || !mapped {
+        return fail(m, 22); // EINVAL
+    }
+    let len = len.div_ceil(PAGE_SIZE) * PAGE_SIZE;
+    if !(h.protect)(addr, len, prot) {
+        return fail(m, 13); // EACCES
+    }
+    ret(m, 0)
+}
+
 /// Frees a mapped region when `addr..addr+len` covers all of it.
 fn unmap(addr: u64, len: usize) {
+    if let Some(l) = VIEWS.with(|t| t.lock().unwrap().remove(&addr)) {
+        if let Some(h) = cerise_abi::jit_hooks() {
+            (h.unalias)(addr, l as u64);
+        }
+        return;
+    }
     let alias = ALIASES.with(|t| {
         let mut t = t.lock().unwrap();
         match t.get_mut(&addr) {

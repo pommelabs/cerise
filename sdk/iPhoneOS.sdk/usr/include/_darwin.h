@@ -40,6 +40,7 @@
 #include <mach/host_info.h>
 #include <mach/kern_return.h>
 #include <mach/mach.h>
+#include <mach/mach_init.h>
 #include <mach/mach_host.h>
 #include <mach/mach_time.h>
 #include <mach/mach_types.h>
@@ -71,6 +72,7 @@
 #include <semaphore.h>
 #include <setjmp.h>
 #include <signal.h>
+#include <spawn.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
