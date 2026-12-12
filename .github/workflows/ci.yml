@@ -42,3 +42,21 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+
+  # The runtime has to keep building for the browser, where there are no
+  # sockets and no host trust store (see cerise-runtime's Cargo.toml).
+  wasm:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: runtime
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: runtime
+      - run: cargo clippy -p cerise-runtime --target wasm32-unknown-unknown -- -D warnings

@@ -25,10 +25,22 @@ zune-jpeg = "0.5"
 png = "0.17"
 flate2 = "1"
 zlib-rs = "0.6"
-socket2 = { version = "0.6", features = ["all"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
-rustls-platform-verifier = "0.7"
-ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "brotli", "platform-verifier"] }
 serde = { version = "1", features = ["derive", "rc"] }
 fancy-regex = "0.21.0"
 tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+
+# Sockets, HTTP and the system's trusted roots come from the host OS. A
+# browser has none of them, so the wasm build answers networking calls as
+# if the device were offline and trusts only an app's own anchors.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+socket2 = { version = "0.6", features = ["all"] }
+rustls-platform-verifier = "0.7"
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "brotli", "platform-verifier"] }
+
+# In a browser, ring's randomness (through getrandom 0.2) comes from the
+# Web Crypto API, and rustls reads the clock through JavaScript.
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+ring = { version = "0.17", features = ["wasm32_unknown_unknown_js"] }
+rustls-pki-types = { version = "1", features = ["web"] }

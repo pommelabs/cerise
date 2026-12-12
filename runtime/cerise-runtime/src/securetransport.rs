@@ -17,7 +17,8 @@
 //!
 //! Trust evaluation checks a chain with the host's verifier (its trusted
 //! roots, plus any anchors the app adds), or with the app's anchors alone
-//! when it asks for only those. Signatures in the handshake are always
+//! when it asks for only those. Built for wasm there are no host roots,
+//! so only the app's anchors are trusted. Signatures in the handshake are always
 //! checked.
 //!
 //! Behaviour follows Apple's Secure Transport and Certificate, Key, and
@@ -132,6 +133,7 @@ fn provider() -> Arc<CryptoProvider> {
 }
 
 /// The host's verifier, with its trusted roots and `extra` anchors.
+#[cfg(not(target_arch = "wasm32"))]
 fn host_verifier(
     extra: &[Vec<u8>],
 ) -> std::result::Result<Arc<dyn ServerCertVerifier>, rustls::Error> {
@@ -148,6 +150,15 @@ fn host_verifier(
     let roots = extra.iter().map(|c| CertificateDer::from(c.clone()));
     rustls_platform_verifier::Verifier::new_with_extra_roots(roots, provider())
         .map(|v| Arc::new(v) as Arc<dyn ServerCertVerifier>)
+}
+
+/// A browser gives no trusted roots, so only the app's `extra` anchors
+/// are trusted.
+#[cfg(target_arch = "wasm32")]
+fn host_verifier(
+    extra: &[Vec<u8>],
+) -> std::result::Result<Arc<dyn ServerCertVerifier>, rustls::Error> {
+    anchors_verifier(extra)
 }
 
 /// A verifier trusting `anchors` alone.

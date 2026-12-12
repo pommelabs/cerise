@@ -12,7 +12,7 @@ use crate::ir::{
     Value, ValueId,
 };
 
-const SHIFT: u32 = 56;
+const SHIFT: u32 = usize::BITS - 8;
 const FUNC: usize = 1 << SHIFT;
 const CONST: usize = 2 << SHIFT;
 const ARG: usize = 3 << SHIFT;
