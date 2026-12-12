@@ -1122,7 +1122,9 @@ extension View {
   @available(iOS 15.0, *)
   nonisolated public func menuIndicator(_ visibility: Visibility) -> some View { self }
   @available(iOS 14.0, *)
-  nonisolated public func menuStyle<S: MenuStyle>(_ style: S) -> some View { self }
+  nonisolated public func menuStyle<S: MenuStyle>(_ style: S) -> some View {
+    modifier(_CeriseEnvironmentModifier { $0.menuStyle = style })
+  }
   @available(iOS 16.4, *)
   nonisolated public func menuActionDismissBehavior(_ behavior: MenuActionDismissBehavior) -> some View { self }
   @available(iOS 14.0, *)

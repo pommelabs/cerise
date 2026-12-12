@@ -857,9 +857,33 @@ extension Link: _PrimitiveView {
   }
 }
 
+/// Menu styles that draw the menu as a button.
+protocol _ButtonLikeMenuStyle {}
+
+@available(iOS 16.0, *)
+extension ButtonMenuStyle: _ButtonLikeMenuStyle {}
+@available(iOS 14.0, *)
+extension BorderlessButtonMenuStyle: _ButtonLikeMenuStyle {}
+
 @available(iOS 14.0, *)
 extension Menu: _PrimitiveView {
-  func _nodes(_ ctx: _BuildContext) -> [_Node] { _buildNodes(label, ctx.child("label")) }
+  func _nodes(_ ctx: _BuildContext) -> [_Node] {
+    switch ctx.env.menuStyle {
+    case is _ButtonLikeMenuStyle:
+      // Drawn as a button, so the button style in the environment applies.
+      var c = ctx.child("button")
+      c.env.menuStyle = nil
+      return _buildNodes(Button(action: {}, label: { label }), c)
+    case let style? where !(style is DefaultMenuStyle):
+      let configuration = MenuStyleConfiguration(
+        label: .init(view: AnyView(label)), content: .init(view: AnyView(content)))
+      var c = ctx.child("style")
+      c.env.menuStyle = nil
+      return _buildNodes(any: style.makeBody(configuration: configuration), c)
+    default:
+      return _buildNodes(label, ctx.child("label"))
+    }
+  }
 }
 
 @available(iOS 14.0, *)
