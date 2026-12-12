@@ -1,6 +1,6 @@
 //! IOKit. An app can't reach the I/O Registry's services from the sandbox:
-//! matching finds no services, so device lookups come back empty, and the
-//! device notifications an app asks for never arrive.
+//! matching succeeds but finds no services, as on a device with nothing
+//! attached, and the device notifications an app asks for never arrive.
 
 use cerise_abi::{HostFn, Machine, Result};
 
@@ -32,6 +32,26 @@ fn none(m: &mut dyn Machine, arg: usize, code: u64) -> Result<()> {
     ret(m, code)
 }
 
+/// A matching dictionary (`IOServiceMatching` and friends): an empty
+/// mutable dictionary the app may add keys to.
+fn matching(m: &mut dyn Machine) -> Result<()> {
+    let Some(cls) = crate::objc::class_named("NSMutableDictionary") else {
+        return ret(m, 0);
+    };
+    let dict = crate::objc::send(m, cls, "new", &[])?;
+    ret(m, dict)
+}
+
+/// Releases the matching dictionary in argument `arg`, which IOKit's
+/// lookups consume.
+fn consume(m: &mut dyn Machine, arg: usize) -> Result<()> {
+    let dict = m.x(arg);
+    if dict != 0 {
+        crate::objc::release(m, dict)?;
+    }
+    Ok(())
+}
+
 /// `IONotificationPortCreate`: a port that is never posted to. Its first
 /// word holds the run loop source, made when the app asks for it.
 fn notification_port_create(m: &mut dyn Machine) -> Result<()> {
@@ -57,16 +77,26 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
     vec![
         ("_IOMainPort", |m| none(m, 1, 0)),
         ("_IOMasterPort", |m| none(m, 1, 0)),
-        // Matching dictionaries are never needed: nothing matches.
-        ("_IOServiceMatching", |m| ret(m, 0)),
-        ("_IOServiceNameMatching", |m| ret(m, 0)),
-        ("_IOBSDNameMatching", |m| ret(m, 0)),
-        ("_IORegistryEntryIDMatching", |m| ret(m, 0)),
-        ("_IOServiceGetMatchingService", |m| ret(m, 0)),
-        ("_IOServiceGetMatchingServices", |m| none(m, 2, NOT_FOUND)),
-        // Notifications are registered, with an iterator that has nothing
-        // in it, so libraries that watch for devices start up and see none.
-        ("_IOServiceAddMatchingNotification", |m| none(m, 5, 0)),
+        ("_IOServiceMatching", matching),
+        ("_IOServiceNameMatching", matching),
+        ("_IOBSDNameMatching", matching),
+        ("_IORegistryEntryIDMatching", matching),
+        // Lookups succeed with nothing found: no service, or an iterator
+        // with nothing in it.
+        ("_IOServiceGetMatchingService", |m| {
+            consume(m, 1)?;
+            ret(m, 0)
+        }),
+        ("_IOServiceGetMatchingServices", |m| {
+            consume(m, 1)?;
+            none(m, 2, 0)
+        }),
+        // Notifications are registered the same way, so libraries that
+        // watch for devices start up and see none.
+        ("_IOServiceAddMatchingNotification", |m| {
+            consume(m, 2)?;
+            none(m, 5, 0)
+        }),
         ("_IOServiceAddInterestNotification", |m| {
             none(m, 5, UNSUPPORTED)
         }),

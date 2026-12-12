@@ -1,4 +1,4 @@
-//! Mach clocks and CFUUID, called the way app code calls them.
+//! Mach clocks, CFUUID and IOKit, called the way app code calls them.
 
 use cerise_abi::{Machine, Result, Trap};
 use cerise_runtime::exports;
@@ -98,4 +98,19 @@ fn constant_uuids_are_shared_and_give_back_their_bytes() {
     let c = call(m, "_CFUUIDCreateFromUUIDBytes", &[0, lo, hi]);
     assert_ne!(c, a);
     assert_eq!(call(m, "_CFUUIDGetUUIDBytes", &[c]), lo);
+}
+
+#[test]
+fn iokit_matching_succeeds_and_finds_nothing() {
+    cerise_runtime::setup();
+    let m = &mut HostOnly::default();
+    let iter = Box::leak(Box::new(0xffff_ffffu32)) as *mut u32;
+    let dict = call(m, "_IOServiceMatching", &[0]);
+    assert_ne!(dict, 0, "a dictionary the app can add keys to");
+    assert_eq!(
+        call(m, "_IOServiceGetMatchingServices", &[0, dict, iter as u64]),
+        0
+    );
+    assert_eq!(unsafe { *iter }, 0);
+    assert_eq!(call(m, "_IOIteratorNext", &[0]), 0);
 }
