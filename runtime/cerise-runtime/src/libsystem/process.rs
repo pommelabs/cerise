@@ -296,6 +296,8 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_arc4random_uniform", arc4random_uniform),
         ("_arc4random_buf", arc4random_buf),
         ("_clock_gettime", clock_gettime),
+        ("_host_get_clock_service", host_get_clock_service),
+        ("_clock_get_time", clock_get_time),
         ("_clock_gettime_nsec_np", clock_gettime_nsec),
         ("_clock_getres", clock_getres),
         ("_gettimeofday", gettimeofday),
@@ -508,6 +510,44 @@ fn clock_gettime(m: &mut dyn Machine) -> Result<()> {
     unsafe {
         mem::write(ts, (n / 1_000_000_000) as i64);
         mem::write(ts + 8, (n % 1_000_000_000) as i64);
+    }
+    ret(m, 0)
+}
+
+/// The Mach clock ports `host_get_clock_service` hands out: the system
+/// clock (uptime) and the calendar clock (time since 1970).
+const SYSTEM_CLOCK_PORT: u32 = 0x3003;
+const CALENDAR_CLOCK_PORT: u32 = 0x3007;
+
+fn host_get_clock_service(m: &mut dyn Machine) -> Result<()> {
+    let (id, out) = (m.x(1), m.x(2));
+    let port = match id {
+        0 | 2 => SYSTEM_CLOCK_PORT, // SYSTEM_CLOCK, REALTIME_CLOCK
+        1 => CALENDAR_CLOCK_PORT,
+        _ => return ret(m, 4), // KERN_INVALID_ARGUMENT
+    };
+    if out != 0 {
+        // SAFETY: the caller passes a `clock_serv_t *`.
+        unsafe { mem::write(out, port) };
+    }
+    ret(m, 0)
+}
+
+/// `clock_get_time` fills a `mach_timespec_t` (32-bit seconds and
+/// nanoseconds).
+fn clock_get_time(m: &mut dyn Machine) -> Result<()> {
+    let (port, ts) = (m.x(0) as u32, m.x(1));
+    let n = match port {
+        CALENDAR_CLOCK_PORT => now_nanos(CLOCK_REALTIME),
+        SYSTEM_CLOCK_PORT => now_nanos(CLOCK_REALTIME + 1),
+        _ => return ret(m, 4), // KERN_INVALID_ARGUMENT
+    };
+    if ts != 0 {
+        // SAFETY: the caller passes a `mach_timespec_t`.
+        unsafe {
+            mem::write(ts, (n / 1_000_000_000) as u32);
+            mem::write(ts + 4, (n % 1_000_000_000) as i32);
+        }
     }
     ret(m, 0)
 }

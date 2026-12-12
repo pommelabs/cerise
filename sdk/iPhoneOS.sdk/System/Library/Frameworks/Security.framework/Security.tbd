@@ -38,6 +38,7 @@ exports:
                        _SecPolicyCopyProperties, _SecPolicyCreateBasicX509,
                        _SecPolicyCreateRevocation, _SecPolicyCreateSSL,
                        _SecPolicyCreateWithProperties, _SecPolicyGetTypeID, _SecRandomCopyBytes,
+                       _SecTaskCopyValueForEntitlement, _SecTaskCreateFromSelf,
                        _SecTrustCopyCertificateChain, _SecTrustCopyCustomAnchorCertificates,
                        _SecTrustCopyExceptions, _SecTrustCopyKey, _SecTrustCopyPolicies,
                        _SecTrustCopyProperties, _SecTrustCopyPublicKey, _SecTrustCopyResult,

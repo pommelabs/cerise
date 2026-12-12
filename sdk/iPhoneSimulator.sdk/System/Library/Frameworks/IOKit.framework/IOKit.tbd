@@ -1,0 +1,9 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+install-name:    '/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit'
+current-version: 275
+exports:
+  - targets:         [ arm64-ios-simulator, x86_64-ios-simulator ]
+    symbols:         [ _IOBSDNameMatching, _IOConnectCallAsyncMethod, _IOConnectCallMethod, _IOConnectCallScalarMethod, _IOConnectCallStructMethod, _IOCreatePlugInInterfaceForService, _IODestroyPlugInInterface, _IOIteratorIsValid, _IOIteratorNext, _IOIteratorReset, _IOKitWaitQuiet, _IOMainPort, _IOMasterPort, _IONotificationPortCreate, _IONotificationPortDestroy, _IONotificationPortGetMachPort, _IONotificationPortGetRunLoopSource, _IONotificationPortSetDispatchQueue, _IOObjectConformsTo, _IOObjectCopyClass, _IOObjectGetClass, _IOObjectIsEqualTo, _IOObjectRelease, _IOObjectRetain, _IORegistryEntryCreateCFProperties, _IORegistryEntryCreateCFProperty, _IORegistryEntryFromPath, _IORegistryEntryGetChildEntry, _IORegistryEntryGetChildIterator, _IORegistryEntryGetName, _IORegistryEntryGetNameInPlane, _IORegistryEntryGetParentEntry, _IORegistryEntryGetParentIterator, _IORegistryEntryGetPath, _IORegistryEntryGetRegistryEntryID, _IORegistryEntryIDMatching, _IORegistryEntrySearchCFProperty, _IORegistryGetRootEntry, _IOServiceAddInterestNotification, _IOServiceAddMatchingNotification, _IOServiceAuthorize, _IOServiceAuthorizeAgent, _IOServiceClose, _IOServiceGetBusyState, _IOServiceGetMatchingService, _IOServiceGetMatchingServices, _IOServiceMatching, _IOServiceNameMatching, _IOServiceOpen, __IOServiceSetAuthorizationID, _IOServiceWaitQuiet, _kIOMainPortDefault, _kIOMasterPortDefault ]
+...

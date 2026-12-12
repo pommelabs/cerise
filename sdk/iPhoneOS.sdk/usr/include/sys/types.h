@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <machine/endian.h>
 
 typedef unsigned char u_char;
 typedef unsigned short u_short;
@@ -27,6 +28,7 @@ typedef __int32_t swblk_t;
 typedef __uint32_t fixpt_t;
 typedef __int64_t register_t;
 typedef __int64_t user_ssize_t;
+typedef __uint64_t user_addr_t;
 typedef __uint64_t user_size_t;
 typedef __int64_t user_long_t;
 typedef __uint64_t user_ulong_t;

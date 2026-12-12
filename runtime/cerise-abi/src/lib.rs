@@ -215,6 +215,37 @@ pub fn code(words: &[u32]) -> u64 {
     block.as_ptr() as u64
 }
 
+/// What a CPU that runs app code natively provides so that code an app
+/// generates at run time (a JIT, such as QEMU's) can run. An interpreter
+/// reads instructions from any memory and needs none of it.
+#[derive(Clone, Copy, Debug)]
+pub struct JitHooks {
+    /// A second view of the `len` bytes (whole pages) of app memory at
+    /// `addr`, at another address, sharing the same memory: `vm_remap`
+    /// without copying. `None` gives the same address back.
+    pub alias: fn(addr: u64, len: u64) -> Option<u64>,
+    /// Removes a view `alias` made.
+    pub unalias: fn(addr: u64, len: u64),
+    /// Makes whole pages executable (`mprotect` with `PROT_EXEC`), with the
+    /// other `PROT_*` bits asked for. False if the host refuses.
+    pub protect: fn(addr: u64, len: u64, prot: i32) -> bool,
+    /// Makes instructions just written at `addr` the ones that run.
+    pub flush: fn(addr: u64, len: u64),
+}
+
+static JIT_HOOKS: OnceLock<JitHooks> = OnceLock::new();
+
+/// Lets a CPU that runs app code natively make app memory executable.
+/// Only the first call counts; returns false if hooks were already set.
+pub fn set_jit_hooks(hooks: JitHooks) -> bool {
+    JIT_HOOKS.set(hooks).is_ok()
+}
+
+/// The CPU's [`JitHooks`], if it needs them.
+pub fn jit_hooks() -> Option<&'static JitHooks> {
+    JIT_HOOKS.get()
+}
+
 /// Memory access helpers. Guest pointers are host pointers, so these are thin
 /// wrappers that keep the `unsafe` in one place.
 pub mod mem {

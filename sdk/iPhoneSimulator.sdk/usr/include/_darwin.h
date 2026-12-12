@@ -12,6 +12,7 @@
 #include <copyfile.h>
 #include <crt_externs.h>
 #include <ctype.h>
+#include <device/device_types.h>
 #include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
@@ -37,9 +38,13 @@
 #include <mach-o/stab.h>
 #include <mach/boolean.h>
 #include <mach/clock_types.h>
+#include <mach/error.h>
+#include <mach/exception_types.h>
 #include <mach/host_info.h>
 #include <mach/kern_return.h>
 #include <mach/mach.h>
+#include <mach/vm_types.h>
+#include <mach/mach_init.h>
 #include <mach/mach_host.h>
 #include <mach/mach_time.h>
 #include <mach/mach_types.h>
@@ -71,6 +76,7 @@
 #include <semaphore.h>
 #include <setjmp.h>
 #include <signal.h>
+#include <spawn.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

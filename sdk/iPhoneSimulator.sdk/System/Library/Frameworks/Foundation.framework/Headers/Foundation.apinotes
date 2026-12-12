@@ -222,6 +222,10 @@ Classes:
   SwiftBridge: Foundation.Locale
 - Name: NSNotification
   SwiftBridge: Foundation.Notification
+- Name: NSNetService
+  SwiftName: NetService
+- Name: NSNetServiceBrowser
+  SwiftName: NetServiceBrowser
 - Name: NSNotificationCenter
   SwiftName: NotificationCenter
   Methods:
@@ -660,6 +664,10 @@ Classes:
 Protocols:
 - Name: NSFileManagerDelegate
   SwiftName: FileManagerDelegate
+- Name: NSNetServiceBrowserDelegate
+  SwiftName: NetServiceBrowserDelegate
+- Name: NSNetServiceDelegate
+  SwiftName: NetServiceDelegate
 - Name: NSProgressReporting
   SwiftName: ProgressReporting
 - Name: NSStreamDelegate
@@ -691,6 +699,10 @@ Globals:
   SwiftName: UserDefaults.registrationDomain
 - Name: NSUbiquitousKeyValueStoreDidChangeExternallyNotification
   SwiftName: NSUbiquitousKeyValueStore.didChangeExternallyNotification
+- Name: NSNetServicesErrorCode
+  SwiftName: NetService.errorCode
+- Name: NSNetServicesErrorDomain
+  SwiftName: NetService.errorDomain
 - Name: NSRunLoopCommonModes
   SwiftName: RunLoop.Mode.common
 - Name: NSDefaultRunLoopMode
@@ -706,6 +718,10 @@ Globals:
 Tags:
 - Name: NSActivityOptions
   SwiftName: ProcessInfo.ActivityOptions
+- Name: NSNetServiceOptions
+  SwiftName: NetService.Options
+- Name: NSNetServicesError
+  SwiftName: NetService.ErrorCode
 - Name: NSAttributedStringEnumerationOptions
   SwiftName: NSAttributedString.EnumerationOptions
 - Name: NSByteCountFormatterCountStyle

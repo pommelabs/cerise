@@ -3,6 +3,9 @@
 #define _CERISE_MACH_MACH_H_
 #include <sys/cdefs.h>
 #include <mach/mach_types.h>
+#include <mach/mach_init.h>
+#include <mach/exception_types.h>
+#include <mach/message.h>
 #include <mach/kern_return.h>
 #include <mach/mach_time.h>
 #include <mach/clock_types.h>
@@ -36,12 +39,6 @@
 #define THREAD_PRECEDENCE_POLICY 3
 
 __BEGIN_DECLS
-extern mach_port_t mach_task_self_;
-extern vm_size_t vm_page_size;
-extern vm_size_t vm_page_mask;
-extern int vm_page_shift;
-mach_port_t mach_host_self(void);
-mach_port_t mach_thread_self(void);
 kern_return_t task_info(task_name_t, task_flavor_t, task_info_t, mach_msg_type_number_t *);
 kern_return_t task_threads(task_t, thread_act_array_t *, mach_msg_type_number_t *);
 kern_return_t thread_info(thread_act_t, thread_flavor_t, thread_info_t, mach_msg_type_number_t *);
@@ -59,12 +56,13 @@ kern_return_t mach_vm_allocate(vm_map_t, mach_vm_address_t *, mach_vm_size_t, in
 kern_return_t mach_vm_deallocate(vm_map_t, mach_vm_address_t, mach_vm_size_t);
 kern_return_t mach_port_deallocate(ipc_space_t, mach_port_name_t);
 kern_return_t mach_port_allocate(ipc_space_t, natural_t, mach_port_name_t *);
+kern_return_t mach_port_insert_right(ipc_space_t, mach_port_name_t, mach_port_t, mach_msg_type_name_t);
+kern_return_t task_set_exception_ports(task_t, exception_mask_t, mach_port_t, exception_behavior_t, thread_state_flavor_t);
+mach_msg_return_t mach_msg_server(boolean_t (*)(mach_msg_header_t *, mach_msg_header_t *), mach_msg_size_t, mach_port_t, mach_msg_options_t);
 kern_return_t thread_policy_set(thread_act_t, natural_t, integer_t *, mach_msg_type_number_t);
 kern_return_t thread_policy_get(thread_act_t, natural_t, integer_t *, mach_msg_type_number_t *, boolean_t *);
 kern_return_t thread_suspend(thread_act_t);
 kern_return_t thread_resume(thread_act_t);
 char *mach_error_string(kern_return_t);
 __END_DECLS
-#define mach_task_self() mach_task_self_
-#define current_task() mach_task_self()
 #endif

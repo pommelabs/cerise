@@ -196,6 +196,56 @@ pub(crate) fn setup() {
         props::objects(c, &["cellularDataRestrictionDidUpdateNotifier"]);
     }
 
+    // CoreLocation: location services are off, so the app is never
+    // authorized and updates never arrive.
+    methods(
+        "CLLocationManager",
+        &[
+            ("locationServicesEnabled", no),
+            ("headingAvailable", no),
+            ("significantLocationChangeMonitoringAvailable", no),
+            // kCLAuthorizationStatusDenied.
+            ("authorizationStatus", |m| ret(m, 2)),
+        ],
+        &[
+            ("authorizationStatus", |m| ret(m, 2)),
+            ("location", nil),
+            ("heading", nil),
+            ("requestWhenInUseAuthorization", nothing),
+            ("requestAlwaysAuthorization", nothing),
+            ("startUpdatingLocation", nothing),
+            ("stopUpdatingLocation", nothing),
+            ("requestLocation", nothing),
+            ("startUpdatingHeading", nothing),
+            ("stopUpdatingHeading", nothing),
+            ("dismissHeadingCalibrationDisplay", nothing),
+            ("startMonitoringSignificantLocationChanges", nothing),
+            ("stopMonitoringSignificantLocationChanges", nothing),
+        ],
+    );
+    if let Some(c) = class("CLLocationManager") {
+        props::objects(c, &["delegate"]);
+        props::copies(c, &["purpose"]);
+        props::doubles(
+            c,
+            &[
+                ("distanceFilter", -1.0),
+                ("desiredAccuracy", -1.0),
+                ("headingFilter", 1.0),
+            ],
+        );
+        props::scalars(
+            c,
+            &[
+                ("activityType", 1),
+                ("pausesLocationUpdatesAutomatically", 1),
+                ("allowsBackgroundLocationUpdates", 0),
+                ("showsBackgroundLocationIndicator", 0),
+                ("headingOrientation", 1),
+            ],
+        );
+    }
+
     // LocalAuthentication: no biometrics or passcode to evaluate.
     methods(
         "LAContext",
