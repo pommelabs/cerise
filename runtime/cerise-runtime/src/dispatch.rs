@@ -1259,6 +1259,11 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_dispatch_sync", dispatch_sync),
         ("_dispatch_sync_f", dispatch_sync_f),
         ("_dispatch_barrier_sync", dispatch_barrier_sync),
+        // `dispatch_async_and_wait` runs the block as `dispatch_sync` does
+        // (the difference, which thread runs it, isn't visible here).
+        ("_dispatch_async_and_wait", dispatch_sync),
+        ("_dispatch_async_and_wait_f", dispatch_sync_f),
+        ("_dispatch_barrier_async_and_wait", dispatch_barrier_sync),
         ("_dispatch_after", dispatch_after),
         ("_dispatch_after_f", dispatch_after_f),
         ("_dispatch_time", dispatch_time),

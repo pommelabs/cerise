@@ -55,8 +55,8 @@ public struct URL: Hashable, Equatable, CustomStringConvertible,
 
   public var absoluteString: String { _url.absoluteString ?? "" }
   public var relativeString: String { _url.relativeString }
-  public var baseURL: URL? { _url.base }
-  public var absoluteURL: URL { _url.absolute ?? self }
+  public var baseURL: URL? { _url.baseURL }
+  public var absoluteURL: URL { _url.absoluteURL ?? self }
   public var scheme: String? { _url.scheme }
   public var host: String? { _url.host }
   public var port: Int? { _url.port?.intValue }

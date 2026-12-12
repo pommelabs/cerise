@@ -29,6 +29,9 @@ const CLASSES: &[(&str, &str)] = &[
     ("NSNumberFormatter", "NSFormatter"),
     ("NSMeasurementFormatter", "NSFormatter"),
     ("NSRelativeDateTimeFormatter", "NSFormatter"),
+    ("NSDateIntervalFormatter", "NSFormatter"),
+    ("NSValueTransformer", "NSObject"),
+    ("NSPort", "NSObject"),
     ("NSError", "NSObject"),
     ("NSFileManager", "NSObject"),
     ("NSHTTPCookie", "NSObject"),
@@ -189,6 +192,7 @@ const CLASSES: &[(&str, &str)] = &[
     ("CADisplayLink", "NSObject"),
     // UIKit
     ("UIImageAsset", "NSObject"),
+    ("UILocalizedIndexedCollation", "NSObject"),
     ("UIControl", "UIView"),
     ("UIButton", "UIControl"),
     ("UISwitch", "UIControl"),
@@ -411,6 +415,8 @@ const CLASSES: &[(&str, &str)] = &[
     ("CLLocation", "NSObject"),
     ("CLLocationManager", "NSObject"),
     ("CLPlacemark", "NSObject"),
+    // Contacts
+    ("CNContactsUserDefaults", "NSObject"),
     // CoreTelephony
     ("CTCellularData", "NSObject"),
     ("CTTelephonyNetworkInfo", "NSObject"),

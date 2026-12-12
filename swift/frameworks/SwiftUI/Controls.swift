@@ -658,16 +658,60 @@ extension NavigationViewStyle where Self == StackNavigationViewStyle {
 /// A type that applies standard interaction behavior to all progress
 /// views within a view hierarchy.
 @available(iOS 14.0, *)
-public protocol ProgressViewStyle {}
+@MainActor @preconcurrency
+public protocol ProgressViewStyle {
+  associatedtype Body: View
+  typealias Configuration = ProgressViewStyleConfiguration
+  @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
+}
 
-@available(iOS 14.0, *) public struct DefaultProgressViewStyle: ProgressViewStyle { public init() {} }
+/// The properties of a progress view, for a progress view style.
+@available(iOS 14.0, *)
+public struct ProgressViewStyleConfiguration {
+  /// A view that describes the task the progress view shows.
+  public struct Label: View {
+    internal init() {}
+    public typealias Body = Never
+    public var body: Never { _unimplemented() }
+  }
+
+  /// A view that describes the progress made so far.
+  public struct CurrentValueLabel: View {
+    internal init() {}
+    public typealias Body = Never
+    public var body: Never { _unimplemented() }
+  }
+
+  /// How much of the task is done, from 0 to 1, or nil when that isn't
+  /// known.
+  public let fractionCompleted: Double?
+  public var label: ProgressViewStyleConfiguration.Label? { nil }
+  public var currentValueLabel: ProgressViewStyleConfiguration.CurrentValueLabel? { nil }
+}
+
+@available(iOS 14.0, *)
+extension ProgressView where Label == ProgressViewStyleConfiguration.Label,
+  CurrentValueLabel == ProgressViewStyleConfiguration.CurrentValueLabel {
+  /// A progress view with a style's configuration, for building a style on
+  /// top of another.
+  nonisolated public init(_ configuration: ProgressViewStyleConfiguration) {
+    self.fractionCompleted = configuration.fractionCompleted
+  }
+}
+
+@available(iOS 14.0, *) public struct DefaultProgressViewStyle: ProgressViewStyle {
+  public init() {}
+  public func makeBody(configuration: Configuration) -> some View { ProgressView(configuration) }
+}
 @available(iOS 14.0, *) public struct LinearProgressViewStyle: ProgressViewStyle {
   nonisolated public init() {}
   nonisolated public init(tint: Color) {}
+  public func makeBody(configuration: Configuration) -> some View { ProgressView(configuration) }
 }
 @available(iOS 14.0, *) public struct CircularProgressViewStyle: ProgressViewStyle {
   nonisolated public init() {}
   nonisolated public init(tint: Color) {}
+  public func makeBody(configuration: Configuration) -> some View { ProgressView(configuration) }
 }
 
 @available(iOS 14.0, *)

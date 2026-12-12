@@ -242,6 +242,9 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             let n = if model(m.x(0)) == Model::Gray { 1 } else { 3 };
             ret(m, n)
         }),
+        // Only pattern and indexed spaces have a base space; cerise's are
+        // gray or RGB.
+        ("_CGColorSpaceGetBaseColorSpace", |m| ret(m, 0)),
         ("_CGColorSpaceGetModel", |m| {
             // kCGColorSpaceModelMonochrome = 0, kCGColorSpaceModelRGB = 1.
             let v = if model(m.x(0)) == Model::Gray { 0 } else { 1 };

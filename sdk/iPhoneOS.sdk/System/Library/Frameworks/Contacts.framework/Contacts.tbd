@@ -6,5 +6,6 @@ current-version: 27.2
 exports:
   - targets:         [ armv6-ios, armv7-ios, arm64-ios ]
     symbols:         [  ]
-    objc-classes:    [ CNMutablePostalAddress, CNPhoneNumber, CNPostalAddress ]
+    objc-classes:    [ CNContactsUserDefaults, CNMutablePostalAddress, CNPhoneNumber,
+                       CNPostalAddress ]
 ...

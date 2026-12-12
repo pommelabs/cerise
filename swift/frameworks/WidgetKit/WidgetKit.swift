@@ -9,6 +9,8 @@
 // swift/README.md.
 
 import Foundation
+import Intents
+import AppIntents
 
 /// The sizes a widget can have.
 public enum WidgetFamily: Int, CustomStringConvertible, Sendable, Hashable, CaseIterable {
@@ -37,7 +39,6 @@ public enum WidgetFamily: Int, CustomStringConvertible, Sendable, Hashable, Case
 
 /// A widget that the user has configured. A top-level type, as Apple's
 /// documentation lists it, so it is `WidgetKit.WidgetInfo` in symbols.
-/// (`configuration`, the widget's INIntent, isn't here yet.)
 public struct WidgetInfo: Sendable, CustomDebugStringConvertible, Hashable, Identifiable {
   /// The widget's kind, as its configuration names it.
   public let kind: String
@@ -47,6 +48,21 @@ public struct WidgetInfo: Sendable, CustomDebugStringConvertible, Hashable, Iden
   public var id: WidgetInfo { self }
 
   public var debugDescription: String { "\(kind) \(family)" }
+
+  /// The SiriKit intent that configures the widget, for widgets configured
+  /// with an intent definition. An app on cerise has no configured
+  /// widgets, so there is none.
+  @available(iOS, introduced: 14.0, deprecated: 100000)
+  public var configuration: INIntent? { nil }
+
+  /// The App Intent that configures the widget, as the given type, or nil
+  /// when the widget isn't configured with one of that type.
+  @available(iOS 17.0, *)
+  public func widgetConfigurationIntent<Intent: WidgetConfigurationIntent>(
+    of intentType: Intent.Type = Intent.self
+  ) -> Intent? {
+    nil
+  }
 }
 
 /// An object that holds the timelines of an app's widgets and reloads them.

@@ -1582,37 +1582,78 @@ extension SwiftUI::NavigationViewStyle where Self == SwiftUI::StackNavigationVie
   }
 }
 @available(iOS 14.0, *)
-public protocol ProgressViewStyle {
+@_Concurrency::MainActor @preconcurrency public protocol ProgressViewStyle {
+  associatedtype Body : SwiftUICore::View
+  typealias Configuration = SwiftUI::ProgressViewStyleConfiguration
+  @SwiftUICore::ViewBuilder @_Concurrency::MainActor @preconcurrency func makeBody(configuration: Self.Configuration) -> Self.Body
 }
 @available(iOS 14.0, *)
-public struct DefaultProgressViewStyle : SwiftUI::ProgressViewStyle {
-  public init()
+public struct ProgressViewStyleConfiguration {
+  @_Concurrency::MainActor @preconcurrency public struct Label : SwiftUICore::View {
+    public typealias Body = Swift::Never
+    @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+      get
+    }
+  }
+  @_Concurrency::MainActor @preconcurrency public struct CurrentValueLabel : SwiftUICore::View {
+    public typealias Body = Swift::Never
+    @_Concurrency::MainActor @preconcurrency public var body: Swift::Never {
+      get
+    }
+  }
+  public let fractionCompleted: Swift::Double?
+  public var label: SwiftUI::ProgressViewStyleConfiguration.SwiftUI::Label? {
+    get
+  }
+  public var currentValueLabel: SwiftUI::ProgressViewStyleConfiguration.SwiftUI::CurrentValueLabel? {
+    get
+  }
 }
 @available(iOS 14.0, *)
-public struct LinearProgressViewStyle : SwiftUI::ProgressViewStyle {
+extension SwiftUI::ProgressView where Label == SwiftUI::ProgressViewStyleConfiguration.SwiftUI::Label, CurrentValueLabel == SwiftUI::ProgressViewStyleConfiguration.SwiftUI::CurrentValueLabel {
+  nonisolated public init(_ configuration: SwiftUI::ProgressViewStyleConfiguration)
+}
+@available(iOS 14.0, *)
+@_Concurrency::MainActor @preconcurrency public struct DefaultProgressViewStyle : SwiftUI::ProgressViewStyle {
+  @_Concurrency::MainActor @preconcurrency public init()
+  @_Concurrency::MainActor @preconcurrency public func makeBody(configuration: SwiftUI::DefaultProgressViewStyle.SwiftUI::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 14.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI24DefaultProgressViewStyleV8makeBody13configurationQrAA0deF13ConfigurationV_tF", 0) __
+}
+@available(iOS 14.0, *)
+@_Concurrency::MainActor @preconcurrency public struct LinearProgressViewStyle : SwiftUI::ProgressViewStyle {
   nonisolated public init()
   nonisolated public init(tint: SwiftUICore::Color)
+  @_Concurrency::MainActor @preconcurrency public func makeBody(configuration: SwiftUI::LinearProgressViewStyle.SwiftUI::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 14.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI23LinearProgressViewStyleV8makeBody13configurationQrAA0deF13ConfigurationV_tF", 0) __
 }
 @available(iOS 14.0, *)
-public struct CircularProgressViewStyle : SwiftUI::ProgressViewStyle {
+@_Concurrency::MainActor @preconcurrency public struct CircularProgressViewStyle : SwiftUI::ProgressViewStyle {
   nonisolated public init()
   nonisolated public init(tint: SwiftUICore::Color)
+  @_Concurrency::MainActor @preconcurrency public func makeBody(configuration: SwiftUI::CircularProgressViewStyle.SwiftUI::Configuration) -> some SwiftUICore::View
+  
+  @available(iOS 14.0, *)
+  public typealias Body = @_opaqueReturnTypeOf("$s7SwiftUI25CircularProgressViewStyleV8makeBody13configurationQrAA0deF13ConfigurationV_tF", 0) __
 }
 @available(iOS 14.0, *)
 extension SwiftUI::ProgressViewStyle where Self == SwiftUI::DefaultProgressViewStyle {
-  @_alwaysEmitIntoClient public static var automatic: SwiftUI::DefaultProgressViewStyle {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public static var automatic: SwiftUI::DefaultProgressViewStyle {
     get { DefaultProgressViewStyle() }
   }
 }
 @available(iOS 14.0, *)
 extension SwiftUI::ProgressViewStyle where Self == SwiftUI::LinearProgressViewStyle {
-  @_alwaysEmitIntoClient public static var linear: SwiftUI::LinearProgressViewStyle {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public static var linear: SwiftUI::LinearProgressViewStyle {
     get { LinearProgressViewStyle() }
   }
 }
 @available(iOS 14.0, *)
 extension SwiftUI::ProgressViewStyle where Self == SwiftUI::CircularProgressViewStyle {
-  @_alwaysEmitIntoClient public static var circular: SwiftUI::CircularProgressViewStyle {
+  @_alwaysEmitIntoClient @_Concurrency::MainActor @preconcurrency public static var circular: SwiftUI::CircularProgressViewStyle {
     get { CircularProgressViewStyle() }
   }
 }
@@ -7550,6 +7591,20 @@ extension SwiftUI::Link : Swift::Sendable {}
 extension SwiftUI::Menu : Swift::Sendable {}
 @available(iOS 14.0, *)
 extension SwiftUI::Label : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::ProgressViewStyleConfiguration.SwiftUI::Label : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::ProgressViewStyleConfiguration.SwiftUI::CurrentValueLabel : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::DefaultProgressViewStyle : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::LinearProgressViewStyle : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::CircularProgressViewStyle : Swift::Sendable {}
+@available(iOS 16.0, *)
+extension SwiftUI::ButtonMenuStyle : Swift::Sendable {}
+@available(iOS 14.0, *)
+extension SwiftUI::BorderlessButtonMenuStyle : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::_EnvironmentKeyTransformModifier : Swift::Sendable {}
 @available(iOS 26.0, *)
@@ -7618,8 +7673,6 @@ extension SwiftUI::DropOperation : Swift::Hashable {}
 extension SwiftUI::DropInfo : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::_BindingForEachContent : Swift::Sendable {}
-@available(iOS 14.0, *)
-extension SwiftUI::BorderlessButtonMenuStyle : Swift::Sendable {}
 @available(iOS 13.0, *)
 extension SwiftUI::Slider : Swift::Sendable {}
 @available(iOS 13.0, *)
@@ -7666,8 +7719,6 @@ extension SwiftUI::MenuStyleConfiguration.SwiftUI::Label : Swift::Sendable {}
 extension SwiftUI::MenuStyleConfiguration.SwiftUI::Content : Swift::Sendable {}
 @available(iOS 14.0, *)
 extension SwiftUI::DefaultMenuStyle : Swift::Sendable {}
-@available(iOS 16.0, *)
-extension SwiftUI::ButtonMenuStyle : Swift::Sendable {}
 @available(iOS 14.0, *)
 extension SwiftUI::LabelStyleConfiguration.SwiftUI::Title : Swift::Sendable {}
 @available(iOS 14.0, *)

@@ -404,6 +404,8 @@ fn string_functions() -> Vec<(&'static str, HostFn)> {
             let s = string_value(m.x(1)).unwrap_or_default();
             ret(m, foundation::new_string(&s))
         }),
+        // No language identification: "can't tell" is NULL.
+        ("_CFStringTokenizerCopyBestStringLanguage", |m| ret(m, 0)),
         ("_CFStringGetLength", |m| {
             let n = string_value(m.x(0)).map_or(0, |s| s.encode_utf16().count());
             ret(m, n as u64)
