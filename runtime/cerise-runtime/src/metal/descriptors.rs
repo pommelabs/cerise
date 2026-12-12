@@ -410,6 +410,16 @@ pub(crate) fn setup(nsobject: Class) {
     is_getter(pipeline, "isRasterizationEnabled");
     is_getter(pipeline, "isAlphaToCoverageEnabled");
     lazy_array(pipeline, "colorAttachments", color);
+    // Whether a shader may change a bound buffer: a hint the GPU uses to
+    // skip copies, which drawing here doesn't need.
+    let buffer = bag(
+        nsobject,
+        "MTLPipelineBufferDescriptor",
+        &[("mutability", 0)],
+        &[],
+    );
+    lazy_array(pipeline, "vertexBuffers", buffer);
+    lazy_array(pipeline, "fragmentBuffers", buffer);
     im(pipeline, "reset", |_| Ok(()));
 
     let compute = bag(
@@ -421,7 +431,7 @@ pub(crate) fn setup(nsobject: Class) {
         ],
         &["computeFunction"],
     );
-    let _ = compute;
+    lazy_array(compute, "buffers", buffer);
 
     let constants = objc::define_class("MTLFunctionConstantValues", Some(nsobject), true);
     for (sel, f) in constant_methods() {
