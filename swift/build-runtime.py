@@ -128,6 +128,14 @@ OVERLAY_LINKS = {
 EARLY_FRAMEWORKS = {"Foundation": ("Combine",), "WebKit": ("Network",),
                     "PhotosUI": ("CoreTransferable",)}
 
+# Frameworks whose Swift API is in /usr/lib/swift on iOS: an app built
+# with Xcode links the framework, and ld64 records the public library the
+# framework re-exports, so the app loads that library and binds the
+# framework's Swift symbols to it (NWPathMonitor in libswiftNetwork.dylib).
+# Here the Swift API is in the framework's own library, so the system root
+# gets a library of that name which re-exports the framework.
+SWIFT_LIBRARIES = {"Network": "libswiftNetwork.dylib"}
+
 RUNTIME_FRAMEWORKS = [
     # Expo's modules use @Published, ObservableObject and MD5 digests. Built
     # before the Foundation overlay, which uses it (NotificationCenter's
@@ -627,6 +635,22 @@ class Build:
              "-Wl,-unexported_symbol,$ld$hide$*",
              "-o", str(fw / framework), *objs,
              "-lswiftCore", *links, self.builtins])
+        if framework in SWIFT_LIBRARIES:
+            self.reexporting_library(SWIFT_LIBRARIES[framework], framework, b)
+
+    def reexporting_library(self, name, framework, b):
+        """A library in /usr/lib/swift with no code of its own that
+        re-exports a framework (SWIFT_LIBRARIES)."""
+        step(name)
+        src = b / "empty.c"
+        src.write_text("")
+        swift = self.out / "usr/lib/swift"
+        swift.mkdir(parents=True, exist_ok=True)
+        run([self.clang(), f"--target={TRIPLE}", "-isysroot", str(self.sdk), "-dynamiclib",
+             *self.link_flags.split(), "-install_name", f"/usr/lib/swift/{name}",
+             "-F", str(self.out / "System/Library/Frameworks"),
+             "-Wl,-reexport_framework," + framework,
+             "-o", str(swift / name), str(src)])
 
     def cryptokit(self):
         """CryptoKit's Swift sources and flags, from swift-crypto."""
