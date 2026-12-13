@@ -884,8 +884,8 @@ extension View {
   nonisolated public func fullScreenCover<Item: Identifiable, Content: View>(
     item: Binding<Item?>, onDismiss: (() -> Void)? = nil,
     @ViewBuilder content: @escaping (Item) -> Content) -> some View { self }
-  // iOS 18's overload, with an optional arrow edge, is preferred where
-  // it's available.
+  // The overload with an optional arrow edge (MoreModifiers.swift) is
+  // preferred.
   @_disfavoredOverload
   nonisolated public func popover<Content: View>(isPresented: Binding<Bool>, attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds),
                                                  arrowEdge: Edge = .top,

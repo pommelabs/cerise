@@ -858,7 +858,8 @@ extension View {
   @available(iOS 18.0, *)
   nonisolated public func presentationSizing<S: PresentationSizing>(_ sizing: S) -> some View { self }
 
-  @available(iOS 18.0, *)
+  // Available from iOS 13, as Apple's documentation lists it, though it
+  // came with iOS 18's SDK: apps built for older iOS pass an optional edge.
   nonisolated public func popover<Content: View>(
     isPresented: Binding<Bool>, attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds),
     arrowEdge: Edge? = nil, @ViewBuilder content: @escaping () -> Content
