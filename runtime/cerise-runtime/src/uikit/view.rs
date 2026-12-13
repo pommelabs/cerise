@@ -1956,6 +1956,7 @@ pub(crate) fn draw(obj: Id, origin: Point, alpha: f64, clip: Option<Rect>, ops: 
     if objc::is_kind_of(obj, "UISlider") {
         super::slider::slider_ops(obj, rect, alpha, clip, ops);
     }
+    crate::mapkit::ops(obj, rect, alpha, clip, ops);
     if objc::is_kind_of(obj, "UIProgressView") {
         super::controls::progress_ops(obj, rect, alpha, clip, ops);
     }

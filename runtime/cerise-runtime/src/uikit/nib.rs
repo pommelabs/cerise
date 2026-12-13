@@ -231,6 +231,12 @@ fn value(coder: Id, key: &str) -> Option<Value> {
     })
 }
 
+/// A number or BOOL under `key` in the object being decoded, if there is
+/// one: for classes outside UIKit that decode their own keys.
+pub(crate) fn coded_number(coder: Id, key: &str) -> Option<f64> {
+    value(coder, key).map(|v| double_value(Some(v)))
+}
+
 fn key_arg(m: &dyn Machine) -> String {
     string_value(m.x(2)).unwrap_or_default()
 }
