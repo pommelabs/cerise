@@ -208,6 +208,8 @@ fn build() -> HashMap<String, Export> {
             .chain(cg::bitmap::functions())
             .chain(crate::corefoundation::functions())
             .chain(crate::coretext::functions())
+            .chain(crate::mapkit::functions())
+            .chain(crate::corelocation::functions())
         {
             t.insert(
                 name.to_owned(),
@@ -261,6 +263,7 @@ fn build() -> HashMap<String, Export> {
             .chain(crate::constants::data())
             .chain(crate::opengles::data())
             .chain(crate::uniformtypes::data())
+            .chain(crate::mapkit::data())
         {
             t.insert(name.to_owned(), Export::Data(addr));
         }
