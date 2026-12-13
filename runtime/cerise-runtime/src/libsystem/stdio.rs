@@ -242,14 +242,18 @@ pub(super) fn functions() -> Vec<(&'static str, HostFn)> {
         ("_remove", remove),
         ("_unlink", remove),
         ("_rename", rename),
-        // syslog goes to standard error, so frameworks' logs are seen.
+        // syslog messages go to the app's log, one line each as NSLog's do,
+        // so frameworks' logs are seen (Flutter writes Dart's `print` lines
+        // with no newline, which standard error would hold back).
         ("_syslog", |m| {
             let (fmt, va) = (m.x(1), VaList(m.sp()));
-            print_to(m, standard(2), fmt, va)
+            syslog(fmt, va);
+            Ok(())
         }),
         ("_vsyslog", |m| {
             let (fmt, va) = (m.x(1), VaList(m.x(2)));
-            print_to(m, standard(2), fmt, va)
+            syslog(fmt, va);
+            Ok(())
         }),
         // printf
         ("_printf", |m| {
@@ -634,6 +638,13 @@ fn format(fmt: u64, mut va: VaList) -> Vec<u8> {
     // SAFETY: a C string.
     let fmt = unsafe { c_bytes(fmt, None) };
     printf(&fmt, &mut || va.next())
+}
+
+/// Logs one syslog message as a line of the app's log.
+fn syslog(fmt: u64, va: VaList) {
+    let out = format(fmt, va);
+    let line = String::from_utf8_lossy(&out);
+    crate::env::log(line.trim_end_matches('\n'));
 }
 
 fn print_to(m: &mut dyn Machine, f: u64, fmt: u64, va: VaList) -> Result<()> {
