@@ -4,6 +4,7 @@
  * (developer.apple.com/documentation/corelocation/clplacemark).
  */
 #import <CoreLocation/CLLocation.h>
+#import <CoreLocation/CLRegion.h>
 NS_ASSUME_NONNULL_BEGIN
 API_AVAILABLE(ios(5.0))
 @interface CLPlacemark : NSObject <NSCopying, NSSecureCoding>
@@ -22,6 +23,7 @@ API_AVAILABLE(ios(5.0))
 @property (nonatomic, readonly, copy, nullable) NSString *country;
 @property (nonatomic, readonly, copy, nullable) NSString *inlandWater;
 @property (nonatomic, readonly, copy, nullable) NSString *ocean;
+@property (nonatomic, readonly, copy, nullable) CLRegion *region;
 @property (nonatomic, readonly, copy, nullable) NSArray<NSString *> *areasOfInterest;
 @property (nonatomic, readonly, copy, nullable) NSTimeZone *timeZone API_AVAILABLE(ios(9.0));
 @end

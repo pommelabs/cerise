@@ -193,8 +193,19 @@ key; the map shows its attribution), downloaded at most four at a time and
 kept in the host's temporary folder. The `CERISE_MAP_TILES` setting picks
 another source: a folder of `{z}/{x}/{y}.pbf` files (read without the
 network, as tests use), a URL template with `{z}`, `{x}` and `{y}`, a
-TileJSON URL, or `off`. Maps pan with a drag and zoom in with a double
-tap; annotations get the delegate's views or pins, with callouts. Core
+TileJSON URL, or `off`. Satellite and hybrid maps draw imagery from EOX's
+[Sentinel-2 cloudless](https://cloudless.eox.at) mosaic (free with no key,
+for non-commercial use under CC BY-NC-SA 4.0, credited on the map);
+`CERISE_MAP_IMAGERY` names another (a folder of `{z}/{x}/{y}.jpg` or `.png`
+files, a URL template, or `off`). Maps pan with a drag and zoom with a
+pinch or a double tap; annotations get the delegate's views or pins, with
+callouts, and overlays (polylines, polygons and circles) are drawn with
+their renderers' or overlay views' colours. `CLGeocoder`,
+`MKReverseGeocoder` and `MKLocalSearch` ask
+[Nominatim](https://nominatim.org) (`CERISE_GEOCODER`: another Nominatim,
+a Photon server, or `off`), and `MKDirections` asks
+[OSRM](https://project-osrm.org)'s public servers (`CERISE_ROUTER`: another
+OSRM server, or `off`), one request a second as those services ask. Core
 Location has no location unless the `CERISE_LOCATION` setting gives one
 (`latitude,longitude`, as the Simulator's custom location does); then the
 app is authorized while in use and updates report that place.

@@ -229,18 +229,22 @@ fn name(layer: &Layer, f: &super::mvt::Feature) -> Option<String> {
 
 /// Draws `tile`'s part `window` (`x`, `y` and `size`, as fractions of the
 /// tile) into a `px`-pixel-square bitmap for zoom `z`, and lists the
-/// labels in that part.
+/// labels in that part. An `overlay` is for drawing over imagery (the
+/// hybrid map): borders and roads only, on a clear background.
 pub fn render(
     tile: Option<&Tile>,
     window: (f64, f64, f64),
     px: u32,
     z: u8,
+    overlay: bool,
 ) -> (Bitmap, Vec<Label>) {
     let mut pixmap = Pixmap::new(px, px).expect("a tile's size");
-    pixmap.fill(SkColor::from_rgba8(LAND.0, LAND.1, LAND.2, 255));
+    if !overlay {
+        pixmap.fill(SkColor::from_rgba8(LAND.0, LAND.1, LAND.2, 255));
+    }
     let mut labels = Vec::new();
     if let Some(tile) = tile {
-        draw_layers(tile, window, &mut pixmap, z);
+        draw_layers(tile, window, &mut pixmap, z, overlay);
         for layer in &tile.layers {
             if layer.name != "place" && layer.name != "water_name" {
                 continue;
@@ -296,13 +300,22 @@ pub fn render(
     )
 }
 
+/// Straight colour from tiny-skia's premultiplied pixels. Map tiles are
+/// opaque (the land is drawn first), so only overlays change.
 fn unpremultiply(data: &[u8]) -> Vec<u8> {
-    // Tiles are opaque (the land is drawn first), so premultiplied and
-    // straight colour are the same.
-    data.to_vec()
+    let mut out = data.to_vec();
+    for p in out.chunks_exact_mut(4) {
+        let a = p[3];
+        if a != 0 && a != 255 {
+            for c in &mut p[..3] {
+                *c = ((*c as u32 * 255 + a as u32 / 2) / a as u32).min(255) as u8;
+            }
+        }
+    }
+    out
 }
 
-fn draw_layers(tile: &Tile, window: (f64, f64, f64), pixmap: &mut Pixmap, z: u8) {
+fn draw_layers(tile: &Tile, window: (f64, f64, f64), pixmap: &mut Pixmap, z: u8, overlay: bool) {
     let px = pixmap.width() as f64;
     let layer = |name: &str| tile.layers.iter().find(|l| l.name == name);
     let canvas_for = |l: &Layer| {
@@ -326,75 +339,78 @@ fn draw_layers(tile: &Tile, window: (f64, f64, f64), pixmap: &mut Pixmap, z: u8)
             }
         };
     }
-    with_layer!("landcover", |l, c| {
-        for f in &l.features {
-            let colour = match l.str(f, "class").unwrap_or("") {
-                "wood" | "forest" => WOOD,
-                "grass" => GRASS,
-                "ice" | "glacier" => ICE,
-                "sand" | "beach" => SAND,
-                "wetland" => WETLAND,
-                _ => continue,
-            };
-            c.fill(l, f, colour, 1.0);
-        }
-    });
-    with_layer!("landuse", |l, c| {
-        for f in &l.features {
-            let colour = match l.str(f, "class").unwrap_or("") {
-                "residential" | "commercial" | "industrial" | "retail" if z >= 9 => URBAN,
-                "cemetery" | "pitch" | "stadium" | "playground" => GRASS,
-                _ => continue,
-            };
-            c.fill(l, f, colour, 1.0);
-        }
-    });
-    with_layer!("park", |l, c| {
-        for f in &l.features {
-            c.fill(l, f, PARK, 1.0);
-        }
-    });
-    with_layer!("water", |l, c| {
-        for f in &l.features {
-            if l.num(f, "intermittent") == Some(1.0) {
-                continue;
-            }
-            c.fill(l, f, WATER, 1.0);
-        }
-    });
-    with_layer!("waterway", |l, c| {
-        for f in &l.features {
-            let w = match l.str(f, "class").unwrap_or("") {
-                "river" => grow(z, 8, 0.8, 1.3, 6.0),
-                "canal" => grow(z, 12, 1.0, 1.3, 4.0),
-                "stream" if z >= 13 => grow(z, 13, 0.6, 1.3, 2.0),
-                _ => continue,
-            };
-            c.line(l, f, WATER, w, None);
-        }
-    });
-    with_layer!("aeroway", |l, c| {
-        for f in &l.features {
-            match l.str(f, "class").unwrap_or("") {
-                "runway" | "taxiway" if f.kind() == GeomType::LineString => {
-                    let w = if l.str(f, "class") == Some("runway") {
-                        grow(z, 11, 2.0, 1.6, 30.0)
-                    } else {
-                        grow(z, 13, 1.0, 1.5, 10.0)
-                    };
-                    c.line(l, f, RUNWAY, w, None);
-                }
-                "aerodrome" => c.fill(l, f, URBAN, 1.0),
-                _ => c.fill(l, f, RUNWAY, 1.0),
-            }
-        }
-    });
-    if z >= 14 {
-        with_layer!("building", |l, c| {
+    // Over imagery only the borders and roads show.
+    if !overlay {
+        with_layer!("landcover", |l, c| {
             for f in &l.features {
-                c.fill(l, f, BUILDING, 1.0);
+                let colour = match l.str(f, "class").unwrap_or("") {
+                    "wood" | "forest" => WOOD,
+                    "grass" => GRASS,
+                    "ice" | "glacier" => ICE,
+                    "sand" | "beach" => SAND,
+                    "wetland" => WETLAND,
+                    _ => continue,
+                };
+                c.fill(l, f, colour, 1.0);
             }
         });
+        with_layer!("landuse", |l, c| {
+            for f in &l.features {
+                let colour = match l.str(f, "class").unwrap_or("") {
+                    "residential" | "commercial" | "industrial" | "retail" if z >= 9 => URBAN,
+                    "cemetery" | "pitch" | "stadium" | "playground" => GRASS,
+                    _ => continue,
+                };
+                c.fill(l, f, colour, 1.0);
+            }
+        });
+        with_layer!("park", |l, c| {
+            for f in &l.features {
+                c.fill(l, f, PARK, 1.0);
+            }
+        });
+        with_layer!("water", |l, c| {
+            for f in &l.features {
+                if l.num(f, "intermittent") == Some(1.0) {
+                    continue;
+                }
+                c.fill(l, f, WATER, 1.0);
+            }
+        });
+        with_layer!("waterway", |l, c| {
+            for f in &l.features {
+                let w = match l.str(f, "class").unwrap_or("") {
+                    "river" => grow(z, 8, 0.8, 1.3, 6.0),
+                    "canal" => grow(z, 12, 1.0, 1.3, 4.0),
+                    "stream" if z >= 13 => grow(z, 13, 0.6, 1.3, 2.0),
+                    _ => continue,
+                };
+                c.line(l, f, WATER, w, None);
+            }
+        });
+        with_layer!("aeroway", |l, c| {
+            for f in &l.features {
+                match l.str(f, "class").unwrap_or("") {
+                    "runway" | "taxiway" if f.kind() == GeomType::LineString => {
+                        let w = if l.str(f, "class") == Some("runway") {
+                            grow(z, 11, 2.0, 1.6, 30.0)
+                        } else {
+                            grow(z, 13, 1.0, 1.5, 10.0)
+                        };
+                        c.line(l, f, RUNWAY, w, None);
+                    }
+                    "aerodrome" => c.fill(l, f, URBAN, 1.0),
+                    _ => c.fill(l, f, RUNWAY, 1.0),
+                }
+            }
+        });
+        if z >= 14 {
+            with_layer!("building", |l, c| {
+                for f in &l.features {
+                    c.fill(l, f, BUILDING, 1.0);
+                }
+            });
+        }
     }
     with_layer!("boundary", |l, c| {
         for f in &l.features {
@@ -508,7 +524,7 @@ mod tests {
 
     #[test]
     fn water_is_drawn_over_the_land() {
-        let (b, labels) = render(Some(&water_square()), (0.0, 0.0, 1.0), 64, 3);
+        let (b, labels) = render(Some(&water_square()), (0.0, 0.0, 1.0), 64, 3, false);
         assert_eq!(pixel(&b, 8, 8), [WATER.0, WATER.1, WATER.2, 255]);
         assert_eq!(pixel(&b, 56, 56), [LAND.0, LAND.1, LAND.2, 255]);
         assert!(labels.is_empty());
@@ -517,9 +533,16 @@ mod tests {
     #[test]
     fn a_window_draws_part_of_the_tile_larger() {
         // The bottom-right quarter is land; the top-left all water.
-        let (b, _) = render(Some(&water_square()), (0.0, 0.0, 0.5), 64, 4);
+        let (b, _) = render(Some(&water_square()), (0.0, 0.0, 0.5), 64, 4, false);
         assert_eq!(pixel(&b, 60, 60), [WATER.0, WATER.1, WATER.2, 255]);
-        let (b, _) = render(Some(&water_square()), (0.5, 0.5, 0.5), 64, 4);
+        let (b, _) = render(Some(&water_square()), (0.5, 0.5, 0.5), 64, 4, false);
         assert_eq!(pixel(&b, 4, 4), [LAND.0, LAND.1, LAND.2, 255]);
+    }
+
+    #[test]
+    fn an_overlay_leaves_the_ground_clear() {
+        let (b, _) = render(Some(&water_square()), (0.0, 0.0, 1.0), 64, 3, true);
+        assert_eq!(pixel(&b, 8, 8)[3], 0);
+        assert_eq!(pixel(&b, 56, 56)[3], 0);
     }
 }

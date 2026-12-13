@@ -2,11 +2,14 @@
  *
  * Written from Apple's public MapKit documentation
  * (developer.apple.com/documentation/mapkit/mkmapview and
- * mkmapviewdelegate).
+ * mkmapviewdelegate, and mkoverlaylevel).
  */
 #import <UIKit/UIKit.h>
 #import <MapKit/MKAnnotationView.h>
 #import <MapKit/MKUserLocation.h>
+#import <MapKit/MKOverlay.h>
+#import <MapKit/MKOverlayRenderer.h>
+#import <MapKit/MKOverlayView.h>
 NS_ASSUME_NONNULL_BEGIN
 @protocol MKMapViewDelegate;
 typedef NS_ENUM(NSUInteger, MKMapType) {
@@ -22,6 +25,10 @@ typedef NS_ENUM(NSInteger, MKUserTrackingMode) {
 	MKUserTrackingModeFollow,
 	MKUserTrackingModeFollowWithHeading,
 } API_AVAILABLE(ios(5.0));
+typedef NS_ENUM(NSInteger, MKOverlayLevel) {
+	MKOverlayLevelAboveRoads = 0,
+	MKOverlayLevelAboveLabels,
+} API_AVAILABLE(ios(7.0));
 @interface MKMapView : UIView <NSCoding>
 @property (nonatomic, weak, nullable) id<MKMapViewDelegate> delegate;
 @property (nonatomic) MKMapType mapType;
@@ -57,6 +64,22 @@ typedef NS_ENUM(NSInteger, MKUserTrackingMode) {
 @property (nonatomic, copy) NSArray<id<MKAnnotation>> *selectedAnnotations;
 @property (nonatomic, readonly) CGRect annotationVisibleRect;
 - (void)showAnnotations:(NSArray<id<MKAnnotation>> *)annotations animated:(BOOL)animated API_AVAILABLE(ios(7.0));
+@property (nonatomic, readonly) NSArray<id<MKOverlay>> *overlays API_AVAILABLE(ios(4.0));
+- (NSArray<id<MKOverlay>> *)overlaysInLevel:(MKOverlayLevel)level API_AVAILABLE(ios(7.0));
+- (void)addOverlay:(id<MKOverlay>)overlay API_AVAILABLE(ios(4.0));
+- (void)addOverlays:(NSArray<id<MKOverlay>> *)overlays API_AVAILABLE(ios(4.0));
+- (void)addOverlay:(id<MKOverlay>)overlay level:(MKOverlayLevel)level API_AVAILABLE(ios(7.0));
+- (void)addOverlays:(NSArray<id<MKOverlay>> *)overlays level:(MKOverlayLevel)level API_AVAILABLE(ios(7.0));
+- (void)insertOverlay:(id<MKOverlay>)overlay atIndex:(NSUInteger)index API_AVAILABLE(ios(4.0));
+- (void)insertOverlay:(id<MKOverlay>)overlay atIndex:(NSUInteger)index level:(MKOverlayLevel)level API_AVAILABLE(ios(7.0));
+- (void)insertOverlay:(id<MKOverlay>)overlay aboveOverlay:(id<MKOverlay>)sibling API_AVAILABLE(ios(4.0));
+- (void)insertOverlay:(id<MKOverlay>)overlay belowOverlay:(id<MKOverlay>)sibling API_AVAILABLE(ios(4.0));
+- (void)exchangeOverlayAtIndex:(NSUInteger)index1 withOverlayAtIndex:(NSUInteger)index2 API_AVAILABLE(ios(4.0));
+- (void)exchangeOverlay:(id<MKOverlay>)overlay1 withOverlay:(id<MKOverlay>)overlay2 API_AVAILABLE(ios(7.0));
+- (void)removeOverlay:(id<MKOverlay>)overlay API_AVAILABLE(ios(4.0));
+- (void)removeOverlays:(NSArray<id<MKOverlay>> *)overlays API_AVAILABLE(ios(4.0));
+- (nullable MKOverlayRenderer *)rendererForOverlay:(id<MKOverlay>)overlay API_AVAILABLE(ios(7.0));
+- (nullable MKOverlayView *)viewForOverlay:(id<MKOverlay>)overlay API_DEPRECATED("Use rendererForOverlay:", ios(4.0, 7.0));
 @end
 @protocol MKMapViewDelegate <NSObject>
 @optional
@@ -75,5 +98,9 @@ typedef NS_ENUM(NSInteger, MKUserTrackingMode) {
 - (void)mapView:(MKMapView *)mapView didUpdateUserLocation:(MKUserLocation *)userLocation API_AVAILABLE(ios(4.0));
 - (void)mapView:(MKMapView *)mapView didFailToLocateUserWithError:(NSError *)error API_AVAILABLE(ios(4.0));
 - (void)mapView:(MKMapView *)mapView annotationView:(MKAnnotationView *)view didChangeDragState:(MKAnnotationViewDragState)newState fromOldState:(MKAnnotationViewDragState)oldState API_AVAILABLE(ios(4.0));
+- (MKOverlayRenderer *)mapView:(MKMapView *)mapView rendererForOverlay:(id<MKOverlay>)overlay API_AVAILABLE(ios(7.0));
+- (void)mapView:(MKMapView *)mapView didAddOverlayRenderers:(NSArray<MKOverlayRenderer *> *)renderers API_AVAILABLE(ios(7.0));
+- (MKOverlayView *)mapView:(MKMapView *)mapView viewForOverlay:(id<MKOverlay>)overlay API_DEPRECATED("Use mapView:rendererForOverlay:", ios(4.0, 7.0));
+- (void)mapView:(MKMapView *)mapView didAddOverlayViews:(NSArray *)overlayViews API_DEPRECATED("Use mapView:didAddOverlayRenderers:", ios(4.0, 7.0));
 @end
 NS_ASSUME_NONNULL_END

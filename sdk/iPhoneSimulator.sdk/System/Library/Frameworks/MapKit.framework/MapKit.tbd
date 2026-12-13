@@ -8,9 +8,19 @@ exports:
     symbols:         [ _MKAnnotationCalloutInfoDidChangeNotification, _MKCoordinateForMapPoint,
                        _MKCoordinateRegionForMapRect, _MKCoordinateRegionMakeWithDistance,
                        _MKErrorDomain, _MKMapPointForCoordinate, _MKMapPointsPerMeterAtLatitude,
-                       _MKMapRectContainsPoint, _MKMapRectIntersection, _MKMapRectIntersectsRect,
-                       _MKMapRectNull, _MKMapRectUnion, _MKMapRectWorld, _MKMapSizeWorld,
-                       _MKMetersBetweenMapPoints, _MKMetersPerMapPointAtLatitude ]
-    objc-classes:    [ MKAnnotationView, MKMapView, MKPinAnnotationView, MKPlacemark,
-                       MKPointAnnotation, MKReverseGeocoder, MKShape, MKUserLocation ]
+                       _MKMapRectContainsPoint, _MKMapRectContainsRect, _MKMapRectDivide,
+                       _MKMapRectInset, _MKMapRectIntersection, _MKMapRectIntersectsRect,
+                       _MKMapRectNull, _MKMapRectOffset, _MKMapRectRemainder,
+                       _MKMapRectSpans180thMeridian, _MKMapRectUnion, _MKMapRectWorld,
+                       _MKMapSizeWorld, _MKMetersBetweenMapPoints, _MKMetersPerMapPointAtLatitude,
+                       _MKRoadWidthAtZoomScale, _MKStringFromMapPoint, _MKStringFromMapRect,
+                       _MKStringFromMapSize ]
+    objc-classes:    [ MKAnnotationView, MKCircle, MKCircleRenderer, MKCircleView, MKDirections,
+                       MKDirectionsRequest, MKDirectionsResponse, MKETAResponse, MKLocalSearch,
+                       MKLocalSearchRequest, MKLocalSearchResponse, MKMapItem, MKMapView,
+                       MKMultiPoint, MKOverlayPathRenderer, MKOverlayPathView, MKOverlayRenderer,
+                       MKOverlayView, MKPinAnnotationView, MKPlacemark, MKPointAnnotation,
+                       MKPolygon, MKPolygonRenderer, MKPolygonView, MKPolyline,
+                       MKPolylineRenderer, MKPolylineView, MKReverseGeocoder, MKRoute,
+                       MKRouteStep, MKShape, MKUserLocation ]
 ...
