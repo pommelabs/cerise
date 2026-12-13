@@ -443,7 +443,7 @@ fn crop(image: Option<&Bitmap>, window: (f64, f64, f64), px: u32) -> Bitmap {
     if let Some(img) = image {
         let mut rgba = img.rgba.clone();
         // tiny-skia takes premultiplied colour.
-        for p in rgba.chunks_exact_mut(4) {
+        for p in rgba.as_chunks_mut::<4>().0 {
             let a = p[3] as u32;
             if a != 255 {
                 for c in &mut p[..3] {

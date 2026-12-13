@@ -304,7 +304,7 @@ pub fn render(
 /// opaque (the land is drawn first), so only overlays change.
 fn unpremultiply(data: &[u8]) -> Vec<u8> {
     let mut out = data.to_vec();
-    for p in out.chunks_exact_mut(4) {
+    for p in out.as_chunks_mut::<4>().0 {
         let a = p[3];
         if a != 0 && a != 255 {
             for c in &mut p[..3] {
