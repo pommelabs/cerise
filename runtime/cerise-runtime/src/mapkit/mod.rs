@@ -12,8 +12,12 @@
 //! MKMapViewDelegate, MKAnnotation, MKAnnotationView, MKPinAnnotationView,
 //! MKPointAnnotation, MKShape and MKUserLocation.
 
+mod directions;
 pub mod geometry;
 pub mod mvt;
+mod overlay;
+mod search;
+mod service;
 pub mod style;
 pub mod tiles;
 
@@ -57,6 +61,11 @@ struct MapState {
     drag: Option<(Point, MapPoint)>,
     /// Whether the map moved since its touch began.
     dragged: bool,
+    /// The fingers on the map, by touch, and where they are.
+    fingers: Vec<(Id, Point)>,
+    /// A pinch: the fingers' distance apart and the map's scale when it
+    /// began, and the map point between them.
+    pinch: Option<(f64, f64, MapPoint)>,
     /// When the last tap ended, for double taps.
     last_tap: f64,
     /// The `MKUserLocation`, made on first use (retained).
@@ -587,22 +596,92 @@ fn rgb(r: u8, g: u8, b: u8) -> Color {
     Color::rgba(r as f64 / 255.0, g as f64 / 255.0, b as f64 / 255.0, 1.0)
 }
 
-/// Draws the map's tiles and place names.
+/// The layers a map type draws, bottom first, and whether its names are
+/// over imagery.
+fn layers_for(map_type: u64) -> (&'static [tiles::Layer], bool) {
+    use tiles::Layer::*;
+    match map_type {
+        // Satellite, and its flyover.
+        1 | 3 => (&[Imagery], true),
+        // Hybrid, and its flyover.
+        2 | 4 => (&[Imagery, Roads], true),
+        // Standard and muted standard.
+        _ => (&[Map], false),
+    }
+}
+
+/// Draws the map's tiles, overlays and place names.
 pub(crate) fn map_ops(map: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: &mut Vec<DrawOp>) {
     let clip = Some(match clip {
         Some(c) => c.intersection(&rect).unwrap_or_default(),
         None => rect,
     });
+    let (layers, over_imagery) = layers_for(props::get(map, "mapType"));
     let (lr, lg, lb) = style::LAND;
+    let ground = if over_imagery {
+        rgb(0x0B, 0x1E, 0x3A)
+    } else {
+        rgb(lr, lg, lb)
+    };
     ops.push(DrawOp::Fill {
         rect,
-        color: rgb(lr, lg, lb).with_alpha_scaled(alpha),
+        color: ground.with_alpha_scaled(alpha),
         clip,
     });
     let size = (rect.width, rect.height);
     if size.0 <= 0.0 || size.1 <= 0.0 {
         return;
     }
+    let mut labels: Vec<(style::Label, Point)> = Vec::new();
+    for &layer in layers {
+        tile_ops(map, layer, rect, alpha, clip, ops, &mut labels);
+    }
+    overlay::ops(map, overlay::LEVELS.0, rect, alpha, clip, ops);
+    // The attribution, then the names around it.
+    let mut placed = Vec::new();
+    let mut after = Vec::new();
+    let mut lines: Vec<&str> = Vec::new();
+    if over_imagery {
+        lines.extend(
+            tiles::imagery_attribution()
+                .into_iter()
+                .flat_map(|t| t.split('\n')),
+        );
+    }
+    if layers.iter().any(|&l| l != tiles::Layer::Imagery) {
+        lines.extend(tiles::attribution());
+    }
+    let size = 9.0;
+    let mut y = rect.y + rect.height - 6.0;
+    for text in lines.into_iter().rev() {
+        let line = crate::text::shape_line(Face::REGULAR, size, text);
+        let x = rect.x + 6.0;
+        let backing = Rect::new(x - 3.0, y - size - 2.0, line.width + 6.0, size + 4.0);
+        placed.push(backing);
+        after.push(DrawOp::Fill {
+            rect: backing,
+            color: Color::rgba(1.0, 1.0, 1.0, 0.7 * alpha),
+            clip,
+        });
+        after.extend(line.ops(size, Color::rgba(0.3, 0.3, 0.3, alpha), x, y, clip));
+        y -= size + 4.0;
+    }
+    label_ops(labels, placed, rect, alpha, clip, over_imagery, ops);
+    overlay::ops(map, overlay::LEVELS.1, rect, alpha, clip, ops);
+    ops.extend(after);
+}
+
+/// Draws one layer's tiles, and adds the names on them to `labels`.
+fn tile_ops(
+    map: Id,
+    layer: tiles::Layer,
+    rect: Rect,
+    alpha: f64,
+    clip: Option<Rect>,
+    ops: &mut Vec<DrawOp>,
+    labels: &mut Vec<(style::Label, Point)>,
+) {
+    let size = (rect.width, rect.height);
     let (center, s) = with(map, |st| (st.center, scale_of(st, size)));
     let z = tile_zoom(s);
     let n = 1u64 << z;
@@ -618,7 +697,6 @@ pub(crate) fn map_ops(map: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: 
     let x1 = ((left + size.0 * s) / tile_map).floor() as i64;
     let y0 = ((top / tile_map).floor() as i64).max(0);
     let y1 = (((top + size.1 * s) / tile_map).floor() as i64).min(n as i64 - 1);
-    let mut labels: Vec<(style::Label, Point)> = Vec::new();
     for ty in y0..=y1 {
         for tx in x0..=x1 {
             let key = tiles::TileKey {
@@ -636,7 +714,7 @@ pub(crate) fn map_ops(map: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: 
             if tile_clip.is_none() {
                 continue;
             }
-            match tiles::tile(key, px) {
+            match tiles::tile(layer, key, px) {
                 Some(d) => {
                     ops.push(DrawOp::Image {
                         rect: at,
@@ -655,7 +733,7 @@ pub(crate) fn map_ops(map: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: 
                 None => {
                     // An ancestor's part, larger and blurrier, until this
                     // one is ready.
-                    if let Some((a, d)) = tiles::drawn_ancestor(key) {
+                    if let Some((a, d)) = tiles::drawn_ancestor(layer, key) {
                         let k = z - a.z;
                         let span = tile_pts * (1u64 << k) as f64;
                         let ax = at.x - (key.x - (a.x << k)) as f64 * tile_pts;
@@ -671,25 +749,6 @@ pub(crate) fn map_ops(map: Id, rect: Rect, alpha: f64, clip: Option<Rect>, ops: 
             }
         }
     }
-    // The attribution, then the names around it.
-    let mut placed = Vec::new();
-    let mut after = Vec::new();
-    if let Some(text) = tiles::attribution() {
-        let size = 9.0;
-        let line = crate::text::shape_line(Face::REGULAR, size, text);
-        let x = rect.x + 6.0;
-        let y = rect.y + rect.height - 6.0;
-        let backing = Rect::new(x - 3.0, y - size - 2.0, line.width + 6.0, size + 6.0);
-        placed.push(backing);
-        after.push(DrawOp::Fill {
-            rect: backing,
-            color: Color::rgba(1.0, 1.0, 1.0, 0.7 * alpha),
-            clip,
-        });
-        after.extend(line.ops(size, Color::rgba(0.3, 0.3, 0.3, alpha), x, y, clip));
-    }
-    label_ops(labels, placed, rect, alpha, clip, ops);
-    ops.extend(after);
 }
 
 /// Places names, most important first, leaving out any that would
@@ -700,6 +759,7 @@ fn label_ops(
     rect: Rect,
     alpha: f64,
     clip: Option<Rect>,
+    over_imagery: bool,
     ops: &mut Vec<DrawOp>,
 ) {
     labels.sort_by_key(|l| (l.0.kind, l.0.rank));
@@ -710,7 +770,7 @@ fn label_ops(
         if !seen.insert((l.text.clone(), (p.x / 8.0) as i64, (p.y / 8.0) as i64)) {
             continue;
         }
-        let (face, size, colour, upper) = match l.kind {
+        let (face, size, mut colour, upper) = match l.kind {
             Country => (Face::BOLD, 12.0, rgb(0x5E, 0x56, 0x6A), true),
             State => (Face::REGULAR, 10.0, rgb(0x8A, 0x83, 0x94), true),
             City => (Face::BOLD, 12.0, rgb(0x33, 0x33, 0x33), false),
@@ -718,6 +778,9 @@ fn label_ops(
             Village | Suburb => (Face::REGULAR, 10.0, rgb(0x55, 0x55, 0x55), false),
             Ocean | Sea | Lake => (Face::REGULAR, 11.0, rgb(0x4A, 0x7F, 0xB5), false),
         };
+        if over_imagery {
+            colour = Color::rgba(1.0, 1.0, 1.0, 1.0);
+        }
         let text = if upper {
             l.text.to_uppercase()
         } else {
@@ -756,8 +819,13 @@ fn label_ops(
                 clip,
             });
         }
-        // A white halo keeps names readable over roads and borders.
-        let halo = Color::rgba(1.0, 1.0, 1.0, 0.85 * alpha);
+        // A halo keeps names readable over roads and borders: white on the
+        // map, dark over imagery.
+        let halo = if over_imagery {
+            Color::rgba(0.0, 0.0, 0.0, 0.6 * alpha)
+        } else {
+            Color::rgba(1.0, 1.0, 1.0, 0.85 * alpha)
+        };
         for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] {
             ops.extend(line.ops(size, halo, tx + dx, baseline + dy, clip));
         }
@@ -953,27 +1021,127 @@ fn touch_point(m: &mut dyn Machine, touches: Id, view: Id) -> Result<Option<Poin
     }))
 }
 
+/// Each touch in `touches`, and where it is in `view`.
+fn touch_points(m: &mut dyn Machine, touches: Id, view: Id) -> Result<Vec<(Id, Point)>> {
+    let mut out = Vec::new();
+    for t in foundation::collections::items(touches) {
+        objc::send(m, t, "locationInView:", &[view])?;
+        out.push((
+            t,
+            Point {
+                x: m.d(0),
+                y: m.d(1),
+            },
+        ));
+    }
+    Ok(out)
+}
+
+fn midpoint(a: Point, b: Point) -> Point {
+    Point {
+        x: (a.x + b.x) / 2.0,
+        y: (a.y + b.y) / 2.0,
+    }
+}
+
+fn distance(a: Point, b: Point) -> f64 {
+    (a.x - b.x).hypot(a.y - b.y)
+}
+
+/// Starts a pinch when two fingers are down, or a pan with one, from
+/// where the fingers are now.
+fn restart_gesture(map: Id) {
+    let size = bounds_size(map);
+    with(map, |st| {
+        st.pinch = None;
+        st.drag = None;
+        match st.fingers[..] {
+            [(_, a), (_, b), ..] => {
+                let s = scale_of(st, size);
+                let mid = midpoint(a, b);
+                let anchor = MapPoint {
+                    x: st.center.x + (mid.x - size.0 / 2.0) * s,
+                    y: st.center.y + (mid.y - size.1 / 2.0) * s,
+                };
+                st.pinch = Some((distance(a, b).max(1.0), s, anchor));
+            }
+            [(_, p)] => st.drag = Some((p, st.center)),
+            [] => {}
+        }
+    });
+}
+
 fn map_touches_began(m: &mut dyn Machine) -> Result<()> {
     let (map, touches) = (m.x(0), m.x(2));
-    let Some(p) = touch_point(m, touches, map)? else {
+    let new = touch_points(m, touches, map)?;
+    if new.is_empty() {
         return Ok(());
-    };
-    with(map, |st| {
-        st.drag = Some((p, st.center));
-        st.dragged = false;
+    }
+    let first = with(map, |st| {
+        let first = st.fingers.is_empty();
+        if first {
+            st.dragged = false;
+        }
+        for (t, p) in new {
+            st.fingers.retain(|f| f.0 != t);
+            st.fingers.push((t, p));
+        }
+        first
     });
+    // A second finger turns a pan into a pinch.
+    if !first && with(map, |st| st.dragged) {
+        tell(m, map, "mapView:regionDidChangeAnimated:", &[0])?;
+        with(map, |st| st.dragged = false);
+    }
+    restart_gesture(map);
     Ok(())
 }
 
 fn map_touches_moved(m: &mut dyn Machine) -> Result<()> {
     let (map, touches) = (m.x(0), m.x(2));
+    let moved = touch_points(m, touches, map)?;
+    with(map, |st| {
+        for (t, p) in moved {
+            if let Some(f) = st.fingers.iter_mut().find(|f| f.0 == t) {
+                f.1 = p;
+            }
+        }
+    });
+    if let Some((d0, s0, anchor)) = with(map, |st| st.pinch) {
+        if props::get(map, "zoomEnabled") == 0 {
+            return Ok(());
+        }
+        let (a, b) = with(map, |st| (st.fingers[0].1, st.fingers[1].1));
+        let first = !with(map, |st| st.dragged);
+        if first && (distance(a, b) - d0).abs() < 4.0 {
+            return Ok(());
+        }
+        if first {
+            tell(m, map, "mapView:regionWillChangeAnimated:", &[0])?;
+        }
+        let size = bounds_size(map);
+        let s = (s0 * d0 / distance(a, b).max(1.0))
+            .clamp(MIN_MAP_POINTS_PER_POINT, WORLD / size.0.max(1.0));
+        let mid = midpoint(a, b);
+        with(map, |st| {
+            st.dragged = true;
+            st.fit = (size.0 * s, size.1 * s);
+            // The map point that was between the fingers stays there.
+            st.center = MapPoint {
+                x: anchor.x - (mid.x - size.0 / 2.0) * s,
+                y: anchor.y - (mid.y - size.1 / 2.0) * s,
+            };
+            clamp_center(st, size);
+        });
+        return place_annotation_views(m, map);
+    }
     if props::get(map, "scrollEnabled") == 0 {
         return Ok(());
     }
-    let Some(p) = touch_point(m, touches, map)? else {
+    let Some((start, center)) = with(map, |st| st.drag) else {
         return Ok(());
     };
-    let Some((start, center)) = with(map, |st| st.drag) else {
+    let Some(p) = with(map, |st| st.fingers.first().map(|f| f.1)) else {
         return Ok(());
     };
     let first = !with(map, |st| st.dragged);
@@ -997,13 +1165,46 @@ fn map_touches_moved(m: &mut dyn Machine) -> Result<()> {
     place_annotation_views(m, map)
 }
 
+/// Takes `touches` off the map. Whether a gesture had moved the map,
+/// and whether any finger is still down.
+fn lift(m: &mut dyn Machine, map: Id, touches: Id) -> Result<(bool, bool, bool)> {
+    let lifted = touch_points(m, touches, map)?;
+    let (was_pinch, moved, left) = with(map, |st| {
+        let was_pinch = st.pinch.is_some();
+        st.fingers.retain(|f| !lifted.iter().any(|l| l.0 == f.0));
+        (was_pinch, st.dragged, !st.fingers.is_empty())
+    });
+    Ok((was_pinch, moved, left))
+}
+
 fn map_touches_ended(m: &mut dyn Machine) -> Result<()> {
     let (map, touches) = (m.x(0), m.x(2));
     let p = touch_point(m, touches, map)?;
-    let (dragged, _) = with(map, |st| (st.dragged, st.drag.take()));
-    if dragged {
+    let (was_pinch, moved, left) = lift(m, map, touches)?;
+    if left {
+        // The fingers left go on panning, or pinching, from here.
+        if moved {
+            tell(m, map, "mapView:regionDidChangeAnimated:", &[0])?;
+            with(map, |st| st.dragged = false);
+        }
+        with(map, |st| st.last_tap = 0.0);
+        restart_gesture(map);
+        if was_pinch {
+            // Lifting one finger of a pinch is never a tap.
+            with(map, |st| st.dragged = true);
+        }
+        return Ok(());
+    }
+    with(map, |st| {
+        st.drag = None;
+        st.pinch = None;
+    });
+    if moved {
         with(map, |st| st.dragged = false);
         return tell(m, map, "mapView:regionDidChangeAnimated:", &[0]);
+    }
+    if was_pinch {
+        return Ok(());
     }
     // A tap on the map deselects; a second tap soon after zooms in.
     deselect(m, map, true)?;
@@ -1019,13 +1220,19 @@ fn map_touches_ended(m: &mut dyn Machine) -> Result<()> {
 }
 
 fn map_touches_cancelled(m: &mut dyn Machine) -> Result<()> {
-    let map = m.x(0);
-    let dragged = with(map, |st| {
-        st.drag = None;
-        std::mem::take(&mut st.dragged)
-    });
-    if dragged {
+    let (map, touches) = (m.x(0), m.x(2));
+    let (_, moved, left) = lift(m, map, touches)?;
+    if moved {
         tell(m, map, "mapView:regionDidChangeAnimated:", &[0])?;
+        with(map, |st| st.dragged = false);
+    }
+    if left {
+        restart_gesture(map);
+    } else {
+        with(map, |st| {
+            st.drag = None;
+            st.pinch = None;
+        });
     }
     Ok(())
 }
@@ -1460,6 +1667,7 @@ fn setup_map_view() {
                 objc::release(m, st.callout)?;
                 objc::release(m, st.user_location)?;
             }
+            overlay::forget(m, map)?;
             objc::send_super(
                 m,
                 map,
@@ -1824,6 +2032,9 @@ fn setup_map_view() {
     ] {
         im(cls, sel, f);
     }
+    for (sel, f) in overlay::map_methods() {
+        im(cls, sel, f);
+    }
 }
 
 /// MapKit's classes, after UIKit's.
@@ -1831,17 +2042,9 @@ pub(crate) fn setup() {
     setup_annotations();
     setup_annotation_views();
     setup_map_view();
-    // Placemarks and the old reverse geocoder are declared only: they
-    // need a geocoding service.
-    let nsobject = objc::class_named("NSObject").expect("NSObject");
-    let placemark = objc::class_named("CLPlacemark")
-        .unwrap_or_else(|| objc::define_class("CLPlacemark", Some(nsobject), true));
-    if objc::class_named("MKPlacemark").is_none() {
-        objc::define_class("MKPlacemark", Some(placemark), true);
-    }
-    if objc::class_named("MKReverseGeocoder").is_none() {
-        objc::define_class("MKReverseGeocoder", Some(nsobject), true);
-    }
+    overlay::setup();
+    search::setup();
+    directions::setup();
 }
 
 pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {

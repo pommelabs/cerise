@@ -70,4 +70,66 @@ NS_INLINE MKMapRect MKMapRectMake(double x, double y, double width, double heigh
 {
 	return (MKMapRect){{x, y}, {width, height}};
 }
+NS_INLINE double MKMapRectGetMinX(MKMapRect rect)
+{
+	return rect.origin.x;
+}
+NS_INLINE double MKMapRectGetMinY(MKMapRect rect)
+{
+	return rect.origin.y;
+}
+NS_INLINE double MKMapRectGetMidX(MKMapRect rect)
+{
+	return rect.origin.x + rect.size.width / 2.0;
+}
+NS_INLINE double MKMapRectGetMidY(MKMapRect rect)
+{
+	return rect.origin.y + rect.size.height / 2.0;
+}
+NS_INLINE double MKMapRectGetMaxX(MKMapRect rect)
+{
+	return rect.origin.x + rect.size.width;
+}
+NS_INLINE double MKMapRectGetMaxY(MKMapRect rect)
+{
+	return rect.origin.y + rect.size.height;
+}
+NS_INLINE double MKMapRectGetWidth(MKMapRect rect)
+{
+	return rect.size.width;
+}
+NS_INLINE double MKMapRectGetHeight(MKMapRect rect)
+{
+	return rect.size.height;
+}
+NS_INLINE BOOL MKMapPointEqualToPoint(MKMapPoint point1, MKMapPoint point2)
+{
+	return point1.x == point2.x && point1.y == point2.y;
+}
+NS_INLINE BOOL MKMapSizeEqualToSize(MKMapSize size1, MKMapSize size2)
+{
+	return size1.width == size2.width && size1.height == size2.height;
+}
+NS_INLINE BOOL MKMapRectEqualToRect(MKMapRect rect1, MKMapRect rect2)
+{
+	return MKMapPointEqualToPoint(rect1.origin, rect2.origin) && MKMapSizeEqualToSize(rect1.size, rect2.size);
+}
+NS_INLINE BOOL MKMapRectIsNull(MKMapRect rect)
+{
+	return __builtin_isinf(rect.origin.x) || __builtin_isinf(rect.origin.y);
+}
+NS_INLINE BOOL MKMapRectIsEmpty(MKMapRect rect)
+{
+	return MKMapRectIsNull(rect) || (rect.size.width == 0.0 && rect.size.height == 0.0);
+}
+MK_EXTERN BOOL MKMapRectContainsRect(MKMapRect rect1, MKMapRect rect2) API_AVAILABLE(ios(4.0));
+MK_EXTERN MKMapRect MKMapRectInset(MKMapRect rect, double dx, double dy) API_AVAILABLE(ios(4.0));
+MK_EXTERN MKMapRect MKMapRectOffset(MKMapRect rect, double dx, double dy) API_AVAILABLE(ios(4.0));
+MK_EXTERN void MKMapRectDivide(MKMapRect rect, MKMapRect *slice, MKMapRect *remainder, double amount, CGRectEdge edge) API_AVAILABLE(ios(4.0));
+MK_EXTERN BOOL MKMapRectSpans180thMeridian(MKMapRect rect) API_AVAILABLE(ios(4.0));
+MK_EXTERN MKMapRect MKMapRectRemainder(MKMapRect rect) API_AVAILABLE(ios(4.0));
+MK_EXTERN CGFloat MKRoadWidthAtZoomScale(MKZoomScale zoomScale) API_AVAILABLE(ios(4.0));
+MK_EXTERN NSString *MKStringFromMapPoint(MKMapPoint point) API_AVAILABLE(ios(4.0));
+MK_EXTERN NSString *MKStringFromMapSize(MKMapSize size) API_AVAILABLE(ios(4.0));
+MK_EXTERN NSString *MKStringFromMapRect(MKMapRect rect) API_AVAILABLE(ios(4.0));
 NS_ASSUME_NONNULL_END

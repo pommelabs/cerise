@@ -293,7 +293,203 @@ pub(crate) fn functions() -> Vec<(&'static str, HostFn)> {
             let (r, x, y) = (map_rect_arg(m, 0), m.d(4), m.d(5));
             ret_bool(m, contains(r, MapPoint { x, y }))
         }),
+        ("_MKMapRectContainsRect", |m| {
+            let (a, b) = (map_rect_arg(m, 0), map_rect_arg(m, 4));
+            ret_bool(m, contains_rect(a, b))
+        }),
+        ("_MKMapRectInset", |m| {
+            let r = inset(map_rect_arg(m, 0), m.d(4), m.d(5));
+            ret_map_rect(m, r)
+        }),
+        ("_MKMapRectOffset", |m| {
+            let r = map_rect_arg(m, 0);
+            let r = if r.is_null() {
+                r
+            } else {
+                MapRect {
+                    x: r.x + m.d(4),
+                    y: r.y + m.d(5),
+                    ..r
+                }
+            };
+            ret_map_rect(m, r)
+        }),
+        ("_MKMapRectDivide", |m| {
+            let (r, slice, rest, amount, edge) =
+                (map_rect_arg(m, 0), m.x(0), m.x(1), m.d(4), m.x(2));
+            let (a, b) = divide(r, amount, edge);
+            for (ptr, v) in [(slice, a), (rest, b)] {
+                if ptr != 0 {
+                    for (i, d) in [v.x, v.y, v.width, v.height].into_iter().enumerate() {
+                        // SAFETY: the app passes room for an MKMapRect.
+                        unsafe { crate::mem::write(ptr + 8 * i as u64, d) };
+                    }
+                }
+            }
+            Ok(())
+        }),
+        ("_MKMapRectSpans180thMeridian", |m| {
+            let r = map_rect_arg(m, 0);
+            ret_bool(m, !r.is_null() && r.max_x() > WORLD)
+        }),
+        ("_MKMapRectRemainder", |m| {
+            let r = remainder(map_rect_arg(m, 0));
+            ret_map_rect(m, r)
+        }),
+        ("_MKRoadWidthAtZoomScale", |m| {
+            // A main road's width on screen, in map points at that scale.
+            let scale = m.d(0);
+            let w = if scale > 0.0 { 6.0 / scale } else { 0.0 };
+            ret_doubles(m, &[w])
+        }),
+        ("_MKStringFromMapPoint", |m| {
+            let s = format!("{{{}, {}}}", m.d(0), m.d(1));
+            m.set_x(0, crate::foundation::string(&s));
+            Ok(())
+        }),
+        ("_MKStringFromMapSize", |m| {
+            let s = format!("{{{}, {}}}", m.d(0), m.d(1));
+            m.set_x(0, crate::foundation::string(&s));
+            Ok(())
+        }),
+        ("_MKStringFromMapRect", |m| {
+            let r = map_rect_arg(m, 0);
+            let s = format!("{{{{{}, {}}}, {{{}, {}}}}}", r.x, r.y, r.width, r.height);
+            m.set_x(0, crate::foundation::string(&s));
+            Ok(())
+        }),
     ]
+}
+
+/// Whether `b` lies within `a`.
+pub fn contains_rect(a: MapRect, b: MapRect) -> bool {
+    !a.is_null()
+        && !b.is_null()
+        && b.x >= a.x
+        && b.y >= a.y
+        && b.max_x() <= a.max_x()
+        && b.max_y() <= a.max_y()
+}
+
+/// `r` shrunk by `dx` on its left and right and `dy` on its top and
+/// bottom (grown, for negative ones), about its center.
+pub fn inset(r: MapRect, dx: f64, dy: f64) -> MapRect {
+    if r.is_null() {
+        return r;
+    }
+    let (w, h) = (r.width - 2.0 * dx, r.height - 2.0 * dy);
+    if w < 0.0 || h < 0.0 {
+        return NULL;
+    }
+    MapRect {
+        x: r.x + dx,
+        y: r.y + dy,
+        width: w,
+        height: h,
+    }
+}
+
+/// `r` cut `amount` from `edge` (`CGRectEdge`: min x, min y, max x, max
+/// y): the slice, and what's left.
+pub fn divide(r: MapRect, amount: f64, edge: u64) -> (MapRect, MapRect) {
+    let amount = amount.max(0.0);
+    match edge {
+        0 => {
+            let a = amount.min(r.width);
+            (
+                MapRect { width: a, ..r },
+                MapRect {
+                    x: r.x + a,
+                    width: r.width - a,
+                    ..r
+                },
+            )
+        }
+        1 => {
+            let a = amount.min(r.height);
+            (
+                MapRect { height: a, ..r },
+                MapRect {
+                    y: r.y + a,
+                    height: r.height - a,
+                    ..r
+                },
+            )
+        }
+        2 => {
+            let a = amount.min(r.width);
+            (
+                MapRect {
+                    x: r.max_x() - a,
+                    width: a,
+                    ..r
+                },
+                MapRect {
+                    width: r.width - a,
+                    ..r
+                },
+            )
+        }
+        _ => {
+            let a = amount.min(r.height);
+            (
+                MapRect {
+                    y: r.max_y() - a,
+                    height: a,
+                    ..r
+                },
+                MapRect {
+                    height: r.height - a,
+                    ..r
+                },
+            )
+        }
+    }
+}
+
+/// The part of `r` past the world's right edge, moved to its left, or
+/// null.
+pub fn remainder(r: MapRect) -> MapRect {
+    if r.is_null() || r.max_x() <= WORLD {
+        return NULL;
+    }
+    let start = r.x.max(WORLD);
+    MapRect {
+        x: start - WORLD,
+        y: r.y,
+        width: r.max_x() - start,
+        height: r.height,
+    }
+}
+
+#[cfg(test)]
+mod more_tests {
+    use super::*;
+
+    #[test]
+    fn insets_divides_and_wraps() {
+        let r = MapRect {
+            x: 10.0,
+            y: 10.0,
+            width: 100.0,
+            height: 50.0,
+        };
+        let i = inset(r, 10.0, -5.0);
+        assert_eq!((i.x, i.y, i.width, i.height), (20.0, 5.0, 80.0, 60.0));
+        assert!(inset(r, 60.0, 0.0).is_null());
+        let (a, b) = divide(r, 30.0, 0);
+        assert_eq!((a.width, b.x, b.width), (30.0, 40.0, 70.0));
+        assert!(contains_rect(r, a) && contains_rect(r, b));
+        let past = MapRect {
+            x: WORLD - 10.0,
+            y: 0.0,
+            width: 30.0,
+            height: 5.0,
+        };
+        let rest = remainder(past);
+        assert_eq!((rest.x, rest.width), (0.0, 20.0));
+        assert!(remainder(r).is_null());
+    }
 }
 
 #[cfg(test)]

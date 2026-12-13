@@ -8,7 +8,8 @@
 //! use, and updates report that place, accurate to 5 m.
 //!
 //! Sources: Apple's public Core Location documentation for CLLocation,
-//! CLLocationManager and CLLocationManagerDelegate.
+//! CLLocationManager, CLLocationManagerDelegate, CLRegion and
+//! CLCircularRegion.
 
 use cerise_abi::{HostFn, Machine, Result};
 
@@ -55,7 +56,7 @@ pub(crate) fn coordinate(loc: Id) -> Option<Coordinate> {
     })
 }
 
-fn new_location(m: &mut dyn Machine, c: Coordinate) -> Result<Id> {
+pub(crate) fn new_location(m: &mut dyn Machine, c: Coordinate) -> Result<Id> {
     let cls = objc::class_named("CLLocation").expect("CLLocation");
     let loc = objc::send(m, cls, "alloc", &[])?;
     objc::send_f(
@@ -380,9 +381,60 @@ fn setup_manager() {
     }
 }
 
+/// `CLRegion` and `CLCircularRegion`: areas given to the geocoder.
+fn setup_regions() {
+    use objc::{add_method as im, define_class};
+    let nsobject = objc::class_named("NSObject").expect("NSObject");
+    let region = define_class("CLRegion", Some(nsobject), true);
+    props::copies(region, &["identifier"]);
+    props::scalars(region, &[("notifyOnEntry", 1), ("notifyOnExit", 1)]);
+    im(region, "copyWithZone:", |m| {
+        let obj = objc::retain(m.x(0));
+        ret(m, obj)
+    });
+    let circle = define_class("CLCircularRegion", Some(region), true);
+    props::doubles(
+        circle,
+        &[("_latitude", 0.0), ("_longitude", 0.0), ("radius", 0.0)],
+    );
+    im(circle, "initWithCenter:radius:identifier:", |m| {
+        let (obj, id) = (m.x(0), m.x(2));
+        let (c, r) = (geometry::coord_arg(m, 0), m.d(2));
+        let obj = objc::send(m, obj, "init", &[])?;
+        if obj != 0 {
+            props::set_raw(obj, "_latitude", c.latitude.to_bits());
+            props::set_raw(obj, "_longitude", c.longitude.to_bits());
+            props::set_raw(obj, "radius", r.to_bits());
+            objc::send(m, obj, "setIdentifier:", &[id])?;
+        }
+        ret(m, obj)
+    });
+    im(circle, "center", |m| {
+        let obj = m.x(0);
+        geometry::ret_coord(
+            m,
+            Coordinate {
+                latitude: props::get_f64(obj, "_latitude"),
+                longitude: props::get_f64(obj, "_longitude"),
+            },
+        )
+    });
+    im(circle, "containsCoordinate:", |m| {
+        let obj = m.x(0);
+        let c = geometry::coord_arg(m, 0);
+        let center = Coordinate {
+            latitude: props::get_f64(obj, "_latitude"),
+            longitude: props::get_f64(obj, "_longitude"),
+        };
+        let inside = geometry::distance(center, c) <= props::get_f64(obj, "radius");
+        ret(m, inside as u64)
+    });
+}
+
 pub(crate) fn setup() {
     setup_location();
     setup_manager();
+    setup_regions();
 }
 
 /// `kCLLocationCoordinate2DInvalid` and the coordinate functions.

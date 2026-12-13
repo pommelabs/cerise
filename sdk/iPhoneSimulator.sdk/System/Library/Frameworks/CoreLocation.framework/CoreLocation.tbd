@@ -11,5 +11,6 @@ exports:
                        _kCLLocationAccuracyBestForNavigation, _kCLLocationAccuracyHundredMeters,
                        _kCLLocationAccuracyKilometer, _kCLLocationAccuracyNearestTenMeters,
                        _kCLLocationAccuracyThreeKilometers, _kCLLocationCoordinate2DInvalid ]
-    objc-classes:    [ CLHeading, CLLocation, CLLocationManager, CLPlacemark ]
+    objc-classes:    [ CLCircularRegion, CLGeocoder, CLHeading, CLLocation, CLLocationManager,
+                       CLPlacemark, CLRegion ]
 ...

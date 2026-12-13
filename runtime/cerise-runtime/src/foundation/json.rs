@@ -13,7 +13,8 @@ use super::{data as nsdata, string, string_value};
 use crate::mem;
 use crate::objc::{self, Class, Id};
 
-enum Json {
+#[derive(Clone)]
+pub(crate) enum Json {
     Null,
     Bool(bool),
     Number(Number),
@@ -181,6 +182,48 @@ impl Parser<'_> {
             }
         }
     }
+}
+
+impl Json {
+    /// An object's member.
+    pub(crate) fn get(&self, key: &str) -> Option<&Json> {
+        match self {
+            Json::Object(m) => m.iter().find(|(k, _)| k == key).map(|(_, v)| v),
+            _ => None,
+        }
+    }
+    pub(crate) fn str(&self) -> Option<&str> {
+        match self {
+            Json::String(s) => Some(s),
+            _ => None,
+        }
+    }
+    /// A number, or a string holding one (as some services send
+    /// coordinates).
+    pub(crate) fn f64(&self) -> Option<f64> {
+        match self {
+            Json::Number(n) => Some(n.as_f64()),
+            Json::String(s) => s.trim().parse().ok(),
+            _ => None,
+        }
+    }
+    pub(crate) fn array(&self) -> &[Json] {
+        match self {
+            Json::Array(v) => v,
+            _ => &[],
+        }
+    }
+}
+
+/// Parses JSON text, for the runtime's own use of web services.
+pub(crate) fn parse(text: &str) -> Option<Json> {
+    let mut p = Parser {
+        s: text.as_bytes(),
+        i: 0,
+    };
+    let v = p.value(0)?;
+    p.ws();
+    (p.i == text.len()).then_some(v)
 }
 
 /// Makes autoreleased objects from JSON text, fragments allowed (a bare
