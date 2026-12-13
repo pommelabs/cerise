@@ -49,9 +49,9 @@ pub struct Feature {
 impl Layer {
     /// A feature's value for `key`.
     pub fn get<'a>(&'a self, f: &Feature, key: &str) -> Option<&'a Value> {
-        f.tags.chunks_exact(2).find_map(|kv| {
-            (self.keys.get(kv[0] as usize)?.as_str() == key)
-                .then(|| self.values.get(kv[1] as usize))
+        f.tags.as_chunks::<2>().0.iter().find_map(|&[k, v]| {
+            (self.keys.get(k as usize)?.as_str() == key)
+                .then(|| self.values.get(v as usize))
                 .flatten()
         })
     }
