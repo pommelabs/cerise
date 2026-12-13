@@ -4770,7 +4770,6 @@ extension SwiftUICore::View {
   @available(iOS 18.0, *)
   nonisolated public func presentationSizing<S>(_ sizing: S) -> some SwiftUICore::View where S : SwiftUI::PresentationSizing
   
-  @available(iOS 18.0, *)
   nonisolated public func popover<Content>(isPresented: SwiftUICore::Binding<Swift::Bool>, attachmentAnchor: SwiftUI::PopoverAttachmentAnchor = .rect(.bounds), arrowEdge: SwiftUI::Edge? = nil, @SwiftUICore::ViewBuilder content: @escaping () -> Content) -> some SwiftUICore::View where Content : SwiftUICore::View
   
   @available(iOS 15.0, *)
